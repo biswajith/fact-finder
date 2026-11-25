@@ -231,6 +231,7 @@ replaces, so old and new code never run side by side.
 | 4 | [05-summaries-chat](steps/05-summaries-chat.md) | `summaries/`, `chat/` (plan path only) | Prompt and tool bytes identical; scripted turns equal golden |
 | 5 | [06-api-cli-eval](steps/06-api-cli-eval.md) | `api/`, `cli.py`, `eval/`; old `web/` package deleted | Every route tested |
 | 6 | [07-frontend](steps/07-frontend.md) | Pages, each from an approved mock | vitest + Playwright + tsc |
+| ∀ | [09-one-job-per-function](steps/09-one-job-per-function.md) | A function does one thing: a shape check (≤60 lines, ≤10 branches, depth ≤4, no big nested defs) from phase 1 on, the known offenders split in their phases, and a final pass before the merge | `test_function_shape.py` green; the allowlist only holds entries with a reason |
 | 7 | [08-docs-merge](steps/08-docs-merge.md) | README, DECISIONS, WEB_UI, merge into `main` | Full gate; harness `test_unit_facts` green |
 
 ## 7. Decisions made (2026-11-25)
