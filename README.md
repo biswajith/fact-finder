@@ -23,7 +23,7 @@ PDF -> tag (IDs + anchor map) -> one round of parallel calls on a cached prefix:
 heading, list item and table row gets an ID (`p3.7`, `p15.t1r2`) in code, the
 same way every time. The model answers one closed question per unit: which
 category, or none. So the list of candidate facts and the identity of each fact
-do not depend on the model (`units.py`).
+do not depend on the model (`extract/`).
 
 **A document is extracted once.** The result is stored under `runs/` and found
 again by the PDF's content, so opening the same RFP shows the same facts with
@@ -178,7 +178,7 @@ A one-line summary prints to stderr when the run ends, and what changed when an 
   "category": "R", "text": "...", "status": "valid",
   "flags": ["mandatory"], "note": "",
   "citations": [{"id": "p3.7", "page": 3, "page_label": "3", "section": "...", "text": "...", "bbox": [0, 0, 0, 0]}],
-  "unresolved_ids": [], "problems": [], "conflicts": [], "source_call": "LABEL"
+  "unresolved_ids": [], "problems": [], "conflicts": [], "origin": "LABEL"
 }
 ```
 
@@ -191,16 +191,17 @@ see `problems`), `conflict` (cited by a `Q` fact).
 ### From code
 
 ```python
-from fact_extractor import tag_pages, units
+from fact_extractor import playbooks
+from fact_extractor.extract import Config, Job, extract
 from fact_extractor.llm import OpenAIClient
-from fact_extractor.pdf import read_pdf
+from fact_extractor.read import read, tag
 
-doc = tag_pages("rfp-001", read_pdf("rfp.pdf"))
-result = await units.extract(doc, OpenAIClient(), deal_id="deal_442", cfg=units.Config(votes=3))
+doc = tag(read("rfp.pdf", "rfp-001"))
+result = await extract(doc, playbooks.load("rfp"), OpenAIClient(), job=Job("deal_442", Config(votes=3)))
 dates = [f for f in result.facts if f["category"] == "D"]
 ```
 
-`units.Config` sets votes, parallelism, output caps and which calls run. Any
+`extract.Config` sets votes, parallelism, output caps and which calls run. Any
 object with `async complete(request, on_text) -> Response` can replace
 `OpenAIClient` (the tests use a scripted fake). `result.report` holds per-call
 timing, tokens, cache hits and failures.
@@ -542,17 +543,17 @@ pipeline that no longer exists.
 | Module | Spec section |
 | --- | --- |
 | `pdf.py`, `tagging.py` | 4. Parse and tag |
-| `prompts.py` | 10. Prompts: category definitions and tie order (used by `units.py`), and the system prompt `golden.py` reads its fact rules and flag tests from |
+| `prompts.py` | 10. Prompts: category definitions and tie order (re-exported from `playbooks/definitions.py`) |
 | `llm.py` | 5.2, 6.2: request shape, streaming, OpenAI client |
-| `validate.py`, `normalize.py` | 6.1, 7. Output format and checks |
-| `xref.py` | 8.3 Contradictions: the XREF call finds cross-references, code verifies them |
+| `normalize.py` | 6.1, 7. Figure checks (now `text/normalize.py`) |
+| `extract/xref.py` | 8.3 Contradictions: the XREF call finds cross-references, code verifies them |
 | `score.py` | 13. Acceptance: score a run against a reference list by source ID |
 | `stability.py` | Agreement between two runs on cited IDs, codes and fact IDs |
-| `bid.py`, `classify.py`, `cutters.py`, `playbooks/` | A bid of many documents: manifest, issue order, type proposal, reading any file format, a playbook per type |
+| `bid.py`, `extract/classify.py`, `cutters.py`, `playbooks/` | A bid of many documents: manifest, issue order, type proposal, reading any file format, a playbook per type |
 | `relate.py`, `ladder.py`, `bidgroup.py`, `reissue.py` | What a later document does to an earlier one, the priority ladder, grouping and pair check across documents, reissued RFPs |
 | `bideval.py` | Score a built bid against a hand-made key of relations, groups and speaker sides |
-| `speakers.py` | Who speaks each line of a call (the WHO call), and which side each person is on |
-| `units.py` | The unit-label pipeline and its prompts: label votes, statements, contradiction check, facts |
+| `extract/speakers.py` | Who speaks each line of a call (the WHO call), and which side each person is on |
+| `extract/` | The per-document pipeline and its prompts: the executor, label votes, statements, contradiction check, cross-references, facts |
 | `results.py` | Stored results on disk, found by PDF content; what a re-extraction changed |
 | `score.py` | Recall against a reference list by source ID |
 | `golden.py` | Builds a reference list for an RFP with goldset (needs the `evals` extra) |
@@ -615,11 +616,11 @@ counts as the same code.
   comparison (`March 3, 2027` = `2027-03-03`, `$1.2 million` = `1200000`). A
   number the model computes rather than copies will be flagged.
 - Contradictions come from two places: the model's check call and the XREF call
-  (the model finds cross-references; `xref.py` verifies them in code: blank,
+  (the model finds cross-references; `extract/xref.py` verifies them in code: blank,
   missing, retitled, wrong direction, inconsistent attachment names; source
   `XREF`).
 - The model is told the audience is a bid manager. The unit-label prompts (in
-  `units.py`) have been run on one RFP only (Durham). Run `score` or `compare` on a
+  `extract/`) have been run on one RFP only (Durham). Run `score` or `compare` on a
   second document before assuming recall holds elsewhere.
 
 **Development**

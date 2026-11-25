@@ -189,6 +189,7 @@ Per-type reading rules (`playbooks/*.md`):
     - Why: a reader must never see a rule without its exception or a list missing an item.
     - Sources: `units.py:647-648, 677, 690`.
 15. **Source words drop markdown emphasis**; the citation keeps the words as written (units-6). Source: `units.py:690`; 18c4d00.
+16. **`source_call` is now `origin`** on facts (phase 2, pipeline version `x-1`). The value is the same: `LABEL` for a coded unit; `CHECK`, `XREF` or `CHECK,XREF` for a contradiction. Results stored before `x-1` keep `source_call`; the web layer reads either until phase 5 moves the stored results to the new layout. A fact the user adds still says `source_call: user` until phase 3 rewrites the ledger.
 
 ## 4. Citations and IDs
 
