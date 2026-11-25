@@ -23,7 +23,9 @@ from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response
 from pydantic import BaseModel, ConfigDict
 
 from .. import bid as B
-from .. import classify, cutters, playbooks, results, speakers, stability
+from .. import bidvoices, cutters, playbooks, results, stability
+from ..extract import VERSION as EXTRACT_VERSION
+from ..extract import classify
 from . import has_api_key, model_name
 from . import runs as R
 from .agent import ChatModel, OpenAIChatModel, chat, check_fact
@@ -712,9 +714,9 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         if client is None or d["speakers_confirmed"] or d.get("run") or not playbooks.load(d["playbook"]).spoken:
             return False
         try:
-            if not d.get("voices") and await speakers.read_voices(bid, no, client) is None:
+            if not d.get("voices") and await bidvoices.read_voices(bid, no, client) is None:
                 return False
-            return await speakers.suggest(bid, no, client) is not None
+            return await bidvoices.suggest(bid, no, client) is not None
         except Exception:
             return False
 
@@ -777,8 +779,6 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     def plan_bid(bid: B.Bid, votes: int | None) -> dict:
         m = bid.manifest()
         store = results.ResultStore(root)
-        from .. import units as U
-
         planned, skipped = [], []
         for d in B.issue_order(m):
             if d.get("run"):
@@ -794,7 +794,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
                 tagged = cutters.read_document(data, d["file_name"], d["doc_id"], root)
                 rows = R.plan_rows(tagged, votes, pb)
                 row.update(units=len(tagged.anchors), calls=rows, total_calls=sum(r["times"] for r in rows))
-                found = store.find(d["sha256"], U.VERSION, d["doc_id"], pb.key)
+                found = store.find(d["sha256"], EXTRACT_VERSION, d["doc_id"], pb.key)
                 if found is not None:
                     row["stored"] = {"run": str(found.folder.relative_to(root)), "facts": found.meta.get("facts"),
                                      "created": found.meta.get("created")}

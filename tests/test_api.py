@@ -7,9 +7,9 @@ import sys
 import pytest
 from conftest import ScriptedClient, task_name
 
-from fact_extractor import units
 from fact_extractor.api import LabelledFact, SourceUnit, document_from_units, label_units
-from fact_extractor.validate import _ID
+from fact_extractor.extract import chunks
+from fact_extractor.extract.check import UNIT_ID as _ID
 
 
 def U(key, text, kind="sentence", page=1, label="1", section=""):
@@ -83,7 +83,7 @@ def test_empty_and_duplicates():
 
 def test_chunks_follow_the_virtual_pages():
     doc, _ = document_from_units("d", [U(f"k{i}", f"Unit {i}.") for i in range(130)])
-    assert [len(c) for c in units.chunks(doc, 60)] == [80, 50]  # no chunk of the whole document
+    assert [len(c) for c in chunks(doc, 60)] == [80, 50]  # no chunk of the whole document
 
 
 # --- label_units -------------------------------------------------------------------------
@@ -149,16 +149,16 @@ async def test_failed_calls_are_reported_not_raised():
 async def test_unknown_ids_are_dropped_and_leave_needs_review(monkeypatch):
     from fact_extractor import api
 
-    real = units.extract
+    real = api.extract
 
-    async def tampered(doc, client, **kw):
-        run = await real(doc, client, **kw)
+    async def tampered(doc, pb, client, **kw):
+        run = await real(doc, pb, client, **kw)
         run.facts[0]["citations"] = [{"id": "p9.9"}]  # not a unit of the caller's
         run.facts[1]["citations"][0]["id"] = "p9.9"  # one of two cited units unknown
         run.facts[1]["citations"].append(dict(run.facts[0]["citations"][0], id="p1.1"))
         return run
 
-    monkeypatch.setattr(api._units, "extract", tampered)
+    monkeypatch.setattr(api, "extract", tampered)
     res = await label_units("d1", UNITS, fake(), votes=1)
     a, b = res.facts[0], res.facts[1]
     assert a.unit_keys == () and a.status == "needs_review" and "cited an unknown unit" in a.problems

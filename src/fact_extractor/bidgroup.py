@@ -19,14 +19,14 @@ from __future__ import annotations
 
 import asyncio
 import itertools
-from dataclasses import asdict
 from datetime import datetime, timezone
-from types import SimpleNamespace
 
 from . import ladder
 from .domain import ids as _ids
-from . import units as U
-from .normalize import _MONTHS, values
+from .extract import CallSpec, Config, Executor
+from .legacy_group import GROUP_SYSTEM, apply_groups, group_task, parse_groups
+from .text import MONTHS as _MONTHS
+from .text import values
 from .relate import TOP_FACTS, _toks, _vals, _weights
 
 # Between REVIEW_BAND and the threshold a fact is only flagged for review. Unmeasured: set by
@@ -82,7 +82,7 @@ async def group_bid(facts: list[dict], bid_id: str, client, cfg=None, stored: di
     "asked": [codes], "calls": [...]}`. A category whose fact IDs are the ones the stored answer was
     given for is not asked again; a call that failed stores nothing, so the next run asks again.
     With no client nothing is asked and the stored answers stay."""
-    cfg = cfg or U.Config()
+    cfg = cfg or Config()
     old = (stored or {}).get("categories") or {}
     out: dict = {"bid_id": bid_id, "categories": {}, "asked": [], "calls": []}
     todo: list[tuple[str, list[dict]]] = []
@@ -94,15 +94,13 @@ async def group_bid(facts: list[dict], bid_id: str, client, cfg=None, stored: di
             todo.append((code, fs))
     if not todo:
         return out
-    run = U._Run(SimpleNamespace(tagged_text="", doc_id=bid_id), client, cfg)
+    run = Executor(client, cfg, system="", document="")  # every GROUP call has its own system prompt
     labels = {f["fact_id"]: f"d{f['doc_no']}" for f in facts if f.get("doc_no")}
 
     async def ask(code: str, fs: list[dict]):
-        text = await run.call(
-            f"GROUP.{code}", "group", U.group_task(code, fs, labels), cfg.group_max_output_tokens, system=U.GROUP_SYSTEM,
-        )
-        failed = any(c.name == f"GROUP.{code}" and c.status == "failed" for c in run.calls)
-        return code, fs, text, failed
+        spec = CallSpec(f"GROUP.{code}", "group", group_task(code, fs, labels), cfg.group_max_output_tokens, system=GROUP_SYSTEM)
+        done = await run.run(spec)
+        return code, fs, done.text, done.record.status == "failed"
 
     for code, fs, text, failed in await asyncio.gather(*(ask(c, fs) for c, fs in todo)):
         if failed:
@@ -112,10 +110,10 @@ async def group_bid(facts: list[dict], bid_id: str, client, cfg=None, stored: di
             "fact_ids": sorted(f["fact_id"] for f in fs),
             "groups": [
                 {"kind": k, "title": t, "fact_ids": [fs[n - 1]["fact_id"] for n in ns]}
-                for k, t, ns in U.parse_groups(text, len(fs))
+                for k, t, ns in parse_groups(text, len(fs))
             ],
         }
-    out["calls"] = [asdict(c) for c in run.calls]
+    out["calls"] = [c.to_json() for c in run.records]
     return out
 
 
@@ -129,7 +127,7 @@ def apply_stored_groups(records: list[dict], stored: dict, bid_id: str) -> None:
             members = [by_id[i] for i in g.get("fact_ids") or [] if i in by_id]
             if len(members) >= 2:
                 found.append((g["kind"], g.get("title", ""), members))
-    U.apply_groups(records, found, bid_id)
+    apply_groups(records, found, bid_id)
 
 
 # --- the pairs --------------------------------------------------------------------------------

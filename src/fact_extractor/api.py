@@ -2,7 +2,7 @@
 
 The caller supplies units of text it already has (sentences, headings, table rows, list
 items), with its own keys. The extractor gives each unit a short ID of its own, runs the
-unit-labelling pipeline (units.py, the one `fact-extractor extract` runs) and returns facts
+unit-labelling pipeline (extract/, the one `fact-extractor extract` runs) and returns facts
 that cite the caller's keys. Nothing is read from or written to disk.
 
     from fact_extractor.api import SourceUnit, label_units
@@ -15,8 +15,9 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 from typing import Literal
 
-from . import units as _units
-from .domain.units import SourceUnit
+from . import playbooks
+from .domain.units import SourceUnit, Tagged
+from .extract import Config, Job, extract
 from .llm import LLMClient
 from .models import TaggedDocument
 from .read.source import MAX_UNITS_PER_PAGE, number_units
@@ -46,6 +47,11 @@ class LabelResult:
     output_tokens: int
 
 
+def _tagged_units(doc_id: str, units: Sequence[SourceUnit]) -> tuple[Tagged, dict[str, str]]:
+    doc, id_to_key = number_units(doc_id, units)
+    return tag(doc), dict(id_to_key)
+
+
 def document_from_units(doc_id: str, units: Sequence[SourceUnit]) -> tuple[TaggedDocument, dict[str, str]]:
     """Tagged text and anchors for `units`, and the map from short ID to the caller's key.
 
@@ -55,8 +61,8 @@ def document_from_units(doc_id: str, units: Sequence[SourceUnit]) -> tuple[Tagge
     short IDs use that page number (p3.7, p3.h1, p3.t1r2); the anchor's `page` is the same
     number, its `page_label` and `section` are the caller's.
     """
-    doc, id_to_key = number_units(doc_id, units)
-    return to_tagged_document(tag(doc)), dict(id_to_key)
+    tagged, id_to_key = _tagged_units(doc_id, units)
+    return to_tagged_document(tagged), id_to_key
 
 
 def _text(value: object) -> str:
@@ -80,17 +86,14 @@ async def label_units(
 ) -> LabelResult:
     """Run the unit-labelling pipeline over `units` with the caller's model client.
 
-    The pipeline and its settings are those of `fact-extractor extract` (units.Config with
-    `votes` labelling passes), except that the second-round presentation calls (the buyer
-    summaries and the grouping of repeated facts) are not made: their output is not part of
-    the result. A model call that fails is retried once and then recorded in `failed_calls`;
-    it does not raise.
+    The pipeline and its settings are those of `fact-extractor extract` (extract.Config with
+    `votes` labelling passes). A model call that fails is retried once and then recorded in
+    `failed_calls`; it does not raise.
     """
-    doc, id_to_key = document_from_units(doc_id, units)
+    doc, id_to_key = _tagged_units(doc_id, units)
     if not doc.anchors:
         return LabelResult((), 0, (), 0, 0)
-    cfg = _units.Config(votes=votes, brief=False, grouping=False)
-    run = await _units.extract(doc, client, deal_id=doc_id, cfg=cfg)
+    run = await extract(doc, playbooks.load("rfp"), client, job=Job(doc_id, Config(votes=votes)))
 
     records: list[Mapping[str, object]] = [r for r in run.facts]
     index_of = {_text(r.get("fact_id")): n for n, r in enumerate(records)}

@@ -18,9 +18,14 @@ import difflib
 import json
 from pathlib import Path
 
-from . import results, units
+from . import results
+from .extract import Carry, Config, Job, Result
+from .extract import extract as _extract
+from .extract import facts as _facts
+from .extract.label import CONTINUES, Voted
+from .extract.xref import norm
 from .models import TaggedDocument
-from .xref import norm
+from .tagging import to_tagged
 
 
 def _match(old: TaggedDocument, new: TaggedDocument) -> tuple[dict[str, str], list[str], list[str], list[str]]:
@@ -56,23 +61,23 @@ def align(old: TaggedDocument, new: TaggedDocument) -> dict[str, str]:
     return _match(old, new)[0]
 
 
-def _old_voted(rows: list[dict]) -> dict[str, units.Voted]:
-    return {r["id"]: units.Voted(r["label"], r.get("also"), list(r.get("flags") or []), list(r.get("votes") or []),
+def _old_voted(rows: list[dict]) -> dict[str, Voted]:
+    return {r["id"]: Voted(r["label"], r.get("also"), list(r.get("flags") or []), list(r.get("votes") or []),
                                 r.get("key", ""), r.get("value", ""), list(r.get("key_votes") or [])) for r in rows}
 
 
-def _copy(v: units.Voted) -> units.Voted:
-    return units.Voted(v.label, v.also, list(v.flags), list(v.votes), v.key, v.value, list(v.key_votes))
+def _copy(v: Voted) -> Voted:
+    return Voted(v.label, v.also, list(v.flags), list(v.votes), v.key, v.value, list(v.key_votes))
 
 
 async def extract(
     new_doc: TaggedDocument, old_stored: results.Stored, client, pb, cfg, *, deal_id: str = "", run_id: str | None = None,
-) -> units.RunResult:
+) -> Result:
     """Extract `new_doc`, the reissue of the document stored as `old_stored`. Units that align to an old
     unit keep its votes; the rest are labelled and stated in the usual batches. The result's
     `alignment` is the content of `alignment.json`. A stored result with no `labels.json` or
     `units.json` gives nothing to carry: the document is then extracted as a whole."""
-    cfg = cfg or units.Config(votes=pb.votes)
+    cfg = cfg or Config(votes=pb.votes)
     old_doc_id = old_stored.meta.get("doc_id", "")
     old = results.load_document(old_stored.folder, old_doc_id)
     try:
@@ -80,35 +85,35 @@ async def extract(
     except (OSError, ValueError):
         rows = []
     if old is None or not rows:
-        return await units.extract(new_doc, client, deal_id=deal_id, cfg=cfg, run_id=run_id, playbook=pb)
+        return await _extract(to_tagged(new_doc), pb, client, job=Job(deal_id, cfg, run_id))
     pairs, changed, added, removed = _match(old, new_doc)
     inverse = {o: n for n, o in pairs.items()}
     old_voted = _old_voted(rows)
     old_ids = [u for u in old.anchors if u in old_voted]
-    old_groups = units.group(old_voted, old_ids, pb)
+    old_groups = _facts.group(old_voted, old_ids, pb)
     old_main = {i: g.main for g in old_groups for i in g.ids}
     order = {u: n for n, u in enumerate(new_doc.anchors)}
     old_facts = {f["fact_id"]: f for f in old_stored.facts()}
 
-    carried: dict[str, units.Voted] = {}
+    carried: dict[str, Voted] = {}
     statements: dict[str, str] = {}
     for u in new_doc.anchors:
         o = pairs.get(u)
         if o is None or o not in old_voted:
             continue
         v = old_voted[o]
-        if v.label == units.CONTINUES:
+        if v.label == CONTINUES:
             m = inverse.get(old_main.get(o, ""))  # the new unit its coded unit aligned to
             if m is None or order[m] >= order[u]:
                 continue  # its coded unit did not align: label it again
         elif v.label in pb.codes:
-            f = old_facts.get(units.fact_id(old_doc_id, o))
+            f = old_facts.get(_facts.fact_id(old_doc_id, o))
             if f is not None and f.get("text_from") == "model":
                 statements[u] = f["text"]
         carried[u] = _copy(v)
     only = [u for u in new_doc.anchors if u not in carried]
-    result = await units.extract(
-        new_doc, client, deal_id=deal_id, cfg=cfg, run_id=run_id, playbook=pb, only=only, carried=carried, statements=statements,
+    result = await _extract(
+        to_tagged(new_doc), pb, client, job=Job(deal_id, cfg, run_id, carry=Carry(only, carried, statements)),
     )
 
     by_main = {g.main: g for g in old_groups}
@@ -121,7 +126,7 @@ async def extract(
         g = by_main.get(olds[0] or "")
         if g is None or olds != g.ids or cited[0] not in carried:
             continue
-        before = old_facts.get(units.fact_id(old_doc_id, g.main))
+        before = old_facts.get(_facts.fact_id(old_doc_id, g.main))
         if before is None:
             continue
         fact_map[before["fact_id"]] = f["fact_id"]

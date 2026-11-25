@@ -1,11 +1,13 @@
-"""Cross-reference check: the model finds references, code verifies them (xref.py)."""
+"""Cross-reference check: the model finds references, code verifies them (extract/xref.py)."""
 
 import pytest
-from conftest import task_name
-from test_units import scripted
+from conftest import ScriptedClient, task_name
+from kit import RFP, FAST as BASE, run, scripted, tag_pages
 
-from fact_extractor import units, xref
-from fact_extractor.tagging import Heading, Page, Paragraph, tag_pages
+from fact_extractor.extract import Config, facts, xref
+from fact_extractor.extract.check import CheckLine
+from fact_extractor.llm import CallFailed
+from fact_extractor.read import Heading, Page, Paragraph
 
 # p1.h1 1. Scope            p1.1 ... Section 3 below.      p1.2 ... Section 5 above.
 # p1.h2 2. Insurance Req.   p1.3 Carry the coverage.       p1.4 See Section 2 (Publicity) for details.
@@ -284,13 +286,14 @@ XREF_LINES = (
     "REF|p9.9|Section 1|p1.h1|section\n"
     "END|5\n"
 )
-FAST = units.Config(backoff_base=0, warmup_timeout=1, votes=1, statements=False, check=False, grouping=False, brief=False)
+FAST = Config(backoff_base=0, warmup_timeout=1, votes=1, statements=False, check=False)
+ONE_VOTE = Config(backoff_base=0, warmup_timeout=1, votes=1)
 
 
 async def test_xref_facts_reach_the_result():
     client = scripted(labels={}, xref=XREF_LINES)
-    res = await units.extract(_doc(), client, deal_id="d", cfg=units.Config(backoff_base=0, warmup_timeout=1, votes=1))
-    q = [f for f in res.facts if f["category"] == "Q" and f["source_call"] == "XREF"]
+    res = await run(_doc(), client, ONE_VOTE)
+    q = [f for f in res.facts if f["category"] == "Q" and f["origin"] == "XREF"]
     assert len(q) == 3 and all(f["status"] == "valid" for f in q)
     blank = next(f for f in q if "blank" in f["text"] and "INTENTIONALLY" in f["text"])
     assert [c["id"] for c in blank["citations"]] == ["p1.1", "p1.h3"]
@@ -300,7 +303,7 @@ async def test_xref_facts_reach_the_result():
     call = next(c for c in res.report["calls"] if c["name"] == "XREF")
     assert call["kind"] == "xref" and call["status"] == "ok"
     sent = [q for q in client.requests if task_name(q) == "XREF"]
-    assert len(sent) == 1 and sent[0].system == units.SYSTEM and sent[0].document == _doc().tagged_text
+    assert len(sent) == 1 and sent[0].system == RFP.system() and sent[0].document == _doc().text
 
 
 @pytest.mark.parametrize("answer", ["fail", "garbage"])
@@ -316,8 +319,8 @@ async def test_a_bad_xref_call_leaves_the_run_intact(answer):
 
     from conftest import ScriptedClient
 
-    res = await units.extract(_doc(), ScriptedClient(handler), deal_id="d", cfg=units.Config(backoff_base=0, warmup_timeout=1, votes=1))
-    assert [f for f in res.facts if f["source_call"] == "XREF"] == []
+    res = await run(_doc(), ScriptedClient(handler), ONE_VOTE)
+    assert [f for f in res.facts if f["origin"] == "XREF"] == []
     assert any(f["category"] == "S" for f in res.facts)  # the rest of the run is there
     assert res.report["xref"]["status"] == ("failed" if answer == "fail" else "unparseable")
     assert res.report["xref"]["problems"] == 0 and res.report["xref_conflicts"] == 0
@@ -329,16 +332,16 @@ async def test_no_xref_skips_the_call():
     from dataclasses import replace
 
     client = scripted(labels={}, xref=XREF_LINES)
-    res = await units.extract(_doc(), client, deal_id="d", cfg=replace(FAST, xref=False))
+    res = await run(_doc(), client, replace(FAST, xref=False))
     assert not [q for q in client.requests if task_name(q) == "XREF"]
     assert res.report["xref"]["status"] == "off" and not [c for c in res.report["calls"] if c["name"] == "XREF"]
 
 
 async def test_xref_and_check_on_the_same_units_make_one_fact():
     client = scripted(labels={}, xref="REF|p1.1|Section 3 below|p1.h3|section\nEND|1\n", check="Q|Section 3 is blank|p1.1,p1.h3|\nEND|1\n")
-    res = await units.extract(_doc(), client, deal_id="d", cfg=units.Config(backoff_base=0, warmup_timeout=1, votes=1))
+    res = await run(_doc(), client, ONE_VOTE)
     (q,) = [f for f in res.facts if f["category"] == "Q"]
-    assert q["source_call"] == "CHECK,XREF"
+    assert q["origin"] == "CHECK,XREF"
 
 
 # --- rule f reads the names from the units, not from the copied reference text ------------------
@@ -511,7 +514,7 @@ def test_each_problem_merges_into_at_most_one_check():
 
 
 def _q(ids, text="t"):
-    return {"text": text, "ids": ids, "problems": [], "source_call": "CHECK"}
+    return CheckLine(text, tuple(ids), ())
 
 
 def test_q_records_merge_union_in_document_order_and_keep_check_wording():
@@ -521,8 +524,8 @@ def test_q_records_merge_union_in_document_order_and_keep_check_wording():
         xref.Problem("naming", "xref words", ("p8.h1", "p11.2"), ("Attachment A",)),
         xref.Problem("placeholder", "blank words", ("p17.1",), ("Refer to",)),
     ])
-    out = units._q_records([_q(ids, "check words")], res, d, "deal", "run")
-    assert [(r["text"], r["source_call"], [c["id"] for c in r["citations"]]) for r in out] == [
+    out = [r.to_json() for r in facts.q_records([_q(ids, "check words")], res, d, deal_id="deal", run_id="run")]
+    assert [(r["text"], r["origin"], [c["id"] for c in r["citations"]]) for r in out] == [
         ("check words", "CHECK,XREF", ["p8.h1", "p11.1", "p11.2"]),
         ("blank words", "XREF", ["p17.1"]),
     ]
@@ -533,6 +536,6 @@ def test_q_records_one_check_absorbs_several_problems():
     res = xref.Result(status="ok", problems=[
         xref.Problem("naming", "a", ("p11.1", "p11.2")), xref.Problem("title", "b", ("p11.1", "p17.1")),
     ])
-    out = units._q_records([_q(["p11.1", "p11.2"])], res, d, "deal", "run")
-    assert len(out) == 1 and out[0]["source_call"] == "CHECK,XREF"
+    out = [r.to_json() for r in facts.q_records([_q(["p11.1", "p11.2"])], res, d, deal_id="deal", run_id="run")]
+    assert len(out) == 1 and out[0]["origin"] == "CHECK,XREF"
     assert [c["id"] for c in out[0]["citations"]] == ["p11.1", "p11.2", "p17.1"]

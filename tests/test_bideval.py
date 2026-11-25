@@ -135,7 +135,7 @@ def test_bid_add_says_who_suggested_the_type(tmp_path, capsys, monkeypatch):
     assert cli.main(["bid", "add", "ulster", str(notes), "--store", str(root)]) == 0
     out = capsys.readouterr().out
     assert "(suggested by rules: rfp)" in out and "rules's" not in out and "not confirmed; use --yes" in out
-    from fact_extractor import classify
+    from fact_extractor.extract import classify
 
     real = classify.by_rules
     monkeypatch.setattr(classify, "by_rules", lambda name, data: {**real(name, data), "by": "model"})

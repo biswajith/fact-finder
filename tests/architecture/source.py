@@ -20,9 +20,9 @@ LEAVES = ("settings",)
 # a phase removes an entry when it deletes (or moves) the module. A module that is neither here nor
 # in a layer package fails the layer test, so no new code can land outside the layers.
 OLD_MODULES = frozenset({
-    "__init__", "api", "bid", "bideval", "bidgroup", "chateval", "classify", "cli", "cutters",
-    "evalsuite", "golden", "keyed", "ladder", "models", "normalize", "pdf", "prompts", "reissue",
-    "relate", "results", "score", "speakers", "stability", "tagging", "units", "validate", "xref",
+    "__init__", "api", "bid", "bideval", "bidgroup", "bidvoices", "chateval", "cli", "cutters",
+    "evalsuite", "golden", "keyed", "ladder", "legacy_brief", "legacy_group", "models", "normalize", "pdf", "prompts",
+    "reissue", "relate", "results", "score", "stability", "tagging",
     "web",  # the whole package (web/*.py)
 })
 

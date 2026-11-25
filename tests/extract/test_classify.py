@@ -1,4 +1,4 @@
-"""CLASSIFY (classify.py): the rules on small made-up inputs, and the model's answer checked in code."""
+"""CLASSIFY (extract/classify.py): the rules on small made-up inputs, and the model's answer checked in code."""
 
 import json
 
@@ -6,7 +6,7 @@ import pymupdf
 import pytest
 from conftest import ScriptedClient
 
-from fact_extractor import classify
+from fact_extractor.extract import classify
 from fact_extractor.llm import CallFailed
 
 

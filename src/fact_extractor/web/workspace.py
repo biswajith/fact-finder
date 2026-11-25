@@ -669,7 +669,7 @@ class Workspace:
         """Change the current value of a key: one entry, undone like any other. The facts that state the
         key are not changed; each then says its own value is no longer the current one (`value_now`).
         `new` allows a key no fact carries yet."""
-        from ..units import clean_key
+        from ..extract.label import clean_key
 
         with self.lock:
             if kind not in VALUE_KINDS:

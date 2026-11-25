@@ -6,7 +6,7 @@ import json
 import pytest
 from test_web_workspace import FACTS, fact, cite, make_run
 
-from fact_extractor import units
+from fact_extractor import legacy_brief as units
 from fact_extractor.web import summaries as S
 from fact_extractor.web.workspace import Workspace
 

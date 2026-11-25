@@ -30,12 +30,14 @@ import asyncio
 import math
 import re
 from collections.abc import Iterable
-from dataclasses import asdict
 
-from . import units as U
-from . import xref
+from .extract import CallSpec, Config, Executor
+from .extract import facts as _facts
+from .extract import xref
 from .models import TaggedDocument
-from .normalize import _STOP, values
+from .tagging import to_tagged
+from .text import STOP as _STOP
+from .text import values
 from .text.clip import clip
 from .text.words import content_terms
 from .playbooks import Playbook
@@ -250,8 +252,8 @@ async def relate(
         if only is not None and stored:  # nothing to ask against: the stored answers stay as they were
             out.update(units=list(stored.get("units") or []), incomplete=list(stored.get("incomplete") or []))
         return out
-    cfg = cfg or U.Config()
-    run = U._Run(doc, client, cfg, pb)
+    cfg = cfg or Config()
+    run = Executor(client, cfg, system="", document="")  # every RELATE call has its own system prompt
     sys_prompt = system(pb.relations or ALL_KINDS)
     allowed = pb.relations or ALL_KINDS
     cands = candidates(doc, records, earlier, out["ref_units"])
@@ -262,7 +264,8 @@ async def relate(
     answers: dict[str, tuple[str, list[tuple[int, str]]]] = {}
 
     async def ask(name: str, batch: list[dict]) -> None:
-        text = await run.call(name, "relate", relate_task(batch), cfg.label_max_output_tokens, system=sys_prompt)
+        spec = CallSpec(name, "relate", relate_task(batch), cfg.label_max_output_tokens, system=sys_prompt)
+        text = (await run.run(spec)).text
         got = parse(text, batch, allowed)
         answers.update(got)
 
@@ -273,8 +276,8 @@ async def relate(
         await asyncio.gather(*(ask(f"RELATE{k}b", left[i : i + BATCH]) for k, i in enumerate(range(0, len(left), BATCH), start=1)))
     all_rows = [by_unit[u] for u in doc.anchors]
     missing = [r["unit"] for r in all_rows if r["unit"] not in answers and r["unit"] not in keep]
-    for c in run.calls:
-        if c.name.endswith("b") and missing and c.status == "ok":
+    for c in run.records:
+        if c.name.endswith("b") and missing and c.status in ("ok", "retried"):
             c.status = "incomplete"
     tdocs = {no: t.doc_id for no, t, _ in earlier}
     for r in all_rows:
@@ -289,7 +292,7 @@ async def relate(
             "votes": [kind] if kind else [],
         })
     out["incomplete"] = missing
-    out["calls"] = [asdict(c) for c in run.calls]
+    out["calls"] = [c.to_json() for c in run.records]
     return out
 
 
@@ -316,7 +319,8 @@ def q_records(rel: dict, doc: TaggedDocument, deal_id: str, run_id: str) -> list
     ]
     if not problems:
         return []
-    recs = U._q_records([], xref.Result(status="ok", problems=problems), doc, deal_id, run_id)
+    made = _facts.q_records([], xref.Result(status="ok", problems=problems), to_tagged(doc), deal_id=deal_id, run_id=run_id)
+    recs = [r.to_json() for r in made]
     for r in recs:
         r["from_held"] = True
     return recs

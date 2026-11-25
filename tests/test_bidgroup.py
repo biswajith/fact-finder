@@ -8,12 +8,13 @@ from conftest import ScriptedClient, task_name
 
 from fact_extractor import bid as B
 from fact_extractor import bidgroup as G
-from fact_extractor import units
+from fact_extractor import legacy_group
+from fact_extractor.extract import Config
 from fact_extractor.ladder import conflict_id
 from fact_extractor.llm import CallFailed
 from fact_extractor.web import runs
 
-FAST = units.Config(backoff_base=0, warmup_timeout=1)
+FAST = Config(backoff_base=0, warmup_timeout=1)
 
 
 def fact(doc_no, doc_id, unit, text, cat="D", level=1, flags=(), replaced_by=""):
@@ -45,8 +46,8 @@ class FakeChecker:
 def test_group_task_is_unchanged_without_document_labels():
     facts = [fact(1, "A", "p1.1", "A|b"), fact(1, "A", "p1.2", "c")]
     facts[1]["citations"] = []
-    assert units.group_task("D", facts) == "TASK GROUP\nCategory: D = dates\n\n1|1|A/b\n2||c"  # captured before WP5
-    assert units.group_task("D", facts, {facts[0]["fact_id"]: "d2", facts[1]["fact_id"]: "d3"}) == (
+    assert legacy_group.group_task("D", facts) == "TASK GROUP\nCategory: D = dates\n\n1|1|A/b\n2||c"  # captured before WP5
+    assert legacy_group.group_task("D", facts, {facts[0]["fact_id"]: "d2", facts[1]["fact_id"]: "d3"}) == (
         "TASK GROUP\nCategory: D = dates\n\n1|d2 p.1|A/b\n2|d3|c"
     )
 

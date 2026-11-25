@@ -6,11 +6,12 @@ import pymupdf
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import bid as B
-from fact_extractor import reissue, results, units
+from fact_extractor import reissue, results
+from fact_extractor.extract import Config
 from fact_extractor.tagging import Heading, Page, Paragraph, tag_pages
 from fact_extractor.web.workspace import Workspace
 
-FAST = units.Config(backoff_base=0, warmup_timeout=1, brief=False, grouping=False, votes=1)
+FAST = Config(backoff_base=0, warmup_timeout=1, votes=1)
 RULES = {"must provide": "R", "due": "D", "shall submit": "X"}
 
 

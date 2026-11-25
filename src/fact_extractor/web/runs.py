@@ -163,7 +163,7 @@ def normalize(records: list[dict]) -> list[dict]:
             "flags": list(r.get("flags") or []),
             "status": r.get("status") or "valid",
             "note": r.get("note") or "",
-            "source_call": r.get("source_call") or "",
+            "source_call": r.get("origin") or r.get("source_call") or "",  # stored runs before extract x-1 say source_call
             "problems": list(r.get("problems") or []),
             "conflicts": list(r.get("conflicts") or []),
             "unresolved_ids": list(r.get("unresolved_ids") or []),
@@ -562,7 +562,7 @@ def code_differences(a: list[dict], b: list[dict]) -> list[dict]:
 
 
 def new_run_id() -> str:
-    """Same shape as units.extract's default run ID."""
+    """Same shape as extract's default run ID."""
     return f"run_{datetime.now(timezone.utc):%Y_%m_%d}_{uuid.uuid4().hex[:6]}"
 
 
@@ -600,9 +600,10 @@ def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
     The group and summary calls that follow depend on the facts found and are not listed.
     With a `playbook` only its calls are listed (and `votes` None means the playbook's own), and
     RELATE adds one call per batch of units."""
-    from .. import relate, units
+    from .. import relate
+    from ..extract import Config, chunks
 
-    cfg = units.Config()
+    cfg = Config()
     calls = playbook.calls if playbook is not None else ("LABEL", "STATE", "CHECK", "XREF")
     votes = votes or (playbook.votes if playbook is not None else 3)
 
@@ -612,12 +613,12 @@ def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
 
     rows = [
         {"call": f"LABEL{k}", "times": votes, "units": len(ids), "pages": pages(ids)}
-        for k, ids in enumerate(units.chunks(doc, cfg.units_per_label_call), start=1)
+        for k, ids in enumerate(chunks(doc, cfg.units_per_label_call), start=1)
     ]
     if "STATE" in calls:
         rows += [
             {"call": f"STATE{k}", "times": 1, "units": len(ids), "pages": pages(ids)}
-            for k, ids in enumerate(units.chunks(doc, cfg.units_per_state_call), start=1)
+            for k, ids in enumerate(chunks(doc, cfg.units_per_state_call), start=1)
         ]
     whole = {"times": 1, "units": len(doc.anchors), "pages": f"1-{doc.page_count}"}
     rows += [{"call": c, **whole} for c in ("CHECK", "XREF") if c in calls]

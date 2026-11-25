@@ -7,10 +7,11 @@ import pytest
 from conftest import ScriptedClient, task_name, who_answer
 
 from fact_extractor import bid as B
-from fact_extractor import playbooks, results, speakers, units
+from fact_extractor import bidvoices, playbooks, results
+from fact_extractor.extract import Config
 from fact_extractor.web import runs
 
-FAST = units.Config(backoff_base=0, warmup_timeout=1, brief=False, grouping=False)
+FAST = Config(backoff_base=0, warmup_timeout=1)
 
 
 def pdf(*lines: str) -> bytes:
@@ -30,7 +31,7 @@ async def add_call(bid, data, name="call.txt", **fields):
     """Upload a call, set its type, and let the stand-in model say who speaks each line."""
     d = bid.add_document(data, name)
     bid.update_document(d["no"], playbook="call-transcript", **fields)
-    return await speakers.read_voices(bid, d["no"], ScriptedClient(who_answer))
+    return await bidvoices.read_voices(bid, d["no"], ScriptedClient(who_answer))
 
 
 def add(bid, name="x.pdf", data=None, **fields):

@@ -7,11 +7,12 @@ import pytest
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import bid as B
-from fact_extractor import playbooks, relate, results, units
+from fact_extractor import playbooks, relate, results
+from fact_extractor.extract import Config
 from fact_extractor.models import Anchor, TaggedDocument
 from fact_extractor.web.workspace import NotFound, Workspace
 
-FAST = units.Config(backoff_base=0, warmup_timeout=1, brief=False, grouping=False)
+FAST = Config(backoff_base=0, warmup_timeout=1)
 
 
 def tagged(doc_id, *rows) -> TaggedDocument:

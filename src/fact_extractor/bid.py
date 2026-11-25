@@ -29,7 +29,12 @@ from datetime import date as _date
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import classify, cutters, ladder, playbooks, relate, reissue, results
+from . import cutters, ladder, playbooks, relate, reissue, results
+from .extract import VERSION as EXTRACT_VERSION
+from .extract import Config, Job, classify
+from .extract import extract as extract_facts
+from .extract import facts as _facts
+from .tagging import to_tagged
 
 BIDS = "_bids"
 SIDES = ("buyer", "ours", "other", "unknown")  # other: a named party that is neither the buyer nor us
@@ -152,7 +157,7 @@ class Bid:
     @staticmethod
     def call_info(doc: dict) -> dict:
         """The people who speak in a call, in order of first speech, from the voices the model found
-        (`speakers.find_voices`); none before they are found."""
+        (`extract.speakers.find_voices`); none before they are found."""
         names = list(dict.fromkeys((doc.get("voices") or {}).values()))
         return {"speakers": [{"id": n, "name": n, "email": "", "title": "", "affiliation": "", "organisation": "",
                               "note": ""} for n in names]}
@@ -187,7 +192,7 @@ class Bid:
         return self._change(no, go)
 
     def set_speaker_model(self, no: int, answer: dict) -> dict:
-        """Keep the model's answer about who is on which side (`speakers.by_model`) and propose the sides
+        """Keep the model's answer about who is on which side (`extract.speakers.by_model`) and propose the sides
         again with it. Does nothing once the speakers are confirmed or the document is extracted."""
         def go(m: dict, d: dict) -> None:
             if d["speakers_confirmed"] or d["run"] or not playbooks.load(d["playbook"]).spoken:
@@ -322,7 +327,7 @@ class Bid:
 
     def known_keys(self, no: int) -> dict[str, str]:
         """The keys the bid's other extracted documents gave their facts, each with the first value it
-        was given: a new document is asked to name the same value by the same key (units.key_rules)."""
+        was given: a new document is asked to name the same value by the same key (extract.label.key_rules)."""
         out: dict[str, str] = {}
         for d in issue_order(self.manifest()):
             if d["no"] == no or not d.get("run"):
@@ -493,7 +498,7 @@ def propose_speakers(info: dict, team: list[dict], b_fact_texts: list[str], mode
     """A side for each speaker of a call. The team list wins; then the model's answer when it names the
     buyer, us or another party; then the buyer's facts. Each entry:
     `{id, name, side, proposed, why, organisation, title, note, acts_for}`; `side` is left empty for the
-    user to confirm. `model` is `speakers.by_model`'s answer, by speaker id."""
+    user to confirm. `model` is `extract.speakers.by_model`'s answer, by speaker id."""
     ours = {str(t.get("name", "")).strip().casefold() for t in team} - {""}
     out = []
     for s in info.get("speakers", []):
@@ -620,8 +625,6 @@ async def _relate(bid: Bid, d: dict, pb: playbooks.Playbook, tagged, facts: Reco
 def _with_held_q(rel: dict, tagged, facts: Records, report: dict, pb: playbooks.Playbook) -> Records:
     """The facts without the Q facts an earlier RELATE run made for held references, plus the ones
     this answer needs; the report's counts follow."""
-    from . import units as U
-
     dropped = {f["fact_id"] for f in facts if f.get("from_held")}
     facts = [f for f in facts if not f.get("from_held")]
     for f in facts:
@@ -632,7 +635,7 @@ def _with_held_q(rel: dict, tagged, facts: Records, report: dict, pb: playbooks.
     for q in relate.q_records(rel, tagged, report.get("deal_id", ""), report.get("run_id", "")):
         apply_levels(q, pb)
         facts.append(q)
-    U._mark_conflicts(facts)
+    _facts.mark_conflicts(facts)
     report["facts"] = len(facts)
     report["by_category"] = dict(Counter(f["category"] for f in facts))
     report["by_status"] = dict(Counter(f["status"] for f in facts))
@@ -645,8 +648,6 @@ async def _relate_stored(bid: Bid, no: int, pb: playbooks.Playbook, found: resul
     references and the report's `relate_calls`. The labels, statements and checks are kept.
     With `only_incomplete`, only the units the stored answer left unanswered are asked, the other
     answers are kept, and the new calls are added to the report's `relate_calls`."""
-    from . import units as U
-
     d = bid.document(no)
     tagged = results.load_document(found.folder, d["doc_id"])
     if tagged is None:
@@ -655,7 +656,7 @@ async def _relate_stored(bid: Bid, no: int, pb: playbooks.Playbook, found: resul
     facts, report = found.facts(), found.report()
     say("relate", "running")
     only = list(old.get("incomplete") or []) if only_incomplete else None
-    rel = await _relate(bid, d, pb, tagged, [f for f in facts if not f.get("from_held")], client, cfg or U.Config(votes=pb.votes),
+    rel = await _relate(bid, d, pb, tagged, [f for f in facts if not f.get("from_held")], client, cfg or Config(votes=pb.votes),
                         old.get("ref_units") or [], old.get("held_refs") or [], only=only, stored=old if only_incomplete else None)
     report["relate_calls"] = [*(report.get("relate_calls") or []), *rel.pop("calls")] if only_incomplete else rel.pop("calls")
     facts = _with_held_q(rel, tagged, facts, report, pb)
@@ -698,7 +699,6 @@ async def extract_document(
     answer left unanswered (see `Bid.incomplete_relations`). `on_step(no, step, status, detail)` hears `cut`,
     `extract`, `relate` and `save`. On an error the manifest says `failed` with the message, and the
     error is raised."""
-    from . import units as U
     from .web import runs
 
     def say(step: str, status: str, detail: str = "") -> None:
@@ -720,7 +720,7 @@ async def extract_document(
     if missing:
         raise ValueError(f"document {no} is not ready: {', '.join(missing)}")
     try:
-        found = store.find(d["sha256"], U.VERSION, d["doc_id"], pb.key)
+        found = store.find(d["sha256"], EXTRACT_VERSION, d["doc_id"], pb.key)
         if found:
             say("extract", "reused", "stored result")
             mark(run=_run_path(found), status="extracted", error="")
@@ -735,17 +735,16 @@ async def extract_document(
             raise ValueError("the document has no text")
         say("cut", "done", f"{len(tagged.anchors)} units")
         say("extract", "running")
-        cfg = dataclasses.replace(cfg or U.Config(votes=pb.votes), votes=votes or (cfg.votes if cfg else pb.votes))
+        cfg = dataclasses.replace(cfg or Config(votes=pb.votes), votes=votes or (cfg.votes if cfg else pb.votes))
         before = _previous_result(bid, d, pb)
         if before is not None:  # a reissued RFP: units that align to the previous version keep its votes
             result = await reissue.extract(
                 tagged, before, client, pb, cfg, deal_id=bid.manifest()["deal_id"], run_id=runs.new_run_id(),
             )
         else:
-            result = await U.extract(
-                tagged, client, deal_id=bid.manifest()["deal_id"], cfg=cfg, run_id=runs.new_run_id(), playbook=pb,
-                hold_section_refs="RELATE" in pb.calls, known_keys=bid.known_keys(no),
-            )
+            job = Job(bid.manifest()["deal_id"], cfg, runs.new_run_id(), known_keys=bid.known_keys(no),
+                      hold_section_refs="RELATE" in pb.calls)
+            result = await extract_facts(to_tagged(tagged), pb, client, job=job)
         for r in result.facts:
             apply_levels(r, pb)
         say("extract", "done", f"{len(result.facts)} facts")
@@ -758,7 +757,7 @@ async def extract_document(
             say("relate", "done", f"{len(rel['units'])} units, {len(rel['incomplete'])} left out")
         say("save", "running")
         saved = store.save(
-            data, d["sha256"], U.VERSION, result, result.labels, playbook=pb.key, source_name=d["file_name"],
+            data, d["sha256"], EXTRACT_VERSION, result, result.labels, playbook=pb.key, source_name=d["file_name"],
             units=tagged,
         )
         if rel is not None:

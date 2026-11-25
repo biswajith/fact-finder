@@ -42,7 +42,6 @@ def main(argv: list[str] | None = None) -> int:
             )
             p.add_argument("--no-statements", action="store_true", help="show every fact in the RFP's own words")
             p.add_argument("--no-xref", action="store_true", help="skip the cross-reference call (references are found by the model and verified in code)")
-            p.add_argument("--no-grouping", action="store_true", help="skip the round that groups repeated points and list items")
             p.add_argument("--parallel", type=int, default=None, help="calls at once (default 48)")
             p.add_argument("--no-check", action="store_true", help="skip the model contradiction check")
             p.add_argument("--out", default="-", help="facts JSON file, - for stdout")
@@ -154,9 +153,10 @@ def _write_out(args, facts: list[dict], report: dict) -> None:
 
 def _show_stored(args, doc_id: str) -> bool:
     """Write out the stored result for this PDF, if there is one."""
-    from . import results, units
+    from . import results
+    from .extract import VERSION
 
-    stored = results.ResultStore(args.store).find(results.pdf_hash(args.pdf), units.VERSION, doc_id)
+    stored = results.ResultStore(args.store).find(results.pdf_hash(args.pdf), VERSION, doc_id)
     if stored is None:
         return False
     _write_out(args, stored.facts(), stored.report())
@@ -169,22 +169,23 @@ def _show_stored(args, doc_id: str) -> bool:
 
 
 def _extract(args, doc) -> None:
-    """Extract and store (units.py, results.py); `_show_stored` has already looked for a stored result."""
-    from . import results, units
+    """Extract and store (extract/, results.py); `_show_stored` has already looked for a stored result."""
+    import dataclasses
 
+    from . import playbooks, results
+    from .extract import VERSION, Config, Job, extract
     from .llm import OpenAIClient
+    from .tagging import to_tagged
 
     store = results.ResultStore(args.store)
     sha = results.pdf_hash(args.pdf)
     previous = store.latest(sha, doc.doc_id)
-    cfg = units.Config(
-        votes=args.votes, statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref, grouping=not args.no_grouping,
-    )
+    cfg = Config(votes=args.votes, statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
     if args.parallel:
-        cfg.max_parallel = args.parallel
-    result = asyncio.run(units.extract(doc, OpenAIClient(args.model), deal_id=args.deal_id, cfg=cfg))
+        cfg = dataclasses.replace(cfg, max_parallel=args.parallel)
+    result = asyncio.run(extract(to_tagged(doc), playbooks.load("rfp"), OpenAIClient(args.model), job=Job(args.deal_id, cfg)))
     saved = store.save(
-        args.pdf, sha, units.VERSION, result, result.labels,
+        args.pdf, sha, VERSION, result, result.labels,
         playbook="rfp@1", source_name=os.path.basename(args.pdf), units=doc,
     )
     _write_out(args, result.facts, result.report)
@@ -192,7 +193,6 @@ def _extract(args, doc) -> None:
     print(
         f"{r['facts']} facts from {r['ids']} units in {r['seconds']['total']} s: "
         f"{r['facts_votes_agreed']} with all {r['votes']} votes agreed, {r['facts_votes_split']} split; "
-        f"{r['facts_in_groups']} facts in {sum(r['groups'].values())} groups; "
         f"{r['output_tokens']} output tokens, cache hit {r['cache_hit_calls_2_to_n']}, "
         f"failed calls {r['failed_calls']}, cut calls {r['cut_calls']}, incomplete calls {r['incomplete_calls']}, "
         f"{len(r['retried_calls'])} retried",
@@ -309,14 +309,14 @@ def _suggest_speakers(bid, doc: dict) -> dict:
     if doc["speakers_confirmed"] or not playbooks.load(doc["playbook"]).spoken or not has_api_key():
         return doc
     try:
-        from . import speakers
+        from . import bidvoices
         from .llm import OpenAIClient
 
         client = OpenAIClient()
         if not doc.get("voices"):
-            doc = asyncio.run(speakers.read_voices(bid, doc["no"], client)) or doc
+            doc = asyncio.run(bidvoices.read_voices(bid, doc["no"], client)) or doc
         if doc["speakers"]:
-            doc = asyncio.run(speakers.suggest(bid, doc["no"], client)) or doc
+            doc = asyncio.run(bidvoices.suggest(bid, doc["no"], client)) or doc
     except Exception:
         pass
     return doc

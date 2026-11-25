@@ -14,11 +14,12 @@ import pytest
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import bid as B
-from fact_extractor import classify, cutters, playbooks, results, speakers, units
+from fact_extractor import bidvoices, cutters, playbooks, results
+from fact_extractor.extract import Config, classify
 from fact_extractor.web import runs
 from fact_extractor.web.workspace import Workspace
 
-CFG = units.Config(backoff_base=0, warmup_timeout=1)
+CFG = Config(backoff_base=0, warmup_timeout=1)
 
 # --- the made-up documents ----------------------------------------------------------------
 
@@ -198,7 +199,7 @@ def sides(req) -> str:
 
 HANDLERS = {
     "LABEL": label_or_state, "STATE": label_or_state, "CHECK": lambda r: "END|0\n", "XREF": xref, "RELATE": relate,
-    "GROUP": group, "BRIEF": lambda r: "END|0\n", "CLASSIFY": classify_answer, "WHO": who, "SPEAKERS": sides,
+    "GROUP": group, "CLASSIFY": classify_answer, "WHO": who, "SPEAKERS": sides,
 }
 
 
@@ -240,7 +241,7 @@ async def build_bid(root, client: ScriptedClient, checker, name: str = "Ulster C
         if got is not None:
             bid.set_proposal(doc["no"], got)
         if playbooks.load(bid.document(doc["no"])["playbook"]).spoken:  # as the web does at upload
-            await speakers.read_voices(bid, doc["no"], client)
+            await bidvoices.read_voices(bid, doc["no"], client)
     with bid.lock:  # as the web's PATCH does
         m = bid.manifest()
         m["team"] = [{"name": "Tom Okafor"}, {"name": "Lena Voss"}]
@@ -249,7 +250,7 @@ async def build_bid(root, client: ScriptedClient, checker, name: str = "Ulster C
     bid.update_document(nos["RFP-2027-04"], confirmed=True, issue_date="2027-05-03")
     bid.update_document(nos["Addendum 1"], confirmed=True)
     bid.update_document(nos["deal notes"], confirmed=True)
-    call = await speakers.suggest(bid, nos["capture call"], client)
+    call = await bidvoices.suggest(bid, nos["capture call"], client)
     bid.update_document(nos["capture call"], confirmed=True, speakers_confirmed=True, speakers=[
         {"id": s["id"], "side": s["proposed"]} for s in call["speakers"]])
     for d in B.issue_order(bid.manifest()):

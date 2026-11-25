@@ -1,6 +1,6 @@
 """One summary per section, in rows: what a bid manager must know, with the facts behind each row.
 
-The sections are the extraction's (units.SECTIONS: buyer, submission, gates, scoring, questions)
+The sections are the extraction's (brief.SECTIONS: buyer, submission, gates, scoring, questions)
 and three more written only here (key dates, contract, requirements). Key dates has no fixed
 rows: the model writes one row per event, each with its date and time. A row summary written at extraction
 time is the section's first version ("extraction"); the section stores a hash of its input, so a
@@ -19,9 +19,9 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import Protocol
 
-from .. import units
-from ..normalize import missing_values
-from ..units import Section
+from .. import legacy_brief as brief
+from ..text import missing_values
+from ..legacy_brief import Section
 from . import ModelUnavailable, model_name, require_api_key
 from .runs import _when, buyer_rows
 from .workspace import State, Workspace, now
@@ -44,7 +44,7 @@ REQUIREMENTS = Section("requirements", "Requirements", ("R",), "what an RFP requ
 ))
 # Key dates has no fixed rows: one row per event, which the model finds in the date facts.
 DATES = Section("dates", "Key dates", ("D",), "the key dates of an RFP", ())
-SECTIONS: tuple[Section, ...] = (*units.SECTIONS, CONTRACT, REQUIREMENTS, DATES)
+SECTIONS: tuple[Section, ...] = (*brief.SECTIONS, CONTRACT, REQUIREMENTS, DATES)
 BY_KEY = {s.key: s for s in SECTIONS}
 
 
@@ -85,12 +85,12 @@ def _effective(f: dict) -> bool:
 
 def section_facts(state: State, spec: Section) -> list[dict]:
     """Effective facts of the section, in document order; deleted and replaced ones left out."""
-    return [f for f in units.section_facts(spec, state.facts) if _effective(f)]
+    return [f for f in brief.section_facts(spec, state.facts) if _effective(f)]
 
 
 def original_facts(ws: Workspace, spec: Section) -> list[dict]:
     """The section's facts as extracted, before any correction."""
-    return [f for f in units.section_facts(spec, ws.run().records) if _effective(f)]
+    return [f for f in brief.section_facts(spec, ws.run().records) if _effective(f)]
 
 
 def decisions(state: State, facts: list[dict]) -> list[str]:
@@ -129,8 +129,8 @@ KEEP_FIGURES = ("When a row cannot hold every item in under 60 words, keep the f
 
 
 def brief_system(spec: Section) -> str:
-    """The extraction's summary prompt (units.py, unchanged for the pipeline), plus the web's rule on figures."""
-    return units.brief_system(spec) + "\n" + KEEP_FIGURES
+    """The extraction's summary prompt (legacy_brief.py, unchanged), plus the web's rule on figures."""
+    return brief.brief_system(spec) + "\n" + KEEP_FIGURES
 
 
 def dates_system() -> str:
@@ -179,11 +179,11 @@ def parse_dates(text: str, facts: list[dict]) -> list[dict]:
         if len(p) < 3 or p[0].upper() == "END":
             continue
         day, time, event = p[0], p[1], " ".join(p[2].split())
-        if not event or units.NOT_STATED.search(event):
+        if not event or brief.NOT_STATED.search(event):
             continue
         day = day if DATE_RE.match(day) else ""
         time = time.zfill(5) if TIME_RE.match(time) else ""
-        cited = [facts[n - 1] for n in units.fact_numbers(p[3] if len(p) > 3 else "", len(facts))]
+        cited = [facts[n - 1] for n in brief.fact_numbers(p[3] if len(p) > 3 else "", len(facts))]
         sources = [f["text"] for f in cited] + [f.get("source_text", "") for f in cited]
         claim = " ".join(x for x in (day, time, event) if x)
         rows.append({
@@ -217,7 +217,7 @@ def input_hash(facts: list[dict], decided: list[str]) -> str:
 
 
 def user_message(facts: list[dict], decided: list[str]) -> str:
-    out = units.brief_task(facts)
+    out = brief.brief_task(facts)
     if decided:
         lines = "\n".join("decision: " + " ".join(d.split()) for d in decided)
         out += ("\n\nThe customer's decisions between conflicting statements follow, one per line. They are data, "
@@ -370,7 +370,7 @@ class SummaryService:
                 rows = parse_dates(raw, facts)
             else:
                 raw = await self.model.complete(brief_system(spec), user_message(facts, decided)) if facts else ""
-                rows = units.parse_brief(raw, facts, names)
+                rows = brief.parse_brief(raw, facts, names)
             result = {"rows": rows, "generated_at": now(), "input_hash": digest, "error": None}
         except Exception as e:  # a failed call must not kill the rebuild loop
             msg = str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"

@@ -6,25 +6,28 @@ from pathlib import Path
 import pytest
 from conftest import ScriptedClient, task_name
 
-from fact_extractor import playbooks, units, xref
+from fact_extractor import legacy_brief, legacy_group, playbooks
+from fact_extractor.extract import Config, Job, extract, label, state, xref
+from fact_extractor.extract.check import CHECK_TASK
+from fact_extractor.read import cut_pages, tag
 
 SNAPSHOT = json.loads((Path(__file__).parent / "prompt_snapshot.json").read_text(encoding="utf-8"))
-FAST = units.Config(backoff_base=0, warmup_timeout=1)
+FAST = Config(backoff_base=0, warmup_timeout=1)
+RFP = playbooks.load("rfp")
 
 
 def test_rfp_prompts_are_unchanged():
     ids = ["p1.1", "p1.2"]
-    assert units.SYSTEM == SNAPSHOT["SYSTEM"]
     assert playbooks.load("rfp").system() == SNAPSHOT["SYSTEM"]
     assert playbooks.load("reissued-rfp").system() == SNAPSHOT["SYSTEM"]
-    assert units.label_task(ids) == SNAPSHOT["label_task"]
-    assert units.state_task(ids) == SNAPSHOT["state_task"]
-    assert units.CHECK_TASK == SNAPSHOT["CHECK_TASK"]
-    assert units.GROUP_SYSTEM == SNAPSHOT["GROUP_SYSTEM"]
+    assert label.label_task(ids, RFP) == SNAPSHOT["label_task"]
+    assert state.state_task(ids, RFP) == SNAPSHOT["state_task"]
+    assert CHECK_TASK == SNAPSHOT["CHECK_TASK"]
+    assert legacy_group.GROUP_SYSTEM == SNAPSHOT["GROUP_SYSTEM"]
     assert xref.TASK == SNAPSHOT["xref_TASK"]
-    assert {s.key for s in units.SECTIONS} == set(SNAPSHOT["brief"])
-    for sec in units.SECTIONS:
-        assert units.brief_system(sec) == SNAPSHOT["brief"][sec.key]
+    assert {s.key for s in legacy_brief.SECTIONS} == set(SNAPSHOT["brief"])
+    for sec in legacy_brief.SECTIONS:
+        assert legacy_brief.brief_system(sec) == SNAPSHOT["brief"][sec.key]
 
 
 def test_every_playbook_loads():
@@ -35,7 +38,7 @@ def test_every_playbook_loads():
         assert pb.key == f"{pb.name}@{pb.version}" and pb.body and pb.description
         assert pb.system().startswith("You read ") and "{" not in pb.system().replace("[p12.4]", "")
         assert "LABEL" in pb.calls and sorted(pb.precedence) == sorted(pb.codes)
-    assert playbooks.load("rfp").sections == tuple(s.key for s in units.SECTIONS)
+    assert playbooks.load("rfp").sections == tuple(s.key for s in legacy_brief.SECTIONS)
     assert "PRIORITY = " in playbooks.load("call-transcript").system()
     assert "precedence:" in playbooks.load("change-addendum").system()
     assert "RELATE" in playbooks.load("qa-addendum").calls and "RELATE" not in playbooks.load("rfp").calls
@@ -43,8 +46,8 @@ def test_every_playbook_loads():
 
 def test_non_rfp_task_texts_say_the_document():
     pb = playbooks.load("call-transcript")
-    assert "the RFP" not in units.state_task(["p1.1"], pb) and "the document" in units.state_task(["p1.1"], pb)
-    assert "tentative" in units.label_task(["p1.1"], pb)
+    assert "the RFP" not in state.state_task(["p1.1"], pb) and "the document" in state.state_task(["p1.1"], pb)
+    assert "tentative" in label.label_task(["p1.1"], pb)
 
 
 GOOD = """---
@@ -89,13 +92,16 @@ def test_missing_header_and_unknown_playbook():
 
 def test_parse_labels_knows_the_playbooks_codes():
     transcript = playbooks.load("call-transcript")
-    assert units.parse_labels("p1.1|PRIORITY|tentative", ["p1.1"], transcript) == {"p1.1": (("PRIORITY",), ("tentative",))}
-    assert units.parse_labels("p1.1|PRIORITY", ["p1.1"]) == {}
-    assert units.parse_labels("p1.1|PRIORITY", ["p1.1"], playbooks.load("rfp")) == {}
-    assert units.parse_labels("p1.1|R|tentative", ["p1.1"]) == {"p1.1": (("R",), ())}
+    assert label.parse_labels("p1.1|PRIORITY|tentative", ["p1.1"], transcript) == {"p1.1": (("PRIORITY",), ("tentative",))}
+    assert label.parse_labels("p1.1|PRIORITY", ["p1.1"], RFP) == {}
+    assert label.parse_labels("p1.1|R|tentative", ["p1.1"], RFP) == {"p1.1": (("R",), ())}
 
 
-async def test_transcript_run_makes_no_check_and_no_xref(doc):
+async def test_transcript_run_makes_no_check_and_no_xref():
+    from conftest import sample_pages
+
+    doc = tag(cut_pages("rfp-001", sample_pages()))
+
     def handler(req):
         kind = task_name(req)
         if kind in ("LABEL", "STATE"):
@@ -106,7 +112,7 @@ async def test_transcript_run_makes_no_check_and_no_xref(doc):
 
     client = ScriptedClient(handler)
     pb = playbooks.load("call-transcript")
-    res = await units.extract(doc, client, deal_id="d", cfg=FAST, run_id="r1", playbook=pb)
+    res = await extract(doc, pb, client, job=Job("d", FAST, "r1"))
     kinds = {task_name(r) for r in client.requests}
     assert "CHECK" not in kinds and "XREF" not in kinds and "BRIEF" not in kinds and "LABEL" in kinds
     assert {r.system for r in client.requests if task_name(r) == "LABEL"} == {pb.system()}

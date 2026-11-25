@@ -1,4 +1,4 @@
-"""Speakers' sides by the model (speakers.py): the answer checked in code, and how the bid uses it."""
+"""Who speaks each line and which side each person is on (extract/speakers.py): the answers checked in code."""
 
 import asyncio
 
@@ -6,9 +6,11 @@ import pytest
 from conftest import ScriptedClient, who_answer
 
 from fact_extractor import bid as B
-from fact_extractor import cutters, playbooks, speakers
+from fact_extractor import cutters
 from fact_extractor.api import SourceUnit
+from fact_extractor.extract import speakers
 from fact_extractor.llm import CallFailed
+from fact_extractor.read import number_units, tag
 
 HEADER = """Meeting: Kickoff
 Date: 2026-03-02
@@ -28,9 +30,7 @@ Attendees:
 
 
 def tagged(text: str = HEADER):
-    from fact_extractor.api import document_from_units
-
-    return document_from_units("call", cutters.read(text.encode(), "call.txt"))[0]
+    return tag(number_units("call", cutters.read(text.encode(), "call.txt"))[0])
 
 
 async def ainfo():
@@ -85,7 +85,7 @@ LINES = (
 @pytest.mark.asyncio
 async def test_by_model_keeps_good_lines_and_checks_the_rest():
     client = ScriptedClient(lambda r: LINES)
-    got = await speakers.by_model(await ainfo(), HEADER, CONTEXT, client)
+    got = await speakers.by_model(await ainfo(), HEADER, CONTEXT, client=client)
     assert set(got) == {"Ann Lee", "Bo Kim", "Cy Day"}  # an unknown ID and a bad side are dropped
     assert got["Ann Lee"] == {"side": "other", "organisation": "Fenwick Advisory", "acts_for": "buyer", "reason": "set up the call for the town"}
     assert got["Cy Day"]["organisation"] == ""  # not in the text: dropped
@@ -99,7 +99,7 @@ async def test_by_model_keeps_good_lines_and_checks_the_rest():
 @pytest.mark.asyncio
 async def test_by_model_returns_none_when_the_call_fails_and_retries_once():
     client = ScriptedClient(lambda r: CallFailed("down"))
-    assert await speakers.by_model(await ainfo(), "", CONTEXT, client) is None
+    assert await speakers.by_model(await ainfo(), "", CONTEXT, client=client) is None
     assert len(client.requests) == 2
 
 
@@ -109,60 +109,3 @@ def test_opening_text_is_speaker_lines_up_to_the_word_limit():
     assert text.splitlines() == ["Ann Lee: one two three four"] * 2 + ["Ann Lee: one two"]
 
 
-# --- the bid ---------------------------------------------------------------------------------
-
-
-MODEL = {
-    "Ann Lee": {"side": "other", "organisation": "Fenwick Advisory", "acts_for": "buyer", "reason": "advisor"},
-    "Bo Kim": {"side": "buyer", "organisation": "Town of Marlow", "acts_for": "", "reason": "the town"},
-    "Cy Day": {"side": "buyer", "organisation": "Northgate Systems", "acts_for": "", "reason": "wrongly"},
-    "Di Fox": {"side": "unknown", "organisation": "", "acts_for": "", "reason": "no sign"},
-}
-
-
-def test_proposal_order_team_list_then_model_then_b_fact():
-    inf = {"speakers": [{"id": s, "name": s} for s in ("Ann Lee", "Bo Kim", "Cy Day", "Di Fox", "Ed Roe")]}
-    got = {s["id"]: s for s in B.propose_speakers(inf, [{"name": "Cy Day"}], ["Ask Ed Roe."], MODEL)}
-    assert (got["Cy Day"]["proposed"], got["Cy Day"]["why"]) == ("ours", "team list")
-    assert (got["Ann Lee"]["proposed"], got["Ann Lee"]["why"], got["Ann Lee"]["acts_for"]) == ("other", "model: advisor", "buyer")
-    assert (got["Bo Kim"]["proposed"], got["Bo Kim"]["organisation"]) == ("buyer", "Town of Marlow")
-    assert (got["Di Fox"]["proposed"], got["Di Fox"]["why"]) == ("unknown", "none")  # model said unknown
-    assert (got["Ed Roe"]["proposed"], got["Ed Roe"]["why"]) == ("buyer", "B fact")
-    also = {s["id"]: s for s in B.propose_speakers({"speakers": [{"id": "Ed Roe", "name": "Ed Roe"}]}, [], ["Ask Ed Roe."], {"Ed Roe": MODEL["Ann Lee"]})}
-    assert also["Ed Roe"]["proposed"] == "other"  # the model beats a B fact
-
-
-def test_other_is_ready_and_level_3_without_unclear_and_unknown_stays_unclear():
-    pb = playbooks.load("call-transcript")
-    call = {"confirmed": True, "playbook": "call-transcript", "issue_date": "2026-03-02", "speakers_confirmed": True, "voices": {},
-            "speakers": [{"side": "other"}, {"side": "buyer"}]}
-    assert B.ready(call) == []
-    assert B.level_of(pb, ["other"]) == (3, [])
-    assert B.level_of(pb, ["other", "ours"]) == (3, [])
-    assert B.level_of(pb, ["other", "buyer"]) == (2, [])
-    assert B.level_of(pb, ["other", "unknown"]) == (3, ["unclear"])
-    assert B.level_of(pb, ["unknown"]) == (3, ["unclear"])
-
-
-def test_the_stored_answer_re_proposes_and_a_confirmed_call_is_never_changed(tmp_path):
-    bid = B.create(tmp_path, "Marlow", "m")
-    doc = bid.add_document(HEADER.encode(), "call.txt")
-    bid.update_document(doc["no"], playbook="call-transcript")
-    assert B.ready(bid.document(doc["no"]))[:1] == ["type not confirmed"] and bid.document(doc["no"])["voices"] is None
-    doc = asyncio.run(speakers.read_voices(bid, doc["no"], ScriptedClient(who_answer)))
-    assert all(s["proposed"] == "unknown" for s in doc["speakers"])
-    doc = bid.set_speaker_model(doc["no"], MODEL)
-    got = {s["name"]: s for s in doc["speakers"]}
-    assert got["Ann Lee"]["proposed"] == "other" and got["Ann Lee"]["organisation"] == "Fenwick Advisory"
-    bid.update_document(doc["no"], confirmed=True)
-    m = bid.manifest()
-    m["team"] = [{"name": "Cy Day"}]
-    bid.save(m)
-    doc = bid.refresh_speakers(doc["no"])  # the team list changes the proposal without a new call
-    assert {s["name"]: s["proposed"] for s in doc["speakers"]}["Cy Day"] == "ours"
-    bid.update_document(doc["no"], speakers=[{"name": s["name"], "side": "other"} for s in doc["speakers"]], speakers_confirmed=True)
-    again = bid.set_speaker_model(doc["no"], {})
-    assert again["speakers_model"] == MODEL and {s["side"] for s in again["speakers"]} == {"other"}
-    with pytest.raises(ValueError):
-        bid.update_document(doc["no"], speakers=[{"name": "Ann Lee", "side": "third"}])
-    assert bid.set_voices(doc["no"], {})["voices"] == again["voices"]  # confirmed: the voices stay

@@ -35,11 +35,12 @@ import load  # noqa: E402  (tests/fixtures/golden/load.py)
 from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa: E402
 
 from fact_extractor import bid as B  # noqa: E402
-from fact_extractor import bidgroup, classify, cutters, ladder, playbooks, relate, speakers, units  # noqa: E402
+from fact_extractor import bidgroup, cutters, ladder, playbooks, relate  # noqa: E402
+from fact_extractor.extract import Config, Job, classify, extract, speakers  # noqa: E402
 from fact_extractor.domain import ids  # noqa: E402
-from fact_extractor.read import read, tag  # noqa: E402
+from fact_extractor.read import cut_pages, read, tag  # noqa: E402
 from fact_extractor.models import Anchor, TaggedDocument  # noqa: E402
-from fact_extractor.tagging import tag_pages  # noqa: E402
+from fact_extractor.tagging import to_tagged  # noqa: E402
 from fact_extractor.web import agent as A  # noqa: E402
 from fact_extractor.web import chatlog, planning as P, summaries, workspace  # noqa: E402
 from fact_extractor.web.consistency import ConsistencyChecker  # noqa: E402
@@ -158,7 +159,7 @@ def produce_tagging() -> dict:
 
 # --- the scripted extraction -------------------------------------------------------------------
 
-FAST = units.Config(backoff_base=0, warmup_timeout=1)
+FAST = Config(backoff_base=0, warmup_timeout=1)
 LABELS = {
     "p1.1": "B", "p1.2": "S", "p1.3": "D", "p1.4": "D",
     "p2.1": "R", "p2.2": "R|risk", "p2.3": "R|post-award", "p2.t1r1": "=", "p2.t1r2": "R",
@@ -192,16 +193,16 @@ def scripted_client() -> ScriptedClient:
 
 
 def _extract():
-    doc = tag_pages("rfp-001", sample_pages())
+    doc = tag(cut_pages("rfp-001", sample_pages()))
     client = scripted_client()
-    res = asyncio.run(units.extract(doc, client, deal_id="d", cfg=FAST, run_id="r1"))
+    res = asyncio.run(extract(doc, playbooks.load("rfp"), client, job=Job("d", FAST, "r1")))
     return doc, client, res
 
 
 def produce_extract() -> dict:
-    """One scripted `units.extract` on a small tagged document: its facts, report and the rest of the result."""
+    """One scripted `extract.pipeline.extract` on a small tagged document: its facts, report and the rest of the result."""
     doc, _client, res = _extract()
-    return norm({"doc": {"doc_id": doc.doc_id, "tag": doc.tagged_text}, "run_id": res.run_id, "facts": res.facts,
+    return norm({"doc": {"doc_id": doc.doc_id, "tag": doc.text}, "run_id": res.run_id, "facts": res.facts,
                  "report": res.report, "labels": res.labels, "held_refs": res.held_refs,
                  "section_units": res.section_units})
 
@@ -237,7 +238,7 @@ def _call_bodies(tmp) -> dict:
     doc = cutters.read_document((REPO / "examples/multi-doc/durham-call-2024-07-24.txt").read_bytes(),
                                 "durham-call-2024-07-24.txt", "durham-call-2024-07-24", tmp)
     client = ScriptedClient(who_answer)
-    voices = asyncio.run(speakers.find_voices(doc, client))
+    voices = asyncio.run(speakers.find_voices(to_tagged(doc), client))
     out["WHO"] = {"input": {"document": "examples/multi-doc/durham-call-2024-07-24.txt"}, "voices": voices,
                   "requests": bodies(client.requests)}
     # SPEAKERS: which side each person is on
@@ -248,7 +249,7 @@ def _call_bodies(tmp) -> dict:
     opening = speakers.opening_text(list(doc.anchors.values()))
     answer = "\n".join(f"{s['id']}|BUYER|City of Durham|-|says so" for s in info["speakers"]) + f"\nEND|{len(info['speakers'])}\n"
     client = ScriptedClient(lambda r: answer)
-    got = asyncio.run(speakers.by_model(info, opening, ctx, client))
+    got = asyncio.run(speakers.by_model(info, opening, ctx, client=client))
     out["SPEAKERS"] = {"input": {"info": info, "context": ctx, "opening": opening}, "answer": got,
                        "requests": bodies(client.requests)}
     # CLASSIFY: what kind of document, from the start of the deal notes
@@ -321,7 +322,7 @@ def produce_prompts() -> dict:
     """The exact request of every call kind, with the input that produced it."""
     _doc, client, _res = _extract()
     first = {k: [b for b in bodies(client.requests) if task_name_of(b) == k]
-             for k in ("LABEL", "STATE", "CHECK", "XREF", "GROUP", "BRIEF")}
+             for k in ("LABEL", "STATE", "CHECK", "XREF")}  # no GROUP or BRIEF per document any more
     out = {k: {"input": {"document": "tests/conftest.py sample_pages, scripted as tests/golden/test_old_matches.py"},
                "requests": v} for k, v in first.items()}
     out["RELATE"] = _relate_bodies()
@@ -528,7 +529,33 @@ def produce_chat_turn() -> dict:
 
 def check(kind: str, produced) -> None:
     stored = load.read(kind)
-    assert produced == stored, f"the old code no longer reproduces golden fixture {kind!r}"
+    assert produced == stored, f"the code no longer reproduces golden fixture {kind!r}"
+
+
+# --- what changed on purpose in phase 2 (docs/rewrite/steps/03-extract.md) -------------------------
+
+
+def as_extracted_now(stored: dict) -> dict:
+    """The stored `extract` fixture with the allowed differences applied, so that it must equal what the pipeline gives:
+    - a fact's `source_call` is now `origin`;
+    - there are no GROUP and BRIEF calls (they moved out of the per-document extraction), so the calls of the report,
+      its token total and its `summaries`, `groups` and `facts_in_groups` are gone;
+    - the report names the new pipeline version, `x-1`."""
+    out = json.loads(json.dumps(stored))
+    for f in out["facts"]:
+        f["origin"] = f.pop("source_call")
+    rep = out["report"]
+    rep["calls"] = [c for c in rep["calls"] if c["kind"] not in ("group", "brief")]
+    rep["output_tokens"] = sum(c["usage"]["output_tokens"] for c in rep["calls"])
+    for key in ("summaries", "groups", "facts_in_groups"):
+        del rep[key]
+    rep["pipeline"] = "x-1"
+    return out
+
+
+def as_prompted_now(stored: dict) -> dict:
+    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests."""
+    return {k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}
 
 
 def test_fixtures_exist_and_are_small():
@@ -543,7 +570,7 @@ def test_tagging_matches():
 
 
 def test_prompts_match():
-    check("prompts", produce_prompts())
+    assert produce_prompts() == as_prompted_now(load.read("prompts"))
 
 
 def test_summary_prompts_match():
@@ -563,7 +590,7 @@ def test_replay_matches():
 
 
 def test_scripted_extraction_matches():
-    check("extract", produce_extract())
+    assert produce_extract() == as_extracted_now(load.read("extract"))
 
 
 def test_scripted_chat_turn_matches():
