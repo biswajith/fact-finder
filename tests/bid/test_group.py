@@ -10,7 +10,7 @@ from fact_extractor.bid import group as G
 from fact_extractor.bid import pairs
 from fact_extractor.extract import Config
 from fact_extractor.llm import CallFailed
-from fact_extractor.web import runs
+from fact_extractor.ledger import listing
 
 FAST = Config(backoff_base=0, warmup_timeout=1)
 
@@ -89,7 +89,7 @@ async def test_a_restated_rule_is_one_same_group_shown_under_the_addendums_fact(
     G.apply_stored_groups(facts, report, "ulster")
     grouped = [f for f in facts if f["group_id"]]
     assert {f["group_kind"] for f in grouped} == {"same"} and len({f["group_id"] for f in grouped}) == 1
-    [item] = [it for it in runs.items(facts) if it.kind == "same"]
+    [item] = [it for it in listing.make_items(facts) if it.kind == "same"]
     assert item.first["fact_id"] == "f_ADD1_p2.2" and [f["doc_no"] for f in item.facts] == [2, 1]
     assert "replaced" in item.facts[1]["flags"] and "replaced" not in item.first["flags"]
 
@@ -98,7 +98,7 @@ def test_a_group_whose_members_are_all_replaced_shows_as_plain_facts():
     a = fact(1, "RFP", "p1.1", "Rule", flags=["replaced"])
     b = fact(2, "ADD1", "p1.1", "Rule", flags=["replaced"])
     a.update(group_id="g_1", group_kind="same"), b.update(group_id="g_1", group_kind="same")
-    assert [(it.kind, len(it.facts)) for it in runs.items([a, b])] == [("fact", 1), ("fact", 1)]
+    assert [(it.kind, len(it.facts)) for it in listing.make_items([a, b])] == [("fact", 1), ("fact", 1)]
 
 
 def test_items_keep_the_order_of_records_without_a_level():
@@ -107,7 +107,7 @@ def test_items_keep_the_order_of_records_without_a_level():
         f["flags"] = ["replaced"] if f is b else []
         f.update(group_id="g_1", group_kind="list", group_title="T")
         del f["level"]
-    [item] = runs.items([a, b, c])
+    [item] = listing.make_items([a, b, c])
     assert [f["text"] for f in item.facts] == ["x", "y", "z"]
 
 

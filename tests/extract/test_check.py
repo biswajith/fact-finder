@@ -3,7 +3,7 @@
 from kit import doc  # noqa: F401
 
 from fact_extractor.extract.check import CHECK_TASK, parse_check, parse_ids_and_note, split_fields
-from fact_extractor.score import _flags_of
+from fact_extractor.eval.score import _flags_of
 
 
 def lines(doc, *raw):

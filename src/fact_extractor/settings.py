@@ -124,3 +124,8 @@ def apply_dotenv(path: str | Path = ".env") -> None:
     first, so the SDKs that read `OPENAI_API_KEY` themselves find it)."""
     for key, value in read_dotenv(path).items():
         os.environ.setdefault(key, value)
+
+
+def export_runs_dir(path: str | Path) -> None:
+    """Tell a process started later (the reloading server) which runs folder to use."""
+    os.environ[ENV_RUNS] = str(path)

@@ -1,17 +1,40 @@
-"""Command line: tag a PDF, extract and store its facts, score a run, build a reference list, open the web workspace."""
+"""The command line: one function for each subcommand, and tables that say which command has which arguments.
+
+    fact-extractor tag|anchors FILE        what the model reads of a file
+    fact-extractor extract FILE            read one file as a bid of one document
+    fact-extractor bid create|add|speakers|show|run
+    fact-extractor web [--port] [--reload] the chat workspace
+    fact-extractor eval score|bid|chat|stability|golden
+"""
 
 from __future__ import annotations
 
 import argparse
 import asyncio
+import dataclasses
 import json
-import os
 import sys
-from dataclasses import asdict
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
 
-from .pdf import read_pdf
-from .settings import apply_dotenv
-from .tagging import tag_pages
+from .bid import intake, upload
+from .bid.build import build
+from .bid.manifest import Bid, BidDocument, create_bid, slug
+from .bid.order import issue_order
+from .bid.steps import StepEvent
+from .domain.records import Rec, items, rec_list, strs
+from .domain.units import Tagged
+from .eval.chat_eval import Result
+from .extract import Config
+from .llm import LLMClient, OpenAIClient
+from .read import read, tag
+from .settings import Settings, apply_dotenv, export_runs_dir
+
+DEFAULT_PORT = 8765
+Run = Callable[[argparse.Namespace, Settings], int]
+Setup = Callable[[argparse.ArgumentParser], None]
 
 
 def load_env(path: str = ".env") -> None:
@@ -19,469 +42,546 @@ def load_env(path: str = ".env") -> None:
     apply_dotenv(path)
 
 
-def main(argv: list[str] | None = None) -> int:
-    load_env()
-    ap = argparse.ArgumentParser(prog="fact-extractor")
-    sub = ap.add_subparsers(dest="cmd", required=True)
-    for name, help_ in (
-        ("tag", "print the tagged text sent to the model"),
-        ("anchors", "print the anchor map as JSON lines"),
-        ("extract", "extract the facts of one file as a bid of one document, or show the stored result (needs OPENAI_API_KEY to extract)"),
-    ):
-        p = sub.add_parser(name, help=help_)
-        p.add_argument("pdf")
-        p.add_argument("--doc-id", default=None, help="defaults to the file name")
-        if name == "extract":
-            p.add_argument("--deal-id", required=True)
-            p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
-            p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
-            p.add_argument("--store", default="runs", help="folder results are kept in and looked up from")
-            p.add_argument(
-                "--refresh", action="store_true",
-                help="extract again even when this PDF already has a stored result, and say what changed",
-            )
-            p.add_argument("--no-statements", action="store_true", help="show every fact in the RFP's own words")
-            p.add_argument("--no-xref", action="store_true", help="skip the cross-reference call (references are found by the model and verified in code)")
-            p.add_argument("--parallel", type=int, default=None, help="calls at once (default 48)")
-            p.add_argument("--no-check", action="store_true", help="skip the model contradiction check")
-            p.add_argument("--out", default="-", help="facts JSON file, - for stdout")
-            p.add_argument("--report", default=None, help="write the run report JSON here")
-    sc = sub.add_parser("score", help="score a run against a reference list by source ID (no model call)")
-    sc.add_argument("gold", nargs="+", help="reference files, one CODE|fact|IDs|flags line per fact")
-    sc.add_argument("--facts", required=True, help="facts JSON written by extract")
-    sc.add_argument("--show", type=int, default=10, help="misses to list")
-    sc.add_argument("--json", default=None, help="write the full score here")
-    st = sub.add_parser("stability", help="how far two runs on the same document agree")
-    st.add_argument("a", help="facts JSON of one run")
-    st.add_argument("b", help="facts JSON of another run")
-    st.add_argument("--show", type=int, default=10, help="code differences to list")
-    st.add_argument("--json", default=None, help="write the numbers here")
-    g = sub.add_parser("golden", help="build a reference (gold) fact list from a PDF with the golden-dataset builder (needs the evals extra and OPENAI_API_KEY)")
-    g.add_argument("pdf")
-    g.add_argument("--doc-id", default=None, help="defaults to the file name")
-    g.add_argument("--out", default=None, help="folder for the run; defaults to runs/<doc id>/golden")
-    g.add_argument("--codes", default="BCGXDSER", help="categories to build, a subset of BCGXDSER (Q is not supported)")
-    g.add_argument("--cases", type=int, default=30, help="checked cases to aim for per category")
-    g.add_argument("--config", default="goldset.yaml", help="goldset settings; case budgets are raised to fit --cases")
-    web = sub.add_parser("web", help="open the chat workspace (corrections, summaries) in a browser (needs the web extra)")
-    web.add_argument("--runs", default="runs", help="folder that holds the runs (default: runs)")
-    web.add_argument("--port", type=int, default=8765)
-    web.add_argument("--reload", action="store_true", help="development: restart the server when its Python code changes")
-    ce = sub.add_parser("chat-eval", help="run chat cases against a bid in each plan mode and compare them (spends API tokens unless --list)")
-    ce.add_argument("cases", help="the cases file, YAML (evals/chat/durham.yaml)")
-    ce.add_argument("--store", default="runs", help="the folder runs and bids are kept in")
-    ce.add_argument("--modes", default="plan",
-                    help="plan modes to run, comma separated: plan (a plan waits when it changes a record, several facts or a "
-                         "conflict), plan-never, plan-always")
-    ce.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
-    ce.add_argument("--repeat", type=int, default=1, help="run each case this many times per mode")
-    ce.add_argument("--parallel", type=int, default=4, help="conversations at once")
-    ce.add_argument("--out", default=None, help="folder for results.json, report.txt and the session logs; defaults to runs/_chateval/<time>")
-    ce.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
-    bd = sub.add_parser("bid", help="a bid: several documents about one opportunity, read one by one and listed together")
-    bsub = bd.add_subparsers(dest="bid_cmd", required=True)
-    b = bsub.add_parser("create", help="start an empty bid")
-    b.add_argument("name")
-    b.add_argument("--deal-id", default="")
-    b = bsub.add_parser("add", help="add files to a bid and show what each looks like")
-    b.add_argument("bid")
-    b.add_argument("files", nargs="+")
-    b.add_argument("--type", default=None, help="the playbook (document type), instead of the proposed one")
-    b.add_argument("--number", type=int, default=None, help="issue number, e.g. of an addendum")
-    b.add_argument("--date", default=None, help="issue date YYYY-MM-DD")
-    b.add_argument("--yes", action="store_true", help="confirm the type, number and date shown")
-    b = bsub.add_parser("speakers", help="show or set who is on which side in a call; NAME=buyer|ours|other|unknown")
-    b.add_argument("bid")
-    b.add_argument("no", type=int)
-    b.add_argument("sides", nargs="*", metavar="NAME=side")
-    b = bsub.add_parser("run", help="extract every document that is ready, then build the bid's fact list")
-    b.add_argument("bid")
-    b.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
-    b.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
-    b = bsub.add_parser("show", help="the documents of a bid, in issue order, and what each still needs")
-    b.add_argument("bid")
-    b = bsub.add_parser("eval", help="score a built bid against a key of relations, sides and groups (no model call)")
-    b.add_argument("bid")
-    b.add_argument("key", help="the key file, JSON")
-    for b in bsub.choices.values():
-        b.add_argument("--store", default="runs", help="the folder runs and bids are kept in")
-    args = ap.parse_args(argv)
+def _doc_id(args: argparse.Namespace) -> str:
+    return str(args.doc_id or Path(str(args.file)).stem)
 
-    if args.cmd == "bid":
-        return _bid(args)
-    if args.cmd == "chat-eval":
-        return _chat_eval(args)
-    if args.cmd == "web":
-        return _web(args)
-    if args.cmd == "golden":
-        return _golden(args)
-    if args.cmd == "score":
-        return _score(args)
-    if args.cmd == "stability":
-        return _stability(args)
 
-    if args.cmd == "extract":
-        return _extract(args)
-    doc_id = args.doc_id or args.pdf.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    doc = tag_pages(doc_id, read_pdf(args.pdf))
-    if args.cmd == "tag":
-        sys.stdout.write(doc.tagged_text)
-    else:
-        for a in doc.anchors.values():
-            print(json.dumps(asdict(a)))
+def _store(args: argparse.Namespace, settings: Settings) -> Path:
+    return Path(str(args.store)) if args.store else settings.runs_dir
+
+
+def _fail(message: str) -> int:
+    print(message, file=sys.stderr)
+    return 1
+
+
+# --- tag, anchors -------------------------------------------------------------------------------
+
+
+def _tagged(args: argparse.Namespace) -> Tagged:
+    return tag(read(str(args.file), _doc_id(args)))
+
+
+def run_tag(args: argparse.Namespace, settings: Settings) -> int:
+    sys.stdout.write(_tagged(args).text)
     return 0
 
 
-def _write_out(args, facts: list[dict], report: dict) -> None:
+def run_anchors(args: argparse.Namespace, settings: Settings) -> int:
+    doc = _tagged(args)
+    for u in doc.anchors.values():
+        print(json.dumps({"doc_id": doc.doc_id, **dataclasses.asdict(u)}))
+    return 0
+
+
+# --- extract ------------------------------------------------------------------------------------
+
+
+def _write_out(out: str, facts: list[Rec], report: Rec, *, report_path: str | None) -> None:
     text = json.dumps(facts, indent=2)
-    if args.out == "-":
+    if out == "-":
         print(text)
     else:
-        with open(args.out, "w") as f:
-            f.write(text)
-    if args.report:
-        with open(args.report, "w") as f:
-            json.dump(report, f, indent=2)
+        Path(out).write_text(text, encoding="utf-8")
+    if report_path:
+        Path(report_path).write_text(json.dumps(report, indent=2), encoding="utf-8")
 
 
-def _one_document_bid(args, doc_id: str):
+def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDocument]:
     """The bid of one document that `extract FILE` makes (a single RFP is a bid with one document): its ID is the document's
     slug, and a second `extract` of the same file finds the same bid."""
-    from pathlib import Path
-
-    from .bid import intake
-    from .bid.manifest import Bid, create_bid, slug
     from .store import Layout
 
-    layout, data = Layout(Path(args.store)), Path(args.pdf).read_bytes()
+    layout, path, doc_id = Layout(root), Path(str(args.file)), _doc_id(args)
     existing = Bid(layout, slug(doc_id))
-    if existing.exists() and any(d.doc_id == doc_id for d in existing.manifest().documents):
-        return existing, next(d for d in existing.manifest().documents if d.doc_id == doc_id)
-    bid = create_bid(layout, doc_id, args.deal_id)
-    d = intake.add_document(bid, data, os.path.basename(args.pdf))
-    d = intake.update_document(bid, d.no, doc_id=doc_id, playbook="rfp", confirmed=True)
-    return bid, d
+    if existing.exists():
+        for d in existing.manifest().documents:
+            if d.doc_id == doc_id:
+                return existing, d
+    bid = create_bid(layout, doc_id, str(args.deal_id))
+    d = intake.add_document(bid, path.read_bytes(), path.name)
+    return bid, intake.update_document(bid, d.no, doc_id=doc_id, playbook="rfp", confirmed=True)
 
 
-def _extract(args) -> int:
-    """`extract FILE`: read one file as a bid of one document, store the result, and build the bid's fact list."""
-    import dataclasses
-    from pathlib import Path
+def _extract_config(args: argparse.Namespace) -> Config:
+    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
+    return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
+
+def _extract_summary(r: Rec) -> str:
+    seconds = r.get("seconds")
+    total = seconds.get("total") if isinstance(seconds, dict) else None
+    return (f"{r['facts']} facts from {r['ids']} units in {total} s: {r['facts_votes_agreed']} with all {r['votes']} votes agreed, "
+            f"{r['facts_votes_split']} split; {r['output_tokens']} output tokens, cache hit {r['cache_hit_calls_2_to_n']}, "
+            f"failed calls {r['failed_calls']}, cut calls {r['cut_calls']}, incomplete calls {r['incomplete_calls']}, "
+            f"{len(items(r, 'retried_calls'))} retried")
+
+
+def run_extract(args: argparse.Namespace, settings: Settings) -> int:
+    """Read one file as a bid of one document, store the result, and build the bid's fact list; or show the stored result."""
     from .bid import process
-    from .bid.build import build
-    from .extract import VERSION, Config
-    from .llm import OpenAIClient
-    from .stability import diff
+    from .eval.stability import diff
+    from .extract import VERSION
     from .store import Layout, ResultKey, ResultStore, version_of
 
-    doc_id = args.doc_id or args.pdf.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    bid, d = _one_document_bid(args, doc_id)
-    store = ResultStore(Layout(Path(args.store)))
+    root = _store(args, settings)
+    bid, d = _one_document_bid(args, root)
+    store = ResultStore(Layout(root))
     previous = store.latest(d.doc_id, d.sha256)
     found = store.find(ResultKey(d.doc_id, d.sha256, version_of(VERSION, "rfp@1")))
     if found is not None and not args.refresh:
-        _write_out(args, store.document(found, "facts"), store.document(found, "report"))
-        print(f"stored result {found.paths.folder} from {found.created}: {len(store.document(found, 'facts'))} facts. "
-              "No model call. Use --refresh to extract again.", file=sys.stderr)
+        facts, report = rec_list(store.document(found, "facts")), store.document(found, "report")
+        _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
+        print(f"stored result {found.paths.folder} from {found.created}: {len(facts)} facts. No model call. "
+              "Use --refresh to extract again.", file=sys.stderr)
         return 0
-    cfg = Config(votes=args.votes, statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
-    if args.parallel:
-        cfg = dataclasses.replace(cfg, max_parallel=args.parallel)
-    reader = process.Reader(bid, OpenAIClient(args.model), store, opts=process.Options(cfg=cfg))
-    saved = asyncio.run(reader.extract(d.no, fresh=True))
-    facts, report = store.document(saved, "facts"), store.document(saved, "report")
+    opts = process.Options(cfg=_extract_config(args))
+    saved = asyncio.run(process.Reader(bid, OpenAIClient(args.model), store, opts=opts).extract(d.no, fresh=True))
+    facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
     build(bid)
-    _write_out(args, facts, report)
-    r = report
-    print(
-        f"{r['facts']} facts from {r['ids']} units in {r['seconds']['total']} s: "
-        f"{r['facts_votes_agreed']} with all {r['votes']} votes agreed, {r['facts_votes_split']} split; "
-        f"{r['output_tokens']} output tokens, cache hit {r['cache_hit_calls_2_to_n']}, "
-        f"failed calls {r['failed_calls']}, cut calls {r['cut_calls']}, incomplete calls {r['incomplete_calls']}, "
-        f"{len(r['retried_calls'])} retried",
-        file=sys.stderr,
-    )
+    _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
+    print(_extract_summary(report if isinstance(report, dict) else {}), file=sys.stderr)
     print(f"stored in {saved.paths.folder}, as the bid {bid.bid_id!r} of one document", file=sys.stderr)
     if previous:
-        c = diff(store.document(previous, "facts"), facts)
-        print(
-            f"against {previous.paths.folder}: {c['same']} facts the same, {len(c['recoded'])} with another code, "
-            f"{c['added']} new, {c['removed']} gone, {c['flags_changed']} with other flags",
-            file=sys.stderr,
-        )
+        c = diff(rec_list(store.document(previous, "facts")), facts)
+        print(f"against {previous.paths.folder}: {c['same']} facts the same, {len(strs(c, 'recoded'))} with another code, "
+              f"{c['added']} new, {c['removed']} gone, {c['flags_changed']} with other flags", file=sys.stderr)
     return 0
 
 
-def _score(args) -> int:
-    from . import score as sc
+def _extract_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("file")
+    p.add_argument("--doc-id", default=None, help="defaults to the file name")
+    p.add_argument("--deal-id", required=True)
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
+    p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
+    p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
+    p.add_argument("--refresh", action="store_true", help="extract again even when this file already has a stored result")
+    p.add_argument("--no-statements", action="store_true", help="show every fact in the document's own words")
+    p.add_argument("--no-xref", action="store_true", help="skip the cross-reference call")
+    p.add_argument("--parallel", type=int, default=None, help="calls at once (default 48)")
+    p.add_argument("--no-check", action="store_true", help="skip the model contradiction check")
+    p.add_argument("--out", default="-", help="facts JSON file, - for stdout")
+    p.add_argument("--report", default=None, help="write the run report JSON here")
 
-    gold = [item for path in args.gold for item in sc.read_lines(path)]
-    with open(args.facts) as f:
-        result = sc.score(gold, json.load(f))
-    print(f"{'code':4} {'gold':>5} {'found':>5} {'recall':>7} {'same code':>9}")
-    for c, r in result["by_category"].items():
-        print(f"{c:4} {r['gold']:5} {r['found']:5} {r['recall']:7} {r['recall_same_code']:9}")
-    print(f"all  {result['gold']:5} recall {result['recall']}, under the reference code {result['recall_same_code']}; "
-          f"{result['units_used']} units used")
-    for m in result["missed"][: args.show]:
-        print(f"  - missed {m['category']} {m['text']} [{m['id']}]")
-    if args.json:
-        with open(args.json, "w") as f:
-            json.dump(result, f, indent=2)
+
+# --- bid ----------------------------------------------------------------------------------------
+
+
+def _open_bid(args: argparse.Namespace, settings: Settings) -> Bid | None:
+    from .store import Layout
+
+    bid = Bid(Layout(_store(args, settings)), str(args.bid))
+    return bid if bid.exists() else None
+
+
+def _small_client(settings: Settings) -> LLMClient | None:
+    return OpenAIClient(settings.model) if settings.has_api_key else None
+
+
+def run_bid_create(args: argparse.Namespace, settings: Settings) -> int:
+    from .store import Layout
+
+    print(create_bid(Layout(_store(args, settings)), str(args.name), str(args.deal_id)).bid_id)
     return 0
 
 
-def _chat_eval(args) -> int:
-    import asyncio
-    import time
-
-    from . import chateval
-
-    try:
-        if args.list:
-            print(chateval.listing(args.store, args.cases))
-            return 0
-        if not os.environ.get("OPENAI_API_KEY"):
-            print("OPENAI_API_KEY is not set (put it in .env or the environment)", file=sys.stderr)
-            return 1
-        modes = tuple(m.strip() for m in args.modes.split(",") if m.strip())
-        if bad := [m for m in modes if m not in chateval.MODES]:
-            print(f"unknown mode {bad[0]}; modes: {', '.join(chateval.MODES)}", file=sys.stderr)
-            return 2
-        out = args.out or os.path.join(args.store, "_chateval", time.strftime("%Y-%m-%d_%H%M%S"))
-        results = asyncio.run(chateval.run(
-            args.store, args.cases, modes, [x.strip() for x in args.only.split(",") if x.strip()] or None,
-            args.repeat, args.parallel, out,
-            on_result=lambda r: print(f"{'pass' if r.passed else 'FAIL'} {r.case} [{r.mode}] {r.messages} messages, {r.seconds}s",
-                                      file=sys.stderr)))
-    except (chateval.CaseError, FileNotFoundError) as e:
-        print(str(e), file=sys.stderr)
-        return 2
-    print(chateval.report(results))
-    print(f"\nResults, report and session logs: {out}")
+def _add_one(bid: Bid, args: argparse.Namespace, settings: Settings, *, path: str) -> int:
+    data = Path(path).read_bytes()
+    doc = asyncio.run(upload.add_file(bid, data, Path(path).name, small=_small_client(settings)))
+    fields = {k: v for k, v in (("playbook", args.type), ("issue_number", args.number), ("issue_date", args.date)) if v is not None}
+    if args.yes:
+        fields["confirmed"] = True
+    if fields:
+        doc = intake.update_document(bid, doc.no, **fields)
+    by = doc.proposed.get("by")
+    print(f"{doc.no}  {doc.doc_id}  {doc.playbook}  number {doc.issue_number or '-'}  date {doc.issue_date or '-'}  "
+          f"(suggested by {'the model' if by == 'model' else by}: {doc.proposed.get('playbook')})  "
+          + ("confirmed" if doc.confirmed else "not confirmed; use --yes"))
     return 0
 
 
-def _golden(args) -> int:
-    from . import golden
-    from .store import safe_name
-
-    if (missing := golden.missing_dependency()) is not None:
-        print(f"The golden-dataset builder needs the evals extra ({missing} is missing): uv sync --extra evals", file=sys.stderr)
-        return 1
-    if not os.environ.get("OPENAI_API_KEY"):
-        print("OPENAI_API_KEY is not set (put it in .env or the environment)", file=sys.stderr)
-        return 1
-    codes = args.codes.upper()
-    if not codes or any(c not in golden.CODES for c in codes):
-        print(f"--codes takes letters from {golden.CODES}; Q (contradictions) is not supported", file=sys.stderr)
-        return 2
-    doc_id = args.doc_id or args.pdf.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    out = args.out or os.path.join("runs", safe_name(doc_id), "golden")
-    r = golden.build(args.pdf, out, codes, args.cases, args.config, log=lambda m: print(m, file=sys.stderr), doc_id=doc_id)
-    print(f"{r['accepted']} reference facts in {r['gold']}: " + ", ".join(f"{c} {n}" for c, n in r["by_code"].items()))
-    print("This is a checked sample of the RFP's facts, not every fact: a score against it is recall on the sample.")
-    print("goldset coverage (share of the document's sections a checked case touches): "
-          + ", ".join(f"{c} {v:.0%}" for c, v in r["coverage"].items()))
-    print(f"{r['rejected']} lines refused ({r['rejected_file']}), {r['needs_human']} cases need a human; report: {r['report']}")
-    print(f"Next: fact-extractor score {r['gold']} --facts <facts.json>")
-    return 0
-
-
-def _web(args) -> int:
-    import importlib.util
-
-    missing = [m for m in ("fastapi", "uvicorn") if importlib.util.find_spec(m) is None]
-    if missing:
-        print(f"The web UI needs the web extra ({missing[0]} is missing): uv sync --extra web", file=sys.stderr)
-        return 1
-    from .web.server import serve
-
-    try:
-        serve(args.runs, args.port, reload=args.reload)
-    except KeyboardInterrupt:
-        pass
-    return 0
-
-
-def _suggest_speakers(bid, doc):
-    """For a call with unconfirmed speakers, when a key is set: ask the model who speaks each line (once), then who is on
-    which side. Any failure leaves what was there."""
-    from . import playbooks
-    from .bid import process
-    from .web import has_api_key
-
-    if doc.speakers_confirmed or not playbooks.load(doc.playbook).spoken or not has_api_key():
-        return doc
-    try:
-        from .llm import OpenAIClient
-
-        client = OpenAIClient()
-        if not doc.voices:
-            doc = asyncio.run(process.read_voices(bid, doc.no, client)) or doc
-        if doc.speakers:
-            doc = asyncio.run(process.suggest_speakers(bid, doc.no, client)) or doc
-    except Exception:
-        pass
-    return doc
-
-
-def _bid_add(args, bid) -> int:
-    from .bid import intake
-
+def run_bid_add(args: argparse.Namespace, settings: Settings) -> int:
+    bid = _open_bid(args, settings)
+    if bid is None:
+        return _fail(f"no bid named {args.bid!r}")
     code = 0
     for path in args.files:
         try:
-            with open(path, "rb") as f:
-                doc = intake.add_document(bid, f.read(), os.path.basename(path))
-            fields = {k: v for k, v in (("playbook", args.type), ("issue_number", args.number), ("issue_date", args.date)) if v is not None}
-            if args.yes:
-                fields["confirmed"] = True
-            if fields:
-                doc = intake.update_document(bid, doc.no, **fields)
-            doc = _suggest_speakers(bid, doc)
+            _add_one(bid, args, settings, path=str(path))
         except (ValueError, OSError) as e:
             print(f"{path}: {e}", file=sys.stderr)
             code = 1
-            continue
-        by = doc.proposed.get("by")
-        print(
-            f"{doc.no}  {doc.doc_id}  {doc.playbook}  number {doc.issue_number or '-'}  date {doc.issue_date or '-'}  "
-            f"(suggested by {'the model' if by == 'model' else by}: {doc.proposed.get('playbook')})  "
-            + ("confirmed" if doc.confirmed else "not confirmed; use --yes")
-        )
     return code
 
 
-def _bid_speakers(args, bid) -> int:
-    from .bid import intake
+def _set_sides(bid: Bid, no: int, sides: list[str]) -> None:
+    given = []
+    for item in sides:
+        name, _, side = item.rpartition("=")
+        given.append({"name": name, "side": side})
+    doc = intake.update_document(bid, no, speakers=[dict(g) for g in given])
+    rest = [{"id": s.id, "side": s.proposed} for s in doc.speakers if not s.side]  # a speaker not named takes the proposed side
+    intake.update_document(bid, no, speakers=[dict(r) for r in rest], speakers_confirmed=True)
 
+
+def run_bid_speakers(args: argparse.Namespace, settings: Settings) -> int:
+    bid = _open_bid(args, settings)
+    if bid is None:
+        return _fail(f"no bid named {args.bid!r}")
+    no = int(args.no)
     try:
-        doc = bid.document(args.no)
+        doc = bid.document(no)
         if not doc.speakers_confirmed:
-            doc = _suggest_speakers(bid, doc) if not doc.voices else intake.refresh_speakers(bid, args.no)
+            if doc.voices:
+                intake.refresh_speakers(bid, no)
+            else:
+                asyncio.run(upload.suggest(bid, no, _small_client(settings)))
         if args.sides:
-            given = []
-            for item in args.sides:
-                name, _, side = item.rpartition("=")
-                given.append({"name": name, "side": side})
-            doc = intake.update_document(bid, args.no, speakers=given)
-            # a speaker not named takes the proposed side; the sides are then confirmed
-            rest = [{"id": s.id, "side": s.proposed} for s in doc.speakers if not s.side]
-            doc = intake.update_document(bid, args.no, speakers=rest, speakers_confirmed=True)
+            _set_sides(bid, no, list(args.sides))
+        doc = bid.document(no)
     except (ValueError, KeyError) as e:
-        print(e, file=sys.stderr)
-        return 1
+        return _fail(str(e))
     for s in doc.speakers:
-        org = f" [{s.organisation}]" if s.organisation else ""
-        print(f"{s.name}{org}: {s.side or '-'} (proposed {s.proposed}, {s.why})")
+        print(f"{s.name}{f' [{s.organisation}]' if s.organisation else ''}: {s.side or '-'} (proposed {s.proposed}, {s.why})")
     print("speakers confirmed" if doc.speakers_confirmed else "not confirmed: give NAME=side for the speakers")
     return 0
 
 
-def _bid_eval(args, bid) -> int:
-    from . import bideval
-
-    try:
-        with open(args.key, encoding="utf-8") as f:
-            key = json.load(f)
-        print(bideval.report(bideval.score(bid, key)))
-    except (OSError, ValueError, KeyError, TypeError) as e:
-        print(f"cannot score the bid: {e!r}" if isinstance(e, (KeyError, TypeError)) else f"cannot score the bid: {e}", file=sys.stderr)
-        return 1
-    return 0
-
-
-def _bid_show(bid) -> int:
-    from .bid import intake
-    from .bid.order import issue_order
-
+def run_bid_show(args: argparse.Namespace, settings: Settings) -> int:
+    bid = _open_bid(args, settings)
+    if bid is None:
+        return _fail(f"no bid named {args.bid!r}")
     m = bid.manifest()
     print(f"{m.name} ({m.bid_id}), deal {m.deal_id}")
     for d in issue_order(m):
         need = intake.ready(d)
-        print(
-            f"{d.no:>3}  {d.doc_id}  {d.playbook}  number {d.issue_number or '-'}  date {d.issue_date or '-'}  "
-            f"{d.status}" + (f"  needs: {', '.join(need)}" if need and not d.result else "")
-        )
+        print(f"{d.no:>3}  {d.doc_id}  {d.playbook}  number {d.issue_number or '-'}  date {d.issue_date or '-'}  {d.status}"
+              + (f"  needs: {', '.join(need)}" if need and not d.result else ""))
     return 0
 
 
-def _bid_run(args, bid) -> int:
-    """`bid run`: read every document that is ready (asking RELATE again for the units it left unanswered), then GROUP,
-    the pair check and the fact list."""
-    from pathlib import Path
-
-    from .bid import process
-    from .bid.steps import StepEvent
-    from .ledger import Checker, Ledger
-    from .llm import OpenAIClient
-    from .store import Layout, ResultStore
-    from .summaries import SummaryService
-    from .web import has_api_key
-
+def _say(bid: Bid) -> Callable[[StepEvent], None]:
     def say(e: StepEvent) -> None:
         print(f"{'bid' if e.no == 0 else bid.document(e.no).doc_id}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
 
+    return say
+
+
+def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
+    """Read every document that is ready (asking RELATE again for the units it left unanswered), then GROUP, the pair check and
+    the fact list. With no key and nothing waiting, the bid is built from what is stored."""
+    from .bid import process
+    from .ledger import Checker, Ledger
+    from .store import Layout, ResultStore
+    from .summaries import SummaryService
+
+    bid = _open_bid(args, settings)
+    if bid is None:
+        return _fail(f"no bid named {args.bid!r}")
+    say = _say(bid)
     waiting = [d for d in bid.manifest().documents if d.confirmed and not d.result]
-    keyed = has_api_key()  # no key: the bid is built from what is stored; every pair is recorded as not checked
-    if not keyed and not waiting:
-        facts = asyncio.run(process.settle(bid, None, None, say=say))
-        print(f"{len(facts)} facts in the bid's list: {bid.paths.facts}")
+    if not settings.has_api_key and not waiting:
+        print(f"{len(asyncio.run(process.settle(bid, None, None, say=say)))} facts in the bid's list: {bid.paths.facts}")
         return 0
-    client = OpenAIClient(args.model)
-    summaries, ledger = SummaryService(), Ledger(bid)  # the first five summaries are written once the facts are built
-    opts = process.Options(votes=args.votes, on_step=say, after_build=lambda: summaries.build_missing(ledger))
-    reader = process.Reader(bid, client, ResultStore(Layout(Path(args.store))), opts=opts)
-    n, failed = asyncio.run(reader.run(Checker().decisions() if keyed else None))
+    summaries, ledger = SummaryService(), Ledger(bid)
+
+    async def summarise() -> None:
+        await summaries.build_missing(ledger)
+
+    opts = process.Options(votes=args.votes, on_step=say, after_build=summarise)
+    reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)
+    n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_api_key else None))
     for message in failed:
         print(f"{message}: failed", file=sys.stderr)
     print(f"{n} facts in the bid's list: {bid.paths.facts}")
     return 1 if failed else 0
 
 
-def _bid(args) -> int:
-    from pathlib import Path
-
-    from .bid.manifest import Bid, create_bid
-    from .store import Layout
-
-    layout = Layout(Path(args.store))
-    if args.bid_cmd == "create":
-        print(create_bid(layout, args.name, args.deal_id).bid_id)
-        return 0
-    bid = Bid(layout, args.bid)
-    if not bid.exists():
-        print(f"no bid named {args.bid!r} in {args.store}", file=sys.stderr)
-        return 1
-    handlers = {"add": _bid_add, "speakers": _bid_speakers, "eval": _bid_eval, "run": _bid_run}
-    if args.bid_cmd == "show":
-        return _bid_show(bid)
-    return handlers[args.bid_cmd](args, bid)
+def _store_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--store", default=None, help="the folder runs and bids are kept in (default: runs)")
 
 
-def _stability(args) -> int:
-    from . import stability as sb
+def _bid_create_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("name")
+    p.add_argument("--deal-id", default="")
+    _store_arg(p)
 
-    with open(args.a) as f:
-        a = json.load(f)
-    with open(args.b) as f:
-        b = json.load(f)
-    r = sb.compare_runs(a, b)
-    print(f"facts               {r['facts'][0]:5} {r['facts'][1]:5}")
-    print(f"cited IDs           {r['cited_ids'][0]:5} {r['cited_ids'][1]:5}  in both {r['cited_both']}  agreement {r['id_agreement']}")
-    print(f"same codes per ID   {r['same_codes']} of {r['cited_both']}  agreement {r['code_agreement']}")
-    print(f"same fact_id        {r['same_fact_id']}  agreement {r['fact_id_agreement']}")
-    print(f"{'code':4} {'A':>5} {'B':>5} {'IDs in both':>11}")
-    for c, row in r["by_category"].items():
-        print(f"{c:4} {row['a']:5} {row['b']:5} {row['ids_both']:11}")
-    for (x, y), n in r["code_flips"][: args.show]:
-        print(f"  {n:3} IDs filed {x or '-'} in one run, {y or '-'} in the other")
-    if args.json:
-        with open(args.json, "w") as f:
-            json.dump(r, f, indent=2)
+
+def _bid_add_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    p.add_argument("files", nargs="+")
+    p.add_argument("--type", default=None, help="the playbook (document type), instead of the proposed one")
+    p.add_argument("--number", type=int, default=None, help="issue number, e.g. of an addendum")
+    p.add_argument("--date", default=None, help="issue date YYYY-MM-DD")
+    p.add_argument("--yes", action="store_true", help="confirm the type, number and date shown")
+    _store_arg(p)
+
+
+def _bid_speakers_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    p.add_argument("no", type=int)
+    p.add_argument("sides", nargs="*", metavar="NAME=side")
+    _store_arg(p)
+
+
+def _bid_show_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    _store_arg(p)
+
+
+def _bid_run_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
+    _store_arg(p)
+
+
+# --- web ----------------------------------------------------------------------------------------
+
+
+def run_web(args: argparse.Namespace, settings: Settings) -> int:
+    import importlib.util
+
+    missing = [m for m in ("fastapi", "uvicorn") if importlib.util.find_spec(m) is None]
+    if missing:
+        return _fail(f"The web UI needs the web extra ({missing[0]} is missing): uv sync --extra web")
+    from .api.serve import serve
+
+    root = Path(str(args.runs)) if args.runs else settings.runs_dir
+    export_runs_dir(root)  # the reloading server starts again in a new process and reads it
+    print(f"fact-extractor web: http://127.0.0.1:{args.port}  (runs folder: {root})")
+    try:
+        serve(dataclasses.replace(settings, runs_dir=root), int(args.port), reload=bool(args.reload))
+    except KeyboardInterrupt:
+        pass
     return 0
+
+
+def _web_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--runs", default=None, help="folder that holds the runs (default: runs)")
+    p.add_argument("--port", type=int, default=DEFAULT_PORT)
+    p.add_argument("--reload", action="store_true", help="development: restart the server when its Python code changes")
+
+
+# --- eval ---------------------------------------------------------------------------------------
+
+
+def run_eval_score(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import score as sc
+
+    gold = [item for path in args.gold for item in sc.read_lines(path)]
+    result = sc.score(gold, rec_list(json.loads(Path(str(args.facts)).read_text(encoding="utf-8"))))
+    print(f"{'code':4} {'gold':>5} {'found':>5} {'recall':>7} {'same code':>9}")
+    by_cat = result["by_category"] if isinstance(result["by_category"], dict) else {}
+    for c, r in by_cat.items():
+        if isinstance(r, dict):
+            print(f"{c:4} {r['gold']:5} {r['found']:5} {r['recall']:7} {r['recall_same_code']:9}")
+    print(f"all  {result['gold']:5} recall {result['recall']}, under the reference code {result['recall_same_code']}; "
+          f"{result['units_used']} units used")
+    for m in rec_list(result["missed"])[: int(args.show)]:
+        print(f"  - missed {m['category']} {m['text']} [{m['id']}]")
+    if args.json:
+        Path(str(args.json)).write_text(json.dumps(result, indent=2), encoding="utf-8")
+    return 0
+
+
+def run_eval_bid(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import bid_eval
+
+    bid = _open_bid(args, settings)
+    if bid is None:
+        return _fail(f"no bid named {args.bid!r} in {_store(args, settings)}")
+    try:
+        key = json.loads(Path(str(args.key)).read_text(encoding="utf-8"))
+        print(bid_eval.report(bid_eval.score(bid, key if isinstance(key, dict) else {})))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        return _fail(f"cannot score the bid: {e!r}" if isinstance(e, (KeyError, TypeError)) else f"cannot score the bid: {e}")
+    return 0
+
+
+def run_eval_stability(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import stability
+
+    a = rec_list(json.loads(Path(str(args.a)).read_text(encoding="utf-8")))
+    b = rec_list(json.loads(Path(str(args.b)).read_text(encoding="utf-8")))
+    r = stability.compare_runs(a, b)
+    for label, key in (("facts               ", "facts"), ("cited IDs           ", "cited_ids")):
+        a_, b_ = (items(r, key) + [0, 0])[:2]
+        print(f"{label}{a_!s:>5} {b_!s:>5}")
+    print(f"same codes per ID   {r['same_codes']} of {r['cited_both']}  agreement {r['code_agreement']}")
+    print(f"same fact_id        {r['same_fact_id']}  agreement {r['fact_id_agreement']}; ID agreement {r['id_agreement']}")
+    for c, row in (r["by_category"].items() if isinstance(r["by_category"], dict) else []):
+        if isinstance(row, dict):
+            print(f"{c:4} {row['a']:5} {row['b']:5} {row['ids_both']:11}")
+    for flip in (r["code_flips"] if isinstance(r["code_flips"], list) else [])[: int(args.show)]:
+        print(f"  {flip}")
+    if args.json:
+        Path(str(args.json)).write_text(json.dumps(r, indent=2), encoding="utf-8")
+    return 0
+
+
+def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import chat_eval
+
+    store = _store(args, settings)
+    try:
+        if args.list:
+            print(chat_eval.listing(store, str(args.cases)))
+            return 0
+        if not settings.has_api_key:
+            return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+        out = Path(str(args.out)) if args.out else store / "_chateval" / time.strftime("%Y-%m-%d_%H%M%S")
+        only = [x.strip() for x in str(args.only).split(",") if x.strip()] or None
+        options = chat_eval.RunOptions(only=only, repeat=int(args.repeat), parallel=int(args.parallel), out=out)
+        results = asyncio.run(chat_eval.run(store, str(args.cases), settings, options=options, on_result=_chat_progress))
+    except (chat_eval.CaseError, FileNotFoundError) as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(chat_eval.report(results))
+    print(f"\nResults, report and session logs: {out}")
+    return 0
+
+
+def _chat_progress(r: Result) -> None:
+    print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.messages} messages, {r.seconds}s", file=sys.stderr)
+
+
+def run_eval_golden(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import golden
+    from .store import safe_name
+
+    if (missing := golden.missing_dependency()) is not None:
+        return _fail(f"The golden-dataset builder needs the evals extra ({missing} is missing): uv sync --extra evals")
+    if not settings.has_api_key:
+        return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+    codes = str(args.codes).upper()
+    if not codes or any(c not in golden.CODES for c in codes):
+        print(f"--codes takes letters from {golden.CODES}; Q (contradictions) is not supported", file=sys.stderr)
+        return 2
+    doc_id = _doc_id(args)
+    out = Path(str(args.out)) if args.out else settings.runs_dir / safe_name(doc_id) / "golden"
+    r = golden.build(str(args.file), out, codes=codes, cases=int(args.cases), config=str(args.config), doc_id=doc_id,
+                     log=lambda m: print(m, file=sys.stderr))
+    _golden_report(r)
+    return 0
+
+
+def _golden_report(r: Rec) -> None:
+    by_code = r["by_code"] if isinstance(r["by_code"], dict) else {}
+    coverage = r["coverage"] if isinstance(r["coverage"], dict) else {}
+    print(f"{r['accepted']} reference facts in {r['gold']}: " + ", ".join(f"{c} {n}" for c, n in by_code.items()))
+    print("This is a checked sample of the RFP's facts, not every fact: a score against it is recall on the sample.")
+    print("goldset coverage (share of the document's sections a checked case touches): "
+          + ", ".join(f"{c} {float(v):.0%}" for c, v in coverage.items() if isinstance(v, (int, float))))
+    print(f"{r['rejected']} lines refused ({r['rejected_file']}), {r['needs_human']} cases need a human; report: {r['report']}")
+    print(f"Next: fact-extractor eval score {r['gold']} --facts <facts.json>")
+
+
+def _eval_score_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("gold", nargs="+", help="reference files, one CODE|fact|IDs|flags line per fact")
+    p.add_argument("--facts", required=True, help="facts JSON of a run")
+    p.add_argument("--show", type=int, default=10, help="misses to list")
+    p.add_argument("--json", default=None, help="write the full score here")
+
+
+def _eval_bid_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    p.add_argument("key", help="the key file, JSON")
+    _store_arg(p)
+
+
+def _eval_stability_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("a", help="facts JSON of one run")
+    p.add_argument("b", help="facts JSON of another run")
+    p.add_argument("--show", type=int, default=10, help="code differences to list")
+    p.add_argument("--json", default=None, help="write the numbers here")
+
+
+def _eval_chat_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("cases", help="the cases file, YAML (evals/chat/durham.yaml)")
+    _store_arg(p)
+    p.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
+    p.add_argument("--repeat", type=int, default=1, help="run each case this many times")
+    p.add_argument("--parallel", type=int, default=4, help="conversations at once")
+    p.add_argument("--out", default=None, help="folder for results.json, report.txt and the session logs")
+    p.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
+
+
+def _eval_golden_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("file")
+    p.add_argument("--doc-id", default=None, help="defaults to the file name")
+    p.add_argument("--out", default=None, help="folder for the run; defaults to runs/<doc id>/golden")
+    p.add_argument("--codes", default="BCGXDSER", help="categories to build, a subset of BCGXDSER (Q is not supported)")
+    p.add_argument("--cases", type=int, default=30, help="checked cases to aim for per category")
+    p.add_argument("--config", default="goldset.yaml", help="goldset settings; case budgets are raised to fit --cases")
+
+
+# --- the tables ---------------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Command:
+    name: str
+    help: str
+    setup: Setup
+    run: Run
+
+
+def _file_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("file")
+    p.add_argument("--doc-id", default=None, help="defaults to the file name")
+
+
+BID_COMMANDS = (
+    Command("create", "start an empty bid", _bid_create_args, run_bid_create),
+    Command("add", "add files to a bid and show what each looks like", _bid_add_args, run_bid_add),
+    Command("speakers", "show or set who is on which side in a call; NAME=buyer|ours|other|unknown", _bid_speakers_args, run_bid_speakers),
+    Command("show", "the documents of a bid, in issue order, and what each still needs", _bid_show_args, run_bid_show),
+    Command("run", "read every document that is ready, then build the bid's fact list", _bid_run_args, run_bid_run),
+)
+EVAL_COMMANDS = (
+    Command("score", "score a run against a reference list by source ID (no model call)", _eval_score_args, run_eval_score),
+    Command("bid", "score a built bid against a key of relations, sides and groups (no model call)", _eval_bid_args, run_eval_bid),
+    Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
+    Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
+    Command("golden", "build a reference fact list with the golden-dataset builder (evals extra, spends API tokens)",
+            _eval_golden_args, run_eval_golden),
+)
+COMMANDS = (
+    Command("tag", "print the tagged text sent to the model", _file_args, run_tag),
+    Command("anchors", "print the anchor map as JSON lines", _file_args, run_anchors),
+    Command("extract", "extract the facts of one file as a bid of one document, or show the stored result",
+            _extract_args, run_extract),
+    Command("web", "open the chat workspace in a browser (needs the web extra)", _web_args, run_web),
+)
+GROUPS = (("bid", "a bid: several documents about one opportunity, read one by one and listed together", BID_COMMANDS),
+          ("eval", "score and compare results", EVAL_COMMANDS))
+
+
+def _add(sub: argparse._SubParsersAction[argparse.ArgumentParser], c: Command) -> None:
+    p = sub.add_parser(c.name, help=c.help)
+    c.setup(p)
+    p.set_defaults(run=c.run)
+
+
+def build_parser() -> argparse.ArgumentParser:
+    ap = argparse.ArgumentParser(prog="fact-extractor")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    for c in COMMANDS:
+        _add(sub, c)
+    for name, help_, commands in GROUPS:
+        group = sub.add_parser(name, help=help_).add_subparsers(dest=f"{name}_cmd", required=True)
+        for c in commands:
+            _add(group, c)
+    return ap
+
+
+def main(argv: list[str] | None = None) -> int:
+    load_env()
+    args = build_parser().parse_args(argv)
+    run = args.run
+    return int(run(args, Settings.load()))
 
 
 if __name__ == "__main__":

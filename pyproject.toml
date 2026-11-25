@@ -60,22 +60,7 @@ disallow_any_explicit = true
 disallow_any_unimported = true
 disallow_any_decorated = true
 warn_unreachable = true
-# The old modules are not checked yet: errors in modules reached through an import stay silent.
-follow_imports = "silent"
-files = [
-    "src/fact_extractor/settings.py",
-    "src/fact_extractor/domain",
-    "src/fact_extractor/text",
-    "src/fact_extractor/read",
-    "src/fact_extractor/playbooks",
-    "src/fact_extractor/llm",
-    "src/fact_extractor/store",
-    "src/fact_extractor/extract",
-    "src/fact_extractor/bid",
-    "src/fact_extractor/ledger",
-    "src/fact_extractor/summaries",
-    "src/fact_extractor/chat",
-]
+files = ["src/fact_extractor"]
 
 # PyMuPDF has no usable types: mupdf.py is the one module that calls it, and turns everything into
 # plain values at once. Its untyped calls are allowed there and nowhere else.
@@ -89,5 +74,24 @@ warn_return_any = false
 # the chat's tools are the only place that uses it, and they write no `Any` themselves.
 [[tool.mypy.overrides]]
 module = "fact_extractor.chat.args"
+disallow_any_explicit = false
+disallow_any_decorated = false
+
+# DeepEval and PyYAML ship no usable types: eval/ imports them, and nothing else does.
+[[tool.mypy.overrides]]
+module = ["deepeval", "deepeval.*", "yaml"]
+ignore_missing_imports = true
+disallow_any_unimported = false
+disallow_subclassing_any = false
+
+# A DeepEval metric subclasses its untyped `BaseMetric.__init_subclass__`.
+[[tool.mypy.overrides]]
+module = "fact_extractor.eval.deepeval_suite"
+disallow_untyped_calls = false
+
+# pydantic and FastAPI carry `Any` in their signatures: the models and the route decorators are the only places that meet it,
+# and no api module writes `Any` itself (a test enforces that).
+[[tool.mypy.overrides]]
+module = "fact_extractor.api.*"
 disallow_any_explicit = false
 disallow_any_decorated = false

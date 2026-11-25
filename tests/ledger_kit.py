@@ -62,11 +62,3 @@ def make_run(root: Path, name: str = "b1", facts: list[dict] | None = None) -> P
 
 def make_ledger(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = None, checker: Checker | None = None) -> Ledger:
     return Ledger(make_bid(tmp_path, facts, conflicts), checker)
-
-
-def make_space(tmp_path: Path, facts: list[dict] | None = None, name: str = "b1", conflicts: list[dict] | None = None,
-               documents: list[dict] | None = None):
-    """The web layer's view of a bid whose build is `facts`."""
-    from fact_extractor.web.space import Space
-
-    return Space(make_bid(tmp_path, FACTS if facts is None else facts, conflicts, name, documents))

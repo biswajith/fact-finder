@@ -147,9 +147,9 @@ async def test_failed_calls_are_reported_not_raised():
 
 
 async def test_unknown_ids_are_dropped_and_leave_needs_review(monkeypatch):
-    from fact_extractor import api
+    from fact_extractor.api import facade
 
-    real = api.extract
+    real = facade.extract
 
     async def tampered(doc, pb, client, **kw):
         run = await real(doc, pb, client, **kw)
@@ -158,7 +158,7 @@ async def test_unknown_ids_are_dropped_and_leave_needs_review(monkeypatch):
         run.facts[1]["citations"].append(dict(run.facts[0]["citations"][0], id="p1.1"))
         return run
 
-    monkeypatch.setattr(api, "extract", tampered)
+    monkeypatch.setattr(facade, "extract", tampered)
     res = await label_units("d1", UNITS, fake(), votes=1)
     a, b = res.facts[0], res.facts[1]
     assert a.unit_keys == () and a.status == "needs_review" and "cited an unknown unit" in a.problems

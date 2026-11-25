@@ -52,7 +52,7 @@ tagged.txt
 .latest_test_run.json
 
 # --- web UI: built frontend and its node install ---
-src/fact_extractor/web/static/
+src/fact_extractor/api/static/
 web/node_modules/
 web/dist/
 

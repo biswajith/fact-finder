@@ -7,7 +7,7 @@ from conftest import ScriptedClient, who_answer
 
 from fact_extractor.bid.intake import call_info
 from fact_extractor.bid.manifest import BidDocument
-from fact_extractor import cutters
+from fact_extractor.read import source_units
 from fact_extractor.api import SourceUnit
 from fact_extractor.extract import speakers
 from fact_extractor.llm import CallFailed
@@ -31,7 +31,7 @@ Attendees:
 
 
 def tagged(text: str = HEADER):
-    return tag(number_units("call", cutters.read(text.encode(), "call.txt"))[0])
+    return tag(number_units("call", source_units(text.encode(), "call.txt"))[0])
 
 
 async def ainfo():

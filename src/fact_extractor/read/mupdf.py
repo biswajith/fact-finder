@@ -7,6 +7,7 @@ for this module only (pyproject.toml).
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from pathlib import Path
 
 import pymupdf
@@ -86,3 +87,20 @@ def page_count(data: bytes) -> int:
             return int(doc.page_count)
     except Exception:  # an unreadable file is still a document the user can classify by hand
         return 0
+
+
+def render_page(pdf: Path, page: int, boxes: Sequence[Box | None], *, zoom: float = 1.5) -> bytes:
+    """PNG of the 1-based `page` of the PDF file at `pdf`, each box ([x0, y0, x1, y1], PDF points, top-left origin) drawn as a
+    translucent highlight (a box that is None is skipped). The file on disk is never written. A page that does not exist
+    raises IndexError."""
+    with pymupdf.open(str(pdf)) as doc:
+        if not 1 <= page <= doc.page_count:
+            raise IndexError(f"no page {page}")
+        p = doc[page - 1]
+        for b in boxes:
+            if b is None:
+                continue
+            r = pymupdf.Rect(*b)
+            r = pymupdf.Rect(r.x0 - 1.5, r.y0 - 1.5, r.x1 + 1.5, r.y1 + 1.5)
+            p.draw_rect(r, color=(0.85, 0.45, 0.0), fill=(1.0, 0.85, 0.0), fill_opacity=0.35, width=0.8)
+        return bytes(p.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png"))

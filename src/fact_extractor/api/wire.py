@@ -1,0 +1,435 @@
+"""The wire models: every request and response body of the API, in one place. `openapi.json` (and so the frontend's
+generated types) comes from these.
+
+A request model refuses fields it does not know. A response model that describes a stored record (a fact, a conflict, a
+change) names the fields the pages read and lets the rest through: the pipeline may add a field without the API changing.
+`Blob` is a JSON object whose content the API passes on without describing it.
+"""
+
+from __future__ import annotations
+
+from pydantic import BaseModel, ConfigDict
+
+from ..domain.records import Rec
+
+Blob = dict[str, object]
+
+
+class Wire(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
+
+class Open(Wire):
+    """A stored record: the named fields are the contract, any other field is passed through."""
+
+    model_config = ConfigDict(extra="allow")
+
+
+def blob(rec: Rec) -> Blob:
+    return {k: v for k, v in rec.items()}
+
+
+# --- requests ---------------------------------------------------------------------------------------
+
+
+class BidIn(Wire):
+    name: str = ""
+    deal_id: str = ""
+    customer: str = ""
+    due: str | None = None
+
+
+class TeamMemberIn(Wire):
+    name: str
+    role: str | None = ""
+
+
+class BidPatch(Wire):
+    name: str | None = None
+    customer: str | None = None
+    due: str | None = None
+    team: list[TeamMemberIn] | None = None
+    precedence: list[str] | None = None
+
+
+class SpeakerIn(Wire):
+    id: str | None = None
+    name: str | None = None
+    side: str | None = None
+
+
+class DocPatch(Wire):
+    doc_id: str | None = None
+    playbook: str | None = None
+    issue_number: int | str | None = None
+    issue_date: str | None = None
+    previous: str | None = None
+    confirmed: bool | None = None
+    speakers: list[SpeakerIn] | None = None
+    speakers_confirmed: bool | None = None
+
+
+class PlanIn(Wire):
+    votes: int | None = None
+    model: str | None = None
+
+
+class ProcessIn(Wire):
+    confirm: bool = False
+    votes: int | None = None
+    model: str | None = None
+
+
+class FactIn(Wire):
+    category: str
+    text: str
+    flags: list[str] | None = None
+    note: str | None = None
+    citation_ids: list[str] | None = None
+
+
+class FactPatch(Wire):
+    text: str | None = None
+    category: str | None = None
+    flags: list[str] | None = None
+    note: str | None = None
+    reason: str | None = None
+
+
+class ReasonIn(Wire):
+    reason: str | None = None
+
+
+class ResolveIn(Wire):
+    option: int | None = None
+    text: str | None = None
+
+
+class ValueIn(Wire):
+    value: str
+    kind: str = "update"
+    reason: str = ""
+    new: bool = False
+
+
+class GenerateIn(Wire):
+    sections: list[str] | None = None
+
+
+class ChatIn(Wire):
+    message: str
+
+
+# --- responses --------------------------------------------------------------------------------------
+
+
+class Ok(Wire):
+    ok: bool = True
+
+
+class StatusView(Wire):
+    model: str
+    has_key: bool
+    runs_folder: str
+
+
+class BidSummary(Wire):
+    bid_id: str
+    name: str
+    customer: str
+    due: str | None
+    run: str
+    documents: int
+    facts: int
+    modified: str
+
+
+class SpeakerView(Wire):
+    id: str
+    name: str
+    side: str
+    proposed: str
+    why: str
+    organisation: str
+    title: str
+    note: str
+    acts_for: str
+
+
+class DocumentView(Open):
+    no: int
+    doc_id: str
+    file_name: str
+    playbook: str
+    issue_number: int | None = None
+    issue_date: str | None = None
+    previous: str | None = None
+    confirmed: bool = False
+    speakers: list[SpeakerView] = []
+    speakers_confirmed: bool = False
+    status: str = ""
+    error: str = ""
+    result: str = ""
+    run: str = ""
+    missing: list[str] = []
+
+
+class TeamMember(Wire):
+    name: str
+    role: str
+
+
+class PlaybookView(Wire):
+    name: str
+    description: str
+    role: str
+    spoken: bool
+    level: str
+    visibility: str
+    calls: list[str]
+    votes: int
+
+
+class BidView(Open):
+    bid_id: str
+    name: str
+    deal_id: str
+    customer: str
+    due: str | None
+    precedence: list[str] | None
+    team: list[TeamMember]
+    documents: list[DocumentView]
+    order: list[str]
+    playbooks: list[PlaybookView]
+    run: str
+
+
+class LineView(Wire):
+    id: str
+    text: str
+    speaker: str
+
+
+class LinesView(Wire):
+    lines: list[LineView]
+    total: int
+
+
+class CitationView(Open):
+    doc_id: str = ""
+    doc_no: int = 0
+    id: str
+    page: int | None = None
+    page_label: str = ""
+    section: str = ""
+    text: str = ""
+    bbox: list[float] | None = None
+    level: int = 0
+    visibility: str = "external"
+
+
+class FactView(Open):
+    fact_id: str
+    category: str
+    text: str
+    status: str = "valid"
+    flags: list[str] = []
+    note: str = ""
+    citations: list[CitationView] = []
+    doc_id: str = ""
+    doc_no: int = 0
+    level: int | None = None
+    key: str | None = None
+    value: str | None = None
+    group_id: str = ""
+    group_kind: str = ""
+    group_title: str = ""
+    deleted: bool = False
+    edited: bool = False
+    origin: str = ""
+    post_award: bool = False
+    affects_bid: bool = False
+    split: bool = False
+
+
+class CheckedFactView(FactView):
+    """A fact that was added or edited, with what the consistency check found about it."""
+
+    check: Blob | None = None
+
+
+class ItemView(Wire):
+    kind: str
+    title: str
+    facts: list[FactView]
+
+
+class FactDocument(Wire):
+    no: int
+    doc_id: str
+    file_name: str
+    playbook: str
+    level: str
+    visibility: str
+    issue_date: str | None
+    issue_number: int | None
+    has_pdf: bool
+
+
+class FactList(Wire):
+    total: int
+    offset: int
+    limit: int
+    by_category: dict[str, int]
+    items: list[ItemView]
+    documents: list[FactDocument]
+    pages: int
+
+
+class OptionView(Open):
+    label: str
+    text: str = ""
+    changes: list[Blob] = []
+    question: bool = False
+
+
+class ConflictView(Open):
+    id: str
+    origin: str
+    kind: str
+    title: str
+    description: str = ""
+    fact_ids: list[str]
+    options: list[OptionView]
+    status: str
+    resolution: Blob | None = None
+
+
+class SourceView(Wire):
+    fact_id: str
+    text: str
+    doc_no: int
+    doc_id: str
+    level: int
+
+
+class ValueView(Open):
+    key: str
+    thing: str
+    attribute: str
+    value: str
+    status: str
+    reason: str
+    fact_ids: list[str]
+    sources: list[SourceView]
+    other: list[Blob]
+    earlier: list[Blob]
+    entry_id: str | None
+    conflict: ConflictView | None
+
+
+class ValuesView(Wire):
+    values: list[ValueView]
+
+
+class ChangeView(Open):
+    id: str
+    op: str
+    at: str = ""
+    source: str = ""
+    reason: str = ""
+    fact_id: str | None = None
+    fields: Blob = {}
+    undone: bool = False
+    fact_text: str | None = None
+
+
+class SummariesView(Wire):
+    sections: list[Blob]
+    updating: bool
+
+
+class TimelineView(Wire):
+    rows: list[Blob]
+
+
+class StepView(Wire):
+    doc_no: int
+    step: str
+    status: str
+    detail: str
+
+
+class JobView(Wire):
+    status: str
+    seconds: float
+    result: str | None
+    run: str | None
+    error: str | None
+    steps: list[StepView]
+
+
+class JobStarted(Wire):
+    job_id: str
+
+
+class EstimateView(Wire):
+    model: str
+    input_tokens: int
+    cached_tokens: int
+    output_tokens: int
+    dollars: float | None
+
+
+class PlanView(Wire):
+    documents: list[Blob]
+    skipped: list[Blob]
+    relate_again: list[int]
+    total_calls: int
+    estimate: EstimateView
+
+
+class RelationDone(Wire):
+    ok: bool = True
+    relation_id: str | None = None
+    group_id: str | None = None
+    facts: list[FactView]
+
+
+class CountsView(Wire):
+    needs_review: int
+    conflicts: int
+    risk: int
+    mandatory: int
+    unclear: int
+
+
+class OverviewView(Wire):
+    overview: Blob
+    counts: CountsView
+    by_category: dict[str, int]
+    has_post_award: bool
+    views: list[str]
+
+
+class ChatMessageView(Open):
+    role: str
+    text: str = ""
+
+
+class SessionDetail(Wire):
+    session: Blob | None
+    events: list[Blob]
+
+
+class SessionsDeleted(Wire):
+    ok: bool
+    deleted: list[str]
+    chat_cleared: bool
+
+
+class DevReport(Wire):
+    build: Blob | None
+    documents: list[Blob]
+    summaries: list[Blob]
+    summaries_cost_usd: float

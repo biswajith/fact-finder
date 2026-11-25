@@ -8,6 +8,7 @@ manifest hold the bid's lock, so two threads of one process do not overwrite eac
 from __future__ import annotations
 
 import re
+import shutil
 import threading
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -228,6 +229,13 @@ def create_bid(layout: Layout, name: str, deal_id: str = "", *, customer: str = 
     bid = Bid(layout, bid_id)
     bid.save(Manifest(bid_id, name.strip() or bid_id, deal_id or bid_id, now(), customer.strip(), due or None))
     return bid
+
+
+def delete_bid(bid: Bid) -> None:
+    """Remove the bid's folder: its manifest, files, build, ledger and chat. The stored results of its documents are kept
+    (they belong to the document, and another bid may use them)."""
+    with bid.lock:
+        shutil.rmtree(bid.folder)
 
 
 def _fact_count(path: Path) -> int:

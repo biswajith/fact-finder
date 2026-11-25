@@ -1,6 +1,19 @@
+"""The command line: each subcommand parses, and runs once, scripted (no key, no model call)."""
+
+import json
 import os
 
-from fact_extractor.cli import load_env
+import pytest
+from bid.bidkit import NOTES, label_handler, pdf
+from conftest import ScriptedClient
+from ledger_kit import MORE, make_bid
+
+from fact_extractor import cli
+from fact_extractor.settings import Settings
+
+
+def run(*argv):
+    return cli.main([str(a) for a in argv])
 
 
 def test_load_env(tmp_path, monkeypatch):
@@ -9,10 +22,181 @@ def test_load_env(tmp_path, monkeypatch):
     monkeypatch.delenv("FX_A", raising=False)
     monkeypatch.delenv("FX_B", raising=False)
     monkeypatch.setenv("FX_C", "from-shell")
-    load_env(str(env))
+    cli.load_env(str(env))
     assert os.environ["FX_A"] == "one"
     assert os.environ["FX_B"] == "two words"
     assert os.environ["FX_C"] == "from-shell"  # real environment wins
     monkeypatch.delenv("FX_A")
     monkeypatch.delenv("FX_B")
-    load_env(str(tmp_path / "missing"))  # no file is fine
+    cli.load_env(str(tmp_path / "missing"))  # no file is fine
+
+
+@pytest.mark.parametrize("argv, command", [
+    (["tag", "f.pdf"], cli.run_tag), (["anchors", "f.pdf", "--doc-id", "d"], cli.run_anchors),
+    (["extract", "f.pdf", "--deal-id", "d", "--votes", "1", "--refresh"], cli.run_extract),
+    (["web", "--port", "9", "--reload"], cli.run_web),
+    (["bid", "create", "Name", "--deal-id", "d"], cli.run_bid_create), (["bid", "add", "b", "x.md", "y.md", "--yes"], cli.run_bid_add),
+    (["bid", "speakers", "b", "1", "Dana=buyer"], cli.run_bid_speakers), (["bid", "show", "b"], cli.run_bid_show),
+    (["bid", "run", "b", "--votes", "3"], cli.run_bid_run),
+    (["eval", "score", "g.txt", "--facts", "f.json"], cli.run_eval_score), (["eval", "bid", "b", "key.json"], cli.run_eval_bid),
+    (["eval", "chat", "cases.yaml", "--list", "--only", "a,b"], cli.run_eval_chat),
+    (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability), (["eval", "golden", "f.pdf", "--codes", "BC"], cli.run_eval_golden),
+])
+def test_each_subcommand_parses_to_its_function(argv, command):
+    assert cli.build_parser().parse_args(argv).run is command
+
+
+@pytest.mark.parametrize("old", [["score", "g", "--facts", "f"], ["stability", "a", "b"], ["golden", "f.pdf"], ["chat-eval", "c"],
+                                 ["compare", "a", "b"], ["bid", "eval", "b", "k"], ["bid", "relate", "b"]])
+def test_the_old_flat_commands_are_gone(old, capsys):
+    with pytest.raises(SystemExit):
+        run(*old)
+    capsys.readouterr()
+
+
+def test_tag_and_anchors_print_what_the_model_reads(tmp_path, capsys):
+    f = tmp_path / "doc.md"
+    f.write_text("# Deal notes\n\nTheir budget is 90,000 dollars.\n")
+    assert run("tag", f) == 0
+    out = capsys.readouterr().out
+    assert "[p1." in out and "90,000" in out
+    assert run("anchors", f, "--doc-id", "notes") == 0
+    rows = [json.loads(line) for line in capsys.readouterr().out.splitlines()]
+    assert rows and rows[0]["doc_id"] == "notes" and {"id", "text", "page"} <= set(rows[0])
+
+
+def test_a_bid_from_the_command_line(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("bid", "create", "Ulster", "--deal-id", "d1", *store) == 0
+    assert capsys.readouterr().out.strip() == "ulster"
+    notes = tmp_path / "deal.md"
+    notes.write_bytes(NOTES)
+    assert run("bid", "add", "ulster", notes, *store) == 0
+    out = capsys.readouterr().out
+    assert "(suggested by rules: rfp)" in out and "not confirmed; use --yes" in out
+    assert run("bid", "add", "ulster", tmp_path / "missing.md", *store) == 1
+    assert "missing.md" in capsys.readouterr().err
+    assert run("bid", "add", "nope", notes, *store) == 1
+    assert run("bid", "show", "ulster", *store) == 0
+    assert "Ulster (ulster), deal d1" in capsys.readouterr().out
+    assert run("bid", "show", "nope", *store) == 1
+    assert run("bid", "run", "ulster", *store) == 0  # nothing confirmed and no key: it builds from what is stored (nothing)
+    assert "0 facts in the bid's list" in capsys.readouterr().out
+
+
+def test_bid_add_says_who_suggested_the_type(tmp_path, capsys, monkeypatch):
+    from fact_extractor.extract import classify
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    store = ["--store", str(tmp_path / "runs")]
+    run("bid", "create", "Ulster", *store)
+    real = classify.by_rules
+    monkeypatch.setattr(classify, "by_rules", lambda name, data: {**real(name, data), "by": "model"})
+    other = tmp_path / "other.md"
+    other.write_text("# Other\n\nExported 2026-06-02.\n")
+    assert run("bid", "add", "ulster", other, "--yes", "--store", str(tmp_path / "runs")) == 0
+    assert "(suggested by the model: rfp)" in capsys.readouterr().out
+
+
+def test_a_call_gets_its_sides_from_the_command_line(tmp_path, capsys, monkeypatch):
+    from bid.bidkit import CALL, add_call, new_bid
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    import asyncio
+
+    bid = new_bid(tmp_path / "runs", "Ulster")
+    asyncio.run(add_call(bid, CALL))
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("bid", "speakers", "ulster", 1, *store) == 0
+    assert "not confirmed" in capsys.readouterr().out
+    assert run("bid", "speakers", "ulster", 1, "Dana Pike=buyer", "Tom Okafor=ours", *store) == 0
+    out = capsys.readouterr().out
+    assert "Dana Pike: buyer" in out and "Tom Okafor: ours" in out and "speakers confirmed" in out
+    assert run("bid", "speakers", "ulster", 9, *store) == 1
+
+
+def test_extract_reads_one_file_as_a_bid_of_one_document(tmp_path, capsys, monkeypatch):
+    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    f = tmp_path / "RFP.pdf"
+    f.write_bytes(pdf("Their budget is 90,000 dollars.", "Chase the reference."))
+    store, out = str(tmp_path / "runs"), tmp_path / "facts.json"
+    assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1", "--no-xref", "--no-check") == 0
+    facts = json.loads(out.read_text())
+    assert {x["category"] for x in facts} == {"R", "S"}
+    assert "stored in" in capsys.readouterr().err
+    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: pytest.fail("a model call"))
+    assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1") == 0  # the stored result is shown
+    assert "No model call" in capsys.readouterr().err
+    assert (tmp_path / "runs" / "_bids" / "rfp" / "build" / "facts.json").is_file()  # the bid of one document
+
+
+def test_eval_score_and_stability(tmp_path, capsys):
+    gold = tmp_path / "gold.txt"
+    gold.write_text("B|The buyer|p1.1|\nD|Due date|p1.2|\n")
+    facts = tmp_path / "facts.json"
+    facts.write_text(json.dumps([
+        {"fact_id": "f1", "category": "B", "citations": [{"id": "p1.1"}]}, {"fact_id": "f2", "category": "R", "citations": [{"id": "p1.2"}]}]))
+    assert run("eval", "score", gold, "--facts", facts, "--json", tmp_path / "s.json") == 0
+    out = capsys.readouterr().out
+    assert "recall 1.0, under the reference code 0.5" in out
+    assert json.loads((tmp_path / "s.json").read_text())["gold"] == 2
+    assert run("eval", "stability", facts, facts) == 0
+    assert "agreement 1.0" in capsys.readouterr().out
+
+
+def test_eval_bid_scores_the_key(tmp_path, capsys):
+    bid = make_bid(tmp_path, MORE)
+    key = tmp_path / "key.json"
+    key.write_text(json.dumps({"sides": {}}))
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "bid", bid.bid_id, key, *store) == 0
+    assert "sides: 0 of 0" in capsys.readouterr().out
+    key.write_text("{")
+    assert run("eval", "bid", bid.bid_id, key, *store) == 1
+    assert run("eval", "bid", "nope", key, *store) == 1
+
+
+def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b1\ncases:\n  - id: c1\n    kind: lookup\n    say: Who is the buyer?\n    expect: {answer: [County]}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    code = run("eval", "chat", cases, "--list", *store)
+    assert code == 0 and "1 cases for bid b1" in capsys.readouterr().out
+    assert run("eval", "chat", cases, *store) == 1
+    assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
+    assert run("eval", "chat", tmp_path / "none.yaml", "--list", *store) == 2
+
+
+def test_eval_golden_needs_a_key(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    assert run("eval", "golden", tmp_path / "f.pdf") == 1
+    err = capsys.readouterr().err
+    assert "OPENAI_API_KEY" in err or "evals extra" in err
+
+
+def test_web_serves_on_this_machine_with_the_chosen_folder(tmp_path, monkeypatch, capsys):
+    import fact_extractor.api.serve as serving
+
+    seen = {}
+    monkeypatch.setattr(serving, "serve", lambda settings, port, *, reload=False: seen.update(root=settings.runs_dir, port=port, reload=reload))
+    assert run("web", "--runs", tmp_path / "r", "--port", 8123, "--reload") == 0
+    assert seen == {"root": tmp_path / "r", "port": 8123, "reload": True}
+    assert "http://127.0.0.1:8123" in capsys.readouterr().out
+    assert os.environ["FACT_EXTRACTOR_RUNS"] == str(tmp_path / "r")
+    monkeypatch.delenv("FACT_EXTRACTOR_RUNS")
+
+
+def test_web_reports_a_missing_extra(monkeypatch, capsys):
+    import importlib.util
+
+    real = importlib.util.find_spec
+    monkeypatch.setattr(importlib.util, "find_spec", lambda name, *a: None if name == "uvicorn" else real(name, *a))
+    assert run("web") == 1
+    assert "uv sync --extra web" in capsys.readouterr().err
+
+
+def test_settings_default_the_runs_folder():
+    assert cli._store(cli.build_parser().parse_args(["bid", "show", "b"]), Settings()).name == "runs"

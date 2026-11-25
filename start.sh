@@ -56,7 +56,7 @@ if [[ $dev == 1 ]]; then
   exit $?
 fi
 
-static=src/fact_extractor/web/static
+static=src/fact_extractor/api/static
 if [[ ! -f $static/index.html ]] \
    || [[ -n "$(find web/src web/index.html web/vite.config.ts web/package.json -newer "$static/index.html" -print -quit)" ]]; then
   say "Building the web UI"

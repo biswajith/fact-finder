@@ -15,10 +15,11 @@ os.environ.setdefault("DEEPEVAL_TELEMETRY_OPT_OUT", "1")
 
 import pytest  # noqa: E402
 
-from fact_extractor.cli import load_env  # noqa: E402
-from fact_extractor.score import Item, read_lines  # noqa: E402
+from fact_extractor.domain.records import Rec, rec_list  # noqa: E402
+from fact_extractor.eval.score import Item, read_lines  # noqa: E402
+from fact_extractor.settings import apply_dotenv  # noqa: E402
 
-load_env()
+apply_dotenv()
 
 
 def _need(name: str) -> str:
@@ -28,9 +29,9 @@ def _need(name: str) -> str:
     return value
 
 
-def facts() -> list[dict]:
+def facts() -> list[Rec]:
     with open(_need("EVAL_FACTS")) as f:
-        return json.load(f)
+        return rec_list(json.load(f))
 
 
 def gold() -> list[Item]:

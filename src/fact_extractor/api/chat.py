@@ -1,0 +1,75 @@
+"""The chat of a bid: the conversation, its session logs, and one message (a stream of events)."""
+
+from __future__ import annotations
+
+import json
+from collections.abc import AsyncIterator
+
+from fastapi import APIRouter
+from fastapi.responses import StreamingResponse
+
+from ..chat import Agent, ChatStore, chat
+from ..domain.records import Rec
+from ..ledger import BadRequest
+from .deps import BidDep, Config, LedgerDep, Svc
+from .wire import ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, blob
+
+router = APIRouter()
+
+
+def sse(event: Rec) -> str:
+    return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
+
+
+@router.get("/api/bids/{bid}/chat")
+async def get_chat(bid: BidDep) -> list[ChatMessageView]:
+    return [ChatMessageView.model_validate(m) for m in ChatStore(bid).messages()]
+
+
+@router.delete("/api/bids/{bid}/chat")
+async def clear_chat(bid: BidDep) -> Ok:
+    ChatStore(bid).clear()
+    return Ok()
+
+
+@router.get("/api/bids/{bid}/chat/sessions")
+async def list_sessions(bid: BidDep) -> list[dict[str, object]]:
+    """Every chat session of the bid, newest first, with its totals."""
+    return [blob(s) for s in ChatStore(bid).sessions()]
+
+
+@router.get("/api/bids/{bid}/chat/sessions/{session_id}")
+async def get_session(bid: BidDep, session_id: str) -> SessionDetail:
+    """One session's metadata and its full event log."""
+    store = ChatStore(bid)
+    events = store.events(session_id)  # not found when there is no such session
+    meta = next((s for s in store.sessions() if s["session_id"] == session_id), None)
+    return SessionDetail(session=blob(meta) if meta is not None else None, events=[blob(e) for e in events])
+
+
+@router.delete("/api/bids/{bid}/chat/sessions/{session_id}")
+async def delete_session(bid: BidDep, session_id: str) -> SessionsDeleted:
+    """Delete one session's log; deleting the current session also clears the chat."""
+    return SessionsDeleted.model_validate(ChatStore(bid).delete(session_id))
+
+
+@router.delete("/api/bids/{bid}/chat/sessions")
+async def delete_sessions(bid: BidDep) -> SessionsDeleted:
+    return SessionsDeleted.model_validate(ChatStore(bid).delete_all())
+
+
+async def _events(agent: Agent, message: str) -> AsyncIterator[str]:
+    async for ev in chat(agent, message):
+        yield sse(ev)
+
+
+@router.post("/api/bids/{bid}/chat")
+async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config, body: ChatIn) -> StreamingResponse:
+    """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
+    conflict, error, done)."""
+    message = body.message.strip()
+    if not message:
+        raise BadRequest("message must not be empty")
+    agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings)
+    return StreamingResponse(_events(agent, message), media_type="text/event-stream",
+                             headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

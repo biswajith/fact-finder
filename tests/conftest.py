@@ -5,7 +5,7 @@ from typing import Callable
 import pytest
 
 from fact_extractor.llm import Request, Scripted, purpose_of
-from fact_extractor.tagging import Heading, Page, Paragraph, Table, tag_pages
+from fact_extractor.read import Heading, Page, Paragraph, Table, cut_pages, tag
 
 
 def sample_pages() -> list[Page]:
@@ -39,7 +39,7 @@ def sample_pages() -> list[Page]:
 
 @pytest.fixture
 def doc():
-    return tag_pages("rfp-001", sample_pages())
+    return tag(cut_pages("rfp-001", sample_pages()))
 
 
 Handler = Callable[[Request], "str | Exception"]
@@ -86,3 +86,36 @@ def who_answer(req: Request) -> str:
 def no_compose_call(monkeypatch):
     """The chat's compose call is a second model call after a tool round: scripted turns that do not expect it switch it off."""
     monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")
+
+
+# --- the API tests (tests/api, built by tests/apikit.py) ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def root(tmp_path):
+    from apikit import bid_with_pdf
+
+    bid_with_pdf(tmp_path)
+    return tmp_path / "runs"
+
+
+@pytest.fixture
+def renderer():
+    from apikit import FakeRenderer
+
+    return FakeRenderer()
+
+
+@pytest.fixture
+def app(root, renderer):
+    from apikit import create_app, make_services, settings_for
+
+    return create_app(settings_for(root), make_services(root, renderer=renderer))
+
+
+@pytest.fixture
+async def c(app):
+    from apikit import client
+
+    async with client(app) as c:
+        yield c

@@ -2,7 +2,7 @@
 
 from kit import LABELS, RFP, doc, ids_of, run, scripted, tag_pages  # noqa: F401
 
-from fact_extractor import stability
+from fact_extractor.eval import stability
 from fact_extractor.extract import VERSION, facts
 from fact_extractor.extract.label import Voted
 from fact_extractor.llm import CallFailed
