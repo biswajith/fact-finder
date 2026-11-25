@@ -63,5 +63,6 @@ known offenders get their own split as the phase that replaces them lands:
    refactored in this pass, in separate commits, with its own tests
    (`tests/goldset_builder/`) as the gate. The repo is the reference copy now
    (GOAL.md), so drift from the sibling repo is accepted.
-4. Also look for split-worthy functions under the limits: one that mixes IO with
+4. **Independent test audit.** A reviewer who did not port the tests compares each deleted old test file with its replacement, one behavioural assertion at a time. Phase 3 ported 713 assertions as 700, two of the ported suites were never read line by line, and the new end-to-end tests stand in for most of the gap. List every assertion that was dropped without a replacement, then restore it or justify it.
+5. Also look for split-worthy functions under the limits: one that mixes IO with
    logic, or a model call with parsing. Use judgement here; there is no metric.
