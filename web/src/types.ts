@@ -295,7 +295,7 @@ export type ChatEvent =
   | { type: 'error'; message: string }
   | { type: 'done'; message: ChatMessage };
 
-// ---- Overview, filtered facts, report, compare, PDFs, new run (spec 11) --------------------
+// ---- Overview, filtered facts, report, runs table (spec 11) --------------------
 
 export type ViewName = 'All' | 'Bid' | 'After award';
 
@@ -388,31 +388,6 @@ export interface RunsTableRow {
   'total s': number | null;
   'output tokens': number | null;
   finished: string;
-}
-
-export interface Agreement {
-  facts: [number, number];
-  cited_ids: [number, number];
-  cited_both: number;
-  id_agreement: number | null;
-  same_codes: number;
-  code_agreement: number | null;
-  same_fact_id: number;
-  fact_id_agreement: number | null;
-  by_category: Record<string, { a: number; b: number; ids_both: number }>;
-  /** [[codesOnlyInOne, codesOnlyInOther], count] (tuples serialize as arrays). */
-  code_flips: [[string, string], number][];
-}
-export interface CodeDifference {
-  id: string;
-  codes_a: string;
-  codes_b: string;
-  facts_a: string;
-  facts_b: string;
-}
-export interface CompareResponse {
-  agreement: Agreement;
-  code_differences: CodeDifference[];
 }
 
 export interface ExtractJob {

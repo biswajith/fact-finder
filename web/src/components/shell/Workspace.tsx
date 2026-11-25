@@ -2,7 +2,6 @@ import { useCallback, useEffect, useRef, useState, type CSSProperties, type Keyb
 import { ChangesTab } from '../ChangesTab';
 import { ChatLogTab } from '../ChatLogTab';
 import { ChatPanel } from '../ChatPanel';
-import { CompareTab } from '../CompareTab';
 import { ConflictsTab } from '../ConflictsTab';
 import { FactDetail } from '../FactDetail';
 import { FactsTab } from '../FactsTab';
@@ -115,7 +114,6 @@ export function Workspace({ flow }: { flow: BidFlow }) {
             {page === 'conflicts' && <ConflictsTab />}
             {page === 'changes' && <ChangesTab />}
             {page === 'report' && <ReportTab />}
-            {page === 'compare' && <CompareTab />}
             {page === 'chatlog' && <ChatLogTab />}
             {page === 'documents' && <DocumentsPage flow={flow} status={status} />}
           </div>

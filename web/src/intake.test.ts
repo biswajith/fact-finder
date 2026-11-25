@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import {
   agoLabel, callsOf, canAccept, changedSides, customersOf, dateLabel, docLight, docRunState, draftOf, formatOf, gapsOf, inFilter, isAccepted, jobProgress,
-  openSpeakers, peopleOf, runningNow, speakersBody, stageOf, suggestedBy, waitsForSpeakers, withSuggestions, wizard,
+  openSpeakers, peopleOf, runningNow, speakersBody, stageOf, suggestedBy, withSuggestions, wizard,
 } from './intake';
 import type { Bid, BidDocument, BidPlaybook, BidSpeaker, ExtractJob, JobStep } from './types';
 
@@ -99,10 +99,6 @@ describe('a document', () => {
     expect([review, open, done, failed].map((d) => f('confirmed', d))).toEqual([false, false, true, true]);
     expect([review, open, done, failed].map((d) => f('problems', d))).toEqual([false, true, false, true]);
     expect(f('all', failed)).toBe(true);
-  });
-  it('waits for speakers by the server words', () => {
-    expect(waitsForSpeakers({ missing: ['speakers not confirmed'] })).toBe(true);
-    expect(waitsForSpeakers({ missing: ['issue date missing'] })).toBe(false);
   });
 });
 

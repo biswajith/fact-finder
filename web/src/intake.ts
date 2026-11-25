@@ -87,9 +87,6 @@ export function peopleOf(teams: { name: string; role?: string }[][], exclude: st
 
 // ---- one document ----
 
-/** The server's reasons about the speakers of a call; the Documents step does not wait for them. */
-const SPEAKER_WORDS = ['speakers not read yet', 'speakers not confirmed', 'a speaker has no side'];
-
 export const playbookOf = (bid: Pick<Bid, 'playbooks'>, doc: Pick<BidDocument, 'playbook'>): BidPlaybook | undefined =>
   bid.playbooks.find((p) => p.name === doc.playbook);
 
@@ -105,9 +102,6 @@ export function gapsOf(
   if (playbook.name === 'reissued-rfp' && !doc.previous) out.push('earlier issue');
   return out;
 }
-
-/** Whether the server still waits for something about the speakers of this document. */
-export const waitsForSpeakers = (doc: Pick<BidDocument, 'missing'>): boolean => doc.missing.some((m) => SPEAKER_WORDS.includes(m));
 
 /** The call has not had its speakers read (no key at upload, or the model did not answer). */
 export const speakersUnread = (doc: Pick<BidDocument, 'missing'>): boolean => doc.missing.includes('speakers not read yet');

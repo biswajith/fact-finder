@@ -10,7 +10,6 @@
 .in-card + .in-card { margin-top: 16px; }
 .in-card h2 { margin: 0 0 4px; font-size: 17px; }
 .in-card .in-lede { color: var(--spectrum-global-color-gray-700); margin: 0 0 16px; font-size: 14px; }
-.in-crumbs { margin-bottom: 4px; }
 .in-notice { margin: 12px 0 0; font-size: 13px; }
 .in-list { margin: 0; padding-left: 18px; }
 

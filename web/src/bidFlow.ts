@@ -178,13 +178,13 @@ export function useBidFlow(status: Status | null, refreshRuns: () => Promise<Run
     if (id) uploadInto(id, files);
   }, [uploadInto]);
   const dismissUpload = useCallback((key: number) => setUploads((u) => u.filter((x) => x.key !== key)), []);
+  // The upload starts here, not inside the state updater: React may run an updater twice (strict mode),
+  // and a retry that started the upload from there went up twice.
   const retryUpload = useCallback((key: number) => {
-    setUploads((u) => {
-      const item = u.find((x) => x.key === key);
-      if (item) queueMicrotask(() => uploadInto(item.bidId, [item.file]));
-      return u.filter((x) => x.key !== key);
-    });
-  }, [uploadInto]);
+    const item = uploads.find((x) => x.key === key);
+    setUploads((u) => u.filter((x) => x.key !== key));
+    if (item) uploadInto(item.bidId, [item.file]);
+  }, [uploads, uploadInto]);
 
   // ---- the details: made on the server when the reader leaves the step with a name, saved after that ----
   const saveDetails = useCallback(async (): Promise<boolean> => {

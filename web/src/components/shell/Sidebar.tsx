@@ -63,7 +63,6 @@ export function Sidebar({ open, onNavigate, flow }: { open: boolean; onNavigate:
   // Pages for whoever runs the extractor, folded away from the bid manager's pages.
   const developer: Item[] = [
     { page: 'report', label: 'Report' },
-    { page: 'compare', label: 'Compare' },
     { page: 'chatlog', label: 'Chat log' },
   ];
   const onDevPage = developer.some((it) => it.page === page);

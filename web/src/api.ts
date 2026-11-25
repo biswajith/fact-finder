@@ -2,7 +2,7 @@ import { SseParser } from './sse';
 import { factsListQuery } from './factsQuery';
 import type {
   Bid, BidDocument, BidDocumentPatch, BidLines, BidPatch, BidPlan, BidSummary,
-  ChatEvent, ChatMessage, ChatSession, ChatSessionDetail, CompareResponse, Conflict, CorrectionEntry, ExtractJob, Fact,
+  ChatEvent, ChatMessage, ChatSession, ChatSessionDetail, Conflict, CorrectionEntry, ExtractJob, Fact,
   FactPatch, FactsListFilters, FactsListResponse, FactsResponse, NewFact, OverviewResponse,
   Report, ResolveBody, RunInfo, RunsTableRow, Status, SummariesResponse, TimelineRow, ViewName,
 } from './types';
@@ -84,7 +84,7 @@ export const getSummaries = (run: string, signal?: AbortSignal) =>
 export const generateSummaries = (run: string, sections?: string[]) =>
   request<SummariesResponse>('POST', `/summaries/generate?${q({ run })}`, sections ? { sections } : {});
 
-// ---- Overview, filtered facts, report, compare, PDFs, new run (spec 11.1) ----
+// ---- Overview, filtered facts, report, runs table (spec 11.1) ----
 
 export const getOverview = (run: string, view: ViewName, signal?: AbortSignal) =>
   request<OverviewResponse>('GET', `/overview?${q({ run, view })}`, undefined, signal);
@@ -99,9 +99,6 @@ export const getReport = (run: string, signal?: AbortSignal) => request<Report>(
 export const getRunsTable = (signal?: AbortSignal) => request<RunsTableRow[]>('GET', '/runs/table', undefined, signal);
 export const getTimeline = (run: string, factIds: string[], signal?: AbortSignal) =>
   request<{ rows: TimelineRow[] }>('GET', `/timeline?${q({ run, fact_ids: factIds.join(',') })}`, undefined, signal);
-
-export const getCompare = (a: string, b: string, signal?: AbortSignal) =>
-  request<CompareResponse>('GET', `/compare?${q({ a, b })}`, undefined, signal);
 
 // ---- Bids ----
 
