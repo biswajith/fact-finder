@@ -11,11 +11,11 @@ How the pieces fit:
   lines placed so goldset's chunker only cuts at page and section boundaries (`source_text`).
 - There is one prompt per category. The case input is the ID of one unit; the expected output
   is that unit's gold line(s) in exactly the gold format, or NONE. The wording shares the
-  extractor's definitions: the category from `prompts.DEFINITIONS` and the flag tests from
-  `prompts.FLAG_TESTS`, the same constants `units.SYSTEM` is built from. The reader, fact
-  and writing rules come from `prompts.SYSTEM`, read, never changed (`prompt_text`).
+  extractor's definitions: the category and the flag tests from `playbooks.definitions`, the same
+  constants the rfp playbook's system prompt is built from. The reader and the rule for what a point
+  is are read from that playbook's body (`prompt_text`); the writing rules are goldset's own (`_WRITING`).
 - `mandatory` and `desirable` are never asked of the model; code sets them from the cited
-  unit's own wording (`units.modal_flags`), the same as in the extractor.
+  unit's own wording (`text.modal_flags`), the same as in the extractor.
 - `to_gold` parses and checks every accepted case again, drops what cannot be a gold line,
   and merges one unit filed under two categories into one line with alternates (`C/R`).
 
@@ -39,12 +39,12 @@ import re
 from pathlib import Path
 from typing import Callable
 
-from . import prompts
+from . import playbooks
 from .models import TaggedDocument
 from .results import safe_name
 from .tagging import tag_pages
-from .units import MODEL_FLAGS as EXTRACTOR_FLAGS
-from .units import modal_flags
+from .playbooks.definitions import CORE_DEFINITIONS, CORE_FLAG_TESTS, PRECEDENCE
+from .text import modal_flags
 
 CODES = "BCGXDSER"  # every category goldset builds a reference for; Q is skipped (see above)
 MODEL_FLAGS = ("risk", "unclear", "post-award")  # what the model may write; the rest is code's
@@ -82,28 +82,35 @@ def source_text(doc: TaggedDocument, max_block: int = 3000) -> str:
 # --- the prompts -----------------------------------------------------------------------
 
 
+# How a gold fact is worded. These are goldset's own: the extractor's wording rules are in its STATE task.
+_WRITING = """- Keep each fact under 30 words. Use plain words. Never use the | character, not even between an event and its date.
+- Write dates as YYYY-MM-DD. Add the time and time zone if the RFP gives them.
+- Copy numbers, amounts, and units exactly as the RFP states them."""
+
+
 def _section(title: str) -> str:
-    """One section of `prompts.SYSTEM`, from the line after its title to the next blank line."""
+    """One section of the rfp playbook's body, from the line after its title to the next blank line."""
+    body = playbooks.load("rfp").body
     marker = f"\n{title}\n"
-    start = prompts.SYSTEM.index(marker) + len(marker)
-    end = prompts.SYSTEM.find("\n\n", start)
-    return prompts.SYSTEM[start : len(prompts.SYSTEM) if end < 0 else end]
+    start = body.index(marker) + len(marker)
+    end = body.find("\n\n", start)
+    return body[start : len(body) if end < 0 else end]
 
 
 def _flag_tests() -> str:
-    """The extractor's tests for the flags the model decides, word for word, as in `units.SYSTEM`."""
-    return "\n".join("- " + prompts.FLAG_TESTS[f] for f in EXTRACTOR_FLAGS)
+    """The extractor's tests for the flags the model decides, word for word, as in the rfp playbook's system prompt."""
+    return "\n".join("- " + CORE_FLAG_TESTS[f] for f in playbooks.load("rfp").flags)
 
 
 def _writing_rules() -> str:
-    return "\n".join(ln for ln in _section("WRITING").splitlines() if "Q line" not in ln)
+    return _WRITING
 
 
 def prompt_text(code: str, cases: int) -> str:
     """The goldset prompt for one category: front matter, then the task."""
     if code not in CODES:
         raise ValueError(f"no reference prompt for category {code!r}; choose from {', '.join(CODES)}")
-    order = ", ".join(prompts.PRECEDENCE)
+    order = ", ".join(PRECEDENCE)
     body = f"""You write the reference ("gold") facts of category {code} for an RFP fact extractor. The reference list is
 what the extractor is scored against, so each line must be a fact the extractor should find, and a unit
 with no fact of this category must get none.
@@ -121,10 +128,10 @@ Pick units across the whole source. Include units that state a fact of category 
 similar but state none (the output is NONE), so the list shows what to leave out.
 
 CATEGORY
-{prompts.DEFINITIONS[code]}
+{CORE_DEFINITIONS[code]}
 
-WHAT A FACT IS
-{_section("WHAT A FACT IS")}
+A POINT
+{_section("A POINT")}
 
 OUTPUT
 Write one line per fact whose main source is the input unit, in exactly this form:
@@ -192,7 +199,7 @@ def to_gold(records: list[dict], doc: TaggedDocument, codes: str = CODES) -> tup
     its main ID is not the case's unit, or its fact is empty or holds a `|`. Model flags other than
     risk, unclear and post-award are dropped; mandatory and desirable come from the main unit's text.
     One unit accepted under two codes becomes one line with alternates, the main code chosen by
-    `prompts.PRECEDENCE`; that merge applies when each code has a single line for the unit, and
+    `PRECEDENCE`; that merge applies when each code has a single line for the unit, and
     otherwise the lines stay separate. Lines are in document order.
     """
     order = {i: n for n, i in enumerate(doc.anchors)}
@@ -213,7 +220,7 @@ def to_gold(records: list[dict], doc: TaggedDocument, codes: str = CODES) -> tup
             found.setdefault(ids[0], {}).setdefault(code, []).append((fact, ids, flags))
     out: list[tuple[int, int, str]] = []
     for main, by_code in found.items():
-        ranked = sorted(by_code, key=lambda c: prompts.PRECEDENCE.index(c) if c in prompts.PRECEDENCE else len(prompts.PRECEDENCE))
+        ranked = sorted(by_code, key=lambda c: PRECEDENCE.index(c) if c in PRECEDENCE else len(PRECEDENCE))
         if len(ranked) > 1 and all(len(v) == 1 for v in by_code.values()):
             ranked_lines = [by_code[c][0] for c in ranked]
             fact, ids, flags = ranked_lines[0]

@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from fact_extractor import cli, golden, prompts, score, units
+from fact_extractor import cli, golden, playbooks, prompts, score
 from fact_extractor.tagging import Heading, Page, Paragraph, tag_pages
 
 
@@ -90,10 +90,9 @@ def test_a_block_never_outgrows_the_limit():
 def test_existing_prompt_strings_are_unchanged():
     # The extractor's prompt cache keys on these bytes. Change them on purpose or not at all.
     h = lambda s: hashlib.sha256(s.encode()).hexdigest()[:16]
-    assert h(prompts.SYSTEM) == "4bf2be7b7b70bded"
     assert h(json.dumps(prompts.DEFINITIONS, sort_keys=True)) == "240386a79ef19196"
     assert h(repr(prompts.PRECEDENCE)) == "64b933d6ff116e76"
-    assert h(units.SYSTEM) == "34750be4a2db7c5d"
+    assert h(playbooks.load("rfp").system()) == "34750be4a2db7c5d"
 
 
 def test_prompt_front_matter_and_definition(tmp_path):
@@ -112,10 +111,20 @@ def test_prompt_front_matter_and_definition(tmp_path):
         assert "NONE" in p.text
 
 
+def test_prompt_reads_the_reader_and_the_point_from_the_rfp_playbook():
+    body = playbooks.load("rfp").body
+    text = golden.prompt_text("R", 5)
+    for title in ("THE READER", "A POINT"):
+        section = golden._section(title)
+        assert section and section in body and section in text
+    assert "your facts at three moments" not in text and "WHAT A FACT IS" not in text  # the old SYSTEM's wording is gone
+    assert golden._WRITING in text and "Never use the | character" in text
+
+
 def test_prompt_shares_the_extractors_flag_tests_and_leaves_modal_flags_to_code():
     text = golden.prompt_text("C", 5)
     for flag in golden.MODEL_FLAGS:
-        line = next(ln for ln in units.SYSTEM.splitlines() if ln.startswith(f"- {flag}:"))
+        line = next(ln for ln in playbooks.load("rfp").system().splitlines() if ln.startswith(f"- {flag}:"))
         assert line in text
     assert "Examples: unlimited liability" not in text  # the old prompt's risk examples are not the extractor's
     assert "A unit that is unclear still gets its line" in text
