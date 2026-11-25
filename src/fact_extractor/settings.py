@@ -24,6 +24,7 @@ ENV_MODEL = "FACT_EXTRACTOR_MODEL"
 ENV_DECISIONS_MODEL = "FACT_EXTRACTOR_DECISIONS_MODEL"
 ENV_COMPOSE_EFFORT = "FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT"
 ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
+ENV_PLANNING = "FACT_EXTRACTOR_CHAT_PLANNING"  # no longer read; any value but `plan` is refused
 ENV_PARALLEL = "FACT_EXTRACTOR_PARALLEL"
 ENV_RUNS = "FACT_EXTRACTOR_RUNS"
 ENV_API_KEY = "OPENAI_API_KEY"
@@ -52,6 +53,7 @@ class Settings:
 
     @classmethod
     def from_mapping(cls, env: Mapping[str, str]) -> Settings:
+        _planning(env.get(ENV_PLANNING))
         return cls(
             model=env.get(ENV_MODEL) or DEFAULT_MODEL,
             decisions_model=env.get(ENV_DECISIONS_MODEL) or DEFAULT_DECISIONS_MODEL,
@@ -74,6 +76,15 @@ def _approval(value: str | None) -> str:
     if text not in APPROVALS:
         raise ValueError(f"{ENV_APPROVAL} must be {', '.join(APPROVALS)}, not {text!r}")
     return text
+
+
+def _planning(value: str | None) -> None:
+    """The chat has one mode: every message gets a plan. A setting left over from a mode that is gone fails loudly instead of
+    running as another one."""
+    old = (value or "").strip().lower()
+    if old not in ("", "plan"):
+        raise ValueError(f"{ENV_PLANNING}={old!r}: that mode is gone; every message gets a plan "
+                         f"(unset it, and use {ENV_APPROVAL} for when a plan waits)")
 
 
 def _parallel(value: str | None) -> int:

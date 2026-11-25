@@ -14,12 +14,13 @@ pytest.importorskip("httpx")
 import httpx
 import pymupdf
 from ledger_kit import FACTS, cite, fact, make_bid, make_run
-from test_web_agent import ScriptedChat, call
-from test_web_summaries import MORE, Scripted
+from chatkit import ScriptedChat, call, summary_model
+from ledger_kit import MORE
 
 from fact_extractor.bid.manifest import create_bid
 from fact_extractor.llm import DecisionCall, Predicted
-from fact_extractor.ledger import Checker
+from fact_extractor.ledger import Checker, Ledger
+from fact_extractor.summaries import BY_KEY, decisions, input_hash, section_facts, stored
 from fact_extractor.store import Layout
 from fact_extractor.web import server
 from fact_extractor.web.server import create_app
@@ -66,7 +67,7 @@ def client(app):
 
 @pytest.fixture
 def app(root):
-    return create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted())
+    return create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model())
 
 
 @pytest.fixture
@@ -273,7 +274,7 @@ def events_of(text):
 async def test_chat_stream_format_and_history(root):
     model = ScriptedChat([call("edit_fact", fact_id="f_d1", text="Bids due March 5", reason="customer")],
                          ["Changed ", "[f_d1]."])
-    app = create_app(root, chat_model=model, summary_model=Scripted())
+    app = create_app(root, chat_model=model, summary_model=summary_model())
     async with client(app) as c:
         r = await c.post("/api/chat", params={"run": RUN}, json={"message": "The deadline is 5 March"})
         assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
@@ -372,20 +373,20 @@ async def test_delete_chat_sessions_api(c):
 
 
 async def test_ui_added_fact_is_checked_when_a_checker_is_given(root):
-    app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(),
+    app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model(),
                      checker=Checker(client=FakeDecisions({"Bids due March 3": 0.9})))
     async with client(app) as c:
         r = (await c.post("/api/facts", params={"run": RUN}, json={"category": "D", "text": "Bids now due March 20"})).json()
         assert r["check"]["conflicts_raised"]
         conflicts = (await c.get("/api/conflicts", params={"run": RUN})).json()
         assert any(x["id"] == r["check"]["conflicts_raised"][0] and x["status"] == "open" for x in conflicts)
-    async with client(create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted())) as c:
+    async with client(create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model())) as c:
         r = (await c.post("/api/facts", params={"run": RUN}, json={"category": "D", "text": "Bids due March 21"})).json()
         assert "check" not in r  # an injected chat model gets no checker unless one is passed
 
 
 async def test_ui_edit_is_checked_when_a_checker_is_given(root):
-    app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(),
+    app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model(),
                      checker=Checker(client=FakeDecisions({"Questions due March 1": 0.9})))
     async with client(app) as c:
         r = (await c.patch("/api/facts/f_d1", params={"run": RUN}, json={"text": "Bids and questions due March 20"})).json()
@@ -428,7 +429,7 @@ def review_root(tmp_path):
 
 @pytest.fixture
 async def rc(review_root):
-    app = create_app(review_root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted())
+    app = create_app(review_root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model())
     async with client(app) as rc:
         yield rc
 
@@ -452,12 +453,16 @@ async def test_overview_uses_corrections_and_stored_summaries(rc, review_root):
     r = (await rc.get("/api/overview", params={"run": RUN})).json()
     assert r["counts"]["unclear"] == 1 and "B" not in r["by_category"]
     assert r["overview"]["unclear"][0]["text"] == "Vendor must keep 24/7 support"
-    rep = {**REVIEW_REPORT, "summaries": {"buyer": [{"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}]}}
-    (make_run(review_root, "sum", facts=MORE) / "report.json").write_text(json.dumps(rep))
+    ledger = Ledger(make_bid(review_root, MORE, name="sum", runs=review_root))
+    state = ledger.state()
+    row = {"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}
+    facts = section_facts(BY_KEY["buyer"], state.facts)
+    stored.write(ledger.bid, {"sections": {"buyer": {"rows": [row], "generated_at": "2026-01-01T00:00:00Z", "error": None,
+                                                     "input_hash": input_hash(facts, decisions(state, facts))}}, "pinned": []})
     o = (await rc.get("/api/overview", params={"run": "_bids/sum"})).json()["overview"]
     assert "buyer" not in o and "summary" not in o
     s = (await rc.get("/api/summaries", params={"run": "_bids/sum"})).json()["sections"][0]
-    assert s["key"] == "buyer" and s["source"] == "extraction" and s["rows"][0]["text"] == "The County"
+    assert s["key"] == "buyer" and s["source"] == "app" and s["rows"][0]["text"] == "The County" and not s["stale"]
 
 
 def ids(listing: dict) -> list[str]:

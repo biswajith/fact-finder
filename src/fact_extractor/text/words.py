@@ -1,4 +1,4 @@
-"""Splitting text into words, in the three ways the code needs. They differ on purpose.
+"""Splitting text into words, in the four ways the code needs. They differ on purpose.
 
 - `words`: lower-case letters and digits, in order. For checks of "does this text say that".
 - `content_terms`: the words of a unit for matching units of different documents (RELATE): numbers
@@ -6,6 +6,8 @@
 - `search_terms`: the terms of the chat's search: Unicode-folded, dashes and apostrophes ignored,
   plurals folded, and every pair of adjacent words also joined ("Info-Tech" gives info, tech, infotech).
   The ranking of the chat's search depends on this exactly; do not change it without re-measuring.
+- `stems`: the chat's check that a message names a key's own words: letters only, the first five letters of a long
+  word, the plural `s` off a short one, and no word that names no particular value.
 """
 
 from __future__ import annotations
@@ -53,3 +55,13 @@ def search_terms(text: str) -> set[str]:
     terms = {fold(w) for w in found}
     terms.update(fold(a + b) for a, b in zip(found, found[1:]))
     return terms
+
+
+# words that name no particular value: a key or a message sharing only these has named nothing
+GENERIC: frozenset[str] = frozenset("module system function process count total number the and for from per our with".split())
+_LETTERS = re.compile(r"[a-z]+")
+
+
+def stems(text: str) -> set[str]:
+    """The stems of the words of a text that name something: `warehouse-module` and "warehouses" share `wareh`."""
+    return {(w[:5] if len(w) >= 6 else w.rstrip("s")) for w in _LETTERS.findall(text.lower()) if len(w) > 2 and w not in GENERIC}

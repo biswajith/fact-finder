@@ -42,7 +42,7 @@ async def test_build_writes_the_fact_list_in_issue_order(tmp_path):
     rep = json.loads(bid.paths.report.read_text())
     assert rep["bid_id"] == "ulster" and rep["doc_id"] == "ulster" and rep["run_id"] == "bid" and rep["facts"] == len(facts)
     assert [(d["doc_no"], d["playbook"]) for d in rep["documents"]] == [(1, "rfp"), (3, "call-transcript"), (2, "deal-notes")]
-    assert rep["pages"] == 1 and rep["summaries"] == {}
+    assert rep["pages"] == 1 and "summaries" not in rep  # the summaries are the service's, not copied from a document
     assert build(bid) == facts  # deterministic
     assert not list(bid.folder.glob(".*tmp"))
 

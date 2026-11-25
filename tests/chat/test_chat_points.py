@@ -1,17 +1,18 @@
-"""points.py: a fact with its list, its linked facts and its conflicts. Plain data, no model."""
+"""chat/points.py: a fact with its list, its linked facts and its conflicts. Plain data, no model."""
 
 import pytest
 
-from fact_extractor.web import points as PT
+from fact_extractor.chat import points as PT
+from fact_extractor.chat.points import DocInfo
 
 DOCS = {
-    1: {"file_name": "rfp.pdf", "playbook": "rfp"},
-    2: {"file_name": "add.pdf", "playbook": "change-addendum"},
-    3: {"file_name": "notes.md", "playbook": "deal-notes"},
-    4: {"file_name": "call.json", "playbook": "call-transcript"},
-    5: {"file_name": "qa.pdf", "playbook": "qa-addendum"},
-    6: {"file_name": "re.pdf", "playbook": "reissued-rfp"},
-    7: {"file_name": "form.pdf", "playbook": "fill-in-template"},
+    1: DocInfo("rfp.pdf", "rfp"),
+    2: DocInfo("add.pdf", "change-addendum"),
+    3: DocInfo("notes.md", "deal-notes"),
+    4: DocInfo("call.json", "call-transcript"),
+    5: DocInfo("qa.pdf", "qa-addendum"),
+    6: DocInfo("re.pdf", "reissued-rfp"),
+    7: DocInfo("form.pdf", "fill-in-template"),
 }
 
 
@@ -90,7 +91,7 @@ def table():
 def test_a_list_group_returns_every_live_member_in_document_order():
     rows = table()
     by_id = {f["fact_id"]: f for f in reversed(rows)}  # the dict order does not decide
-    p = PT.point(by_id["r2"], by_id, [], DOCS)
+    p = PT.point(by_id["r2"], by_id, [], documents=DOCS)
     assert p["kind"] == "list" and p["title"] == "Support hours"
     assert [m["fact_id"] for m in p["members"]] == ["r1", "r2", "r3"]
     assert p["linked"] == [] and p["conflicts"] == []
@@ -100,23 +101,23 @@ def test_a_same_group_and_a_lone_fact():
     a = fact("a", group_id="g", group_kind="same", group_title="Due date")
     b = fact("b", doc_no=2, group_id="g", group_kind="same", group_title="Due date")
     by_id = {"a": a, "b": b}
-    assert PT.point(a, by_id, [], DOCS)["kind"] == "same"
+    assert PT.point(a, by_id, [], documents=DOCS)["kind"] == "same"
     lone = fact("c")
-    p = PT.point(lone, {"c": lone}, [], DOCS)
+    p = PT.point(lone, {"c": lone}, [], documents=DOCS)
     assert (p["kind"], p["title"], [m["fact_id"] for m in p["members"]]) == ("fact", "", ["c"])
     one = fact("d", group_id="g9", group_kind="list", group_title="T")  # a group with one live member is a fact
-    assert PT.point(one, {"d": one}, [], DOCS)["kind"] == "fact"
+    assert PT.point(one, {"d": one}, [], documents=DOCS)["kind"] == "fact"
 
 
 def test_linked_facts_are_one_hop_and_use_words_from_the_members_side():
     a, b, c, d = fact("a"), fact("b", 2), fact("c", 3, 4), fact("d", 4, 2, sides=["buyer"])
     by_id = link([a, b, c, d], rel("r1", "REPLACES", "b", "a"), rel("r2", "CLARIFIES", "a", "c"), rel("r3", "CONFIRMS", "d", "b"))
-    p = PT.point(a, by_id, [], DOCS)
+    p = PT.point(a, by_id, [], documents=DOCS)
     got = {e["fact"]["fact_id"]: e["relation"] for e in p["linked"]}
     assert got == {"b": "replaced by", "c": "clarifies"}  # d is linked to b, not to a: not pulled in
     assert "of" not in p["linked"][0]
     assert p["linked"][0]["fact"]["source"] == "d2 change addendum (buyer document, level 1)"
-    assert PT.point(b, by_id, [], DOCS)["linked"][-1] == {"relation": "confirmed by", "fact": PT.brief(d, DOCS)}
+    assert PT.point(b, by_id, [], documents=DOCS)["linked"][-1] == {"relation": "confirmed by", "fact": PT.brief(d, DOCS)}
 
 
 @pytest.mark.parametrize("kind,member_is_to,words", [
@@ -128,20 +129,20 @@ def test_linked_facts_are_one_hop_and_use_words_from_the_members_side():
 def test_relation_words_from_both_ends(kind, member_is_to, words):
     m, o = fact("m"), fact("o", 2)
     by_id = link([m, o], rel("r", kind, "o", "m") if member_is_to else rel("r", kind, "m", "o"))
-    assert PT.point(m, by_id, [], DOCS)["linked"][0]["relation"] == words
+    assert PT.point(m, by_id, [], documents=DOCS)["linked"][0]["relation"] == words
 
 
 def test_rejected_relations_and_deleted_facts_are_left_out():
     a, b, c = fact("a"), fact("b", 2), fact("c", 2, deleted=True)
     by_id = link([a, b, c], rel("r1", "REPLACES", "b", "a", rejected=True), rel("r2", "CLARIFIES", "c", "a"))
-    assert PT.point(a, by_id, [], DOCS)["linked"] == []
+    assert PT.point(a, by_id, [], documents=DOCS)["linked"] == []
 
 
 def test_links_of_every_member_are_returned_with_the_member_they_belong_to():
     rows = table()[:3]
     other = fact("o", 4, 2, sides=["buyer"])
     by_id = link([*rows, other], rel("r1", "DISAGREES", "o", "r2"))
-    p = PT.point(rows[0], by_id, [], DOCS)
+    p = PT.point(rows[0], by_id, [], documents=DOCS)
     assert p["linked"] == [{"relation": "disagreed with by", "of": "r2", "fact": PT.brief(other, DOCS)}]
 
 
@@ -150,7 +151,7 @@ def test_open_conflicts_naming_a_member_are_attached():
     conflicts = [{"id": "d:1", "title": "Due date", "status": "open", "fact_ids": ["b", "a"]},
                  {"id": "d:2", "title": "Done", "status": "resolved", "fact_ids": ["a"]},
                  {"id": "d:3", "title": "Other", "status": "open", "fact_ids": ["zz"]}]
-    assert PT.point(a, {"a": a, "b": b}, conflicts, DOCS)["conflicts"] == [{"id": "d:1", "title": "Due date", "status": "open"}]
+    assert PT.point(a, {"a": a, "b": b}, conflicts, documents=DOCS)["conflicts"] == [{"id": "d:1", "title": "Due date", "status": "open"}]
 
 
 def test_the_cap_puts_disagreements_and_replacements_first_and_counts_the_rest():
@@ -158,14 +159,14 @@ def test_the_cap_puts_disagreements_and_replacements_first_and_counts_the_rest()
     others = [fact(f"o{i}", 2) for i in range(5)]
     rels = [rel(f"c{i}", "CLARIFIES", f"o{i}", "m") for i in range(4)] + [rel("x", "DISAGREES", "o4", "m")]
     by_id = link([m, *others], *rels)
-    p = PT.point(m, by_id, [], DOCS, max_linked=3)
+    p = PT.point(m, by_id, [], documents=DOCS, max_linked=3)
     assert [e["fact"]["fact_id"] for e in p["linked"]] == ["o4", "o0", "o1"] and p["more_linked"] == 2
-    assert "more_linked" not in PT.point(m, by_id, [], DOCS)
+    assert "more_linked" not in PT.point(m, by_id, [], documents=DOCS)
 
 
 def test_point_parts_leave_out_what_is_empty():
     a = fact("a")
-    assert PT.point_parts(PT.point(a, {"a": a}, [], DOCS), "a") == {}
+    assert PT.point_parts(PT.point(a, {"a": a}, [], documents=DOCS), "a") == {}
     rows = table()[:3]
-    parts = PT.point_parts(PT.point(rows[1], {f["fact_id"]: f for f in rows}, [], DOCS), "r2")
+    parts = PT.point_parts(PT.point(rows[1], {f["fact_id"]: f for f in rows}, [], documents=DOCS), "r2")
     assert list(parts) == ["list"] and [i["fact_id"] for i in parts["list"]["items"]] == ["r1", "r3"]

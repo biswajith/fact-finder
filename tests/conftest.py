@@ -80,3 +80,9 @@ def who_answer(req: Request) -> str:
             last = m.group(1).strip()
         out.append(f"{i.lstrip('[')}|{last}")
     return "\n".join(out) + f"\nEND|{len(out)}\n"
+
+
+@pytest.fixture(autouse=True)
+def no_compose_call(monkeypatch):
+    """The chat's compose call is a second model call after a tool round: scripted turns that do not expect it switch it off."""
+    monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")

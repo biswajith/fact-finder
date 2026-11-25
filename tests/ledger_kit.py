@@ -29,6 +29,17 @@ FACTS = [
 ]
 
 
+MORE = [*FACTS, fact("f_d3", "D", "Questions due March 1", [cite("p2.1", 2, "Questions by March 1.")]),
+        fact("f_s1", "S", "Submit by email", [cite("p4.1", 4, "Send by email.")])]
+
+
+def cite_all(system: str, user: str) -> str:
+    """What a summary model answers: every row of the prompt, citing every numbered fact."""
+    rows = [line.split("|")[0] for line in system.splitlines() if line.endswith("|text|fact numbers")]
+    nums = ",".join(line.split("|")[0] for line in user.splitlines() if line[:1].isdigit())
+    return "\n".join(f"{r}|About {r.lower()}|{nums}" for r in rows) + f"\nEND|{len(rows)}"
+
+
 def make_bid(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = None, name: str = "b1",
              documents: list[dict] | None = None, runs: Path | None = None) -> Bid:
     """A bid whose build is `facts` (and `conflicts`): enough for the ledger, which reads only the build and the log.

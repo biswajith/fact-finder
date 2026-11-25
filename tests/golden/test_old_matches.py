@@ -48,9 +48,12 @@ from fact_extractor.extract import Config, Job, classify, extract, speakers  # n
 from fact_extractor.domain import ids  # noqa: E402
 from fact_extractor.read import cut_pages, read, tag  # noqa: E402
 from fact_extractor.domain.units import Document, Tagged, Unit  # noqa: E402
-from fact_extractor.web import agent as A  # noqa: E402
-from fact_extractor.web import chatlog, planning as P, summaries  # noqa: E402
-from fact_extractor.web.space import Space  # noqa: E402
+from fact_extractor import chat as C  # noqa: E402
+from fact_extractor import summaries  # noqa: E402
+from fact_extractor.chat import history, planprompts, prompt, tools  # noqa: E402
+from fact_extractor.llm import Scripted, ToolCall  # noqa: E402
+from fact_extractor.settings import Settings  # noqa: E402
+from fact_extractor.summaries import stored as summaries_stored  # noqa: E402
 
 KINDS = ("tagging", "prompts", "prompts_summaries", "ids", "bid_build", "replay", "extract", "chat_turn")
 
@@ -93,7 +96,7 @@ def frozen_ids():
         return f"{prefix}{next(counter):0{hex_len}x}"
 
     with contextlib.ExitStack() as stack:
-        for mod in (entries, A, chatlog):
+        for mod in (entries,):
             stack.enter_context(mock.patch.object(mod, "new_id", new_id))
             stack.enter_context(mock.patch.object(mod, "now", lambda: "2026-01-01T00:00:00Z"))
         yield
@@ -294,11 +297,11 @@ def _bid_bodies(tmp) -> dict:
 
 def _feedback_bodies() -> dict:
     rec = Recorder(choice="approve")
-    judge = P.DecisionsJudge(client=rec)
+    judge = C.Judge(OpenAIDecisionsClient(invoker=rec))
     fb = asyncio.run(judge.judge("RECENT CONVERSATION\n(none)", "Plan:\n1. Change the due date in [f_x]", "yes, go ahead"))
     return {"input": {"context": "RECENT CONVERSATION\n(none)", "plan": "Plan:\n1. Change the due date in [f_x]", "reply": "yes, go ahead"},
             "verdict": fb.verdict, "requests": rec.requests,
-            "instructions": {"feedback": P.FEEDBACK_INSTRUCTIONS, "choices": list(P.FEEDBACK_CHOICES)}}
+            "instructions": {"feedback": planprompts.FEEDBACK_INSTRUCTIONS, "choices": list(planprompts.FEEDBACK_CHOICES)}}
 
 
 def _wire_example() -> dict:
@@ -353,7 +356,7 @@ class RecordingCompletion:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    async def complete(self, system: str, user: str) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "") -> str:
         self.calls.append({"system": system, "user": user})
         if "date|time|event|fact numbers" in system:
             n = [ln.split(".")[0].split()[0] for ln in user.splitlines() if ln[:1].isdigit()]
@@ -369,7 +372,7 @@ def produce_prompts_summaries() -> dict:
     with tempfile.TemporaryDirectory() as tmp, frozen_ids():
         bid = durham_bid(tmp)
         build(bid)
-        ws = Space(bid)
+        ws = Ledger(bid)
         model = RecordingCompletion()
         svc = summaries.SummaryService(model)
         out = {}
@@ -377,7 +380,7 @@ def produce_prompts_summaries() -> dict:
             before = len(model.calls)
             asyncio.run(svc.build(ws, key))
             out[key] = {"input": {"bid": "durham", "section": key}, "calls": model.calls[before:],
-                        "rows": ws.read_summaries()["sections"][key]["rows"]}
+                        "rows": summaries_stored.read(bid)["sections"][key]["rows"]}
         return norm(out)
 
 
@@ -476,19 +479,10 @@ class StubJudge:
         raise AssertionError("no plan was waiting")
 
 
-class RecordingChat:
-    """A chat model that plays a script of turns and records every call: messages, tools, keyword arguments."""
-
-    def __init__(self, *turns) -> None:
-        self.turns = list(turns)
-        self.calls: list[dict] = []
-
-    async def stream(self, messages, tools, cache_key=None, allow_tools=True, effort=None):
-        self.calls.append({"messages": copy.deepcopy(messages), "tools": [t["function"]["name"] for t in tools],
-                           "cache_key": cache_key, "allow_tools": allow_tools, "effort": effort})
-        turn = self.turns.pop(0) if self.turns else ["(no more script)"]
-        for item in turn:
-            yield item
+def chat_calls(model: Scripted) -> list[dict]:
+    """Every call the chat model was given, as the golden fixture keeps it: messages, the names of the tools, the keywords."""
+    return [{"messages": list(c.messages), "tools": [t["function"]["name"] for t in c.tools], "cache_key": c.cache_key,
+             "allow_tools": c.allow_tools, "effort": c.effort} for c in model.chat_calls]
 
 
 def produce_chat_turn() -> dict:
@@ -497,10 +491,10 @@ def produce_chat_turn() -> dict:
     with tempfile.TemporaryDirectory() as tmp, frozen_ids():
         bid = durham_bid(tmp)
         build(bid)
-        ws = Space(bid)
+        ws = Ledger(bid)
         target = _first(ws.state().facts, lambda f: f["category"] == "D" and f["doc_no"] == 3 and "proposals due" in f["text"])
-        call = lambda cid, name, **a: A.ToolCall(cid, name, json.dumps(a))  # noqa: E731
-        model = RecordingChat(
+        call = lambda cid, name, **a: ToolCall(cid, name, json.dumps(a))  # noqa: E731
+        model = Scripted(chat_turns=[
             [call("c1", "search", query="proposals due date")],
             [call("c2", "propose_plan", steps=[f"Read [{target['fact_id']}]", f"Change the due date in [{target['fact_id']}]", "Answer"],
                   findings=f"[{target['fact_id']}] gives the due date",
@@ -509,26 +503,26 @@ def produce_chat_turn() -> dict:
                   values_removed=True, reason="the buyer moved it")],
             ["The due date is now 2024-06-17."],  # the draft after the last tool round
             ["Done: proposals are now due 2024-06-17."],  # the composed reply
-        )
-        svc = summaries.SummaryService(RecordingCompletion())
-        planning = P.Planning(StubJudge(), "risky")
+        ])
+        agent = C.Agent(ws, summaries.SummaryService(RecordingCompletion()), model, C.Planning(StubJudge(), "risky"), None, Settings())
 
         async def go():
-            return [e async for e in A.chat(ws, svc, model, "The proposals are now due June 17, 2024", planning)]
+            return [e async for e in C.chat(agent, "The proposals are now due June 17, 2024")]
 
         events = asyncio.run(go())
         done = events[-1]["message"]
-        for c in model.calls:  # the key hashes the run's folder, which is a scratch folder here
-            if c["cache_key"] == A._cache_key(ws):
+        calls = chat_calls(model)
+        for c in calls:  # the key hashes the bid's folder, which is a scratch folder here
+            if c["cache_key"] == history.cache_key(bid.folder):
                 c["cache_key"] = "<fxchat- and a hash of the run folder and the system prompt>"
-        tools = {"TOOL_SPECS": A.TOOL_SPECS, "LISTED_TOOL_SPECS": A.PLAN_TOOL_SPECS}
+        specs = {"TOOL_SPECS": tools.TOOL_SPECS, "LISTED_TOOL_SPECS": tools.PLAN_TOOL_SPECS}
         return norm({
             "input": {"bid": "durham", "mode": "plan", "ask": "risky", "message": "The proposals are now due June 17, 2024",
                       "target": target["fact_id"]},
             "events": events, "tool_calls": done["tools"], "reply": done,
-            "model_calls": model.calls, "tool_specs": tools,
-            "system_prompt": A.system_prompt(ws), "state_message": A.state_message(ws),
-            "edited": ws.state().get(target["fact_id"])["text"], "ledger": ws.ledger.log(),
+            "model_calls": calls, "tool_specs": specs,
+            "system_prompt": prompt.system_prompt(), "state_message": prompt.state_message(ws.state()),
+            "edited": ws.state().get(target["fact_id"])["text"], "ledger": ws.log(),
         })
 
 
@@ -593,7 +587,8 @@ def as_built_now(stored: dict) -> dict:
     """The stored `bid_build` fixture with the allowed differences applied (docs/rewrite/steps/04-bid-ledger.md):
     - a fact's `source_call` is now `origin`;
     - every conflict names its `origin` (all ten of Durham's come from the ladder);
-    - the report names each document's stored result (`result`) in place of its old run folder (`run`)."""
+    - the report names each document's stored result (`result`) in place of its old run folder (`run`);
+    - the report no longer carries the first document's `summaries`: the summary service writes them (phase 4)."""
     out = json.loads(json.dumps(stored))
     for f in out["facts"]:
         f["origin"] = f.pop("source_call")
@@ -601,6 +596,7 @@ def as_built_now(stored: dict) -> dict:
         c["origin"] = "ladder"
     for d in out["report"]["documents"]:
         d["result"] = d.pop("run").split("/")[1]
+    del out["report"]["summaries"]
     return out
 
 

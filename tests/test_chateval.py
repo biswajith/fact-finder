@@ -3,14 +3,14 @@
 import json
 
 import pytest
-from test_web_agent import ScriptedChat, call
-from test_web_summaries import MORE, Scripted
-from ledger_kit import make_space
+from chatkit import ScriptedChat, call, summary_model
+from ledger_kit import MORE
+from chatkit import make_ledger
 
 from fact_extractor import chateval as E
-from fact_extractor.web import agent as A
-from fact_extractor.web import planning as P
-from fact_extractor.web.summaries import SummaryService
+from fact_extractor.chat import AWAITING, Planning, chat
+from fact_extractor.chat.plan import Feedback
+from fact_extractor.summaries import SummaryService
 
 CASES = """
 bid: b
@@ -43,7 +43,7 @@ def facts_path(tmp_path):
 
     def fresh():
         made.append(1)
-        return make_space(tmp_path / f"w{len(made)}", MORE)
+        return make_ledger(tmp_path / f"w{len(made)}")
 
     return fresh
 
@@ -53,12 +53,12 @@ class StubJudge:
         self.verdict = verdict
 
     async def judge(self, context, plan, reply):
-        return P.Feedback(self.verdict, "forced")
+        return Feedback(self.verdict, "forced")
 
 
 def planning(verdict="approve", ask="always"):
     """Every message gets a plan, and every plan waits for a yes."""
-    return P.Planning(StubJudge(verdict), ask)
+    return Planning(StubJudge(verdict), ask)
 
 
 PLAN = '{"steps": ["Change the March 3 date", "Answer"]}'
@@ -66,7 +66,7 @@ PLAN_EDIT = '{"steps": ["Change the March 3 date in [f_d1]", "Answer"], "changes
 
 
 async def play(c, x, facts_path, model, plan=None, mode="no plan"):
-    return await E.converse(c, x, mode, facts_path(), A.chat, SummaryService(Scripted()), model, plan)
+    return await E.converse(c, x, mode, facts_path(), chat, SummaryService(summary_model()), model, plan)
 
 
 EDIT = [call("edit_fact", fact_id="f_d1", text="Bids due March 5", reason="customer said so", values_removed=True)]
@@ -114,7 +114,7 @@ async def test_a_plan_that_waits_is_approved_and_counted(facts_path):
     model = ScriptedChat([PLAN_EDIT], EDIT, EDIT, ["Changed [f_d1]."])  # f_d1 is in an open conflict: the first edit is sent back once
     res = await play(case(), WANT, facts_path, model, planning(), "plan-always")
     assert res.passed and res.messages == 2 and res.plans_waited == 1 and res.questions == 0
-    assert [t["customer"] for t in res.turns] == ["Fix it", E.APPROVE] and res.turns[0]["status"] == P.AWAITING
+    assert [t["customer"] for t in res.turns] == ["Fix it", E.APPROVE] and res.turns[0]["status"] == AWAITING
 
 
 async def test_a_needless_question_costs_a_message_but_can_still_pass(facts_path):
@@ -150,7 +150,7 @@ async def test_run_plays_every_case_in_every_mode_on_a_copy_of_the_bid(tmp_path)
     class ByMessage:
         """Edits when asked to fix the date, asks when told only to change it."""
 
-        async def stream(self, messages, tools):
+        async def stream(self, messages, tools, **kw):
             if any(m.get("role") == "tool" for m in messages):
                 yield "Changed [f_d1]."
             elif "March 5" in messages[-1]["content"]:
@@ -160,7 +160,7 @@ async def test_run_plays_every_case_in_every_mode_on_a_copy_of_the_bid(tmp_path)
 
     out = tmp_path / "out"
     results = await E.run(store, cases, modes=("plan-never",), out=out,
-                          models=lambda: (A.chat, SummaryService(Scripted()), ByMessage(), None))
+                          models=lambda: (chat, SummaryService(summary_model()), ByMessage(), None))
     assert [(r.case, r.mode, r.passed) for r in results] == [("fix-date", "plan-never", True), ("ask-first", "plan-never", True)]
     assert not (bid / "ledger" / "corrections.jsonl").exists()  # the stored bid was not touched
     assert json.loads((out / "results.json").read_text())[0]["changes"][0]["fact_id"] == "f_d1"

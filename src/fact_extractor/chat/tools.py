@@ -1,0 +1,195 @@
+"""The tool table: each tool's name, description, argument model (its JSON schema is generated from it), handler, what the
+interface must reload after it, and the label the stream shows. `run_tool` runs one call the model made.
+
+A failure is never raised: it is an `{"error": ...}` result the model reads, and an event with `ok` false.
+"""
+
+from __future__ import annotations
+
+import json
+from collections.abc import Awaitable, Callable
+from dataclasses import dataclass
+from typing import TypeVar
+
+from pydantic import BaseModel, ValidationError
+
+from ..domain.records import Rec, items, text
+from ..domain.types import Json
+from ..llm import ToolCall, ToolSpec
+from . import args as A
+from . import tooltext as T
+from .ctx import Ctx
+from .errors import ToolError
+from .guards import check_listed, check_phase
+from .schema import schema_of
+from .tools_plan import propose_plan_tool, update_plan_tool
+from .tools_read import (
+    facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
+)
+from .tools_write import (
+    add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
+    restore_fact_tool, set_value_tool,
+)
+
+Model = TypeVar("Model", bound=BaseModel)
+Label = str | Callable[[Rec], str]  # "{fact_id}" and "{conflict_id}" are filled from the arguments or the result
+
+
+@dataclass(frozen=True)
+class Tool:
+    name: str
+    description: str
+    parameters: Rec  # the JSON schema of the arguments, generated from their model
+    run: Callable[[Ctx, Rec], Awaitable[Rec]]  # takes the arguments as the model wrote them, checks them against the model
+    changes: tuple[str, ...] = ()  # what the interface must reload after a successful call
+    label: Label = ""
+
+
+def parse(model: type[Model], arguments: Rec) -> Model:
+    """The arguments as their model, or a ToolError that says which field is wrong."""
+    try:
+        return model.model_validate(arguments)
+    except ValidationError as e:
+        raise ToolError("bad arguments: " + "; ".join(f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors())) from e
+
+
+def tool(name: str, model: type[Model], handler: Callable[[Ctx, Model], Awaitable[Rec]], *, description: str,
+         changes: tuple[str, ...] = (), label: Label = "") -> Tool:
+    async def run(ctx: Ctx, arguments: Rec) -> Rec:
+        return await handler(ctx, parse(model, arguments))
+
+    return Tool(name, description, schema_of(model), run, changes, label)
+
+
+_FACTS = ("facts", "conflicts", "summaries")
+
+
+def _get_fact_label(a: Rec) -> str:
+    return f"Read {len(items(a, 'fact_ids'))} facts" if isinstance(a.get("fact_ids"), list) else "Read fact {fact_id}"
+
+
+TOOLS: tuple[Tool, ...] = (
+    tool("search", A.SearchArgs, search_tool, description=T.SEARCH, label="Searched the document"),
+    tool("get_fact", A.GetFactArgs, get_fact_tool, description=T.GET_FACT, label=_get_fact_label),
+    tool("edit_fact", A.EditFactArgs, edit_fact_tool, description=T.EDIT_FACT, changes=_FACTS, label="Changed fact {fact_id}"),
+    tool("get_values", A.GetValuesArgs, get_values_tool, description=T.GET_VALUES, label="Read current values"),
+    tool("set_value", A.SetValueArgs, set_value_tool, description=T.SET_VALUE, changes=_FACTS,
+         label=lambda a: f"Set {text(a, 'key', 'a value')}"),
+    tool("delete_fact", A.DeleteFactArgs, delete_fact_tool, description=T.DELETE_FACT, changes=_FACTS, label="Deleted fact {fact_id}"),
+    tool("add_fact", A.AddFactArgs, add_fact_tool, description=T.ADD_FACT, changes=_FACTS, label="Added a fact"),
+    tool("restore_fact", A.RestoreFactArgs, restore_fact_tool, description=T.RESTORE_FACT, changes=_FACTS, label="Restored fact {fact_id}"),
+    tool("list_conflicts", A.ListConflictsArgs, list_conflicts_tool, description=T.LIST_CONFLICTS, label="Listed conflicts"),
+    tool("raise_conflict", A.RaiseConflictArgs, raise_conflict_tool, description=T.RAISE_CONFLICT, changes=("conflicts",),
+         label="Raised a conflict for you to choose"),
+    tool("resolve_conflict", A.ResolveConflictArgs, resolve_conflict_tool, description=T.RESOLVE_CONFLICT, changes=_FACTS,
+         label="Resolved conflict {conflict_id}"),
+    tool("get_summary", A.GetSummaryArgs, get_summary_tool, description=T.GET_SUMMARY, label="Read summary"),
+    tool("facts_not_in_summary", A.GetSummaryArgs, facts_not_in_summary_tool, description=T.FACTS_NOT_IN_SUMMARY,
+         label="Checked what the summary leaves out"),
+    tool("generate_summary", A.GenerateSummaryArgs, generate_summary_tool, description=T.GENERATE_SUMMARY, changes=("summaries",),
+         label="Started summary generation"),
+)
+
+# Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is
+# called once the lookups the plan depends on are done; update_plan carries it out.
+PLAN_TOOL = tool("update_plan", A.UpdatePlanArgs, update_plan_tool, description=T.UPDATE_PLAN, label="Updated the plan")
+PROPOSE_TOOL = tool("propose_plan", A.ProposePlanArgs, propose_plan_tool, description=T.PROPOSE_PLAN, label="Wrote a plan")
+
+BY_NAME = {t.name: t for t in (*TOOLS, PLAN_TOOL, PROPOSE_TOOL)}
+PLANNING_TOOLS = (PLAN_TOOL.name, PROPOSE_TOOL.name)
+READ_TOOLS = [t.name for t in TOOLS if not t.changes]
+
+
+def spec_of(t: Tool) -> ToolSpec:
+    parameters: dict[str, object] = {**t.parameters}
+    return {"type": "function", "function": {"name": t.name, "description": t.description, "parameters": parameters}}
+
+
+TOOL_SPECS: list[ToolSpec] = [spec_of(t) for t in TOOLS]
+# Exploring and carrying the plan out send the same list (one cached prefix); code decides what may run.
+PLAN_TOOL_SPECS: list[ToolSpec] = [*TOOL_SPECS, spec_of(PLAN_TOOL), spec_of(PROPOSE_TOOL)]
+
+
+# --- running a call --------------------------------------------------------------------------------------
+
+
+class _Fill(dict[str, Json]):
+    def __missing__(self, key: str) -> str:
+        return "?"
+
+
+@dataclass(frozen=True)
+class ToolRun:
+    result: Rec  # what the model is told
+    event: Rec  # what the stream shows
+    changed: bool  # the interface must reload `BY_NAME[name].changes`
+
+
+def parse_arguments(raw: str) -> Rec:
+    """The JSON object the model wrote as a tool call's arguments."""
+    try:
+        args: Json = json.loads(raw or "{}")
+    except ValueError as e:
+        raise ToolError(f"arguments are not valid JSON: {e}") from e
+    if not isinstance(args, dict):
+        raise ToolError("arguments must be a JSON object")
+    return args
+
+
+def label_of(t: Tool, args: Rec, result: Rec) -> str:
+    template = t.label(args) if callable(t.label) else t.label
+    return template.format_map(_Fill({**args, **{k: v for k, v in result.items() if isinstance(v, str)}}))
+
+
+async def run_tool(ctx: Ctx, call: ToolCall) -> ToolRun:
+    """Run one tool call. A failure is an `{"error": ...}` result and an event with ok false; it never raises."""
+    t = BY_NAME.get(call.name)
+    try:
+        if t is None:
+            raise ToolError(f"unknown tool {call.name}")
+        check_phase(ctx, call.name, bool(t.changes))
+        args = parse_arguments(call.arguments)
+        check_listed(ctx, call.name, args)
+        result = await t.run(ctx, args)
+        return ToolRun(result, {"type": "tool", "name": call.name, "label": label_of(t, args, result), "ok": True}, bool(t.changes))
+    except Exception as e:  # bad arguments of any shape go back to the model, not up the stack
+        return ToolRun({"error": str(e)}, {"type": "tool", "name": call.name, "label": f"{call.name} failed: {e}", "ok": False}, False)
+
+
+def _listed(result: Rec) -> str | None:
+    """The summary of a result that lists things: the queries of a search, its hits, the facts read."""
+    found = result.get("results")
+    if isinstance(found, list):
+        return ", ".join(f"{r['query']}: {r['count']} hits" for r in found if isinstance(r, dict))[:200]
+    hits = result.get("hits")
+    if isinstance(hits, list):
+        return f"{result.get('count', len(hits))} hits"
+    facts = result.get("facts")
+    if isinstance(facts, list):
+        return (", ".join(str(f["fact_id"]) for f in facts if isinstance(f, dict))[:200]
+                + (f"; not found: {result['not_found']}" if result.get("not_found") else ""))
+    return None
+
+
+def _named(result: Rec) -> str | None:
+    """The summary of a result that names what it is about: a fact, a conflict, the sections."""
+    if result.get("fact_id"):
+        return str(result["fact_id"])
+    fact = result.get("fact")
+    if isinstance(fact, dict):
+        return str(fact.get("fact_id", "ok"))
+    for key in ("conflict_id", "conflicts", "sections"):
+        v = result.get(key)
+        if v is not None:
+            return v if isinstance(v, str) else f"{len(v) if isinstance(v, (list, dict)) else v} {key}"
+    return None
+
+
+def summary_of(result: Rec) -> str:
+    """A few words on what a tool returned, for the chat log."""
+    if "error" in result:
+        return "error: " + str(result["error"])[:200]
+    listed = _listed(result)
+    if listed is not None:
+        return listed
+    return _named(result) or "ok"

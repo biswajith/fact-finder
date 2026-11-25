@@ -21,7 +21,7 @@ LEAVES = ("settings",)
 # in a layer package fails the layer test, so no new code can land outside the layers.
 OLD_MODULES = frozenset({
     "__init__", "api", "bideval", "chateval", "cli", "cutters",
-    "evalsuite", "golden", "legacy_brief", "models", "normalize", "pdf", "prompts",
+    "evalsuite", "golden", "models", "normalize", "pdf", "prompts",
     "score", "stability", "tagging",
     "web",  # the whole package (web/*.py)
 })

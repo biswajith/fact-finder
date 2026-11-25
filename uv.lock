@@ -587,6 +587,7 @@ source = { editable = "." }
 dependencies = [
     { name = "openai" },
     { name = "openpyxl" },
+    { name = "pydantic" },
     { name = "pymupdf" },
     { name = "python-docx" },
 ]
@@ -629,6 +630,7 @@ requires-dist = [
     { name = "langgraph", marker = "extra == 'evals'", specifier = ">=1.2.18" },
     { name = "openai", specifier = ">=1.60" },
     { name = "openpyxl", specifier = ">=3.1.5" },
+    { name = "pydantic", specifier = ">=2.14.1" },
     { name = "pydantic", marker = "extra == 'evals'", specifier = ">=2.14.1" },
     { name = "pymupdf", specifier = ">=1.24" },
     { name = "python-docx", specifier = ">=1.2.0" },

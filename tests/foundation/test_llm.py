@@ -256,7 +256,8 @@ async def test_a_missing_key_is_a_clear_error_not_an_sdk_one(monkeypatch: pytest
 
 async def test_completion_sends_system_and_user_at_low_effort() -> None:
     seen: dict[str, object] = {}
-    reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="answer"))])
+    usage = SimpleNamespace(prompt_tokens=500, completion_tokens=7, prompt_tokens_details=SimpleNamespace(cached_tokens=400))
+    reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="answer"))], usage=usage)
 
     class Completions:
         async def create(self, **kw: object) -> SimpleNamespace:
@@ -265,7 +266,9 @@ async def test_completion_sends_system_and_user_at_low_effort() -> None:
 
     c = OpenAICompletion("m", api_key="not-a-key")
     c._client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))  # type: ignore[assignment]
-    assert await c.ask("sys", "user") == "answer"
+    assert await c.ask("sys", "user", "SUMMARY buyer") == "answer"
+    [entry] = c.log.entries  # every call is in the call log, with its tokens
+    assert (entry.purpose, entry.usage.input_tokens, entry.usage.cached_tokens, entry.usage.output_tokens) == ("SUMMARY buyer", 500, 400, 7)
     assert seen["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}]
     assert seen["reasoning_effort"] == "low" and seen["max_completion_tokens"] == 8000
 
@@ -300,7 +303,7 @@ class _Recorder:
 
 
 async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer() -> None:
-    from fact_extractor.web import planning as P
+    from fact_extractor.chat import planprompts as P
     rec = _Recorder(pick="approve")
     client = OpenAIDecisionsClient(invoker=rec)
     inputs = ["RECENT CONVERSATION\n(none)", "PLAN\nPlan:\n1. Change the due date in [f_x]", "CUSTOMER REPLY\nyes, go ahead"]

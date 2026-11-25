@@ -136,7 +136,7 @@ def _report(bid: Bid, built: _Built, *, first_base: BidDocument | None, stored: 
     rep = stored[first_base.doc_id].report() if first_base is not None else {}
     report: Rec = {
         "bid_id": bid.bid_id, "documents": as_list(built.parts), "facts": len(built.facts), "pages": number(rep, "pages"),
-        "doc_id": bid.bid_id, "run_id": "bid", "summaries": sub(rep, "summaries"),
+        "doc_id": bid.bid_id, "run_id": "bid",
     }
     if built.reissues:
         report["reissues"] = as_list(built.reissues)

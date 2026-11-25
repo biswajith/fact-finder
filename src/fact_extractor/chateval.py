@@ -32,12 +32,13 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Any, Callable
 
-from .web import planning as P
 from .bid.manifest import Bid
 from .bid.stored import stored_of
 from .domain.ledger import live_entries
+from .chat import AWAITING, Agent, ChatStore, Judge, Planning
+from .chat import chat as chat_turn
+from .ledger import Ledger
 from .store import Layout
-from .web.space import Space
 
 # Every message is looked up, planned with its changes listed, and carried out. The modes differ in
 # when the plan waits for a yes: by what it would change (plan), never, or always (planning.py, `Planning.ask`).
@@ -142,7 +143,7 @@ def resolve(case: Case, facts: list[dict]) -> dict:
 def listing(store: str | Path, path: str | Path) -> str:
     """The cases with the facts they name, to check a cases file against a bid. No model call."""
     bid, cases = load(path)
-    facts = Space(Bid(Layout(Path(store)), bid)).state().visible()
+    facts = Ledger(Bid(Layout(Path(store)), bid)).state().visible()
     lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts)"]
     for c in cases:
         x = resolve(c, facts)
@@ -167,11 +168,11 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
     return to
 
 
-def planning_for(mode: str) -> P.Planning:
-    """The planning of one mode, as `planning_from_env` builds it."""
+def planning_for(mode: str) -> Planning:
+    """The planning of one mode, as `chat.judge.planning_from` builds it."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; modes: {', '.join(MODES)}")
-    return P.Planning(P.DecisionsJudge(), PLAN_ASKS[mode])
+    return Planning(Judge(), PLAN_ASKS[mode])
 
 
 def _is_question(reply: dict, changed: bool) -> bool:
@@ -184,10 +185,11 @@ def _is_question(reply: dict, changed: bool) -> bool:
     return not changed and bool(lines) and "?" in lines[-1]
 
 
-async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Callable, summaries: Any, model: Any,
-                   planning: P.Planning | None, checker: Any = None) -> Result:
-    """Play the case's conversation on the bid in `space` and score it."""
-    ws = space
+async def converse(case: Case, expect: dict, mode: str, ledger: Ledger, chat: Callable, summaries: Any, model: Any,
+                   planning: Planning | None, checker: Any = None) -> Result:
+    """Play the case's conversation on the bid of `ledger` and score it. `chat` is `chat.chat`, or a stand-in for it."""
+    ws = ledger
+    agent = Agent(ledger, summaries, model, planning, checker)
     res = Result(case.id, case.kind, mode)
     text, answered, asked_before_change = case.say, False, None
     started = time.monotonic()
@@ -196,7 +198,7 @@ async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Call
             res.messages += 1
             before = len(_changes(ws))
             reply: dict = {}
-            async for event in chat(ws, summaries, model, text, planning, checker):
+            async for event in chat(agent, text):
                 if event["type"] == "error":
                     res.error = str(event.get("message") or "error")[:300]
                 elif event["type"] == "done":
@@ -210,7 +212,7 @@ async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Call
             text = ""
             if res.error:
                 break
-            if status == P.AWAITING:
+            if status == AWAITING:
                 res.plans_waited += 1
                 if not expect["asks"] or answered:  # once the customer has said what they meant, a plan is approved
                     text = case.on_plan
@@ -228,7 +230,7 @@ async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Call
         res.error = f"{type(e).__name__}: {e}"[:300]
     res.seconds = round(time.monotonic() - started, 1)
     _totals(ws, res)
-    res.changes = [_short(e) for e in live_entries(ws.ledger.log())]
+    res.changes = [_short(e) for e in live_entries(ws.log())]
     res.failed = check(expect, ws, res.turns[-1]["assistant"] if res.turns else "", bool(asked_before_change))
     if res.error:
         res.failed.insert(0, f"error: {res.error}")
@@ -236,8 +238,8 @@ async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Call
     return res
 
 
-def _changes(ws: Space) -> list[dict]:
-    return [e for e in live_entries(ws.ledger.log()) if e.get("op") in FACT_OPS]
+def _changes(ws: Ledger) -> list[dict]:
+    return [e for e in live_entries(ws.log()) if e.get("op") in FACT_OPS]
 
 
 def _short(e: dict) -> dict:
@@ -247,10 +249,11 @@ def _short(e: dict) -> dict:
     return out
 
 
-def _totals(ws: Space, res: Result) -> None:
+def _totals(ws: Ledger, res: Result) -> None:
     """Model calls and estimated dollars of the conversation, from its session log."""
     try:
-        events = ws.chat_events(ws.chat_session())
+        store = ChatStore(ws.bid)
+        events = store.events(store.session())
     except Exception:
         return
     for e in events:
@@ -267,11 +270,11 @@ def _has(pattern: str, text: str) -> bool:
     return re.search(pattern, text, re.I | re.S) is not None
 
 
-def check(expect: dict, ws: Space, last_reply: str, asked_first: bool) -> list[str]:
+def check(expect: dict, ws: Ledger, last_reply: str, asked_first: bool) -> list[str]:
     """The checks that failed, in words; [] when the case passed."""
     failed: list[str] = []
     state = ws.state()
-    live = live_entries(ws.ledger.log())
+    live = live_entries(ws.log())
     own = [e for e in live if not e.get("conflict_id")]  # a resolved conflict's own changes are part of resolving it
     # an edit that writes back what the fact already said changes nothing, and is not held against the agent
     edited = {e["fact_id"] for e in own if e.get("op") == "edit" and e.get("fields") != state.before.get(e["id"])}
@@ -355,7 +358,7 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
     bid, cases = load(path)
     if only:
         cases = [c for c in cases if c.id in only or c.kind in only]
-    facts = Space(Bid(Layout(store), bid)).state().visible()
+    facts = Ledger(Bid(Layout(store), bid)).state().visible()
     expects = {c.id: resolve(c, facts) for c in cases}  # fails here, before any model call, on a wrong cases file
     chat, summaries, model, checker = (models or _live_models)()
     out_dir = Path(out) if out else None
@@ -366,11 +369,11 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
             tmp = Path(tempfile.mkdtemp(prefix="chateval_"))
             try:
                 copy = await asyncio.to_thread(copy_bid, store, bid, tmp)
-                space = Space(Bid(Layout(copy), bid))
-                res = await converse(case, expects[case.id], mode, space, chat, summaries, model,
+                ledger = Ledger(Bid(Layout(copy), bid))
+                res = await converse(case, expects[case.id], mode, ledger, chat, summaries, model,
                                      planning_for(mode), checker)
                 if out_dir:
-                    logs = space.chat_dir
+                    logs = ChatStore(ledger.bid).folder
                     if logs.is_dir():
                         shutil.copytree(logs, out_dir / "logs" / f"{case.id}.{mode}.{n}", dirs_exist_ok=True)
             finally:
@@ -389,18 +392,18 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
 
 
 def _live_models() -> tuple:
-    from .web.agent import OpenAIChatModel, chat
     from .ledger import Checker
-    from .web.summaries import SummaryService
+    from .llm import OpenAIChat
+    from .summaries import SummaryService
 
     class NoRebuild(SummaryService):
         """Summaries are read as stored and not rebuilt after a change: a rebuild runs in the background,
         outlives the copy of the bid, and is not part of what the modes are compared on."""
 
-        def notify_change(self, ws: Space) -> None:
+        def notify_change(self, ledger: Ledger) -> None:
             pass
 
-    return chat, NoRebuild(), OpenAIChatModel(), Checker()
+    return chat_turn, NoRebuild(), OpenAIChat(), Checker()
 
 
 def _median(values: list[float]) -> float:

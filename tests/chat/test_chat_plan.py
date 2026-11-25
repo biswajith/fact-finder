@@ -1,76 +1,42 @@
-"""The chat's plan mode: plans that list their changes, when they wait for a yes, and the feedback judge.
-No API call is ever made."""
+"""The chat's plan mode: plans that list their changes, when they wait for a yes, and the feedback judge. No model is called."""
 
 import json
 
 import pytest
-from langchain_openai.decisions import ChoiceAnswer, DecisionResponse, PredicateAnswer, Usage
-from test_web_agent import ScriptedChat, call, types
-from test_web_agent import svc, ws  # noqa: F401  (fixtures)
+from chatkit import (
+    JSON_PLAN, SHOWN, FakeDecisions, ScriptedChat, call, ctx_of, decisions_client, make_ledger, planning, run_chat, summaries, types,
+    verdict,
+)
+from ledger_kit import MORE
 
-from fact_extractor.web import ModelUnavailable
-from fact_extractor.web import agent as A
-from fact_extractor.web import planning as P
+from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
+from fact_extractor.chat import plan as P
+from fact_extractor.chat import planprompts as PP
+from fact_extractor.chat.explore import EXPLORE_ROUNDS
+from fact_extractor.chat.guards import is_record, open_conflict
+from fact_extractor.chat.plan import VERDICTS, Change, Step
+from fact_extractor.chat.rounds import PLAN_ROUNDS
+from fact_extractor.chat.prompt import SYSTEM_PROMPT
+from fact_extractor.chat.tools import BY_NAME, PLAN_TOOL_SPECS, TOOL_SPECS
+from fact_extractor.llm import ModelUnavailable
+from fact_extractor.settings import Settings
 
-class StubJudge:
-    """Always the same verdict on the customer's reply to a plan."""
 
-    def __init__(self, verdict):
-        self.verdict = verdict
-
-    async def judge(self, context, plan, reply):
-        return P.Feedback(self.verdict, "forced")
+@pytest.fixture
+def ws(tmp_path):
+    return make_ledger(tmp_path)
 
 
-def planning(ask="never", verdict="approve"):
-    """Every message gets a plan; `ask` says when it waits for a yes (never, risky or always)."""
-    return P.Planning(StubJudge(verdict), ask)
+@pytest.fixture
+def svc():
+    return summaries()
 
 
 async def run(ws, svc, model, plan, text="hello"):
-    return [e async for e in A.chat(ws, svc, model, text, plan)]
+    return [e async for e in __import__("chatkit").chat(__import__("chatkit").Agent(ws, svc, model, plan, None, __import__("chatkit").NO_COMPOSE), text)]
 
 
-class Tools(ScriptedChat):
-    """A ScriptedChat that also records the tool names offered on each call."""
-
-    def __init__(self, *turns):
-        super().__init__(*turns)
-        self.tools: list[list[str]] = []
-
-    async def stream(self, messages, tools):
-        self.tools.append([t["function"]["name"] for t in tools])
-        async for item in super().stream(messages, tools):
-            yield item
-
-
-class FakeDecisions:
-    """Stands in for OpenAIDecisions: records each request, answers with a scripted answer or raises."""
-
-    def __init__(self, *answers):
-        self.answers = list(answers)
-        self.requests: list[dict] = []
-
-    async def ainvoke(self, request):
-        self.requests.append(request)
-        answer = self.answers.pop(0)
-        if isinstance(answer, Exception):
-            raise answer
-        return DecisionResponse(model="gpt-6-luna", answers={"q": answer}, usage=Usage(input_tokens=10))
-
-
-def choice(value, options=P.VERDICTS, confidence=0.9):
-    rest = (1 - confidence) / (len(options) - 1)
-    probs = {m: (confidence if m == value else rest) for m in options}
-    return ChoiceAnswer(type="choice", choice=value, probabilities=probs, confidence=confidence)
-
-
-def verdict(value, confidence=0.9):
-    return choice(value, P.VERDICTS, confidence)
-
-
-JSON_PLAN = '{"steps": ["Find the deadlines", "Check each against the schedule", "Answer"]}'
-SHOWN = "Plan:\n1. Find the deadlines\n2. Check each against the schedule\n3. Answer"
+Tools = ScriptedChat  # records the tool names offered on each call as `.tools`
 
 
 # --- the Decisions judge ------------------------------------------------------------------
@@ -79,41 +45,36 @@ SHOWN = "Plan:\n1. Find the deadlines\n2. Check each against the schedule\n3. An
 async def test_the_judge_without_a_key_raises_model_unavailable(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(ModelUnavailable):
-        await P.DecisionsJudge().judge("c", "Plan: 1) x", "yes")
+        await Judge().judge("c", "Plan: 1) x", "yes")
 
 
 async def test_judge_needs_a_confident_answer_to_approve():
     fake = FakeDecisions(verdict("approve"), verdict("approve", 0.5), RuntimeError("down"), verdict("cancel"))
-    judge = P.DecisionsJudge(client=fake)
+    judge = Judge(decisions_client(fake))
     assert (await judge.judge("c", "Plan: 1) x", "yes")).verdict == "approve"
     unsure = await judge.judge("c", "Plan: 1) x", "hmm")
     assert (unsure.verdict, unsure.source) == ("revise", "fallback")
     assert (await judge.judge("c", "Plan: 1) x", "yes")).verdict == "revise"  # a failure never approves
     assert (await judge.judge("c", "Plan: 1) x", "stop")).verdict == "cancel"
     req = fake.requests[0]
-    assert set(req["questions"]["q"].choices) == set(P.VERDICTS)
+    assert set(req["questions"]["q"].choices) == set(VERDICTS)
     assert [m.content for m in req["input"]][1:] == ["PLAN\nPlan: 1) x", "CUSTOMER REPLY\nyes"]
 
 
-def test_planning_from_env(monkeypatch):
-    monkeypatch.delenv("FACT_EXTRACTOR_CHAT_PLANNING", raising=False)
-    monkeypatch.delenv("FACT_EXTRACTOR_CHAT_PLAN_APPROVAL", raising=False)
-    default = P.planning_from_env()
-    assert default.ask == "risky" and isinstance(default.judge, P.DecisionsJudge)
+def test_planning_from_the_settings():
+    from fact_extractor.chat.judge import planning_from
+
+    default = planning_from(Settings.from_mapping({}))
+    assert default.ask == "risky" and isinstance(default.judge, Judge)
     for value in ("never", "always", "RISKY"):
-        monkeypatch.setenv("FACT_EXTRACTOR_CHAT_PLAN_APPROVAL", value)
-        assert P.planning_from_env().ask == value.lower()
+        assert planning_from(Settings.from_mapping({"FACT_EXTRACTOR_CHAT_PLAN_APPROVAL": value})).ask == value.lower()
     for gone in ("on", "heavy", "off", "sometimes"):  # the values of the older modes are gone
-        monkeypatch.setenv("FACT_EXTRACTOR_CHAT_PLAN_APPROVAL", gone)
         with pytest.raises(ValueError, match="risky, always, never"):
-            P.planning_from_env()
-    monkeypatch.delenv("FACT_EXTRACTOR_CHAT_PLAN_APPROVAL")
-    monkeypatch.setenv("FACT_EXTRACTOR_CHAT_PLANNING", "plan")  # the one value that still means what it says
-    assert P.planning_from_env().ask == "risky"
+            Settings.from_mapping({"FACT_EXTRACTOR_CHAT_PLAN_APPROVAL": gone})
+    assert Settings.from_mapping({"FACT_EXTRACTOR_CHAT_PLANNING": "plan"}).planning_approval == "risky"  # the one value that still means what it says
     for gone in ("auto", "direct", "light", "heavy", "off"):  # a mode that is gone is refused, not run as another
-        monkeypatch.setenv("FACT_EXTRACTOR_CHAT_PLANNING", gone)
         with pytest.raises(ValueError, match="that mode is gone"):
-            P.planning_from_env()
+            Settings.from_mapping({"FACT_EXTRACTOR_CHAT_PLANNING": gone})
 
 
 # --- the plan helpers ----------------------------------------------------------------------------------
@@ -123,13 +84,13 @@ def test_parse_plan_reads_json_or_numbered_lines():
     assert P.parse_plan('Sure. {"steps": ["find deadlines", " ", "answer"]}') == ["find deadlines", "answer"]
     assert P.parse_plan("1. search\n2) edit\n- answer\nnot a step") == ["search", "edit", "answer"]
     assert P.parse_plan("no plan here") == []
-    assert len(P.parse_plan(json.dumps({"steps": [f"s{i}" for i in range(30)]}))) == P.MAX_STEPS
+    assert len(P.parse_plan(json.dumps({"steps": [f"s{i}" for i in range(30)]}))) == PP.MAX_STEPS
 
 
 def test_update_steps_marks_done_and_revises_the_rest():
-    steps = [{"step": s, "done": False} for s in ("a", "b", "c")]
+    steps = [Step(s) for s in ("a", "b", "c")]
     P.update_steps(steps, [1], ["x", "y"])
-    assert steps == [{"step": "a", "done": True}, {"step": "x", "done": False}, {"step": "y", "done": False}]
+    assert steps == [Step("a", True), Step("x"), Step("y")]
     with pytest.raises(ValueError):
         P.update_steps(steps, [9], None)
     with pytest.raises(ValueError):
@@ -153,12 +114,12 @@ async def test_a_plan_is_shown_then_executed_with_update_plan(ws, svc):
     )
     events = await run(ws, svc, model, planning("never"), "Check every deadline")
     assert model.tools[0] == model.tools[1] and "propose_plan" in model.tools[0] and "update_plan" in model.tools[1]
-    assert "update_plan" not in [t["function"]["name"] for t in A.TOOL_SPECS]
-    assert "propose_plan" not in [t["function"]["name"] for t in A.TOOL_SPECS]
+    assert "update_plan" not in [t["function"]["name"] for t in TOOL_SPECS]
+    assert "propose_plan" not in [t["function"]["name"] for t in TOOL_SPECS]
     assert "Call propose_plan" in model.seen[0][-1]["content"]
     assert model.seen[1][-2] == {"role": "assistant", "content": SHOWN}
     assert model.seen[1][-1]["role"] == "system" and "1. Find the deadlines" in model.seen[1][-1]["content"]
-    assert model.seen[1][-1]["content"].startswith(P.PLANNING_OVER)
+    assert model.seen[1][-1]["content"].startswith(PP.PLANNING_OVER)
     assert events[0] == {"type": "text", "delta": SHOWN + "\n\n"}
     assert sum(1 for e in events if e["type"] == "plan") == 3  # the start, then after each update_plan
     final = events[-1]["message"]
@@ -190,9 +151,8 @@ async def test_plan_cannot_be_reworded_before_any_tool_result(ws, svc):
 
 
 def test_an_empty_revise_keeps_the_steps_left():
-    steps = [{"step": "a", "done": False}, {"step": "b", "done": False}, {"step": "c", "done": False}]
-    assert P.update_steps(steps, [1], []) == [{"step": "a", "done": True}, {"step": "b", "done": False},
-                                              {"step": "c", "done": False}]
+    steps = [Step("a"), Step("b"), Step("c")]
+    assert P.update_steps(steps, [1], []) == [Step("a", True), Step("b"), Step("c")]
 
 
 async def test_a_plan_that_cannot_be_written_runs_as_the_plain_loop(ws, svc):
@@ -205,10 +165,10 @@ async def test_a_plan_that_cannot_be_written_runs_as_the_plain_loop(ws, svc):
 
 
 async def test_a_plan_gets_more_rounds(ws, svc):
-    loop = [[call("search", f"c{i}", query="x")] for i in range(A.PLAN_ROUNDS + 1)]
+    loop = [[call("search", f"c{i}", query="x")] for i in range(PLAN_ROUNDS + 1)]
     events = await run(ws, svc, ScriptedChat(['{"steps": ["search", "answer"]}'], *loop), planning("never"))
-    assert sum(1 for e in events if e["type"] == "tool") == A.PLAN_ROUNDS
-    assert f"after {A.PLAN_ROUNDS} rounds" in events[-2]["message"]
+    assert sum(1 for e in events if e["type"] == "tool") == PLAN_ROUNDS
+    assert f"after {PLAN_ROUNDS} rounds" in events[-2]["message"]
 
 
 async def test_update_plan_without_a_plan_is_an_error_for_the_model(ws, svc):
@@ -223,7 +183,7 @@ async def test_update_plan_without_a_plan_is_an_error_for_the_model(ws, svc):
 async def test_an_approved_plan_runs_its_stored_steps(ws, svc):
     plan = planning("always")
     first = await run(ws, svc, Tools([JSON_PLAN]), plan, "Check every deadline")
-    assert first[-1]["message"]["text"] == f"{SHOWN}\n\n{P.ASK_APPROVAL}"
+    assert first[-1]["message"]["text"] == f"{SHOWN}\n\n{PP.ASK_APPROVAL}"
     model = Tools([call("update_plan", done=[1, 2])], ["All match."])
     events = await run(ws, svc, model, plan, "ok")
     assert "update_plan" in model.tools[0]  # no new planning call: the stored plan runs
@@ -239,11 +199,11 @@ async def test_revise_writes_the_plan_again_and_asks_again(ws, svc):
     model = Tools(['{"steps": ["Find the deadlines", "Answer"]}'])
     events = await run(ws, svc, model, plan, "skip the schedule check")
     assert len(model.tools) == 1  # one planning call, nothing carried out
-    assert [m["content"] for m in model.seen[0][-2:]][0] == P.REVISE_PROMPT
+    assert [m["content"] for m in model.seen[0][-2:]][0] == PP.REVISE_PROMPT
     assert "Call propose_plan" in model.seen[0][-1]["content"]
     final = events[-1]["message"]
-    assert final["text"] == f"Plan:\n1. Find the deadlines\n2. Answer\n\n{P.ASK_APPROVAL}"
-    assert final["planning"]["status"] == P.AWAITING and final["planning"]["feedback"]["verdict"] == "revise"
+    assert final["text"] == f"Plan:\n1. Find the deadlines\n2. Answer\n\n{PP.ASK_APPROVAL}"
+    assert final["planning"]["status"] == AWAITING and final["planning"]["feedback"]["verdict"] == "revise"
 
 
 async def test_cancel_makes_no_model_call(ws, svc):
@@ -253,8 +213,8 @@ async def test_cancel_makes_no_model_call(ws, svc):
     events = await run(ws, svc, model, plan, "no, leave it")
     assert model.seen == []
     final = events[-1]["message"]
-    assert final["text"] == P.CANCELLED and final["planning"]["status"] == "cancelled"
-    assert P.pending_plan(ws.chat()) is None
+    assert final["text"] == PP.CANCELLED and final["planning"]["status"] == "cancelled"
+    assert P.pending_plan(ChatStore(ws.bid).messages()) is None
 
 
 async def test_new_request_forgets_the_plan_and_gets_a_plan_of_its_own(ws, svc):
@@ -267,8 +227,8 @@ async def test_new_request_forgets_the_plan_and_gets_a_plan_of_its_own(ws, svc):
 
 
 async def test_only_the_last_message_can_hold_a_waiting_plan():
-    asking = {"role": "assistant", "planning": {"mode": "heavy", "status": P.AWAITING, "steps": [{"step": "x", "done": False}]}}
-    assert P.pending_plan([asking]).steps == [{"step": "x", "done": False}]
+    asking = {"role": "assistant", "planning": {"mode": "heavy", "status": AWAITING, "steps": [{"step": "x", "done": False}]}}
+    assert P.pending_plan([asking]).steps == [Step("x")]
     assert P.pending_plan([asking, {"role": "user"}]) is None
     assert P.pending_plan([{"role": "assistant", "planning": {"mode": "heavy", "status": "approved"}}]) is None
     assert P.pending_plan([]) is None
@@ -279,7 +239,7 @@ async def test_only_the_last_message_can_hold_a_waiting_plan():
 
 async def test_the_judge_sees_recent_conversation_and_state(ws, svc):
     fake = FakeDecisions(verdict("revise"))
-    plan = P.Planning(P.DecisionsJudge(client=fake), "always")
+    plan = Planning(Judge(decisions_client(fake)), "always")
     await run(ws, svc, Tools([JSON_PLAN]), plan, "first")
     await run(ws, svc, Tools([JSON_PLAN]), plan, "second")
     context = fake.requests[0]["input"][0].content
@@ -289,17 +249,12 @@ async def test_the_judge_sees_recent_conversation_and_state(ws, svc):
 
 
 async def test_planning_call_keeps_the_plan_tool_list_but_refuses_tools(ws, svc):
-    class Refusing(ScriptedChat):
-        async def stream(self, messages, tools, allow_tools=True):
-            self.calls = getattr(self, "calls", []) + [([t["function"]["name"] for t in tools], allow_tools)]
-            async for item in super().stream(messages, tools):
-                yield item
-
-    model = Refusing(["Let me think."], [JSON_PLAN], ["Done."])
+    model = ScriptedChat(["Let me think."], [JSON_PLAN], ["Done."])
     await run(ws, svc, model, planning("never"))
-    (explore_tools, explore_allowed), (plan_tools, plan_allowed), (loop_tools, loop_allowed) = model.calls
-    assert explore_tools == plan_tools == loop_tools and "update_plan" in plan_tools  # one prefix for every call
-    assert (explore_allowed, plan_allowed, loop_allowed) == (True, False, True)
+    explore, plan, loop = model.chat_calls
+    names = [[t["function"]["name"] for t in c.tools] for c in (explore, plan, loop)]
+    assert names[0] == names[1] == names[2] and "update_plan" in names[1]  # one prefix for every call
+    assert (explore.allow_tools, plan.allow_tools, loop.allow_tools) == (True, False, True)
 
 
 # --- looking things up before the plan ---------------------------------------------------------
@@ -320,8 +275,8 @@ async def test_a_plan_looks_things_up_and_refuses_changes_before_proposing(ws, s
     assert "while you plan" in tools[2]["label"] and ws.state().get("f_d1")["text"] == "Bids due March 3"
     assert not [e for e in events if e["type"] == "changed"]
     final = events[-1]["message"]
-    assert final["text"] == f"Plan:\n1. Check [f_d1] against the schedule\n2. Answer\n\n{P.ASK_APPROVAL}"
-    assert final["planning"]["status"] == P.AWAITING and "March 5" in final["planning"]["findings"]
+    assert final["text"] == f"Plan:\n1. Check [f_d1] against the schedule\n2. Answer\n\n{PP.ASK_APPROVAL}"
+    assert final["planning"]["status"] == AWAITING and "March 5" in final["planning"]["findings"]
     assert [t["name"] for t in final["tools"]] == ["search", "get_fact", "edit_fact", "propose_plan"]
     # each lookup result is in view of the next planning call
     assert [m["tool_call_id"] for m in model.seen[2] if m["role"] == "tool"] == ["x1", "x2", "x3"]
@@ -339,7 +294,7 @@ async def test_a_plan_in_one_turn_keeps_the_lookups_in_view(ws, svc):
     events = await run(ws, svc, model, planning("never"), "Check every deadline")
     run_call = model.seen[2]
     assert [m["tool_call_id"] for m in run_call if m["role"] == "tool"] == ["x1", "x2", "x4"]
-    assert run_call[-1]["content"].startswith(P.PLANNING_OVER)
+    assert run_call[-1]["content"].startswith(PP.PLANNING_OVER)
     assert "What you found" not in run_call[-1]["content"]  # the lookups themselves are in view
     final = events[-1]["message"]
     assert final["text"].startswith("Plan:\n1. Check [f_d1]") and final["text"].endswith("They differ.")
@@ -347,22 +302,22 @@ async def test_a_plan_in_one_turn_keeps_the_lookups_in_view(ws, svc):
 
 
 async def test_plan_lookups_are_capped_then_only_propose_plan_runs(ws, svc):
-    lookups = [[call("search", f"s{i}", query="x")] for i in range(A.EXPLORE_ROUNDS)]
+    lookups = [[call("search", f"s{i}", query="x")] for i in range(EXPLORE_ROUNDS)]
     model = Tools(*lookups, [call("search", "s9", query="y"), PROPOSE])
     events = await run(ws, svc, model, planning("always"), "Check every deadline")
     tools = [e for e in events if e["type"] == "tool"]
-    assert [e["ok"] for e in tools] == [True] * A.EXPLORE_ROUNDS + [False, True]
+    assert [e["ok"] for e in tools] == [True] * EXPLORE_ROUNDS + [False, True]
     assert "No more lookups" in tools[-2]["label"]
-    assert model.seen[-1][-1] == {"role": "system", "content": P.LAST_ROUND}
+    assert model.seen[-1][-1] == {"role": "system", "content": PP.LAST_ROUND}
     assert events[-1]["message"]["planning"]["steps"][0]["step"] == "Check [f_d1] against the schedule"
 
 
 async def test_a_plan_without_propose_is_written_as_json_with_findings(ws, svc):
-    lookups = [[call("search", f"s{i}", query="x")] for i in range(A.EXPLORE_ROUNDS + 1)]
+    lookups = [[call("search", f"s{i}", query="x")] for i in range(EXPLORE_ROUNDS + 1)]
     plan = '{"steps": ["Check [f_d1]", "Answer"], "findings": "[f_d1] is the only deadline."}'
     model = Tools(*lookups, [plan])
     events = await run(ws, svc, model, planning("always"), "Check every deadline")
-    assert sum(1 for e in events if e["type"] == "tool") == A.EXPLORE_ROUNDS + 1
+    assert sum(1 for e in events if e["type"] == "tool") == EXPLORE_ROUNDS + 1
     assert "JSON only" in model.seen[-1][-1]["content"] and "findings" in model.seen[-1][-1]["content"]
     final = events[-1]["message"]["planning"]
     assert [s["step"] for s in final["steps"]] == ["Check [f_d1]", "Answer"]
@@ -381,8 +336,8 @@ async def test_propose_plan_is_an_error_once_the_plan_has_been_proposed_again_tw
 
 
 async def test_decisions_calls_keep_the_whole_response_and_every_label_probability():
-    fb = await P.DecisionsJudge(client=FakeDecisions(verdict("approve"))).judge("c", "plan", "yes")
-    assert set(fb.record()["probabilities"]) == set(P.VERDICTS)
+    fb = await Judge(decisions_client(FakeDecisions(verdict("approve")))).judge("c", "plan", "yes")
+    assert set(fb.record()["probabilities"]) == set(VERDICTS)
     assert fb.call["response"]["model"] == "gpt-6-luna"
     assert fb.call["response"]["answers"]["q"]["confidence"] == 0.9
 
@@ -395,11 +350,11 @@ async def test_planning_can_end_with_a_question_instead_of_a_plan(ws, svc):
     assert final["text"].startswith("Which limit do you mean")
     assert final["planning"]["question"].startswith("Which limit") and "status" not in final["planning"]
     assert "asked the customer" in final["planning"]["note"] and not final["planning"].get("steps")
-    assert P.pending_plan(ws.chat()) is None  # the answer is routed like any new message, not judged as approval
+    assert P.pending_plan(ChatStore(ws.bid).messages()) is None  # the answer is routed like any new message, not judged as approval
 
     model = Tools([JSON_PLAN])  # the customer's answer gets a plan of its own
     events = await run(ws, svc, model, planning("always"), "the per occurrence one")
-    assert events[-1]["message"]["planning"]["status"] == P.AWAITING
+    assert events[-1]["message"]["planning"]["status"] == AWAITING
 
 
 async def test_planning_question_in_one_turn_runs_nothing(ws, svc):
@@ -409,7 +364,7 @@ async def test_planning_question_in_one_turn_runs_nothing(ws, svc):
 
 
 async def test_json_plan_fallback_can_ask_a_question(ws, svc):
-    lookups = [[call("search", f"s{i}", query="x")] for i in range(A.EXPLORE_ROUNDS + 1)]
+    lookups = [[call("search", f"s{i}", query="x")] for i in range(EXPLORE_ROUNDS + 1)]
     model = Tools(*lookups, ['{"question": "Which of the two dates?"}'])
     events = await run(ws, svc, model, planning("always"), "Fix the date")
     assert events[-1]["message"]["text"] == "Which of the two dates?"
@@ -422,7 +377,7 @@ def test_step_id_problems():
     assert "[f_d1, f_d2]" in P.step_id_problems(["Check [f_d1, f_d2]"], known)[0]
     assert "[q:f_d1]" in P.step_id_problems(["Check [q:f_d1]"], known)[0]
     many = P.step_id_problems(["Read " + " ".join(f"[{i}]" for i in sorted(known))], known)
-    assert many == [f"step 1 names 5 facts; name at most {P.MAX_STEP_IDS} and put the rest in findings"]
+    assert many == [f"step 1 names 5 facts; name at most {PP.MAX_STEP_IDS} and put the rest in findings"]
 
 
 async def test_propose_plan_with_bad_ids_goes_back_to_the_model(ws, svc):
@@ -437,20 +392,23 @@ async def test_propose_plan_with_bad_ids_goes_back_to_the_model(ws, svc):
 
 def records_ws(tmp_path):
     """A bid with one RFP fact, one fact from our notes and one from a call, all stating the same date."""
-    from test_web_agent import bid_fact
-    from ledger_kit import make_space
+    from test_chat_loop import bid_fact
 
     facts = [bid_fact("f_rfp", 1, 1, "Proposals are due June 10", 1, "Schedule", cat="D"),
              bid_fact("f_note", 3, 1, "We plan to submit by June 10", 1, "Plan", cat="D"),
              bid_fact("f_call", 4, 1, "The buyer said proposals are due June 10", 1, "Call", cat="D", side="buyer")]
-    return make_space(tmp_path, facts, documents=[
+    return make_ledger(tmp_path, facts, documents=[
         {"no": 1, "playbook": "rfp", "file_name": "rfp.pdf"}, {"no": 3, "playbook": "deal-notes", "file_name": "n.md"},
         {"no": 4, "playbook": "call-transcript", "file_name": "call.json"}])
 
 
+def svc_of():
+    return summaries()
+
+
 def test_facts_from_calls_and_our_notes_are_records(tmp_path):
     rws = records_ws(tmp_path)
-    assert [A.is_record(rws, rws.state().get(i)) for i in ("f_rfp", "f_note", "f_call")] == [False, True, True]
+    assert [is_record(ctx_of(rws, svc_of()), rws.state().get(i)) for i in ("f_rfp", "f_note", "f_call")] == [False, True, True]
 
 
 # --- asking decided from what the plan changes ---------------------------------------------
@@ -465,14 +423,14 @@ def edit(cid, fid):
 
 
 def test_risky_asks_for_records_several_facts_and_conflicts():
-    rfp, note = {"op": "edit", "id": "f_rfp"}, {"op": "edit", "id": "f_note", "record": True}
+    rfp, note = Change("edit", "f_rfp"), Change("edit", "f_note", True)
     assert P.why_ask("risky", []) == "" and P.why_ask("risky", [rfp]) == "" and P.why_ask("never", [rfp, note]) == ""
     assert P.why_ask("risky", [note]) == "it changes a record of what someone said"
-    assert P.why_ask("risky", [rfp, {"op": "delete", "id": "f_x"}]) == "it changes 2 facts"
-    assert P.why_ask("risky", [{"op": "resolve", "id": "k_1"}]) == "it resolves a conflict"
+    assert P.why_ask("risky", [rfp, Change("delete", "f_x")]) == "it changes 2 facts"
+    assert P.why_ask("risky", [Change("resolve", "k_1")]) == "it resolves a conflict"
     assert P.why_ask("always", []) == "every plan waits"
     with pytest.raises(ValueError, match="unknown ask setting"):
-        P.Planning(None, "sometimes")
+        Planning(None, "sometimes")
 
 
 async def test_a_listed_plan_runs_at_once_and_only_its_listed_changes_run(tmp_path, svc):
@@ -480,7 +438,7 @@ async def test_a_listed_plan_runs_at_once_and_only_its_listed_changes_run(tmp_pa
     propose = call("propose_plan", "p1", steps=["Change the due date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
     model = Tools([propose], [edit("e1", "f_rfp"), edit("e2", "f_note")], ["Done."])
     events = await run(rws, svc, model, listed("risky"), "The RFP due date is June 17")
-    assert "In changes, list every fact" in model.seen[0][-1]["content"] and "changes" in str(A.PLAN_TOOL_SPECS[-1])
+    assert "In changes, list every fact" in model.seen[0][-1]["content"] and "changes" in str(PLAN_TOOL_SPECS[-1])
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, True, False]
     refused = [e for e in events if e["type"] == "tool" and not e["ok"]][0]
     assert "[f_note] is not in the changes the plan lists" in refused["label"]
@@ -499,7 +457,7 @@ async def test_a_plan_that_changes_nothing_never_waits_under_risky(tmp_path, svc
     again.mkdir()
     waits = await run(records_ws(again), svc, Tools([call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])]),
                       listed("always"), "When is it due?")
-    assert waits[-1]["message"]["planning"]["status"] == P.AWAITING
+    assert waits[-1]["message"]["planning"]["status"] == AWAITING
 
 
 async def test_a_plan_that_changes_a_record_waits_then_runs_what_it_listed(tmp_path, svc):
@@ -509,7 +467,7 @@ async def test_a_plan_that_changes_a_record_waits_then_runs_what_it_listed(tmp_p
                    changes=[{"op": "edit", "id": "f_rfp"}, {"op": "edit", "id": "f_note"}])
     first = await run(rws, svc, Tools([propose]), plan, "Proposals are now due June 17, update our note too")
     record = first[-1]["message"]["planning"]
-    assert record["status"] == P.AWAITING and first[-1]["message"]["text"].endswith(P.ASK_APPROVAL)
+    assert record["status"] == AWAITING and first[-1]["message"]["text"].endswith(PP.ASK_APPROVAL)
     assert record["ask_reason"] == "it changes a record of what someone said; it changes 2 facts"
     assert record["changes"][1] == {"op": "edit", "id": "f_note", "record": True}
     assert "June 17" not in rws.state().get("f_rfp")["text"]  # nothing ran
@@ -544,7 +502,7 @@ async def test_a_plan_written_as_text_keeps_the_changes_that_are_right(tmp_path,
 
 
 async def test_editing_a_fact_in_an_open_conflict_is_sent_back_once(ws, svc):
-    assert A._open_conflict(A.Ctx(ws, svc, []), "f_d1") is not None  # f_d1 and f_d2 disagree
+    assert open_conflict(ctx_of(ws, svc), "f_d1") is not None  # f_d1 and f_d2 disagree
     steps = ["Change [f_d1] to March 5", "Answer"]
     propose = [call("propose_plan", f"p{n}", steps=steps, changes=[{"op": "edit", "id": "f_d1"}]) for n in (1, 2)]
     model = Tools([propose[0]], [propose[1]], [call("edit_fact", "e1", fact_id="f_d1", text="Bids due March 5", values_removed=True)], ["Done."])
@@ -556,42 +514,42 @@ async def test_editing_a_fact_in_an_open_conflict_is_sent_back_once(ws, svc):
 
 
 async def test_resolving_a_conflict_must_be_listed(ws, svc):
-    cid = A._open_conflict(A.Ctx(ws, svc, []), "f_d1")["id"]
+    cid = open_conflict(ctx_of(ws, svc), "f_d1")["id"]
     propose = call("propose_plan", "p1", steps=["Read [f_d1]", "Answer"], changes=[])
     model = Tools([propose], [call("resolve_conflict", "r1", conflict_id=cid, option=0)], ["Left open."])
     events = await run(ws, svc, model, listed("never"), "What about the due date?")
     refused = [e for e in events if e["type"] == "tool"][-1]
     assert not refused["ok"] and "is not in the changes the plan lists" in refused["label"]
-    ws.clear_chat()
+    ChatStore(ws.bid).clear()
     ask = await run(ws, svc, Tools([call("propose_plan", "p1", steps=["Resolve it", "Answer"], changes=[{"op": "resolve", "id": cid}])]),
                     listed("risky"), "Go with March 3")
     assert ask[-1]["message"]["planning"]["ask_reason"] == "it resolves a conflict"
 
 
 async def test_a_change_that_rests_on_a_guess_waits_and_says_what_was_assumed(tmp_path, svc):
-    assert P.why_ask("risky", [{"op": "edit", "id": "f_rfp"}], "the RFP date is meant") == "it rests on a guess about what was meant"
+    assert P.why_ask("risky", [Change("edit", "f_rfp")], "the RFP date is meant") == "it rests on a guess about what was meant"
     assert P.why_ask("risky", [], "the RFP date is meant") == ""  # nothing changes: answer, do not ask
-    assert P.why_ask("never", [{"op": "edit", "id": "f_rfp"}], "a guess") == ""
+    assert P.why_ask("never", [Change("edit", "f_rfp")], "a guess") == ""
     rws = records_ws(tmp_path)
     propose = call("propose_plan", "p1", steps=["Change the date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}],
                    assumed="You  mean the RFP's due date, not the date in our note.")
     first = await run(rws, svc, Tools([propose]), listed("risky"), "Change the date to June 17")
     final = first[-1]["message"]
-    assert final["planning"]["status"] == P.AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
+    assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
     assert final["planning"]["assumed"] == "You mean the RFP's due date, not the date in our note."
     assert final["text"] == ("Plan:\n1. Change the date in [f_rfp]\n2. Answer\n\n"
-                             "I am assuming: You mean the RFP's due date, not the date in our note.\n\n" + P.ASK_APPROVAL)
+                             "I am assuming: You mean the RFP's due date, not the date in our note.\n\n" + PP.ASK_APPROVAL)
     events = await run(rws, svc, Tools([edit("e1", "f_rfp")], ["Done."]), listed("risky"), "yes")
     assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and events[-1]["message"]["planning"]["status"] == "approved"
 
 
 def test_the_rules_put_information_where_the_customer_says():
-    assert "a note they ask for on a fact is an edit of that fact's note, not a new fact" in A.SYSTEM_PROMPT
-    assert "unless the customer asks for it as a note on this fact" in A.BY_NAME["edit_fact"].description
+    assert "a note they ask for on a fact is an edit of that fact's note, not a new fact" in SYSTEM_PROMPT
+    assert "unless the customer asks for it as a note on this fact" in BY_NAME["edit_fact"].description
 
 
 async def test_a_running_plan_can_be_proposed_again_with_a_change_it_left_out(ws, svc):
-    cid = A._open_conflict(A.Ctx(ws, svc, []), "f_d1")["id"]
+    cid = open_conflict(ctx_of(ws, svc), "f_d1")["id"]
     first = call("propose_plan", "p1", steps=["Read the conflict", "Answer"], changes=[])
     again = call("propose_plan", "p2", steps=["Resolve the conflict for March 3", "Answer"], changes=[{"op": "resolve", "id": cid}])
     model = Tools([first], [call("resolve_conflict", "r1", conflict_id=cid, option=0)], [again])
@@ -599,8 +557,8 @@ async def test_a_running_plan_can_be_proposed_again_with_a_change_it_left_out(ws
     tools = [e for e in events if e["type"] == "tool"]
     assert [e["ok"] for e in tools] == [True, False, True] and "call propose_plan again" in tools[1]["label"]
     final = events[-1]["message"]
-    assert final["planning"]["status"] == P.AWAITING and final["planning"]["ask_reason"] == "it resolves a conflict"
-    assert final["text"].endswith(P.ASK_APPROVAL) and "1. Resolve the conflict for March 3" in final["text"]
+    assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it resolves a conflict"
+    assert final["text"].endswith(PP.ASK_APPROVAL) and "1. Resolve the conflict for March 3" in final["text"]
     assert ws.state().conflict(cid)["status"] == "open"  # nothing was resolved before the yes
     events = await run(ws, svc, Tools([call("resolve_conflict", "r2", conflict_id=cid, option=0)], ["Resolved."]), listed("risky"), "yes")
     assert ws.state().conflict(cid)["status"] != "open"

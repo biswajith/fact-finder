@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+import time
 from typing import TYPE_CHECKING, Protocol
 
+from ..domain.usage import Usage
 from ..settings import Settings
+from .calllog import CallLog
 from .chat import ChatMessage, require_key
 from .openai_client import effort_param
 
@@ -16,21 +19,34 @@ COMPLETION_MAX_TOKENS = 8000
 
 
 class CompletionClient(Protocol):
-    async def ask(self, system: str, user: str) -> str:
-        """One plain answer to a system prompt and a user message."""
+    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+        """One plain answer to a system prompt and a user message. `purpose` names the call in the call log."""
         ...
 
 
 class OpenAICompletion:
     """OpenAI Chat Completions, built on first use (needs OPENAI_API_KEY). The SDK does not retry."""
 
-    def __init__(self, model: str | None = None, timeout: float = 180.0, *, api_key: str | None = None) -> None:
+    def __init__(self, model: str | None = None, timeout: float = 180.0, *, api_key: str | None = None,
+                 log: CallLog | None = None) -> None:
         self.model = model or Settings.load().model
         self.timeout = timeout
         self._api_key = api_key
+        self.log = log if log is not None else CallLog()
         self._client: openai.AsyncOpenAI | None = None
 
-    async def ask(self, system: str, user: str) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+        started = time.monotonic()
+        try:
+            text, usage = await self._ask(system, user)
+        except Exception as e:
+            self.log.record(purpose or "completion", self.model, Usage(), seconds=time.monotonic() - started,
+                            error=f"{type(e).__name__}: {e}")
+            raise
+        self.log.record(purpose or "completion", self.model, usage, seconds=time.monotonic() - started)
+        return text
+
+    async def _ask(self, system: str, user: str) -> tuple[str, Usage]:
         if self._client is None:
             import openai
 
@@ -43,4 +59,8 @@ class OpenAICompletion:
             reasoning_effort=effort_param(COMPLETION_EFFORT),
             max_completion_tokens=COMPLETION_MAX_TOKENS,
         )
-        return r.choices[0].message.content or ""
+        usage = Usage()
+        if r.usage is not None:
+            details = r.usage.prompt_tokens_details
+            usage = Usage(r.usage.prompt_tokens, (details.cached_tokens or 0) if details else 0, r.usage.completion_tokens)
+        return r.choices[0].message.content or "", usage

@@ -1,0 +1,38 @@
+"""What each tool says about itself to the model: the description sent with its schema.
+
+The wording is measured (chat-eval); change it only with a measurement. Each is one constant so that the tool table in `tools.py` stays short.
+"""
+
+from __future__ import annotations
+
+SEARCH = "Search the labelled text of the whole document. Each hit is either a fact row (fact_id, category, the fact line, page, section, and flags or status when set; get_fact gives its source text) or a unit row: source text the extraction made no fact from (unit_id, its label: a category code, '=' continues the unit above, '-' is not a fact). votes appear only when the extraction's votes disagreed. Hits are ranked by the rare words of the query, and weak matches are left out, so put the distinctive words first and leave out words found everywhere (the buyer's name, 'requirements'). Give one query, or several in queries (up to 10, 6 hits each) to look up different things in one call; the filters apply to every query. A row already returned this turn comes back as its ID with sent_before. more says how many matches were not shown: when the answer may be among them, raise limit or filter by section. Section headings are searched too, and section (part of a heading, as a hit shows it) keeps only that section's rows: use it to read every row of the section that answers the question, such as all the terms under one heading. Optional filters: section, label (unit label), category, flag, status, edited (these four apply to facts). A hit is a point: a fact comes with the rest of its list or table when it is one row of one (list or same), the facts of other documents linked to it and how (linked), and any open conflict (conflicts); those facts are not repeated as hits. In a bid, source says which document a fact is from and, for a call, who was speaking. Naming a section returns that whole section in document order, whatever the query (limit then defaults to 50)."
+
+GET_FACT = "Get facts in full: text, flags, note, cited source text and section, their original values if changed. Give one fact_id, or several in fact_ids (up to 20) to read them in one call; empty fields are left out. Each fact also gives its point as search does: source (which document, and who was speaking on a call), the rest of its list or table (list or same), the facts of other documents linked to it and how (linked), and any open conflict (conflicts)."
+
+EDIT_FACT = "Correct a fact the customer says is wrong: overwrite its text, category, flags or note. Keep everything in the text that the correction does not change. An edit whose text drops an amount, date or other figure the fact states is refused unless values_removed is true (only when the correction itself replaces or removes it). New information that does not make the fact wrong goes in add_fact, not here, unless the customer asks for it as a note on this fact. The extracted value is kept for undo."
+
+GET_VALUES = "The current values of the bid, by key (thing.attribute): the dates, amounts, counts, durations, rates and limits the documents state, each settled to ONE current value from every fact that states it. A row gives the value, how it was settled (status: none when the sources agree; auto_resolved when a stronger source or a stated date chose; needs_review when a person must choose; tentative; decided when the bid team set it), what the other sources say (other_values) and the facts behind it (sources). Give query to find the keys about something, keys to read exact ones, or open: true for only the values a person must settle. With no argument it lists every key. Read here first when the question is what a value is; use search for requirements, rules and anything that is not one value."
+
+SET_VALUE = "Change the current value of a key, once, for every reading. kind: correction (the extraction read the value wrong), update (new information from the buyer or the team replaces it), decision (the customer chose between values the sources disagree on; only when they stated the choice in this conversation). The facts that state the key are not rewritten: they stay as records and show the current value next to their own. Use it instead of editing each fact when the changed thing is a value that has a key. new: true adds a key no fact carries yet (thing.attribute, lowercase words joined by hyphens) for new information that is one value."
+
+DELETE_FACT = "Reject a fact the customer says is wrong or does not belong."
+
+ADD_FACT = "Add a fact the customer states: something the extraction missed, or new information from the buyer (a clarification, an answer, an update) that does not make an existing fact wrong. Give citation_ids: the source unit IDs of the fact it relates to (from get_fact citations or search). The new fact is checked against the related existing facts, and a likely contradiction is raised as a conflict for the customer."
+
+RESTORE_FACT = "Bring a changed or deleted fact back to its extracted value."
+
+LIST_CONFLICTS = "List conflicts with their options, optionally only open or resolved ones."
+
+RAISE_CONFLICT = "Record a conflict for the customer to choose from. Use it when facts disagree, or when a correction could apply to several facts in ways that differ. Each option lists the changes it would make if chosen, and its changes must do everything its text says: an option that adds, qualifies or notes something carries that as a change (edit the fact's text or note). An option with no changes leaves every fact exactly as it is."
+
+RESOLVE_CONFLICT = "Resolve a conflict. Only when the customer has stated the choice in this conversation."
+
+GET_SUMMARY = "Read the summary rows (row name, text, fact IDs) of each section and whether each section is out of date."
+
+FACTS_NOT_IN_SUMMARY = "List the facts that no summary row cites."
+
+GENERATE_SUMMARY = "Start rewriting summary sections (all when none are named). It answers at once; the interface shows progress."
+
+UPDATE_PLAN = "Update this turn's plan: mark steps done by number, and/or replace every step not yet done with new ones."
+
+PROPOSE_PLAN = "Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps."

@@ -13,7 +13,7 @@ from __future__ import annotations
 import asyncio
 import dataclasses
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
 from .. import playbooks
@@ -45,6 +45,7 @@ class Options:
     on_step: Listener | None = None
     log: CallLog | None = None
     model: str = ""
+    after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
 
 
 def config_for(pb: playbooks.Playbook, opts: Options) -> Config:
@@ -320,7 +321,19 @@ class Reader:
         for no in incomplete_relations(self.bid):  # units RELATE gave no usable answer for
             await self._try_relate(no, failed, only_incomplete=True)
         facts = await settle(self.bid, self.client, decisions, say=self.opts.on_step)
+        if facts and self.opts.after_build is not None:
+            await self._summarise(self.opts.after_build)
         return len(facts), failed
+
+    async def _summarise(self, after_build: Callable[[], Awaitable[None]]) -> None:
+        """Whatever is written from the built facts (the first five summaries): its failure never fails the reading."""
+        self._say(0, "summaries", "running")
+        try:
+            await after_build()
+        except Exception as e:  # the facts are built and stored; the summaries can be asked for again
+            self._say(0, "summaries", "failed", detail=str(e))
+            return
+        self._say(0, "summaries", "done")
 
     async def _again(self, tried: set[int], failed: list[str]) -> None:
         for no in needs_relate(self.bid):

@@ -352,7 +352,7 @@ async def test_a_fact_added_to_a_bid_with_no_findable_source_is_refused(tmp_path
 
 
 async def test_chat_sees_bid_citations_with_their_document(tmp_path):
-    from fact_extractor.web.agent import _fact_full
+    from fact_extractor.chat.tools_read import fact_full as _fact_full
 
     bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
     build(bid)

@@ -8,6 +8,7 @@ dependencies = [
     "openai>=1.60",
     "openpyxl>=3.1.5",
     "python-docx>=1.2.0",
+    "pydantic>=2.14.1",
 ]
 
 [project.optional-dependencies]
@@ -72,6 +73,8 @@ files = [
     "src/fact_extractor/extract",
     "src/fact_extractor/bid",
     "src/fact_extractor/ledger",
+    "src/fact_extractor/summaries",
+    "src/fact_extractor/chat",
 ]
 
 # PyMuPDF has no usable types: mupdf.py is the one module that calls it, and turns everything into
@@ -81,3 +84,10 @@ module = "fact_extractor.read.mupdf"
 disallow_untyped_calls = false
 disallow_any_decorated = false
 warn_return_any = false
+
+# pydantic's BaseModel carries `Any` in its own signatures, which strict mode counts against every model: the argument models of
+# the chat's tools are the only place that uses it, and they write no `Any` themselves.
+[[tool.mypy.overrides]]
+module = "fact_extractor.chat.args"
+disallow_any_explicit = false
+disallow_any_decorated = false

@@ -1,0 +1,326 @@
+"""The turn: what happens to one customer message, as an explicit state machine.
+
+    START ──> JUDGE ──> CANCEL  ──────────────────────────────────────────> FINISH
+      │          │ ├──> APPROVE ───────────────────────────────────> RUN ─> FINISH
+      │          │ ├──> REVISE ──> ASK ────────────────────────────────────> FINISH
+      │          │ └──> EXPLORE ─┐
+      ├──────────────> EXPLORE ──┼──> ASK ──────────────────────────────────> FINISH
+      │                          ├──> SHOW ──> RUN ──> WAIT ────────────────> FINISH
+      │                          └──> RUN ───────────> FINISH
+      └──────────────> RUN (no planning: the plain tool loop)
+
+- START stores the customer's message before anything else, so a dropped connection loses nothing.
+- JUDGE sorts the reply to a plan that was waiting (approve, revise, cancel, or a new request) with the Decisions API.
+- EXPLORE looks up what the plan depends on (at most 4 read-only rounds) and proposes it; a plan that must wait for a yes (or a
+  question to the customer) goes to ASK, one that need not goes to SHOW, no plan at all runs as the plain loop.
+- SHOW tells the customer the plan; RUN carries it out (at most 16 rounds, the last with tools switched off) and writes the reply
+  with the compose call; WAIT is a plan proposed again in RUN that now needs a yes.
+- FINISH cleans the answer, stores it, closes the log and ends the stream with `done`. Any failure goes to FINISH too: the stream
+  always ends with `done`.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Awaitable, Callable
+from enum import Enum
+
+from ..domain.records import Rec
+from ..domain.types import Json
+from ..ledger import entries
+from ..llm import ChatMessage, ModelUnavailable
+from ..settings import Settings
+from ..text import clip_json
+from .agent import Agent
+from .blocks import clean_blocks
+from .calls import assistant_msg, system_msg, user_msg
+from .ctx import Ctx
+from .explore import explore, take, write_plan
+from .history import cache_key, model_history
+from .log import TurnLog
+from .plan import (
+    AWAITING, Route, ask_text, change_ids, execute_prompt, pending_plan, shown_plan,
+)
+from .planprompts import APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
+from .prompt import state_message, system_prompt
+from .rounds import run_rounds
+from .state import TurnState
+
+JUDGE_CONTEXT_MESSAGES = 6  # recent chat messages the feedback judge sees, each clipped
+JUDGE_CONTEXT_CHARS = 600
+
+
+class Stage(Enum):
+    START = "start"
+    JUDGE = "judge"
+    CANCEL = "cancel"
+    APPROVE = "approve"
+    REVISE = "revise"
+    EXPLORE = "explore"
+    ASK = "ask"
+    SHOW = "show"
+    RUN = "run"
+    WAIT = "wait"
+    FINISH = "finish"
+    DONE = "done"
+
+
+S = Stage
+TRANSITIONS: dict[Stage, frozenset[Stage]] = {
+    S.START: frozenset({S.JUDGE, S.EXPLORE, S.RUN}),
+    S.JUDGE: frozenset({S.CANCEL, S.APPROVE, S.REVISE, S.EXPLORE}),
+    S.CANCEL: frozenset({S.FINISH}),
+    S.APPROVE: frozenset({S.RUN}),
+    S.REVISE: frozenset({S.ASK}),
+    S.EXPLORE: frozenset({S.ASK, S.SHOW, S.RUN}),
+    S.ASK: frozenset({S.FINISH}),
+    S.SHOW: frozenset({S.RUN}),
+    S.RUN: frozenset({S.WAIT, S.FINISH}),
+    S.WAIT: frozenset({S.FINISH}),
+    S.FINISH: frozenset({S.DONE}),
+    S.DONE: frozenset(),
+}
+
+
+def message(role: str, text: str, *, tools: list[Rec] | None = None, conflict_ids: list[str] | None = None) -> Rec:
+    """A message as the chat stores it."""
+    steps: list[Json] = [*(tools or [])]
+    cids: list[Json] = [*(conflict_ids or [])]
+    return {"id": entries.new_id("m_"), "role": role, "at": entries.now(), "text": text, "tools": steps, "conflict_ids": cids}
+
+
+def judge_context(history: list[dict[str, str]], state: str) -> str:
+    """What the feedback judge sees besides the reply: the last few messages, clipped, and the state."""
+    lines = [f"{m['role'].upper()}: {str(clip_json(m['content'] or ''))[:JUDGE_CONTEXT_CHARS]}" for m in history[-JUDGE_CONTEXT_MESSAGES:]]
+    return "RECENT CONVERSATION\n" + ("\n".join(lines) or "(none)") + f"\n\nWORKSPACE\n{state}"
+
+
+def as_messages(history: list[dict[str, str]]) -> list[ChatMessage]:
+    return [user_msg(m["content"]) if m["role"] == "user" else assistant_msg(m["content"]) for m in history]
+
+
+class Turn:
+    """One customer message, from START to DONE. `trace` lists the stages it went through."""
+
+    def __init__(self, agent: Agent, user_text: str) -> None:
+        self.agent = agent
+        self.user_text = user_text
+        self.stage = Stage.START
+        self.trace: list[Stage] = [Stage.START]
+        self.s: TurnState
+        self._streaming: dict[Stage, Callable[[], AsyncIterator[Rec]]] = {
+            S.CANCEL: self._cancel, S.APPROVE: self._approve, S.REVISE: self._revise, S.EXPLORE: self._explore,
+            S.ASK: self._ask, S.SHOW: self._show, S.RUN: self._run, S.WAIT: self._wait, S.FINISH: self._finish,
+        }
+        self._quiet: dict[Stage, Callable[[], Awaitable[None]]] = {S.JUDGE: self._judge}
+
+    # --- the machine ------------------------------------------------------------------------
+
+    def goto(self, stage: Stage) -> None:
+        if stage not in TRANSITIONS[self.stage] and stage is not Stage.FINISH:  # a failure may end the turn from any stage
+            raise ValueError(f"a turn cannot go from {self.stage.value} to {stage.value}")
+        self.stage = stage
+        self.trace.append(stage)
+
+    def begin(self) -> TurnState:
+        """Store the customer's message and set the turn up: the history, the state, the messages the model is sent."""
+        a = self.agent
+        store = a.store
+        stored = store.messages()
+        history = model_history(stored)
+        pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None else None
+        tlog = TurnLog(store, store.session())
+        ids: Rec = {"session_id": tlog.session_id, "turn_id": tlog.turn_id}
+        store.append_message({**message("user", self.user_text), **ids})
+        tlog.log("user_message", text=self.user_text)
+        state_text = state_message(a.ledger.state())
+        said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
+        ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said)
+        # static prefix (system prompt, then history) first, volatile state and the new message last
+        messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
+        effort = (a.settings or Settings.load()).compose_effort
+        return TurnState(a, store, tlog, ctx, self.user_text, history, state_text, cache_key(a.ledger.bid.folder), ids, messages,
+                         effort, pending)
+
+    def first(self) -> Stage:
+        s = self.s
+        if self.agent.planning is None:
+            return S.RUN
+        if s.pending is not None:
+            return S.JUDGE
+        self.open_route(None)
+        return S.EXPLORE
+
+    def open_route(self, feedback: Rec | None) -> None:
+        """A message that is not the answer to a waiting plan gets a plan of its own."""
+        route = Route("forced")
+        self.s.route = route
+        self.s.tlog.log("route", **{k: v for k, v in route.record().items() if k != "steps"})
+        if feedback is not None:
+            route.feedback = feedback
+
+    async def events(self) -> AsyncIterator[Rec]:
+        try:
+            self.s = self.begin()
+            self.goto(self.first())
+        except Exception as e:  # not even the customer's message could be kept: say so, and end the stream
+            error = f"{type(e).__name__}: {e}"
+            yield {"type": "error", "message": error}
+            yield {"type": "done", "message": {**message("assistant", error), "planning": None}}
+            return
+        while self.stage is not Stage.DONE:
+            try:
+                if self.stage in self._quiet:
+                    await self._quiet[self.stage]()
+                else:
+                    async for event in self._streaming[self.stage]():
+                        yield event
+            except Exception as e:  # the stream must still end with `done`
+                self.s.error = str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"
+                if self.stage is not S.FINISH:
+                    self.goto(S.FINISH)
+                    continue
+                yield {"type": "error", "message": self.s.error}  # finishing itself failed
+                yield {"type": "done", "message": {**message("assistant", self.s.error), "planning": None}}
+                self.goto(S.DONE)
+
+    # --- the stages --------------------------------------------------------------------------
+
+    async def _judge(self) -> None:
+        """The customer answered a plan that waited: ask the judge what the reply means."""
+        s, planning, pending = self.s, self.agent.planning, self.s.pending
+        assert planning is not None and planning.judge is not None and pending is not None
+        feedback = await planning.judge.judge(judge_context(s.history, s.state_text), shown_plan(pending), s.user_text)
+        s.tlog.log("feedback", plan=shown_plan(pending), **feedback.record(), call=s.tlog.decisions_call(feedback.call))
+        if feedback.verdict == "new_request":
+            self.open_route(feedback.record())
+            self.goto(S.EXPLORE)
+            return
+        s.route = pending
+        s.tlog.log("route", mode=pending.mode, source="plan", note="the reply answers the plan that was waiting")
+        pending.feedback = feedback.record()
+        self.goto({"cancel": S.CANCEL, "approve": S.APPROVE}.get(feedback.verdict, S.REVISE))
+
+    async def _cancel(self) -> AsyncIterator[Rec]:
+        assert self.s.route is not None
+        self.s.route.status = "cancelled"
+        yield self.s.say(CANCELLED)
+        yield self.s.plan_event()
+        self.goto(S.FINISH)
+
+    async def _approve(self) -> AsyncIterator[Rec]:
+        """The customer said yes: carry out the stored steps."""
+        s = self.s
+        assert s.route is not None
+        s.route.status = "approved"
+        s.messages.append(system_msg(APPROVED_PROMPT))
+        if s.route.steps:
+            s.ctx.plan = s.route.steps
+            s.ctx.plan_changes = change_ids(s.route.changes) or set()
+            s.messages.append(system_msg(execute_prompt(s.ctx.plan, s.route.findings)))
+        yield s.plan_event()
+        self.goto(S.RUN)
+
+    async def _revise(self) -> AsyncIterator[Rec]:
+        """The customer wants the plan changed: write it again with the changes, and ask again."""
+        s = self.s
+        s.messages.append(system_msg(REVISE_PROMPT))
+        async for event in write_plan(s):
+            yield event
+        self.goto(S.ASK)
+
+    async def _explore(self) -> AsyncIterator[Rec]:
+        """Look things up and plan. What the plan would change decides whether the customer says yes first."""
+        s = self.s
+        route, planning = s.route, self.agent.planning
+        assert route is not None and planning is not None
+        s.explored = list(s.messages)
+        async for event in explore(s, s.explored):
+            yield event
+        proposed = s.ctx.proposed
+        if proposed is not None and proposed.question:  # the lookups showed it must be asked first
+            route.question = proposed.question
+            self.goto(S.ASK)
+        elif proposed is None:  # no usable plan: the turn runs as the plain tool loop
+            route.add_note("planning call gave no steps, ran without a plan")
+            yield s.plan_event()
+            self.goto(S.RUN)
+        else:
+            take(s, proposed)
+            route.ask_reason = planning.why_ask(route.changes or [], route.assumed)
+            if route.ask_reason:  # what the plan would change means the customer says yes first
+                self.goto(S.ASK)
+            else:
+                s.ctx.plan = route.steps
+                s.ctx.plan_changes = change_ids(route.changes)
+                self.goto(S.SHOW)
+
+    async def _ask(self) -> AsyncIterator[Rec]:
+        """End the turn with the plan and a question, or a question in place of a plan."""
+        s = self.s
+        route = s.route
+        assert route is not None
+        if route.question:
+            route.status = ""  # nothing waits for approval: the answer is routed like any new message
+            route.add_note("asked the customer instead of planning")
+            yield s.say(route.question)
+        elif shown_plan(route):
+            route.status = AWAITING
+            yield s.say(ask_text(route))
+        else:
+            route.status = ""
+            route.add_note("no plan was written")
+            yield s.say(NO_PLAN)
+        yield s.plan_event()
+        self.goto(S.FINISH)
+
+    async def _show(self) -> AsyncIterator[Rec]:
+        """The plan need not wait: tell the customer, and carry it out with the lookups still in view."""
+        s = self.s
+        assert s.route is not None and s.ctx.plan is not None
+        shown = shown_plan(s.route)
+        yield s.say(shown + "\n\n")
+        s.messages = [*s.explored, assistant_msg(shown), system_msg(f"{PLANNING_OVER}\n\n{execute_prompt(s.ctx.plan)}")]
+        yield s.plan_event()
+        self.goto(S.RUN)
+
+    async def _run(self) -> AsyncIterator[Rec]:
+        s = self.s
+        async for event in run_rounds(s):
+            yield event
+        self.goto(S.WAIT if s.waiting else S.FINISH)
+
+    async def _wait(self) -> AsyncIterator[Rec]:
+        """The plan was proposed again with a change that needs a yes: nothing more runs this turn."""
+        s = self.s
+        assert s.route is not None
+        s.route.status = AWAITING
+        yield s.say(("\n\n" if s.text_parts else "") + ask_text(s.route))
+        yield s.plan_event()
+        self.goto(S.FINISH)
+
+    async def _finish(self) -> AsyncIterator[Rec]:
+        """Clean the answer, store it, close the log, and end the stream."""
+        s = self.s
+        if s.error:
+            yield {"type": "error", "message": s.error}
+        answer = "".join(s.text_parts)
+        if "[[" in answer:  # block lines the interface draws from stored facts: only the bid's own facts
+            answer = clean_blocks(answer, {str(f["fact_id"]) for f in s.agent.ledger.state().visible()})
+        reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
+        if s.route is not None:
+            reply["planning"] = s.route.record()
+        try:
+            s.store.append_message(reply)
+        except Exception:  # the log must never break the chat
+            s.tlog.write_errors += 1
+        s.tlog.log("assistant_message", text=reply["text"], tools=len(s.steps), conflict_ids=reply["conflict_ids"],
+                   planning=reply.get("planning"))
+        s.tlog.end(s.error)
+        self.goto(S.DONE)
+        yield {"type": "done", "message": reply}
+
+
+async def chat(agent: Agent, user_text: str) -> AsyncIterator[Rec]:
+    """Handle one customer message; yield the stream events (text, tool, plan, changed, conflict, error, done)."""
+    async for event in Turn(agent, user_text).events():
+        yield event

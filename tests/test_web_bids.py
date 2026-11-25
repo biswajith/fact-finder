@@ -16,8 +16,8 @@ pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
 import httpx
-from test_web_agent import ScriptedChat
-from test_web_summaries import Scripted
+from chatkit import ScriptedChat, summary_model
+
 
 from fact_extractor.bid import process
 from fact_extractor.bid.manifest import Bid, slug
@@ -146,7 +146,7 @@ def make_app(root, **kw):
     kw.setdefault("bid_client", ScriptedClient(handler))
     kw.setdefault("classifier", ScriptedClient(small_model))
     kw.setdefault("checker", fake_checker())
-    return create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(), **kw)
+    return create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=summary_model(), **kw)
 
 
 @pytest.fixture
@@ -426,7 +426,7 @@ async def test_plan_lists_the_calls_of_each_confirmed_document(c):
 
 async def test_process_is_refused_until_it_may_run(root, monkeypatch):
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=create_app(root, chat_model=ScriptedChat(["hi"]),
-                                                                              summary_model=Scripted())), base_url="http://test") as c:
+                                                                              summary_model=summary_model())), base_url="http://test") as c:
         await c.post("/api/bids", json={"name": "Ulster"})
         r = await c.post("/api/bids/ulster/process", json={"confirm": True})
         assert r.status_code == 400 and r.json()["detail"] == "OPENAI_API_KEY is not set"
@@ -457,7 +457,8 @@ async def test_a_whole_bid_through_the_routes(c, root, model, monkeypatch):
     assert f"skipped, not confirmed: d{unconfirmed['no']} extra.md" in steps[0]["detail"]
     assert {(s["doc_no"], s["step"]) for s in steps} >= {(nos["RFP"], "cut"), (nos["call"], "extract"), (nos["deal"], "relate"), (0, "group"),
                                                          (0, "pairs"), (0, "build")}
-    assert steps[-1] == {"doc_no": 0, "step": "build", "status": "done", "detail": steps[-1]["detail"]}
+    done = [s for s in steps if s["step"] == "build"][-1]
+    assert done["status"] == "done" and steps[-1] == {"doc_no": 0, "step": "summaries", "status": "done", "detail": ""}  # written last
 
     m = (await c.get("/api/bids/ulster")).json()
     assert m["run"] == "_bids/ulster" and [d["status"] for d in m["documents"]] == ["extracted", "extracted", "extracted", "uploaded"]
@@ -509,7 +510,7 @@ async def test_a_whole_bid_through_the_routes(c, root, model, monkeypatch):
     n = len(model.requests)
     job = await process_bid(c, "ulster")
     assert job["status"] == "done" and "reading nothing new" in job["steps"][0]["detail"]
-    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "build"}
+    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "build", "summaries"}
     assert len(model.requests) >= n
 
 

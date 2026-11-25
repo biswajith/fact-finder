@@ -1,0 +1,274 @@
+"""Chat planning: every customer message gets a plan, and a judge sorts the reply to a plan that waits.
+
+The model first looks up what the plan depends on, with the tools that only read, then proposes the steps with a `propose_plan`
+tool call, with a few lines of what it found, the changes it will make (the facts it will edit or delete and the conflicts it
+will resolve) and what it assumed. The loop then carries the steps out with an `update_plan` tool to tick steps off or revise
+the rest. While the plan runs, a change it did not list is refused.
+
+Whether the agent stops for a yes is decided from the list of changes, by `Planning.why_ask`: "never" shows the plan and carries
+it out, "always" stops on every plan, and "risky" (the default) stops only when the plan would change a record of what someone
+said (a fact from a call or our notes), change more than one fact, resolve a conflict, or rest on a guess about what was meant.
+When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
+feedback on the plan, and the judge (`judge.py`) sorts it into approve (carry the plan out), revise (write the plan again with
+the changes and ask again), cancel (do nothing) or new_request (forget the plan and handle the message as new). Without a clear
+yes nothing runs.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from typing import Protocol
+
+from ..domain.records import Rec, flag, recs, text
+from ..domain.types import Json
+from .planprompts import ASK_APPROVAL, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS
+
+VERDICTS = ("approve", "revise", "cancel", "new_request")
+AWAITING = "awaiting_approval"
+MAX_REPLANS = 2  # times a running plan that lists its changes may be proposed again in one turn
+ASKS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
+CHANGE_OPS = ("edit", "delete", "resolve")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
+
+
+@dataclass
+class Step:
+    step: str
+    done: bool = False
+
+    def to_json(self) -> Rec:
+        return {"step": self.step, "done": self.done}
+
+
+@dataclass(frozen=True)
+class Change:
+    """One change a plan lists. `record` marks a fact that records what someone said or decided."""
+
+    op: str  # edit, delete or resolve
+    id: str  # the fact ID, or the conflict ID for resolve
+    record: bool = False
+
+    def to_json(self) -> Rec:
+        return {"op": self.op, "id": self.id, **({"record": True} if self.record else {})}
+
+
+def change_ids(changes: Sequence[Change] | None) -> set[str] | None:
+    """The fact and conflict IDs a plan may change; None for a plan that does not list its changes."""
+    return None if changes is None else {c.id for c in changes}
+
+
+def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
+    """Why a plan with these listed changes waits for the customer under `ask`; "" when it does not. "risky" waits for a change
+    to a record of what someone said, for more than one fact changed, for a conflict resolved, and for any change that rests
+    on something the agent assumed: where a wrong guess rewrites something the customer did not mean. A plan that changes
+    nothing never waits."""
+    if ask == "always":
+        return "every plan waits"
+    if ask != "risky":
+        return ""
+    of_facts = [c for c in changes if c.op in ("edit", "delete")]
+    reasons = []
+    if any(c.record for c in of_facts):
+        reasons.append("it changes a record of what someone said")
+    if len({c.id for c in of_facts}) > 1:
+        reasons.append(f"it changes {len({c.id for c in of_facts})} facts")
+    if any(c.op == "resolve" for c in changes):
+        reasons.append("it resolves a conflict")
+    if assumed.strip() and changes:
+        reasons.append("it rests on a guess about what was meant")
+    return "; ".join(reasons)
+
+
+@dataclass
+class Route:
+    """The plan one message runs under, and where it stands."""
+
+    source: str  # "forced" (a new message), or "plan" (a reply to a plan that was waiting)
+    mode: str = "heavy"  # always "heavy": the plan mode (stored on the message)
+    note: str = ""
+    steps: list[Step] = field(default_factory=list)
+    findings: str = ""  # what the lookups before the plan found, for carrying the plan out
+    question: str = ""  # what the lookups showed must be asked instead of planned
+    changes: list[Change] | None = None  # the plan's listed changes
+    ask_reason: str = ""  # why the plan waits for a yes
+    assumed: str = ""  # what the plan takes for granted that the customer did not say
+    status: str = ""  # "", AWAITING, "approved", "cancelled"
+    feedback: Rec | None = None  # the judge's verdict on the customer's reply to the plan
+
+    def add_note(self, note: str) -> None:
+        self.note = f"{self.note}; {note}" if self.note else note
+
+    def record(self) -> Rec:
+        """What is stored on the assistant message, so the next turn can find a plan that is waiting for the customer, and so
+        runs can be compared later."""
+        out: Rec = {"mode": self.mode, "source": self.source}
+        for key, value in (("note", self.note), ("findings", self.findings), ("question", self.question),
+                           ("ask_reason", self.ask_reason), ("assumed", self.assumed), ("status", self.status)):
+            if value:
+                out[key] = value
+        if self.steps:
+            out["steps"] = [s.to_json() for s in self.steps]
+        if self.changes is not None:
+            out["changes"] = [c.to_json() for c in self.changes]
+        if self.feedback:
+            out["feedback"] = dict(self.feedback)
+        return out
+
+    @classmethod
+    def from_record(cls, r: Rec) -> Route:
+        steps = [Step(text(s, "step"), flag(s, "done")) for s in recs(r, "steps")]
+        changes = [Change(text(c, "op"), text(c, "id"), flag(c, "record")) for c in recs(r, "changes")]
+        return cls("plan", steps=steps, findings=text(r, "findings"), assumed=text(r, "assumed"),
+                   changes=changes if isinstance(r.get("changes"), list) else None)
+
+
+@dataclass
+class Feedback:
+    verdict: str  # one of VERDICTS
+    source: str  # "judge", "forced", "fallback"
+    confidence: float | None = None
+    note: str = ""
+    call: Rec | None = None  # the Decisions call, for the session log
+    probabilities: dict[str, float] | None = None
+
+    def record(self) -> Rec:
+        out: Rec = {"verdict": self.verdict, "source": self.source}
+        if self.confidence is not None:
+            out["confidence"] = round(self.confidence, 3)
+        if self.probabilities:
+            out["probabilities"] = {k: round(v, 3) for k, v in self.probabilities.items()}
+        if self.note:
+            out["note"] = self.note
+        return out
+
+
+class FeedbackJudge(Protocol):
+    async def judge(self, context: str, plan: str, reply: str) -> Feedback:
+        """`plan` is the plan the agent showed; `reply` the customer's answer to it."""
+        ...
+
+
+@dataclass
+class Planning:
+    judge: FeedbackJudge | None = None  # sorts the customer's reply to a plan that waits; needed unless `ask` is "never"
+    ask: str = "risky"  # when a plan waits for a yes: see `why_ask`
+
+    def __post_init__(self) -> None:
+        if self.ask not in ASKS:
+            raise ValueError(f"unknown ask setting {self.ask!r}; settings: {', '.join(ASKS)}")
+
+    def why_ask(self, changes: Sequence[Change], assumed: str = "") -> str:
+        """Why a plan that lists these changes waits for a yes; "" when it is carried out at once."""
+        return why_ask(self.ask, changes, assumed) if self.judge is not None else ""
+
+
+def pending_plan(messages: Sequence[Rec]) -> Route | None:
+    """The plan waiting for the customer: only if the last stored message is the assistant asking."""
+    if not messages or messages[-1].get("role") != "assistant":
+        return None
+    record = messages[-1].get("planning")
+    return Route.from_record(record) if isinstance(record, dict) and record.get("status") == AWAITING else None
+
+
+# --- the steps ------------------------------------------------------------------------------------------
+
+
+def numbered(steps: Sequence[Step]) -> str:
+    return "\n".join(f"{i}. {'[done] ' if s.done else ''}{s.step}" for i, s in enumerate(steps, start=1))
+
+
+def shown_plan(route: Route) -> str:
+    """The plan as the customer and the judge see it."""
+    return "Plan:\n" + numbered(route.steps) if route.steps else ""
+
+
+def ask_text(route: Route) -> str:
+    """The plan as shown when it waits: its steps, what it assumed (if anything), and the question."""
+    parts = [shown_plan(route), ASSUMING.format(assumed=route.assumed) if route.assumed else "", ASK_APPROVAL]
+    return "\n\n".join(p for p in parts if p)
+
+
+def execute_prompt(steps: Sequence[Step], findings: str = "") -> str:
+    """The plan to carry out, with what the lookups before it found."""
+    body = EXECUTE_PROMPT.format(steps=numbered(steps))
+    return f"{body}\n\nWhat you found while planning:\n{findings}" if findings else body
+
+
+def update_steps(steps: list[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> list[Step]:
+    """Mark 1-based step numbers done, then replace the steps not yet done with `revise` (if given and not empty)."""
+    if done is not None:
+        bad = [n for n in done if not 1 <= n <= len(steps)]
+        if bad:
+            raise ValueError(f"no step {bad[0]}; the plan has {len(steps)} steps")
+        for n in done:
+            steps[n - 1].done = True
+    if not revise:  # models send an empty list meaning "no revision" (seen live 2026-11-24); it must not drop every step left
+        return steps
+    if not all(s.strip() for s in revise):
+        raise ValueError("revise must be a list of step texts")
+    kept = [s for s in steps if s.done]
+    if len(kept) + len(revise) > MAX_STEPS * 2:
+        raise ValueError("the plan is too long")
+    steps[:] = kept + [Step(s.strip()) for s in revise]
+    return steps
+
+
+_FACT_ID = re.compile(r"f_[0-9A-Za-z]+")
+_BRACKETS = re.compile(r"\[([^\[\]]*)\]")
+_NUMBERED = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
+
+
+def step_id_problems(steps: Sequence[str], known: set[str]) -> list[str]:
+    """What is wrong with the fact IDs the steps name, one line each: an ID no tool returned, IDs not each in their own square
+    brackets, or more than MAX_STEP_IDS facts in one step. [] when nothing is."""
+    problems = []
+    for n, step in enumerate(steps, start=1):
+        ids = list(dict.fromkeys(_FACT_ID.findall(step)))
+        unknown = [i for i in ids if i not in known]
+        if unknown:
+            problems.append(f"step {n} names {', '.join(unknown)}, which no tool returned; use only IDs from the tools")
+        odd = [g for g in _BRACKETS.findall(step) if _FACT_ID.search(g) and g.strip() not in known]
+        if odd and not unknown:
+            problems.append(f"step {n} writes [{odd[0]}]; put each fact ID alone in its own square brackets, like [f_0123456789]")
+        if len(ids) > MAX_STEP_IDS:
+            problems.append(f"step {n} names {len(ids)} facts; name at most {MAX_STEP_IDS} and put the rest in findings")
+    return problems
+
+
+# --- a plan written as text -------------------------------------------------------------------------------
+
+
+def _json_object(raw: str) -> Json:
+    start, end = raw.find("{"), raw.rfind("}")
+    try:
+        data: Json = json.loads(raw[start : end + 1]) if start != -1 and end > start else None
+    except ValueError:
+        return None
+    return data
+
+
+def parse_changes(raw: str) -> Json:
+    """The `changes` of a plan written as JSON text, as the model gave them (not yet checked); [] when none."""
+    data = _json_object(raw)
+    found = data.get("changes") if isinstance(data, dict) else None
+    return [c for c in found if isinstance(c, dict)] if isinstance(found, list) else []
+
+
+def parse_findings(raw: str, key: str = "findings") -> str:
+    """The findings (or, with key="question", the question) of a plan written as JSON text; "" when none."""
+    data = _json_object(raw)
+    found = data.get(key) if isinstance(data, dict) else None
+    return found.strip()[:2000] if isinstance(found, str) else ""
+
+
+def parse_plan(raw: str) -> list[str]:
+    """Steps from the planning call: the JSON it was asked for, or else its numbered or bulleted lines."""
+    data = _json_object(raw)
+    listed = data.get("steps") if isinstance(data, dict) else None
+    if isinstance(listed, list):
+        steps = [str(s).strip() for s in listed if isinstance(s, (str, int, float)) and str(s).strip()]
+        return steps[:MAX_STEPS]
+    lines = [_NUMBERED.sub("", ln).strip() for ln in raw.splitlines() if _NUMBERED.match(ln)]
+    return [ln for ln in lines if ln][:MAX_STEPS]

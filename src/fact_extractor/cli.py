@@ -415,9 +415,10 @@ def _bid_run(args, bid) -> int:
 
     from .bid import process
     from .bid.steps import StepEvent
-    from .ledger import Checker
+    from .ledger import Checker, Ledger
     from .llm import OpenAIClient
     from .store import Layout, ResultStore
+    from .summaries import SummaryService
     from .web import has_api_key
 
     def say(e: StepEvent) -> None:
@@ -430,7 +431,9 @@ def _bid_run(args, bid) -> int:
         print(f"{len(facts)} facts in the bid's list: {bid.paths.facts}")
         return 0
     client = OpenAIClient(args.model)
-    reader = process.Reader(bid, client, ResultStore(Layout(Path(args.store))), opts=process.Options(votes=args.votes, on_step=say))
+    summaries, ledger = SummaryService(), Ledger(bid)  # the first five summaries are written once the facts are built
+    opts = process.Options(votes=args.votes, on_step=say, after_build=lambda: summaries.build_missing(ledger))
+    reader = process.Reader(bid, client, ResultStore(Layout(Path(args.store))), opts=opts)
     n, failed = asyncio.run(reader.run(Checker().decisions() if keyed else None))
     for message in failed:
         print(f"{message}: failed", file=sys.stderr)

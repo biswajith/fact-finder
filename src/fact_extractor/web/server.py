@@ -26,17 +26,19 @@ from ..bid.manifest import Bid, BidDocument, create_bid, list_bids, valid_date
 from ..bid.order import issue_order
 from ..extract import VERSION as EXTRACT_VERSION
 from ..extract import classify
-from ..ledger import Checker, LedgerError, NotFound
+from ..ledger import Checker, Ledger, LedgerError, NotFound
 from ..ledger.errors import BadRequest
 from ..read import plain_text, read_bytes, tag
 from ..store import Layout, ResultKey, ResultStore, version_of
+from ..settings import Settings
 from . import has_api_key, model_name
 from . import runs as R
-from .agent import ChatModel, OpenAIChatModel, chat, check_fact
-from .planning import Planning, planning_from_env
+from ..chat import Agent, ChatStore, Planning, check_fact, chat
+from ..chat.judge import planning_from
+from ..llm import ChatClient, CompletionClient, OpenAIChat
 from .runs import render_page
 from .space import Space
-from .summaries import SECTIONS, CompletionModel, SummaryService
+from ..summaries import SECTIONS, SummaryService
 
 STATIC = Path(__file__).parent / "static"
 BUILD_COMMAND = "npm --prefix web install && npm --prefix web run build"
@@ -246,8 +248,8 @@ def sse(event: dict) -> str:
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
 
-def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
-               summary_model: CompletionModel | None = None,
+def create_app(runs_folder: str | Path, chat_model: ChatClient | None = None,
+               summary_model: CompletionClient | None = None,
                chat_planning: Planning | None = None, checker: Checker | None = None,
                classifier=None, bid_client=None, speaker_model=None) -> FastAPI:
     """Build the app. Models are injected by tests; otherwise the OpenAI-backed ones are created
@@ -261,8 +263,8 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     layout = Layout(root)
     app = FastAPI(title="fact-extractor web", docs_url=None, redoc_url=None)
     app.state.summaries = summaries = SummaryService(summary_model)
-    app.state.chat_model = chat_model or OpenAIChatModel()
-    app.state.chat_planning = chat_planning if chat_planning is not None or chat_model is not None else planning_from_env()
+    app.state.chat_model = chat_model or OpenAIChat()
+    app.state.chat_planning = chat_planning if chat_planning is not None or chat_model is not None else planning_from(Settings.load())
     # Added facts are checked against existing ones (ledger.consistency); like planning, only with the real chat model
     # unless a checker is passed, so tests never call the API by accident.
     app.state.checker = checker if checker is not None or chat_model is not None else Checker()
@@ -296,7 +298,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         return JSONResponse({"detail": f"invalid request: {where} {first.get('msg', '')}".strip()}, status_code=400)
 
     def changed(ws: Space) -> None:
-        summaries.notify_change(ws)
+        summaries.notify_change(ws.ledger)
 
     def forget(bid: Bid) -> None:
         """Drop the cached space of the bid, so the next read loads the facts as they are now."""
@@ -424,7 +426,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     async def add_fact(run: str, body: FactIn) -> dict:
         ws = ws_for(run)
         f = ws.ledger.add(body.model_dump(exclude_none=True), source="ui")
-        check = await check_fact(ws, app.state.checker, f, "ui")
+        check = await check_fact(ws.ledger, app.state.checker, f, source="ui")
         changed(ws)
         return {**f, **({"check": check} if check else {})}
 
@@ -434,7 +436,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         fields = body.model_dump(exclude_unset=True)
         reason = fields.pop("reason", None) or ""
         f = ws.ledger.edit_fact(fact_id, fields, reason, source="ui")
-        check = await check_fact(ws, app.state.checker, f, "ui", kind="edited") if "text" in fields else {}
+        check = await check_fact(ws.ledger, app.state.checker, f, source="ui", kind="edited") if "text" in fields else {}
         changed(ws)
         return {**f, **({"check": check} if check else {})}
 
@@ -485,7 +487,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     # --- summaries ---
     @app.get("/api/summaries")
     async def get_summaries(run: str) -> dict:
-        return summaries.view(ws_for(run))
+        return summaries.view(ws_for(run).ledger)
 
     @app.post("/api/summaries/generate")
     async def generate(run: str, body: GenerateIn | None = None) -> dict:
@@ -495,8 +497,8 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         bad = [k for k in keys or [] if k not in known]
         if bad:
             raise HTTPException(400, f"unknown section {bad[0]}; sections: {', '.join(known)}")
-        summaries.generate(ws, keys or None)
-        return {"sections": summaries.sections(ws), "updating": True}
+        summaries.generate(ws.ledger, keys or None)
+        return {"sections": summaries.sections(ws.ledger), "updating": True}
 
     # --- page image ---
     @app.get("/api/page")
@@ -774,7 +776,11 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
 
                     client = OpenAIClient(model or None)
                 checking = app.state.checker
-                reader = BP.Reader(bid, client, ResultStore(layout), opts=BP.Options(votes=votes, on_step=say))
+                ledger = Ledger(bid)
+                # a model client is tied to the loop it first runs in, and this job's loop ends with the job
+                writer = summaries if summary_model is not None else SummaryService(log=summaries.log)
+                opts = BP.Options(votes=votes, on_step=say, after_build=lambda: writer.build_missing(ledger))
+                reader = BP.Reader(bid, client, ResultStore(layout), opts=opts)
                 return await reader.run(checking.decisions() if checking is not None else None)
 
             try:
@@ -845,33 +851,34 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     # --- chat ---
     @app.get("/api/chat")
     async def get_chat(run: str) -> list[dict]:
-        return ws_for(run).chat()
+        return ChatStore(ws_for(run).bid).messages()
 
     @app.get("/api/chat/sessions")
     async def chat_sessions(run: str) -> list[dict]:
-        """Every chat session of the run, newest first, with its totals (chatlog.py)."""
-        return ws_for(run).chat_sessions()
+        """Every chat session of the run, newest first, with its totals (chat/sessions.py)."""
+        return ChatStore(ws_for(run).bid).sessions()
 
     @app.get("/api/chat/sessions/{session_id}")
     async def chat_session_events(run: str, session_id: str) -> dict:
         """One session's metadata and its full event log."""
-        ws = ws_for(run)
-        meta = next((s for s in ws.chat_sessions() if s["session_id"] == session_id), None)
-        return {"session": meta, "events": ws.chat_events(session_id)}
+        store = ChatStore(ws_for(run).bid)
+        events = store.events(session_id)  # not found when there is no such session
+        meta = next((s for s in store.sessions() if s["session_id"] == session_id), None)
+        return {"session": meta, "events": events}
 
     @app.delete("/api/chat/sessions/{session_id}")
     async def delete_chat_session(run: str, session_id: str) -> dict:
         """Delete one session's log; deleting the current session also clears the chat."""
-        return ws_for(run).delete_chat_session(session_id)
+        return ChatStore(ws_for(run).bid).delete(session_id)
 
     @app.delete("/api/chat/sessions")
     async def delete_chat_sessions(run: str) -> dict:
         """Delete every session log of the run and clear the chat."""
-        return ws_for(run).delete_chat_sessions()
+        return ChatStore(ws_for(run).bid).delete_all()
 
     @app.delete("/api/chat")
     async def clear_chat(run: str) -> dict:
-        ws_for(run).clear_chat()
+        ChatStore(ws_for(run).bid).clear()
         return {"ok": True}
 
     @app.post("/api/chat")
@@ -881,8 +888,8 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
             raise HTTPException(400, "message must not be empty")
 
         async def events() -> AsyncIterator[str]:
-            async for ev in chat(ws, summaries, app.state.chat_model, body.message.strip(), app.state.chat_planning,
-                                 app.state.checker):
+            agent = Agent(ws.ledger, summaries, app.state.chat_model, app.state.chat_planning, app.state.checker)
+            async for ev in chat(agent, body.message.strip()):
                 yield sse(ev)
 
         return StreamingResponse(events(), media_type="text/event-stream",

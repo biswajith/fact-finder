@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from conftest import ScriptedClient, task_name
 
-from fact_extractor import legacy_brief, playbooks
+from fact_extractor import playbooks
+from fact_extractor import summaries as legacy_brief  # the BRIEF sections and prompt live in summaries/ now
 from fact_extractor.bid import group as legacy_group
 from fact_extractor.extract import Config, Job, extract, label, state, xref
 from fact_extractor.extract.check import CHECK_TASK
@@ -26,8 +27,8 @@ def test_rfp_prompts_are_unchanged():
     assert CHECK_TASK == SNAPSHOT["CHECK_TASK"]
     assert legacy_group.GROUP_SYSTEM == SNAPSHOT["GROUP_SYSTEM"]
     assert xref.TASK == SNAPSHOT["xref_TASK"]
-    assert {s.key for s in legacy_brief.SECTIONS} == set(SNAPSHOT["brief"])
-    for sec in legacy_brief.SECTIONS:
+    assert {s.key for s in legacy_brief.BRIEF_SECTIONS} == set(SNAPSHOT["brief"])
+    for sec in legacy_brief.BRIEF_SECTIONS:
         assert legacy_brief.brief_system(sec) == SNAPSHOT["brief"][sec.key]
 
 
@@ -39,7 +40,7 @@ def test_every_playbook_loads():
         assert pb.key == f"{pb.name}@{pb.version}" and pb.body and pb.description
         assert pb.system().startswith("You read ") and "{" not in pb.system().replace("[p12.4]", "")
         assert "LABEL" in pb.calls and sorted(pb.precedence) == sorted(pb.codes)
-    assert playbooks.load("rfp").sections == tuple(s.key for s in legacy_brief.SECTIONS)
+    assert playbooks.load("rfp").sections == tuple(s.key for s in legacy_brief.BRIEF_SECTIONS)
     assert "PRIORITY = " in playbooks.load("call-transcript").system()
     assert "precedence:" in playbooks.load("change-addendum").system()
     assert "RELATE" in playbooks.load("qa-addendum").calls and "RELATE" not in playbooks.load("rfp").calls
