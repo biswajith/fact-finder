@@ -251,8 +251,8 @@ def sse(event: dict) -> str:
 
 
 def _has_pdf(facts_path: Path) -> bool:
-    """Whether the run has a source.pdf (in its own folder or its document's)."""
-    return any(p.is_file() for p in (facts_path.parent / "source.pdf", facts_path.parent.parent / "source.pdf"))
+    """Whether the run has a source.pdf in its own folder."""
+    return (facts_path.parent / "source.pdf").is_file()
 
 
 def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,

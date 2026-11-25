@@ -33,7 +33,7 @@ def make_pdf(path):
 @pytest.fixture
 def root(tmp_path):
     folder = make_run(tmp_path / "runs", RUN, facts=MORE)
-    make_pdf(folder.parent / "source.pdf")
+    make_pdf(folder / "source.pdf")
     return tmp_path / "runs"
 
 
@@ -70,7 +70,7 @@ async def test_runs_listing(c, root):
     first = rows[0]
     assert first == {"run": RUN, "doc_id": "doc", "run_id": "run1", "facts": len(MORE), "modified": first["modified"],
                      "has_pdf": True, "corrections": 1}
-    assert first["modified"].endswith("Z") and rows[1]["has_pdf"] is True and rows[1]["corrections"] == 0
+    assert first["modified"].endswith("Z") and rows[1]["has_pdf"] is False and rows[1]["corrections"] == 0  # a PDF one folder up is not the run's
 
 
 async def test_facts_and_include_deleted(c):

@@ -2,8 +2,6 @@
 
 import asyncio
 import os
-import subprocess
-import sys
 from datetime import date
 from pathlib import Path
 
@@ -44,14 +42,6 @@ def run(
 def report(run_dir: Path = typer.Argument(..., exists=True, file_okay=False)) -> None:
     """Print a finished run's report."""
     typer.echo((run_dir / "report.md").read_text())
-
-
-@app.command()
-def ui(port: int = typer.Option(8501)) -> None:
-    """Open the web UI: upload JSON records, their description and prompts."""
-    script = Path(__file__).with_name("ui.py")
-    subprocess.run([sys.executable, "-m", "streamlit", "run", str(script), "--server.port", str(port),
-                    "--server.address", "127.0.0.1", "--server.headless", "true", "--browser.gatherUsageStats", "false"], check=False)
 
 
 def main() -> None:

@@ -22,7 +22,6 @@ evals = [
     "langgraph>=1.2.18",
     "pydantic>=2.14.1",
     "pyyaml>=6.0.3",
-    "streamlit>=1.66.1",
     "typer>=0.27.3",
     "deepeval>=4.3.4",
 ]

@@ -6,11 +6,11 @@ import pytest
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import results, units
-from fact_extractor.compare import Item
 from fact_extractor.llm import CallFailed
-from fact_extractor.score import score
+from fact_extractor.score import Item, score
 
 FAST = units.Config(backoff_base=0, warmup_timeout=1)
+SECTION = {sec.key: sec for sec in units.SECTIONS}
 
 LABELS = {
     "p1.1": "B", "p1.2": "S", "p1.3": "D", "p1.4": "D",
@@ -92,7 +92,7 @@ async def test_facts_are_units(doc):
     # The buyer brief: always the seven rows. A row whose numbers are not in the facts it
     # cites is not "checked", and an empty row has no text.
     rows = {b["row"]: b for b in r["summaries"]["buyer"]}
-    assert list(rows) == [name for name, _ in units.SECTION["buyer"].rows]
+    assert list(rows) == [name for name, _ in SECTION["buyer"].rows]
     assert rows["Buyer"]["text"] == "The City of Springfield" and rows["Buyer"]["checked"]
     assert rows["Buyer"]["fact_ids"] == [by_unit["p1.1"]["fact_id"]]
     assert rows["Scale"]["text"] == "900 users" and not rows["Scale"]["checked"]
@@ -100,7 +100,7 @@ async def test_facts_are_units(doc):
     # One summary call per section that has facts (no E facts here, so none for scoring),
     # each about the facts only; a section with no facts still gets its rows, empty.
     asked = {(q.system, q.document) for q in client.requests if task_name(q) == "BRIEF"}
-    assert asked == {(units.brief_system(units.SECTION[k]), "") for k in ("buyer", "submission", "gates", "questions")}
+    assert asked == {(units.brief_system(SECTION[k]), "") for k in ("buyer", "submission", "gates", "questions")}
     assert set(r["summaries"]) == {"buyer", "submission", "gates", "scoring", "questions"}
     assert [x["row"] for x in r["summaries"]["scoring"]] == ["Method", "Criteria", "Price", "Stages", "Who decides"]
     assert all(x["text"] == "" for x in r["summaries"]["scoring"])
@@ -243,7 +243,7 @@ async def test_result_is_stored_and_found_by_pdf_content(doc, tmp_path):
     sha = results.pdf_hash(pdf)
     assert store.find(sha, units.VERSION, doc.doc_id) is None
     res = await units.extract(doc, scripted(), deal_id="d", cfg=FAST, run_id="run_a")
-    saved = store.save(pdf, sha, units.VERSION, res, res.labels)
+    saved = store.save(pdf, sha, units.VERSION, res, res.labels, source_name="rfp.pdf")
     assert sorted(p.name for p in saved.folder.iterdir()) == ["facts.json", "labels.json", "meta.json", "report.json", "source.pdf"]
     found = store.find(sha, units.VERSION, doc.doc_id)
     assert found.folder == saved.folder and found.facts() == json.loads(json.dumps(res.facts))
@@ -253,7 +253,7 @@ async def test_result_is_stored_and_found_by_pdf_content(doc, tmp_path):
     assert store.latest(sha, doc.doc_id).folder == saved.folder
 
 
-async def test_find_is_per_playbook_and_a_legacy_meta_counts_as_rfp(doc, tmp_path):
+async def test_find_is_per_playbook(doc, tmp_path):
     store = results.ResultStore(tmp_path / "runs")
     sha = results.pdf_hash(b"pdf bytes")
     res = await units.extract(doc, scripted(), deal_id="d", cfg=FAST, run_id="run_a")
@@ -262,12 +262,6 @@ async def test_find_is_per_playbook_and_a_legacy_meta_counts_as_rfp(doc, tmp_pat
     assert saved.meta["source_name"] == "Bid.PDF"
     assert store.find(sha, units.VERSION, doc.doc_id, "rfp@1").folder == saved.folder
     assert store.find(sha, units.VERSION, doc.doc_id, "deal-notes@1") is None
-    # a result stored before playbooks existed has no playbook in its meta
-    meta = json.loads((saved.folder / "meta.json").read_text())
-    for key in ("playbook", "source_name", "source_file"):
-        del meta[key]
-    (saved.folder / "meta.json").write_text(json.dumps(meta))
-    assert store.find(sha, units.VERSION, doc.doc_id).folder == saved.folder
     assert store.find(sha, units.VERSION, doc.doc_id, "change-addendum@1") is None
 
 
@@ -435,7 +429,7 @@ def test_a_fact_of_several_units_is_stated_from_all_of_them():
 def test_a_section_takes_facts_by_their_second_category_and_the_notes_categories():
     f = lambda i, cat, also=None: {"fact_id": i, "category": cat, "also": also, "flags": []}
     records = [f("a", "S", "D"), f("b", "R"), f("c", "BUDGET"), f("d", "DECIDER"), f("e", "QUESTION"), f("g", "ACTION", "D")]
-    ids = lambda key: [r["fact_id"] for r in units.section_facts(units.SECTION[key], records)]
+    ids = lambda key: [r["fact_id"] for r in units.section_facts(SECTION[key], records)]
     assert ids("submission") == ["a", "g"]  # a deadline stated as a submission rule, a next step with a date
     assert ids("buyer") == ["c"] and ids("scoring") == ["d"] and ids("questions") == ["e"]
 
@@ -486,3 +480,14 @@ def test_key_is_voted_like_the_label():
     v = units.vote(passes, ["p1.1"], keys=keys)["p1.1"]
     assert (v.label, v.key, v.value, v.key_votes) == ("D", "proposal.due", "2024-06-10", ["proposal.due", "proposal.due", ""])
     assert units.vote(passes, ["p1.1"])["p1.1"].key == ""
+
+
+def test_read_lines_reads_alternate_codes_and_flags(tmp_path):
+    from fact_extractor.score import read_lines
+
+    p = tmp_path / "gold.txt"
+    p.write_text("G/C/R|Bidder must not be on the Iran Prohibited Entities List|p42.1|Mandatory, see sample\nEND|1\nQ|Two dates|[p1.3], p3.2|\n")
+    gold = read_lines(str(p))
+    assert (gold[0].category, gold[0].alt, gold[0].ids, gold[0].flags) == ("G", ["C", "R"], ["p42.1"], ["mandatory"])
+    assert gold[0].same_code(Item("R", "x", [], [])) and not gold[0].same_code(Item("D", "x", [], []))
+    assert (gold[1].category, gold[1].ids, gold[1].flags) == ("Q", ["p1.3", "p3.2"], []) and len(gold) == 2

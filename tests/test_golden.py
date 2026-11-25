@@ -11,7 +11,7 @@ from pathlib import Path
 
 import pytest
 
-from fact_extractor import cli, compare, golden, prompts, units
+from fact_extractor import cli, golden, prompts, score, units
 from fact_extractor.tagging import Heading, Page, Paragraph, tag_pages
 
 
@@ -219,7 +219,7 @@ def _round_trip(lines, tmp_path=None):
     folder = Path(tmp_path) if tmp_path else Path(tempfile.mkdtemp())
     path = folder / "gold.txt"
     path.write_text("".join(f"{ln}\n" for ln in lines))
-    return compare.read_lines(str(path))
+    return score.read_lines(str(path))
 
 
 def test_to_gold_round_trips_through_read_lines(doc, tmp_path):
@@ -315,7 +315,7 @@ def test_build_end_to_end_with_a_scripted_brain(doc, tmp_path):
         "C/R|Support for 500 users is a contract term|p2.1|mandatory",
         "R|Vendor must provide 24/7 support|p2.2|mandatory,risk",
     ]
-    assert [i.ids for i in compare.read_lines(str(out / "gold.txt"))] == [["p2.1"], ["p2.2"]]
+    assert [i.ids for i in score.read_lines(str(out / "gold.txt"))] == [["p2.1"], ["p2.2"]]
     assert r["accepted"] == 2 and r["by_code"] == {"C": 1, "R": 1}
     assert r["needs_human"] == 0
     assert r["rejected"] == 1  # goldset accepted the badly formed C case; to_gold refuses it

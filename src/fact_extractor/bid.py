@@ -115,7 +115,7 @@ class Bid:
 
     def add_document(self, data: bytes, file_name: str) -> dict:
         """Store an uploaded file and propose its type. Raises ValueError for a file already in the bid."""
-        sha = results.content_hash(data)
+        sha = results.pdf_hash(data)
         with self.lock:
             m = self.manifest()
             docs = m["documents"]
@@ -723,8 +723,6 @@ async def extract_document(
         found = store.find(d["sha256"], U.VERSION, d["doc_id"], pb.key)
         if found:
             say("extract", "reused", "stored result")
-            if "RELATE" in pb.calls and not (found.folder / "relations.json").is_file():
-                await _relate_stored(bid, no, pb, found, client, cfg, say)  # stored in another bid, or before RELATE
             mark(run=_run_path(found), status="extracted", error="")
             return found
         mark(status="extracting", error="")

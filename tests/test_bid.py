@@ -74,7 +74,7 @@ def test_add_stores_the_file_and_proposes(bid):
     assert (d["no"], d["doc_id"], d["pages"], d["status"], d["confirmed"]) == (1, "Addendum 2", 1, "uploaded", False)
     assert (bid.folder / d["file"]).read_bytes() == data and d["file"] == "files/1_Addendum_2.pdf"
     assert d["proposed"]["playbook"] == "change-addendum" and d["playbook"] == "change-addendum"
-    assert (d["issue_number"], d["issue_date"], d["sha256"]) == (2, "2026-08-01", results.content_hash(data))
+    assert (d["issue_number"], d["issue_date"], d["sha256"]) == (2, "2026-08-01", results.pdf_hash(data))
     assert d["speakers"] == [] and d["run"] == "" and d["previous"] is None
 
 

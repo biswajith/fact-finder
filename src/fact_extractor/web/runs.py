@@ -191,19 +191,14 @@ def load_run(path: str | Path) -> Run:
         bid_id = path.parent.name
         pages = (report or {}).get("pages") or max((c["page"] for r in records for c in r["citations"] if c["page"]), default=1)
         return Run(path, records, report, None, bid_id, "bid", int(pages), None)
-    # The PDF sits beside the run, or one level up when a document's runs share it.
-    pdf = next((p for p in (path.parent / "source.pdf", path.parent.parent / "source.pdf") if p.is_file()), None)
+    pdf = path.parent / "source.pdf" if (path.parent / "source.pdf").is_file() else None
     first = records[0] if records else {}
     doc_id = first.get("doc_id") or (report or {}).get("doc_id") or path.parent.name
     run_id = first.get("run_id") or (report or {}).get("run_id") or path.stem
     pages = (report or {}).get("pages") or max(
         (c["page"] for r in records for c in r["citations"] if c["page"]), default=1
     )
-    source = pdf or next(
-        (p for d in (path.parent, path.parent.parent) for ext in results.SOURCE_SUFFIXES
-         if (p := d / f"source{ext}").is_file()),
-        None,
-    )
+    source = pdf or next((p for ext in results.SOURCE_SUFFIXES if (p := path.parent / f"source{ext}").is_file()), None)
     return Run(path, records, report, pdf, doc_id, run_id, int(pages), source)
 
 

@@ -10,6 +10,7 @@ from fact_extractor import units
 from fact_extractor.web import summaries as S
 from fact_extractor.web.workspace import Workspace
 
+SECTION = {sec.key: sec for sec in units.SECTIONS}
 MORE = [*FACTS, fact("f_d3", "D", "Questions due March 1", [cite("p2.1", 2, "Questions by March 1.")]),
         fact("f_s1", "S", "Submit by email", [cite("p4.1", 4, "Send by email.")])]
 
@@ -63,7 +64,7 @@ SUBMISSION_ROWS = [
 
 def test_sections_are_the_extraction_ones_plus_three_web_only_ones():
     assert [s.key for s in S.SECTIONS] == ["buyer", "submission", "gates", "scoring", "questions", "contract", "requirements", "dates"]
-    assert S.BY_KEY["submission"] is units.SECTION["submission"]
+    assert S.BY_KEY["submission"] is SECTION["submission"]
     assert [s.key for s in units.SECTIONS] == ["buyer", "submission", "gates", "scoring", "questions"]  # pipeline untouched
     assert S.CONTRACT.codes == ("C",) and S.REQUIREMENTS.codes == ("R",)
 
@@ -144,7 +145,7 @@ async def test_change_rebuilds_a_seeded_section_automatically(tmp_path):
     d = sec(svc, ws, "submission")
     assert d["source"] == "app" and not d["stale"] and not d["updating"] and d["rows"][0]["checked"]
     assert len(model.calls) == 1 and "Submit by post" in model.calls[0][1]
-    assert [r["row"] for r in d["rows"]] == [n for n, _ in units.SECTION["submission"].rows]
+    assert [r["row"] for r in d["rows"]] == [n for n, _ in SECTION["submission"].rows]
 
 
 async def test_sections_without_rows_build_only_on_explicit_generate(ws):
@@ -182,7 +183,7 @@ async def test_parse_into_rows_shows_text_only_when_checked(ws):
     assert rows["How to submit"] == {"row": "How to submit", "text": "Send it by email", "page": "4",
                                      "fact_ids": [ids[2]], "checked": True}
     assert rows["Format"] == {"row": "Format", "text": "", "page": "", "fact_ids": [], "checked": False}
-    assert len(rows) == len(units.SECTION["submission"].rows)
+    assert len(rows) == len(SECTION["submission"].rows)
 
 
 async def test_uncovered_only_when_the_section_has_rows(ws):

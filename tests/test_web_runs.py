@@ -252,12 +252,14 @@ def test_overview_sections():
     assert "buyer" not in D.overview(recs) and len(D.overview(recs)["buyer_facts"]) == 2
 
 
-def test_load_run_finds_the_pdf_beside_or_above(tmp_path):
+def test_load_run_finds_the_pdf_beside_it(tmp_path):
     write(tmp_path / "doc" / "run1" / "facts.json", [fact("B", "x", [("p2.1", 2, "x")])])
     assert D.load_run(tmp_path / "doc" / "run1" / "facts.json").pdf is None
-    make_pdf(tmp_path / "doc" / "source.pdf")  # shared by the document's runs
+    make_pdf(tmp_path / "doc" / "source.pdf")  # one folder up: no longer looked for
+    assert D.load_run(tmp_path / "doc" / "run1" / "facts.json").pdf is None
+    make_pdf(tmp_path / "doc" / "run1" / "source.pdf")
     run = D.load_run(tmp_path / "doc" / "run1" / "facts.json")
-    assert run.pdf == tmp_path / "doc" / "source.pdf" and run.pages == 2
+    assert run.pdf == tmp_path / "doc" / "run1" / "source.pdf" and run.pages == 2
     assert (run.doc_id, run.run_id) == ("rfp-1", "run_x")
 
 
@@ -273,7 +275,7 @@ def test_load_run_finds_a_source_that_is_not_a_pdf_and_the_workspace_rebuilds_th
     run = D.load_run(folder / "facts.json")
     assert run.pdf is None and run.source == folder / "source.md"
     ws = Workspace(folder / "facts.json")
-    assert ws.document() is None  # no units.json, no PDF
+    assert ws.document() is None  # no units.json
     doc, _ = document_from_units("notes-1", cutters.cut_notes("# T\n\nOne point. Another point.\n"))
     (folder / "units.json").write_text(json.dumps(results.unit_rows(doc)))
     assert ws.document().tagged_text == doc.tagged_text

@@ -1,16 +1,14 @@
 """DeepEval view of the project's own scoring (run from `evals/`, not from `tests/`).
 
-`score.py`, `judge.py` and `precision.py` stay the source of truth. This module
-turns their questions into DeepEval test cases and metrics so one `deepeval test
-run` gives a per-fact pass/fail list with reasons:
+`score.py` stays the source of truth. This module turns its question into DeepEval
+test cases and metrics so one `deepeval test run` gives a per-fact pass/fail list
+with reasons:
 
 - `reference_cases` + `ReferenceFound`: was each reference fact found, and under
   the right code? No model call. `ReferenceFound` asks `score.score` itself about
   one reference fact, so the two can never disagree.
 - `same_fact`: for found cases, does the extracted text say what the reference
-  says? The counterpart of the `judge.py` prompt; needs a model.
-- `fact_cases` + `supported` + `useful`: precision per extracted fact, with the
-  cited source text as context. `useful` asks the question `precision.py` asks.
+  says? Needs a model.
 
 The criteria state general tests that apply to any fact; none is tied to a
 particular document.
@@ -20,14 +18,11 @@ from __future__ import annotations
 
 import os
 
-from deepeval.metrics import BaseMetric, FaithfulnessMetric, GEval
+from deepeval.metrics import BaseMetric, GEval
 from deepeval.models import DeepEvalBaseLLM
 from deepeval.test_case import LLMTestCase, SingleTurnParams
 
-from . import precision
-from .compare import Item
-from .prompts import DEFINITIONS
-from .score import codes_by_id, score
+from .score import Item, codes_by_id, score
 
 DEFAULT_MODEL = "gpt-6-luna"  # same default as llm.OpenAIClient
 NOT_FOUND = "(no extracted fact cites this reference fact's source ID)"
@@ -134,61 +129,6 @@ def same_fact(model, threshold: float = 0.5) -> GEval:
         name="Same fact",
         criteria=SAME_FACT_CRITERIA,
         evaluation_params=[SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.EXPECTED_OUTPUT],
-        model=model,
-        threshold=threshold,
-    )
-
-
-# --- extracted-fact cases ----------------------------------------------------
-
-
-def fact_cases(records: list[dict], sample: int | None = None, seed: int = 1) -> list[LLMTestCase]:
-    """One case per extracted fact: its text, with the cited source text as context.
-
-    With `sample` set, the same seeded, per-category sample `precision.sample` draws
-    for human labelling, so a model grade and a person's label cover the same facts.
-    """
-    chosen = precision.sample(records, sample, seed) if sample is not None else records
-    cases = []
-    for r in chosen:
-        context = [f"[{c['id']}]" + (f" ({c['section']})" if c.get("section") else "") + f" {c['text']}"
-                   for c in r.get("citations", [])]
-        cases.append(LLMTestCase(
-            input=f"Extract the facts the RFP states that fit this category. {DEFINITIONS[r['category']]}",
-            actual_output=r["text"],
-            retrieval_context=context or ["(no resolvable citation)"],
-            name=f"{r['category']} {r['fact_id']}",
-            tags=[r["category"]],
-            metadata={"fact_id": r["fact_id"], "category": r["category"], "flags": list(r.get("flags", []))},
-        ))
-    return cases
-
-
-def _between(text: str, start: str, end: str) -> str:
-    """The part of `text` after `start` and before `end` (precision.SYSTEM keeps its wording in one string)."""
-    return text.split(start, 1)[1].split(end, 1)[0].strip()
-
-
-# The two audience lines and the "useful / noise" definitions, exactly as precision.grade asks them.
-USEFUL_CRITERIA = (
-    "The actual output is one fact extracted from an RFP for a bid manager. "
-    + _between(precision.SYSTEM, "for a bid manager.", "\n\nEach numbered")
-    + "\n\nJudge it with the same two labels the project uses: "
-    + _between(precision.SYSTEM, "useful:\n", "\n\nReply")
-    + "\nPass a fact that is 'useful' and fail one that is 'noise'."
-)
-
-
-def supported(model, threshold: float = 1.0) -> FaithfulnessMetric:
-    """Every claim in the fact must be backed by the cited source text."""
-    return FaithfulnessMetric(model=model, threshold=threshold, include_reason=True)
-
-
-def useful(model, threshold: float = 0.5) -> GEval:
-    return GEval(
-        name="Useful",
-        criteria=USEFUL_CRITERIA,
-        evaluation_params=[SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT],
         model=model,
         threshold=threshold,
     )

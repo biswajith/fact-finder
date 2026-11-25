@@ -507,7 +507,7 @@ class Workspace:
         self._stamp: tuple | None = None
         self._doc = None
         self._bid_anchors: SimpleNamespace | None = None
-        self._doc_pdf: tuple | None = None
+        self._doc_units: bool | None = None
         self._doc_loaded = False
         self._state: State | None = None
         self._state_key: tuple | None = None
@@ -553,25 +553,18 @@ class Workspace:
             return self._run
 
     def document(self):
-        """The tagged document of the run: rebuilt from its stored units when it has them, else read
-        from its PDF; None without either. Built once; slow on first use for a PDF."""
+        """The tagged document of the run, rebuilt from its stored units; None when it has none.
+        Built once."""
         with self.lock:
             if self.is_bid():  # a bid has many documents; the pages of each are read from its own result
                 return None
-            run = self.run()
-            pdf = run.pdf
             has_units = (self.facts_path.parent / "units.json").is_file()
-            if not self._doc_loaded or (pdf, has_units) != self._doc_pdf:
-                self._doc, self._doc_pdf = None, (pdf, has_units)
+            if not self._doc_loaded or has_units != self._doc_units:
+                self._doc, self._doc_units = None, has_units
                 if has_units:
                     from ..results import load_document
 
-                    self._doc = load_document(self.facts_path.parent, run.doc_id)
-                if self._doc is None and pdf is not None:
-                    from ..pdf import read_pdf
-                    from ..tagging import tag_pages
-
-                    self._doc = tag_pages(self.run().doc_id, read_pdf(str(pdf)))
+                    self._doc = load_document(self.facts_path.parent, self.run().doc_id)
                 self._doc_loaded = True
             return self._doc
 

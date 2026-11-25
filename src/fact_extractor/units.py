@@ -222,7 +222,6 @@ SECTIONS = (
         ("Unclear points", "what is vague, incomplete, or out of date, each as one question to the buyer."),
     ), unclear_too=True),
 )
-SECTION = {sec.key: sec for sec in SECTIONS}
 
 
 def brief_system(sec: Section) -> str:

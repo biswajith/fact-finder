@@ -60,8 +60,8 @@ unit", for why it was replaced.
 ## Setup
 
 Requirements: Python 3.11+, [uv](https://docs.astral.sh/uv/), and an OpenAI API
-key (for `extract`, `golden`, `compare --judge`, `precision --grade` and the
-judged DeepEval metrics; every other command works offline).
+key (for `extract`, `golden` and the judged DeepEval metric; every other command works
+offline).
 
 The quickest start is `./start.sh`. It installs the Python and web dependencies,
 creates `.env` from `.env.example` if there isn't one, builds the web UI, and
@@ -128,16 +128,7 @@ uv run fact-extractor golden rfp.pdf --doc-id rfp-001
 uv run fact-extractor score poc/durham/gold/gold_draft.txt --facts facts.json
 uv run fact-extractor score runs/rfp-001/golden/gold.txt --facts facts.json
 
-# 4. Score a run against a hand-written reference list
-uv run fact-extractor compare poc/gold/gold_*.txt --facts facts.json --show 10
-# ask the model about close calls; verdicts are cached in facts.judge.json
-uv run fact-extractor compare poc/gold/gold_*.txt --facts facts.json --judge
-
-# 5. Precision: are the facts right, and worth reading?
-uv run fact-extractor precision facts.json --sample 60          # CSV for a person to label
-uv run fact-extractor precision facts.json --labels facts.sample.csv --grade
-
-# 6. How far two runs on the same document agree (no model call)
+# 4. How far two runs on the same document agree (no model call)
 uv run fact-extractor stability facts_a.json facts_b.json
 ```
 
@@ -145,20 +136,14 @@ Two runs never give the same list: the model's wording, grouping and filing
 change each time. `stability` says by how much, on three measures: the source
 IDs both runs cite, the codes they file each ID under, and the fact IDs they
 share. Read a difference in recall between two configurations against the
-difference between two runs of one configuration first. When scoring several
-runs with `--judge`, give them one `--judge-cache` file so a pair of texts gets
-the same verdict in every run.
+difference between two runs of one configuration first.
 
-`compare` measures recall only. `precision` reports near-duplicate pairs, scores
-a labelled sample (`supported` y/p/n, `useful` u/x), and with `--grade` asks the
-model the same two questions for every fact (cached in
-`poc/precision.grades.json`). The model grades its own extractor's output, so
-check its agreement with a labelled sample before trusting it.
+`score` measures recall only, by source ID. (The fuzzy-text `compare` with its judge
+and the `precision` grading were removed: see docs/rewrite/DECISIONS.md.)
 
 The order of work is: extract; build a reference list with `golden` or write
-one by hand; then `score`, `compare` and `precision`. The DeepEval suite (see
-"DeepEval suite") is another view of the same checks, run on the same facts and
-the same reference list; it replaces none of them.
+one by hand; then `score`. The DeepEval suite (see "DeepEval suite") is another
+view of the same check, run on the same facts and the same reference list.
 
 `tag` and `anchors` should be your first stop when results look wrong: if the
 text or IDs are off here, no prompt change will fix it.
@@ -460,13 +445,12 @@ source's docstrings and in the original repo's README.
    parsed and checked again; one unit accepted under two categories becomes one
    line with alternates (`C/R`).
 
-2. **`goldset run` / `goldset ui`** build a golden dataset for any sources and
+2. **`goldset run`** builds a golden dataset for any sources and
    prompts, not only RFPs:
 
    ```bash
    uv run goldset run examples/goldset/sources examples/goldset/prompts --out runs/my-run
    uv run goldset report runs/my-run
-   uv run goldset ui [--port 8501]
    ```
 
    `examples/goldset/` holds a small order export, a travel policy and two
@@ -511,15 +495,12 @@ cuts it, and `--codes` and `--cases` cut the rest.
 
 `src/fact_extractor/evalsuite.py` and `evals/` run the project's own checks
 through [DeepEval](https://deepeval.com), so one `deepeval test run` gives a
-pass or fail per fact with a reason. `score.py`, `judge.py` and `precision.py`
-stay the source of truth. `uv run pytest` does not collect `evals/`.
+pass or fail per fact with a reason. `score.py` stays the source of truth. `uv run pytest` does not collect `evals/`.
 
 | Check | DeepEval metric | Model call |
 | --- | --- | --- |
 | Reference fact found, under its code (`fact-extractor score`) | `ReferenceFound`, which asks `score.score` itself, so it cannot disagree with `score` | No |
-| Found fact says what the reference says (`compare --judge`) | `same_fact`, a GEval metric, threshold 0.5 | Yes, 2 calls per found reference fact |
-| Extracted fact is backed by its cited text (`precision`, `supported`) | `supported`, DeepEval's FaithfulnessMetric, threshold 1.0 | Yes |
-| Extracted fact is worth a bid manager's time (`precision`, `useful`) | `useful`, a GEval metric with the `precision.py` labels, threshold 0.5 | Yes |
+| Found fact says what the reference says | `same_fact`, a GEval metric, threshold 0.5 | Yes, 2 calls per found reference fact |
 
 ```bash
 # Was each reference fact found? No model call.
@@ -529,24 +510,19 @@ EVAL_FACTS=facts.json EVAL_GOLD=runs/rfp-001/golden/gold.txt \
 # The same, plus the same_fact judge on found facts (needs OPENAI_API_KEY)
 EVAL_JUDGE=1 EVAL_FACTS=facts.json EVAL_GOLD=runs/rfp-001/golden/gold.txt \
     uv run deepeval test run evals/test_reference.py
-
-# Supported and useful, on a seeded sample of the run's facts (needs OPENAI_API_KEY)
-EVAL_FACTS=facts.json EVAL_SAMPLE=30 uv run deepeval test run evals/test_facts.py
 ```
 
 | Variable | Meaning |
 | --- | --- |
 | `EVAL_FACTS` | `facts.json` of the run to evaluate. |
 | `EVAL_GOLD` | One or more reference files, separated by commas. |
-| `EVAL_SAMPLE` | Facts judged by `test_facts.py`. Default 30. The sample is the one `precision --sample` draws, so a model grade and a hand label cover the same facts. |
 | `EVAL_JUDGE` | `1` adds `same_fact` to `test_reference.py`. |
 | `FACT_EXTRACTOR_MODEL` | The judge model. Default `gpt-6-luna`. |
 
 An unset input skips the test with a message.
 
 **Cost.** `test_reference.py` alone: none. With `EVAL_JUDGE=1`: 2 judge calls per
-found reference fact. `test_facts.py`: 6 judge calls per fact, so 180 at the
-default sample of 30.
+found reference fact.
 
 **Telemetry.** `evals/conftest.py` and `.env.example` set
 `DEEPEVAL_TELEMETRY_OPT_OUT=1`. With no Confident AI login nothing is uploaded;
@@ -557,9 +533,9 @@ in the working directory (git-ignored).
 name it does not list would be sent `temperature=0`, which reasoning models
 reject; give such a model a `DeepEvalBaseLLM` of its own.
 
-**Not checked.** The three judged metrics have not been run against the live API.
-Their thresholds are untested defaults. Compare them with the hand labels in
-`poc/ablation/labels/*.csv` before anyone trusts them, as with `precision --grade`.
+**Not checked.** The judged metric has not been run against the live API. Its threshold
+is an untested default. The hand labels in `poc/ablation/labels/*.csv` grade the output of a
+pipeline that no longer exists.
 
 ## Layout
 
@@ -570,8 +546,7 @@ Their thresholds are untested defaults. Compare them with the hand labels in
 | `llm.py` | 5.2, 6.2: request shape, streaming, OpenAI client |
 | `validate.py`, `normalize.py` | 6.1, 7. Output format and checks |
 | `xref.py` | 8.3 Contradictions: the XREF call finds cross-references, code verifies them |
-| `compare.py` | 13. Acceptance: score facts against a reference list |
-| `precision.py` | Precision: labelled samples, model grades, near-duplicates |
+| `score.py` | 13. Acceptance: score a run against a reference list by source ID |
 | `stability.py` | Agreement between two runs on cited IDs, codes and fact IDs |
 | `bid.py`, `classify.py`, `cutters.py`, `playbooks/` | A bid of many documents: manifest, issue order, type proposal, reading any file format, a playbook per type |
 | `relate.py`, `ladder.py`, `bidgroup.py`, `reissue.py` | What a later document does to an earlier one, the priority ladder, grouping and pair check across documents, reissued RFPs |
@@ -581,7 +556,7 @@ Their thresholds are untested defaults. Compare them with the hand labels in
 | `results.py` | Stored results on disk, found by PDF content; what a re-extraction changed |
 | `score.py` | Recall against a reference list by source ID |
 | `golden.py` | Builds a reference list for an RFP with goldset (needs the `evals` extra) |
-| `evalsuite.py` | DeepEval test cases and metrics over `score.py` and `precision.py` |
+| `evalsuite.py` | DeepEval test cases and metrics over `score.py` |
 | `web/` (Python) and `web/` (frontend, repo root) | The chat workspace; module by module in WEB_UI_SPEC.md 3 |
 | `src/goldset/` | The golden-dataset builder, copied from another repo; its own CLI is `goldset` |
 

@@ -9,8 +9,7 @@ twice. A new extraction happens only on request, is stored beside the old one, a
 Files of one result: `facts.json`, `report.json`, `labels.json` (every unit with its
 votes), `units.json` (every unit as cut, so the document can be rebuilt without its source
 file), the source file as uploaded (`source.pdf`, `source.json`, ...), and `meta.json` (the
-key, small enough to scan). A result is found by content, pipeline version, doc ID and
-playbook; a result stored before playbooks existed counts as `rfp@1`.
+key, small enough to scan). A result is found by content, pipeline version, doc ID and playbook.
 """
 
 from __future__ import annotations
@@ -40,14 +39,12 @@ def pdf_hash(pdf: str | Path | bytes) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-content_hash = pdf_hash  # the same hash, for sources that are not PDFs
 
-
-def source_file_name(source_name: str | None) -> str:
-    """`source.<ext>` for the stored copy of the uploaded file; `source.pdf` when the name says
-    PDF or is not given, so callers that look for source.pdf still find it."""
-    suffix = Path(source_name or "").suffix.lower()
-    return "source" + (suffix if suffix in SOURCE_SUFFIXES else ".pdf" if not source_name else ".txt")
+def source_file_name(source_name: str) -> str:
+    """`source.<ext>` for the stored copy of the uploaded file: the extension of its name when it is a
+    kind of source we read, else `.txt`."""
+    suffix = Path(source_name).suffix.lower()
+    return "source" + (suffix if suffix in SOURCE_SUFFIXES else ".txt")
 
 
 def unit_rows(doc: TaggedDocument) -> list[dict]:
@@ -131,7 +128,7 @@ class ResultStore:
         for s in self._all():
             if (s.meta.get("pdf_sha256"), s.meta.get("pipeline"), s.meta.get("doc_id")) != (sha256, pipeline, doc_id):
                 continue
-            if s.meta.get("playbook", DEFAULT_PLAYBOOK) == playbook:
+            if s.meta.get("playbook") == playbook:
                 return s
         return None
 
@@ -144,7 +141,7 @@ class ResultStore:
 
     def save(
         self, pdf: str | Path | bytes, sha256: str, pipeline: str, result, labels: list[dict] | None = None,
-        *, playbook: str = DEFAULT_PLAYBOOK, source_name: str | None = None, units: TaggedDocument | None = None,
+        *, playbook: str = DEFAULT_PLAYBOOK, source_name: str, units: TaggedDocument | None = None,
     ) -> Stored:
         """Write one result. `pdf` is the source file's path or bytes, whatever its form. Nothing is
         left behind when a file cannot be written."""
@@ -158,7 +155,7 @@ class ResultStore:
             "pdf_sha256": sha256, "pipeline": pipeline, "doc_id": doc_id, "run_id": run_id,
             "deal_id": result.report.get("deal_id", ""), "facts": len(result.facts),
             "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
-            "playbook": playbook, "source_name": source_name or "source.pdf", "source_file": source_file,
+            "playbook": playbook, "source_name": source_name, "source_file": source_file,
         }
         if units is not None:
             meta["pages"] = units.page_count

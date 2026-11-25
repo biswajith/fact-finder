@@ -9,9 +9,7 @@ from deepeval.models.llms.openai_model import OpenAIModel  # noqa: E402
 from deepeval.test_case import SingleTurnParams  # noqa: E402
 
 from fact_extractor import evalsuite as ev  # noqa: E402
-from fact_extractor import precision  # noqa: E402
-from fact_extractor.compare import Item  # noqa: E402
-from fact_extractor.score import score  # noqa: E402
+from fact_extractor.score import Item, score  # noqa: E402
 
 
 def rec(cat, text, ids, also=None, fid=None):
@@ -116,47 +114,11 @@ def test_pass_rates_equal_score_py():
     assert 0 < s["recall_same_code"] < s["recall"] < 1  # the fixture exercises every outcome
 
 
-def many(n):
-    return [rec(("B", "C", "D")[i % 3], f"Fact number {i}", [f"p{i}.1"], fid=f"f{i}") for i in range(n)]
-
-
-def test_fact_cases_shape_and_seeded_sample():
-    records = many(40)
-    all_cases = ev.fact_cases(records)
-    assert len(all_cases) == 40
-    c = all_cases[0]
-    assert c.actual_output == "Fact number 0" and c.retrieval_context == ["[p0.1] (Sec) source p0.1"]
-    assert c.name == "B f0" and c.tags == ["B"] and "buyer information" in c.input
-    a = [x.name for x in ev.fact_cases(records, sample=10, seed=3)]
-    assert a == [x.name for x in ev.fact_cases(records, sample=10, seed=3)] and len(set(a)) == 10
-    assert a != [x.name for x in ev.fact_cases(records, sample=10, seed=4)]
-    # the same facts a person labels with `precision.sample`
-    assert a == [f"{r['category']} {r['fact_id']}" for r in precision.sample(records, 10, 3)]
-
-
-def test_fact_without_citation_still_has_context():
-    r = rec("B", "x", ["p1.1"])
-    r["citations"] = []
-    assert ev.fact_cases([r])[0].retrieval_context == ["(no resolvable citation)"]
-
-
 def test_judged_metrics_are_constructed_with_the_right_params():
     stub = StubModel()
     sf = ev.same_fact(stub)
     assert sf.evaluation_params == [SingleTurnParams.ACTUAL_OUTPUT, SingleTurnParams.EXPECTED_OUTPUT]
     assert sf.criteria == ev.SAME_FACT_CRITERIA and sf.threshold == 0.5 and sf.model is stub
-    u = ev.useful(stub)
-    assert u.evaluation_params == [SingleTurnParams.INPUT, SingleTurnParams.ACTUAL_OUTPUT]
-    assert "useful - a bid manager would want this line" in u.criteria and "noise" in u.criteria
-    s = ev.supported(stub)
-    assert s.threshold == 1.0 and s.include_reason and s.model is stub
-    assert SingleTurnParams.RETRIEVAL_CONTEXT in s._required_params
-
-
-def test_useful_criteria_quote_the_precision_prompt():
-    for line in ev.USEFUL_CRITERIA.split("\n\n")[1].splitlines()[:1]:
-        assert line.split(": ", 1)[1] in precision.SYSTEM
-    assert "bid manager decides whether to bid" in ev.USEFUL_CRITERIA
 
 
 def test_judge_model_name(monkeypatch):

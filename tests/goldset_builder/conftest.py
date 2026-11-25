@@ -5,7 +5,7 @@ from importing the test modules at all, which would raise ImportError.
 """
 import importlib.util
 
-_NEEDED = ("langgraph", "langchain", "langchain_openai", "pydantic", "typer", "yaml", "jmespath", "streamlit")
+_NEEDED = ("langgraph", "langchain", "langchain_openai", "pydantic", "typer", "yaml", "jmespath")
 
 collect_ignore_glob: list[str] = []
 if any(importlib.util.find_spec(m) is None for m in _NEEDED):

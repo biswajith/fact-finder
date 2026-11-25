@@ -28,8 +28,6 @@ from pathlib import Path
 from .api import SourceUnit
 from .tagging import split_sentences, table_row_text
 
-FORMS = ("pdf", "word", "sheet", "json", "text")
-
 
 def form_of(name: str, data: bytes) -> str:
     """The file's format, from its extension and its first bytes."""
