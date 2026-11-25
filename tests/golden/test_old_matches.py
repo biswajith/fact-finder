@@ -34,7 +34,8 @@ sys.path.insert(0, str(REPO / "tests" / "fixtures" / "golden"))
 import load  # noqa: E402  (tests/fixtures/golden/load.py)
 from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa: E402
 
-from fact_extractor import cutters, playbooks  # noqa: E402
+from fact_extractor import playbooks  # noqa: E402
+from fact_extractor.read import source_units  # noqa: E402
 from fact_extractor.bid import group as bid_group  # noqa: E402
 from fact_extractor.bid import pairs as bid_pairs  # noqa: E402
 from fact_extractor.bid import relate  # noqa: E402
@@ -264,7 +265,7 @@ def _call_bodies(tmp) -> dict:
                        "requests": bodies(client.requests)}
     # CLASSIFY: what kind of document, from the start of the deal notes
     data = (REPO / "examples/multi-doc/durham-deal-notes.md").read_bytes()
-    first = classify.first_text(cutters.read(data, "durham-deal-notes.md"))
+    first = classify.first_text(source_units(data, "durham-deal-notes.md"))
     rules = classify.by_rules("durham-deal-notes.md", data)
     client = ScriptedClient(lambda r: "deal-notes|-|2024-07-24\n")
     got = asyncio.run(classify.by_model("durham-deal-notes.md", first, client, rules=rules))
@@ -588,7 +589,9 @@ def as_built_now(stored: dict) -> dict:
     - a fact's `source_call` is now `origin`;
     - every conflict names its `origin` (all ten of Durham's come from the ladder);
     - the report names each document's stored result (`result`) in place of its old run folder (`run`);
-    - the report no longer carries the first document's `summaries`: the summary service writes them (phase 4)."""
+    - the report no longer carries the first document's `summaries`: the summary service writes them (phase 4);
+    - the build derives the conflict of a value two buyer sources state differently (origin `key`): Durham has one,
+      the users of the meter-to-cash module (40 in the document, 60 full users on the call). Intended, phase 5."""
     out = json.loads(json.dumps(stored))
     for f in out["facts"]:
         f["origin"] = f.pop("source_call")
@@ -597,16 +600,45 @@ def as_built_now(stored: dict) -> dict:
     for d in out["report"]["documents"]:
         d["result"] = d.pop("run").split("/")[1]
     del out["report"]["summaries"]
+    out["conflicts"].append(KEY_CONFLICT)
     return out
+
+
+KEY_CONFLICT = {
+    "id": "d:921731b7e4", "origin": "key", "kind": "document", "status": "open", "resolution": None,
+    "title": "Two values for meter to cash module users: 40 or 60 full users",
+    "description": "The buyer said something different on a call than its document says. The document's value stands until a "
+                   "person decides. The buyer's sources give 40 and 60 full users for the meter to cash module users.",
+    "fact_ids": ["f_00301ff043", "f_1cc6ab4292", "f_f89f4caf17", "f_b5d1056dab"],
+    "options": [
+        {"label": "The value is 40", "text": "The document's value stands: 40", "citation": None,
+         "changes": [{"op": "set_value", "key": "meter-to-cash-module.users", "value": "40", "kind": "decision"}]},
+        {"label": "The value is 60 full users", "text": "The other statement holds: 60 full users", "citation": None,
+         "changes": [{"op": "set_value", "key": "meter-to-cash-module.users", "value": "60 full users", "kind": "decision"}]},
+        {"label": "Ask the buyer", "text": "", "citation": None, "changes": [], "question": True},
+    ],
+    "reason": "key meter-to-cash-module.users", "doc_id": "", "closed_by": "",
+}
 
 
 def as_replayed_now(stored: dict) -> dict:
     """The stored `replay` fixture with each conflict's `origin`: a contradiction of the document is a `check`, a conflict
-    between documents `ladder`, one the chat raised `raised`."""
+    between documents `ladder`, one the chat raised `raised`; and the open `key` conflict the build now derives
+    (KEY_CONFLICT), after the other open ones."""
     out = json.loads(json.dumps(stored))
     for c in out["conflicts"]:
         c["origin"] = {"source": "check", "document": "ladder", "raised": "raised"}[c["kind"]]
+    shown = {**KEY_CONFLICT, "note": "", "acknowledged": ""}
+    at = sum(c["status"] == "open" for c in out["conflicts"])
+    out["conflicts"].insert(at, shown)
     return out
+
+
+def as_chatted_now(stored: dict) -> dict:
+    """The stored `chat_turn` fixture where the state message counts the open conflicts: one more, the `key` conflict."""
+    text = json.dumps(stored)
+    assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
+    return json.loads(text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed"))
 
 
 def test_bid_build_matches():
@@ -622,7 +654,7 @@ def test_scripted_extraction_matches():
 
 
 def test_scripted_chat_turn_matches():
-    check("chat_turn", produce_chat_turn())
+    assert produce_chat_turn() == as_chatted_now(load.read("chat_turn"))
 
 
 def test_durham_copy_is_the_stored_bid():

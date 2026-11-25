@@ -98,6 +98,17 @@ def _settle(c: Rec) -> None:
         c["status"], c["resolution"], c["note"] = "open", None, "A later document changes this"
 
 
+def _settle_key(c: Rec, values: Sequence[Rec]) -> None:
+    """A key conflict whose value a person has since set (the values route, or the chat) shows as resolved."""
+    if c.get("origin") != "key" or c["status"] != "open":
+        return
+    key = text(c, "reason").removeprefix("key ")
+    v = next((v for v in values if v["key"] == key), None)
+    if v is not None and v["status"] == "decided":
+        c["status"] = "resolved"
+        c["resolution"] = {"option": None, "label": "The value was set", "text": text(v, "value"), "at": ""}
+
+
 def _document_conflict(raw: Rec) -> Rec:
     c = conflict_json(document_from_json(raw))
     c.update(note="", acknowledged="")
@@ -160,10 +171,13 @@ class _Replay:
                 c["title"] = self.facts[strs(c, "fact_ids")[0]]["text"]
             _settle(c)
         ordered = document_order(list(self.facts.values()))
+        values = current_values(ordered, self.live, self.issued)
+        for c in self.conflicts.values():
+            _settle_key(c, values)
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
         shown = [c for c in self.conflicts.values() if not (c["kind"] == "source" and strs(c, "fact_ids")[0] in gone)]
         shown.sort(key=lambda c: c["status"] != "open")
-        return State(ordered, shown, self.live, self.before, current_values(ordered, self.live, self.issued))
+        return State(ordered, shown, self.live, self.before, values)
 
     def _apply(self, e: Rec, fid: str) -> None:
         op = e.get("op")

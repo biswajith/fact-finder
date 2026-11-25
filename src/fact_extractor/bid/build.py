@@ -19,7 +19,7 @@ from ..domain.records import Rec, as_list, items, number, rec_list, recs, sub, t
 from ..domain.types import Json
 from ..playbooks import load as load_playbook
 from ..store import read_json_or, read_jsonl, write_json
-from . import group, ladder, pairs
+from . import group, keys, ladder, pairs
 from .conflicts import conflict_json
 from .levels import apply_levels, citation_level
 from .manifest import Bid, BidDocument, Manifest
@@ -132,6 +132,13 @@ def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
         built.conflicts += pairs.settle(pairs.pairs(built.facts), answers, pairs.Standing(built.facts, order, manifest.precedence))
 
 
+def _apply_keys(built: _Built, manifest: Manifest) -> None:
+    """A value two buyer sources state differently is a conflict of origin `key` (`keys.key_conflict`): it shows in Values
+    and in Conflicts, and choosing an option sets the key's value."""
+    issued = {d.doc_id: d.issue_date or "" for d in manifest.documents}
+    built.conflicts += keys.key_conflicts(keys.values(built.facts, issued))
+
+
 def _report(bid: Bid, built: _Built, *, first_base: BidDocument | None, stored: dict[str, Stored]) -> Rec:
     rep = stored[first_base.doc_id].report() if first_base is not None else {}
     report: Rec = {
@@ -156,6 +163,7 @@ def build(bid: Bid) -> list[Rec]:
         _apply_reissues(built, manifest, stored)
         _apply_relations(bid, built, manifest, stored=stored)
         _apply_answers(bid, built, manifest)
+        _apply_keys(built, manifest)
         write_json(bid.paths.report, _report(bid, built, first_base=first_base, stored=stored))
         write_json(bid.paths.conflicts, as_list([conflict_json(c) for c in built.conflicts]))
         write_json(bid.paths.facts, as_list(built.facts))
