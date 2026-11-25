@@ -24,7 +24,6 @@ OLD_MODULES = frozenset({
     "evalsuite", "golden", "keyed", "ladder", "models", "normalize", "pdf", "prompts", "reissue",
     "relate", "results", "score", "speakers", "stability", "tagging", "units", "validate", "xref",
     "web",  # the whole package (web/*.py)
-    "llm",  # llm.py until the llm/ package replaces it
 })
 
 # Layer packages that exist but are not yet ported to the new rules (removed when the package is).

@@ -8,11 +8,12 @@ from __future__ import annotations
 
 import os
 
+from ..llm.errors import ModelUnavailable as _ModelUnavailable
+
 DEFAULT_MODEL = "gpt-6-luna"
 
 
-class ModelUnavailable(Exception):
-    """No model can be reached (for example the API key is missing). The message is shown to the user."""
+ModelUnavailable = _ModelUnavailable  # one class: the model layer raises it too
 
 
 def model_name() -> str:

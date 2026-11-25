@@ -1,12 +1,10 @@
 from __future__ import annotations
 
-import asyncio
 from typing import Callable
 
 import pytest
 
-from fact_extractor.llm import Request, Response
-from fact_extractor.models import Usage
+from fact_extractor.llm import Request, Scripted, purpose_of
 from fact_extractor.tagging import Heading, Page, Paragraph, Table, tag_pages
 
 
@@ -47,34 +45,16 @@ def doc():
 Handler = Callable[[Request], "str | Exception"]
 
 
-class ScriptedClient:
-    """Fake model: a handler maps each request to output text or an exception."""
+class ScriptedClient(Scripted):
+    """Fake model: a handler maps each request to output text or an exception (`llm.Scripted` with a default reply)."""
 
     def __init__(self, handler: Handler, chunk: int = 7, truncate_at: int | None = None) -> None:
+        super().__init__(default=handler, chunk=chunk)
         self.handler = handler
-        self.chunk = chunk
-        self.truncate_at = truncate_at
-        self.requests: list[Request] = []
-        self.seen_prefixes: set[tuple[str, str]] = set()
-
-    async def complete(self, request: Request, on_text) -> Response:
-        self.requests.append(request)
-        out = self.handler(request)
-        if isinstance(out, Exception):
-            raise out
-        cached = (request.system, request.document) in self.seen_prefixes
-        self.seen_prefixes.add((request.system, request.document))
-        text = out
-        for i in range(0, len(text), self.chunk):
-            await asyncio.sleep(0)
-            on_text(text[i : i + self.chunk])
-        n_in = len(request.system + request.document + request.task) // 4
-        usage = Usage(n_in, len(request.system + request.document) // 4 if cached else 0, len(text) // 4)
-        return Response(text, False, usage)
 
 
 def task_name(req: Request) -> str:
-    return req.task.split("\n", 1)[0].removeprefix("TASK ").strip()
+    return purpose_of(req)
 
 
 _NAME = r"[A-Z][\w.'-]+(?: [A-Z][\w.'-]+)+|\+[\d -]+\d"  # two capitalised words, or a phone number
