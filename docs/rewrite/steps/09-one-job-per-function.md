@@ -64,5 +64,6 @@ known offenders get their own split as the phase that replaces them lands:
    (`tests/goldset_builder/`) as the gate. The repo is the reference copy now
    (GOAL.md), so drift from the sibling repo is accepted.
 4. **Independent test audit.** A reviewer who did not port the tests compares each deleted old test file with its replacement, one behavioural assertion at a time. Phase 3 ported 713 assertions as 700, two of the ported suites were never read line by line, and the new end-to-end tests stand in for most of the gap. List every assertion that was dropped without a replacement, then restore it or justify it.
-5. Also look for split-worthy functions under the limits: one that mixes IO with
+5. **Shrink.** After phase 5, `src/fact_extractor` has 15.0k code lines (non-blank, non-comment), against 12.7k on `main` before the rewrite, even though features were removed. `bid/` alone has 3.6k against about 2.4k in the old modules. Find duplication, wrappers that only forward, dataclasses that mirror each other, and tests of glue. The target is at or below main's count, with the gates unchanged. Report per package, before and after.
+6. Also look for split-worthy functions under the limits: one that mixes IO with
    logic, or a model call with parsing. Use judgement here; there is no metric.
