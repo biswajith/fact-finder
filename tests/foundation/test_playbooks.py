@@ -8,7 +8,7 @@ from conftest import ScriptedClient, task_name
 
 from fact_extractor import playbooks, units, xref
 
-SNAPSHOT = json.loads((Path(__file__).parent / "fixtures" / "prompt_snapshot.json").read_text(encoding="utf-8"))
+SNAPSHOT = json.loads((Path(__file__).parent / "prompt_snapshot.json").read_text(encoding="utf-8"))
 FAST = units.Config(backoff_base=0, warmup_timeout=1)
 
 

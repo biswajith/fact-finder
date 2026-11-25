@@ -28,7 +28,7 @@ OLD_MODULES = frozenset({
 })
 
 # Layer packages that exist but are not yet ported to the new rules (removed when the package is).
-NOT_YET_NEW = frozenset({"playbooks"})
+NOT_YET_NEW: frozenset[str] = frozenset()
 
 
 def is_new(rel: Path) -> bool:
