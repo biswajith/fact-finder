@@ -261,12 +261,12 @@ export function wizard(i: { step: Step; bid: Bid | null; name: string; customer:
 /** The step names a reader sees. */
 export const STEP_NAMES: Record<string, string> = {
   cut: 'Cut into units', extract: 'Label the units and build facts', relate: 'Link to earlier documents', save: 'Save the result',
-  group: 'Group repeated points', pairs: 'Check facts that disagree', build: 'Build the fact list',
+  group: 'Group repeated points', pairs: 'Check facts that disagree', build: 'Build the fact list', summaries: 'Write the summaries',
 };
 
 const DOC_STEPS = 4;
 /** The steps of the whole bid that a reader sees (the server also reports a `plan` step, which is not one of them). */
-export const BID_STEPS = ['group', 'pairs', 'build'];
+export const BID_STEPS = ['group', 'pairs', 'build', 'summaries'];
 const BID_STEP_COUNT = BID_STEPS.length;
 
 const latestSteps = (steps: JobStep[]): JobStep[] => {

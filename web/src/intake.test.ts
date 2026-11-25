@@ -177,10 +177,10 @@ describe('a run', () => {
     expect(docRunState([step(1, 'extract', 'failed')], 1)).toBe('failed');
     expect(docRunState([step(1, 'cut', 'running'), step(1, 'cut', 'done')], 1)).toBe('running');
   });
-  it('counts finished steps over four a document and three for the bid', () => {
+  it('counts finished steps over four a document and four for the bid (group, pairs, build, summaries)', () => {
     expect(jobProgress([], [1, 2])).toBe(0);
-    expect(jobProgress([step(1, 'cut'), step(1, 'extract')], [1, 2])).toBeCloseTo(2 / 11);
-    expect(jobProgress([step(1, 'save'), step(2, 'extract', 'reused'), step(0, 'group'), step(0, 'pairs'), step(0, 'build')], [1, 2])).toBe(1);
+    expect(jobProgress([step(1, 'cut'), step(1, 'extract')], [1, 2])).toBeCloseTo(2 / 12);
+    expect(jobProgress([step(1, 'save'), step(2, 'extract', 'reused'), step(0, 'group'), step(0, 'pairs'), step(0, 'build'), step(0, 'summaries')], [1, 2])).toBe(1);
     expect(jobProgress([step(1, 'cut', 'running')], [1])).toBe(0);
     expect(jobProgress([], [])).toBe(0);
   });

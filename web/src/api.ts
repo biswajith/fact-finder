@@ -3,7 +3,7 @@ import { factsListQuery } from './factsQuery';
 import type {
   Bid, BidDocument, BidDocumentPatch, BidLines, BidPatch, BidPlan, BidSummary,
   ChatEvent, ChatMessage, ChatSession, ChatSessionDetail, Conflict, CorrectionEntry, ExtractJob, Fact,
-  FactPatch, FactsListFilters, FactsListResponse, FactsResponse, NewFact, OverviewResponse,
+  FactItem, FactPatch, FactsListFilters, FactsListResponse, FactsResponse, NewFact, OverviewResponse,
   Report, ResolveBody, RunInfo, RunsTableRow, Status, SummariesResponse, TimelineRow, ViewName,
 } from './types';
 
@@ -56,49 +56,80 @@ async function send<T>(method: string, path: string, body?: BodyInit, contentTyp
 
 const enc = encodeURIComponent;
 
+// ---- TEMPORARY ADAPTER (phase 5) ----
+// The old UI still speaks the old calls (`run` = "_bids/<bid>", /api/facts, /api/corrections ...). Each call below maps to its new
+// bid-scoped route, with a few field renames. Phase 6 replaces this file with calls on the generated types (api.gen.ts).
+
+const bidOf = (run: string) => enc(run.replace(/^_bids\//, ''));
+const under = (run: string, path: string) => `/bids/${bidOf(run)}${path}`;
+const NO_PAGING = 100000;
+
+interface NewFactsList {
+  total: number;
+  by_category: Record<string, number>;
+  pages: number;
+  documents: FactsResponse['documents'];
+  items: { kind: FactItem['kind']; facts: Fact[] }[];
+}
+
 export const getStatus = () => request<Status>('GET', '/status');
-export const getRuns = () => request<RunInfo[]>('GET', '/runs');
+export const getRuns = async (): Promise<RunInfo[]> => {
+  const bids = await request<BidSummary[]>('GET', '/bids');
+  return bids.filter((b) => b.run).map((b) => ({
+    run: b.run, doc_id: b.bid_id, run_id: 'bid', facts: b.facts, modified: b.modified, has_pdf: b.documents > 0,
+    corrections: 0, kind: 'bid' as const, name: b.name || b.bid_id, documents: b.documents,
+  }));
+};
 
-export const getFacts = (run: string, includeDeleted = true) =>
-  request<FactsResponse>('GET', `/facts?${q({ run, include_deleted: includeDeleted ? 1 : undefined })}`);
-export const addFact = (run: string, body: NewFact) => request<Fact>('POST', `/facts?${q({ run })}`, body);
+export const getFacts = async (run: string, includeDeleted = true): Promise<FactsResponse> => {
+  const r = await request<NewFactsList>('GET', under(run, `/facts?${q({ limit: NO_PAGING, include_deleted: includeDeleted ? 1 : undefined })}`));
+  return { doc_id: bidOf(run), run_id: 'bid', pages: r.pages, facts: r.items.flatMap((i) => i.facts), documents: r.documents };
+};
+export const addFact = (run: string, body: NewFact) => request<Fact>('POST', under(run, '/facts'), body);
 export const patchFact = (run: string, factId: string, body: FactPatch) =>
-  request<Fact>('PATCH', `/facts/${enc(factId)}?${q({ run })}`, body);
+  request<Fact>('PATCH', under(run, `/facts/${enc(factId)}`), body);
 export const deleteFact = (run: string, factId: string, reason?: string) =>
-  request<{ ok: true }>('DELETE', `/facts/${enc(factId)}?${q({ run })}`, reason ? { reason } : undefined);
-export const restoreFact = (run: string, factId: string) =>
-  request<Fact>('POST', `/facts/${enc(factId)}/restore?${q({ run })}`);
+  request<{ ok: true }>('DELETE', under(run, `/facts/${enc(factId)}`), reason ? { reason } : undefined);
+export const restoreFact = (run: string, factId: string) => request<Fact>('POST', under(run, `/facts/${enc(factId)}/restore`));
 
-export const getCorrections = (run: string) => request<CorrectionEntry[]>('GET', `/corrections?${q({ run })}`);
-export const undoCorrection = (run: string, id: string) =>
-  request<{ ok: true }>('POST', `/corrections/${enc(id)}/undo?${q({ run })}`);
+export const getCorrections = (run: string) => request<CorrectionEntry[]>('GET', under(run, '/changes'));
+export const undoCorrection = (run: string, id: string) => request<{ ok: true }>('POST', under(run, `/changes/${enc(id)}/undo`));
 
-export const getConflicts = (run: string) => request<Conflict[]>('GET', `/conflicts?${q({ run })}`);
+export const getConflicts = (run: string) => request<Conflict[]>('GET', under(run, '/conflicts'));
 export const resolveConflict = (run: string, id: string, body: ResolveBody) =>
-  request<Conflict>('POST', `/conflicts/${enc(id)}/resolve?${q({ run })}`, body);
-export const reopenConflict = (run: string, id: string) =>
-  request<Conflict>('POST', `/conflicts/${enc(id)}/reopen?${q({ run })}`);
+  request<Conflict>('POST', under(run, `/conflicts/${enc(id)}/resolve`), body);
+export const reopenConflict = (run: string, id: string) => request<Conflict>('POST', under(run, `/conflicts/${enc(id)}/reopen`));
 
 export const getSummaries = (run: string, signal?: AbortSignal) =>
-  request<SummariesResponse>('GET', `/summaries?${q({ run })}`, undefined, signal);
+  request<SummariesResponse>('GET', under(run, '/summaries'), undefined, signal);
 export const generateSummaries = (run: string, sections?: string[]) =>
-  request<SummariesResponse>('POST', `/summaries/generate?${q({ run })}`, sections ? { sections } : {});
-
-// ---- Overview, filtered facts, report, runs table (spec 11.1) ----
+  request<SummariesResponse>('POST', under(run, '/summaries/generate'), sections ? { sections } : {});
 
 export const getOverview = (run: string, view: ViewName, signal?: AbortSignal) =>
-  request<OverviewResponse>('GET', `/overview?${q({ run, view })}`, undefined, signal);
+  request<OverviewResponse>('GET', under(run, `/overview?${q({ view })}`), undefined, signal);
 
-export const getFactsList = (run: string, filters: FactsListFilters, signal?: AbortSignal) =>
-  request<FactsListResponse>('GET', `/facts/list?${factsListQuery(run, filters)}`, undefined, signal);
+/** The list query without its `run`, which is the path now. */
+const filterQuery = (run: string, filters: FactsListFilters) => {
+  const s = new URLSearchParams(factsListQuery(run, filters));
+  s.delete('run');
+  return s;
+};
+export const getFactsList = async (run: string, filters: FactsListFilters, signal?: AbortSignal): Promise<FactsListResponse> => {
+  const s = filterQuery(run, filters);
+  s.set('limit', String(NO_PAGING));
+  const r = await request<NewFactsList>('GET', under(run, `/facts?${s}`), undefined, signal);
+  return { total: r.total, by_category: r.by_category, items: r.items.map((i) => ({ kind: i.kind, fact_ids: i.facts.map((f) => f.fact_id) })) };
+};
 /** Link target for the "Download CSV" button: the same filters as the list. `external` leaves out internal sources. */
 export const factsCsvUrl = (run: string, filters: FactsListFilters, audience?: 'external') =>
-  `/api/facts.csv?${factsListQuery(run, filters)}${audience ? `&audience=${audience}` : ''}`;
+  `/api${under(run, `/facts.csv?${filterQuery(run, filters)}${audience ? `&audience=${audience}` : ''}`)}`;
 
-export const getReport = (run: string, signal?: AbortSignal) => request<Report>('GET', `/report?${q({ run })}`, undefined, signal);
-export const getRunsTable = (signal?: AbortSignal) => request<RunsTableRow[]>('GET', '/runs/table', undefined, signal);
+export const getReport = async (run: string, signal?: AbortSignal): Promise<Report> =>
+  (await request<{ build: Report | null }>('GET', under(run, '/report'), undefined, signal)).build ?? {};
+/** The runs table was deleted with the runs; the old report page shows an empty one. */
+export const getRunsTable = async (_signal?: AbortSignal): Promise<RunsTableRow[]> => [];
 export const getTimeline = (run: string, factIds: string[], signal?: AbortSignal) =>
-  request<{ rows: TimelineRow[] }>('GET', `/timeline?${q({ run, fact_ids: factIds.join(',') })}`, undefined, signal);
+  request<{ rows: TimelineRow[] }>('GET', under(run, `/timeline?${q({ fact_ids: factIds.join(',') })}`), undefined, signal);
 
 // ---- Bids ----
 
@@ -123,28 +154,26 @@ export const planBid = (bid: string, votes?: number, signal?: AbortSignal) =>
   request<BidPlan>('POST', `/bids/${enc(bid)}/plan`, votes === undefined ? {} : { votes }, signal);
 export const processBid = (bid: string, body: { votes?: number; model?: string } = {}) =>
   request<{ job_id: string }>('POST', `/bids/${enc(bid)}/process`, { ...body, confirm: true });
-export const getExtractJob = (jobId: string) => request<ExtractJob>('GET', `/extract/${enc(jobId)}`);
+export const getExtractJob = (jobId: string) => request<ExtractJob>('GET', `/jobs/${enc(jobId)}`);
 
-/** `doc` (a doc_id) names the document of a bid whose page is drawn. */
-export const pageImageUrl = (run: string, page: number, factId: string, doc?: string) =>
-  `/api/page?${q({ run, page, fact_id: factId, doc })}`;
+/** The page of the document numbered `docNo` (its `no`), with the words the fact cites on it highlighted. */
+export const pageImageUrl = (run: string, page: number, factId: string, docNo: number) =>
+  `/api${under(run, `/documents/${docNo}/pages/${page}.png?${q({ fact_id: factId })}`)}`;
 
 // ---- Relations and groups of a bid ----
 
-export const rejectRelation = (run: string, rid: string) =>
-  request<{ ok: true }>('POST', `/relations/${enc(rid)}/reject?${q({ run })}`);
-export const ungroup = (run: string, gid: string) =>
-  request<{ ok: true }>('POST', `/groups/${enc(gid)}/ungroup?${q({ run })}`);
+export const rejectRelation = (run: string, rid: string) => request<{ ok: true }>('POST', under(run, `/relations/${enc(rid)}/reject`));
+export const ungroup = (run: string, gid: string) => request<{ ok: true }>('POST', under(run, `/groups/${enc(gid)}/ungroup`));
 
-export const getChat = (run: string) => request<ChatMessage[]>('GET', `/chat?${q({ run })}`);
-export const clearChat = (run: string) => request<{ ok: true }>('DELETE', `/chat?${q({ run })}`);
-export const getChatSessions = (run: string) => request<ChatSession[]>('GET', `/chat/sessions?${q({ run })}`);
+export const getChat = (run: string) => request<ChatMessage[]>('GET', under(run, '/chat'));
+export const clearChat = (run: string) => request<{ ok: true }>('DELETE', under(run, '/chat'));
+export const getChatSessions = (run: string) => request<ChatSession[]>('GET', under(run, '/chat/sessions'));
 export const getChatSession = (run: string, sessionId: string) =>
-  request<ChatSessionDetail>('GET', `/chat/sessions/${enc(sessionId)}?${q({ run })}`);
+  request<ChatSessionDetail>('GET', under(run, `/chat/sessions/${enc(sessionId)}`));
 export interface DeletedSessions { ok: true; deleted: string[]; chat_cleared: boolean }
 export const deleteChatSession = (run: string, sessionId: string) =>
-  request<DeletedSessions>('DELETE', `/chat/sessions/${enc(sessionId)}?${q({ run })}`);
-export const deleteChatSessions = (run: string) => request<DeletedSessions>('DELETE', `/chat/sessions?${q({ run })}`);
+  request<DeletedSessions>('DELETE', under(run, `/chat/sessions/${enc(sessionId)}`));
+export const deleteChatSessions = (run: string) => request<DeletedSessions>('DELETE', under(run, '/chat/sessions'));
 
 /**
  * Send a chat message and read the text/event-stream response. `onEvent` is called for
@@ -159,7 +188,7 @@ export async function streamChat(
 ): Promise<void> {
   let res: Response;
   try {
-    res = await fetch(`/api/chat?${q({ run })}`, {
+    res = await fetch(`/api${under(run, '/chat')}`, {
       method: 'POST',
       signal,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },

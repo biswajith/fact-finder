@@ -8,7 +8,8 @@
     "build": "vite build",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "mock": "vite --config mock/vite.config.ts"
+    "mock": "vite --config mock/vite.config.ts",
+    "gen:types": "mkdir -p node_modules/openapi-typescript/node_modules && ln -sfn ../../typescript5 node_modules/openapi-typescript/node_modules/typescript && uv run --project .. python ../scripts/openapi.py openapi.json && openapi-typescript openapi.json -o src/api.gen.ts"
   },
   "dependencies": {
     "@adobe/react-spectrum": "^3.47.7",
@@ -23,7 +24,9 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "openapi-typescript": "^7.13.0",
     "typescript": "^7.0.2",
+    "typescript5": "npm:typescript@^5.9.3",
     "vite": "^8.3.8",
     "vitest": "^5.1.1"
   }

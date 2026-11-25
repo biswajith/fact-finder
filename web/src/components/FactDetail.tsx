@@ -14,7 +14,7 @@ import './facts.css';
 
 const citeKey = (c: Citation) => `${c.doc_id ?? ''}|${c.id}`;
 
-function PageImage({ run, factId, pages, doc }: { run: string; factId: string; pages: { page: number; label: string }[]; doc?: string }) {
+function PageImage({ run, factId, pages, doc, docNo }: { run: string; factId: string; pages: { page: number; label: string }[]; doc?: string; docNo: number }) {
   const [page, setPage] = useState(pages[0]?.page);
   const [state, setState] = useState<'loading' | 'ok' | 'missing'>('loading');
   useEffect(() => setState('loading'), [page, factId, run, doc]);
@@ -36,7 +36,7 @@ function PageImage({ run, factId, pages, doc }: { run: string; factId: string; p
           <img
             key={`${doc ?? ''}|${page}`}
             style={state === 'loading' ? { display: 'none' } : undefined}
-            src={api.pageImageUrl(run, page, factId, doc)}
+            src={api.pageImageUrl(run, page, factId, docNo)}
             alt={`PDF page ${pages.find((p) => p.page === page)?.label ?? page} with the cited text highlighted`}
             onLoad={() => setState('ok')}
             onError={() => setState('missing')}
@@ -218,7 +218,7 @@ function FactBody({ fact, onClose }: { fact: Fact; onClose: () => void }) {
                 The model cited IDs that are not in the document: {fact.unresolved_ids.join(', ')}
               </div>
             )}
-            {pages.length > 0 && (!inBid || imageDoc) && <PageImage key={`${fact.fact_id}|${imageDoc ?? ''}`} run={run} factId={fact.fact_id} pages={pages} doc={imageDoc} />}
+            {pages.length > 0 && (!inBid || imageDoc) && <PageImage key={`${fact.fact_id}|${imageDoc ?? ''}`} run={run} factId={fact.fact_id} pages={pages} doc={imageDoc} docNo={openedDoc?.no ?? 0} />}
             <details className="fx-details">
               <summary>Details</summary>
               <div className="muted wrap-text">
