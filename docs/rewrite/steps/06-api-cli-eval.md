@@ -20,8 +20,6 @@ Routes are bid-scoped; a bid of one document is the single-RFP case:
 | `facts.py` | `GET /api/bids/{bid}/facts` (filters, views, paging), `GET …/facts/{id}`, `POST`, `PATCH`, `DELETE`, `POST …/restore`, `GET …/facts.csv?audience=team\|external` |
 | `conflicts.py` | `GET …/conflicts`, `POST …/{id}/resolve`, `POST …/{id}/reopen` |
 | `values.py` | `GET …/values`, `PUT …/values/{key}` (set_value) |
-
-**`key` conflicts are wired in here** (deferred from phase 3). `bid.keys.key_conflict` exists, and `Ledger.resolve` can apply its `set_value` changes, but the build does not emit these conflicts yet. Add them to the build output and the ledger state now, next to the values route, so a buyer-vs-buyer value shows in both Values and Conflicts. This changes the golden Durham conflict count by one (it has one `needs_review` value). Record that as an intended difference.
 | `changes.py` | `GET …/changes` (the feed, already worded), `POST …/changes/{id}/undo` |
 | `relations.py` | `POST …/relations/{rid}/reject`, `POST …/groups/{gid}/ungroup` |
 | `summaries.py` | `GET …/summaries`, `POST …/summaries/generate`, `GET …/timeline` |
@@ -29,6 +27,8 @@ Routes are bid-scoped; a bid of one document is the single-RFP case:
 | `chat.py` | `GET/DELETE …/chat`, `POST …/chat` (SSE), `GET/DELETE …/chat/sessions[/{id}]` |
 | `dev.py` | `GET …/report` (calls, tokens, costs, including summaries) |
 | `static.py` | the built frontend; `index.html` served with no-cache |
+
+**`key` conflicts are wired in here** (deferred from phase 3). `bid.keys.key_conflict` exists, and `Ledger.resolve` can apply its `set_value` changes, but the build does not emit these conflicts yet. Add them to the build output and the ledger state now, next to the values route, so a buyer-vs-buyer value shows in both Values and Conflicts. This changes the golden Durham conflict count by one (it has one `needs_review` value). Record that as an intended difference.
 
 Rules kept:
 - Bind to 127.0.0.1.
