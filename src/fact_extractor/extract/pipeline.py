@@ -1,0 +1,288 @@
+"""The per-document extraction: one round of calls on one cached prefix, then votes, facts and the report.
+
+Round 1, all on the same prefix (system prompt and document): LABEL `votes` times, STATE once, CHECK once and
+XREF once. Nothing else runs per document: grouping of repeated points happens once per bid, and the section
+summaries after the bid is built.
+
+A fact is a coded unit with the units that continue it (facts.py). The facts do not depend on the model's
+wording: the list of candidate facts, and the identity of each, come from the units and the votes. Two runs
+still differ on the code of about one unit in ten (trial, 2026-11-18): a document's result is stored and
+shown again, not regenerated.
+"""
+
+from __future__ import annotations
+
+import hashlib
+import time
+import uuid
+from collections import Counter
+from collections.abc import Iterable, Mapping, Sequence
+from dataclasses import dataclass, field
+from datetime import datetime, timezone
+
+from ..domain.types import Json, UnitId
+from ..domain.units import Tagged, Unit
+from ..llm import CallLog, LLMClient
+from ..playbooks import Playbook
+from . import facts as _facts
+from . import xref
+from .calls import CallResult, CallSpec, Executor
+from .check import CHECK_TASK, CheckLine, parse_check
+from .config import Config
+from .label import NO_ANSWER, NOTHING, KeyValue, Label, Voted, label_task, parse_keys, parse_labels, vote
+from .label import covered as label_covered
+from .state import covered as state_covered
+from .state import parse_statements, state_task
+
+# Part of the key a stored result is found by. Change it whenever the prompts or the way the document is cut
+# into units change: a result stored under another version is not reused.
+# x-1: the first version of the new pipeline. Its prompts are those of units-9 byte for byte; a result stores its
+#      facts' call as `origin` (it was `source_call`), and holds no per-document groups or summaries.
+VERSION = "x-1"
+
+
+@dataclass(frozen=True)
+class Carry:
+    """What a reissue keeps from the document it replaces: LABEL and STATE ask only about `only`; the votes of
+    the other units are `voted`, and `statements` holds the statements already written for their coded units."""
+
+    only: Sequence[str]
+    voted: Mapping[str, Voted] = field(default_factory=dict)
+    statements: Mapping[str, str] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class Job:
+    """What is asked of one extraction besides the document and the playbook."""
+
+    deal_id: str
+    cfg: Config = Config()
+    run_id: str | None = None
+    known_keys: Mapping[str, str] | None = None  # the keys the bid's other documents use (see label.key_rules)
+    hold_section_refs: bool = False  # a section reference with no target here is held for RELATE, not a Q fact
+    carry: Carry | None = None
+    log: CallLog | None = None
+    model: str = ""  # what the call log prices the calls at
+
+
+@dataclass
+class Result:
+    run_id: str
+    facts: list[dict[str, Json]]
+    report: dict[str, Json]
+    units: Tagged | None = None
+    labels: list[dict[str, Json]] = field(default_factory=list)  # every unit with its votes, coded or not
+    held_refs: list[dict[str, Json]] = field(default_factory=list)  # {unit, text, rule}: held back for RELATE
+    section_units: list[str] = field(default_factory=list)  # units with a reference to a section (RELATE candidates)
+    alignment: dict[str, Json] = field(default_factory=dict)  # a reissue's `alignment.json`; empty for any other run
+
+
+# --- the plan: which calls ------------------------------------------------------------------
+
+
+def chunk_ids(anchors: Mapping[UnitId, Unit], ids: Sequence[str], size: int) -> list[list[str]]:
+    """Whole pages of the given unit IDs (in document order), about `size` units per call."""
+    want = set(ids)
+    out: list[list[str]] = [[]]
+    page = None
+    for a in anchors.values():
+        if a.id not in want:
+            continue
+        if a.page != page and len(out[-1]) >= size:
+            out.append([])
+        page = a.page
+        out[-1].append(a.id)
+    return [c for c in out if c]
+
+
+def chunks(doc: Tagged, size: int) -> list[list[str]]:
+    """Whole pages, in order, about `size` units per call."""
+    return chunk_ids(doc.anchors, list(doc.anchors), size)
+
+
+@dataclass
+class _Plan:
+    """The calls of the round, in the order they are sent, and how many of each kind."""
+
+    specs: list[CallSpec]
+    label_parts: list[tuple[int, list[str]]]  # (vote number, unit IDs) of each LABEL call
+    state_parts: list[list[str]]
+    check: bool
+    xref: bool
+
+
+def _label_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> tuple[list[CallSpec], list[tuple[int, list[str]]]]:
+    cfg = job.cfg
+    specs, wanted = [], []
+    for vote_no in range(1, cfg.votes + 1):
+        for k, ids in enumerate(parts, start=1):
+            specs.append(CallSpec(
+                f"LABEL{k}#{vote_no}", "label", label_task(ids, pb, keys=cfg.keys, known=job.known_keys), cfg.label_max_output_tokens,
+                tuple(ids), cover=lambda text, units: label_covered(text, units, pb)))
+            wanted.append((vote_no, list(ids)))
+    return specs, wanted
+
+
+def _state_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> list[CallSpec]:
+    return [
+        CallSpec(f"STATE{k}", "state", state_task(ids, pb), job.cfg.state_max_output_tokens, tuple(ids), cover=state_covered)
+        for k, ids in enumerate(parts, start=1)
+    ]
+
+
+def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
+    cfg = job.cfg
+    only = job.carry.only if job.carry else None
+    ids = list(doc.anchors) if only is None else only
+    label_parts = chunk_ids(doc.anchors, ids, cfg.units_per_label_call)
+    asks_state = cfg.statements and "STATE" in pb.calls
+    state_parts = chunk_ids(doc.anchors, ids, cfg.units_per_state_call) if asks_state else []
+    specs, wanted = _label_specs(label_parts, pb, job)
+    specs += _state_specs(state_parts, pb, job)
+    check = cfg.check and "CHECK" in pb.calls
+    cross = cfg.xref and "XREF" in pb.calls
+    if check:
+        specs.append(CallSpec("CHECK", "check", CHECK_TASK, cfg.check_max_output_tokens, effort="medium"))
+    if cross:
+        specs.append(CallSpec("XREF", "xref", xref.TASK, cfg.xref_max_output_tokens, effort="medium"))
+    return _Plan(specs, wanted, state_parts, check, cross)
+
+
+# --- the answers ----------------------------------------------------------------------------
+
+
+@dataclass
+class _Answers:
+    passes: list[dict[str, Label]]
+    key_passes: list[dict[str, KeyValue]]
+    statements: dict[str, str]
+    check_lines: list[CheckLine]
+    xres: xref.Result
+
+
+def _cross_references(doc: Tagged, text: str, asked: bool) -> xref.Result:
+    """The model finds the references, code verifies them. Never raises: a run without XREF facts is still a
+    run, and the report says why there are none."""
+    if not asked:
+        return xref.Result()
+    try:
+        return xref.analyse(doc, text)
+    except Exception as e:  # a bug in verification must not cost the run
+        return xref.Result(status="error", error=f"{type(e).__name__}: {e}")
+
+
+def _answers(plan: _Plan, results: Sequence[CallResult], doc: Tagged, *, pb: Playbook, job: Job) -> _Answers:
+    n_label, n_state = len(plan.label_parts), len(plan.state_parts)
+    passes: list[dict[str, Label]] = [{} for _ in range(job.cfg.votes)]
+    key_passes: list[dict[str, KeyValue]] = [{} for _ in range(job.cfg.votes)]
+    for (vote_no, ids), result in zip(plan.label_parts, results[:n_label]):
+        passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
+        key_passes[vote_no - 1].update(parse_keys(result.text, ids))
+    statements: dict[str, str] = {}
+    for ids, result in zip(plan.state_parts, results[n_label:n_label + n_state]):
+        statements.update(parse_statements(result.text, ids))
+    rest = list(results[n_label + n_state:])
+    check_lines = parse_check(rest.pop(0).text, doc.anchors) if plan.check else []
+    xres = _cross_references(doc, rest.pop(0).text if plan.xref else "", plan.xref)
+    return _Answers(passes, key_passes, statements, check_lines, xres)
+
+
+# --- the result -----------------------------------------------------------------------------
+
+
+def _counts(items: Iterable[str]) -> dict[str, Json]:
+    return {k: n for k, n in Counter(items).items()}
+
+
+def _label_rows(doc: Tagged, voted: Mapping[str, Voted]) -> list[dict[str, Json]]:
+    rows: list[dict[str, Json]] = []
+    for uid, u in doc.anchors.items():
+        v = voted[uid]
+        rows.append({
+            "id": uid, "page": u.page_label, "section": u.section, "text": u.text, "label": v.label, "also": v.also,
+            "flags": [*v.flags], "votes": [*v.votes], "key": v.key, "value": v.value, "key_votes": [*v.key_votes],
+            "speaker": u.speaker, "side": u.side,
+        })
+    return rows
+
+
+def _cache_hit(records: Sequence[CallResult]) -> float | None:
+    later = [r.record for r in records[1:] if r.record.usage.input_tokens]
+    sent = sum(c.usage.input_tokens for c in later)
+    return round(sum(c.usage.cached_tokens for c in later) / sent, 3) if sent else None
+
+
+def _report(doc: Tagged, pb: Playbook, job: Job, *, run_id: str, facts: Sequence[Mapping[str, Json]],
+            voted: Mapping[str, Voted], groups: Sequence[_facts.Group]) -> dict[str, Json]:
+    labelled = [f for f in facts if f["category"] != "Q"]
+    unanswered = sum(v == NO_ANSWER for x in voted.values() for v in x.votes)
+    return {
+        "pipeline": VERSION, "run_id": run_id, "deal_id": job.deal_id, "doc_id": doc.doc_id,
+        "pages": doc.pages, "ids": len(doc.anchors), "facts": len(facts),
+        "by_category": _counts(str(f["category"]) for f in facts),
+        "by_status": _counts(str(f["status"]) for f in facts),
+        "votes": job.cfg.votes,
+        "units_coded": sum(v.label in pb.codes for v in voted.values()),
+        "units_continuing": sum(len(g.ids) - 1 for g in groups),
+        "units_without_a_point": sum(v.label in (NOTHING, NO_ANSWER) for v in voted.values()),
+        "units_unanswered_votes": unanswered,
+        "facts_votes_agreed": sum(g.voted.agreed for g in groups),
+        "facts_votes_split": sum(not g.voted.agreed for g in groups),
+        "facts_with_statement": sum(f["text_from"] == "model" for f in labelled),
+        "facts_in_rfp_words": sum(f["text_from"] == "rfp" for f in labelled),
+        "playbook": pb.key,
+    }
+
+
+def _call_report(ex: Executor, results: Sequence[CallResult], seconds: float) -> dict[str, Json]:
+    calls = ex.records
+    return {
+        "seconds": {"total": round(seconds, 2)},
+        "cache_hit_calls_2_to_n": _cache_hit(results),
+        "output_tokens": sum(c.usage.output_tokens for c in calls),
+        "failed_calls": [c.name for c in calls if c.status == "failed"],
+        "cut_calls": [c.name for c in calls if c.status == "partial"],
+        "incomplete_calls": [c.name for c in calls if c.status == "incomplete"],
+        "retried_calls": [c.name for c in calls if c.retries],
+        "calls": [c.to_json() for c in calls],
+    }
+
+
+def _new_run_id() -> str:
+    return f"run_{datetime.now(timezone.utc):%Y_%m_%d}_{uuid.uuid4().hex[:6]}"
+
+
+def _cache_key(system: str, doc: Tagged) -> str:
+    return "fx-" + hashlib.sha256((system + doc.text).encode()).hexdigest()[:24]
+
+
+def _vote_all(doc: Tagged, pb: Playbook, job: Job, *, answers: _Answers) -> dict[str, Voted]:
+    units = list(doc.anchors)
+    carried = job.carry.voted if job.carry else {}
+    fresh = vote(answers.passes, [u for u in units if u not in carried], pb, keys=answers.key_passes if job.cfg.keys else None)
+    return {u: carried[u] if u in carried else fresh[u] for u in units}
+
+
+async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> Result:
+    """One document through one playbook: the facts, the labels of every unit, and the report."""
+    t0 = time.monotonic()
+    run_id = job.run_id or _new_run_id()
+    system = pb.system()
+    ex = Executor(client, job.cfg, system=system, document=doc.text, cache_key=_cache_key(system, doc),
+                  model=job.model, log=job.log)
+    plan = _plan(doc, pb, job)
+    results = await ex.run_round(plan.specs)
+    answers = _answers(plan, results, doc, pb=pb, job=job)
+    held = xref.hold_section_refs(answers.xres) if job.hold_section_refs else []
+    voted = _vote_all(doc, pb, job, answers=answers)
+    groups = _facts.group(voted, list(doc.anchors), pb)
+    statements = {**(job.carry.statements if job.carry else {}), **answers.statements}
+    records = _facts.label_records(groups, doc, statements, deal_id=job.deal_id, run_id=run_id, pb=pb)
+    records += _facts.q_records(answers.check_lines, answers.xres, doc, deal_id=job.deal_id, run_id=run_id)
+    facts = [r.to_json() for r in records]
+    _facts.mark_conflicts(facts)
+    report = _report(doc, pb, job, run_id=run_id, facts=facts, voted=voted, groups=groups)
+    report.update(_call_report(ex, results, time.monotonic() - t0))
+    report["xref"] = answers.xres.report()
+    report["xref_conflicts"] = len(answers.xres.problems)
+    return Result(run_id, facts, report, doc, _label_rows(doc, voted), held, list(answers.xres.section_units))

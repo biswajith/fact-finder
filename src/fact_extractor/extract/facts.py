@@ -1,0 +1,224 @@
+"""Units and votes become facts: a coded unit with the units that continue it, its category and flags, its text,
+its citations, and the contradictions (Q facts) with the status they give the facts that share a unit.
+
+A fact is one coded unit plus the units labelled as its continuation (at most `CONTINUATION_REACH` units back).
+Its ID is a hash of the document and the unit: it does not move with the code, the wording or the run.
+`mandatory` and `desirable` are read from the main unit's own wording in code (`text.modal`).
+"""
+
+from __future__ import annotations
+
+from collections import Counter
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, field
+
+from ..domain import ids as _ids
+from ..domain.types import Json, UnitId
+from ..domain.units import Tagged, Unit
+from ..playbooks import Playbook
+from ..text import modal_flags
+from . import xref
+from .check import CheckLine
+from .label import CONTINUES, Voted
+from .state import fact_text
+
+CONTINUATION_REACH = 3  # a continuation attaches to a coded unit at most this many units back
+
+
+@dataclass
+class Group:
+    """One fact: a coded unit and the continuation units after it."""
+
+    main: str
+    ids: list[str]
+    voted: Voted
+
+
+def group(voted: Mapping[str, Voted], units: Sequence[str], pb: Playbook) -> list[Group]:
+    """The facts of a document: every coded unit, with the run of continuations after it (a run of
+    continuations stays attached; one more than `CONTINUATION_REACH` units after the last attached unit does not)."""
+    out: list[Group] = []
+    at = -CONTINUATION_REACH - 1
+    for n, u in enumerate(units):
+        v = voted[u]
+        if v.label in pb.codes:
+            out.append(Group(u, [u], v))
+            at = n
+        elif v.label == CONTINUES and out and n - at <= CONTINUATION_REACH:
+            out[-1].ids.append(u)
+            at = n
+    return out
+
+
+def fact_id(doc_id: str, unit_id: str) -> str:
+    """The fact is the unit: the ID holds no code and no wording."""
+    return str(_ids.fact_id(doc_id, unit_id))
+
+
+# --- the stored shape ---------------------------------------------------------------------
+
+
+def _strs(items: Sequence[str]) -> list[Json]:
+    return [*items]
+
+
+def citation(doc_id: str, u: Unit) -> dict[str, Json]:
+    """The unit as a fact cites it: where it stands and the words as written."""
+    bbox: Json = [float(x) for x in u.bbox] if u.bbox else None
+    out: dict[str, Json] = {
+        "doc_id": doc_id, "id": u.id, "page": u.page, "page_label": u.page_label, "section": u.section,
+        "text": u.text, "bbox": bbox,
+    }
+    if u.speaker:
+        out["speaker"] = u.speaker
+    if u.side:
+        out["side"] = u.side
+    return out
+
+
+@dataclass
+class FactRecord:
+    """One fact as `facts.json` stores it (`origin` was `source_call` before extract-1)."""
+
+    fact_id: str
+    deal_id: str
+    doc_id: str
+    run_id: str
+    category: str
+    text: str
+    text_from: str  # "model" (the statement) or "rfp" (the source's own words)
+    source_text: str
+    citations: list[dict[str, Json]]
+    origin: str  # LABEL for a coded unit; CHECK, XREF or CHECK,XREF for a contradiction
+    status: str = "valid"
+    also: str | None = None
+    flags: list[str] = field(default_factory=list)
+    votes: list[str] = field(default_factory=list)
+    agreement: str = ""
+    problems: list[str] = field(default_factory=list)
+    conflicts: list[str] = field(default_factory=list)
+    keyed: Voted | None = None  # a coded unit also has the key and value its votes settled on
+    playbook: str = ""
+
+    def to_json(self) -> dict[str, Json]:
+        out: dict[str, Json] = {
+            "fact_id": self.fact_id, "deal_id": self.deal_id, "doc_id": self.doc_id, "run_id": self.run_id,
+            "category": self.category, "also": self.also, "text": self.text, "text_from": self.text_from,
+            "source_text": self.source_text, "citations": [*self.citations], "unresolved_ids": [],
+            "flags": _strs(self.flags), "note": "", "status": self.status, "votes": _strs(self.votes),
+            "agreement": self.agreement,
+        }
+        if self.keyed is not None:
+            out.update({"key": self.keyed.key, "value": self.keyed.value, "key_votes": _strs(self.keyed.key_votes)})
+        out.update({"origin": self.origin})
+        if self.keyed is not None:
+            out["playbook"] = self.playbook
+        out.update({"problems": _strs(self.problems), "conflicts": _strs(self.conflicts),
+                    "group_id": "", "group_kind": "", "group_title": ""})
+        return out
+
+
+def label_records(groups: Sequence[Group], doc: Tagged, statements: Mapping[str, str], *, deal_id: str, run_id: str,
+                  pb: Playbook) -> list[FactRecord]:
+    """The facts of the coded units."""
+    texts = {str(i): u.text for i, u in doc.anchors.items()}
+    sections = {str(i): u.section for i, u in doc.anchors.items()}
+    out = []
+    for g in groups:
+        v = g.voted
+        units = [doc.anchors[UnitId(i)] for i in g.ids]
+        text, text_from = fact_text(g.main, g.ids, statements, texts=texts, sections=sections)
+        out.append(FactRecord(
+            fact_id=fact_id(doc.doc_id, g.main), deal_id=deal_id, doc_id=doc.doc_id, run_id=run_id,
+            category=v.label, also=v.also, text=text, text_from=text_from,
+            source_text=" ".join(u.text for u in units), citations=[citation(doc.doc_id, u) for u in units],
+            # From the main unit alone, so the flag does not move when a continuation joins or leaves.
+            flags=modal_flags(v.label, doc.anchors[UnitId(g.main)].text) + v.flags,
+            votes=list(v.votes), agreement=f"{Counter(v.votes)[v.label]}/{len(v.votes)}",
+            origin="LABEL", keyed=v, playbook=pb.name,
+        ))
+    return out
+
+
+# --- contradictions -----------------------------------------------------------------------
+
+
+@dataclass
+class _Contradiction:
+    text: str
+    ids: list[str]
+    problems: list[str]
+    origin: str
+
+
+def _merge_xref(checks: list[_Contradiction], problems: Sequence[xref.Problem], order: Mapping[str, int]) -> list[_Contradiction]:
+    """A cross-reference problem about the same thing as a CHECK line is one fact: the CHECK wording, the units
+    of both in document order, origin CHECK,XREF. The others are facts of their own, origin XREF."""
+    matched = xref.match_problems([(list(c.ids), c.text) for c in checks], list(problems))
+    alone = []
+    for pi, p in enumerate(problems):
+        if pi in matched:
+            c = checks[matched[pi]]
+            c.ids = sorted(set(c.ids) | set(p.ids), key=order.__getitem__)
+            if "XREF" not in c.origin.split(","):
+                c.origin += ",XREF"
+        else:
+            alone.append(_Contradiction(p.text, list(p.ids), [], "XREF"))
+    return [*checks, *alone]
+
+
+def _one_per_unit_set(found: Sequence[_Contradiction]) -> list[_Contradiction]:
+    """One Q fact per set of units; a second finding of the same set adds its origin to the first."""
+    seen: dict[frozenset[str], _Contradiction] = {}
+    for q in found:
+        key = frozenset(q.ids)
+        if key not in seen:
+            seen[key] = q
+        elif q.origin not in seen[key].origin.split(","):
+            seen[key].origin += "," + q.origin
+    return list(seen.values())
+
+
+def q_records(check_lines: Sequence[CheckLine], xres: xref.Result, doc: Tagged, *, deal_id: str, run_id: str) -> list[FactRecord]:
+    """Contradictions: the model's CHECK lines and the cross-reference problems verified in code. One Q fact
+    per set of units."""
+    order = {str(i): n for n, i in enumerate(doc.anchors)}
+    checks = [_Contradiction(c.text, list(c.ids), list(c.problems), "CHECK") for c in check_lines]
+    out = []
+    for q in _one_per_unit_set(_merge_xref(checks, xres.problems, order)):
+        units = [doc.anchors[UnitId(i)] for i in q.ids]
+        out.append(FactRecord(
+            fact_id=str(_ids.contradiction_id(doc.doc_id, q.ids)), deal_id=deal_id, doc_id=doc.doc_id, run_id=run_id,
+            category="Q", text=q.text, text_from="model", source_text=" / ".join(u.text for u in units),
+            citations=[citation(doc.doc_id, u) for u in units], origin=q.origin,
+            status="needs_review" if q.problems else "valid", problems=q.problems,
+        ))
+    return out
+
+
+# --- the status a contradiction gives ----------------------------------------------------
+
+
+def _texts(value: Json) -> list[dict[str, Json]]:
+    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
+
+
+def _cited(fact: Mapping[str, Json]) -> set[tuple[str, str]]:
+    """The units a fact cites, each as the pair (document, ID): two documents of a bid both have a p1.1."""
+    own = fact.get("doc_id")
+    return {
+        (str(c.get("doc_id") or own or ""), str(c["id"])) for c in _texts(fact.get("citations", []))
+    }
+
+
+def mark_conflicts(facts: Sequence[dict[str, Json]]) -> None:
+    """Facts that share a unit with a Q fact get status conflict and the Q fact's ID."""
+    qs = [(str(r["fact_id"]), _cited(r)) for r in facts if r["category"] == "Q"]
+    for r in facts:
+        if r["category"] == "Q":
+            continue
+        ids = _cited(r)
+        found: list[Json] = [qid for qid, q_ids in qs if ids & q_ids]
+        r["conflicts"] = found
+        if found and r["status"] == "valid":
+            r["status"] = "conflict"
