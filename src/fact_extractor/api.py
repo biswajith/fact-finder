@@ -16,27 +16,14 @@ from dataclasses import dataclass
 from typing import Literal
 
 from . import units as _units
+from .domain.units import SourceUnit
 from .llm import LLMClient
-from .models import Anchor, Kind, TaggedDocument
-from .tagging import _escape
-
-# A caller page with more units than this is cut into several pages for the model's IDs, so
-# that a document with no pages (everything on page 1) is still sent in calls of a sensible size.
-MAX_UNITS_PER_PAGE = 40
+from .models import TaggedDocument
+from .read.source import MAX_UNITS_PER_PAGE, number_units
+from .read.tag import tag
+from .tagging import to_tagged_document
 
 _STATUSES: tuple[Literal["valid", "needs_review", "conflict"], ...] = ("valid", "needs_review", "conflict")
-
-
-@dataclass(frozen=True)
-class SourceUnit:
-    key: str  # caller's ID for the unit, returned unchanged
-    text: str
-    kind: Literal["sentence", "heading", "table_row", "list_item"]
-    page: int  # 1-based; 1 for formats with no pages
-    page_label: str
-    section: str
-    speaker: str = ""
-    side: str = ""
 
 
 @dataclass(frozen=True)
@@ -68,61 +55,8 @@ def document_from_units(doc_id: str, units: Sequence[SourceUnit]) -> tuple[Tagge
     short IDs use that page number (p3.7, p3.h1, p3.t1r2); the anchor's `page` is the same
     number, its `page_label` and `section` are the caller's.
     """
-    anchors: dict[str, Anchor] = {}
-    lines: list[str] = []
-    id_to_key: dict[str, str] = {}
-    seen_keys: set[str] = set()
-
-    page_no = 0
-    run_page: int | None = None
-    in_page = 0
-    n_sent = n_head = n_table = n_row = 0
-    prev_was_row = False
-
-    for u in units:
-        text = u.text.strip()
-        if not text:
-            continue
-        if u.key in seen_keys:
-            raise ValueError(f"duplicate unit key {u.key!r}")
-        seen_keys.add(u.key)
-
-        if u.page != run_page or in_page >= MAX_UNITS_PER_PAGE:
-            page_no += 1
-            run_page = u.page
-            in_page = 0
-            n_sent = n_head = n_table = n_row = 0
-            prev_was_row = False
-        in_page += 1
-
-        kind: Kind = u.kind
-        model_text = text
-        if kind == "heading":
-            n_head += 1
-            id_ = f"p{page_no}.h{n_head}"
-            prev_was_row = False
-        elif kind == "table_row":
-            if not prev_was_row:
-                n_table += 1
-                n_row = 0
-            n_row += 1
-            id_ = f"p{page_no}.t{n_table}r{n_row}"
-            model_text = text.replace(" | ", " ; ")
-            prev_was_row = True
-        else:  # sentence, list_item
-            n_sent += 1
-            id_ = f"p{page_no}.{n_sent}"
-            prev_was_row = False
-
-        section = " ".join(u.section.split())
-        if kind == "heading" and not section:
-            section = " ".join(text.split())
-        anchors[id_] = Anchor(doc_id, id_, page_no, u.page_label, section, text, None, kind, u.speaker, u.side)
-        lines.append(f"[{id_}] {_escape(model_text)}")
-        id_to_key[id_] = u.key
-
-    tagged = TaggedDocument(doc_id, anchors, "".join(f"{ln}\n" for ln in lines), page_no)
-    return tagged, id_to_key
+    doc, id_to_key = number_units(doc_id, units)
+    return to_tagged_document(tag(doc)), dict(id_to_key)
 
 
 def _text(value: object) -> str:

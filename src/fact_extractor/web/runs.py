@@ -591,8 +591,7 @@ def tag_pdf(pdf_bytes: bytes, doc_id: str, runs_root: str | Path = "runs"):
     from ..pdf import read_pdf
     from ..tagging import tag_pages
 
-    with staged_pdf(pdf_bytes, runs_root) as path:
-        return tag_pages(doc_id, read_pdf(str(path)))
+    return tag_pages(doc_id, read_pdf(pdf_bytes))
 
 
 def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:

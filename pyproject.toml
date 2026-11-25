@@ -37,6 +37,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=8",
     "pytest-asyncio>=0.24",
+    "types-openpyxl>=3.1.5.20261122",
 ]
 
 [build-system]
@@ -69,3 +70,11 @@ files = [
     "src/fact_extractor/llm",
     "src/fact_extractor/store",
 ]
+
+# PyMuPDF has no usable types: mupdf.py is the one module that calls it, and turns everything into
+# plain values at once. Its untyped calls are allowed there and nowhere else.
+[[tool.mypy.overrides]]
+module = "fact_extractor.read.mupdf"
+disallow_untyped_calls = false
+disallow_any_decorated = false
+warn_return_any = false

@@ -37,6 +37,7 @@ from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa
 from fact_extractor import bid as B  # noqa: E402
 from fact_extractor import bidgroup, classify, cutters, ladder, playbooks, relate, speakers, units  # noqa: E402
 from fact_extractor.domain import ids  # noqa: E402
+from fact_extractor.read import read, tag  # noqa: E402
 from fact_extractor.models import Anchor, TaggedDocument  # noqa: E402
 from fact_extractor.tagging import tag_pages  # noqa: E402
 from fact_extractor.web import agent as A  # noqa: E402
@@ -145,14 +146,13 @@ def _tag_files() -> list[Path]:
 
 
 def produce_tagging() -> dict:
-    """`tag` text, anchors and page count of the two RFP PDFs and every examples/multi-doc file,
-    through the old readers (cutters, tagging, pdf)."""
+    """`tag` text, anchors and page count of the two RFP PDFs and every examples/multi-doc file, through
+    the new readers (`read.read` and `read.tag`)."""
     out = {}
-    with tempfile.TemporaryDirectory() as scratch:
-        for p in _tag_files():
-            doc = cutters.read_document(p.read_bytes(), p.name, p.stem, scratch)
-            out[p.name] = {"tag": doc.tagged_text, "pages": doc.page_count,
-                           "anchors": [dataclasses.asdict(a) for a in doc.anchors.values()]}
+    for p in _tag_files():
+        tagged = tag(read(p, p.stem))
+        out[p.name] = {"tag": tagged.text, "pages": tagged.pages,
+                       "anchors": [{"doc_id": tagged.doc_id, **dataclasses.asdict(u)} for u in tagged.anchors.values()]}
     return norm(out)
 
 

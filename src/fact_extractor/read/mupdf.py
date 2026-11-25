@@ -1,0 +1,79 @@
+"""The one place PyMuPDF is used: it turns a PDF into plain typed values (lines, tables, words).
+
+PyMuPDF ships no usable types, so this module is the boundary: every value is converted to a built-in
+type here, and the layout logic in `pdf.py` is fully typed. mypy's untyped-call check is switched off
+for this module only (pyproject.toml).
+"""
+
+from __future__ import annotations
+
+from pathlib import Path
+
+import pymupdf
+
+from .raw import Box, Piece, RawPage, RawSpan, RawTable, Row, Word
+
+def _box(values: tuple[float, ...] | list[float]) -> Box:
+    return (float(values[0]), float(values[1]), float(values[2]), float(values[3]))
+
+
+def _spans(raw_spans: list[dict[str, object]]) -> tuple[RawSpan, ...]:
+    out = []
+    for s in raw_spans:
+        text = str(s["text"])
+        if text.strip():
+            flags = int(str(s["flags"]))
+            out.append(RawSpan(text, float(str(s["size"])), bool(flags & 16 or "Bold" in str(s["font"]))))
+    return tuple(out)
+
+
+def _pieces(page: pymupdf.Page, table_rects: list[pymupdf.Rect]) -> tuple[Piece, ...]:
+    out = []
+    for b in page.get_text("dict")["blocks"]:
+        if b.get("type") != 0 or any(pymupdf.Rect(b["bbox"]).intersects(r) for r in table_rects):
+            continue
+        for line in b["lines"]:
+            spans = _spans(line["spans"])
+            if spans:
+                out.append(Piece(_box(line["bbox"]), spans))
+    return tuple(out)
+
+
+def _table(page: pymupdf.Page, table: pymupdf.table.Table) -> RawTable:
+    words = tuple(
+        Word(_box(w[:4]), str(w[4]), int(w[5]), int(w[6]), int(w[7]))
+        for w in page.get_text("words", clip=pymupdf.Rect(table.bbox))
+    )
+    rows = tuple(
+        Row(_box(r.bbox), tuple(_box(c) if c else None for c in r.cells)) for r in table.rows
+    )
+    header = table.header
+    extracted = tuple(tuple(str(c or "") for c in r) for r in (table.extract() or []))
+    return RawTable(_box(table.bbox), rows, words, bool(header and header.external), extracted)
+
+
+def _found_tables(page: pymupdf.Page) -> list[pymupdf.table.Table]:
+    try:
+        return list(page.find_tables().tables)
+    except Exception:  # table finder is best effort
+        return []
+
+
+def _page(page: pymupdf.Page) -> RawPage:
+    tables = _found_tables(page)
+    pieces = _pieces(page, [pymupdf.Rect(t.bbox) for t in tables])
+    return RawPage(str(page.get_label() or ""), float(page.rect.height), pieces, tuple(_table(page, t) for t in tables))
+
+
+def load_pdf(source: Path | str | bytes) -> list[RawPage]:
+    """The pages of a PDF file (a path) or of its bytes."""
+    doc = pymupdf.open(stream=source, filetype="pdf") if isinstance(source, bytes) else pymupdf.open(str(source))
+    with doc:
+        return [_page(doc[i]) for i in range(doc.page_count)]
+
+
+def plain_pdf_text(data: bytes, pages: int | None) -> list[str]:
+    """The text lines of the first `pages` pages (all when None) of a PDF's bytes."""
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        count = doc.page_count if pages is None else min(pages, doc.page_count)
+        return "\n".join(str(doc[i].get_text()) for i in range(count)).splitlines()
