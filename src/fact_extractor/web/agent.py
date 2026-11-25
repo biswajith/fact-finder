@@ -29,11 +29,11 @@ from .consistency import MAX_RELATED, ConsistencyChecker
 from .summaries import BY_KEY, SECTIONS, SummaryService
 from .workspace import Workspace, WorkspaceError, new_id, now
 
-MAX_ROUNDS = 8  # direct and light mode
-HEAVY_ROUNDS = 16  # heavy mode: a written plan over many facts needs more lookups
-EXPLORE_ROUNDS = 4  # heavy mode: rounds of lookups before the plan; one more round may only propose it
-ROUTER_CONTEXT_MESSAGES = 6  # recent chat messages the router sees, each clipped
-ROUTER_CONTEXT_CHARS = 600
+MAX_ROUNDS = 8  # a turn with no plan
+PLAN_ROUNDS = 16  # a turn that carries out a plan: a written plan over many facts needs more lookups
+EXPLORE_ROUNDS = 4  # rounds of lookups before the plan; one more round may only propose it
+JUDGE_CONTEXT_MESSAGES = 6  # recent chat messages the feedback judge sees, each clipped
+JUDGE_CONTEXT_CHARS = 600
 WRAP_UP = ("You have used all your tool rounds. Do not look anything up again. Answer the customer now "
            "from what you found, and say plainly what you could not confirm.")
 # gpt-6-luna rejects function tools together with a reasoning effort on Chat Completions
@@ -274,18 +274,16 @@ class Ctx:
     ws: Workspace
     summaries: SummaryService
     conflict_ids: list[str]
-    plan: list[dict] | None = None  # heavy mode only: [{"step": str, "done": bool}]
+    plan: list[dict] | None = None  # the plan being carried out: [{"step": str, "done": bool}]
     sent: set[str] = field(default_factory=set)  # fact and unit IDs search already returned in full this turn
     checker: ConsistencyChecker | None = None  # checks added facts against existing ones
     tlog: TurnLog | None = None
     tools_run: int = 0  # successful tool calls this turn, other than update_plan and propose_plan
-    exploring: bool = False  # heavy mode before the plan: only tools that read work
+    exploring: bool = False  # before the plan: only tools that read work
     proposing: bool = False  # the last round before the plan: only propose_plan works
     proposed: dict | None = None  # the plan propose_plan gave: {"steps": [str], "findings": str}
-    plan_ids: set[str] = field(default_factory=set)  # fact IDs the plan the customer saw names; records outside it stay
     said: str = ""  # the customer's recent messages, this one included: what set_value checks a key against
-    listing: bool = False  # the plan being written must list its changes (planning.py, `Planning.listed`)
-    plan_changes: set[str] | None = None  # fact and conflict IDs the running plan lists as changed; None: no such list
+    plan_changes: set[str] | None = None  # fact and conflict IDs the running plan lists as changed; any other change is refused
     conflict_warned: set[str] = field(default_factory=set)  # facts in an open conflict the agent was told about once
     replans: int = 0  # times the running plan was proposed again this turn
     replanned: bool = False  # propose_plan just replaced the running plan: the loop decides whether it waits
@@ -934,7 +932,7 @@ async def t_update_plan(ctx: Ctx, a: dict) -> dict:
     return {"ok": True, "plan": P.numbered(ctx.plan), "steps_left": left}
 
 
-# Offered in heavy mode only, so it is not in TOOLS (the tool list every other turn sends, and caches).
+# Offered with the plan only, so they are not in TOOLS (the tool list every other turn sends, and caches).
 PLAN_TOOL = Tool(
     "update_plan",
     "Update this turn's plan: mark steps done by number, and/or replace every step not yet done with new ones.",
@@ -959,16 +957,15 @@ async def t_propose_plan(ctx: Ctx, a: dict) -> dict:
     problems = P.step_id_problems(steps, {f["fact_id"] for f in ctx.ws.state().visible()})
     if problems:
         raise WorkspaceError("; ".join(problems))
-    changes = _plan_changes(ctx, a.get("changes")) if ctx.listing or again else None
+    changes = _plan_changes(ctx, a.get("changes"))
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
     findings = a.get("findings")
     ctx.proposed = {"steps": [" ".join(s.split()) for s in steps],
                     "findings": findings.strip()[:2000] if isinstance(findings, str) else ""}
-    if changes is not None:
-        assumed = a.get("assumed")
-        ctx.proposed["changes"] = changes
-        ctx.proposed["assumed"] = " ".join(assumed.split())[:400] if isinstance(assumed, str) else ""
+    assumed = a.get("assumed")
+    ctx.proposed["changes"] = changes
+    ctx.proposed["assumed"] = " ".join(assumed.split())[:400] if isinstance(assumed, str) else ""
     return {"ok": True, "plan": P.numbered([{"step": s, "done": False} for s in ctx.proposed["steps"]])}
 
 
@@ -1026,21 +1023,15 @@ def _plan_changes(ctx: Ctx, raw: Any, strict: bool = True) -> list[dict]:
     return out
 
 
-# Heavy mode only, like update_plan: called once the lookups the plan depends on are done.
+# Offered with update_plan only, so it is not in TOOLS (the tool list every turn without a plan sends, and caches):
+# called once the lookups the plan depends on are done. The plan lists its changes.
 PROPOSE_TOOL = Tool(
     "propose_plan",
     "Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. "
     "When the message could mean different facts or changes and nothing settles which, give question instead of steps.",
     _schema({"steps": {"type": "array", "items": _S, "description": "the steps, in order; the last one answers the customer"},
              "findings": {"type": "string", "description": "a few lines on what you found that the steps rely on, with fact IDs"},
-             "question": {"type": "string", "description": "instead of steps: what to ask the customer, in plain words"}}),
-    t_propose_plan, (), "Wrote a plan")
-
-
-# The same tool when the plan must list its changes: one more argument.
-PROPOSE_LISTED_TOOL = Tool(
-    PROPOSE_TOOL.name, PROPOSE_TOOL.description,
-    _schema({**PROPOSE_TOOL.parameters["properties"],
+             "question": {"type": "string", "description": "instead of steps: what to ask the customer, in plain words"},
              "changes": {"type": "array", "description": "every fact the plan will edit or delete and every conflict it will "
                          "resolve; empty when it changes nothing. Only these can be changed while the plan runs",
                          "items": _schema({"op": {"type": "string", "enum": list(P.CHANGE_OPS)},
@@ -1050,8 +1041,7 @@ PROPOSE_LISTED_TOOL = Tool(
                          "did not say (which fact, document or value they meant); empty when nothing is assumed"}}),
     t_propose_plan, (), "Wrote a plan")
 
-_RECORD_GUARDED = ("edit_fact", "delete_fact")
-_LISTED_GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
+_GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
 _RECORD_PLAYBOOKS = ("call-transcript", "deal-notes")
 
 
@@ -1062,26 +1052,14 @@ def is_record(ws: Workspace, fact: dict) -> bool:
     return playbook in _RECORD_PLAYBOOKS
 
 
-def _check_record_in_plan(ctx: Ctx, call: ToolCall) -> None:
-    """While a heavy plan runs, a record (rule 2) may be changed only when the plan the customer saw names it:
-    the plan's own text does not stop a model from editing more than it said (seen live 2026-11-24)."""
-    try:
-        args = json.loads(call.arguments or "{}")
-    except ValueError:
-        return  # run_tool reports the bad arguments
-    fact = ctx.ws.state().get(str(args.get("fact_id", ""))) if isinstance(args, dict) else None
-    if fact is not None and fact["fact_id"] not in ctx.plan_ids and is_record(ctx.ws, fact):
-        raise WorkspaceError(P.RECORD_NOT_IN_PLAN.format(fact_id=fact["fact_id"]))
-
-
 def _check_listed(ctx: Ctx, call: ToolCall) -> None:
-    """While a plan that lists its changes runs, only the facts and conflicts it lists can be changed; and an edit
+    """While a plan runs, only the facts and conflicts it lists can be changed; and an edit
     to a fact in an open conflict is sent back once, in case the customer was choosing a side."""
     try:
         args = json.loads(call.arguments or "{}")
     except ValueError:
         return  # run_tool reports the bad arguments
-    target = str(args.get(_LISTED_GUARDED[call.name], "")) if isinstance(args, dict) else ""
+    target = str(args.get(_GUARDED[call.name], "")) if isinstance(args, dict) else ""
     known = ctx.ws.state().conflict(target) if call.name == "resolve_conflict" else ctx.ws.state().get(target)
     if known is None:
         return  # the tool reports an ID it does not know
@@ -1098,8 +1076,7 @@ def _spec(t: Tool) -> dict:
 BY_NAME = {t.name: t for t in (*TOOLS, PLAN_TOOL, PROPOSE_TOOL)}
 TOOL_SPECS = [_spec(t) for t in TOOLS]
 # Exploring and carrying the plan out send the same list (one cached prefix); code decides what may run.
-HEAVY_TOOL_SPECS = [*TOOL_SPECS, _spec(PLAN_TOOL), _spec(PROPOSE_TOOL)]
-LISTED_TOOL_SPECS = [*TOOL_SPECS, _spec(PLAN_TOOL), _spec(PROPOSE_LISTED_TOOL)]  # a plan that lists its changes
+PLAN_TOOL_SPECS = [*TOOL_SPECS, _spec(PLAN_TOOL), _spec(PROPOSE_TOOL)]
 READ_TOOLS = [t.name for t in TOOLS if not t.changes]
 _PLANNING_TOOLS = (PLAN_TOOL.name, PROPOSE_TOOL.name)
 
@@ -1120,11 +1097,8 @@ async def run_tool(ctx: Ctx, call: ToolCall) -> tuple[dict, dict, bool]:
             raise WorkspaceError(P.EXPLORE_REFUSED)
         if ctx.proposing and tool is not PROPOSE_TOOL:
             raise WorkspaceError(P.LAST_ROUND)
-        if ctx.plan is not None and ctx.plan_changes is not None:
-            if call.name in _LISTED_GUARDED:
-                _check_listed(ctx, call)
-        elif ctx.plan is not None and call.name in _RECORD_GUARDED:
-            _check_record_in_plan(ctx, call)
+        if ctx.plan is not None and ctx.plan_changes is not None and call.name in _GUARDED:
+            _check_listed(ctx, call)
         try:
             args = json.loads(call.arguments or "{}")
         except ValueError as e:
@@ -1187,10 +1161,10 @@ def _message(role: str, text: str, tools: list[dict] | None = None, conflict_ids
     return {"id": new_id("m_"), "role": role, "at": now(), "text": text, "tools": tools or [], "conflict_ids": conflict_ids or []}
 
 
-def _router_context(history: list[dict], state: str) -> str:
-    """What the router sees besides the new message: the last few messages, clipped, and the state."""
-    lines = [f"{m['role'].upper()}: {_clip(m['content'] or '')[:ROUTER_CONTEXT_CHARS]}"
-             for m in history[-ROUTER_CONTEXT_MESSAGES:]]
+def _judge_context(history: list[dict], state: str) -> str:
+    """What the feedback judge sees besides the reply: the last few messages, clipped, and the state."""
+    lines = [f"{m['role'].upper()}: {_clip(m['content'] or '')[:JUDGE_CONTEXT_CHARS]}"
+             for m in history[-JUDGE_CONTEXT_MESSAGES:]]
     return "RECENT CONVERSATION\n" + ("\n".join(lines) or "(none)") + f"\n\nWORKSPACE\n{state}"
 
 
@@ -1258,35 +1232,23 @@ async def _plan_call(model: ChatModel, messages: list[dict], extra: dict, prompt
 
 
 async def _write_plan(model: ChatModel, messages: list[dict], extra: dict, route: P.Route, tlog: TurnLog,
-                      ctx: Ctx, steps: list[dict], listed: bool = False) -> AsyncIterator[dict]:
-    """Fill `route.steps` and `route.findings` (heavy: lookups, then propose_plan) or `route.plan_text`
-    (light: one call, no tools). Heavy with no usable steps becomes light, so the work is still planned.
-    Yields the events of the heavy lookups."""
-    route.steps, route.plan_text, route.plan_steps, route.findings, route.question = [], "", [], "", ""
+                      ctx: Ctx, steps: list[dict]) -> AsyncIterator[dict]:
+    """Fill `route.steps`, `route.findings` and `route.changes` (lookups, then propose_plan), or `route.question`.
+    A plan that could not be written leaves them empty. Yields the events of the lookups."""
+    route.steps, route.findings, route.question = [], "", ""
     route.changes, route.ask_reason, route.assumed = None, "", ""
-    if route.mode == "heavy":
-        async for event in _explore_plan(model, list(messages), extra, ctx, tlog, steps, listed):
-            yield event
-        if ctx.proposed and ctx.proposed.get("question"):
-            route.question = ctx.proposed["question"]
-            return
-        if ctx.proposed:
-            route.steps = [{"step": s, "done": False} for s in ctx.proposed["steps"]]
-            route.findings = ctx.proposed["findings"]
-            route.changes = ctx.proposed.get("changes", []) if listed else None
-            route.assumed = ctx.proposed.get("assumed", "") if listed else ""
-            return
-        route.mode = "light"
-        route.add_note("planning call gave no steps, planned light")
-    raw = await _plan_call(model, messages, extra, P.LIGHT_PLAN_PROMPT, tlog, "plan_light")
-    route.plan_steps = P.parse_light_plan(raw)
-    if route.plan_steps:
-        route.plan_text = P.light_plan_text(route.plan_steps)
+    async for event in _explore_plan(model, list(messages), extra, ctx, tlog, steps):
+        yield event
+    if ctx.proposed and ctx.proposed.get("question"):
+        route.question = ctx.proposed["question"]
         return
-    if raw.strip():
-        route.add_note("light plan was not JSON, kept as written")
-    text = " ".join(raw.split())  # the model wrote the plan as text: keep it as it came
-    route.plan_text = text if not text or text.lower().startswith("plan") else f"Plan: {text}"
+    if ctx.proposed:
+        route.steps = [{"step": s, "done": False} for s in ctx.proposed["steps"]]
+        route.findings = ctx.proposed["findings"]
+        route.changes = ctx.proposed.get("changes", [])
+        route.assumed = ctx.proposed.get("assumed", "")
+        return
+    route.add_note("planning call gave no steps")
 
 
 async def _run_logged(ctx: Ctx, c: ToolCall, round_no: int, steps: list[dict], tlog: TurnLog) -> tuple[dict, dict, bool]:
@@ -1309,25 +1271,23 @@ def _assistant_calls(text: str, calls: list[ToolCall]) -> dict:
 
 
 async def _explore_plan(model: ChatModel, ask: list[dict], extra: dict, ctx: Ctx, tlog: TurnLog,
-                        steps: list[dict], listed: bool = False) -> AsyncIterator[dict]:
-    """Heavy mode: look up what the plan depends on, then propose it. `ask` is the conversation so far; the
+                        steps: list[dict]) -> AsyncIterator[dict]:
+    """Look up what the plan depends on, then propose it. `ask` is the conversation so far; the
     lookups and their results are added to it, so the same turn can carry the plan out with them in view.
     Only tools that read run (run_tool refuses the others while ctx.exploring), for EXPLORE_ROUNDS rounds;
     in one more round only propose_plan runs (a model does not count its rounds, seen live 2026-11-24).
     The plan comes from propose_plan, or from a JSON plan the model writes instead; failing both, from
     one more call with no tools that must write it as JSON. Sets ctx.proposed, or leaves it None. Yields
-    the tool events. With `listed`, the plan also lists its changes (ctx.proposed["changes"])."""
-    ask.append({"role": "system", "content": P.explore_prompt(READ_TOOLS, EXPLORE_ROUNDS, listed)})
-    ctx.exploring, ctx.proposed, ctx.listing = True, None, listed
-    specs = LISTED_TOOL_SPECS if listed else HEAVY_TOOL_SPECS
+    the tool events. The plan also lists its changes (ctx.proposed["changes"])."""
+    ask.append({"role": "system", "content": P.explore_prompt(READ_TOOLS, EXPLORE_ROUNDS)})
+    ctx.exploring, ctx.proposed = True, None
+    specs = PLAN_TOOL_SPECS
 
     def written(text: str, found: list[str]) -> dict:
         """A plan the model wrote as text."""
-        plan = {"steps": found, "findings": P.parse_findings(text)}
-        if listed:
-            plan["changes"] = _plan_changes(ctx, P.parse_changes(text), strict=False)
-            plan["assumed"] = P.parse_findings(text, "assumed")[:400]
-        return plan
+        return {"steps": found, "findings": P.parse_findings(text),
+                "changes": _plan_changes(ctx, P.parse_changes(text), strict=False),
+                "assumed": P.parse_findings(text, "assumed")[:400]}
 
     try:
         for round_no in range(1, EXPLORE_ROUNDS + 2):
@@ -1354,24 +1314,15 @@ async def _explore_plan(model: ChatModel, ask: list[dict], extra: dict, ctx: Ctx
             if ctx.proposed:
                 break
         if ctx.proposed is None:  # out of rounds, or it answered without a plan: write it now, no tools
-            raw = await _plan_call(model, ask, extra, P.propose_json_prompt(listed), tlog, "plan_heavy", specs)
+            raw = await _plan_call(model, ask, extra, P.propose_json_prompt(), tlog, "plan_heavy", specs)
             found, question = P.parse_plan(raw), P.parse_findings(raw, "question")
             if found:
                 ctx.proposed = written(raw, found)
             elif question:
                 ctx.proposed = {"question": question}
     finally:
-        ctx.exploring = ctx.proposing = ctx.listing = False
+        ctx.exploring = ctx.proposing = False
         ctx.tools_run = 0  # the plan was written from these lookups: revising it needs something found later
-
-
-async def _route(router: P.Router, context: str, user_text: str) -> P.Route:
-    try:
-        return await router.route(context, user_text)
-    except ModelUnavailable:
-        raise
-    except Exception as e:  # a router is expected to fall back itself; this is the last guard
-        return P.Route("direct", "fallback", note=f"router failed: {type(e).__name__}: {e}"[:300])
 
 
 async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_text: str,
@@ -1381,12 +1332,12 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
     The user message is stored before the loop and the assistant message at the end, so a
     dropped connection never loses what the customer typed. The last event is always `done`.
 
-    With `planning`, the message first gets a planning mode (planning.py): direct, light or heavy.
-    In a mode that needs approval the turn ends with the plan and a question; the next message is
-    the customer's answer to it. Without `planning`, the message runs direct, as the loop always
-    did, and the stored message has no `planning`.
+    With `planning`, the message first gets a plan (planning.py): the agent looks things up, writes the
+    plan with its changes listed, and carries it out. When the plan must wait (`Planning.ask`) the turn
+    ends with the plan and a question; the next message is the customer's answer to it. Without
+    `planning`, the message runs the plain tool loop with no plan, and the stored message has no `planning`.
 
-    Every turn is written to the chat session's log (chatlog.py): the message, the mode and why,
+    Every turn is written to the chat session's log (chatlog.py): the message, the plan,
     the feedback on a plan, the plan, each model call with its tokens, each tool run, the reply.
     """
     log = ws.chat()
@@ -1420,9 +1371,8 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
         messages: list[dict] = [{"role": "system", "content": system_prompt(ws)}, *history,
                                 {"role": "system", "content": state}, {"role": "user", "content": user_text}]
         action = "run"  # "run" the tool loop, "ask" for approval of a plan, or "cancel"
-        listed = planning is not None and planning.listed  # a heavy plan lists its changes and is held to them
         if planning is not None:
-            context = _router_context(history, state)
+            context = _judge_context(history, state)
             feedback: P.Feedback | None = None
             if pending is not None and planning.judge is not None:
                 feedback = await planning.judge.judge(context, P.shown_plan(pending), user_text)
@@ -1431,9 +1381,8 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
                 if feedback.verdict != "new_request":
                     route = pending
             if route is None:
-                route = await _route(planning.router, context, user_text)
-                tlog.log("route", **{k: v for k, v in route.record().items() if k not in ("steps", "plan_text", "plan_steps")},
-                         call=tlog.decisions_call(route.call))
+                route = P.Route("heavy", "forced")
+                tlog.log("route", **{k: v for k, v in route.record().items() if k != "steps"})
             else:
                 tlog.log("route", mode=route.mode, source="plan", note="the reply answers the plan that was waiting")
             if feedback is not None:
@@ -1446,25 +1395,18 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
                 elif verdict == "approve":
                     route.status = "approved"
                     messages.append({"role": "system", "content": P.APPROVED_PROMPT})
-                    if route.mode == "heavy" and route.steps:
+                    if route.steps:
                         ctx.plan = route.steps
-                        ctx.plan_ids = P.named_ids(ctx.plan)
-                        ctx.plan_changes = P.change_ids(route.changes) if listed else None
+                        ctx.plan_changes = P.change_ids(route.changes) or set()
                         messages.append({"role": "system", "content": P.execute_prompt(ctx.plan, route.findings)})
-                    else:
-                        messages.append({"role": "system", "content": P.APPROVED_LIGHT_PROMPT})
                 else:  # revise: write the plan again with the changes, and ask again
                     messages.append({"role": "system", "content": P.REVISE_PROMPT})
-                    async for event in _write_plan(model, messages, extra, route, tlog, ctx, steps, listed):
+                    async for event in _write_plan(model, messages, extra, route, tlog, ctx, steps):
                         yield event
                     action = "ask"
-            elif planning.needs_approval(route.mode):
-                async for event in _write_plan(model, messages, extra, route, tlog, ctx, steps):
-                    yield event
-                action = "ask"
-            elif route.mode == "heavy":  # look things up, plan, show the plan, and carry it out in the same turn
+            else:  # look things up, plan, show the plan, and carry it out in the same turn
                 explored = list(messages)
-                async for event in _explore_plan(model, explored, extra, ctx, tlog, steps, listed):
+                async for event in _explore_plan(model, explored, extra, ctx, tlog, steps):
                     yield event
                 if ctx.proposed and ctx.proposed.get("question"):  # the lookups showed it must be asked first
                     route.question = ctx.proposed["question"]
@@ -1472,29 +1414,21 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
                 elif ctx.proposed:
                     route.steps = [{"step": s, "done": False} for s in ctx.proposed["steps"]]
                     route.findings = ctx.proposed["findings"]
-                    if listed:
-                        changes: list[dict] = ctx.proposed.get("changes") or []
-                        route.assumed = ctx.proposed.get("assumed") or ""
-                        route.changes, route.ask_reason = changes, planning.why_ask(changes, route.assumed)
-                if route.question:
-                    pass
-                elif ctx.proposed and route.ask_reason:  # what the plan would change means the customer says yes first
-                    action = "ask"
-                elif ctx.proposed:
-                    ctx.plan = route.steps
-                    ctx.plan_ids = P.named_ids(ctx.plan)
-                    ctx.plan_changes = P.change_ids(route.changes)
-                    shown = P.shown_plan(route)
-                    yield say(shown + "\n\n")
-                    # the lookups stay in view, so carrying the plan out does not repeat them
-                    messages = [*explored, {"role": "assistant", "content": shown},
-                                {"role": "system", "content": f"{P.PLANNING_OVER}\n\n{P.execute_prompt(ctx.plan)}"}]
-                else:  # no usable plan: still plan, the light way
-                    route.mode = "light"
-                    route.add_note("planning call gave no steps, ran light")
-                    messages.append({"role": "system", "content": P.LIGHT_PROMPT})
-            elif route.mode == "light":
-                messages[-2] = {"role": "system", "content": f"{state}\n\n{P.LIGHT_PROMPT}"}
+                    route.changes = ctx.proposed.get("changes") or []
+                    route.assumed = ctx.proposed.get("assumed") or ""
+                    route.ask_reason = planning.why_ask(route.changes, route.assumed)
+                    if route.ask_reason:  # what the plan would change means the customer says yes first
+                        action = "ask"
+                    else:
+                        ctx.plan = route.steps
+                        ctx.plan_changes = P.change_ids(route.changes)
+                        shown = P.shown_plan(route)
+                        yield say(shown + "\n\n")
+                        # the lookups stay in view, so carrying the plan out does not repeat them
+                        messages = [*explored, {"role": "assistant", "content": shown},
+                                    {"role": "system", "content": f"{P.PLANNING_OVER}\n\n{P.execute_prompt(ctx.plan)}"}]
+                else:  # no usable plan: the turn runs as the plain tool loop
+                    route.add_note("planning call gave no steps, ran without a plan")
 
             if action == "ask" and route.question:
                 route.status = ""  # nothing waits for approval: the answer is routed like any new message
@@ -1513,9 +1447,8 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
                 yield say(P.CANCELLED)
             yield plan_event(route)
         if action == "run":
-            mode = route.mode if route else "direct"
-            rounds = HEAVY_ROUNDS if mode == "heavy" and ctx.plan else MAX_ROUNDS
-            tool_specs = (LISTED_TOOL_SPECS if listed else HEAVY_TOOL_SPECS) if ctx.plan else TOOL_SPECS
+            rounds = PLAN_ROUNDS if ctx.plan else MAX_ROUNDS
+            tool_specs = PLAN_TOOL_SPECS if ctx.plan else TOOL_SPECS
             effort = compose_effort() if "effort" in inspect.signature(model.stream).parameters else None
             for round_no in range(rounds + 1):
                 calls: list[ToolCall] = []
@@ -1572,7 +1505,7 @@ async def chat(ws: Workspace, summaries: SummaryService, model: ChatModel, user_
                         route.findings = ctx.proposed["findings"] or route.findings
                         route.changes, route.assumed = ctx.proposed.get("changes") or [], ctx.proposed.get("assumed") or ""
                         route.ask_reason = planning.why_ask(route.changes, route.assumed)
-                        ctx.plan, ctx.plan_ids = route.steps, P.named_ids(route.steps)
+                        ctx.plan = route.steps
                         ctx.plan_changes = P.change_ids(route.changes)
                         if route.ask_reason:
                             waiting = True

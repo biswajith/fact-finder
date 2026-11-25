@@ -5,7 +5,7 @@ from types import SimpleNamespace
 import pytest
 from test_web_agent import ScriptedChat, call
 from test_web_agent import svc, ws  # noqa: F401  (fixtures)
-from test_web_planning import HEAVY_PLAN, FakeDecisions, choice, verdict
+from test_web_planning import JSON_PLAN, FakeDecisions, verdict
 
 from fact_extractor.web import agent as A
 from fact_extractor.web import planning as P
@@ -65,25 +65,24 @@ async def test_a_turn_logs_message_calls_tools_reply_and_totals(ws, svc):
 
 
 async def test_planning_turns_log_route_plan_feedback_and_decisions_calls(ws, svc):
-    fake = FakeDecisions(choice("heavy"), verdict("approve"))
-    decisions = P.DecisionsRouter(client=fake)
-    plan = P.Planning(decisions, decisions)
-    await run(ws, svc, ScriptedChat([HEAVY_PLAN]), plan, "Check every deadline")
+    fake = FakeDecisions(verdict("approve"))
+    plan = P.Planning(P.DecisionsJudge(client=fake), "always")
+    await run(ws, svc, ScriptedChat([JSON_PLAN]), plan, "Check every deadline")
     await run(ws, svc, ScriptedChat([call("update_plan", done=[1])], ["All match."]), plan, "go ahead")
     log = ws.chat_events(ws.chat_session())
     first, second = [[e for e in log if e["turn_id"] == t] for t in dict.fromkeys(e["turn_id"] for e in log)]
     assert kinds(first) == ["user_message", "route", "llm_call", "plan", "assistant_message", "turn_end"]
     route = first[1]
-    assert route["mode"] == "heavy" and route["source"] == "router" and route["call"]["input_tokens"] == 10
+    assert route["mode"] == "heavy" and route["source"] == "forced" and "call" not in route
     assert first[2]["purpose"] == "plan_explore" and first[2]["tools_allowed"] is True  # lookups before the plan
     assert first[3]["status"] == P.AWAITING and len(first[3]["steps"]) == 3
-    assert first[-1]["totals"]["decisions_calls"] == 1
+    assert "decisions_calls" not in first[-1]["totals"]  # a new message is not judged
     assert kinds(second)[:5] == ["user_message", "feedback", "route", "plan", "llm_call"]
     fb = second[1]
     assert fb["verdict"] == "approve" and fb["plan"].startswith("Plan:\n1.") and fb["call"]["model"]
     assert second[2]["source"] == "plan"
     assert kinds(second).count("plan") == 2  # the approved plan, then the update after update_plan
-    assert second[-2]["planning"]["status"] == "approved"
+    assert second[-2]["planning"]["status"] == "approved" and second[-1]["totals"]["decisions_calls"] == 1
 
 
 async def test_a_failing_log_never_breaks_the_chat(ws, svc, monkeypatch):
@@ -144,19 +143,21 @@ async def test_turns_log_estimated_cost(ws, svc):
                 yield item
             yield CallUsage(10_000, 8_000, 500, "gpt-6-luna")
 
-    fake = FakeDecisions(choice("direct"))
-    await run(ws, svc, Counted(["Hi."]), P.Planning(P.DecisionsRouter(client=fake)))
+    fake = FakeDecisions(verdict("approve"))
+    plan = P.Planning(P.DecisionsJudge(client=fake), "always")
+    await run(ws, svc, Counted([JSON_PLAN]), plan, "Check every deadline")
+    await run(ws, svc, Counted(["Done."]), plan, "go ahead")
     log = ws.chat_events(ws.chat_session())
     call = next(e for e in log if e["event"] == "llm_call")
     llm = (2_000 * 0.10 + 8_000 * 0.01 + 500 * 0.50) / 1e6
     assert call["cost_usd"] == pytest.approx(llm)
-    route = next(e for e in log if e["event"] == "route")
+    feedback = next(e for e in log if e["event"] == "feedback")
     dec = 10 * 0.10 / 1e6  # FakeDecisions reports 10 input tokens
-    assert route["call"]["cost_usd"] == pytest.approx(dec)
-    totals = log[-1]["totals"]
+    assert feedback["call"]["cost_usd"] == pytest.approx(dec)
+    totals = [e for e in log if e["event"] == "turn_end"][-1]["totals"]
     assert totals["llm_cost_usd"] == pytest.approx(llm) and totals["decisions_cost_usd"] == pytest.approx(dec)
     assert totals["cost_usd"] == pytest.approx(llm + dec)
-    assert ws.chat_sessions()[0]["totals"]["cost_usd"] == pytest.approx(llm + dec)
+    assert ws.chat_sessions()[0]["totals"]["cost_usd"] == pytest.approx(2 * llm + dec)  # one model call in each of the two turns
 
 
 def test_events_logged_before_costs_are_priced_when_read():

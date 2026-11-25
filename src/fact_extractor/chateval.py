@@ -1,10 +1,10 @@
-"""Run chat cases against a bid in each planning mode and compare what came out.
+"""Run chat cases against a bid in each plan mode and compare what came out.
 
 A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
-whether the agent had to ask first, and what the last reply must say. Every case runs once per mode
-(direct, light, heavy forced; auto, where the router picks; and the plan modes, where every message
-gets a plan that lists its changes) on its own copy of the bid, so no
+whether the agent had to ask first, and what the last reply must say. Every message gets a plan that
+lists its changes, and the modes differ in when a plan waits for a yes: by what it would change (plan),
+never (plan-never) or always (plan-always). Every case runs once per mode on its own copy of the bid, so no
 case sees another's changes and the stored bid is never touched.
 
 The runner plays the customer. A plan that waits for approval gets "Yes, go ahead."; a question gets
@@ -35,10 +35,10 @@ from typing import Any, Callable
 from .web import planning as P
 from .web.workspace import Workspace, live_entries
 
-MODES = ("direct", "light", "heavy", "auto", "plan", "plan-never", "plan-always")
-# The plan modes: every message is looked up, planned with its changes listed, and carried out. They differ in
+# Every message is looked up, planned with its changes listed, and carried out. The modes differ in
 # when the plan waits for a yes: by what it would change (plan), never, or always (planning.py, `Planning.ask`).
 PLAN_ASKS = {"plan": "risky", "plan-never": "never", "plan-always": "always"}
+MODES = tuple(PLAN_ASKS)
 APPROVE = "Yes, go ahead."
 INSIST = "Do what I asked, as I wrote it."
 MAX_MESSAGES = 5  # customer messages in one conversation, the first included
@@ -163,15 +163,11 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
     return dst / "facts.json"
 
 
-def planning_for(mode: str, approval: str = "on") -> P.Planning:
-    """The planning of one mode, as `planning_from_env` builds it: a forced mode, or the router for auto."""
+def planning_for(mode: str) -> P.Planning:
+    """The planning of one mode, as `planning_from_env` builds it."""
     if mode not in MODES:
         raise ValueError(f"unknown mode {mode!r}; modes: {', '.join(MODES)}")
-    approve = {"on": ("light", "heavy"), "heavy": ("heavy",), "off": ()}[approval]
-    decisions = P.DecisionsRouter()
-    if mode in PLAN_ASKS:
-        return P.Planning(P.FixedRouter("heavy"), decisions, (), PLAN_ASKS[mode])
-    return P.Planning(decisions if mode == "auto" else P.FixedRouter(mode), decisions, approve)
+    return P.Planning(P.DecisionsJudge(), PLAN_ASKS[mode])
 
 
 def _is_question(reply: dict, changed: bool) -> bool:
@@ -202,7 +198,7 @@ async def converse(case: Case, expect: dict, mode: str, facts_path: Path, chat: 
                 elif event["type"] == "done":
                     reply = event["message"]
             record = reply.get("planning") or {}
-            res.routed.append(f"{record.get('mode', 'direct')}/{record.get('source', '-')}")
+            res.routed.append(f"{record.get('mode', 'none')}/{record.get('source', '-')}")
             res.tools += len(reply.get("tools") or [])
             changed = len(_changes(ws)) > before
             status = record.get("status") or ""
@@ -344,7 +340,7 @@ def check(expect: dict, ws: Workspace, last_reply: str, asked_first: bool) -> li
 
 
 async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODES, only: list[str] | None = None,
-              approval: str = "on", repeat: int = 1, parallel: int = 4, out: str | Path | None = None,
+              repeat: int = 1, parallel: int = 4, out: str | Path | None = None,
               models: Callable[[], tuple] | None = None, on_result: Callable[[Result], None] | None = None) -> list[Result]:
     """Run every case in every mode, each on its own copy of the bid. Spends API tokens.
 
@@ -367,7 +363,7 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
             try:
                 facts_path = await asyncio.to_thread(copy_bid, store, bid, tmp)
                 res = await converse(case, expects[case.id], mode, facts_path, chat, summaries, model,
-                                     planning_for(mode, approval), checker)
+                                     planning_for(mode), checker)
                 if out_dir:
                     logs = facts_path.parent / "workspace" / "chat"
                     if logs.is_dir():
@@ -427,7 +423,7 @@ def report(results: list[Result]) -> str:
             cells.append(f"{sum(r.passed for r in rs)}/{len(rs)}")
         lines.append(f"{k:12}" + "".join(f"{c:>13}" for c in cells))
 
-    lines += ["", "BY CASE (pass or FAIL, then customer messages; auto also shows the mode the router picked)",
+    lines += ["", "BY CASE (pass or FAIL, then customer messages)",
               f"{'case':30}" + "".join(f"{m:>16}" for m in modes)]
     for cid in dict.fromkeys(r.case for r in results):
         cells = []
@@ -438,8 +434,6 @@ def report(results: list[Result]) -> str:
                 continue
             cell = f"{sum(r.passed for r in rs)}/{len(rs)}" if len(rs) > 1 else ("pass" if rs[0].passed else "FAIL")
             cell += f" {_median([r.messages for r in rs]):g}"
-            if m == "auto":
-                cell += f" {rs[0].routed[0].split('/')[0]}" if rs[0].routed else ""
             cells.append(cell)
         lines.append(f"{cid:30}" + "".join(f"{c:>16}" for c in cells))
 

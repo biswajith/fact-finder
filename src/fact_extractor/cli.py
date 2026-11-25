@@ -101,13 +101,13 @@ def main(argv: list[str] | None = None) -> int:
     web.add_argument("--runs", default="runs", help="folder that holds the runs (default: runs)")
     web.add_argument("--port", type=int, default=8765)
     web.add_argument("--reload", action="store_true", help="development: restart the server when its Python code changes")
-    ce = sub.add_parser("chat-eval", help="run chat cases against a bid in each planning mode and compare them (spends API tokens unless --list)")
+    ce = sub.add_parser("chat-eval", help="run chat cases against a bid in each plan mode and compare them (spends API tokens unless --list)")
     ce.add_argument("cases", help="the cases file, YAML (evals/chat/durham.yaml)")
     ce.add_argument("--store", default="runs", help="the folder runs and bids are kept in")
-    ce.add_argument("--modes", default="direct,light,heavy,auto,plan",
-                    help="planning modes to run, comma separated: direct, light, heavy, auto, plan, plan-never, plan-always")
+    ce.add_argument("--modes", default="plan",
+                    help="plan modes to run, comma separated: plan (a plan waits when it changes a record, several facts or a "
+                         "conflict), plan-never, plan-always")
     ce.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
-    ce.add_argument("--approval", default="on", choices=["on", "heavy", "off"], help="which modes wait for the customer's approval of a plan")
     ce.add_argument("--repeat", type=int, default=1, help="run each case this many times per mode")
     ce.add_argument("--parallel", type=int, default=4, help="conversations at once")
     ce.add_argument("--out", default=None, help="folder for results.json, report.txt and the session logs; defaults to runs/_chateval/<time>")
@@ -285,7 +285,7 @@ def _chat_eval(args) -> int:
         out = args.out or os.path.join(args.store, "_chateval", time.strftime("%Y-%m-%d_%H%M%S"))
         results = asyncio.run(chateval.run(
             args.store, args.cases, modes, [x.strip() for x in args.only.split(",") if x.strip()] or None,
-            args.approval, args.repeat, args.parallel, out,
+            args.repeat, args.parallel, out,
             on_result=lambda r: print(f"{'pass' if r.passed else 'FAIL'} {r.case} [{r.mode}] {r.messages} messages, {r.seconds}s",
                                       file=sys.stderr)))
     except (chateval.CaseError, FileNotFoundError) as e:

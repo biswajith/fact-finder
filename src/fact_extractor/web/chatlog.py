@@ -5,7 +5,7 @@ append-only `events.jsonl`. A session runs from the first message to the next "c
 event carries the session id, the turn id (one per customer message) and a sequence number:
 
     user_message     the customer's text
-    route            the planning mode chosen, by what (router, forced, fallback), with its Decisions call
+    route            how the message was planned: a new plan (forced), or the answer to a plan that waited (plan)
     feedback         the judge's verdict on the customer's reply to a plan, with its Decisions call
     plan             the plan shown or carried out (steps or the one-line text) and its status
     llm_call         one chat-model call: purpose, round, tools offered and allowed, the tool calls it

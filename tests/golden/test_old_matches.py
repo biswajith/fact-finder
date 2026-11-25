@@ -285,7 +285,7 @@ def _bid_bodies(tmp) -> dict:
 
 def _feedback_bodies() -> dict:
     rec = Recorder(choice="approve")
-    judge = P.DecisionsRouter(client=rec)
+    judge = P.DecisionsJudge(client=rec)
     fb = asyncio.run(judge.judge("RECENT CONVERSATION\n(none)", "Plan:\n1. Change the due date in [f_x]", "yes, go ahead"))
     return {"input": {"context": "RECENT CONVERSATION\n(none)", "plan": "Plan:\n1. Change the due date in [f_x]", "reply": "yes, go ahead"},
             "verdict": fb.verdict, "requests": rec.requests,
@@ -487,7 +487,7 @@ def produce_chat_turn() -> dict:
             ["Done: proposals are now due 2024-06-17."],  # the composed reply
         )
         svc = summaries.SummaryService(RecordingCompletion())
-        planning = P.Planning(P.FixedRouter("heavy"), StubJudge(), (), "risky")
+        planning = P.Planning(StubJudge(), "risky")
 
         async def go():
             return [e async for e in A.chat(ws, svc, model, "The proposals are now due June 17, 2024", planning)]
@@ -497,7 +497,7 @@ def produce_chat_turn() -> dict:
         for c in model.calls:  # the key hashes the run's folder, which is a scratch folder here
             if c["cache_key"] == A._cache_key(ws):
                 c["cache_key"] = "<fxchat- and a hash of the run folder and the system prompt>"
-        tools = {"TOOL_SPECS": A.TOOL_SPECS, "LISTED_TOOL_SPECS": A.LISTED_TOOL_SPECS}
+        tools = {"TOOL_SPECS": A.TOOL_SPECS, "LISTED_TOOL_SPECS": A.PLAN_TOOL_SPECS}
         return norm({
             "input": {"bid": "durham", "mode": "plan", "ask": "risky", "message": "The proposals are now due June 17, 2024",
                       "target": target["fact_id"]},

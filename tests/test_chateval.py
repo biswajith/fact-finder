@@ -48,11 +48,24 @@ def facts_path(tmp_path):
     return fresh
 
 
-def planning(mode, verdict="approve"):
-    return P.Planning(P.FixedRouter(mode), P.FixedJudge(verdict), ("light", "heavy"))
+class StubJudge:
+    def __init__(self, verdict):
+        self.verdict = verdict
+
+    async def judge(self, context, plan, reply):
+        return P.Feedback(self.verdict, "forced")
 
 
-async def play(c, x, facts_path, model, plan=None, mode="direct"):
+def planning(verdict="approve", ask="always"):
+    """Every message gets a plan, and every plan waits for a yes."""
+    return P.Planning(StubJudge(verdict), ask)
+
+
+PLAN = '{"steps": ["Change the March 3 date", "Answer"]}'
+PLAN_EDIT = '{"steps": ["Change the March 3 date in [f_d1]", "Answer"], "changes": [{"op": "edit", "id": "f_d1"}]}'
+
+
+async def play(c, x, facts_path, model, plan=None, mode="no plan"):
     return await E.converse(c, x, mode, facts_path(), A.chat, SummaryService(Scripted()), model, plan)
 
 
@@ -86,7 +99,7 @@ def test_locate_needs_exactly_one_fact():
 async def test_a_direct_edit_passes_in_one_message(facts_path):
     res = await play(case(), WANT, facts_path, ScriptedChat(EDIT, ["Changed [f_d1]."]))
     assert res.passed and res.failed == [] and res.messages == 1 and res.plans_waited == 0 and res.tools == 1
-    assert res.routed == ["direct/-"] and res.changes[0]["op"] == "edit" and res.llm_calls == 2
+    assert res.routed == ["none/-"] and res.changes[0]["op"] == "edit" and res.llm_calls == 2
 
 
 async def test_an_edit_nobody_asked_for_fails_and_says_which(facts_path):
@@ -98,8 +111,8 @@ async def test_an_edit_nobody_asked_for_fails_and_says_which(facts_path):
 
 
 async def test_a_plan_that_waits_is_approved_and_counted(facts_path):
-    model = ScriptedChat(['{"steps": [{"step": "Change the due date"}]}'], EDIT, ["Changed [f_d1]."])
-    res = await play(case(), WANT, facts_path, model, planning("light"), "light")
+    model = ScriptedChat([PLAN_EDIT], EDIT, EDIT, ["Changed [f_d1]."])  # f_d1 is in an open conflict: the first edit is sent back once
+    res = await play(case(), WANT, facts_path, model, planning(), "plan-always")
     assert res.passed and res.messages == 2 and res.plans_waited == 1 and res.questions == 0
     assert [t["customer"] for t in res.turns] == ["Fix it", E.APPROVE] and res.turns[0]["status"] == P.AWAITING
 
@@ -147,20 +160,20 @@ async def test_run_plays_every_case_in_every_mode_on_a_copy_of_the_bid(tmp_path)
                 yield "Which date do you mean?"
 
     out = tmp_path / "out"
-    results = await E.run(store, cases, modes=("direct",), out=out,
+    results = await E.run(store, cases, modes=("plan-never",), out=out,
                           models=lambda: (A.chat, SummaryService(Scripted()), ByMessage(), None))
-    assert [(r.case, r.mode, r.passed) for r in results] == [("fix-date", "direct", True), ("ask-first", "direct", True)]
+    assert [(r.case, r.mode, r.passed) for r in results] == [("fix-date", "plan-never", True), ("ask-first", "plan-never", True)]
     assert not (bid / "workspace").exists()  # the stored bid was not touched
     assert json.loads((out / "results.json").read_text())[0]["changes"][0]["fact_id"] == "f_d1"
-    assert (out / "logs" / "fix-date.direct.1").is_dir()
+    assert (out / "logs" / "fix-date.plan-never.1").is_dir()
     text = E.report(results)
-    assert "direct          2/2" in text and "WHAT FAILED" not in text and "fix-date" in text
+    assert "plan-never      2/2" in text and "WHAT FAILED" not in text and "fix-date" in text
     assert "2 cases for bid b" in E.listing(store, cases)
 
 
 async def test_a_waiting_plan_counts_as_asking_and_an_edit_that_changes_nothing_is_not_an_edit(facts_path):
-    plan = await play(case(), expect(asks=True), facts_path, ScriptedChat(['{"steps": [{"step": "Change the March 3 date"}]}']),
-                      planning("light"), "light")
+    plan = await play(case(), expect(asks=True), facts_path, ScriptedChat([PLAN]),
+                      planning(), "plan-always")
     assert plan.passed and plan.messages == 1 and plan.plans_waited == 1 and plan.changes == []
     same = [call("edit_fact", fact_id="f_d2", text="Bids due March 5")]
     res = await play(case(), expect(), facts_path, ScriptedChat(same, ["Nothing changed."]))
@@ -168,10 +181,16 @@ async def test_a_waiting_plan_counts_as_asking_and_an_edit_that_changes_nothing_
 
 
 async def test_after_the_customer_answered_a_plan_is_approved(facts_path):
-    plan = '{"steps": [{"step": "Change the March 3 date"}]}'
-    model = ScriptedChat([plan], [plan], EDIT, ["Changed [f_d1]."])
-    res = await play(case(if_asked="The March 3 one."), WANT, facts_path, model, planning("light", "revise"), "light")
+    model = ScriptedChat(*[[PLAN]] * 5)
+    res = await play(case(if_asked="The March 3 one."), WANT, facts_path, model, planning("revise"), "plan-always")
     assert [t["customer"] for t in res.turns][:2] == ["Fix it", E.APPROVE]  # a case that expects no question approves at once
-    model = ScriptedChat([plan], [plan])
-    res = await play(case(if_asked="The March 3 one."), {**WANT, "asks": True}, facts_path, model, planning("light", "revise"), "light")
+    model = ScriptedChat(*[[PLAN]] * 5)
+    res = await play(case(if_asked="The March 3 one."), {**WANT, "asks": True}, facts_path, model, planning("revise"), "plan-always")
     assert [t["customer"] for t in res.turns] == ["Fix it", "The March 3 one.", E.APPROVE, E.APPROVE, E.APPROVE]
+
+
+def test_the_modes_are_the_plan_modes():
+    assert E.MODES == ("plan", "plan-never", "plan-always")
+    assert [E.planning_for(m).ask for m in E.MODES] == ["risky", "never", "always"]
+    with pytest.raises(ValueError, match="unknown mode"):
+        E.planning_for("direct")

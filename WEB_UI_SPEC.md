@@ -46,7 +46,7 @@ src/fact_extractor/web/runs.py        # find and load runs, document order, page
 src/fact_extractor/web/workspace.py   # corrections, effective facts, conflicts; no FastAPI, no model
 src/fact_extractor/web/summaries.py   # sections, staleness, coverage, generation
 src/fact_extractor/web/agent.py       # chat agent: tools, the tool loop, the compose call
-src/fact_extractor/web/planning.py    # chat planning: router, plan approval judge, plan prompts (7.1)
+src/fact_extractor/web/planning.py    # chat planning: plan prompts, plan approval judge (7.1)
 src/fact_extractor/web/points.py      # a fact's whole point: its list, linked facts, conflicts (7)
 src/fact_extractor/web/consistency.py # checks added and edited facts against existing ones (7.3)
 src/fact_extractor/web/chatlog.py     # chat sessions and their event log (7.2)
@@ -284,17 +284,16 @@ Each event is one line `data: <json>` followed by a blank line.
 {"type": "tool", "name": "edit_fact", "label": "Changed fact f_65ed2f51cf", "ok": true}
 {"type": "changed", "what": ["facts", "conflicts", "summaries"]}
 {"type": "conflict", "conflict_id": "k_1a2b3c4d"}
-{"type": "plan", "mode": "heavy", "source": "router", "confidence": 0.82, "status": "awaiting_approval",
- "steps": [{"step": "Find the deadlines", "done": false}]}
+{"type": "plan", "mode": "heavy", "source": "forced", "status": "awaiting_approval",
+ "steps": [{"step": "Find the deadlines", "done": false}], "changes": [{"op": "edit", "id": "f_65ed2f51cf"}]}
 {"type": "error", "message": "OPENAI_API_KEY is not set"}
 {"type": "done", "message": {chat message}}
 ```
 
-`plan` is sent only when planning is on (section 7.1): once when the mode is known, and
-again after each `update_plan` call. A heavy plan's event can carry `findings`, what the
-lookups before the plan found. A light plan's event also carries `plan_text` and
-`plan_steps` (`[{"step", "covers": [topic]}]`). The plan and the approval question are
-also in the `text` deltas.
+`plan` is sent only when planning is on (section 7.1): once when the plan is known, and
+again after each `update_plan` call. Its event can carry `findings`, what the lookups before the
+plan found. (`mode` is always `heavy`; `source` is `forced` for a new message and `plan` for the answer
+to a plan that waited.) The plan and the approval question are also in the `text` deltas.
 
 Chat message:
 
@@ -302,8 +301,8 @@ Chat message:
 {"id": "m_1a2b3c4d", "role": "assistant", "at": "...", "text": "...",
  "tools": [{"name": "edit_fact", "label": "...", "ok": true}],
  "conflict_ids": ["k_1a2b3c4d"],
- "planning": {"mode": "light", "source": "router", "status": "awaiting_approval", "plan_text": "Plan:\n1. ...",
-              "plan_steps": [{"step": "...", "covers": ["..."]}]}}
+ "planning": {"mode": "heavy", "source": "forced", "status": "awaiting_approval",
+              "steps": [{"step": "...", "done": false}], "changes": []}}
 ```
 
 Every message also carries `session_id` and `turn_id` (7.2); a reply has the turn id of
@@ -375,75 +374,64 @@ and reported in the stream with `ok: false`.
 
 ### 7.1 Planning
 
-`planning.py` decides, per customer message, how the agent plans before it acts. By default
-(`FACT_EXTRACTOR_CHAT_PLANNING=plan`) every message gets a plan that lists its changes, described
-under "A plan for every message" below; it runs on the `heavy` path of this table. The three older
-modes stay, so each can be measured against the others (`fact-extractor chat-eval`):
+`planning.py` gives every customer message a plan that lists its changes. (The older modes `direct`,
+`light`, `heavy` and `auto`, with their router, were measured against this one and removed; the
+measurements are in docs/rewrite/DECISIONS.md. A turn with no plan, the plain tool loop of section 7,
+still runs when the app is built without a `Planning`, as the tests do.)
 
-| Mode | What happens |
-| --- | --- |
-| `direct` | The plain tool loop above: the model decides one round at a time. |
-| `light` | A planning call with no tools answers JSON only: `{"steps": [{"step", "covers": [topic]}]}`, 1 to 5 short steps, each with the topics it looks at. They are stored as `plan_steps`; the history and the approval judge read them as numbered lines (`Plan:` then `1. step (covers: a, b)`). A reply that is not JSON is kept as written text. |
-| `heavy` | Look first, then plan. For up to 4 rounds the agent looks up what the plan depends on. Every tool is offered, so the cached prefix stays the same, but only tools that read run: one that changes facts, conflicts or summaries returns an error asking for it to be a step instead. The agent then calls `propose_plan(steps, findings?)`: steps in words the customer can read, each naming at most 4 facts it touches, plus a few lines of what it found. A step that names an ID no tool returned, writes IDs other than one per pair of square brackets, or names more than 4 facts is sent back to the agent to fix. When the lookups show the message could mean different facts or changes and nothing settles which, the agent calls `propose_plan(question)` instead. The question is the reply, nothing waits for approval, and the customer's answer is routed like any new message (the plan record has `question`). A JSON plan written as text is accepted too. With no plan after the lookups, one call with no tools must write it as JSON. The loop carries the steps out with `update_plan(done?, revise?)`, which ticks steps off or replaces the ones not yet done, and gets 16 tool rounds, not 8. A step can be revised only after a lookup made while carrying the plan out. Facts from a call or from our notes record what someone said or decided: while a plan runs, `edit_fact` and `delete_fact` on such a fact are refused unless the plan the customer saw names it, so a change that reaches records gets a step of its own naming them. |
+Look first, then plan. For up to 4 rounds the agent looks up what the plan depends on. Every tool is
+offered, so the cached prefix stays the same, but only tools that read run: one that changes facts,
+conflicts or summaries returns an error asking for it to be a step instead. The agent then calls
+`propose_plan(steps, findings?, changes, assumed?)`: steps in words the customer can read, each naming at
+most 4 facts it touches, a few lines of what it found, and the list of changes. A step that names an ID no
+tool returned, writes IDs other than one per pair of square brackets, or names more than 4 facts is sent
+back to the agent to fix. When the lookups show the message could mean different facts or changes and
+nothing settles which, the agent calls `propose_plan(question)` instead. The question is the reply,
+nothing waits for approval, and the customer's answer is handled like any new message (the plan record has
+`question`). A JSON plan written as text is accepted too. With no plan after the lookups, one call with no
+tools must write it as JSON; with none still, the turn runs as the plain tool loop and the plan record's
+`note` says so. The loop carries the steps out with `update_plan(done?, revise?)`, which ticks steps off or
+replaces the ones not yet done, and gets 16 tool rounds, not 8. A step can be revised only after a lookup
+made while carrying the plan out.
 
-**Which mode.** `FACT_EXTRACTOR_CHAT_PLANNING`: `plan` (default) uses no router. `auto` asks the OpenAI Decisions
-API one `Choice` question (`direct` / `light` / `heavy`, judged by the work the message
-needs) over the last 6 chat messages, the workspace counts and the new message. A pick
-below confidence 0.6 runs `light`, except just under the cut-off: at confidence 0.5 or
-more, a pick that holds at least 0.60 of the probability and leads every other mode by
-0.25 stands (the route's `note` says so). A failed call runs `direct`. `direct` (or `off`),
-`light` and `heavy` force one mode for every message (the baselines).
-`FACT_EXTRACTOR_DECISIONS_MODEL` sets the Decisions model (default `gpt-6-luna`).
+`changes` is `[{"op": "edit" | "delete" | "resolve", "id": fact or conflict ID}]`, empty for a plan that
+changes nothing. The list is checked (a missing list, or an ID no fact or conflict has, goes back to the
+agent) and stored on the plan record as `changes`, each entry marked `record: true` when the fact is from a
+call or from our notes. While the plan runs, `edit_fact`, `delete_fact`, `restore_fact` and
+`resolve_conflict` on anything the list does not name are refused; `add_fact` and `raise_conflict` need no
+entry. An edit of a fact that sits in an open conflict is sent back once, when it is listed and when it
+runs, pointing to `resolve_conflict`, since a customer who chose a side means the conflict. A running
+plan may be proposed again (at most twice a turn) with a change it left out.
 
-**Approval in the older modes.** `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`: `on` (default there:
-light and heavy), `heavy`, or `off`. In a mode that needs approval the agent writes the plan (light: with no
-tools; heavy: after its read-only lookups, which are listed on the message), shows it, asks "Shall I go ahead? You can also tell me what to change.", and ends the turn
-having changed nothing. The customer's next message is judged by a second Decisions
-`Choice` question:
+`assumed` is one sentence on what the plan takes for granted that the customer did not say (which fact,
+document or value they meant), empty when nothing is. It is stored on the plan record, and a plan that
+waits shows it as "I am assuming: ..." between the steps and the question.
 
-| Verdict | What happens |
-| --- | --- |
-| `approve` | The stored plan runs (heavy: the stored steps with `update_plan`, and the stored `findings` in the prompt in place of the lookups, which the new turn does not see). |
-| `revise` | The plan is written again with the customer's changes and shown again. |
-| `cancel` | A fixed reply; no model call, nothing changed. |
-| `new_request` | The plan is dropped and the message is routed like any other. |
-
-Anything but a confident `approve` counts as `revise`, so no plan runs without a clear yes.
-The near-cut-off rule of the router does not apply here. The chat panel offers the usual
-answers as buttons under a waiting plan (section 8), each of which sends an ordinary
-message that this judge reads.
-Without an approval mode, `light` plans inline in the loop and `heavy` shows its steps and
-carries them out in the same turn, with its lookups still in view.
-
-**A plan for every message (`FACT_EXTRACTOR_CHAT_PLANNING=plan`, the default).** No router: every
-message takes the heavy path (look, propose a plan, carry it out), and the plan also lists
-its changes: `propose_plan(steps, findings?, changes)`, where `changes` is
-`[{"op": "edit" | "delete" | "resolve", "id": fact or conflict ID}]`, empty for a plan that
-changes nothing. The list is checked (a missing list, or an ID no fact or conflict has,
-goes back to the agent) and stored on the plan record as `changes`, each entry marked
-`record: true` when the fact is from a call or from our notes. While the plan runs,
-`edit_fact`, `delete_fact`, `restore_fact` and `resolve_conflict` on anything the list does
-not name are refused; `add_fact` and `raise_conflict` need no entry. An edit of a fact that
-sits in an open conflict is sent back once, when it is listed and when it runs, pointing to
-`resolve_conflict`, since a customer who chose a side means the conflict.
-
-Whether such a plan waits for a yes is decided from its list, by
-`FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`:
+`FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` decides from the list whether the plan waits for a yes:
 
 | Value | The plan waits when |
 | --- | --- |
 | `risky` (default) | it changes a record of what someone said, changes more than one fact, resolves a conflict, or makes any change while `assumed` is not empty |
-| `always` (or `on`, `heavy`) | every plan |
-| `never` (or `off`) | never: the plan is shown and carried out in the same turn |
+| `always` | every plan |
+| `never` | never: the plan is shown and carried out in the same turn |
 
-`propose_plan` also takes `assumed`: one sentence on what the plan takes for granted that
-the customer did not say (which fact, document or value they meant), empty when nothing
-is. It is stored on the plan record, and a plan that waits shows it as "I am assuming: ..."
-between the steps and the question.
+`FACT_EXTRACTOR_CHAT_PLANNING` is no longer read; any value but `plan` is refused. A plan that waits has
+`status: awaiting_approval` and `ask_reason` (why) on its record. The agent shows it, asks "Shall I go
+ahead? You can also tell me what to change.", and ends the turn having changed nothing. The customer's
+next message is judged by a Decisions `Choice` question over the last 6 chat messages, the workspace
+counts, the plan and the reply (`FACT_EXTRACTOR_DECISIONS_MODEL` sets the model, default `gpt-6-luna`):
 
-A plan that waits has `status: awaiting_approval` and `ask_reason` (why) on its record; the
-customer's reply is judged as above. `fact-extractor chat-eval` compares this path with the
-modes (`plan`, `plan-never`, `plan-always`).
+| Verdict | What happens |
+| --- | --- |
+| `approve` | The stored plan runs (the stored steps with `update_plan`, and the stored `findings` in the prompt in place of the lookups, which the new turn does not see). |
+| `revise` | The plan is written again with the customer's changes and shown again. |
+| `cancel` | A fixed reply; no model call, nothing changed. |
+| `new_request` | The plan is dropped and the message gets a plan of its own. |
+
+Anything but a confident `approve` (confidence 0.6 or more) counts as `revise`, so no plan runs without a
+clear yes. The chat panel offers the usual answers as buttons under a waiting plan (section 8), each of
+which sends an ordinary message that this judge reads. `fact-extractor chat-eval` runs the three settings
+as the modes `plan`, `plan-never` and `plan-always`.
 
 ### 7.1b Answer formats
 
@@ -591,8 +579,7 @@ cards (`chatBlocks.test.ts`), the chat width, the Changes feed, the bid helpers 
 bid views of facts and conflicts (`bid.test.ts`, `bidView.test.ts`).
 
 Backend tests added with bids: `test_web_bids.py` (routes and the process job),
-`test_web_points.py` (whole points), and planning cases for the near-cut-off router and the
-JSON light plan in `test_web_planning.py`.
+`test_web_points.py` (whole points), and the plan cases in `test_web_planning.py`.
 
 ## 10. Done when
 

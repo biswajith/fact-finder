@@ -97,8 +97,8 @@ Without the dev group, ask for what you need: `uv sync --extra evals`,
 | --- | --- |
 | `OPENAI_API_KEY` | Required for `extract`. |
 | `FACT_EXTRACTOR_MODEL` | Model ID for all calls. Default `gpt-6-luna`. `--model` overrides it. |
-| `FACT_EXTRACTOR_CHAT_PLANNING` | Chat workspace: `plan` (default; every message gets a plan that lists its changes), or one of the older modes: `auto` (the Decisions API picks per message), `direct`, `light`, `heavy`. See WEB_UI_SPEC.md 7.1. |
-| `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | Chat workspace: when a plan waits for the customer's yes. With `plan`: `risky` (default; when the plan changes a call or notes fact, more than one fact, or resolves a conflict), `always`, `never`. With the older modes: `on` (light and heavy), `heavy`, `off`. |
+| `FACT_EXTRACTOR_CHAT_PLANNING` | No longer read. Every chat message gets a plan that lists its changes; a value other than `plan` is refused. See WEB_UI_SPEC.md 7.1. |
+| `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | Chat workspace: when a plan waits for the customer's yes: `risky` (default; when the plan changes a call or notes fact, more than one fact, or resolves a conflict, or rests on a guess), `always`, `never`. |
 | `FACT_EXTRACTOR_DECISIONS_MODEL` | Model for the chat's Decisions API questions. Default `gpt-6-luna`. |
 | `FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT` | Chat workspace: reasoning effort of the call that writes the final reply after tool lookups: `low` (default), `medium`, `high`; `off` (or `none`, or empty) skips that call and keeps the loop's own reply. See WEB_UI_SPEC.md 7. |
 | `OPENAI_BASE_URL` | Optional proxy or compatible endpoint (read by the `openai` SDK). |
@@ -309,10 +309,11 @@ page.
 - Chat and summaries need `OPENAI_API_KEY`. Everything else works without it.
 - For frontend work: `npm --prefix web run dev` (port 5173, proxies `/api` to 8765).
 
-### Comparing the chat's planning modes
+### Comparing the chat's plan modes
 
-`fact-extractor chat-eval` plays a file of customer messages against a bid in each planning
-mode (direct, light, heavy, and auto, where the router picks) and scores what came out:
+`fact-extractor chat-eval` plays a file of customer messages against a bid in each plan
+mode (`plan`, where a plan waits for a yes when it changes a record, several facts or a
+conflict; `plan-never`; `plan-always`) and scores what came out:
 which facts were edited, deleted or added, which conflicts were resolved, whether the agent
 asked first when it had to, and what the reply says. Each conversation runs on its own copy
 of the bid, so the stored bid is never changed.
@@ -320,7 +321,7 @@ of the bid, so the stored bid is never changed.
 ```bash
 uv run fact-extractor chat-eval evals/chat/durham.yaml --list        # the cases and the facts they name; no model call
 uv run fact-extractor chat-eval evals/chat/durham.yaml --repeat 3    # every case, 3 times per mode (about $1 on gpt-6-luna)
-uv run fact-extractor chat-eval evals/chat/durham.yaml --only ambiguous,fix-note --modes direct,heavy
+uv run fact-extractor chat-eval evals/chat/durham.yaml --only ambiguous,fix-note --modes plan,plan-always
 ```
 
 The report gives, per mode, the cases passed, the customer messages a case took, plans that
