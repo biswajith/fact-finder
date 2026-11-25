@@ -1,0 +1,224 @@
+"""store/: the layout, safe paths, atomic writes, JSON lines, and the indexed result lookup."""
+
+from __future__ import annotations
+
+import itertools
+import os
+from pathlib import Path
+
+import pytest
+
+from fact_extractor.store import (
+    DOCUMENT_FILES,
+    Layout,
+    ResultKey,
+    ResultStore,
+    UnsafePath,
+    append_jsonl,
+    atomic_write,
+    check_name,
+    content_hash,
+    read_json,
+    read_json_or,
+    read_jsonl,
+    safe_join,
+    safe_name,
+    source_file_name,
+    version_of,
+    write_json,
+)
+
+
+def test_names_are_one_plain_component() -> None:
+    assert check_name("durham") == "durham" and check_name("a.b-c_d") == "a.b-c_d"
+    for bad in ("", ".", "..", "../x", "a/b", "a b", ".hidden", "x..y", "a\\b"):
+        with pytest.raises(UnsafePath):
+            check_name(bad)
+
+
+def test_safe_name_replaces_everything_else() -> None:
+    assert safe_name("RFP24 0031 / v2") == "RFP24_0031___v2" and safe_name("..") == "_" and safe_name("a/b") == "a_b"
+
+
+def test_safe_join_refuses_to_leave_the_root_even_through_a_symlink(tmp_path: Path) -> None:
+    root = tmp_path / "root"
+    root.mkdir()
+    (tmp_path / "outside").mkdir()
+    os.symlink(tmp_path / "outside", root / "link")
+    assert safe_join(root, "a", "b") == root.resolve() / "a" / "b"
+    for parts in (("..", "outside"), ("a", "..", "..", "x"), ("link", "x")):
+        with pytest.raises(UnsafePath):
+            safe_join(root, *parts)
+
+
+def test_atomic_write_replaces_the_file_whole_and_leaves_no_temp_file(tmp_path: Path) -> None:
+    target = tmp_path / "deep" / "f.json"
+    atomic_write(target, "one")
+    atomic_write(target, b"two")
+    assert target.read_text() == "two" and [p.name for p in target.parent.iterdir()] == ["f.json"]
+
+
+def test_a_failed_write_keeps_the_old_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    target = tmp_path / "f.json"
+    atomic_write(target, "old")
+
+    def boom(*_a: object) -> None:
+        raise OSError("disk full")
+
+    monkeypatch.setattr(os, "replace", boom)
+    with pytest.raises(OSError):
+        atomic_write(target, "new")
+    assert target.read_text() == "old" and [p.name for p in tmp_path.iterdir()] == ["f.json"]
+
+
+def test_json_round_trips_with_unicode_and_a_default(tmp_path: Path) -> None:
+    p = tmp_path / "a.json"
+    write_json(p, {"café": [1, None, True]})
+    assert "café" in p.read_text(encoding="utf-8") and read_json(p) == {"café": [1, None, True]}
+    assert read_json_or(tmp_path / "missing.json", []) == []
+    p.write_text("{broken", encoding="utf-8")
+    assert read_json_or(p, "fallback") == "fallback"
+
+
+def test_jsonl_appends_and_reads_back_and_drops_a_torn_last_line(tmp_path: Path) -> None:
+    p = tmp_path / "log" / "c.jsonl"
+    assert read_jsonl(p) == []
+    append_jsonl(p, {"n": 1})
+    append_jsonl(p, {"n": 2})
+    assert read_jsonl(p) == [{"n": 1}, {"n": 2}]
+    with p.open("a", encoding="utf-8") as f:
+        f.write('{"n": 3')  # the process died mid-line
+    assert read_jsonl(p) == [{"n": 1}, {"n": 2}]
+    p.write_text('{"n": 1}\nnot json\n{"n": 3}\n', encoding="utf-8")
+    with pytest.raises(ValueError, match="line 2"):
+        read_jsonl(p)
+
+
+def test_the_layout_places_a_bid_and_a_result(tmp_path: Path) -> None:
+    layout = Layout(tmp_path)
+    bid = layout.bid("durham")
+    assert bid.manifest == (tmp_path / "_bids" / "durham" / "bid.json").resolve()
+    assert bid.facts.relative_to(bid.folder).as_posix() == "build/facts.json"
+    assert bid.conflicts.name == "conflicts.json" and bid.report.parent.name == "build"
+    assert (bid.groups.parent.name, bid.pairs.name) == ("answers", "pairs.json")
+    assert (bid.corrections.relative_to(bid.folder).as_posix(), bid.summaries.name) == ("ledger/corrections.jsonl", "summaries.json")
+    assert bid.session("s1").relative_to(bid.folder).as_posix() == "chat/s1.jsonl"
+    assert bid.file("rfp.pdf").parent == bid.files
+    res = layout.result("RFP 1", "res_1")
+    assert res.folder == (tmp_path / "_docs" / "RFP_1" / "res_1").resolve()
+    assert (res.meta.name, res.units.name, res.labels.name, res.facts.name) == ("meta.json", "units.json", "labels.json", "facts.json")
+    assert (res.report.name, res.relations.name, res.alignment.name) == ("report.json", "relations.json", "alignment.json")
+
+
+def test_names_from_outside_cannot_leave_the_layout(tmp_path: Path) -> None:
+    layout = Layout(tmp_path)
+    for call in (lambda: layout.bid("../x"), lambda: layout.bid("a/b"), lambda: layout.bid("durham").file("../bid.json"),
+                 lambda: layout.bid("durham").session(".."), lambda: layout.result("d", "../../x")):
+        with pytest.raises(UnsafePath):
+            call()
+    assert layout.doc_folder("../../etc") == (tmp_path / "_docs" / ".._.._etc").resolve()  # made safe, not refused
+
+
+def test_bid_ids_lists_the_bids_with_a_manifest(tmp_path: Path) -> None:
+    layout = Layout(tmp_path)
+    assert layout.bid_ids() == []
+    write_json(layout.bid("b").manifest, {})
+    layout.bid("empty").folder.mkdir(parents=True)
+    assert layout.bid_ids() == ["b"]
+
+
+# --- results ----------------------------------------------------------------------------------
+
+
+def _store(tmp_path: Path) -> ResultStore:
+    ids, clock = itertools.count(1), itertools.count(1)
+    return ResultStore(Layout(tmp_path), now=lambda: f"2026-01-01T00:00:{next(clock):02d}+00:00", new_id=lambda: f"res_{next(ids)}")
+
+
+KEY = ResultKey("rfp", content_hash(b"file"), version_of("units-10", "rfp@1"))
+
+
+def test_a_saved_result_is_found_by_its_key_and_reads_back(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    assert store.find(KEY) is None
+    saved = store.save(KEY, meta={"facts": 2, "pages": 5}, documents={"facts": [{"fact_id": "f_1"}], "units": [{"id": "p1.1"}]},
+                       source=("RFP 24.pdf", b"%PDF-1"))
+    found = store.find(KEY)
+    assert found == saved and found.result_id == "res_1" and found.paths.folder.parent.name == "rfp"
+    assert store.document(found, "facts") == [{"fact_id": "f_1"}]
+    meta = store.meta(found)
+    assert meta["facts"] == 2 and meta["sha256"] == KEY.sha256 and meta["version"] == KEY.version
+    assert meta["source_file"] == "source.pdf" and found.paths.source("source.pdf").read_bytes() == b"%PDF-1"
+    assert (tmp_path / "_docs" / "index.json").is_file()
+
+
+def test_the_newest_result_for_a_key_wins_and_all_are_listed(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    first = store.save(KEY, meta={}, documents={})
+    second = store.save(KEY, meta={}, documents={})
+    assert store.find(KEY) == second != first
+    assert [r.result_id for r in store.results("rfp")] == ["res_2", "res_1"]
+    other = ResultKey("rfp", KEY.sha256, version_of("units-11", "rfp@1"))
+    third = store.save(other, meta={}, documents={})
+    assert store.latest("rfp", KEY.sha256) == third and store.find(KEY) == second
+
+
+def test_one_playbook_version_does_not_orphan_the_others(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    rfp = store.save(ResultKey("a", "h1", version_of("units-10", "rfp@1")), meta={}, documents={})
+    notes = store.save(ResultKey("b", "h2", version_of("units-10", "deal-notes@1")), meta={}, documents={})
+    bumped = ResultKey("b", "h2", version_of("units-10", "deal-notes@2"))
+    assert store.find(bumped) is None  # only the bumped playbook's results are stale
+    assert store.find(ResultKey("a", "h1", version_of("units-10", "rfp@1"))) == rfp
+    assert store.find(ResultKey("b", "h2", version_of("units-10", "deal-notes@1"))) == notes
+
+
+def test_lookup_reads_the_index_and_does_not_scan_the_folders(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = _store(tmp_path)
+    for i in range(5):
+        store.save(ResultKey(f"d{i}", "h", "v"), meta={}, documents={})
+
+    def no_glob(*_a: object, **_k: object) -> list[Path]:
+        raise AssertionError("a lookup scanned the folders")
+
+    monkeypatch.setattr(Path, "glob", no_glob)
+    monkeypatch.setattr(Path, "rglob", no_glob)
+    assert store.find(ResultKey("d3", "h", "v")) is not None and store.latest("d4", "h") is not None
+
+
+def test_a_result_whose_folder_was_deleted_is_not_found(tmp_path: Path) -> None:
+    import shutil
+
+    store = _store(tmp_path)
+    saved = store.save(KEY, meta={}, documents={})
+    shutil.rmtree(saved.paths.folder)
+    assert store.find(KEY) is None
+
+
+def test_the_index_is_rebuilt_from_the_folders(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    saved = store.save(KEY, meta={}, documents={"facts": []})
+    (tmp_path / "_docs" / "index.json").unlink()
+    assert store.find(KEY) is None
+    assert store.rebuild_index() == 1
+    assert store.find(KEY) == saved
+
+
+def test_a_failed_save_leaves_nothing_behind(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    with pytest.raises(ValueError, match="unknown result files"):
+        store.save(KEY, meta={}, documents={"nonsense": 1})
+    class Boom:
+        pass
+
+    with pytest.raises(TypeError):
+        store.save(KEY, meta={}, documents={"facts": Boom()})  # type: ignore[dict-item]
+    assert not (tmp_path / "_docs").exists() or not any((tmp_path / "_docs").iterdir())
+    assert store.find(KEY) is None
+
+
+def test_source_file_names_and_the_document_file_list() -> None:
+    assert source_file_name("A B.PDF") == "source.pdf" and source_file_name("notes") == "source.txt"
+    assert source_file_name("x.exe") == "source.txt" and source_file_name("sheet.xlsx") == "source.xlsx"
+    assert DOCUMENT_FILES == ("units", "labels", "facts", "report", "relations", "alignment")
+    assert content_hash(b"") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
