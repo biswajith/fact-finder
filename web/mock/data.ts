@@ -51,10 +51,8 @@ export interface Proposal {
   type: DocType;
   number: number | null;
   date: string | null;
-  /** 0..1; null when the rules, not the model, proposed it. */
-  confidence: number | null;
-  /** What the model read that made it say so. */
-  evidence: string;
+  /** Whether the proposed number and date were found in the document; when not, the screen says to check them. */
+  checked: boolean;
   by: 'model' | 'rules';
 }
 
@@ -74,7 +72,6 @@ export interface Doc {
   date: string | null;
   replaces: string | null;
   confirmed: boolean;
-  preview: string[];
   transcript: Line[];
   speakers: Speaker[];
   speakersConfirmed: boolean;
@@ -86,32 +83,6 @@ export interface Person {
   role: string;
 }
 
-export interface BidSummary {
-  id: string;
-  name: string;
-  customer: string;
-  due: string;
-  documents: number;
-  stage: 'Intake' | 'Reading' | 'Ready' | 'Submitted';
-  owner: string;
-  updated: string;
-}
-
-export const EXISTING_BIDS: BidSummary[] = [
-  { id: 'ulster', name: 'Actuarial services RFP-UC26-039', customer: 'Ulster County', due: '2026-09-02', documents: 6, stage: 'Ready', owner: 'Tom Okafor', updated: '2 days ago' },
-  { id: 'durham', name: 'Benefits consulting 24-117', customer: 'Durham County', due: '2024-08-19', documents: 4, stage: 'Submitted', owner: 'Priya Raman', updated: 'Aug 2024' },
-  { id: 'marlow', name: 'Records management platform', customer: 'Town of Marlow', due: '2027-01-15', documents: 2, stage: 'Intake', owner: 'Tom Okafor', updated: '3 hours ago' },
-  { id: 'kent', name: 'Fleet telematics renewal', customer: 'Kent Water Authority', due: '2026-12-04', documents: 9, stage: 'Reading', owner: 'Lena Voss', updated: 'just now' },
-];
-
-export const CUSTOMERS = ['Ulster County', 'Durham County', 'Town of Marlow', 'Kent Water Authority', 'City of Albany', 'Hudson Valley Transit'];
-export const PEOPLE: Person[] = [
-  { name: 'Tom Okafor', role: 'Bid manager' },
-  { name: 'Priya Raman', role: 'Principal' },
-  { name: 'Lena Voss', role: 'Solution lead' },
-  { name: 'Marco Ruiz', role: 'Pricing' },
-  { name: 'Aisha Grant', role: 'Proposal writer' },
-];
 
 // --- the sample bid -------------------------------------------------------------------------------
 
@@ -163,7 +134,6 @@ interface Sample {
   pages: number;
   units: number;
   proposal: Proposal;
-  preview: string[];
   transcript?: Line[];
   speakers?: Speaker[];
 }
@@ -171,40 +141,33 @@ interface Sample {
 export const SAMPLES: Sample[] = [
   {
     name: 'RFP-2027-04 Transit Hub CCTV.pdf', format: 'pdf', size: 6075, pages: 4, units: 52,
-    proposal: { type: 'rfp', number: null, date: '2027-05-03', confidence: 0.97, by: 'model', evidence: '"REQUEST FOR PROPOSALS No. 2027-04 ... Issue date: May 3, 2027" on page 1.' },
-    preview: ['CITY OF ALBANY - DEPARTMENT OF GENERAL SERVICES', 'REQUEST FOR PROPOSALS No. 2027-04', 'Transit Hub CCTV Replacement and Monitoring', 'Issue date: May 3, 2027', 'Proposals due: June 10, 2027, 2:00 PM Eastern'],
+    proposal: { type: 'rfp', number: null, date: '2027-05-03', by: 'model', checked: true },
   },
   {
     name: 'Addendum 1.pdf', format: 'pdf', size: 3550, pages: 2, units: 14,
-    proposal: { type: 'change-addendum', number: 1, date: '2027-05-20', confidence: 0.95, by: 'model', evidence: '"ADDENDUM NO. 1 ... Issued May 20, 2027" and "the due date is changed to June 24".' },
-    preview: ['ADDENDUM NO. 1 to RFP No. 2027-04', 'Issued May 20, 2027', 'The proposal due date is changed to June 24, 2027 at 2:00 PM Eastern.', 'Section 2.1, Format of Proposals, is replaced in full by the following.'],
+    proposal: { type: 'change-addendum', number: 1, date: '2027-05-20', by: 'model', checked: true },
   },
   {
     name: 'Addendum 2 - Questions and answers.docx', format: 'word', size: 37113, pages: 1, units: 14,
-    proposal: { type: 'qa-addendum', number: 2, date: null, confidence: 0.88, by: 'model', evidence: '"Addendum 2 - Responses to bidder questions"; no issue date found in the document.' },
-    preview: ['Addendum 2 - Responses to bidder questions', 'Q1. May bidders propose a phased cut-over?', 'A1. Yes. Describe each phase in the transition plan.', 'Q2. Is on-site storage of footage required?'],
+    proposal: { type: 'qa-addendum', number: 2, date: null, by: 'model', checked: false },
   },
   {
     name: 'Attachment C - Price form.xlsx', format: 'sheet', size: 5218, pages: 1, units: 9,
-    proposal: { type: 'fill-in-template', number: null, date: '2027-05-03', confidence: 0.91, by: 'model', evidence: 'A sheet of blank price cells under "Year 1", "Year 2", "Option years".' },
-    preview: ['Item | Unit | Year 1 | Year 2 | Option year 1', 'Camera replacement | each | | |', 'Monitoring service | month | | |'],
+    proposal: { type: 'fill-in-template', number: null, date: '2027-05-03', by: 'model', checked: true },
   },
   {
     name: 'Capture call 2027-05-27.pdf', format: 'pdf', size: 5314, pages: 2, units: 22,
-    proposal: { type: 'call-transcript', number: null, date: '2027-05-27', confidence: 0.93, by: 'model', evidence: 'A Teams transcript: names with time stamps, conversational lines, dated May 27, 2027.' },
-    preview: CALL.slice(0, 5).map((l) => (l.speaker ? `${l.speaker}  ${l.time}  ${l.text}` : l.text)),
+    proposal: { type: 'call-transcript', number: null, date: '2027-05-27', by: 'model', checked: true },
     transcript: CALL,
     speakers: SAMPLE_SPEAKERS,
   },
   {
     name: 'Deal notes - Albany CCTV.md', format: 'text', size: 642, pages: 1, units: 16,
-    proposal: { type: 'deal-notes', number: null, date: '2027-06-01', confidence: 0.9, by: 'model', evidence: 'CRM fields ("Stage", "Close date") and capture notes, exported June 1, 2027.' },
-    preview: ['# Albany CCTV - capture notes', 'Exported from CRM on June 1, 2027', '| Stage | Proposal |', 'Their budget is probably around 85k, my guess.', '- Send the reference list to Dana by Friday'],
+    proposal: { type: 'deal-notes', number: null, date: '2027-06-01', by: 'model', checked: true },
   },
   {
     name: 'Clarification call 2027-06-03.txt', format: 'text', size: 809, pages: 1, units: 12,
-    proposal: { type: 'call-transcript', number: null, date: '2027-06-03', confidence: 0.94, by: 'model', evidence: 'A Teams text export: names with time stamps and conversational lines, dated June 3, 2027.' },
-    preview: CALL2.slice(0, 5).map((l) => (l.speaker ? `${l.speaker}  ${l.time}  ${l.text}` : l.text)),
+    proposal: { type: 'call-transcript', number: null, date: '2027-06-03', by: 'model', checked: true },
     transcript: CALL2,
     speakers: CALL2_SPEAKERS,
   },
@@ -222,7 +185,7 @@ export const formatOf = (name: string): Format => {
 export const ACCEPTED = ['.pdf', '.docx', '.xlsx', '.csv', '.json', '.txt', '.md', '.vtt'];
 export const isAccepted = (name: string) => ACCEPTED.some((e) => name.toLowerCase().endsWith(e));
 
-/** The stand-in model for a file the user drops: a guess from the file's name, with modest confidence. */
+/** The stand-in model for a file the user drops: a guess from the file's name. */
 export function guess(name: string, size: number, modelOn: boolean): Sample {
   const n = name.toLowerCase();
   const format = formatOf(name);
@@ -235,11 +198,10 @@ export function guess(name: string, size: number, modelOn: boolean): Sample {
   const pages = Math.max(1, Math.round(size / 60_000));
   const number = /(\d+)/.exec(n.replace(/20\d\d/g, ''))?.[1];
   const proposal: Proposal = modelOn
-    ? { type, number: typeInfo(type).role === 'change' && number ? Number(number) : null, date: null, confidence: 0.64, by: 'model', evidence: 'Read from the first pages (simulated in this mock).' }
-    : { type: /addend|amend/.test(n) ? 'change-addendum' : 'rfp', number: null, date: null, confidence: null, by: 'rules', evidence: 'No model: rules only tell an addendum by its own words; anything else is an RFP.' };
+    ? { type, number: typeInfo(type).role === 'change' && number ? Number(number) : null, date: null, by: 'model', checked: true }
+    : { type: /addend|amend/.test(n) ? 'change-addendum' : 'rfp', number: null, date: null, by: 'rules', checked: false };
   return {
     name, format, size, pages, units: pages * 14, proposal,
-    preview: ['(The mock does not read your file. A real upload shows its first lines here.)'],
     transcript: type === 'call-transcript' ? CALL : undefined,
     speakers: type === 'call-transcript' ? SAMPLE_SPEAKERS : undefined,
   };
@@ -251,7 +213,7 @@ export function newDoc(s: Sample, no: number): Doc {
   return {
     id: `doc-${counter}`, no, name: s.name, format: s.format, size: s.size, pages: s.pages, phase: 'uploading', progress: 0,
     error: null, proposal: s.proposal, type: s.proposal.type, number: s.proposal.number, date: s.proposal.date, replaces: null,
-    confirmed: false, preview: s.preview, transcript: s.transcript ?? [], speakers: (s.speakers ?? []).map((x) => ({ ...x })),
+    confirmed: false, transcript: s.transcript ?? [], speakers: (s.speakers ?? []).map((x) => ({ ...x })),
     speakersConfirmed: false, units: s.units,
   };
 }
@@ -274,17 +236,6 @@ export const ready = (d: Doc) => d.confirmed && missing(d).length === 0;
 export function issueOrder(docs: Doc[]): Doc[] {
   const rank = (d: Doc) => ({ base: 0, change: 1, context: 2 })[typeInfo(d.type).role];
   return [...docs].sort((a, b) => rank(a) - rank(b) || (a.date ?? '9999').localeCompare(b.date ?? '9999') || (a.number ?? 0) - (b.number ?? 0) || a.no - b.no);
-}
-
-// --- the estimate before anything is spent ---------------------------------------------------------
-
-export function estimate(docs: Doc[], votes: number) {
-  const units = docs.reduce((n, d) => n + d.units, 0);
-  const calls = docs.reduce((n, d) => n + Math.ceil(d.units / 40) * (votes + 1) + (typeInfo(d.type).role === 'base' ? 2 : Math.ceil(d.units / 60)), 0) + 6;
-  const tokens = Math.round(units * (votes + 1) * 420 + calls * 1800);
-  const dollars = tokens / 1_000_000 * 1.6;
-  const minutes = Math.max(1, Math.round(calls / 45));
-  return { units, calls, tokens, dollars, minutes };
 }
 
 export const sizeLabel = (b: number) => (b >= 1_000_000 ? `${(b / 1_000_000).toFixed(1)} MB` : `${Math.max(1, Math.round(b / 1000))} KB`);

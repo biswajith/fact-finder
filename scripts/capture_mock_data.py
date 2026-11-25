@@ -44,7 +44,7 @@ def edit_and_chat(c: TestClient, ids: list[str], chat: ScriptedChat) -> None:
     c.patch(f"{BASE}/facts/{ids[0]}", json={"text": first["text"].rstrip(".") + ", confirmed on the call.", "reason": "The customer said so on the call"}).raise_for_status()
     c.request("DELETE", f"{BASE}/facts/{ids[1]}", json={"reason": "Duplicate of another fact"}).raise_for_status()
     values = c.get(f"{BASE}/values").json()["values"]
-    key = next(v["key"] for v in values if v["other"])
+    key = "meter-to-cash-module.users"  # the key of the buyer's two values (40 in the RFP, 60 on the call)
     c.put(f"{BASE}/values/{key}", json={"value": "60", "reason": "Confirmed by the buyer's project manager"}).raise_for_status()
     open_ = [x for x in c.get(f"{BASE}/conflicts").json() if x["status"] == "open"]
     if open_:
@@ -97,9 +97,8 @@ def main() -> int:
                 r.raise_for_status()
                 return r.json()
 
-            save("bids", get("/api/bids"))
             save("bid", get(BASE))
-            facts = get(f"{BASE}/facts", limit=200)
+            facts = get(f"{BASE}/facts", limit=100000)
             save("facts", facts)
             ids = [f["fact_id"] for it in facts["items"] for f in it["facts"]]  # type: ignore[index]
             save("fact-details", {i: get(f"{BASE}/facts/{i}") for i in ids[:DETAILS]})
@@ -120,6 +119,7 @@ def main() -> int:
             save("chat-sessions", sessions)
             save("chat-session", get(f"{BASE}/chat/sessions/{sessions[0]['session_id']}") if sessions else {})  # type: ignore[index]
             intake_plan(c)
+            save("bids", get("/api/bids"))
     print(f"wrote {OUT}")
     return 0
 

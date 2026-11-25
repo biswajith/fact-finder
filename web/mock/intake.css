@@ -1,24 +1,5 @@
-/* Layout only; colours come from the Spectrum provider so light and dark both work. */
-.app { display: grid; grid-template-rows: 48px 1fr; height: 100%; background: var(--spectrum-global-color-gray-75); color: var(--spectrum-global-color-gray-800); }
-.topbar { display: flex; align-items: center; gap: 16px; padding: 0 16px; background: var(--spectrum-global-color-gray-50); border-bottom: 1px solid var(--spectrum-global-color-gray-300); }
-.brand { display: flex; align-items: center; gap: 10px; font-weight: 700; font-size: 15px; letter-spacing: .01em; }
-.brand-mark { width: 26px; height: 26px; border-radius: 6px; display: grid; place-items: center; color: white; font-size: 13px; font-weight: 800;
-  background: linear-gradient(135deg, var(--spectrum-global-color-blue-600), var(--spectrum-global-color-indigo-600)); }
-.topbar .grow { flex: 1; }
-.mock-chip { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; padding: 2px 8px; border-radius: 10px;
-  color: var(--spectrum-global-color-orange-700); background: var(--spectrum-global-color-orange-100); border: 1px solid var(--spectrum-global-color-orange-400); }
-.avatar { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 700;
-  background: var(--spectrum-global-color-seafoam-400); color: var(--spectrum-global-color-static-white, #fff); }
-.body { display: grid; grid-template-columns: 220px 1fr; min-height: 0; }
-.sidenav { background: var(--spectrum-global-color-gray-50); border-right: 1px solid var(--spectrum-global-color-gray-300); padding: 12px 8px; display: flex; flex-direction: column; gap: 2px; }
-.sidenav-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--spectrum-global-color-gray-600); padding: 12px 12px 6px; }
-.navitem { all: unset; display: flex; align-items: center; gap: 10px; padding: 8px 12px; border-radius: 6px; cursor: pointer; font-size: 14px; color: var(--spectrum-global-color-gray-800); }
-.navitem:hover { background: var(--spectrum-global-color-gray-200); }
-.navitem[aria-current='page'] { background: var(--spectrum-global-color-gray-200); font-weight: 700; }
-.navitem:focus-visible { outline: 2px solid var(--spectrum-global-color-blue-600); }
-.navitem .count { margin-left: auto; font-size: 12px; color: var(--spectrum-global-color-gray-600); }
-.main { overflow: auto; min-height: 0; }
-.page { max-width: 1480px; margin: 0 auto; padding: 24px 32px 120px; }
+/* The intake wizard's own layout (the screens kept from the first intake mock). The shell and the new pages use tokens.css and CSS modules. */
+.page { max-width: 1320px; margin: 0 auto; padding: 24px 32px 120px; }
 .page-head { display: flex; align-items: flex-end; gap: 16px; margin-bottom: 20px; }
 .page-head h1 { margin: 4px 0 0; font-size: 24px; font-weight: 700; }
 .page-head .sub { color: var(--spectrum-global-color-gray-700); margin-top: 4px; font-size: 14px; }
@@ -47,7 +28,7 @@
 .rail-title { font-weight: 700; font-size: 14px; padding-top: 4px; }
 .rail-step:not(.current):not(.done) .rail-title { color: var(--spectrum-global-color-gray-700); }
 .rail-sub { font-size: 12px; color: var(--spectrum-global-color-gray-700); margin-top: 2px; }
-.footer { position: fixed; left: 220px; right: 0; bottom: 0; z-index: 2; background: var(--spectrum-global-color-gray-50);
+.footer { position: fixed; left: var(--nav-w); right: 0; bottom: 0; z-index: 2; background: var(--spectrum-global-color-gray-50);
   border-top: 1px solid var(--spectrum-global-color-gray-300); box-shadow: 0 -4px 12px rgba(0,0,0,.05); }
 .footer-in { max-width: 1480px; margin: 0 auto; padding: 12px 32px; display: flex; align-items: center; gap: 12px; }
 .footer .grow { flex: 1; }
@@ -55,7 +36,7 @@
 /* documents */
 .split { display: block; }
 /* the detail panel slides over the page from the right, above the footer, so the table keeps its width */
-.inspector { position: fixed; top: 48px; right: 0; bottom: 65px; width: 420px; z-index: 3; overflow: auto; box-sizing: border-box;
+.inspector { position: fixed; top: var(--header-h); right: 0; bottom: 65px; width: 420px; z-index: 3; overflow: auto; box-sizing: border-box;
   background: var(--spectrum-global-color-gray-50); border-left: 1px solid var(--spectrum-global-color-gray-300); padding: 20px 24px;
   box-shadow: -8px 0 24px rgba(0,0,0,.12); animation: slidein .16s ease-out; }
 @keyframes slidein { from { transform: translateX(24px); opacity: .4; } to { transform: none; opacity: 1; } }
@@ -112,3 +93,39 @@
 
 /* mock controls */
 .mockfab { display: inline-flex; }
+
+/* helpers that replace the inline styles the screens had */
+.grow { flex: 1; }
+.min0 { min-width: 0; }
+.grow0 { flex: 1; min-width: 0; }
+.ellipsis { font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.right { text-align: right; }
+.tightlist { margin: 0; padding-left: 18px; }
+.mt16 { margin-top: 16px; }
+.mt24 { margin-top: 24px; }
+.mb4 { margin-bottom: 4px; }
+.mb0 { margin-bottom: 0; }
+.m0 { margin: 0; }
+.bold { font-weight: 600; }
+.pt16 { padding-top: 16px; }
+.stats2 { grid-template-columns: repeat(2, 1fr); }
+.stats3 { grid-template-columns: repeat(3, 1fr); }
+.pill-small { margin-left: 8px; transform: scale(.85); transform-origin: left; }
+.waitdot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--spectrum-global-color-gray-400); box-sizing: border-box; }
+.docrow { padding: 8px 0; border-bottom: 1px solid var(--spectrum-global-color-gray-200); }
+.actionsrow { border-top: 1px solid var(--spectrum-global-color-gray-300); padding-top: 16px; }
+.dropzone { width: 100%; box-sizing: border-box; min-height: 220px; }
+.dropzone.filled { min-height: 0; padding: 4px 16px; }
+.pad12 { padding: 12px; }
+.pad32 { padding: 32px 0; }
+.quietbtn { height: auto; padding: 0; min-width: 0; }
+/* the speaker colours of the transcript */
+.sp0 { --who: var(--spectrum-global-color-blue-600); } .sp1 { --who: var(--spectrum-global-color-orange-600); }
+.sp2 { --who: var(--spectrum-global-color-seafoam-600); } .sp3 { --who: var(--spectrum-global-color-magenta-600); }
+.sp4 { --who: var(--spectrum-global-color-purple-600); } .sp5 { --who: var(--spectrum-global-color-green-600); }
+.sp6 { --who: var(--spectrum-global-color-red-600); } .sp7 { --who: var(--spectrum-global-color-yellow-600); }
+.sp-none { --who: transparent; }
+.tline .stripe { background: var(--who); }
+.tline .who { color: var(--who); }
+.swatch { background: var(--who); }
+.pageimg { display: block; width: 100%; border: 1px solid var(--spectrum-global-color-gray-300); border-radius: 6px; }

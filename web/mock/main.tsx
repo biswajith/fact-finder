@@ -2,15 +2,18 @@ import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { defaultTheme, Provider, ToastContainer } from '@adobe/react-spectrum';
 import { App } from './App';
+import { Router } from './router';
 import { IntakeProvider } from './store';
-import './mock.css';
+import './tokens.css';
 
 function Root() {
   return (
-    <Provider theme={defaultTheme} colorScheme="light" locale="en-US" height="100%">
-      <IntakeProvider>
-        <App />
-      </IntakeProvider>
+    <Provider theme={defaultTheme} colorScheme="light" locale="en-GB" height="100%">
+      <Router>
+        <IntakeProvider>
+          <App />
+        </IntakeProvider>
+      </Router>
       <ToastContainer />
     </Provider>
   );

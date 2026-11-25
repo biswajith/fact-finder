@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import {
   ActionBar, ActionBarContainer, ActionButton, ActionGroup, ActionMenu, AlertDialog, Badge, Button, Cell, Column, Content, DatePicker, DialogContainer,
   DropZone, FileTrigger, Flex, Heading, IllustratedMessage, InlineAlert, Item, LabeledValue, Link, NumberField, Picker, ProgressBar, ProgressCircle,
-  Row, StatusLight, TableBody, TableHeader, TableView, Text, ToastQueue, Tooltip, TooltipTrigger, Well,
+  Row, StatusLight, TableBody, TableHeader, TableView, Text, ToastQueue, Well,
 } from '@adobe/react-spectrum';
 import { parseDate } from '@internationalized/date';
 import Close from '@spectrum-icons/workflow/Close';
@@ -16,6 +16,7 @@ import FileWord from '@spectrum-icons/workflow/FileWord';
 import MagicWand from '@spectrum-icons/workflow/MagicWand';
 import UploadToCloud from '@spectrum-icons/workflow/UploadToCloud';
 import { ACCEPTED, DOC_TYPES, isAccepted, missing, sizeLabel, typeInfo, type Doc, type Format } from '../data';
+import { pageImage } from '../durham';
 import { useIntake } from '../store';
 
 const ICON: Record<Format, typeof FilePDF> = { pdf: FilePDF, word: FileWord, sheet: FileCSV, json: FileJson, text: FileTxt };
@@ -26,19 +27,11 @@ export function FileBadge({ format }: { format: Format }) {
   return <span className={`ftype ${format}`} aria-hidden><I size="S" /></span>;
 }
 
+/** Who proposed the type: the model or the rules. The server gives no confidence, so none is shown. */
 function Confidence({ doc }: { doc: Doc }) {
   const p = doc.proposal;
   if (doc.type !== p.type) return <span className="confidence">Changed by you</span>;
-  if (p.confidence === null) return <span className="confidence">Rules, no model</span>;
-  const pct = Math.round(p.confidence * 100);
-  return (
-    <TooltipTrigger delay={200}>
-      <ActionButton isQuiet UNSAFE_style={{ height: 'auto', padding: 0, minWidth: 0 }} aria-label={`Suggested by the model, ${pct}% sure`}>
-        <span className="confidence"><MagicWand size="XS" /> {pct}%<span className={`bar${pct < 80 ? ' mid' : ''}`}><span style={{ width: `${pct}%` }} /></span></span>
-      </ActionButton>
-      <Tooltip>{p.evidence}</Tooltip>
-    </TooltipTrigger>
-  );
+  return <span className="confidence">{p.by === 'model' ? <><MagicWand size="XS" /> Suggested by the model</> : 'Suggested by the rules'}</span>;
 }
 
 const WORKING: Partial<Record<Doc['phase'], string>> = { reading: 'Reading the text', classifying: 'Working out what it is', speakers: 'Finding who speaks' };
@@ -93,7 +86,7 @@ export function DocumentsStep() {
         const files = await Promise.all(e.items.filter((i) => i.kind === 'file').map(async (i) => (i.kind === 'file' ? await i.getFile() : null)));
         take(files.filter((f): f is File => !!f).map((f) => ({ name: f.name, size: f.size })));
       }}
-      UNSAFE_style={{ width: '100%', boxSizing: 'border-box', minHeight: docs.length ? 0 : 220, padding: docs.length ? '4px 16px' : undefined }}
+      UNSAFE_className={docs.length ? 'dropzone filled' : 'dropzone'}
     >
       {docs.length === 0 ? (
         <IllustratedMessage>
@@ -113,7 +106,7 @@ export function DocumentsStep() {
           </Content>
         </IllustratedMessage>
       ) : (
-        <Flex alignItems="center" gap="size-150" UNSAFE_style={{ padding: 12 }}>
+        <Flex alignItems="center" gap="size-150" UNSAFE_className="pad12">
           <UploadToCloud />
           <Text>Drop more files here, or</Text>
           <FileTrigger allowsMultiple acceptedFileTypes={ACCEPTED} onSelect={(l) => take(Array.from(l ?? []).map((f) => ({ name: f.name, size: f.size })))}>
@@ -129,11 +122,11 @@ export function DocumentsStep() {
     <>
       <section className="card" aria-labelledby="docs-h">
         <Flex alignItems="start" gap="size-200">
-          <div style={{ flex: 1 }}>
+          <div className="grow">
             <h2 id="docs-h">Documents</h2>
             <p className="lede">Add everything that belongs to this bid. Each file is read and the model proposes what it is; you confirm or correct it.</p>
           </div>
-          {readyAll.length > 1 && s.mock.modelOn && (
+          {readyAll.length > 1 && readyAll.some((d) => d.proposal.by === 'model') && (
             <Button variant="primary" style="outline" onPress={() => { confirm(readyAll.map((d) => d.id)); ToastQueue.positive(`${readyAll.length} documents confirmed`, { timeout: 3000 }); }}>
               <MagicWand />
               <Text>Accept {readyAll.length} suggestions</Text>
@@ -164,8 +157,8 @@ export function DocumentsStep() {
               <Item key="confirmed">{`Confirmed ${counts.confirmed}`}</Item>
               <Item key="problems">{`Problems ${counts.problems}`}</Item>
             </ActionGroup>
-            <div style={{ flex: 1 }} />
-            <span className="muted small">Select a row to see what the model read.</span>
+            <div className="grow" />
+            <span className="muted small">Select a row to see its details.</span>
           </Flex>
           <div className={`split${current ? ' open' : ''}`}>
             <ActionBarContainer height={Math.min(660, 72 + rows.length * 80)}>
@@ -193,7 +186,7 @@ export function DocumentsStep() {
                       <Cell textValue={d.name}>
                         <div className="filecell">
                           <FileBadge format={d.format} />
-                          <div style={{ minWidth: 0 }}>
+                          <div className="min0">
                             <div className="name" title={d.name}>{d.name}</div>
                             <div className="meta">{FORMAT_LABEL[d.format]} · {sizeLabel(d.size)}{d.phase !== 'uploading' ? ` · ${d.pages} ${d.pages === 1 ? 'page' : 'pages'}` : ''}</div>
                           </div>
@@ -202,7 +195,7 @@ export function DocumentsStep() {
                       <Cell textValue={typeInfo(d.type).label}>
                         {['uploading', 'reading', 'classifying'].includes(d.phase) || d.phase === 'failed' ? <span className="muted">-</span> : (
                           <div>
-                            <div>{typeInfo(d.type).label}{typeInfo(d.type).internal && <Badge variant="purple" UNSAFE_style={{ marginLeft: 8, transform: 'scale(.85)', transformOrigin: 'left' }}>Internal</Badge>}</div>
+                            <div>{typeInfo(d.type).label}{typeInfo(d.type).internal && <Badge variant="purple" UNSAFE_className="pill-small">Internal</Badge>}</div>
                             <Confidence doc={d} />
                           </div>
                         )}
@@ -244,7 +237,7 @@ export function DocumentsStep() {
             </ActionBarContainer>
             {current && <Inspector doc={current} onClose={() => setOpen(null)} onRemove={() => setRemoving([current.id])} />}
           </div>
-          <p className="muted small" style={{ marginBottom: 0 }}>Documents are read in the order they were issued, not the order you add them. Issue dates decide which document wins.</p>
+          <p className="muted small mb0">Documents are read in the order they were issued, not the order you add them. Issue dates decide which document wins.</p>
         </section>
       )}
 
@@ -277,7 +270,7 @@ function Inspector({ doc, onClose, onRemove }: { doc: Doc; onClose: () => void; 
     <aside className="inspector" aria-label={`Details of ${doc.name}`}>
       <Flex alignItems="start" gap="size-100" marginBottom="size-150">
         <FileBadge format={doc.format} />
-        <div style={{ flex: 1, minWidth: 0 }}>
+        <div className="grow0">
           <h3>{doc.name}</h3>
           <div className="muted small">d{doc.no} · {FORMAT_LABEL[doc.format]} · {sizeLabel(doc.size)}</div>
         </div>
@@ -296,15 +289,15 @@ function Inspector({ doc, onClose, onRemove }: { doc: Doc; onClose: () => void; 
           </Content>
         </InlineAlert>
       ) : busy ? (
-        <Flex direction="column" gap="size-150" alignItems="center" UNSAFE_style={{ padding: '32px 0' }}>
+        <Flex direction="column" gap="size-150" alignItems="center" UNSAFE_className="pad32">
           <ProgressCircle isIndeterminate aria-label="Working" />
           <span className="muted">{WORKING[doc.phase] ?? 'Uploading'}...</span>
         </Flex>
       ) : (
         <Flex direction="column" gap="size-200">
-          <div>
-            <div className="small muted" style={{ marginBottom: 4 }}>Why the model says so</div>
-            <div className="evidence">{doc.proposal.evidence}</div>
+          <div className="small muted">
+            {doc.proposal.by === 'model' ? 'The model suggested this type.' : 'Suggested by the rules: they only tell an addendum by its own words.'}
+            {!doc.proposal.checked && ' Not found in the document; check it.'}
           </div>
           <Picker label="Document type" items={DOC_TYPES} selectedKey={doc.type} isDisabled={locked} onSelectionChange={(k) => k && setType(doc.id, k as typeof doc.type)}
             description={t.description} width="100%">
@@ -337,20 +330,22 @@ function Inspector({ doc, onClose, onRemove }: { doc: Doc; onClose: () => void; 
                 : 'No speakers could be found without the model. The call will be read with no speakers.'}
             </Well>
           )}
-          <div>
-            <div className="small muted" style={{ marginBottom: 4 }}>First lines</div>
-            <div className="preview">{doc.preview.join('\n')}</div>
-          </div>
+          {doc.format === 'pdf' && (
+            <div>
+              <div className="small muted mb4">First page</div>
+              <img className="pageimg" src={pageImage} alt={`Page 1 of ${doc.name}`} />
+            </div>
+          )}
           <Flex gap="size-100" justifyContent="end">
             <ActionButton isQuiet onPress={onRemove}><Delete /><Text>Remove</Text></ActionButton>
-            <div style={{ flex: 1 }} />
+            <div className="grow" />
             {locked ? (
               <Button variant="secondary" onPress={() => patch(doc.id, { confirmed: false, phase: 'review' })}>Edit</Button>
             ) : (
               <Button variant="accent" isDisabled={gaps.length > 0} onPress={() => confirm([doc.id])}>Confirm</Button>
             )}
           </Flex>
-          {gaps.length > 0 && !locked && <span className="small muted" style={{ textAlign: 'right' }}>Add the {gaps.join(' and ').toLowerCase()} to confirm.</span>}
+          {gaps.length > 0 && !locked && <span className="small muted right">Add the {gaps.join(' and ').toLowerCase()} to confirm.</span>}
         </Flex>
       )}
     </aside>

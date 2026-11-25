@@ -4,7 +4,7 @@ import { useIntake } from './store';
 
 /** Knobs for playing with the mock: none of this exists in the real app. */
 export function MockControls() {
-  const { s, setMock, reset, loadSample, view } = useIntake();
+  const { s, setMock, reset, loadSample } = useIntake();
   return (
     <div className="mockfab">
       <DialogTrigger type="popover" placement="bottom start">
@@ -28,8 +28,7 @@ export function MockControls() {
                 <Link><a href="/samples/albany-cctv-sample-bid.zip" download>download the zip</a></Link>, or find them in web/mock/public/samples.
               </Text>
               <Flex gap="size-100" wrap>
-                <Button variant="secondary" onPress={() => { loadSample(); }}>Load sample bid</Button>
-                <Button variant="negative" style="outline" onPress={() => { reset(); view('bids'); }}>Start over</Button>
+                <Button variant="negative" style="outline" onPress={() => { reset(); loadSample(); }}>Start over</Button>
               </Flex>
             </Flex>
           </Content>
