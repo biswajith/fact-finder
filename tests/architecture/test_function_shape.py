@@ -62,11 +62,14 @@ def _own_nodes(fn: ast.AST) -> list[ast.AST]:
 
 
 def _depth(node: ast.AST, level: int = 0) -> int:
+    """The deepest nesting of compound statements. An `elif` is part of its `if`, not a level deeper."""
     deepest = level
+    elif_of = node.orelse[0] if isinstance(node, ast.If) and len(node.orelse) == 1 else None
     for child in ast.iter_child_nodes(node):
         if isinstance(child, (*FUNCTIONS, ast.ClassDef)):
             continue
-        deepest = max(deepest, _depth(child, level + (1 if isinstance(child, NEST) else 0)))
+        step = 1 if isinstance(child, NEST) and child is not elif_of else 0
+        deepest = max(deepest, _depth(child, level + step))
     return deepest
 
 

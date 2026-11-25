@@ -1,4 +1,4 @@
-from fact_extractor.normalize import missing_values, values
+from fact_extractor.text.normalize import missing_values, values
 
 
 def test_dates_and_times_normalised():

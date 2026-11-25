@@ -14,13 +14,14 @@ import math
 import os
 import re
 import time
-import unicodedata
 from collections import Counter
 from dataclasses import dataclass, field
 from typing import Any, AsyncIterator, Awaitable, Callable, Protocol
 
 from ..models import CATEGORIES, FLAGS
 from ..normalize import missing_values
+from ..text.clip import clip_json
+from ..text.words import fold, search_terms
 from . import ModelUnavailable, model_name, require_api_key
 from . import planning as P
 from . import points as PT
@@ -49,7 +50,6 @@ MAX_TIMELINE_IDS = 12  # facts one [[timeline:...]] block may name
 HISTORY_MAX = 40
 HISTORY_MIN = 20
 HISTORY_BLOCK = HISTORY_MAX - HISTORY_MIN
-_WORD = re.compile(r"\w+")
 
 
 # --- the model side ---------------------------------------------------------------------------
@@ -289,28 +289,8 @@ class Ctx:
     replanned: bool = False  # propose_plan just replaced the running plan: the loop decides whether it waits
 
 
-_DASHES = dict.fromkeys(map(ord, "\u2010\u2011\u2012\u2013\u2014\u2015\u2212"), "-")
-_APOSTROPHES = dict.fromkeys(map(ord, "'\u2018\u2019\u201b\u02bc`\u00b4"), "")
-
-
-def _fold(word: str) -> str:
-    """Light plural folding: cities -> city, bids -> bid. Leaves short words and ss/us/is endings alone."""
-    if len(word) > 4 and word.endswith("ies"):
-        return word[:-3] + "y"
-    if len(word) > 3 and word.endswith("s") and word[-2] not in "sui":
-        return word[:-1]
-    return word
-
-
-def _tokens(text: str) -> set[str]:
-    """Search terms of a text: its words, plus every adjacent pair of words joined, so that
-    'Info-Tech', 'info tech' and 'INFO TECH' all give info, tech and infotech, and a query
-    'infotech' matches them. Case, dashes, curly quotes and apostrophes do not matter."""
-    text = unicodedata.normalize("NFKC", text).lower().translate(_DASHES).translate(_APOSTROPHES)
-    words = _WORD.findall(text)
-    terms = {_fold(w) for w in words}
-    terms.update(_fold(a + b) for a, b in zip(words, words[1:]))
-    return terms
+_fold = fold
+_tokens = search_terms
 
 
 def _score(query: set[str], text: str) -> int:
@@ -1116,17 +1096,7 @@ async def run_tool(ctx: Ctx, call: ToolCall) -> tuple[dict, dict, bool]:
 # --- the loop ------------------------------------------------------------------------------------
 
 
-def _clip(v: Any, depth: int = 0) -> Any:
-    """Shorten a tool's arguments for the chat log: strings over 300 characters are cut, long lists trimmed."""
-    if isinstance(v, str):
-        return v if len(v) <= 300 else v[:300] + "..."
-    if depth > 4:
-        return "..."
-    if isinstance(v, list):
-        return [_clip(x, depth + 1) for x in v[:20]] + (["..."] if len(v) > 20 else [])
-    if isinstance(v, dict):
-        return {str(k): _clip(x, depth + 1) for k, x in v.items()}
-    return v
+_clip = clip_json
 
 
 def _parsed_args(call: ToolCall) -> Any:

@@ -43,6 +43,7 @@ from datetime import datetime, timezone
 
 from . import prompts, xref
 from .domain import ids as _ids
+from .text.modal import modal_flags  # noqa: F401  (the flags of a unit are read in text/modal.py)
 from .llm import CallFailed, LLMClient, RateLimited, Request
 from .models import CallRecord, CallSpec, TaggedDocument
 from .normalize import _STOP, missing_values, values, words
@@ -372,24 +373,6 @@ def apply_groups(records: list[dict], groups: list[tuple[str, str, list[dict]]],
         gid = _ids.group_id(doc_id, kind, (m["fact_id"] for m in members))
         for m in members:
             m.update({"group_id": gid, "group_kind": kind, "group_title": title or members[0]["text"]})
-
-
-# --- mandatory and desirable, from the unit's own words ----------------------------------
-
-_MANDATORY = re.compile(r"\b(shall|must|required|requires?|mandatory|will not be (?:considered|accepted|opened))\b", re.I)
-_DESIRABLE = re.compile(r"\b(should|preferred|preferably|prefers?|desires?|desired|desirable|encouraged?|optional|recommended)\b", re.I)
-_BINDS_BIDDER = ("R", "S", "G", "C", "X")  # categories where a modal verb is about the bidder
-
-
-def modal_flags(code: str, text: str) -> list[str]:
-    """`mandatory` or `desirable`, read from the wording. The same text gives the same flag."""
-    if code not in _BINDS_BIDDER:
-        return []
-    if _MANDATORY.search(text):
-        return ["mandatory"]
-    if _DESIRABLE.search(text):
-        return ["desirable"]
-    return []
 
 
 # --- config, plan ------------------------------------------------------------------------

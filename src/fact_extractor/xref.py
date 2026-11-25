@@ -33,6 +33,7 @@ import unicodedata
 from dataclasses import dataclass, field
 
 from .normalize import _STOP
+from .text.clip import clip_words
 from .models import TaggedDocument
 
 KINDS = ("section", "attachment", "external")
@@ -245,10 +246,7 @@ def _subject(r: Ref) -> str:
     return _label(Ref(r.unit, t, r.target, r.kind)) if t else _label(r)
 
 
-def _clip(text: str, words: int) -> str:
-    """At most `words` words of text, with an ellipsis when cut. Problem texts never carry long raw phrases."""
-    w = text.split()
-    return " ".join(w[:words]) + (" ..." if len(w) > words else "")
+_clip = clip_words
 
 
 def page_of(doc: TaggedDocument, uid: str) -> str:

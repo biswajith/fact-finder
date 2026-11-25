@@ -26,11 +26,12 @@ from __future__ import annotations
 import re
 
 from .normalize import values as _values
+from .text.months import STEMS
 
 LEVEL = {1: "the buyer's document", 2: "the buyer on a call", 3: "our side on a call", 4: "the team's notes"}
 OPEN = ("needs_review",)  # statuses a person must look at
 
-_MONTH = re.compile(r"\b(jan|feb|mar|apr|may|jun|jul|aug|sep|oct|nov|dec)[a-z]*\b", re.I)
+_MONTH = re.compile(r"\b(" + "|".join(STEMS) + r")[a-z]*\b", re.I)
 _ABOUT = re.compile(r"\b(about|around|roughly|approximately|approx|nearly|some)\b|~", re.I)
 _DATE_KEYS = ("date", "due", "start", "deadline")
 

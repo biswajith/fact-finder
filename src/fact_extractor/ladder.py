@@ -23,6 +23,7 @@ from dataclasses import dataclass, field
 
 from . import playbooks
 from .domain import ids as _ids
+from .text.clip import clip
 
 CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
 SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document does that settles a conflict
@@ -72,9 +73,7 @@ def outcome(
     return "replace" if later else "keep-old"
 
 
-def _clip(text: str, n: int = 70) -> str:
-    text = " ".join(str(text).split())
-    return text if len(text) <= n else text[: n - 1] + "…"
+_clip = clip
 
 
 def _flagged(fact: dict) -> list[str]:

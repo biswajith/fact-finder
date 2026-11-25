@@ -36,6 +36,8 @@ from . import units as U
 from . import xref
 from .models import TaggedDocument
 from .normalize import _STOP, values
+from .text.clip import clip
+from .text.words import content_terms
 from .playbooks import Playbook
 
 ALL_KINDS = ("REPLACES", "REMOVES", "ADDS", "CLARIFIES", "CONFIRMS", "DISAGREES", "NONE")
@@ -91,8 +93,7 @@ def token(doc_no: int, unit_id: str) -> str:
 # --- candidates --------------------------------------------------------------------------
 
 
-def _toks(text: str) -> set[str]:
-    return {t for t in re.findall(r"\d+(?:\.\d+)+|[a-z0-9]+", text.lower()) if t not in _STOP and len(t) > 1}
+_toks = content_terms
 
 
 def _vals(text: str) -> set[str]:
@@ -174,9 +175,7 @@ def build_rows(doc_no: int, doc: TaggedDocument, cands: Candidates, earlier: Ear
     return rows
 
 
-def _clip(text: str, n: int) -> str:
-    text = " ".join(text.split())
-    return text if len(text) <= n else text[: n - 1] + "…"
+_clip = clip
 
 
 def relate_task(batch: list[dict]) -> str:
