@@ -1,0 +1,2694 @@
+[
+  {
+    "fact_id": "f_a7bc51e5ff",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The account is the City of Durham, North Carolina.",
+    "text_from": "model",
+    "source_text": "Field: Account | Value: City of Durham, NC",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r1",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Account | Value: City of Durham, NC",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "buyer.organization",
+    "value": "City of Durham, NC",
+    "key_votes": [
+      "buyer.organization",
+      "buyer.organization",
+      "buyer.organization"
+    ]
+  },
+  {
+    "fact_id": "f_9c9736eb87",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The solicitation is RFP #24-0031, Oracle ERP Implementation Partner.",
+    "text_from": "model",
+    "source_text": "Field: Solicitation | Value: RFP #24-0031, Oracle ERP Implementation Partner",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r2",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Solicitation | Value: RFP #24-0031, Oracle ERP Implementation Partner",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "solicitation.number",
+    "value": "24-0031",
+    "key_votes": [
+      "solicitation.number",
+      "solicitation.number",
+      "solicitation.number"
+    ]
+  },
+  {
+    "fact_id": "f_a268fcc013",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "E",
+    "also": null,
+    "text": "The opportunity is short-listed, and presentations are being prepared.",
+    "text_from": "model",
+    "source_text": "Field: Stage | Value: Short-listed, preparing for presentations",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r3",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Stage | Value: Short-listed, preparing for presentations",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "-",
+      "B",
+      "E"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_71314dc8fd",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "The estimated implementation amount is $7,900,000 over about 30 months.",
+    "text_from": "model",
+    "source_text": "Field: Amount | Value: $7,900,000 (implementation, about 30 months)",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r4",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Amount | Value: $7,900,000 (implementation, about 30 months)",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "B",
+      "C"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "opportunity.amount",
+    "value": "$7,900,000",
+    "key_votes": [
+      "opportunity.amount",
+      "budget.amount",
+      "implementation.value"
+    ]
+  },
+  {
+    "fact_id": "f_cc707d93a4",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "COMPETITOR",
+    "also": null,
+    "text": "Competitors are two national integrators and Brightline, a regional Oracle partner.",
+    "text_from": "model",
+    "source_text": "Field: Competitors | Value: Two national integrators, Brightline (regional Oracle partner)",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r10",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Competitors | Value: Two national integrators, Brightline (regional Oracle partner)",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "COMPETITOR",
+      "COMPETITOR",
+      "COMPETITOR"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_8636357da9",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Lakemont Utility Advisors is under discussion as a utility-billing teaming partner.",
+    "text_from": "model",
+    "source_text": "Field: Teaming | Value: Lakemont Utility Advisors (utility billing, under discussion)",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r11",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Teaming | Value: Lakemont Utility Advisors (utility billing, under discussion)",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_7a4930ee48",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Decide on a second municipal reference or teaming by 8/9.",
+    "text_from": "model",
+    "source_text": "Field: Next step | Value: Second municipal reference or teaming decision by 8/9",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p1.t1r12",
+        "page": 1,
+        "page_label": "0",
+        "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+        "text": "Field: Next step | Value: Second municipal reference or teaming decision by 8/9",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "reference-or-teaming-decision.due",
+    "value": "8/9",
+    "key_votes": [
+      "reference-or-teaming-decision.due",
+      "next-step.due",
+      "reference-or-teaming.decision-due"
+    ]
+  },
+  {
+    "fact_id": "f_b53256dcd5",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "Oracle was selected in phase one; this RFP is for the implementation partner, and Info-Tech Research Group runs the City’s selection.",
+    "text_from": "model",
+    "source_text": "Oracle was picked in phase one; this RFP buys only the implementation partner. Info-Tech Research Group runs the selection for the City.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p2.1",
+        "page": 2,
+        "page_label": "1",
+        "section": "Account background",
+        "text": "Oracle was picked in phase one; this RFP buys only the implementation partner. Info-Tech Research Group runs the selection for the City.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_3a23612984",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The scope covers ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing; current systems include Tyler Munis, Kronos, NeoGov, and others.",
+    "text_from": "model",
+    "source_text": "Scope is wide: ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing. Today almost everything runs on Tyler Munis, plus Kronos, NeoGov and a long tail.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p2.2",
+        "page": 2,
+        "page_label": "1",
+        "section": "Account background",
+        "text": "Scope is wide: ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing. Today almost everything runs on Tyler Munis, plus Kronos, NeoGov and a long tail.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_65b2392478",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The City has about 2,900 employees; HCM and payroll are the largest workstream, and utility billing is the riskiest.",
+    "text_from": "model",
+    "source_text": "About 2,900 employees, so HCM and payroll are the biggest piece of work. Utility billing is the riskiest.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p2.3",
+        "page": 2,
+        "page_label": "1",
+        "section": "Account background",
+        "text": "About 2,900 employees, so HCM and payroll are the biggest piece of work. Utility billing is the riskiest.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "employee.count",
+    "value": "2,900 employees",
+    "key_votes": [
+      "employee.count",
+      "",
+      "total-employees.count"
+    ]
+  },
+  {
+    "fact_id": "f_44cbdd7221",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "DECIDER",
+    "also": "D",
+    "text": "The City Manager or Council awards after negotiation, so the start date depends on their calendar.",
+    "text_from": "model",
+    "source_text": "Award goes to the City Manager or Council after negotiation, so the start date depends on their calendar.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p2.4",
+        "page": 2,
+        "page_label": "1",
+        "section": "Account background",
+        "text": "Award goes to the City Manager or Council after negotiation, so the start date depends on their calendar.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_d54fd2fe06",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "DECIDER",
+    "also": "PRIORITY",
+    "text": "Renee Caldwell, ERP Program Manager, leads the City’s day-to-day work, knows us from a February Oracle public-sector user group, and wants a phased plan she can defend to Council.",
+    "text_from": "model",
+    "source_text": "**Renee Caldwell, ERP Program Manager.** Day-to-day lead for the City. Knows us from an Oracle public-sector user group in February, before the RFP. Wants a phased plan she can defend to Council.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p3.1",
+        "page": 3,
+        "page_label": "2",
+        "section": "People",
+        "text": "**Renee Caldwell, ERP Program Manager.** Day-to-day lead for the City. Knows us from an Oracle public-sector user group in February, before the RFP. Wants a phased plan she can defend to Council.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_8cd88ce30a",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "DECIDER",
+    "also": "PRIORITY",
+    "text": "Kevin Osei owns utility billing, was burned by the last Munis upgrade, and is skeptical of providers without utility-billing references.",
+    "text_from": "model",
+    "source_text": "**Kevin Osei, Customer Billing Services.** Owns utility billing. Burned by the last Munis upgrade. Skeptical of anyone without utility billing references.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p3.2",
+        "page": 3,
+        "page_label": "2",
+        "section": "People",
+        "text": "**Kevin Osei, Customer Billing Services.** Owns utility billing. Burned by the last Munis upgrade. Skeptical of anyone without utility billing references.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_572ce87f30",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "DECIDER",
+    "also": null,
+    "text": "Lauren from Budget and Management Services joined the briefing by phone and seems close to Risk Management.",
+    "text_from": "model",
+    "source_text": "**Lauren (Budget and Management Services).** On the briefing by phone. Seems close to Risk Management.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p3.3",
+        "page": 3,
+        "page_label": "2",
+        "section": "People",
+        "text": "**Lauren (Budget and Management Services).** On the briefing by phone. Seems close to Risk Management.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_f955903203",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "DECIDER",
+    "also": null,
+    "text": "Marco Delgado of Info-Tech runs the process and scoring sheets; everything goes through him, and he is strict about the process.",
+    "text_from": "model",
+    "source_text": "**Marco Delgado, Info-Tech.** Runs the process and the scoring sheets. Everything goes through him; he is strict about it.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p3.4",
+        "page": 3,
+        "page_label": "2",
+        "section": "People",
+        "text": "**Marco Delgado, Info-Tech.** Runs the process and the scoring sheets. Everything goes through him; he is strict about it.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_2c1aaf8ed6",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "Since the RFP was issued, City staff contact has been only through Info-Tech; Renee also knows this.",
+    "text_from": "model",
+    "source_text": "Since the RFP came out, no contact with City staff except through Info-Tech. Renee knows this too.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p3.5",
+        "page": 3,
+        "page_label": "2",
+        "section": "People",
+        "text": "Since the RFP came out, no contact with City staff except through Info-Tech. Renee knows this too.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_61df5ea363",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "PRIORITY",
+    "also": null,
+    "text": "The buyer prioritizes correct utility billing, and Kevin will decide whether he trusts us.",
+    "text_from": "model",
+    "source_text": "Utility billing done right. Kevin will decide whether he trusts us.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p4.1",
+        "page": 4,
+        "page_label": "3",
+        "section": "Hot buttons",
+        "text": "Utility billing done right. Kevin will decide whether he trusts us.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_47197b92dc",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "PRIORITY",
+    "also": null,
+    "text": "The buyer wants payroll live on January 1 for a clean tax year.",
+    "text_from": "model",
+    "source_text": "Payroll live on a January 1, for a clean tax year.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p4.2",
+        "page": 4,
+        "page_label": "3",
+        "section": "Hot buttons",
+        "text": "Payroll live on a January 1, for a clean tax year.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "fact_id": "f_f2908fd868",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "PRIORITY",
+    "also": null,
+    "text": "The buyer wants a phased plan that spells out City staff time because City staff are thin.",
+    "text_from": "model",
+    "source_text": "A phased plan with City staff time spelled out; they are thin.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p4.3",
+        "page": 4,
+        "page_label": "3",
+        "section": "Hot buttons",
+        "text": "A phased plan with City staff time spelled out; they are thin.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_90cf786230",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "COMPETITOR",
+    "also": null,
+    "text": "The two national integrators have larger municipal client lists but weak utility-billing references.",
+    "text_from": "model",
+    "source_text": "The two national integrators have bigger municipal lists but weak utility billing references.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p6.1",
+        "page": 6,
+        "page_label": "5",
+        "section": "Competition",
+        "text": "The two national integrators have bigger municipal lists but weak utility billing references.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "COMPETITOR",
+      "COMPETITOR",
+      "COMPETITOR"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_4156ea8ad5",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": "COMPETITOR",
+    "text": "Our Oracle representative says, unconfirmed, that Brightline is pricing around $9M; do not use this information.",
+    "text_from": "model",
+    "source_text": "Brightline is regional and cheap. Our Oracle rep says they are pricing around $9M. Not confirmed. Do not use.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p6.2",
+        "page": 6,
+        "page_label": "5",
+        "section": "Competition",
+        "text": "Brightline is regional and cheap. Our Oracle rep says they are pricing around $9M. Not confirmed. Do not use.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "COMPETITOR"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_5022cdcd60",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "BUDGET",
+    "also": null,
+    "text": "Our target price is $7.5-8.2M, fixed price by phase, with contingency carried in utility billing.",
+    "text_from": "model",
+    "source_text": "Target $7.5-8.2M, fixed price by phase. Utility billing is where we carry contingency.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p7.1",
+        "page": 7,
+        "page_label": "6",
+        "section": "Pricing",
+        "text": "Target $7.5-8.2M, fixed price by phase. Utility billing is where we carry contingency.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "BUDGET",
+      "-"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "budget.amount",
+    "value": "$7.5-8.2M",
+    "key_votes": [
+      "",
+      "budget.amount",
+      "implementation.value"
+    ]
+  },
+  {
+    "fact_id": "f_eaba339954",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Legal must check whether the RFP permits our standard 90-day price validity.",
+    "text_from": "model",
+    "source_text": "Our standard price validity is 90 days; Legal to check against the RFP.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p7.2",
+        "page": 7,
+        "page_label": "6",
+        "section": "Pricing",
+        "text": "Our standard price validity is 90 days; Legal to check against the RFP.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "proposal.validity-period",
+    "value": "90 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      ""
+    ]
+  },
+  {
+    "fact_id": "f_b044194a3e",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": "C",
+    "text": "Legal wants termination for convenience on 30 days’ notice treated as an exception.",
+    "text_from": "model",
+    "source_text": "Termination for convenience on 30 days' notice: Legal wants it as an exception.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p7.3",
+        "page": 7,
+        "page_label": "6",
+        "section": "Pricing",
+        "text": "Termination for convenience on 30 days' notice: Legal wants it as an exception.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "risk"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "fact_id": "f_2bdda47582",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": "R",
+    "text": "The RFP requires Oracle work for at least two municipalities with populations of 100k-500k in the last five years; Riverbend qualifies, Pine Hollow does not.",
+    "text_from": "model",
+    "source_text": "**Mandatory references.** The RFP needs Oracle work for at least two municipalities of 100k-500k in the last five years. Riverbend (210k) counts. Pine Hollow is 82k, so it doesn't. Options: Lakemont's municipal client (165k) through teaming, or our county project, which is not a municipality. Decide by 8/9.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p8.1",
+        "page": 8,
+        "page_label": "7",
+        "section": "Risks",
+        "text": "**Mandatory references.** The RFP needs Oracle work for at least two municipalities of 100k-500k in the last five years. Riverbend (210k) counts. Pine Hollow is 82k, so it doesn't. Options: Lakemont's municipal client (165k) through teaming, or our county project, which is not a municipality. Decide by 8/9.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_2297f2bec5",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "QUESTION",
+    "also": null,
+    "text": "Utility billing scope and data quality are risks.",
+    "text_from": "model",
+    "source_text": "Utility billing scope and data quality.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p8.2",
+        "page": 8,
+        "page_label": "7",
+        "section": "Risks",
+        "text": "Utility billing scope and data quality.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "QUESTION",
+      "QUESTION",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_8fe1cc9178",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "Council timing could push the start into 2025 and squeeze the January 2026 payroll date.",
+    "text_from": "model",
+    "source_text": "Council timing could push the start into 2025 and squeeze the January 2026 payroll date.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p8.3",
+        "page": 8,
+        "page_label": "7",
+        "section": "Risks",
+        "text": "Council timing could push the start into 2025 and squeeze the January 2026 payroll date.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_4005ad3dda",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "The RFP was issued on 2024-05-10.",
+    "text_from": "model",
+    "source_text": "**2024-05-13, SW.** RFP out 5/10.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.1",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "**2024-05-13, SW.** RFP out 5/10.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "-",
+      "D"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_a05b9a4177",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": "S",
+    "text": "Proposals were due by email to the UBC Division, copying Info-Tech, on 2024-06-10 at 5pm ET; questions closed 2024-05-24 at 2pm ET.",
+    "text_from": "model",
+    "source_text": "Due Mon 6/10, 5pm ET, by email to the UBC Division, copy Info-Tech. Questions close 5/24, 2pm ET.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.3",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Due Mon 6/10, 5pm ET, by email to the UBC Division, copy Info-Tech. Questions close 5/24, 2pm ET.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "proposal.due",
+    "value": "2024-06-10 17:00 ET",
+    "key_votes": [
+      "proposal.due",
+      "proposal.due",
+      "proposal.due"
+    ]
+  },
+  {
+    "fact_id": "f_6af3a21476",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "R",
+    "also": null,
+    "text": "The bidder must be an Oracle approved partner and provide references for two municipalities with populations of 100k-500k.",
+    "text_from": "model",
+    "source_text": "Mandatory: Oracle approved partner (yes); two municipalities of 100k-500k (see Risks).",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.4",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Mandatory: Oracle approved partner (yes); two municipalities of 100k-500k (see Risks).",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "mandatory"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_919456e8b7",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "Pricing was indicative initially and would be refined for short-listed firms.",
+    "text_from": "model",
+    "source_text": "Pricing is indicative now and refined for short-listed firms.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.5",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Pricing is indicative now and refined for short-listed firms.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_9040bcba50",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "The team decided to bid on 2024-05-21.",
+    "text_from": "model",
+    "source_text": "**2024-05-21, SW and NB.** Bid/no-bid: BID. Nadia is engagement partner, Eli solution lead.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.6",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "**2024-05-21, SW and NB.** Bid/no-bid: BID.",
+        "bbox": null
+      },
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.7",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Nadia is engagement partner, Eli solution lead.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_58a1fb6aa2",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Start teaming talks with Lakemont to address the reference gap.",
+    "text_from": "model",
+    "source_text": "Reference gap found: Pine Hollow is 82k. Start teaming talks with Lakemont.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.8",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Reference gap found: Pine Hollow is 82k. Start teaming talks with Lakemont.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_5a095df90d",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Legal must review the model contract’s price validity and 30-day termination terms.",
+    "text_from": "model",
+    "source_text": "Legal review of the model contract: price validity, 30-day termination.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.9",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Legal review of the model contract: price validity, 30-day termination.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_a97ec2be6c",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "The proposal was submitted by email on 2024-06-07.",
+    "text_from": "model",
+    "source_text": "**2024-06-07, SW.** Submitted by email.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.10",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "**2024-06-07, SW.** Submitted by email.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "ACTION",
+      "D"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_251d70a18b",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "S",
+    "also": null,
+    "text": "The submission included a proposal PDF, response template, pricing template, Attachment A EBOP form, UBE statement of intent, and online diversity questionnaire.",
+    "text_from": "model",
+    "source_text": "Proposal PDF, response template, pricing template, Attachment A EBOP form, UBE statement of intent, diversity questionnaire online.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.11",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Proposal PDF, response template, pricing template, Attachment A EBOP form, UBE statement of intent, diversity questionnaire online.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_e042936fc3",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "S",
+    "also": null,
+    "text": "Section 3.17 lists attachments differently from Section 3.15; the team followed Section 3.15.",
+    "text_from": "model",
+    "source_text": "Section 3.17 lists the attachments differently from 3.15; we followed 3.15.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.12",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Section 3.17 lists the attachments differently from 3.15; we followed 3.15.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_93c28aea12",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "Proposals were due on 2024-06-10 at 2pm, not 5pm; the team submitted early.",
+    "text_from": "model",
+    "source_text": "Close date was wrong in CRM: due at 2pm on 6/10, not 5pm. We were early anyway.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.13",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Close date was wrong in CRM: due at 2pm on 6/10, not 5pm. We were early anyway.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "proposal.due",
+    "value": "2024-06-10 14:00 ET",
+    "key_votes": [
+      "proposal.due",
+      "proposal.due",
+      "proposal.due"
+    ]
+  },
+  {
+    "fact_id": "f_ca80ee2717",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "The team was short-listed on 2024-07-12.",
+    "text_from": "model",
+    "source_text": "**2024-07-12, SW.** Short-listed.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.14",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "**2024-07-12, SW.** Short-listed.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "B",
+      "E"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "shortlist.notice-date",
+    "value": "2024-07-12",
+    "key_votes": [
+      "shortlist.notice-date",
+      "shortlist.notice-date",
+      ""
+    ]
+  },
+  {
+    "fact_id": "f_cf76672882",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "The briefing call was on 2024-07-24.",
+    "text_from": "model",
+    "source_text": "Briefing call 7/24.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.15",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Briefing call 7/24.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_9c9bb3f72b",
+    "group_kind": "same",
+    "group_title": "The briefing call was on 2024-07-24.",
+    "level": 4,
+    "key": "briefing-call.date",
+    "value": "2024-07-24",
+    "key_votes": [
+      "meeting.date",
+      "briefing-call.date",
+      "briefing-call.date"
+    ]
+  },
+  {
+    "fact_id": "f_0bb953965b",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "Presentation dates were still to be determined.",
+    "text_from": "model",
+    "source_text": "Presentation dates still TBD.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.16",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Presentation dates still TBD.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "presentations.date",
+    "value": "TBD",
+    "key_votes": [
+      "presentations.date",
+      "presentations.date",
+      "presentations.date"
+    ]
+  },
+  {
+    "fact_id": "f_348e346a3a",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "The 2024-07-24 short-list briefing included Info-Tech, Renee Caldwell, Kevin Osei, and Lauren by phone.",
+    "text_from": "model",
+    "source_text": "**2024-07-24, SW.** Short-list briefing (Info-Tech, Renee, Kevin; Lauren by phone).",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.17",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "**2024-07-24, SW.** Short-list briefing (Info-Tech, Renee, Kevin; Lauren by phone).",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_9c9bb3f72b",
+    "group_kind": "same",
+    "group_title": "The briefing call was on 2024-07-24.",
+    "level": 4,
+    "key": "meeting.date",
+    "value": "2024-07-24",
+    "key_votes": [
+      "meeting.date",
+      "briefing-call.date",
+      ""
+    ]
+  },
+  {
+    "fact_id": "f_10c0bfe9cb",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": "S",
+    "text": "Presentations were planned for the week of 2024-09-16 at City Hall, lasting three hours and recorded, with 90 minutes of scripted scenarios; the agenda would arrive about two weeks ahead.",
+    "text_from": "model",
+    "source_text": "Presentations week of 9/16, three hours at City Hall, recorded. 90 minutes of scripted scenarios. Agenda about two weeks ahead.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.18",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Presentations week of 9/16, three hours at City Hall, recorded. 90 minutes of scripted scenarios. Agenda about two weeks ahead.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "S",
+      "?"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "presentation.duration",
+    "value": "3 hours",
+    "key_votes": [
+      "presentation.duration",
+      "presentations.date",
+      "presentation.duration"
+    ]
+  },
+  {
+    "fact_id": "f_7a851b62a1",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "Refined pricing was due one week before the bidder’s presentation slot.",
+    "text_from": "model",
+    "source_text": "Refined pricing due one week before our slot.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.19",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Refined pricing due one week before our slot.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "refined-pricing.due",
+    "value": "1 week before presentation slot",
+    "key_votes": [
+      "refined-pricing.due",
+      "refined-pricing.due",
+      "refined-pricing.due"
+    ]
+  },
+  {
+    "fact_id": "f_bd63d6113a",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "Marco Delgado said price validity should be 180 days, replacing the team’s assumption.",
+    "text_from": "model",
+    "source_text": "Price validity: Marco says keep 180 days. Change our assumption.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.20",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Price validity: Marco says keep 180 days. Change our assumption.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "C",
+      "C"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "proposal.validity-period",
+    "value": "180 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "fact_id": "f_56178940ad",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "PRIORITY",
+    "also": "D",
+    "text": "The City wants phases for finance and procurement, then HCM and payroll, then utility billing; payroll’s January 1 target is 2026.",
+    "text_from": "model",
+    "source_text": "They want phased: finance and procurement, HCM and payroll, utility billing last. Payroll on January 1, target 2026.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.21",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "They want phased: finance and procurement, HCM and payroll, utility billing last. Payroll on January 1, target 2026.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "payroll.go-live.date",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "fact_id": "f_c44d8851cb",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The City has about 95k utility accounts with monthly billing.",
+    "text_from": "model",
+    "source_text": "About 95k utility accounts, monthly billing.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.22",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "About 95k utility accounts, monthly billing.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "meter-to-cash-module.accounts",
+    "value": "95,000 utility accounts",
+    "key_votes": [
+      "meter-to-cash-module.accounts",
+      "meter-to-cash-module.accounts",
+      "meter-to-cash-module.accounts"
+    ]
+  },
+  {
+    "fact_id": "f_f89f4caf17",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "Price to the RFP’s 40 Meter to Cash users and state 60 full users as an assumption, per Kevin Osei and Marco Delgado.",
+    "text_from": "model",
+    "source_text": "Kevin says Meter to Cash is about 60 full users, not 40. Marco: price to the RFP's 40, state 60 as an assumption.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.23",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Kevin says Meter to Cash is about 60 full users, not 40. Marco: price to the RFP's 40, state 60 as an assumption.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "R"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "meter-to-cash-module.users",
+    "value": "40 users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "fact_id": "f_37a38eb52e",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "B",
+    "also": null,
+    "text": "The City has seven years of financial history from Munis; Kronos is retiring and Oracle Time and Labor will replace it.",
+    "text_from": "model",
+    "source_text": "Seven years of financial history from Munis. Kronos retiring; Oracle Time and Labor replaces it.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.24",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Seven years of financial history from Munis. Kronos retiring; Oracle Time and Labor replaces it.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "financial-history.migration-period",
+    "value": "7 years",
+    "key_votes": [
+      "financial-history.migration-period",
+      "financial-history.migration-period",
+      "financial-history.migration-period"
+    ]
+  },
+  {
+    "fact_id": "f_9754edad98",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "S",
+    "also": null,
+    "text": "Marco Delgado confirmed Attachment A is EBOP; it goes in the notes to all firms.",
+    "text_from": "model",
+    "source_text": "Marco confirmed Attachment A is EBOP; it goes in their notes to all firms.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.25",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Marco confirmed Attachment A is EBOP; it goes in their notes to all firms.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_8bd3d6a9d2",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "Renee Caldwell said 30 days’ termination notice will not move; Marco Delgado said to raise it in negotiation.",
+    "text_from": "model",
+    "source_text": "Termination: Renee says 30 days won't move; Marco says raise it in negotiation.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.26",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Termination: Renee says 30 days won't move; Marco says raise it in negotiation.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "risk"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "fact_id": "f_25707206fe",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "The term is three years plus two one-year options, which the City expects to use.",
+    "text_from": "model",
+    "source_text": "Term three years plus two one-year options; they expect to use both.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.27",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Term three years plus two one-year options; they expect to use both.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "contract.term",
+    "value": "3 years",
+    "key_votes": [
+      "contract.term",
+      "contract.term",
+      "contract.term"
+    ]
+  },
+  {
+    "fact_id": "f_cf0af5168f",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "C",
+    "also": null,
+    "text": "Lauren said Risk will probably want $5M cyber cover; this is not final.",
+    "text_from": "model",
+    "source_text": "Lauren: Risk will probably want $5M cyber cover. Not final.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.28",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Lauren: Risk will probably want $5M cyber cover. Not final.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "cyber-insurance.limit",
+    "value": "$5M",
+    "key_votes": [
+      "cyber-insurance.limit",
+      "cyber-insurance.limit",
+      "cyber-insurance.limit"
+    ]
+  },
+  {
+    "fact_id": "f_4cb664691a",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Marco Delgado will obtain the current livable wage rate because the RFP rate is out of date.",
+    "text_from": "model",
+    "source_text": "Livable wage in the RFP is out of date; Marco will get the current rate.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.29",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Livable wage in the RFP is out of date; Marco will get the current rate.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "C",
+      "R"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_4dd8e9f177",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "D",
+    "also": null,
+    "text": "References will be called in August.",
+    "text_from": "model",
+    "source_text": "References called in August.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.30",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "References called in August.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "references.call-date",
+    "value": "August",
+    "key_votes": [
+      "references.call-date",
+      "references.call-date",
+      "references.call-date"
+    ]
+  },
+  {
+    "fact_id": "f_3eea54224d",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Nadia Brooks said there are two qualifying North Carolina municipalities, but only one until Lakemont is signed; fix this before references are called.",
+    "text_from": "model",
+    "source_text": "Nadia said we have two NC municipalities in the 100k-500k band. We have one until Lakemont is signed. Fix before references are called.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.31",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Nadia said we have two NC municipalities in the 100k-500k band. We have one until Lakemont is signed. Fix before references are called.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "oracle-municipal-projects.count",
+    "value": "2 municipalities",
+    "key_votes": [
+      "oracle-municipal-projects.count",
+      "oracle-municipal-projects.count",
+      "oracle-municipal-projects.count"
+    ]
+  },
+  {
+    "fact_id": "f_105ff4fa3c",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Owner Nadia Brooks must secure the Lakemont teaming agreement and its 165k municipal reference, or use the fallback; this blocks the mandatory reference requirement.",
+    "text_from": "model",
+    "source_text": "Lakemont teaming agreement and their 165k reference, or the fallback. Owner NB. Blocks the mandatory.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.33",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Lakemont teaming agreement and their 165k reference, or the fallback. Owner NB. Blocks the mandatory.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "reference-decision.due",
+    "value": "2024-08-09",
+    "key_votes": [
+      "",
+      "reference-decision.due",
+      "reference-or-teaming.decision-due"
+    ]
+  },
+  {
+    "fact_id": "f_458d6f388a",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Pricing assumptions are 180-day validity and 40 Meter to Cash users priced, with 60 stated as an assumption.",
+    "text_from": "model",
+    "source_text": "Pricing assumptions: 180-day validity; 40 Meter to Cash users priced, 60 stated as an assumption.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.34",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Pricing assumptions: 180-day validity; 40 Meter to Cash users priced, 60 stated as an assumption.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "C"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "proposal.validity-period",
+    "value": "180 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "meter-to-cash-module.users",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "fact_id": "f_a6947105fe",
+    "deal_id": "durham",
+    "doc_id": "durham-deal-notes",
+    "run_id": "run_2026_11_24_3607ce",
+    "category": "ACTION",
+    "also": null,
+    "text": "Prepare the presentation team and hold two dry runs before 2024-09-16.",
+    "text_from": "model",
+    "source_text": "Presentation team and two dry runs before 9/16.",
+    "citations": [
+      {
+        "doc_id": "durham-deal-notes",
+        "id": "p9.35",
+        "page": 9,
+        "page_label": "8",
+        "section": "Activity",
+        "text": "Presentation team and two dry runs before 9/16.",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "deal-notes",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 4,
+    "key": "presentation.date",
+    "value": "2024-09-16",
+    "key_votes": [
+      "",
+      "presentation.date",
+      "presentations.date"
+    ]
+  }
+]

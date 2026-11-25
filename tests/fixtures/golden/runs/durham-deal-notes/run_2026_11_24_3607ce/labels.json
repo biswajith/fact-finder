@@ -1,0 +1,1685 @@
+[
+  {
+    "id": "p1.h1",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.1",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Exported from CRM 2024-07-26.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.2",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Internal: not for the proposal, the City or Info-Tech.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r1",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Account | Value: City of Durham, NC",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "buyer.organization",
+    "value": "City of Durham, NC",
+    "key_votes": [
+      "buyer.organization",
+      "buyer.organization",
+      "buyer.organization"
+    ]
+  },
+  {
+    "id": "p1.t1r2",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Solicitation | Value: RFP #24-0031, Oracle ERP Implementation Partner",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "solicitation.number",
+    "value": "24-0031",
+    "key_votes": [
+      "solicitation.number",
+      "solicitation.number",
+      "solicitation.number"
+    ]
+  },
+  {
+    "id": "p1.t1r3",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Stage | Value: Short-listed, preparing for presentations",
+    "label": "E",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "B",
+      "E"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r4",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Amount | Value: $7,900,000 (implementation, about 30 months)",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "B",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "opportunity.amount",
+    "value": "$7,900,000",
+    "key_votes": [
+      "opportunity.amount",
+      "budget.amount",
+      "implementation.value"
+    ]
+  },
+  {
+    "id": "p1.t1r5",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Probability | Value: 35%",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r6",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Close date | Value: 2024-12-15",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r7",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Owner | Value: Sam Whitfield",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r8",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Engagement partner | Value: Nadia Brooks",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r9",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Solution lead | Value: Eli Navarro",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r10",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Competitors | Value: Two national integrators, Brightline (regional Oracle partner)",
+    "label": "COMPETITOR",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "COMPETITOR",
+      "COMPETITOR",
+      "COMPETITOR"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r11",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Teaming | Value: Lakemont Utility Advisors (utility billing, under discussion)",
+    "label": "ACTION",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.t1r12",
+    "page": "0",
+    "section": "Opportunity: City of Durham - Oracle ERP, HCM and Utility Billing implementation",
+    "text": "Field: Next step | Value: Second municipal reference or teaming decision by 8/9",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "reference-or-teaming-decision.due",
+    "value": "8/9",
+    "key_votes": [
+      "reference-or-teaming-decision.due",
+      "next-step.due",
+      "reference-or-teaming.decision-due"
+    ]
+  },
+  {
+    "id": "p2.h1",
+    "page": "1",
+    "section": "Account background",
+    "text": "Account background",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.1",
+    "page": "1",
+    "section": "Account background",
+    "text": "Oracle was picked in phase one; this RFP buys only the implementation partner. Info-Tech Research Group runs the selection for the City.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.2",
+    "page": "1",
+    "section": "Account background",
+    "text": "Scope is wide: ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing. Today almost everything runs on Tyler Munis, plus Kronos, NeoGov and a long tail.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.3",
+    "page": "1",
+    "section": "Account background",
+    "text": "About 2,900 employees, so HCM and payroll are the biggest piece of work. Utility billing is the riskiest.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "employee.count",
+    "value": "2,900 employees",
+    "key_votes": [
+      "employee.count",
+      "",
+      "total-employees.count"
+    ]
+  },
+  {
+    "id": "p2.4",
+    "page": "1",
+    "section": "Account background",
+    "text": "Award goes to the City Manager or Council after negotiation, so the start date depends on their calendar.",
+    "label": "DECIDER",
+    "also": "D",
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.h1",
+    "page": "2",
+    "section": "People",
+    "text": "People",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.1",
+    "page": "2",
+    "section": "People",
+    "text": "**Renee Caldwell, ERP Program Manager.** Day-to-day lead for the City. Knows us from an Oracle public-sector user group in February, before the RFP. Wants a phased plan she can defend to Council.",
+    "label": "DECIDER",
+    "also": "PRIORITY",
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.2",
+    "page": "2",
+    "section": "People",
+    "text": "**Kevin Osei, Customer Billing Services.** Owns utility billing. Burned by the last Munis upgrade. Skeptical of anyone without utility billing references.",
+    "label": "DECIDER",
+    "also": "PRIORITY",
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.3",
+    "page": "2",
+    "section": "People",
+    "text": "**Lauren (Budget and Management Services).** On the briefing by phone. Seems close to Risk Management.",
+    "label": "DECIDER",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.4",
+    "page": "2",
+    "section": "People",
+    "text": "**Marco Delgado, Info-Tech.** Runs the process and the scoring sheets. Everything goes through him; he is strict about it.",
+    "label": "DECIDER",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "DECIDER",
+      "DECIDER"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.5",
+    "page": "2",
+    "section": "People",
+    "text": "Since the RFP came out, no contact with City staff except through Info-Tech. Renee knows this too.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p4.h1",
+    "page": "3",
+    "section": "Hot buttons",
+    "text": "Hot buttons",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p4.1",
+    "page": "3",
+    "section": "Hot buttons",
+    "text": "Utility billing done right. Kevin will decide whether he trusts us.",
+    "label": "PRIORITY",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p4.2",
+    "page": "3",
+    "section": "Hot buttons",
+    "text": "Payroll live on a January 1, for a clean tax year.",
+    "label": "PRIORITY",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "id": "p4.3",
+    "page": "3",
+    "section": "Hot buttons",
+    "text": "A phased plan with City staff time spelled out; they are thin.",
+    "label": "PRIORITY",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p5.h1",
+    "page": "4",
+    "section": "Win themes",
+    "text": "Win themes",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p5.1",
+    "page": "4",
+    "section": "Win themes",
+    "text": "Utility billing with Lakemont: two Oracle utilities go-lives between us.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p5.2",
+    "page": "4",
+    "section": "Win themes",
+    "text": "North Carolina public-sector team with payroll and tax experience.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p5.3",
+    "page": "4",
+    "section": "Win themes",
+    "text": "A realistic phasing: finance and procurement, then HCM and payroll, then utility billing.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p6.h1",
+    "page": "5",
+    "section": "Competition",
+    "text": "Competition",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p6.1",
+    "page": "5",
+    "section": "Competition",
+    "text": "The two national integrators have bigger municipal lists but weak utility billing references.",
+    "label": "COMPETITOR",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "COMPETITOR",
+      "COMPETITOR",
+      "COMPETITOR"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p6.2",
+    "page": "5",
+    "section": "Competition",
+    "text": "Brightline is regional and cheap. Our Oracle rep says they are pricing around $9M. Not confirmed. Do not use.",
+    "label": "ACTION",
+    "also": "COMPETITOR",
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "COMPETITOR"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p7.h1",
+    "page": "6",
+    "section": "Pricing",
+    "text": "Pricing",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p7.1",
+    "page": "6",
+    "section": "Pricing",
+    "text": "Target $7.5-8.2M, fixed price by phase. Utility billing is where we carry contingency.",
+    "label": "BUDGET",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "BUDGET",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "budget.amount",
+    "value": "$7.5-8.2M",
+    "key_votes": [
+      "",
+      "budget.amount",
+      "implementation.value"
+    ]
+  },
+  {
+    "id": "p7.2",
+    "page": "6",
+    "section": "Pricing",
+    "text": "Our standard price validity is 90 days; Legal to check against the RFP.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "proposal.validity-period",
+    "value": "90 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      ""
+    ]
+  },
+  {
+    "id": "p7.3",
+    "page": "6",
+    "section": "Pricing",
+    "text": "Termination for convenience on 30 days' notice: Legal wants it as an exception.",
+    "label": "ACTION",
+    "also": "C",
+    "flags": [
+      "risk"
+    ],
+    "votes": [
+      "C",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "id": "p8.h1",
+    "page": "7",
+    "section": "Risks",
+    "text": "Risks",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p8.1",
+    "page": "7",
+    "section": "Risks",
+    "text": "**Mandatory references.** The RFP needs Oracle work for at least two municipalities of 100k-500k in the last five years. Riverbend (210k) counts. Pine Hollow is 82k, so it doesn't. Options: Lakemont's municipal client (165k) through teaming, or our county project, which is not a municipality. Decide by 8/9.",
+    "label": "ACTION",
+    "also": "R",
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p8.2",
+    "page": "7",
+    "section": "Risks",
+    "text": "Utility billing scope and data quality.",
+    "label": "QUESTION",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "QUESTION",
+      "QUESTION",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p8.3",
+    "page": "7",
+    "section": "Risks",
+    "text": "Council timing could push the start into 2025 and squeeze the January 2026 payroll date.",
+    "label": "D",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.h1",
+    "page": "8",
+    "section": "Activity",
+    "text": "Activity",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.1",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-05-13, SW.** RFP out 5/10.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "-",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.2",
+    "page": "8",
+    "section": "Activity",
+    "text": "Bid summary from the first read:",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.3",
+    "page": "8",
+    "section": "Activity",
+    "text": "Due Mon 6/10, 5pm ET, by email to the UBC Division, copy Info-Tech. Questions close 5/24, 2pm ET.",
+    "label": "D",
+    "also": "S",
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "proposal.due",
+    "value": "2024-06-10 17:00 ET",
+    "key_votes": [
+      "proposal.due",
+      "proposal.due",
+      "proposal.due"
+    ]
+  },
+  {
+    "id": "p9.4",
+    "page": "8",
+    "section": "Activity",
+    "text": "Mandatory: Oracle approved partner (yes); two municipalities of 100k-500k (see Risks).",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.5",
+    "page": "8",
+    "section": "Activity",
+    "text": "Pricing is indicative now and refined for short-listed firms.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.6",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-05-21, SW and NB.** Bid/no-bid: BID.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.7",
+    "page": "8",
+    "section": "Activity",
+    "text": "Nadia is engagement partner, Eli solution lead.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.8",
+    "page": "8",
+    "section": "Activity",
+    "text": "Reference gap found: Pine Hollow is 82k. Start teaming talks with Lakemont.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.9",
+    "page": "8",
+    "section": "Activity",
+    "text": "Legal review of the model contract: price validity, 30-day termination.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.10",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-06-07, SW.** Submitted by email.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "ACTION",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.11",
+    "page": "8",
+    "section": "Activity",
+    "text": "Proposal PDF, response template, pricing template, Attachment A EBOP form, UBE statement of intent, diversity questionnaire online.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.12",
+    "page": "8",
+    "section": "Activity",
+    "text": "Section 3.17 lists the attachments differently from 3.15; we followed 3.15.",
+    "label": "S",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.13",
+    "page": "8",
+    "section": "Activity",
+    "text": "Close date was wrong in CRM: due at 2pm on 6/10, not 5pm. We were early anyway.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "proposal.due",
+    "value": "2024-06-10 14:00 ET",
+    "key_votes": [
+      "proposal.due",
+      "proposal.due",
+      "proposal.due"
+    ]
+  },
+  {
+    "id": "p9.14",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-07-12, SW.** Short-listed.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "B",
+      "E"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "shortlist.notice-date",
+    "value": "2024-07-12",
+    "key_votes": [
+      "shortlist.notice-date",
+      "shortlist.notice-date",
+      ""
+    ]
+  },
+  {
+    "id": "p9.15",
+    "page": "8",
+    "section": "Activity",
+    "text": "Briefing call 7/24.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "briefing-call.date",
+    "value": "2024-07-24",
+    "key_votes": [
+      "meeting.date",
+      "briefing-call.date",
+      "briefing-call.date"
+    ]
+  },
+  {
+    "id": "p9.16",
+    "page": "8",
+    "section": "Activity",
+    "text": "Presentation dates still TBD.",
+    "label": "D",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "presentations.date",
+    "value": "TBD",
+    "key_votes": [
+      "presentations.date",
+      "presentations.date",
+      "presentations.date"
+    ]
+  },
+  {
+    "id": "p9.17",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-07-24, SW.** Short-list briefing (Info-Tech, Renee, Kevin; Lauren by phone).",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "meeting.date",
+    "value": "2024-07-24",
+    "key_votes": [
+      "meeting.date",
+      "briefing-call.date",
+      ""
+    ]
+  },
+  {
+    "id": "p9.18",
+    "page": "8",
+    "section": "Activity",
+    "text": "Presentations week of 9/16, three hours at City Hall, recorded. 90 minutes of scripted scenarios. Agenda about two weeks ahead.",
+    "label": "D",
+    "also": "S",
+    "flags": [],
+    "votes": [
+      "D",
+      "S",
+      "?"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "presentation.duration",
+    "value": "3 hours",
+    "key_votes": [
+      "presentation.duration",
+      "presentations.date",
+      "presentation.duration"
+    ]
+  },
+  {
+    "id": "p9.19",
+    "page": "8",
+    "section": "Activity",
+    "text": "Refined pricing due one week before our slot.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "refined-pricing.due",
+    "value": "1 week before presentation slot",
+    "key_votes": [
+      "refined-pricing.due",
+      "refined-pricing.due",
+      "refined-pricing.due"
+    ]
+  },
+  {
+    "id": "p9.20",
+    "page": "8",
+    "section": "Activity",
+    "text": "Price validity: Marco says keep 180 days. Change our assumption.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "C",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "proposal.validity-period",
+    "value": "180 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "id": "p9.21",
+    "page": "8",
+    "section": "Activity",
+    "text": "They want phased: finance and procurement, HCM and payroll, utility billing last. Payroll on January 1, target 2026.",
+    "label": "PRIORITY",
+    "also": "D",
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "payroll.go-live.date",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "id": "p9.22",
+    "page": "8",
+    "section": "Activity",
+    "text": "About 95k utility accounts, monthly billing.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "meter-to-cash-module.accounts",
+    "value": "95,000 utility accounts",
+    "key_votes": [
+      "meter-to-cash-module.accounts",
+      "meter-to-cash-module.accounts",
+      "meter-to-cash-module.accounts"
+    ]
+  },
+  {
+    "id": "p9.23",
+    "page": "8",
+    "section": "Activity",
+    "text": "Kevin says Meter to Cash is about 60 full users, not 40. Marco: price to the RFP's 40, state 60 as an assumption.",
+    "label": "B",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "B",
+      "B",
+      "R"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "meter-to-cash-module.users",
+    "value": "40 users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "id": "p9.24",
+    "page": "8",
+    "section": "Activity",
+    "text": "Seven years of financial history from Munis. Kronos retiring; Oracle Time and Labor replaces it.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "financial-history.migration-period",
+    "value": "7 years",
+    "key_votes": [
+      "financial-history.migration-period",
+      "financial-history.migration-period",
+      "financial-history.migration-period"
+    ]
+  },
+  {
+    "id": "p9.25",
+    "page": "8",
+    "section": "Activity",
+    "text": "Marco confirmed Attachment A is EBOP; it goes in their notes to all firms.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.26",
+    "page": "8",
+    "section": "Activity",
+    "text": "Termination: Renee says 30 days won't move; Marco says raise it in negotiation.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "risk"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "id": "p9.27",
+    "page": "8",
+    "section": "Activity",
+    "text": "Term three years plus two one-year options; they expect to use both.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "contract.term",
+    "value": "3 years",
+    "key_votes": [
+      "contract.term",
+      "contract.term",
+      "contract.term"
+    ]
+  },
+  {
+    "id": "p9.28",
+    "page": "8",
+    "section": "Activity",
+    "text": "Lauren: Risk will probably want $5M cyber cover. Not final.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "cyber-insurance.limit",
+    "value": "$5M",
+    "key_votes": [
+      "cyber-insurance.limit",
+      "cyber-insurance.limit",
+      "cyber-insurance.limit"
+    ]
+  },
+  {
+    "id": "p9.29",
+    "page": "8",
+    "section": "Activity",
+    "text": "Livable wage in the RFP is out of date; Marco will get the current rate.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "ACTION",
+      "C",
+      "R"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.30",
+    "page": "8",
+    "section": "Activity",
+    "text": "References called in August.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "references.call-date",
+    "value": "August",
+    "key_votes": [
+      "references.call-date",
+      "references.call-date",
+      "references.call-date"
+    ]
+  },
+  {
+    "id": "p9.31",
+    "page": "8",
+    "section": "Activity",
+    "text": "Nadia said we have two NC municipalities in the 100k-500k band. We have one until Lakemont is signed. Fix before references are called.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "oracle-municipal-projects.count",
+    "value": "2 municipalities",
+    "key_votes": [
+      "oracle-municipal-projects.count",
+      "oracle-municipal-projects.count",
+      "oracle-municipal-projects.count"
+    ]
+  },
+  {
+    "id": "p9.32",
+    "page": "8",
+    "section": "Activity",
+    "text": "**2024-07-26, SW.** Actions.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p9.33",
+    "page": "8",
+    "section": "Activity",
+    "text": "Lakemont teaming agreement and their 165k reference, or the fallback. Owner NB. Blocks the mandatory.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "reference-decision.due",
+    "value": "2024-08-09",
+    "key_votes": [
+      "",
+      "reference-decision.due",
+      "reference-or-teaming.decision-due"
+    ]
+  },
+  {
+    "id": "p9.34",
+    "page": "8",
+    "section": "Activity",
+    "text": "Pricing assumptions: 180-day validity; 40 Meter to Cash users priced, 60 stated as an assumption.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "C"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "proposal.validity-period",
+    "value": "180 days",
+    "key_votes": [
+      "proposal.validity-period",
+      "meter-to-cash-module.users",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "id": "p9.35",
+    "page": "8",
+    "section": "Activity",
+    "text": "Presentation team and two dry runs before 9/16.",
+    "label": "ACTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "ACTION",
+      "ACTION",
+      "ACTION"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "presentation.date",
+    "value": "2024-09-16",
+    "key_votes": [
+      "",
+      "presentation.date",
+      "presentations.date"
+    ]
+  }
+]

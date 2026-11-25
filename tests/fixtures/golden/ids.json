@@ -1,0 +1,60 @@
+{
+ "document_conflict_id": {
+  "f_3505769ce1,f_35186f19c2,replaced": "d:0f65bfe912",
+  "f_35186f19c2,f_3505769ce1,replaced": "d:0f65bfe912",
+  "f_ee1f036cfc,f_19c4d90848,disagrees": "d:52c7d706f6"
+ },
+ "fact_id": {
+  "D 1|p10.t3r2": "f_6de787db91",
+  "add1|p1.1": "f_3505769ce1",
+  "rfp|p1.1": "f_35186f19c2",
+  "rfp|p2.3": "f_ee1f036cfc"
+ },
+ "group_id": [
+  {
+   "fact_id": "f_35186f19c2",
+   "group_id": "g_aa838e525d",
+   "kind": "list",
+   "title": "Related statements"
+  },
+  {
+   "fact_id": "f_ee1f036cfc",
+   "group_id": "g_51a1095fad",
+   "kind": "list",
+   "title": "Related"
+  },
+  {
+   "fact_id": "f_3505769ce1",
+   "group_id": "g_aa838e525d",
+   "kind": "list",
+   "title": "Related statements"
+  },
+  {
+   "fact_id": "f_19c4d90848",
+   "group_id": "",
+   "kind": "",
+   "title": ""
+  }
+ ],
+ "pair_id": [
+  {
+   "id": "p_fbcc574f47",
+   "new": "f_3505769ce1",
+   "old": "f_35186f19c2",
+   "reason": "same-value",
+   "replaced": ""
+  },
+  {
+   "id": "p_7770c2905e",
+   "new": "f_19c4d90848",
+   "old": "f_ee1f036cfc",
+   "reason": "depends",
+   "replaced": "f_35186f19c2"
+  }
+ ],
+ "relation_id": {
+  "add1|p1.1|REPLACES|rfp|p1.1": "r_ce0cbc22fb",
+  "add1|p1.2|REMOVES|rfp|p2.3": "r_8f015c9782",
+  "notes|p1.1|CONFIRMS|call|p4.2": "r_0e7c4bcacf"
+ }
+}

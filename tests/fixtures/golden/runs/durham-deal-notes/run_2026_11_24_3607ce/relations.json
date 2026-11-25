@@ -1,0 +1,3518 @@
+{
+  "playbook": "deal-notes@1",
+  "against": [
+    "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1"
+  ],
+  "units": [
+    {
+      "unit": "p1.h1",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r7"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p1.1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.19"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p1.2",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p1.t1r1",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.1"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.10"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p1.t1r2",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.13"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p1.t1r3",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.t1r2"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r4",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.21"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r5",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t2r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r6",
+      "kind": "DISAGREES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        }
+      ],
+      "votes": [
+        "DISAGREES"
+      ]
+    },
+    {
+      "unit": "p1.t1r7",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r8",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.10"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r9",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.4"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r10",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.4"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r11",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p1.t1r12",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.21"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p2.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.11"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p2.1",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.7"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p2.2",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r8"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r7"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p2.3",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t2r4"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t2r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p2.4",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.6"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.24"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p3.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.16"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p3.1",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p3.2",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p3.3",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r1"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p3.4",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.15"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p3.5",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.15"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p4.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p4.1",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.8"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p4.2",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.28"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.9"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p4.3",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.9"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.21"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p5.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p5.1",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.1"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p5.2",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.15"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p5.3",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.6"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p6.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p6.1",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p6.2",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.26"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p7.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.20"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p7.1",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.30"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r6"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p7.2",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.30"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p7.3",
+      "kind": "DISAGREES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.19"
+        }
+      ],
+      "votes": [
+        "DISAGREES"
+      ]
+    },
+    {
+      "unit": "p8.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.9"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p8.1",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r1"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p8.2",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p8.3",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.h1",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.18"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p9.1",
+      "kind": "",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r9"
+        }
+      ],
+      "votes": []
+    },
+    {
+      "unit": "p9.2",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.28"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p9.3",
+      "kind": "DISAGREES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        }
+      ],
+      "votes": [
+        "DISAGREES"
+      ]
+    },
+    {
+      "unit": "p9.4",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.6"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.5",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.8"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.6",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.7",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.8"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.8",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.4"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.9",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.22"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.11"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.10",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.13"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.11",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.5"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.17"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.11"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.12",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.12"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p9.13",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r6"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.14",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.15",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.5"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.16",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.4"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.34"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p15.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.2"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.17",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.13"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.18",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.3"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.22"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.19",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.15"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.29"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.3"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.20",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.31"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.31"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.2"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.21",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p6.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.22",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.14"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.23",
+      "kind": "DISAGREES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.9"
+        }
+      ],
+      "votes": [
+        "DISAGREES"
+      ]
+    },
+    {
+      "unit": "p9.24",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r11"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.t1r11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p7.t1r10"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.25",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.26"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.17"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.18"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.25"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.26",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.6"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.27",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.9"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.16"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.23"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.28",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p20.17"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.19"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p10.12"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r5"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.12"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    },
+    {
+      "unit": "p9.29",
+      "kind": "DISAGREES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.8"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p12.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        }
+      ],
+      "votes": [
+        "DISAGREES"
+      ]
+    },
+    {
+      "unit": "p9.30",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.4"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.5"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.31",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.11"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p23.9"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.27"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.13"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.4"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.32",
+      "kind": "NONE",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.28"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.24"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.10"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p1.3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r3"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r4"
+        }
+      ],
+      "votes": [
+        "NONE"
+      ]
+    },
+    {
+      "unit": "p9.33",
+      "kind": "CLARIFIES",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.21"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p21.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t2r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p5.12"
+        }
+      ],
+      "votes": [
+        "CLARIFIES"
+      ]
+    },
+    {
+      "unit": "p9.34",
+      "kind": "CONFIRMS",
+      "targets": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.31"
+        }
+      ],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t1r2"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p8.t3r4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.31"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p13.20"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p22.32"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p4.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p14.10"
+        }
+      ],
+      "votes": [
+        "CONFIRMS"
+      ]
+    },
+    {
+      "unit": "p9.35",
+      "kind": "ADDS",
+      "targets": [],
+      "candidates": [
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p18.t1r6"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p16.t1r1"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p17.4"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p9.30"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.7"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p11.22"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.8"
+        },
+        {
+          "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+          "unit": "p19.27"
+        }
+      ],
+      "votes": [
+        "ADDS"
+      ]
+    }
+  ],
+  "incomplete": [
+    "p9.1"
+  ],
+  "held_refs": [],
+  "ref_units": []
+}

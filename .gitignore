@@ -55,3 +55,7 @@ tagged.txt
 src/fact_extractor/web/static/
 web/node_modules/
 web/dist/
+
+# --- rewrite golden fixtures: stored runs and outputs are the point, so they are committed ---
+!/tests/fixtures/golden/
+!/tests/fixtures/golden/**

@@ -1,0 +1,349 @@
+{
+  "pipeline": "units-6",
+  "run_id": "run_2026_11_24_3607ce",
+  "deal_id": "durham",
+  "doc_id": "durham-deal-notes",
+  "pages": 9,
+  "ids": 81,
+  "facts": 59,
+  "by_category": {
+    "B": 9,
+    "E": 1,
+    "C": 6,
+    "COMPETITOR": 2,
+    "ACTION": 14,
+    "DECIDER": 5,
+    "PRIORITY": 4,
+    "BUDGET": 1,
+    "QUESTION": 1,
+    "D": 12,
+    "R": 1,
+    "S": 3
+  },
+  "by_status": {
+    "valid": 59
+  },
+  "votes": 3,
+  "units_coded": 59,
+  "units_continuing": 1,
+  "units_without_a_point": 21,
+  "units_unanswered_votes": 1,
+  "facts_votes_agreed": 43,
+  "facts_votes_split": 16,
+  "facts_with_statement": 59,
+  "facts_in_rfp_words": 0,
+  "seconds": {
+    "label_state_check": 40.49,
+    "group_and_summaries": 3.03,
+    "total": 43.52
+  },
+  "cache_hit_calls_2_to_n": 0.999,
+  "output_tokens": 9329,
+  "failed_calls": [],
+  "cut_calls": [],
+  "incomplete_calls": [
+    "LABEL1#3"
+  ],
+  "retried_calls": [
+    "LABEL1#2",
+    "LABEL1#3"
+  ],
+  "calls": [
+    {
+      "name": "LABEL1#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 10.8,
+      "queue_seconds": 3.383000148460269e-06,
+      "ttft_seconds": 7.17,
+      "model_seconds": 10.799,
+      "usage": {
+        "input_tokens": 3663,
+        "cached_tokens": 3660,
+        "output_tokens": 1463
+      },
+      "lines": 82,
+      "retries": 0,
+      "log": [],
+      "output": "p1.h1| -|\np1.1|-|\np1.2|-|\np1.t1r1|B|\np1.t1r2|B|\np1.t1r3|-|\np1.t1r4|C|tentative\np1.t1r5|-|\np1.t1r6|-|\np1.t1r7|-|\np1.t1r8|-|\np1.t1r9|-|\np1.t1r10|COMPETITOR|\np1.t1r11|ACTION|tentative\np1.t1r12|ACTION|tentative\np2.h1|-|\np2.1|B|\np2.2|B|\np2.3|B+PRIORITY|\np2.4|DECIDER+ D|tentative\np3.h1|-|\np3.1|DECIDER+PRIORITY|\np3.2|DECIDER+PRIORITY|\np3.3|DECIDER|tentative\np3.4|DECIDER|\np3.5|B|\np4.h1|-|\np4.1|PRIORITY|\np4.2|PRIORITY|\np4.3|PRIORITY|\np5.h1|-|\np5.1|ACTION|tentative\np5.2|ACTION|\np5.3|ACTION|\np6.h1|-|\np6.1|COMPETITOR|\np6.2|ACTION+COMPETITOR|tentative\np7.h1|-|\np7.1|C|tentative\np7.2|C|risk\np7.3|C|risk\np8.h1|-|\np8.1|ACTION+R|risk\np8.2|QUESTION|unclear\np8.3|D|tentative\np9.h1|-|\np9.1|D|\np9.2|-|\np9.3|D+S|\np9.4|R|\np9.5|C|\np9.6|ACTION|\np9.7|=|\np9.8|ACTION|\np9.9|ACTION|\np9.10|D|\np9.11|S|\np9.12|S|unclear\np9.13|D|\np9.14|D|\np9.15|D|\np9.16|D|unclear\np9.17|D|\np9.18|D+S|\np9.19|D|\np9.20|ACTION+C|risk\np9.21|PRIORITY+D|\np9.22|B|\np9.23|B+C|unclear\np9.24|B|\np9.25|S|\np9.26|C|risk\np9.27|C|\np9.28|C|tentative\np9.29|ACTION|unclear\np9.30|D|\np9.31|ACTION|risk\np9.32|-|\np9.33|ACTION|risk\np9.34|ACTION|\np9.35|ACTION|\nEND|81"
+    },
+    {
+      "name": "LABEL1#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 23.667,
+      "queue_seconds": 3.8319001760100946e-05,
+      "ttft_seconds": 7.257,
+      "model_seconds": 10.705,
+      "usage": {
+        "input_tokens": 3663,
+        "cached_tokens": 3660,
+        "output_tokens": 1316
+      },
+      "lines": 82,
+      "retries": 1,
+      "log": [
+        "incomplete (answered 79 of 81 units); asking once more"
+      ],
+      "output": "p1.h1|-|\np1.1|-|\np1.2|-|\np1.t1r1|B|\np1.t1r2|B|\np1.t1r3|B|\np1.t1r4|B|\np1.t1r5|-|\np1.t1r6|-|\np1.t1r7|-|\np1.t1r8|-|\np1.t1r9|-|\np1.t1r10|COMPETITOR|\np1.t1r11|ACTION|tentative\np1.t1r12|ACTION|\np2.h1|-|\np2.1|B|\np2.2|B|\np2.3|B|\np2.4|DECIDER+D|\np3.h1|-|\np3.1|DECIDER+PRIORITY|\np3.2|DECIDER+PRIORITY|\np3.3|DECIDER|tentative\np3.4|DECIDER|\np3.5|B|\np4.h1|-|\np4.1|PRIORITY+DECIDER|\np4.2|PRIORITY|\np4.3|PRIORITY|\np5.h1|-|\np5.1|-|\np5.2|-|\np5.3|-|\np6.h1|-|\np6.1|COMPETITOR|\np6.2|ACTION+COMPETITOR|tentative\np7.h1|-|\np7.1|BUDGET|\np7.2|ACTION|\np7.3|ACTION+C|risk\np8.h1|-|\np8.1|ACTION|\np8.2|QUESTION|unclear\np8.3|D|tentative\np9.h1|-|\np9.1|-|\np9.2|-|\np9.3|D+S|\np9.4|R|\np9.5|C|\np9.6|ACTION|\np9.7|=|\np9.8|ACTION|\np9.9|ACTION|\np9.10|ACTION|\np9.11|S|\np9.12|S|unclear\np9.13|D|\np9.14|B|\np9.15|D|\np9.16|D|unclear\np9.17|D|\np9.18|S+D|\np9.19|D|\np9.20|C|\np9.21|PRIORITY+D|\np9.22|B|\np9.23|B+ACTION|unclear\np9.24|B|\np9.25|S|\np9.26|C|\np9.27|C|\np9.28|C|tentative\np9.29|C|unclear\np9.30|D|\np9.31|ACTION|\np9.32|-|\np9.33|ACTION|\np9.34|ACTION|\np9.35|ACTION|\nEND|81"
+    },
+    {
+      "name": "LABEL1#3",
+      "kind": "label",
+      "status": "incomplete",
+      "seconds": 33.283,
+      "queue_seconds": 1.6272999346256256e-05,
+      "ttft_seconds": 11.753,
+      "model_seconds": 15.406,
+      "usage": {
+        "input_tokens": 3663,
+        "cached_tokens": 3660,
+        "output_tokens": 2363
+      },
+      "lines": 82,
+      "retries": 1,
+      "log": [
+        "incomplete (answered 80 of 81 units); asking once more",
+        "still incomplete after one retry; kept the answer covering 80 of 81 units"
+      ],
+      "output": "p1.h1|B|\np1.1|-|\np1.2|-|\np1.t1r1|B|\np1.t1r2|B|\np1.t1r3|E|\np1.t1r4|C|\np1.t1r5|-|\np1.t1r6|-|\np1.t1r7|-|\np1.t1r8|-|\np1.t1r9|-|\np1.t1r10|COMPETITOR|\np1.t1r11|ACTION|\np1.t1r12|ACTION|\np2.h1|-|\np2.1|B|\np2.2|B|\np2.3|B|\np2.4|DECIDER+D|\np3.h1|-|\np3.1|DECIDER+PRIORITY|\np3.2|DECIDER+PRIORITY|\np3.3|DECIDER|tentative\np3.4|DECIDER|\np3.5|B|\np4.h1|-|\np4.1|PRIORITY|\np4.2|PRIORITY|\np4.3|PRIORITY|\np5.h1|-|\np5.1|-|\np5.2|-|\np5.3|-|\np6.h1|-|\np6.1|COMPETITOR|\np6.2|COMPETITOR|tentative\np7.h1|-|\np7.1|-|\np7.2|ACTION|\np7.3|ACTION+C|risk\np8.h1|-|\np8.1|ACTION+R|\np8.2|B|\np8.3|D|tentative\np9.h1|-|\np9.1|D|\np9.2|-|\np9.3|D+S|\np9.4|R|\np9.5|C|\np9.6|-|\np9.7|=|\np9.8|ACTION|\np9.9|ACTION+C|\np9.10|D|\np9.11|S|\np9.12|S|unclear\np9.13|D|\np9.14|E|\np9.15|D|\np9.16|D|tentative\np9.17|D|\np9.18|D+S+R|\np9.19|D|\np9.20|C|\np9.21|PRIORITY+D|\np9.22|B|\np9.23|R+B|\np9.24|B|\np9.25|S|\np9.26|C|risk\np9.27|C|\np9.28|C|tentative\np9.29|R|unclear\np9.30|D|\np9.31|ACTION+R|\np9.32|-|\np9.33|ACTION|\np9.34|C|\np9.35|ACTION|\nEND|81"
+    },
+    {
+      "name": "STATE1",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 10.198,
+      "queue_seconds": 6.812999345129356e-06,
+      "ttft_seconds": 5.412,
+      "model_seconds": 10.198,
+      "usage": {
+        "input_tokens": 3494,
+        "cached_tokens": 3491,
+        "output_tokens": 1403
+      },
+      "lines": 42,
+      "retries": 0,
+      "log": [],
+      "output": "p1.h1|-\np1.1|-\np1.2|These notes are internal and must not be included in the proposal or shared with the City or Info-Tech.\np1.t1r1|The account is the City of Durham, North Carolina.\np1.t1r2|The solicitation is RFP #24-0031, Oracle ERP Implementation Partner.\np1.t1r3|The opportunity is short-listed, and presentations are being prepared.\np1.t1r4|The estimated implementation amount is $7,900,000 over about 30 months.\np1.t1r5|The estimated probability of closing is 35%.\np1.t1r6|The CRM close date is 2024-12-15.\np1.t1r7|Sam Whitfield is the opportunity owner.\np1.t1r8|Nadia Brooks is the engagement partner.\np1.t1r9|Eli Navarro is the solution lead.\np1.t1r10|Competitors are two national integrators and Brightline, a regional Oracle partner.\np1.t1r11|Lakemont Utility Advisors is under discussion as a utility-billing teaming partner.\np1.t1r12|Decide on a second municipal reference or teaming by 8/9.\np2.h1|-\np2.1|Oracle was selected in phase one; this RFP is for the implementation partner, and Info-Tech Research Group runs the City\u2019s selection.\np2.2|The scope covers ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing; current systems include Tyler Munis, Kronos, NeoGov, and others.\np2.3|The City has about 2,900 employees; HCM and payroll are the largest workstream, and utility billing is the riskiest.\np2.4|The City Manager or Council awards after negotiation, so the start date depends on their calendar.\np3.h1|-\np3.1|Renee Caldwell, ERP Program Manager, leads the City\u2019s day-to-day work, knows us from a February Oracle public-sector user group, and wants a phased plan she can defend to Council.\np3.2|Kevin Osei owns utility billing, was burned by the last Munis upgrade, and is skeptical of providers without utility-billing references.\np3.3|Lauren from Budget and Management Services joined the briefing by phone and seems close to Risk Management.\np3.4|Marco Delgado of Info-Tech runs the process and scoring sheets; everything goes through him, and he is strict about the process.\np3.5|Since the RFP was issued, City staff contact has been only through Info-Tech; Renee also knows this.\np4.h1|-\np4.1|The buyer prioritizes correct utility billing, and Kevin will decide whether he trusts us.\np4.2|The buyer wants payroll live on January 1 for a clean tax year.\np4.3|The buyer wants a phased plan that spells out City staff time because City staff are thin.\np5.h1|-\np5.1|Our proposed win theme is utility billing with Lakemont, citing two Oracle Utilities go-lives between us.\np5.2|Our proposed win theme is a North Carolina public-sector team with payroll and tax experience.\np5.3|Our proposed phasing is finance and procurement, then HCM and payroll, then utility billing.\np6.h1|-\np6.1|The two national integrators have larger municipal client lists but weak utility-billing references.\np6.2|Our Oracle representative says, unconfirmed, that Brightline is pricing around $9M; do not use this information.\np7.h1|-\np7.1|Our target price is $7.5-8.2M, fixed price by phase, with contingency carried in utility billing.\np7.2|Legal must check whether the RFP permits our standard 90-day price validity.\np7.3|Legal wants termination for convenience on 30 days\u2019 notice treated as an exception.\nEND|41"
+    },
+    {
+      "name": "STATE2",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 11.312,
+      "queue_seconds": 6.993002898525447e-06,
+      "ttft_seconds": 5.745,
+      "model_seconds": 11.312,
+      "usage": {
+        "input_tokens": 3465,
+        "cached_tokens": 3462,
+        "output_tokens": 1589
+      },
+      "lines": 41,
+      "retries": 0,
+      "log": [],
+      "output": "p8.h1|-\np8.1|The RFP requires Oracle work for at least two municipalities with populations of 100k-500k in the last five years; Riverbend qualifies, Pine Hollow does not.\np8.2|Utility billing scope and data quality are risks.\np8.3|Council timing could push the start into 2025 and squeeze the January 2026 payroll date.\np9.h1|-\np9.1|The RFP was issued on 2024-05-10.\np9.2|-\np9.3|Proposals were due by email to the UBC Division, copying Info-Tech, on 2024-06-10 at 5pm ET; questions closed 2024-05-24 at 2pm ET.\np9.4|The bidder must be an Oracle approved partner and provide references for two municipalities with populations of 100k-500k.\np9.5|Pricing was indicative initially and would be refined for short-listed firms.\np9.6|The team decided to bid on 2024-05-21.\np9.7|Nadia Brooks is engagement partner; Eli Navarro is solution lead.\np9.8|Start teaming talks with Lakemont to address the reference gap.\np9.9|Legal must review the model contract\u2019s price validity and 30-day termination terms.\np9.10|The proposal was submitted by email on 2024-06-07.\np9.11|The submission included a proposal PDF, response template, pricing template, Attachment A EBOP form, UBE statement of intent, and online diversity questionnaire.\np9.12|Section 3.17 lists attachments differently from Section 3.15; the team followed Section 3.15.\np9.13|Proposals were due on 2024-06-10 at 2pm, not 5pm; the team submitted early.\np9.14|The team was short-listed on 2024-07-12.\np9.15|The briefing call was on 2024-07-24.\np9.16|Presentation dates were still to be determined.\np9.17|The 2024-07-24 short-list briefing included Info-Tech, Renee Caldwell, Kevin Osei, and Lauren by phone.\np9.18|Presentations were planned for the week of 2024-09-16 at City Hall, lasting three hours and recorded, with 90 minutes of scripted scenarios; the agenda would arrive about two weeks ahead.\np9.19|Refined pricing was due one week before the bidder\u2019s presentation slot.\np9.20|Marco Delgado said price validity should be 180 days, replacing the team\u2019s assumption.\np9.21|The City wants phases for finance and procurement, then HCM and payroll, then utility billing; payroll\u2019s January 1 target is 2026.\np9.22|The City has about 95k utility accounts with monthly billing.\np9.23|Price to the RFP\u2019s 40 Meter to Cash users and state 60 full users as an assumption, per Kevin Osei and Marco Delgado.\np9.24|The City has seven years of financial history from Munis; Kronos is retiring and Oracle Time and Labor will replace it.\np9.25|Marco Delgado confirmed Attachment A is EBOP; it goes in the notes to all firms.\np9.26|Renee Caldwell said 30 days\u2019 termination notice will not move; Marco Delgado said to raise it in negotiation.\np9.27|The term is three years plus two one-year options, which the City expects to use.\np9.28|Lauren said Risk will probably want $5M cyber cover; this is not final.\np9.29|Marco Delgado will obtain the current livable wage rate because the RFP rate is out of date.\np9.30|References will be called in August.\np9.31|Nadia Brooks said there are two qualifying North Carolina municipalities, but only one until Lakemont is signed; fix this before references are called.\np9.32|-\np9.33|Owner Nadia Brooks must secure the Lakemont teaming agreement and its 165k municipal reference, or use the fallback; this blocks the mandatory reference requirement.\np9.34|Pricing assumptions are 180-day validity and 40 Meter to Cash users priced, with 60 stated as an assumption.\np9.35|Prepare the presentation team and hold two dry runs before 2024-09-16.\nEND|40"
+    },
+    {
+      "name": "GROUP.B",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 1.592,
+      "queue_seconds": 7.323000318137929e-06,
+      "ttft_seconds": 1.559,
+      "model_seconds": 1.592,
+      "usage": {
+        "input_tokens": 546,
+        "cached_tokens": 0,
+        "output_tokens": 134
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    },
+    {
+      "name": "GROUP.D",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 3.029,
+      "queue_seconds": 4.646000888897106e-06,
+      "ttft_seconds": 2.957,
+      "model_seconds": 3.029,
+      "usage": {
+        "input_tokens": 591,
+        "cached_tokens": 0,
+        "output_tokens": 346
+      },
+      "lines": 2,
+      "retries": 0,
+      "log": [],
+      "output": "SAME|7,9\nEND|1"
+    },
+    {
+      "name": "GROUP.C",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 0.996,
+      "queue_seconds": 3.7819991121068597e-06,
+      "ttft_seconds": 0.951,
+      "model_seconds": 0.996,
+      "usage": {
+        "input_tokens": 427,
+        "cached_tokens": 0,
+        "output_tokens": 61
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    },
+    {
+      "name": "GROUP.PRIORITY",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 2.409,
+      "queue_seconds": 3.5750017559621483e-06,
+      "ttft_seconds": 2.37,
+      "model_seconds": 2.409,
+      "usage": {
+        "input_tokens": 395,
+        "cached_tokens": 0,
+        "output_tokens": 263
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    },
+    {
+      "name": "GROUP.DECIDER",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 1.151,
+      "queue_seconds": 3.5709999792743474e-06,
+      "ttft_seconds": 1.097,
+      "model_seconds": 1.151,
+      "usage": {
+        "input_tokens": 448,
+        "cached_tokens": 0,
+        "output_tokens": 73
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    },
+    {
+      "name": "GROUP.ACTION",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 3.007,
+      "queue_seconds": 3.3850010368041694e-06,
+      "ttft_seconds": 2.976,
+      "model_seconds": 3.007,
+      "usage": {
+        "input_tokens": 644,
+        "cached_tokens": 0,
+        "output_tokens": 318
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    }
+  ],
+  "playbook": "deal-notes@1",
+  "xref": {
+    "status": "off",
+    "found": 0,
+    "malformed": 0,
+    "dropped": 0,
+    "external": 0,
+    "checked": 0,
+    "verified": 0,
+    "problems": 0,
+    "end_count": null,
+    "error": ""
+  },
+  "xref_conflicts": 0,
+  "summaries": {},
+  "groups": {
+    "same": 1
+  },
+  "facts_in_groups": 2,
+  "relate_calls": [
+    {
+      "name": "RELATE1",
+      "kind": "relate",
+      "status": "ok",
+      "seconds": 8.961,
+      "queue_seconds": 7.56699955672957e-06,
+      "ttft_seconds": 6.508,
+      "model_seconds": 8.961,
+      "usage": {
+        "input_tokens": 11515,
+        "cached_tokens": 11512,
+        "output_tokens": 1163
+      },
+      "lines": 31,
+      "retries": 0,
+      "log": [],
+      "output": "d2:p1.h1|CONFIRMS|d3:p17.10\nd2:p1.1|NONE|\nd2:p1.2|NONE|\nd2:p1.t1r1|CONFIRMS|d3:p1.1\nd2:p1.t1r2|CONFIRMS|d3:p1.2\nd2:p1.t1r3|ADDS|\nd2:p1.t1r4|ADDS|\nd2:p1.t1r5|ADDS|\nd2:p1.t1r6|DISAGREES|d3:p8.t3r2\nd2:p1.t1r7|ADDS|\nd2:p1.t1r8|ADDS|\nd2:p1.t1r9|ADDS|\nd2:p1.t1r10|ADDS|\nd2:p1.t1r11|ADDS|\nd2:p1.t1r12|ADDS|\nd2:p2.h1|NONE|\nd2:p2.1|CONFIRMS|d3:p4.8,d3:p17.13\nd2:p2.2|CLARIFIES|d3:p17.10,d3:p17.t1r10,d3:p17.t1r7,d3:p7.t1r5,d3:p7.t1r8\nd2:p2.3|CLARIFIES|d3:p7.t2r4\nd2:p2.4|CLARIFIES|d3:p15.5,d3:p17.6\nd2:p3.h1|NONE|\nd2:p3.1|ADDS|\nd2:p3.2|ADDS|\nd2:p3.3|ADDS|\nd2:p3.4|CLARIFIES|d3:p17.15\nd2:p3.5|CONFIRMS|d3:p5.8\nd2:p4.h1|NONE|\nd2:p4.1|CLARIFIES|d3:p4.4\nd2:p4.2|ADDS|\nd2:p4.3|CLARIFIES|d3:p19.9\nEND|30"
+    },
+    {
+      "name": "RELATE2",
+      "kind": "relate",
+      "status": "ok",
+      "seconds": 4.492,
+      "queue_seconds": 2.053999196505174e-06,
+      "ttft_seconds": 2.007,
+      "model_seconds": 4.492,
+      "usage": {
+        "input_tokens": 11850,
+        "cached_tokens": 11847,
+        "output_tokens": 473
+      },
+      "lines": 31,
+      "retries": 0,
+      "log": [],
+      "output": "d2:p5.h1|NONE|\nd2:p5.1|ADDS|no target\nd2:p5.2|ADDS|no target\nd2:p5.3|CLARIFIES|d3:p19.6\nd2:p6.h1|NONE|\nd2:p6.1|ADDS|no target\nd2:p6.2|ADDS|no target\nd2:p7.h1|NONE|\nd2:p7.1|ADDS|no target\nd2:p7.2|ADDS|no target\nd2:p7.3|DISAGREES|d3:p23.10\nd2:p8.h1|NONE|\nd2:p8.1|CLARIFIES|d3:p16.t2r2\nd2:p8.2|ADDS|no target\nd2:p8.3|ADDS|no target\nd2:p9.h1|NONE|\nd2:p9.1|ADDS|no target\nd2:p9.2|ADDS|no target\nd2:p9.3|DISAGREES|d3:p8.t3r2\nd2:p9.4|CONFIRMS|d3:p16.t2r1,d3:p16.t2r2\nd2:p9.5|CONFIRMS|d3:p14.15,d3:p22.8\nd2:p9.6|ADDS|no target\nd2:p9.7|ADDS|no target\nd2:p9.8|CLARIFIES|d3:p16.t2r2\nd2:p9.9|CLARIFIES|d3:p5.22\nd2:p9.10|CONFIRMS|d3:p12.20\nd2:p9.11|CONFIRMS|d3:p13.1,d3:p12.26,d3:p11.5\nd2:p9.12|ADDS|no target\nd2:p9.13|CONFIRMS|d3:p8.t3r2\nd2:p9.14|ADDS|no target\nEND|30"
+    },
+    {
+      "name": "RELATE3",
+      "kind": "relate",
+      "status": "ok",
+      "seconds": 11.35,
+      "queue_seconds": 1.996999344555661e-06,
+      "ttft_seconds": 9.384,
+      "model_seconds": 11.35,
+      "usage": {
+        "input_tokens": 9117,
+        "cached_tokens": 9114,
+        "output_tokens": 1392
+      },
+      "lines": 22,
+      "retries": 0,
+      "log": [],
+      "output": "d2:p9.15|ADDS|\nd2:p9.16|CONFIRMS|d3:p17.4\nd2:p9.17|ADDS|\nd2:p9.18|CLARIFIES|d3:p17.2,d3:p17.3,d3:p17.4\nd2:p9.19|CLARIFIES|d3:p14.15\nd2:p9.20|CONFIRMS|d3:p22.31\nd2:p9.21|ADDS|\nd2:p9.22|CLARIFIES|d3:p4.4\nd2:p9.23|DISAGREES|d3:p8.t1r2\nd2:p9.24|CLARIFIES|d3:p7.t1r8,d3:p17.t1r11\nd2:p9.25|CONFIRMS|d3:p11.10,d3:p12.26\nd2:p9.26|CONFIRMS|d3:p23.10\nd2:p9.27|CONFIRMS|d3:p23.9\nd2:p9.28|ADDS|\nd2:p9.29|DISAGREES|d3:p12.8\nd2:p9.30|CLARIFIES|d3:p22.4\nd2:p9.31|CLARIFIES|d3:p16.t2r2\nd2:p9.32|NONE|\nd2:p9.33|CLARIFIES|d3:p16.t2r2\nd2:p9.34|CONFIRMS|d3:p8.t1r2,d3:p22.31\nd2:p9.35|ADDS|\nEND|21"
+    },
+    {
+      "name": "RELATE1b",
+      "kind": "relate",
+      "status": "incomplete",
+      "seconds": 7.292,
+      "queue_seconds": 1.1619002179941162e-05,
+      "ttft_seconds": 6.196,
+      "model_seconds": 7.292,
+      "usage": {
+        "input_tokens": 6937,
+        "cached_tokens": 0,
+        "output_tokens": 859
+      },
+      "lines": 17,
+      "retries": 0,
+      "log": [],
+      "output": "d2:p5.1|ADDS|\nd2:p5.2|ADDS|\nd2:p6.1|ADDS|\nd2:p6.2|NONE|\nd2:p7.1|CLARIFIES|d3:p22.30\nd2:p7.2|ADDS|\nd2:p8.2|NONE|\nd2:p8.3|ADDS|\nd2:p9.1|CONFIRMS|d3:p1.3\nd2:p9.2|NONE|\nd2:p9.6|ADDS|\nd2:p9.7|CLARIFIES|d3:p19.8\nd2:p9.8|ADDS|\nd2:p9.12|NONE|\nd2:p9.14|CONFIRMS|d3:p8.t3r3\nd2:p9.18|CLARIFIES|d3:p17.2,d3:p17.3\nEND|16"
+    }
+  ]
+}

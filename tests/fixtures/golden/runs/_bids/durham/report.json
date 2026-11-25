@@ -1,0 +1,305 @@
+{
+  "bid_id": "durham",
+  "documents": [
+    {
+      "doc_no": 3,
+      "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+      "playbook": "rfp",
+      "run": "RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1/run_2026_11_24_2ceda9",
+      "facts": 365
+    },
+    {
+      "doc_no": 1,
+      "doc_id": "durham-call-2024-07-24",
+      "playbook": "call-transcript",
+      "run": "durham-call-2024-07-24/run_2026_11_24_c09b92",
+      "facts": 57
+    },
+    {
+      "doc_no": 2,
+      "doc_id": "durham-deal-notes",
+      "playbook": "deal-notes",
+      "run": "durham-deal-notes/run_2026_11_24_3607ce",
+      "facts": 59
+    }
+  ],
+  "facts": 481,
+  "pages": 23,
+  "doc_id": "durham",
+  "run_id": "bid",
+  "summaries": {
+    "buyer": [
+      {
+        "row": "Buyer",
+        "text": "City of Durham",
+        "fact_ids": [
+          "f_b4273062cb"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Solicitation",
+        "text": "Request for Proposal (RFP) #24-0031 for an Oracle ERP Implementation Partner",
+        "fact_ids": [
+          "f_aec41fd5ff"
+        ],
+        "checked": true
+      },
+      {
+        "row": "What they are buying",
+        "text": "An implementation partner to deploy and integrate Oracle ERP and Utility Billing solutions.",
+        "fact_ids": [
+          "f_db7ca2e370",
+          "f_0c4d7bb425"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Why",
+        "text": "To select a qualified, compatible partner and implement an integrated solution aligned with the City\u2019s business vision, goals, and requirements.",
+        "fact_ids": [
+          "f_a3999015bc",
+          "f_6d5a09283d",
+          "f_2222002b20",
+          "f_68dfc9cc68"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Scale",
+        "text": "Full-time employees: 2,459; Part-time employees: 258; Seasonal employees: 186; Total employees: 2,903; module user counts include 3,000 HR \u2013 Talent Mgmt full-access users and 3,000 HR \u2013 Workforce Mgmt users.",
+        "fact_ids": [
+          "f_72d8dcd9ac",
+          "f_f60aed10f6",
+          "f_1d27228d84",
+          "f_34c8424df0",
+          "f_a874d1fe70",
+          "f_310b74ddf6"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Current situation",
+        "text": "The City\u2019s systems are largely unintegrated and disparate, with manual work and limited reporting; it uses Tyler Munis for financial and procurement solutions and Tyler Munis Utility for utility services; the City selected Oracle ERP, HCM, and Utility Billing as its enterprise solutions.",
+        "fact_ids": [
+          "f_47388aae4a",
+          "f_c3ec948d17",
+          "f_fa2f0b0147",
+          "f_9052a2e88e",
+          "f_a88d23a13d",
+          "f_4fe6bb7014"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Contacts",
+        "text": "For help with UBE forms, call the City\u2019s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180; Info-Tech\u2019s consulting partner handles post-submission contact.",
+        "fact_ids": [
+          "f_83b47824f5",
+          "f_311bb4f074"
+        ],
+        "checked": true
+      }
+    ],
+    "submission": [
+      {
+        "row": "Deadline",
+        "text": "2024-06-10 at 2 pm ET",
+        "fact_ids": [
+          "f_816716ee8a"
+        ],
+        "checked": true
+      },
+      {
+        "row": "How to submit",
+        "text": "Email proposals to ubcfinance@durhamnc.gov; copy Ahmed Ebrahim at aebrahim@infotech.com; subject \u201cRFP #24-0031 \u2013 Proposal Submission - (proponent name)\u201d",
+        "fact_ids": [
+          "f_ca0e19546b",
+          "f_1c6d01d9b3"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Format",
+        "text": "Proposal response in PDF or Microsoft Word; templates in Microsoft Excel; follow the format described in the RFP; put relevant information not applicable to listed questions in an appendix",
+        "fact_ids": [
+          "f_81a4023023",
+          "f_7109273f6e",
+          "f_e5ef2ca1af",
+          "f_0985665bb2",
+          "f_b5395e5a21"
+        ],
+        "checked": true
+      },
+      {
+        "row": "What to include",
+        "text": "Executive Summary of the ERP offering; marketing collateral provided; contact information; proponent legal status and signers; completed response and pricing templates; requested information in the City of Durham - Partner Response Template; relevant documentation for indicated items",
+        "fact_ids": [
+          "f_15dadd25eb",
+          "f_595a05b410",
+          "f_f3c73a0fcf",
+          "f_d689d021bd",
+          "f_51f6c9ba95",
+          "f_89edd5fe11",
+          "f_cd70ddafdd",
+          "f_32c3f7f2ac",
+          "f_9b9b9b879d",
+          "f_e04ed8513a",
+          "f_5451f5214b",
+          "f_8fb2d53eac",
+          "f_b17a6efed4",
+          "f_bbf8ec56b1",
+          "f_e94c6cffb1"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Required forms",
+        "text": "Completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form; separate RFP #24-0031 UBE Statement of Intent answering units p13.2 and p13.3; Workforce Diversity Questionnaire; Equal Business Opportunity Program Procurement Forms, Attachment B",
+        "fact_ids": [
+          "f_7a1d0204b4",
+          "f_5727042881",
+          "f_de407a3b26",
+          "f_27ef30fb9a",
+          "f_136053243b"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Questions",
+        "text": "Direct questions through the identified City of Durham contact; questions due 2024-05-24 at 2 pm ET; no response to questions or clarification requests requiring addenda received after 2024-05-24 2:00 pm ET",
+        "fact_ids": [
+          "f_5c770e5f98",
+          "f_4bffa5f44f",
+          "f_6f2651c1d9"
+        ],
+        "checked": true
+      }
+    ],
+    "gates": [
+      {
+        "row": "Who may bid",
+        "text": "Must comply with North Carolina law governing the transaction of business in the state and be an Oracle-approved partner in good standing, authorized in the United States to implement Oracle Fusion and related solutions described in Section 4.1",
+        "fact_ids": [
+          "f_48cf16991b",
+          "f_ef7005ef02"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Experience required",
+        "text": "Similar-scope implementation experience from the last 5 years, including a comparable-size U.S. municipality and at least two municipalities with populations of 100k\u2013500k; North Carolina experience is preferred, not mandatory",
+        "fact_ids": [
+          "f_d6a3608bc1"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Before the deadline",
+        "text": "Send initial submissions to Underutilized Business Compliance Division at ubcfinance@durhamnc.gov and copy Ahmed Ebrahim at aebrahim@infotech.com; do not contact City personnel directly",
+        "fact_ids": [
+          "f_ed2b1d49a4"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Rejected if",
+        "text": "The City may disqualify a proponent for directly contacting City personnel or demonstrating insufficient understanding of the RFP; may reject a proposal that does not respond to all RFP requirements, fails to establish the proposer is qualified, or fails to follow requested instructions; submission must meet 100% of mandatory requirements to be considered for evaluation and award",
+        "fact_ids": [
+          "f_3a0ac06205",
+          "f_d72c744a26",
+          "f_88dd4507f9",
+          "f_b2c74b4d7b",
+          "f_11cf07195c",
+          "f_e4e2b0057f"
+        ],
+        "checked": true
+      }
+    ],
+    "scoring": [
+      {
+        "row": "Method",
+        "text": "Best value: the City selects the proposal it considers most valuable and most advantageous, considering price and other factors; it need not be the lowest-priced.",
+        "fact_ids": [
+          "f_27c405735f",
+          "f_ba02021708",
+          "f_01677e8786"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Criteria",
+        "text": "Project understanding; project management; implementation approach; experience and qualifications, including Oracle and comparable public-sector experience; functionality, usability, performance, flexibility, integration and technology; references; compliance with City terms and conditions; ongoing training, maintenance and support. No points or weights stated.",
+        "fact_ids": [
+          "f_e7bd611a9e",
+          "f_af28387c9a",
+          "f_fa32fca003",
+          "f_30434119e7",
+          "f_696e2ed7c7",
+          "f_94b920654a",
+          "f_0d1403ad0c",
+          "f_24b7c19a62",
+          "f_60374f0ba2",
+          "f_4b753dfac5",
+          "f_c6eba4d539",
+          "f_c0f046f071"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Price",
+        "text": "Indicative project costs, support, training and maintenance costs, and implementation cost breakdown are considered; price is considered with other factors. No points or weight stated.",
+        "fact_ids": [
+          "f_05b912c9b4",
+          "f_01677e8786",
+          "f_c0f046f071"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Stages",
+        "text": "Shortlisted proponents participate in a presentation/interview with City subject matter experts; after presentations, selected proponent(s) enter negotiations.",
+        "fact_ids": [
+          "f_ad6c714b69",
+          "f_511d3001aa"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Who decides",
+        "text": "Evaluators inform a recommendation to the City Manager or City Council; the City Manager or City Council award the contract and are not bound to use the criteria or recommendation.",
+        "fact_ids": [
+          "f_57e35c48b4",
+          "f_01677e8786"
+        ],
+        "checked": true
+      }
+    ],
+    "questions": [
+      {
+        "row": "Contradictions",
+        "text": "How should proponents reconcile the requirement to meet all mandatory requirements with the City\u2019s right to negotiate changes to them?; Is the EBOP form Attachment A or Attachment B, and is the Workforce Diversity Questionnaire an online form or Attachment A?",
+        "fact_ids": [
+          "f_739526e4c0",
+          "f_413a720531",
+          "f_04512038ab"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Unclear points",
+        "text": "What will the livable wage rate be after 2023-06-30?; When will presentations take place?; What reference gives the full component list in Section 4.1?; Can the City provide Appendix A, Appendix B, and the Proponent Application Inventory, which are absent from the supplied RFP text?",
+        "fact_ids": [
+          "f_ebc17508d9",
+          "f_7aba9ed549",
+          "f_18c28476e2",
+          "f_b8893a5f8f",
+          "f_b1329eabb7",
+          "f_3087129800",
+          "f_21e2a044a1"
+        ],
+        "checked": true
+      }
+    ]
+  }
+}
