@@ -764,7 +764,7 @@ class Workspace:
 
     def reject_relation(self, rid: str, source: str = "ui", reason: str = "") -> dict:
         """The user says a relation between two documents is wrong. It is skipped when the bid's facts are
-        derived, so the fact it replaced is current again. Undo, or `restore_relation`, takes it back."""
+        derived, so the fact it replaced is current again. Undo takes it back."""
         with self.lock:
             rel = next((r for f in self.state().facts for r in f.get("relations") or [] if r.get("id") == rid), None)
             if rel is None:
@@ -778,15 +778,6 @@ class Workspace:
             self._append([entry])
             self._rebuild_bid()
             return entry
-
-    def restore_relation(self, rid: str, source: str = "ui") -> dict:
-        with self.lock:
-            live = self._live("reject_relation", "relation_id", rid)
-            if live is None:
-                raise NotFound(f"relation {rid} is not rejected")
-            self._append([self._entry("undo", source, target=live["id"])])
-            self._rebuild_bid()
-            return {"ok": True, "relation_id": rid}
 
     def ungroup(self, gid: str, source: str = "ui", reason: str = "") -> dict:
         """The user says the facts of a group do not belong together: they are shown one by one."""
@@ -802,14 +793,6 @@ class Workspace:
             })
             self._append([entry])
             return entry
-
-    def regroup(self, gid: str, source: str = "ui") -> dict:
-        with self.lock:
-            live = self._live("ungroup", "group_id", gid)
-            if live is None:
-                raise NotFound(f"group {gid} is not ungrouped")
-            self._append([self._entry("undo", source, target=live["id"])])
-            return {"ok": True, "group_id": gid}
 
     def corrections(self) -> list[dict]:
         """The log without undo entries, newest first, each with `undone` and the fact's current text."""

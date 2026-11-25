@@ -248,6 +248,17 @@ async def test_bid_ids_are_checked_and_unknown_bids_are_404(c, root, bid):
     assert not (root / "_bids" / "x").exists()
 
 
+async def test_a_pdf_upload_must_be_a_readable_pdf_and_is_capped(c, monkeypatch):
+    from fact_extractor.web import server
+
+    await c.post("/api/bids", json={"name": "Ulster"})
+    bad = await upload(c, "ulster", "a.pdf", b"hello")
+    assert bad.status_code == 400 and "PDF" in bad.json()["detail"]
+    assert (await upload(c, "ulster", "a.pdf", b"%PDF-1.4 nonsense")).status_code == 400
+    monkeypatch.setattr(server, "MAX_PDF", 10)
+    assert (await upload(c, "ulster", "a.pdf", b"%PDF" + b"0" * 20)).status_code == 413
+
+
 async def test_uploads_are_checked(c, root):
     await c.post("/api/bids", json={"name": "Ulster"})
     r = await upload(c, "ulster", "tool.exe", b"MZ")
@@ -516,12 +527,8 @@ async def test_an_earlier_document_added_later_makes_the_others_relate_again_and
     now = {f["fact_id"]: f for f in (await c.get("/api/facts", params=p)).json()["facts"]}
     assert "replaced" not in now[old["fact_id"]]["flags"]
     assert (await c.post(f"/api/relations/{rid}/reject", params=p)).status_code == 404  # no longer on the facts
-    back = (await c.post(f"/api/relations/{rid}/restore", params=p)).json()
-    assert back["ok"] and not back["rejected"] and any(f["fact_id"] == old["fact_id"] for f in back["facts"])
-    assert "replaced" in {f["fact_id"]: f for f in (await c.get("/api/facts", params=p)).json()["facts"]}[old["fact_id"]]["flags"]
     assert (await c.post("/api/relations/r_nope/reject", params=p)).status_code == 404
     assert (await c.post("/api/groups/g_nope/ungroup", params=p)).status_code == 404
-    assert (await c.post("/api/groups/g_nope/regroup", params=p)).status_code == 404
 
     # precedence: a document the user ranks first; the facts are derived again
     assert (await c.patch("/api/bids/ulster", json={"precedence": ["ADD1", "RFP", "ADD1"]})).status_code == 400
@@ -602,7 +609,7 @@ def test_the_workspace_of_a_rebuilt_bid_is_read_again(tmp_path):
     assert B.slug("Ulster County") == "ulster-county"
 
 
-async def test_ungroup_and_regroup_return_the_facts_of_the_group(tmp_path):
+async def test_ungroup_returns_the_facts_of_the_group(tmp_path):
     folder = tmp_path / "runs" / "doc" / "run1"
     folder.mkdir(parents=True)
     grouped = [{"category": "R", "text": t, "fact_id": i, "doc_id": "doc", "run_id": "run1", "group_id": "g_1", "group_kind": "list",
@@ -613,5 +620,3 @@ async def test_ungroup_and_regroup_return_the_facts_of_the_group(tmp_path):
         out = (await c.post("/api/groups/g_1/ungroup", params=p, json={"reason": "different"})).json()
         assert out["ok"] and out["ungrouped"] and [f["fact_id"] for f in out["facts"]] == ["a", "b"] and all(not f["group_id"] for f in out["facts"])
         assert (await c.post("/api/groups/g_1/ungroup", params=p)).status_code == 409  # already ungrouped
-        back = (await c.post("/api/groups/g_1/regroup", params=p)).json()
-        assert back["ok"] and not back["ungrouped"] and [f["group_id"] for f in back["facts"]] == ["g_1", "g_1"]

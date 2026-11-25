@@ -6,7 +6,6 @@ import json
 
 import pymupdf
 import pytest
-from conftest import ScriptedClient
 
 from fact_extractor.web import runs as D
 
@@ -52,8 +51,6 @@ def test_normalize_gives_every_citation_a_document_and_the_new_fields():
     a, b = r["citations"]
     assert (a["doc_id"], a["doc_no"], a["speaker"], a["side"], a["level"], a["visibility"]) == ("RFP-1", 0, "", "", 0, "external")
     assert (b["doc_id"], b["speaker"], b["side"], b["level"]) == ("ADD-1", "Ann", "buyer", 2)
-    assert D.cite_key(a) == ("RFP-1", "p1.1") and D.cite_key(b) == ("ADD-1", "p2.1")
-    assert D.cite_key({"id": "p1.1"}) == ("", "p1.1")
 
 
 def texts(rs):
@@ -160,53 +157,6 @@ def test_render_page_png_and_pdf_untouched(tmp_path):
 def test_safe_name():
     assert D.safe_name("RFP 24/0031: ERP") == "RFP_24_0031__ERP"
     assert D.safe_name("..") == "_"
-
-
-def _unit_client(label="D"):
-    def handler(req):
-        kind = req.task.split("\n", 1)[0]
-        if kind in ("TASK CHECK", "TASK GROUP", "TASK BRIEF"):
-            return "END|0\n"
-        ids = [i.strip() for i in req.task.splitlines()[2].split(",")]
-        return "\n".join(f"{i}|{label if kind == 'TASK LABEL' else '-'}" for i in ids) + "\nEND|1\n"
-
-    return ScriptedClient(handler)
-
-
-def test_run_extraction_stores_the_result_and_reuses_it(tmp_path):
-    from fact_extractor import units
-
-    pdf = make_pdf(tmp_path / "in.pdf").read_bytes()
-    cfg = units.Config(backoff_base=0, warmup_timeout=1)
-    runs = tmp_path / "runs"
-    facts_path, report, stored = D.run_extraction(
-        pdf, deal_id="d1", doc_id="rfp 1", model=None, runs_root=runs, client=_unit_client(), cfg=cfg,
-    )
-    assert not stored and facts_path.parent.parent == runs / "rfp_1"
-    assert sorted(p.name for p in facts_path.parent.iterdir()) == [
-        "facts.json", "labels.json", "meta.json", "report.json", "source.pdf", "units.json"]
-    assert (facts_path.parent / "source.pdf").read_bytes() == pdf
-    assert not (runs / ".staging").exists()
-    assert {r["category"] for r in json.loads(facts_path.read_text())} == {"D"}
-    assert D.result_line(report).startswith(f"{report['facts']} facts from ")
-    assert [r.path for r in D.find_runs(runs)] == [facts_path]
-    assert D.stored_result(pdf, "rfp 1", runs).facts_path == facts_path
-    # The same PDF again: the stored result, and no model call.
-    idle = ScriptedClient(lambda req: AssertionError("no call expected"))
-    again, _, stored = D.run_extraction(pdf, deal_id="d1", doc_id="rfp 1", model=None, runs_root=runs, client=idle, cfg=cfg)
-    assert stored and again == facts_path and idle.requests == []
-    # Asked to extract again: a second result beside the first.
-    third, _, stored = D.run_extraction(
-        pdf, deal_id="d1", doc_id="rfp 1", model=None, runs_root=runs, client=_unit_client("R"), cfg=cfg, refresh=True)
-    assert not stored and third != facts_path and facts_path.exists()
-
-
-def test_run_extraction_writes_nothing_on_error(tmp_path):
-    client = ScriptedClient(lambda req: AssertionError("no call expected"))
-    with pytest.raises(Exception):
-        D.run_extraction(b"not a pdf", deal_id="d", doc_id="x", model=None, runs_root=tmp_path / "runs", client=client)
-    assert not (tmp_path / "runs").exists()
-    assert client.requests == []
 
 
 def test_bid_and_after_award_views():

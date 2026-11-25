@@ -6,12 +6,10 @@ No FastAPI import here, so all of it is tested with plain pytest.
 
 from __future__ import annotations
 
-import asyncio
 import csv
 import io
 import json
 import re
-import shutil
 import uuid
 from collections import defaultdict
 from contextlib import contextmanager
@@ -132,11 +130,6 @@ def runs_table(runs: list[RunRef]) -> list[dict]:
 
 def _int(value: object) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def cite_key(c: dict) -> tuple[str, str]:
-    """A citation names a unit of one document: the pair (document ID, unit ID)."""
-    return (str(c.get("doc_id") or ""), str(c.get("id") or ""))
 
 
 def normalize(records: list[dict]) -> list[dict]:
@@ -573,16 +566,6 @@ def code_differences(a: list[dict], b: list[dict]) -> list[dict]:
 # --- new run --------------------------------------------------------------------------
 
 
-def result_line(report: dict) -> str:
-    """The one-line result `fact-extractor extract` prints."""
-    r = report
-    return (
-        f"{r['facts']} facts from {r['ids']} units in {r['seconds']['total']} s: "
-        f"{r['facts_votes_agreed']} with all {r['votes']} votes agreed, {r['facts_votes_split']} split; "
-        f"failed calls {r['failed_calls']}"
-    )
-
-
 def new_run_id() -> str:
     """Same shape as units.extract's default run ID."""
     return f"run_{datetime.now(timezone.utc):%Y_%m_%d}_{uuid.uuid4().hex[:6]}"
@@ -651,62 +634,3 @@ def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
             for k, part in enumerate((ids[i:i + relate.BATCH] for i in range(0, len(ids), relate.BATCH)), start=1)
         ]
     return rows
-
-
-def stored_result(pdf_bytes: bytes, doc_id: str, runs_root: str | Path = "runs"):
-    """The stored result for this PDF and doc ID under the current pipeline, or None."""
-    from .. import results, units
-
-    return results.ResultStore(runs_root).find(results.pdf_hash(pdf_bytes), units.VERSION, doc_id)
-
-
-def run_extraction(
-    pdf_bytes: bytes,
-    *,
-    deal_id: str,
-    doc_id: str,
-    model: str | None,
-    votes: int = 3,
-    refresh: bool = False,
-    runs_root: str | Path = "runs",
-    client=None,
-    cfg=None,
-    source_name: str | None = None,
-) -> tuple[Path, dict, bool]:
-    """What `fact-extractor extract` does: return the stored result for this PDF, or
-    extract and store it under `runs/<doc_id>/<run_id>/`.
-
-    Returns the facts path, the report, and whether the result came from the store
-    (then no model was called). On an exception nothing is left on disk.
-    """
-    from .. import units
-
-    root = Path(runs_root)
-    store = results.ResultStore(root)
-    sha = results.pdf_hash(pdf_bytes)
-    stored = store.find(sha, units.VERSION, doc_id, "rfp@1")
-    if stored and not refresh:
-        return stored.facts_path, stored.report(), True
-    made_root = not root.exists()
-    try:
-        doc = tag_pdf(pdf_bytes, doc_id, root)
-        if client is None:
-            from ..llm import OpenAIClient
-
-            client = OpenAIClient(model or None)
-        result = asyncio.run(units.extract(
-            doc, client, deal_id=deal_id, cfg=cfg or units.Config(votes=votes), run_id=new_run_id(),
-        ))
-    except BaseException:
-        if made_root:
-            shutil.rmtree(root, ignore_errors=True)
-        raise
-    saved = store.save(
-        pdf_bytes, sha, units.VERSION, result, result.labels,
-        playbook="rfp@1", source_name=source_name or f"{doc_id}.pdf", units=doc,
-    )
-    return saved.facts_path, result.report, False
-
-
-def pdfs_in(folder: str | Path = ".") -> list[Path]:
-    return sorted(Path(folder).glob("*.pdf"))

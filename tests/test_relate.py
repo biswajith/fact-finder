@@ -263,10 +263,8 @@ async def test_rejecting_a_relation_makes_the_fact_current_again_and_undo_restor
     ws.undo(entry["id"])
     assert "replaced" in ws.state().get(old["fact_id"])["flags"]
     ws.reject_relation(rid)
-    ws.restore_relation(rid)
+    ws.undo(ws.log()[-1]["id"])
     assert "replaced" in ws.state().get(old["fact_id"])["flags"]
-    with pytest.raises(NotFound):
-        ws.restore_relation(rid)
     # a rebuild keeps the rejection while it is live
     ws.reject_relation(rid)
     B.build(bid)

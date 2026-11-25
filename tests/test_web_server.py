@@ -1,5 +1,7 @@
 """Every route of the web app, through FastAPI's ASGI interface. Offline: models are scripted."""
 
+import csv
+import io
 import json
 import os
 
@@ -12,7 +14,7 @@ import httpx
 import pymupdf
 from test_web_agent import ScriptedChat, call
 from test_web_summaries import MORE, Scripted
-from test_web_workspace import FACTS, make_run
+from test_web_workspace import FACTS, cite, fact, make_run
 
 from fact_extractor.web import server
 from fact_extractor.web.server import create_app, resolve_run
@@ -372,3 +374,184 @@ async def test_timeline_route(c):
     assert (await c.get("/api/timeline", params={"run": RUN, "fact_ids": ""})).status_code == 400
     many = ",".join(f"f_{i}" for i in range(13))
     assert (await c.get("/api/timeline", params={"run": RUN, "fact_ids": many})).status_code == 400
+
+
+# --- the review routes (WEB_UI_SPEC.md 11.1): overview, fact lists, CSV, report, runs table, compare ----------
+
+REVIEW_REPORT = {"run_id": "run1", "pages": 5, "seconds": {"total": 3.5},
+                 "output_tokens": 120, "cache_hit_calls_2_to_n": 0.5, "failed_calls": [], "calls": [
+                     {"name": "LABEL1", "kind": "label", "status": "ok", "seconds": 1.2, "lines": 4, "usage": {"output_tokens": 10},
+                      "retries": 0, "log": ["a"], "output": "out"}]}
+
+
+@pytest.fixture
+def review_root(tmp_path):
+    folder = make_run(tmp_path / "runs", RUN, facts=[
+        *MORE,
+        fact("f_p1", "O", "Winner pays tax", [cite("p4.2", 4, "After award, the winner pays tax of $5,000.")],
+             flags=["post-award", "risk"]),
+    ])
+    (folder / "report.json").write_text(json.dumps(REVIEW_REPORT))
+    return tmp_path / "runs"
+
+
+@pytest.fixture
+async def rc(review_root):
+    app = create_app(review_root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted())
+    async with client(app) as rc:
+        yield rc
+
+
+async def test_overview_shape_counts_and_views(rc):
+    r = (await rc.get("/api/overview", params={"run": RUN})).json()
+    assert set(r) == {"overview", "counts", "by_category", "has_post_award", "views"}
+    assert r["views"] == ["All", "Bid", "After award"] and r["has_post_award"] is True
+    assert r["counts"] == {"needs_review": 0, "conflicts": 1, "risk": 1, "mandatory": 1, "unclear": 0}
+    assert r["by_category"]["D"] == 3 and set(r["overview"]) >= {"buyer_facts", "dates", "gates", "scoring"} and not {"summary", "buyer"} & set(r["overview"])
+    after = (await rc.get("/api/overview", params={"run": RUN, "view": "After award"})).json()
+    assert after["by_category"] == {"O": 1} and after["has_post_award"] is True
+    assert (await rc.get("/api/overview", params={"run": RUN, "view": "x"})).status_code == 400
+    assert (await rc.get("/api/overview", params={"run": "nope"})).status_code == 404
+
+
+async def test_overview_uses_corrections_and_stored_summaries(rc, review_root):
+    await rc.delete("/api/facts/f_b1", params={"run": RUN})
+    await rc.patch("/api/facts/f_r1", params={"run": RUN}, json={"flags": ["unclear"]})
+    r = (await rc.get("/api/overview", params={"run": RUN})).json()
+    assert r["counts"]["unclear"] == 1 and "B" not in r["by_category"]
+    assert r["overview"]["unclear"][0]["text"] == "Vendor must keep 24/7 support"
+    rep = {**REVIEW_REPORT, "summaries": {"buyer": [{"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}]}}
+    make_run(review_root, "doc/sum", facts=MORE)
+    (review_root / "doc" / "sum" / "report.json").write_text(json.dumps(rep))
+    o = (await rc.get("/api/overview", params={"run": "doc/sum"})).json()["overview"]
+    assert "buyer" not in o and "summary" not in o
+    s = (await rc.get("/api/summaries", params={"run": "doc/sum"})).json()["sections"][0]
+    assert s["key"] == "buyer" and s["source"] == "extraction" and s["rows"][0]["text"] == "The County"
+
+
+def ids(listing: dict) -> list[str]:
+    """The fact IDs of a /facts/list answer, in order."""
+    return [i for it in listing["items"] for i in it["fact_ids"]]
+
+
+async def test_facts_list_filters_and_by_category(rc):
+    r = (await rc.get("/api/facts/list", params={"run": RUN})).json()
+    assert set(r) == {"total", "by_category", "items"}  # ids only: the facts themselves come from /api/facts
+    assert r["total"] == 8 == len(ids(r)) and set(r["by_category"]) == {"B", "D", "Q", "R", "S", "O"}
+    assert r["items"][0] == {"kind": "fact", "fact_ids": [ids(r)[0]]}
+    d = (await rc.get("/api/facts/list", params={"run": RUN, "categories": "D"})).json()
+    assert d["total"] == 3 == len(d["items"]) and d["by_category"] == r["by_category"]  # chips ignore the category filter
+    d = (await rc.get("/api/facts/list", params={"run": RUN, "categories": "D,S", "statuses": "conflict"})).json()
+    assert ids(d) == ["f_d1"] and d["by_category"] == {"D": 1}
+    q = (await rc.get("/api/facts/list", params={"run": RUN, "q": "email"})).json()
+    assert ids(q) == ["f_s1"]
+    cited = (await rc.get("/api/facts/list", params={"run": RUN, "q": "SHALL GIVE support"})).json()
+    assert ids(cited) == ["f_r1"]  # search reaches the cited text
+    pg = (await rc.get("/api/facts/list", params={"run": RUN, "page_from": 4, "page_to": 5})).json()
+    assert set(ids(pg)) == {"f_d2", "f_q1", "f_s1", "f_p1"}
+    assert (await rc.get("/api/facts/list", params={"run": RUN, "flags": "mandatory,risk"})).json()["total"] == 2
+    assert (await rc.get("/api/facts/list", params={"run": RUN, "view": "After award"})).json()["total"] == 1
+    bid = (await rc.get("/api/facts/list", params={"run": RUN, "view": "Bid"})).json()
+    assert bid["total"] == 8  # the after-award obligation is a risk and states an amount, so it is kept
+    assert (await rc.get("/api/facts/list", params={"run": RUN, "view": "zzz"})).status_code == 400
+    assert (await rc.get("/api/facts/list", params={"run": RUN, "split_only": 1})).json()["total"] == 0
+
+
+async def test_facts_list_edited_deleted_and_groups(rc, review_root):
+    await rc.patch("/api/facts/f_b1", params={"run": RUN}, json={"text": "County buys"})
+    await rc.delete("/api/facts/f_r1", params={"run": RUN})
+    assert (await rc.get("/api/facts/list", params={"run": RUN})).json()["total"] == 7
+    assert (await rc.get("/api/facts/list", params={"run": RUN, "include_deleted": 1})).json()["total"] == 8
+    e = (await rc.get("/api/facts/list", params={"run": RUN, "edited": 1})).json()
+    assert ids(e) == ["f_b1"]
+    grouped = [fact("f_g1", "R", "Item one", [cite("p1.1", 1, "a")]), fact("f_g2", "R", "Item two", [cite("p1.2", 1, "b")])]
+    for g in grouped:
+        g.update(group_id="g1", group_kind="list", group_title="Items")
+    make_run(review_root, "doc/grp", facts=grouped)
+    r = (await rc.get("/api/facts/list", params={"run": "doc/grp"})).json()
+    assert r["items"] == [{"kind": "list", "fact_ids": ["f_g1", "f_g2"]}] and r["total"] == 2
+    one = (await rc.get("/api/facts/list", params={"run": "doc/grp", "q": "two"})).json()
+    assert one["items"] == [{"kind": "fact", "fact_ids": ["f_g2"]}]
+
+
+async def test_facts_route_has_computed_booleans(rc):
+    facts = (await rc.get("/api/facts", params={"run": RUN})).json()["facts"]
+    assert all({"post_award", "affects_bid", "split"} <= set(f) for f in facts)
+    by = {f["fact_id"]: f for f in facts}
+    assert by["f_p1"]["post_award"] and by["f_p1"]["affects_bid"] and not by["f_d1"]["split"]
+
+
+async def test_csv_bom_headers_filters_and_effective_facts(rc):
+    await rc.patch("/api/facts/f_s1", params={"run": RUN}, json={"text": "Submit by post, \"sealed\""})
+    r = await rc.get("/api/facts.csv", params={"run": RUN, "categories": "S,D"})
+    assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
+    assert r.headers["content-disposition"] == 'attachment; filename="doc_run1_facts.csv"'
+    assert r.content.startswith(b"\xef\xbb\xbf")
+    rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
+    assert list(rows[0]) == ["category", "category_name", "text", "flags", "status", "page_labels", "sections",
+                             "citation_ids", "source_text", "note", "problems", "fact_id"]
+    assert [x["fact_id"] for x in rows] == ["f_d1", "f_d3", "f_s1", "f_d2"]  # document order
+    assert rows[2]["text"] == 'Submit by post, "sealed"'
+    only = await rc.get("/api/facts.csv", params={"run": RUN, "q": "nothing matches this"})
+    assert len(list(csv.DictReader(io.StringIO(only.content.decode("utf-8-sig"))))) == 0
+    assert (await rc.get("/api/facts.csv", params={"run": "../x"})).status_code == 404
+
+
+# --- report, runs table, compare -----------------------------------------------------------------
+
+
+async def test_report_as_is_and_missing(rc, review_root):
+    assert (await rc.get("/api/report", params={"run": RUN})).json() == REVIEW_REPORT
+    make_run(review_root, "doc/bare")
+    r = await rc.get("/api/report", params={"run": "doc/bare"})
+    assert r.status_code == 404 and "report" in r.json()["detail"]
+
+
+async def test_runs_table(rc, review_root):
+    (review_root / RUN / "facts_extra.json").write_text(json.dumps(MORE))
+    make_run(review_root, "doc/run2")
+    rows = (await rc.get("/api/runs/table")).json()
+    assert {r["run"] for r in rows} == {RUN, "doc/run2"}
+    row = next(r for r in rows if r["run"] == RUN)
+    assert row["document"] == "doc" and row["facts"] == 8 and row["total s"] == 3.5
+    assert row["output tokens"] == 120 and len(row["finished"]) == 16
+
+
+async def test_compare_agreement_and_doc_mismatch(rc, review_root):
+    other = [fact("f_d1", "G", "Bids due March 3", [cite("p1.2", 1, "Bids are due March 3.")]),
+             fact("f_x", "B", "Other", [cite("p9.1", 9, "z")])]
+    make_run(review_root, "doc/run2", facts=other)
+    r = (await rc.get("/api/compare", params={"a": RUN, "b": "doc/run2"})).json()
+    assert set(r) == {"agreement", "code_differences"}
+    ag = r["agreement"]
+    assert ag["facts"] == [8, 2] and ag["cited_both"] == 1 and ag["code_agreement"] == 0.0
+    assert ag["by_category"]["G"] == {"a": 0, "b": 1, "ids_both": 0}
+    assert ag["code_flips"] == [[["DQ", "G"], 1]]
+    assert r["code_differences"] == [{"id": "p1.2", "codes_a": "DQ", "codes_b": "G", "facts_a": "Bids due March 3 / Due date is given twice",
+                                      "facts_b": "Bids due March 3"}]
+    stranger = [fact("f_y", "B", "Other", [cite("p1.1", 1, "z")])]
+    stranger[0]["doc_id"] = "other"
+    make_run(review_root, "other/run1", facts=stranger)
+    bad = await rc.get("/api/compare", params={"a": RUN, "b": "other/run1"})
+    assert bad.status_code == 400 and "different" in bad.json()["detail"]
+    assert (await rc.get("/api/compare", params={"a": RUN, "b": "nope"})).status_code == 404
+    assert (await rc.get("/api/compare", params={"a": "../..", "b": RUN})).status_code == 404
+
+
+async def test_compare_ignores_corrections(rc, review_root):
+    make_run(review_root, "doc/run2")
+    await rc.delete("/api/facts/f_b1", params={"run": RUN})
+    ag = (await rc.get("/api/compare", params={"a": RUN, "b": "doc/run2"})).json()["agreement"]
+    assert ag["facts"][0] == 8  # the stored extraction, not the corrected facts
+
+
+
+
+@pytest.mark.parametrize("view", ["Bid", "After award"])
+async def test_overview_and_facts_list_agree_per_view(rc, view):
+    """The Overview's per-category counts and the Facts page's list and CSV describe the same facts."""
+    ov = (await rc.get("/api/overview", params={"run": RUN, "view": view})).json()
+    lst = (await rc.get("/api/facts/list", params={"run": RUN, "view": view})).json()
+    assert ov["by_category"] == lst["by_category"] and sum(ov["by_category"].values()) == lst["total"]
+    csv = (await rc.get("/api/facts.csv", params={"run": RUN, "view": view})).text
+    assert len(csv.strip().splitlines()) == lst["total"] + 1

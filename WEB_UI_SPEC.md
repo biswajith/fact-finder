@@ -625,11 +625,7 @@ facts left out), so a correction shows up here too.
 | `GET /report?run=` | | the run's `report.json`, or 404 when it has none |
 | `GET /runs/table` | | `runs.runs_table(all runs)` |
 | `GET /compare?a=&b=` | | `{"agreement": stability.compare_runs(a, b), "code_differences": runs.code_differences(a, b)}`; 400 when the two runs have different `doc_id` |
-| `GET /pdfs` | | `[{"path", "name"}]` from `runs.pdfs_in(".")` |
-| `POST /uploads?name=` | raw `application/pdf` body, at most 100 MB | `{"upload_id", "name", "pages"}`; kept in a temporary folder for the life of the server |
-| `POST /extract/plan` | `{"path" or "upload_id", "doc_id", "votes": 1 \| 3 \| 5}` | `{"calls": runs.plan_rows(...), "total_calls", "units", "stored": null \| {"run", "facts", "created"}}`. No model call |
-| `POST /extract` | `{"path" or "upload_id", "deal_id", "doc_id", "model"?, "votes", "confirm": true}` | `{"job_id"}`. 400 unless `confirm` is true, the key is set, and deal ID and doc ID are given. Runs `runs.run_extraction(..., refresh=True)` in the background; one extraction at a time (409 otherwise) |
-| `GET /extract/{job_id}` | | `{"status": "running" \| "done" \| "failed", "seconds", "result": runs.result_line(report) \| null, "run": new run path \| null, "error": null \| str}` |
+| `GET /extract/{job_id}` | | `{"status": "running" \| "done" \| "failed", "seconds", "result": null, "run": the bid run path \| null, "error": null \| str, "steps": [...]}`; the job of `POST /bids/{bid}/process` |
 
 `GET /facts` and `/facts/list` add three computed booleans to each fact:
 `post_award`, `affects_bid` and `split` (`runs.is_post_award`, `affects_bid`,
@@ -701,8 +697,8 @@ Routes (all under `/api`; errors are `{"detail"}` with 400, 404, 409 or 413):
 | `PATCH /bids/{bid}/documents/{no}`, `DELETE ...` | `{doc_id?, playbook?, issue_number?, issue_date?, previous?, confirmed?, speakers?, speakers_confirmed?}` | the entry; `{ok}` |
 | `POST /bids/{bid}/plan` | `{votes?}` | planned calls per document; no model call |
 | `POST /bids/{bid}/process` | `{confirm: true, votes?, model?}` | `{job_id}`; `GET /extract/{job_id}` then lists `steps` per document (`{doc_no, step, status, detail}`; steps `cut`, `extract`, `relate`, `save`, bid-wide `plan`, `group`, `pairs`, `build`). After the confirmed documents are read, every unit RELATE left without a usable answer is asked once more on its own (`Bid.incomplete_relations`), before the bid is settled and built |
-| `POST /relations/{rid}/reject?run=`, `POST /relations/{rid}/restore?run=` | | `{ok, relation_id, rejected, facts}`. The relation leaves the facts, or comes back. Reject is also undone on the Changes page |
-| `POST /groups/{gid}/ungroup?run=`, `POST /groups/{gid}/regroup?run=` | | `{ok, group_id, ungrouped, facts}`. Ungroup is also undone on the Changes page |
+| `POST /relations/{rid}/reject?run=` | | `{ok, relation_id, rejected, facts}`. The relation leaves the facts. Undo is on the Changes page |
+| `POST /groups/{gid}/ungroup?run=` | | `{ok, group_id, ungrouped, facts}`. Undo is on the Changes page |
 | `GET /facts?run=` | | for a bid, also `documents: [{no, doc_id, file_name, playbook, level, visibility, issue_date, issue_number, has_pdf}]` |
 | `GET /facts/list`, `GET /facts.csv` | `docs=1,2`, `levels=1,4` | as before; the CSV also takes `audience=external` (internal citations left out, and a fact with none left) |
 | `GET /page?run=&page=&fact_id=&doc=` | | the page image of document `doc` (a doc ID) |

@@ -437,7 +437,7 @@ def grouped():
     return rows
 
 
-def test_ungroup_clears_the_group_and_regroup_undoes_it(tmp_path):
+def test_ungroup_clears_the_group_and_undo_takes_it_back(tmp_path):
     ws = Workspace(make_run(tmp_path, "d/r", grouped()) / "facts.json")
     assert {f["fact_id"] for f in ws.state().facts if f["group_id"] == "g_1"} == {"f_b1", "f_d1"}
     entry = ws.ungroup("g_1")
@@ -447,15 +447,10 @@ def test_ungroup_clears_the_group_and_regroup_undoes_it(tmp_path):
     assert row["description"] == "Ungrouped: Related statements" and not row["undone"]
     with pytest.raises(Conflict):
         ws.ungroup("g_1")
-    ws.regroup("g_1")
+    ws.undo(ws.log()[-1]["id"])
     assert {f["fact_id"] for f in ws.state().facts if f["group_id"] == "g_1"} == {"f_b1", "f_d1"} and ws.corrections()[0]["undone"]
-    ws.ungroup("g_1")
-    ws.undo(ws.log()[-1]["id"])  # the generic undo takes it back too
-    assert any(f["group_id"] == "g_1" for f in ws.state().facts)
     with pytest.raises(NotFound):
         ws.ungroup("g_none")
-    with pytest.raises(NotFound):
-        ws.regroup("g_1")  # not ungrouped any more
 
 
 # --- keyed values ---------------------------------------------------------------------------

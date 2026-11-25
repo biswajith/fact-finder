@@ -7,18 +7,15 @@ change goes through `Workspace`. Needs the `web` extra (fastapi, uvicorn).
 from __future__ import annotations
 
 import asyncio
-import atexit
 import json
 import re
 import secrets
-import shutil
-import tempfile
 import threading
 import time
 from collections import Counter, OrderedDict
 from datetime import datetime, timezone
 from pathlib import Path
-from typing import AsyncIterator, Callable
+from typing import AsyncIterator
 
 from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
@@ -95,23 +92,6 @@ def resolve_run(root: Path, run: str) -> Path:
     except (OSError, ValueError) as e:
         raise NotFound("no such run") from e
     return facts
-
-
-class PlanIn(BaseModel):
-    path: str | None = None
-    upload_id: str | None = None
-    doc_id: str = ""
-    votes: int = 3
-
-
-class ExtractIn(BaseModel):
-    path: str | None = None
-    upload_id: str | None = None
-    deal_id: str = ""
-    doc_id: str = ""
-    model: str | None = None
-    votes: int = 3
-    confirm: bool = False
 
 
 class BidIn(BaseModel):
@@ -266,11 +246,6 @@ def check_upload(name: str, data: bytes) -> None:
             raise unreadable from e
 
 
-def safe_pdf_name(name: str) -> str:
-    n = R.safe_name(Path(name.replace("\\", "/")).name)[:100] if name.strip() else "upload.pdf"
-    return n if n.lower().endswith(".pdf") else n + ".pdf"
-
-
 def sse(event: dict) -> str:
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
@@ -281,19 +256,17 @@ def _has_pdf(facts_path: Path) -> bool:
 
 
 def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
-               summary_model: CompletionModel | None = None, extractor: Callable | None = None,
+               summary_model: CompletionModel | None = None,
                chat_planning: Planning | None = None, checker: ConsistencyChecker | None = None,
                classifier=None, bid_client=None, speaker_model=None) -> FastAPI:
     """Build the app. Models are injected by tests; otherwise the OpenAI-backed ones are created
     on first use, and a missing OPENAI_API_KEY shows up as a chat error or a section error.
-    `extractor` replaces `runs.run_extraction` (the one call that spends tokens) in tests.
     `chat_planning` sets how each chat message is planned; with the real chat model and none
     given, it comes from FACT_EXTRACTOR_CHAT_PLANNING and _PLAN_APPROVAL. An injected chat model gets none unless passed.
     `classifier` (an LLMClient) answers CLASSIFY at upload to a bid; `bid_client` (an LLMClient) reads a bid's
     documents when it is processed; `speaker_model` (an LLMClient) places a call's speakers on a side, and
     falls back to the client of CLASSIFY. Without them the OpenAI client is used, and only when a key is set."""
     root = Path(runs_folder)
-    extract_fn = extractor or R.run_extraction
     app = FastAPI(title="fact-extractor web", docs_url=None, redoc_url=None)
     app.state.summaries = summaries = SummaryService(summary_model)
     app.state.chat_model = chat_model or OpenAIChatModel()
@@ -303,10 +276,8 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     app.state.checker = checker if checker is not None or chat_model is not None else ConsistencyChecker()
     workspaces: dict[Path, Workspace] = {}
     pages: OrderedDict[tuple, bytes] = OrderedDict()
-    uploads: dict[str, tuple[Path, str]] = {}  # upload_id -> (file, name), in a folder the app owns
     jobs: dict[str, dict] = {}
     jobs_lock = threading.Lock()
-    upload_dir: list[Path] = []
 
     def ws_for(run: str) -> Workspace:
         facts = resolve_run(root, run)
@@ -511,11 +482,6 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     async def corrections(run: str) -> list[dict]:
         return ws_for(run).corrections()
 
-    @app.get("/api/values")
-    async def values(run: str) -> list[dict]:
-        """The current value of every key (keyed.py), with the bid team's changes applied."""
-        return ws_for(run).state().values
-
     @app.post("/api/corrections/{entry_id}/undo")
     async def undo(entry_id: str, run: str) -> dict:
         ws = ws_for(run)
@@ -557,103 +523,10 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         summaries.generate(ws, keys or None)
         return {"sections": summaries.sections(ws), "updating": True}
 
-    # --- PDFs ---
-    def under_cwd(path: str) -> Path:
-        """`path` if it is one of the PDFs of the working directory (GET /pdfs), else a 400."""
-        try:
-            want = Path(path).resolve()
-            ok = next((p for p in R.pdfs_in(".") if p.resolve() == want), None)
-        except (OSError, ValueError):
-            ok = None
-        if ok is None:
-            raise BadRequest("path must be one of the PDFs listed by /api/pdfs")
-        return want
-
-    @app.get("/api/pdfs")
-    async def pdfs() -> list[dict]:
-        return [{"path": str(p), "name": p.name} for p in R.pdfs_in(".")]
-
-    @app.post("/api/uploads")
-    async def upload(request: Request, name: str = "") -> dict:
-        data = await read_body(request)
-        n = check_pdf(data)
-        if not upload_dir:
-            upload_dir.append(Path(tempfile.mkdtemp(prefix="fact-extractor-uploads-")))
-            atexit.register(shutil.rmtree, upload_dir[0], ignore_errors=True)
-        upload_id = secrets.token_hex(8)
-        file_name = safe_pdf_name(name)
-        folder = upload_dir[0] / upload_id
-        folder.mkdir()
-        (folder / file_name).write_bytes(data)
-        uploads[upload_id] = (folder / file_name, file_name)
-        return {"upload_id": upload_id, "name": file_name, "pages": n}
-
-    def source_bytes(path: str | None, upload_id: str | None) -> bytes:
-        if bool(path) == bool(upload_id):
-            raise BadRequest("give either path or upload_id")
-        if upload_id:
-            if upload_id not in uploads:
-                raise NotFound("no such upload")
-            return uploads[upload_id][0].read_bytes()
-        return under_cwd(path or "").read_bytes()
-
-    def plan_args(body: PlanIn | ExtractIn) -> tuple[bytes, str]:
-        if body.votes not in VOTES:
-            raise BadRequest(f"votes must be one of {', '.join(map(str, VOTES))}")
-        data = source_bytes(body.path, body.upload_id)
-        return data, body.doc_id.strip()
-
-    @app.post("/api/extract/plan")
-    async def extract_plan(body: PlanIn) -> dict:
-        data, doc_id = plan_args(body)
-        if not doc_id:
-            raise BadRequest("doc_id is missing")
-        try:
-            doc = await asyncio.to_thread(R.tag_pdf, data, doc_id, root)
-        except Exception as e:
-            raise BadRequest(f"could not read this PDF: {e}") from e
-        rows = R.plan_rows(doc, body.votes)
-        found = await asyncio.to_thread(R.stored_result, data, doc_id, root)
-        stored = None
-        if found is not None:
-            stored = {"run": str(found.folder.relative_to(root)), "facts": found.meta.get("facts"),
-                      "created": found.meta.get("created")}
-        return {"calls": rows, "total_calls": sum(r["times"] for r in rows), "units": len(doc.anchors),
-                "stored": stored}
-
+    # --- jobs ---
     def finish(job_id: str, **fields) -> None:
         with jobs_lock:
             jobs[job_id].update(fields, ended=time.monotonic())
-
-    def work(job_id: str, data: bytes, body: ExtractIn) -> None:
-        # run_extraction calls asyncio.run, so it runs in a thread of its own with no event loop.
-        try:
-            facts_path, rep, _ = extract_fn(
-                data, deal_id=body.deal_id.strip(), doc_id=body.doc_id.strip(), model=(body.model or "").strip() or None,
-                votes=body.votes, refresh=True, runs_root=root)
-            finish(job_id, status="done", result=R.result_line(rep),
-                   run=str(Path(facts_path).parent.resolve().relative_to(root.resolve())))
-        except BaseException as e:
-            finish(job_id, status="failed", error=f"{type(e).__name__}: {e}")
-
-    @app.post("/api/extract")
-    async def extract(body: ExtractIn) -> dict:
-        if not body.confirm:
-            raise BadRequest("confirm must be true: extracting calls the model and spends API tokens")
-        if extractor is None and not has_api_key():
-            raise BadRequest("OPENAI_API_KEY is not set")
-        missing = [w for w, v in (("deal_id", body.deal_id.strip()), ("doc_id", body.doc_id.strip())) if not v]
-        if missing:
-            raise BadRequest(f"{' and '.join(missing)} {'is' if len(missing) == 1 else 'are'} missing")
-        data, _ = plan_args(body)
-        with jobs_lock:
-            if any(j["status"] == "running" for j in jobs.values()):
-                raise Conflict("an extraction is already running")
-            job_id = secrets.token_hex(8)
-            jobs[job_id] = {"status": "running", "started": time.monotonic(), "ended": None,
-                            "result": None, "run": None, "error": None}
-        threading.Thread(target=work, args=(job_id, data, body), daemon=True).start()
-        return {"job_id": job_id}
 
     @app.get("/api/extract/{job_id}")
     async def extract_status(job_id: str) -> dict:
@@ -1047,43 +920,23 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         state = ws.state()
         return [with_computed(f) for f in (state.get(i) for i in ids) if f is not None]
 
-    async def relation_change(run: str, rid: str, op: str, reason: str = "") -> dict:
-        ws = ws_for(run)
-        ids = touched(ws, "relation", rid)
-        if op == "reject":
-            await asyncio.to_thread(ws.reject_relation, rid, "ui", reason)
-        else:
-            await asyncio.to_thread(ws.restore_relation, rid, "ui")
-        changed(ws)
-        ids = ids or touched(ws, "relation", rid)
-        return {"ok": True, "relation_id": rid, "rejected": op == "reject", "facts": changed_facts(ws, ids)}
-
     @app.post("/api/relations/{rid}/reject")
     async def reject_relation(rid: str, run: str, body: RelationIn | None = None) -> dict:
-        return await relation_change(run, rid, "reject", (body.reason if body else None) or "")
-
-    @app.post("/api/relations/{rid}/restore")
-    async def restore_relation(rid: str, run: str) -> dict:
-        return await relation_change(run, rid, "restore")
-
-    async def group_change(run: str, gid: str, op: str, reason: str = "") -> dict:
         ws = ws_for(run)
-        ids = touched(ws, "group", gid)
-        if op == "ungroup":
-            await asyncio.to_thread(ws.ungroup, gid, "ui", reason)
-        else:
-            await asyncio.to_thread(ws.regroup, gid, "ui")
+        ids = touched(ws, "relation", rid)
+        await asyncio.to_thread(ws.reject_relation, rid, "ui", (body.reason if body else None) or "")
         changed(ws)
-        ids = ids or touched(ws, "group", gid)
-        return {"ok": True, "group_id": gid, "ungrouped": op == "ungroup", "facts": changed_facts(ws, ids)}
+        ids = ids or touched(ws, "relation", rid)
+        return {"ok": True, "relation_id": rid, "rejected": True, "facts": changed_facts(ws, ids)}
 
     @app.post("/api/groups/{gid}/ungroup")
     async def ungroup(gid: str, run: str, body: RelationIn | None = None) -> dict:
-        return await group_change(run, gid, "ungroup", (body.reason if body else None) or "")
-
-    @app.post("/api/groups/{gid}/regroup")
-    async def regroup(gid: str, run: str) -> dict:
-        return await group_change(run, gid, "regroup")
+        ws = ws_for(run)
+        ids = touched(ws, "group", gid)
+        await asyncio.to_thread(ws.ungroup, gid, "ui", (body.reason if body else None) or "")
+        changed(ws)
+        ids = ids or touched(ws, "group", gid)
+        return {"ok": True, "group_id": gid, "ungrouped": True, "facts": changed_facts(ws, ids)}
 
     # --- chat ---
     @app.get("/api/chat")
