@@ -630,6 +630,38 @@ Per-type reading rules (`playbooks/*.md`):
 5. Run data is not tracked in git. Source: e1495e3.
 6. A failed log or check must not break the chat or the run. Sources: `planning.py:311`; `units.py:922`.
 
+## 16. Added in phase 0, from code the prune deleted
+
+Each entry was carried only by code or a comment that phase 0 removed (docs/rewrite/steps/01-prune.md).
+The deleted source is in git: `git show 5fb3800^:<path>` for the files removed in 5fb3800, and `git show ccb5419^:<path>`
+for what the chat-mode removal changed.
+
+1. **The precision rubric** (`precision.py`, `evalsuite.USEFUL_CRITERIA`; the hand labels are `poc/ablation/labels/*.csv`).
+   - supported: *yes* (the source states it and every date, amount, count, name and who-does-what is right), *partly* (the main point is right but a
+     condition that matters is dropped, or it overstates, such as "must" for "may"), *no* (the source does not say it, or a value or the party is wrong).
+   - useful: *useful* (a bid manager would want the line: something to know, do, decide, price, check or ask about), *noise* (boilerplate, a
+     heading or contents entry, or too vague to act on).
+   - Near-duplicates: same code, a shared ID, wording similarity at least 0.6. "Rough: catches restatements, also some sibling facts."
+   - Grades were cached by the fact's text and its cited text, so regrading a run with the same facts was free.
+   - The audience line for any new rubric: the bid manager decides whether to bid, plans the response, builds the compliance matrix and
+     submission checklist, and must not miss a deadline, a mandatory item, a scoring rule or a risky contract term.
+2. **The old fuzzy scorer's value check** (`compare.check_values`): a text score measures shared wording only, so "due August 31" matched
+   "due August 28". Every date, time, amount and counted duration in the reference fact had to be in the extracted fact, with number words counted
+   only before a unit ("five working days"), so "one original and one copy" is not a value. `score.py` does not do this; a judged metric must.
+3. **A plan that cannot be written** (no `propose_plan` after the lookups, and none from the JSON call) used to fall back to the *light* plan.
+   With the light mode gone, the turn runs as the plain tool loop with a note on the plan record ("ran without a plan"). It is rare, and it
+   is a changed behaviour that no chat-eval case has measured.
+4. **`FACT_EXTRACTOR_CHAT_PLANNING` is refused unless it is `plan`**, and `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` takes only `risky`, `always`
+   and `never`. The older values (`on`, `heavy`, `off`) were translated into these; a setting left over from the removed modes now fails loudly
+   instead of running another mode.
+5. **A turn with no `Planning` stays** as the plain tool loop. It is not a mode of the product (the server always plans); the plan mode
+   reuses its loop, and the tests that script a single tool round use it.
+6. **No side effect inside a React state updater.** The retry of a failed upload started the upload from inside `setUploads((u) => ...)`; React
+   may run an updater twice (strict mode), and the file went up twice (`bidFlow.ts`, fixed in cd8e90d).
+7. **Old stored runs stop loading in the app, on purpose.** A result with no `playbook` in its meta, a PDF one folder above the run, and
+   a run with no `units.json` were all read by shims that phase 0 removed. The Durham copy in `tests/fixtures/golden/runs/` (stored at
+   units-5 and units-6, with the keys written into the runs) loads without them.
+
 ---
 
 ## Rejected approaches (explicit)

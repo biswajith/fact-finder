@@ -325,8 +325,8 @@ A document of any type can come in any format: PDF, Word (`.docx`), a spreadshee
 JSON or text. The file's format decides only how its text is pulled out (`cutters.py`); what the
 document is, and how its content is organised, is for the model to say. A small model call proposes
 each document's type, number and date from its first words (with no API key, simple rules propose
-one), and you confirm it. Design: [docs/multi-document-design.html](docs/multi-document-design.html);
-how it was built: [docs/multi-document-build-plan.md](docs/multi-document-build-plan.md).
+one), and you confirm it. Design: [docs/archive/multi-document-design.html](docs/archive/multi-document-design.html);
+how it was built: [docs/archive/multi-document-build-plan.md](docs/archive/multi-document-build-plan.md).
 
 **From the web:** open Documents, start a bid, drop the files in, check the type, issue number and
 date proposed for each (addenda need both), name your team (call speakers on the team list are

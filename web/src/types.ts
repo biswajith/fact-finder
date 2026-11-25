@@ -400,7 +400,7 @@ export interface ExtractJob {
   steps?: JobStep[];
 }
 
-// ---- Bids: many documents, one fact list (docs/multi-document-build-plan.md, "Web API as built") ----
+// ---- Bids: many documents, one fact list (docs/archive/multi-document-build-plan.md, "Web API as built") ----
 
 export type BidRole = 'base' | 'change' | 'context';
 /** `other`: a named party that is neither the buyer nor us (an advisor, a partner, a subcontractor). */
