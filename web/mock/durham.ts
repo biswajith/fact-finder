@@ -44,7 +44,7 @@ export interface TimelineRow { fact_id: string; date: string; label: string; tim
 export interface ChatMessage {
   id: string; role: 'user' | 'assistant'; text: string; at: string;
   tools: { name: string; label: string; ok: boolean; summary?: string }[];
-  planning?: { findings?: string; assumed?: string; ask_reason?: string; status?: string; steps: { step: string; done: boolean }[]; changes: { op: string; id: string }[] };
+  planning?: { findings?: string; assumed?: string; ask_reason?: string; status?: string; steps?: { step: string; done: boolean }[]; changes?: { op: string; id: string }[] };
 }
 export interface SessionRow { session_id: string; started: string; run: string; turns: number; current: boolean; totals: { llm_calls: number; llm_seconds: number; tool_calls: number; seconds: number } }
 export interface LogEvent { seq: number; event: string; at: string; [k: string]: unknown }

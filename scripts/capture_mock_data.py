@@ -50,19 +50,21 @@ def edit_and_chat(c: TestClient, ids: list[str], chat: ScriptedChat) -> None:
     if open_:
         c.post(f"{BASE}/conflicts/{open_[0]['id']}/resolve", json={"option": 0}).raise_for_status()
     golive = next(f["fact_id"] for f in c.get(f"{BASE}/facts", params={"q": "go-live", "limit": 5}).json()["items"][0]["facts"])
-    users = next(v for v in values if v["key"] == key)["sources"][0]["fact_id"]
+    # a fact outside any open conflict (the planner refuses to edit one that is waiting for a choice)
+    listed = [f for it in c.get(f"{BASE}/facts", params={"limit": 100000}).json()["items"] for f in it["facts"]]
+    users = next(f["fact_id"] for f in listed if f["key"] == "solicitation.number" and f["doc_no"] == 3 and f["status"] == "valid")
     chat.turns[:] = [
         [call("search", "a", query="go-live date")],
         [call("propose_plan", "b", steps=["Look up the go-live date", "Answer"], changes=[], findings=f"[{golive}] gives the date.")],
         [call("update_plan", done=[1])],
         [ANSWER.format(fact=golive)],
         [ANSWER.format(fact=golive)],  # the compose call that writes the final reply
-        [call("propose_plan", "c", steps=[f"Change [{users}] to say 60 full users", "Answer"], changes=[{"op": "edit", "id": users}],
-              findings=f"[{users}] states 40; the call and the deal notes say 60 full users.",
-              assumed="You meant the Meter to cash module.")],
+        [call("propose_plan", "c", steps=[f"Change [{users}] to state the RFP number in full", "Answer"], changes=[{"op": "edit", "id": users}],
+              findings=f"[{users}] gives the number in short form; the deal notes write it out.",
+              assumed="You meant the RFP's own solicitation fact.")],
     ]
     c.post(f"{BASE}/chat", json={"message": "When is go-live?"}).read()
-    c.post(f"{BASE}/chat", json={"message": "Set the Meter to cash users to 60"}).read()
+    c.post(f"{BASE}/chat", json={"message": "Write the solicitation number out in full"}).read()
 
 
 def intake_plan(c: TestClient) -> None:

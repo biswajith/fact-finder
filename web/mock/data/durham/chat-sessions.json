@@ -1,1 +1,1 @@
-[{"session_id":"s_4c7447c0a9e6","started":"2026-11-25T14:41:57Z","run":"runs/_bids/durham","turns":2,"totals":{"llm_calls":9,"llm_seconds":0.0,"tool_calls":4,"seconds":0.04},"current":true}]
+[{"session_id":"s_db30785b581f","started":"2026-11-25T14:51:49Z","run":"runs/_bids/durham","turns":2,"totals":{"llm_calls":6,"llm_seconds":0.0,"tool_calls":4,"seconds":0.042},"current":true}]

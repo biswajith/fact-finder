@@ -23,7 +23,7 @@ function Text({ text, hrefFor }: { text: string; hrefFor: (id: string) => string
 function PlanCard({ m, hrefFor }: { m: ChatMessage; hrefFor: (id: string) => string }) {
   const [answer, setAnswer] = useState<'' | 'yes' | 'no'>('');
   const p = m.planning;
-  if (!p || p.steps.length === 0) return null;
+  if (!p?.steps?.length) return null;
   const waiting = p.status === 'awaiting_approval' && !answer;
   return (
     <div className={styles.plan}>
@@ -34,7 +34,7 @@ function PlanCard({ m, hrefFor }: { m: ChatMessage; hrefFor: (id: string) => str
         ))}
       </ol>
       {p.assumed && <p className={styles.assumed}>I am assuming: {p.assumed}</p>}
-      {p.changes.length > 0 && <p className={styles.small}>It would change {p.changes.length} {p.changes.length === 1 ? 'fact' : 'facts'}.</p>}
+      {p.changes && p.changes.length > 0 && <p className={styles.small}>It would change {p.changes.length} {p.changes.length === 1 ? 'fact' : 'facts'}.</p>}
       {waiting && (
         <div className={styles.row}>
           <Button variant="accent" onPress={() => setAnswer('yes')}>Yes, proceed</Button>
