@@ -18,11 +18,11 @@ A fact's text is never changed.
 from __future__ import annotations
 
 import copy
-import hashlib
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass, field
 
 from . import playbooks
+from .domain import ids as _ids
 
 CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
 SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document does that settles a conflict
@@ -41,11 +41,11 @@ class Applied:
 
 def relation_id(from_doc: str, from_unit: str, kind: str, to_doc: str, to_unit: str) -> str:
     """The same relation always has the same ID, so a rejection stays attached to it."""
-    return "r_" + hashlib.sha1(f"{from_doc}|{from_unit}|{kind}|{to_doc}|{to_unit}".encode()).hexdigest()[:10]
+    return _ids.relation_id((from_doc, from_unit), kind, (to_doc, to_unit))
 
 
 def conflict_id(fact_ids: Iterable[str], reason: str) -> str:
-    return "d:" + hashlib.sha1(("|".join(sorted(set(fact_ids))) + "|" + reason).encode()).hexdigest()[:10]
+    return _ids.conflict_id(fact_ids, reason)
 
 
 def outcome(

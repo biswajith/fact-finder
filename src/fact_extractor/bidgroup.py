@@ -18,13 +18,13 @@ the caller (`groups.json`, `pairs.json` in the bid's folder) and never asked for
 from __future__ import annotations
 
 import asyncio
-import hashlib
 import itertools
 from dataclasses import asdict
 from datetime import datetime, timezone
 from types import SimpleNamespace
 
 from . import ladder
+from .domain import ids as _ids
 from . import units as U
 from .normalize import _MONTHS, values
 from .relate import TOP_FACTS, _toks, _vals, _weights
@@ -138,7 +138,7 @@ def apply_stored_groups(records: list[dict], stored: dict, bid_id: str) -> None:
 def _pair(old: dict, new: dict, reason: str, replaced: str = "") -> dict:
     """`old` is the fact that may be out of date, `new` the one that changes what it should say.
     `replaced` is the fact `new` replaced, for the two reasons that come from a replacement."""
-    pid = "p_" + hashlib.sha1(("|".join(sorted([old["fact_id"], new["fact_id"]])) + "|" + reason).encode()).hexdigest()[:10]
+    pid = _ids.pair_id(old["fact_id"], new["fact_id"], reason)
     return {"id": pid, "reason": reason, "old": old["fact_id"], "new": new["fact_id"], "replaced": replaced}
 
 

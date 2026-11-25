@@ -42,6 +42,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import datetime, timezone
 
 from . import prompts, xref
+from .domain import ids as _ids
 from .llm import CallFailed, LLMClient, RateLimited, Request
 from .models import CallRecord, CallSpec, TaggedDocument
 from .normalize import _STOP, missing_values, values, words
@@ -368,9 +369,7 @@ def apply_groups(records: list[dict], groups: list[tuple[str, str, list[dict]]],
     for kind, title, members in groups:
         if kind == "same" and len({frozenset(values(m["text"])) for m in members}) > 1:
             kind, title = "list", "Related statements"
-        gid = "g_" + hashlib.sha1(
-            "|".join([doc_id, kind] + sorted(m["fact_id"] for m in members)).encode()
-        ).hexdigest()[:10]
+        gid = _ids.group_id(doc_id, kind, (m["fact_id"] for m in members))
         for m in members:
             m.update({"group_id": gid, "group_kind": kind, "group_title": title or members[0]["text"]})
 
@@ -610,7 +609,7 @@ def group(voted: dict[str, Voted], units: list[str], pb: Playbook | None = None)
 
 def fact_id(doc_id: str, unit_id: str) -> str:
     """The fact is the unit: the ID holds no code and no wording."""
-    return "f_" + hashlib.sha1(f"{doc_id}|{unit_id}".encode()).hexdigest()[:10]
+    return _ids.fact_id(doc_id, unit_id)
 
 
 _MARKUP = re.compile(r"\*\*|__|`")
@@ -1035,7 +1034,7 @@ def _q_records(q_lines: list[dict], xres: xref.Result, doc: TaggedDocument, deal
                 seen[key]["source_call"] += "," + q["source_call"]
             continue
         seen[key] = {
-            "fact_id": "f_" + hashlib.sha1(f"{doc.doc_id}|Q|{','.join(sorted(q['ids']))}".encode()).hexdigest()[:10],
+            "fact_id": _ids.contradiction_id(doc.doc_id, q["ids"]),
             "deal_id": deal_id, "doc_id": doc.doc_id, "run_id": run_id,
             "category": "Q", "also": None, "text": q["text"], "text_from": "model",
             "source_text": " / ".join(doc.anchors[i].text for i in q["ids"]),

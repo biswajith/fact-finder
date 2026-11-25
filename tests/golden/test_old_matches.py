@@ -36,6 +36,7 @@ from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa
 
 from fact_extractor import bid as B  # noqa: E402
 from fact_extractor import bidgroup, classify, cutters, ladder, playbooks, relate, speakers, units  # noqa: E402
+from fact_extractor.domain import ids  # noqa: E402
 from fact_extractor.models import Anchor, TaggedDocument  # noqa: E402
 from fact_extractor.tagging import tag_pages  # noqa: E402
 from fact_extractor.web import agent as A  # noqa: E402
@@ -375,22 +376,36 @@ def produce_prompts_summaries() -> dict:
 
 
 def produce_ids() -> dict:
-    """fact, relation, document-conflict, group and pair IDs for fixed inputs."""
-    facts = [{"fact_id": units.fact_id(d, u), "text": t, "doc_id": d} for d, u, t in (
+    """fact, relation, document-conflict, group and pair IDs for fixed inputs, from `domain.ids`."""
+    facts = [{"fact_id": ids.fact_id(d, u), "text": t, "doc_id": d} for d, u, t in (
         ("rfp", "p1.1", "Proposals due 2027-03-03"), ("rfp", "p2.3", "Support 24/7"),
         ("add1", "p1.1", "Proposals due 2027-03-10"), ("add1", "p1.2", "Support 8/5"))]
-    groups = [{"fact_id": f["fact_id"], "text": f["text"]} for f in facts]
-    units.apply_groups(groups, [("list", "Related", groups[:2]), ("same", "Due", groups[2:3] + groups[:1])], "doc")
+    groups = [{"fact_id": f["fact_id"], "text": f["text"], "group_id": "", "group_kind": "", "group_title": ""} for f in facts]
+    # the second group takes a fact the first one holds (the later group wins), as units.apply_groups does
+    for kind, title, members in (("list", "Related", groups[:2]), ("list", "Related statements", groups[2:3] + groups[:1])):
+        gid = ids.group_id("doc", kind, (m["fact_id"] for m in members))
+        for m in members:
+            m.update({"group_id": gid, "group_kind": kind, "group_title": title})
     return norm({
-        "fact_id": {f"{d}|{u}": units.fact_id(d, u) for d, u in (("rfp", "p1.1"), ("rfp", "p2.3"), ("add1", "p1.1"), ("D 1", "p10.t3r2"))},
-        "relation_id": {k: ladder.relation_id(*k.split("|")) for k in (
+        "fact_id": {f"{d}|{u}": ids.fact_id(d, u) for d, u in (("rfp", "p1.1"), ("rfp", "p2.3"), ("add1", "p1.1"), ("D 1", "p10.t3r2"))},
+        "relation_id": {k: _relation(ids, k) for k in (
             "add1|p1.1|REPLACES|rfp|p1.1", "add1|p1.2|REMOVES|rfp|p2.3", "notes|p1.1|CONFIRMS|call|p4.2")},
-        "document_conflict_id": {k: ladder.conflict_id(k.split(",")[:-1], k.split(",")[-1]) for k in (
+        "document_conflict_id": {k: ids.conflict_id(k.split(",")[:-1], k.split(",")[-1]) for k in (
             f"{facts[0]['fact_id']},{facts[2]['fact_id']},replaced", f"{facts[1]['fact_id']},{facts[3]['fact_id']},disagrees",
             f"{facts[2]['fact_id']},{facts[0]['fact_id']},replaced")},
         "group_id": [{"fact_id": g["fact_id"], "group_id": g["group_id"], "kind": g["group_kind"], "title": g["group_title"]} for g in groups],
-        "pair_id": [bidgroup._pair(facts[0], facts[2], "same-value"), bidgroup._pair(facts[1], facts[3], "depends", facts[0]["fact_id"])],
+        "pair_id": [_pair(ids, facts[0], facts[2], "same-value"), _pair(ids, facts[1], facts[3], "depends", facts[0]["fact_id"])],
     })
+
+
+def _relation(ids_module, key: str) -> str:
+    from_doc, from_unit, kind, to_doc, to_unit = key.split("|")
+    return ids_module.relation_id((from_doc, from_unit), kind, (to_doc, to_unit))
+
+
+def _pair(ids_module, old: dict, new: dict, reason: str, replaced: str = "") -> dict:
+    return {"id": ids_module.pair_id(old["fact_id"], new["fact_id"], reason), "reason": reason, "old": old["fact_id"],
+            "new": new["fact_id"], "replaced": replaced}
 
 
 # --- the Durham bid ----------------------------------------------------------------------------

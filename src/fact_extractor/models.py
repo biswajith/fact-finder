@@ -5,30 +5,9 @@ from __future__ import annotations
 from dataclasses import dataclass, field
 from typing import Literal
 
-Kind = Literal["sentence", "heading", "table_row", "list_item"]
+from .domain import CATEGORIES, FLAGS, Kind, Usage
 
-# Flags the model may write in the note field (prompt 10.1).
-# post-award: the fact applies only to the bidder who wins (REVIEW.md, "Before the bid and after award").
-FLAGS = ("mandatory", "desirable", "risk", "unclear", "replaced", "post-award", "tentative", "precedence", "both-sides")
-
-# Fact categories (spec section 5).
-CATEGORIES: dict[str, str] = {
-    "B": "buyer information",
-    "C": "contract details",
-    "G": "go/no-go gate",
-    "X": "disqualification criterion",
-    "D": "date",
-    "S": "submission delivery",
-    "E": "evaluation criterion",
-    "R": "requirement",
-    "Q": "contradiction",
-    "PRIORITY": "buyer priority",
-    "DECIDER": "decider or influencer",
-    "BUDGET": "buyer budget",
-    "QUESTION": "open question",
-    "COMPETITOR": "competitor intelligence",
-    "ACTION": "action for our team",
-}
+__all__ = ["Anchor", "CATEGORIES", "CallRecord", "CallSpec", "FLAGS", "Kind", "OutputLine", "TaggedDocument", "Usage"]
 
 
 @dataclass(frozen=True)
@@ -94,13 +73,6 @@ class CallSpec:
     codes: tuple[str, ...]  # allowed codes, Q included
     task: str  # the per-call task message
     effort: str = "low"
-
-
-@dataclass
-class Usage:
-    input_tokens: int = 0
-    cached_tokens: int = 0
-    output_tokens: int = 0
 
 
 @dataclass
