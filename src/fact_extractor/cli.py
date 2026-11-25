@@ -26,7 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     for name, help_ in (
         ("tag", "print the tagged text sent to the model"),
         ("anchors", "print the anchor map as JSON lines"),
-        ("extract", "extract the facts, or show the stored result for this PDF (needs OPENAI_API_KEY to extract)"),
+        ("extract", "extract the facts of one file as a bid of one document, or show the stored result (needs OPENAI_API_KEY to extract)"),
     ):
         p = sub.add_parser(name, help=help_)
         p.add_argument("pdf")
@@ -98,10 +98,6 @@ def main(argv: list[str] | None = None) -> int:
     b.add_argument("bid")
     b.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
     b.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
-    b = bsub.add_parser("relate", help="ask again for the units RELATE left unanswered, then build the bid's fact list")
-    b.add_argument("bid")
-    b.add_argument("--no", type=int, default=None, help="only this document number (default: every document)")
-    b.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     b = bsub.add_parser("show", help="the documents of a bid, in issue order, and what each still needs")
     b.add_argument("bid")
     b = bsub.add_parser("eval", help="score a built bid against a key of relations, sides and groups (no model call)")
@@ -124,18 +120,15 @@ def main(argv: list[str] | None = None) -> int:
     if args.cmd == "stability":
         return _stability(args)
 
+    if args.cmd == "extract":
+        return _extract(args)
     doc_id = args.doc_id or args.pdf.rsplit("/", 1)[-1].rsplit(".", 1)[0]
-    if args.cmd == "extract" and not args.refresh and _show_stored(args, doc_id):
-        return 0  # found by the PDF's content: no need to read the PDF again, or to call the model
     doc = tag_pages(doc_id, read_pdf(args.pdf))
-
     if args.cmd == "tag":
         sys.stdout.write(doc.tagged_text)
-    elif args.cmd == "anchors":
+    else:
         for a in doc.anchors.values():
             print(json.dumps(asdict(a)))
-    else:
-        _extract(args, doc)
     return 0
 
 
@@ -151,45 +144,56 @@ def _write_out(args, facts: list[dict], report: dict) -> None:
             json.dump(report, f, indent=2)
 
 
-def _show_stored(args, doc_id: str) -> bool:
-    """Write out the stored result for this PDF, if there is one."""
-    from . import results
-    from .extract import VERSION
+def _one_document_bid(args, doc_id: str):
+    """The bid of one document that `extract FILE` makes (a single RFP is a bid with one document): its ID is the document's
+    slug, and a second `extract` of the same file finds the same bid."""
+    from pathlib import Path
 
-    stored = results.ResultStore(args.store).find(results.pdf_hash(args.pdf), VERSION, doc_id)
-    if stored is None:
-        return False
-    _write_out(args, stored.facts(), stored.report())
-    print(
-        f"stored result {stored.folder} from {stored.meta.get('created')}: {stored.meta.get('facts')} facts. "
-        "No model call. Use --refresh to extract again.",
-        file=sys.stderr,
-    )
-    return True
+    from .bid import intake
+    from .bid.manifest import Bid, create_bid, slug
+    from .store import Layout
+
+    layout, data = Layout(Path(args.store)), Path(args.pdf).read_bytes()
+    existing = Bid(layout, slug(doc_id))
+    if existing.exists() and any(d.doc_id == doc_id for d in existing.manifest().documents):
+        return existing, next(d for d in existing.manifest().documents if d.doc_id == doc_id)
+    bid = create_bid(layout, doc_id, args.deal_id)
+    d = intake.add_document(bid, data, os.path.basename(args.pdf))
+    d = intake.update_document(bid, d.no, doc_id=doc_id, playbook="rfp", confirmed=True)
+    return bid, d
 
 
-def _extract(args, doc) -> None:
-    """Extract and store (extract/, results.py); `_show_stored` has already looked for a stored result."""
+def _extract(args) -> int:
+    """`extract FILE`: read one file as a bid of one document, store the result, and build the bid's fact list."""
     import dataclasses
+    from pathlib import Path
 
-    from . import playbooks, results
-    from .extract import VERSION, Config, Job, extract
+    from .bid import process
+    from .bid.build import build
+    from .extract import VERSION, Config
     from .llm import OpenAIClient
-    from .tagging import to_tagged
+    from .stability import diff
+    from .store import Layout, ResultKey, ResultStore, version_of
 
-    store = results.ResultStore(args.store)
-    sha = results.pdf_hash(args.pdf)
-    previous = store.latest(sha, doc.doc_id)
+    doc_id = args.doc_id or args.pdf.rsplit("/", 1)[-1].rsplit(".", 1)[0]
+    bid, d = _one_document_bid(args, doc_id)
+    store = ResultStore(Layout(Path(args.store)))
+    previous = store.latest(d.doc_id, d.sha256)
+    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(VERSION, "rfp@1")))
+    if found is not None and not args.refresh:
+        _write_out(args, store.document(found, "facts"), store.document(found, "report"))
+        print(f"stored result {found.paths.folder} from {found.created}: {len(store.document(found, 'facts'))} facts. "
+              "No model call. Use --refresh to extract again.", file=sys.stderr)
+        return 0
     cfg = Config(votes=args.votes, statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
     if args.parallel:
         cfg = dataclasses.replace(cfg, max_parallel=args.parallel)
-    result = asyncio.run(extract(to_tagged(doc), playbooks.load("rfp"), OpenAIClient(args.model), job=Job(args.deal_id, cfg)))
-    saved = store.save(
-        args.pdf, sha, VERSION, result, result.labels,
-        playbook="rfp@1", source_name=os.path.basename(args.pdf), units=doc,
-    )
-    _write_out(args, result.facts, result.report)
-    r = result.report
+    reader = process.Reader(bid, OpenAIClient(args.model), store, opts=process.Options(cfg=cfg))
+    saved = asyncio.run(reader.extract(d.no, fresh=True))
+    facts, report = store.document(saved, "facts"), store.document(saved, "report")
+    build(bid)
+    _write_out(args, facts, report)
+    r = report
     print(
         f"{r['facts']} facts from {r['ids']} units in {r['seconds']['total']} s: "
         f"{r['facts_votes_agreed']} with all {r['votes']} votes agreed, {r['facts_votes_split']} split; "
@@ -198,14 +202,15 @@ def _extract(args, doc) -> None:
         f"{len(r['retried_calls'])} retried",
         file=sys.stderr,
     )
-    print(f"stored in {saved.folder}", file=sys.stderr)
+    print(f"stored in {saved.paths.folder}, as the bid {bid.bid_id!r} of one document", file=sys.stderr)
     if previous:
-        d = results.diff(previous.facts(), result.facts)
+        c = diff(store.document(previous, "facts"), facts)
         print(
-            f"against {previous.folder}: {d['same']} facts the same, {len(d['recoded'])} with another code, "
-            f"{d['added']} new, {d['removed']} gone, {d['flags_changed']} with other flags",
+            f"against {previous.paths.folder}: {c['same']} facts the same, {len(c['recoded'])} with another code, "
+            f"{c['added']} new, {c['removed']} gone, {c['flags_changed']} with other flags",
             file=sys.stderr,
         )
+    return 0
 
 
 def _score(args) -> int:
@@ -260,7 +265,7 @@ def _chat_eval(args) -> int:
 
 def _golden(args) -> int:
     from . import golden
-    from .results import safe_name
+    from .store import safe_name
 
     if (missing := golden.missing_dependency()) is not None:
         print(f"The golden-dataset builder needs the evals extra ({missing} is missing): uv sync --extra evals", file=sys.stderr)
@@ -300,178 +305,157 @@ def _web(args) -> int:
     return 0
 
 
-def _suggest_speakers(bid, doc: dict) -> dict:
-    """For a call with unconfirmed speakers, when a key is set: ask the model who speaks each line (once),
-    then who is on which side. Any failure leaves what was there."""
+def _suggest_speakers(bid, doc):
+    """For a call with unconfirmed speakers, when a key is set: ask the model who speaks each line (once), then who is on
+    which side. Any failure leaves what was there."""
     from . import playbooks
+    from .bid import process
     from .web import has_api_key
 
-    if doc["speakers_confirmed"] or not playbooks.load(doc["playbook"]).spoken or not has_api_key():
+    if doc.speakers_confirmed or not playbooks.load(doc.playbook).spoken or not has_api_key():
         return doc
     try:
-        from . import bidvoices
         from .llm import OpenAIClient
 
         client = OpenAIClient()
-        if not doc.get("voices"):
-            doc = asyncio.run(bidvoices.read_voices(bid, doc["no"], client)) or doc
-        if doc["speakers"]:
-            doc = asyncio.run(bidvoices.suggest(bid, doc["no"], client)) or doc
+        if not doc.voices:
+            doc = asyncio.run(process.read_voices(bid, doc.no, client)) or doc
+        if doc.speakers:
+            doc = asyncio.run(process.suggest_speakers(bid, doc.no, client)) or doc
     except Exception:
         pass
     return doc
 
 
-def _bid(args) -> int:
-    from . import bid as B
+def _bid_add(args, bid) -> int:
+    from .bid import intake
 
-    if args.bid_cmd == "create":
-        made = B.create(args.store, args.name, args.deal_id)
-        print(made.bid_id)
+    code = 0
+    for path in args.files:
+        try:
+            with open(path, "rb") as f:
+                doc = intake.add_document(bid, f.read(), os.path.basename(path))
+            fields = {k: v for k, v in (("playbook", args.type), ("issue_number", args.number), ("issue_date", args.date)) if v is not None}
+            if args.yes:
+                fields["confirmed"] = True
+            if fields:
+                doc = intake.update_document(bid, doc.no, **fields)
+            doc = _suggest_speakers(bid, doc)
+        except (ValueError, OSError) as e:
+            print(f"{path}: {e}", file=sys.stderr)
+            code = 1
+            continue
+        by = doc.proposed.get("by")
+        print(
+            f"{doc.no}  {doc.doc_id}  {doc.playbook}  number {doc.issue_number or '-'}  date {doc.issue_date or '-'}  "
+            f"(suggested by {'the model' if by == 'model' else by}: {doc.proposed.get('playbook')})  "
+            + ("confirmed" if doc.confirmed else "not confirmed; use --yes")
+        )
+    return code
+
+
+def _bid_speakers(args, bid) -> int:
+    from .bid import intake
+
+    try:
+        doc = bid.document(args.no)
+        if not doc.speakers_confirmed:
+            doc = _suggest_speakers(bid, doc) if not doc.voices else intake.refresh_speakers(bid, args.no)
+        if args.sides:
+            given = []
+            for item in args.sides:
+                name, _, side = item.rpartition("=")
+                given.append({"name": name, "side": side})
+            doc = intake.update_document(bid, args.no, speakers=given)
+            # a speaker not named takes the proposed side; the sides are then confirmed
+            rest = [{"id": s.id, "side": s.proposed} for s in doc.speakers if not s.side]
+            doc = intake.update_document(bid, args.no, speakers=rest, speakers_confirmed=True)
+    except (ValueError, KeyError) as e:
+        print(e, file=sys.stderr)
+        return 1
+    for s in doc.speakers:
+        org = f" [{s.organisation}]" if s.organisation else ""
+        print(f"{s.name}{org}: {s.side or '-'} (proposed {s.proposed}, {s.why})")
+    print("speakers confirmed" if doc.speakers_confirmed else "not confirmed: give NAME=side for the speakers")
+    return 0
+
+
+def _bid_eval(args, bid) -> int:
+    from . import bideval
+
+    try:
+        with open(args.key, encoding="utf-8") as f:
+            key = json.load(f)
+        print(bideval.report(bideval.score(bid, key)))
+    except (OSError, ValueError, KeyError, TypeError) as e:
+        print(f"cannot score the bid: {e!r}" if isinstance(e, (KeyError, TypeError)) else f"cannot score the bid: {e}", file=sys.stderr)
+        return 1
+    return 0
+
+
+def _bid_show(bid) -> int:
+    from .bid import intake
+    from .bid.order import issue_order
+
+    m = bid.manifest()
+    print(f"{m.name} ({m.bid_id}), deal {m.deal_id}")
+    for d in issue_order(m):
+        need = intake.ready(d)
+        print(
+            f"{d.no:>3}  {d.doc_id}  {d.playbook}  number {d.issue_number or '-'}  date {d.issue_date or '-'}  "
+            f"{d.status}" + (f"  needs: {', '.join(need)}" if need and not d.result else "")
+        )
+    return 0
+
+
+def _bid_run(args, bid) -> int:
+    """`bid run`: read every document that is ready (asking RELATE again for the units it left unanswered), then GROUP,
+    the pair check and the fact list."""
+    from pathlib import Path
+
+    from .bid import process
+    from .bid.steps import StepEvent
+    from .ledger import Checker
+    from .llm import OpenAIClient
+    from .store import Layout, ResultStore
+    from .web import has_api_key
+
+    def say(e: StepEvent) -> None:
+        print(f"{'bid' if e.no == 0 else bid.document(e.no).doc_id}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
+
+    waiting = [d for d in bid.manifest().documents if d.confirmed and not d.result]
+    keyed = has_api_key()  # no key: the bid is built from what is stored; every pair is recorded as not checked
+    if not keyed and not waiting:
+        facts = asyncio.run(process.settle(bid, None, None, say=say))
+        print(f"{len(facts)} facts in the bid's list: {bid.paths.facts}")
         return 0
-    bid = B.Bid(args.store, args.bid)
+    client = OpenAIClient(args.model)
+    reader = process.Reader(bid, client, ResultStore(Layout(Path(args.store))), opts=process.Options(votes=args.votes, on_step=say))
+    n, failed = asyncio.run(reader.run(Checker().decisions() if keyed else None))
+    for message in failed:
+        print(f"{message}: failed", file=sys.stderr)
+    print(f"{n} facts in the bid's list: {bid.paths.facts}")
+    return 1 if failed else 0
+
+
+def _bid(args) -> int:
+    from pathlib import Path
+
+    from .bid.manifest import Bid, create_bid
+    from .store import Layout
+
+    layout = Layout(Path(args.store))
+    if args.bid_cmd == "create":
+        print(create_bid(layout, args.name, args.deal_id).bid_id)
+        return 0
+    bid = Bid(layout, args.bid)
     if not bid.exists():
         print(f"no bid named {args.bid!r} in {args.store}", file=sys.stderr)
         return 1
-    if args.bid_cmd == "add":
-        code = 0
-        for path in args.files:
-            try:
-                with open(path, "rb") as f:
-                    doc = bid.add_document(f.read(), os.path.basename(path))
-                fields = {k: v for k, v in (("playbook", args.type), ("issue_number", args.number), ("issue_date", args.date)) if v is not None}
-                if args.yes:
-                    fields["confirmed"] = True
-                if fields:
-                    doc = bid.update_document(doc["no"], **fields)
-                doc = _suggest_speakers(bid, doc)
-            except (ValueError, OSError) as e:
-                print(f"{path}: {e}", file=sys.stderr)
-                code = 1
-                continue
-            p = doc["proposed"]
-            print(
-                f"{doc['no']}  {doc['doc_id']}  {doc['playbook']}  number {doc['issue_number'] or '-'}  "
-                f"date {doc['issue_date'] or '-'}  (suggested by {'the model' if p['by'] == 'model' else p['by']}: {p['playbook']})  "
-                + ("confirmed" if doc["confirmed"] else "not confirmed; use --yes")
-            )
-        return code
-    if args.bid_cmd == "speakers":
-        try:
-            doc = bid.document(args.no)
-            if not doc["speakers_confirmed"]:
-                doc = _suggest_speakers(bid, doc) if not doc.get("voices") else bid.refresh_speakers(args.no)
-            if args.sides:
-                given = []
-                for item in args.sides:
-                    name, _, side = item.rpartition("=")
-                    given.append({"name": name, "side": side})
-                doc = bid.update_document(args.no, speakers=given)
-                # a speaker not named takes the proposed side; the sides are then confirmed
-                rest = [{"id": s["id"], "side": s["proposed"]} for s in doc["speakers"] if not s["side"]]
-                doc = bid.update_document(args.no, speakers=rest, speakers_confirmed=True)
-        except (ValueError, KeyError) as e:
-            print(e, file=sys.stderr)
-            return 1
-        for s in doc["speakers"]:
-            org = f" [{s['organisation']}]" if s.get("organisation") else ""
-            print(f"{s['name']}{org}: {s['side'] or '-'} (proposed {s['proposed']}, {s['why']})")
-        print("speakers confirmed" if doc["speakers_confirmed"] else "not confirmed: give NAME=side for the speakers")
-        return 0
-    if args.bid_cmd == "eval":
-        from . import bideval
-
-        try:
-            with open(args.key, encoding="utf-8") as f:
-                key = json.load(f)
-            print(bideval.report(bideval.score(bid, key)))
-        except (OSError, ValueError, KeyError, TypeError) as e:
-            print(f"cannot score the bid: {e!r}" if isinstance(e, (KeyError, TypeError)) else f"cannot score the bid: {e}", file=sys.stderr)
-            return 1
-        return 0
+    handlers = {"add": _bid_add, "speakers": _bid_speakers, "eval": _bid_eval, "run": _bid_run}
     if args.bid_cmd == "show":
-        m = bid.manifest()
-        print(f"{m['name']} ({m['bid_id']}), deal {m['deal_id']}")
-        for d in B.issue_order(m):
-            need = B.ready(d)
-            print(
-                f"{d['no']:>3}  {d['doc_id']}  {d['playbook']}  number {d['issue_number'] or '-'}  date {d['issue_date'] or '-'}  "
-                f"{d['status']}" + (f"  needs: {', '.join(need)}" if need and not d["run"] else "")
-            )
-        return 0
-    if args.bid_cmd == "relate":
-        return _bid_relate(args, bid)
-    # run
-    from .llm import OpenAIClient
-    from .results import ResultStore
-
-    store = ResultStore(args.store)
-    client = None
-    code = 0
-    for d in B.issue_order(bid.manifest()):
-        if d["status"] == "extracted" and d["run"]:
-            continue
-        need = B.ready(d)
-        if need:
-            print(f"{d['doc_id']}: left out, {', '.join(need)}", file=sys.stderr)
-            continue
-        client = client or OpenAIClient(args.model)
-        try:
-            asyncio.run(B.extract_document(
-                bid, d["no"], client, votes=args.votes, store=store,
-                on_step=lambda no, step, status, detail: print(f"{d['doc_id']}: {step} {status} {detail}".rstrip(), file=sys.stderr),
-            ))
-        except Exception as e:
-            print(f"{d['doc_id']}: failed: {e}", file=sys.stderr)
-            code = 1
-    from .web import has_api_key
-
-    if has_api_key():  # no key: the bid is built from what is stored; every pair is recorded as not checked
-        from .llm import OpenAIClient
-        from .web.consistency import ConsistencyChecker
-
-        client, checker = client or OpenAIClient(args.model), ConsistencyChecker()
-    else:
-        client, checker = None, None
-    facts = asyncio.run(B.settle(
-        bid, client, checker, on_step=lambda no, step, status, detail: print(f"bid: {step} {status} {detail}".rstrip(), file=sys.stderr),
-    ))
-    print(f"{len(facts)} facts in the bid's list: {bid.folder / 'facts.json'}")
-    return code
-
-
-def _bid_relate(args, bid) -> int:
-    """`bid relate`: ask again for the units RELATE left unanswered, then settle and build as `bid run` does."""
-    from . import bid as B
-    from .llm import OpenAIClient
-    from .results import ResultStore
-    from .web.consistency import ConsistencyChecker
-
-    if not os.environ.get("OPENAI_API_KEY"):
-        print("OPENAI_API_KEY is not set (put it in .env or the environment)", file=sys.stderr)
-        return 1
-    left = bid.incomplete_relations()
-    if args.no is not None:
-        if args.no not in {d["no"] for d in bid.manifest()["documents"]}:
-            print(f"no document {args.no} in bid {args.bid!r}", file=sys.stderr)
-            return 1
-        left = {n: u for n, u in left.items() if n == args.no}
-    store, client, code = ResultStore(args.store), OpenAIClient(args.model), 0
-    for no, unit_ids in left.items():
-        try:
-            asyncio.run(B.extract_document(bid, no, client, store=store, relate_only=True, only_incomplete=True))
-        except Exception as e:
-            print(f"d{no}: failed: {e}", file=sys.stderr)
-            code = 1
-            continue
-        print(f"d{no}: {len(unit_ids)} units asked, {len(bid.incomplete_relations().get(no, []))} still unanswered")
-    if not left:
-        print("no unit is waiting for an answer")
-    facts = asyncio.run(B.settle(
-        bid, client, ConsistencyChecker(), on_step=lambda no, step, status, detail: print(f"bid: {step} {status} {detail}".rstrip(), file=sys.stderr),
-    ))
-    print(f"{len(facts)} facts in the bid's list: {bid.folder / 'facts.json'}")
-    return code
+        return _bid_show(bid)
+    return handlers[args.bid_cmd](args, bid)
 
 
 def _stability(args) -> int:

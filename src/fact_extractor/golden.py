@@ -41,7 +41,7 @@ from typing import Callable
 
 from . import playbooks
 from .models import TaggedDocument
-from .results import safe_name
+from .store import safe_name
 from .tagging import tag_pages
 from .playbooks.definitions import CORE_DEFINITIONS, CORE_FLAG_TESTS, PRECEDENCE
 from .text import modal_flags

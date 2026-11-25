@@ -27,7 +27,8 @@ from dataclasses import dataclass
 from typing import Any
 
 from . import pricing
-from .workspace import Workspace, new_id, now
+from ..ledger.entries import new_id, now
+from .space import Space as Workspace
 
 USD_DIGITS = 8  # costs are fractions of a cent: keep them exact enough to sum
 

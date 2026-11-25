@@ -1,5 +1,5 @@
-"""Everything the workspace does with runs that is not layout: find and load runs, filter,
-summarise, export CSV, render a PDF page with highlights, compare runs, start a run.
+"""Everything the workspace does with a bid's facts that is not layout: filter, summarise, export CSV, render a PDF
+page with highlights, and list the calls an extraction would make.
 
 No FastAPI import here, so all of it is tested with plain pytest.
 """
@@ -8,18 +8,14 @@ from __future__ import annotations
 
 import csv
 import io
-import json
 import re
-import uuid
-from collections import defaultdict
-from contextlib import contextmanager
 from dataclasses import dataclass
-from datetime import datetime, timezone
+from datetime import datetime
 from pathlib import Path
 
 from ..models import CATEGORIES
-from .. import results
-from ..results import safe_name
+from ..ledger.records import document_order, id_position, normalize  # noqa: F401  (the web layer reads them here)
+from ..store import safe_name
 
 CSV_COLUMNS = (
     "category", "category_name", "text", "flags", "status", "page_labels", "sections",
@@ -27,16 +23,8 @@ CSV_COLUMNS = (
 )
 
 
-@dataclass(frozen=True)
-class RunRef:
-    path: Path  # <runs folder>/<doc>/<run>/facts.json
-    label: str  # path relative to the runs folder
-    facts: int
-    mtime: float
-    doc_id: str
-    run_id: str
-    kind: str = "document"  # "bid" for a bid's fact list (_bids/<bid_id>/facts.json), else "document"
-    documents: int = 0  # for a bid: how many documents it holds
+def _int(value: object) -> int:
+    return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
 @dataclass
@@ -49,157 +37,6 @@ class Run:
     run_id: str
     pages: int
     source: Path | None = None  # the stored source file of any form (source.pdf, source.json, ...)
-
-
-# --- finding and loading runs ---------------------------------------------------------
-
-
-def _read_facts(path: Path) -> list | None:
-    try:
-        with open(path, encoding="utf-8") as f:
-            data = json.load(f)
-    except (OSError, ValueError):
-        return None
-    return data if isinstance(data, list) else None
-
-
-def _read_report(path: Path) -> dict | None:
-    """The report.json beside a facts file, or None when it is missing or unreadable."""
-    try:
-        with open(path.parent / "report.json", encoding="utf-8") as f:
-            rep = json.load(f)
-    except (OSError, ValueError):
-        return None
-    return rep if isinstance(rep, dict) else None
-
-
-def _read_bid(facts_path: Path) -> dict | None:
-    """The manifest of the bid whose fact list this is, or None when it is an ordinary run."""
-    try:
-        with open(facts_path.parent / "bid.json", encoding="utf-8") as f:
-            m = json.load(f)
-    except (OSError, ValueError):
-        return None
-    return m if isinstance(m, dict) else None
-
-
-def find_runs(folder: str | Path) -> list[RunRef]:
-    """Every run under `folder` (a `<doc>/<run>/facts.json`), newest first. A facts file that is
-    not a JSON list is skipped."""
-    root = Path(folder)
-    if not root.is_dir():
-        return []
-    out = []
-    for p in root.glob("*/*/facts.json"):
-        data = _read_facts(p)
-        if data is None:
-            continue
-        first = data[0] if data and isinstance(data[0], dict) else {}
-        manifest = _read_bid(p)
-        if manifest is not None:  # a bid is listed once, under its own ID
-            out.append(RunRef(
-                path=p, label=str(p.relative_to(root)), facts=len(data), mtime=p.stat().st_mtime,
-                doc_id=str(manifest.get("bid_id") or p.parent.name), run_id="bid", kind="bid",
-                documents=len(manifest.get("documents") or []),
-            ))
-            continue
-        out.append(RunRef(
-            path=p, label=str(p.relative_to(root)), facts=len(data), mtime=p.stat().st_mtime,
-            doc_id=str(first.get("doc_id", "")), run_id=str(first.get("run_id", "")),
-        ))
-    out.sort(key=lambda r: (-r.mtime, r.label))
-    return out
-
-
-def runs_table(runs: list[RunRef]) -> list[dict]:
-    """One row per run with how long it took, newest first (the order of `find_runs`).
-    Stage seconds and output tokens come from each run's report; empty without one."""
-    rows = []
-    for r in runs:
-        rep = _read_report(r.path) or {}
-        secs = rep.get("seconds") if isinstance(rep.get("seconds"), dict) else {}
-        tokens = rep.get("output_tokens")
-        rows.append({
-            "run": r.label.removesuffix("/facts.json"), "document": r.doc_id, "facts": r.facts,
-            "total s": secs.get("total") if isinstance(secs.get("total"), (int, float)) else None,
-            "output tokens": tokens if isinstance(tokens, int) else None,
-            "finished": datetime.fromtimestamp(r.mtime).strftime("%Y-%m-%d %H:%M"),
-        })
-    return rows
-
-
-def _int(value: object) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
-def normalize(records: list[dict]) -> list[dict]:
-    """Give every record every field the app reads, with an empty value where it has none
-    (user-added facts, `also` = null, test fixtures), so the rest of the app can index them directly."""
-    out = []
-    for i, r in enumerate(records):
-        cites = []
-        for c in r.get("citations") or []:
-            page = c.get("page")
-            cites.append({
-                "doc_id": c.get("doc_id") or r.get("doc_id") or "",
-                "doc_no": _int(c.get("doc_no") or r.get("doc_no")),
-                "id": str(c.get("id", "")),
-                "page": page if isinstance(page, int) else None,
-                "page_label": str(c.get("page_label") or (page if page is not None else "")),
-                "section": c.get("section") or "",
-                "text": c.get("text") or "",
-                "bbox": c.get("bbox") or None,
-                "speaker": c.get("speaker") or "",
-                "side": c.get("side") or "",
-                "level": _int(c.get("level")),
-                "visibility": c.get("visibility") or "external",
-            })
-        out.append({
-            **r,
-            "fact_id": r.get("fact_id") or str(i + 1),
-            "category": r["category"],
-            "text": r["text"],
-            "citations": cites,
-            "flags": list(r.get("flags") or []),
-            "status": r.get("status") or "valid",
-            "note": r.get("note") or "",
-            "source_call": r.get("origin") or r.get("source_call") or "",  # stored runs before extract x-1 say source_call
-            "problems": list(r.get("problems") or []),
-            "conflicts": list(r.get("conflicts") or []),
-            "unresolved_ids": list(r.get("unresolved_ids") or []),
-            "doc_id": r.get("doc_id") or "",
-            "run_id": r.get("run_id") or "",
-            # unit-label pipeline: the votes behind the code, and where the text came from
-            "votes": list(r.get("votes") or []),
-            "agreement": r.get("agreement") or "",
-            "also": r.get("also") or "",
-            "text_from": r.get("text_from") or "",
-            # groups: the same point restated ("same"), or items of one list ("list")
-            "group_id": r.get("group_id") or "",
-            "group_kind": r.get("group_kind") or "",
-            "group_title": r.get("group_title") or "",
-        })
-    return out
-
-
-def load_run(path: str | Path) -> Run:
-    path = Path(path)
-    with open(path, encoding="utf-8") as f:
-        records = normalize(json.load(f))
-    report = _read_report(path)
-    if _read_bid(path) is not None:  # a bid: no source file, the bid's ID in place of a document's
-        bid_id = path.parent.name
-        pages = (report or {}).get("pages") or max((c["page"] for r in records for c in r["citations"] if c["page"]), default=1)
-        return Run(path, records, report, None, bid_id, "bid", int(pages), None)
-    pdf = path.parent / "source.pdf" if (path.parent / "source.pdf").is_file() else None
-    first = records[0] if records else {}
-    doc_id = first.get("doc_id") or (report or {}).get("doc_id") or path.parent.name
-    run_id = first.get("run_id") or (report or {}).get("run_id") or path.stem
-    pages = (report or {}).get("pages") or max(
-        (c["page"] for r in records for c in r["citations"] if c["page"]), default=1
-    )
-    source = pdf or next((p for ext in results.SOURCE_SUFFIXES if (p := path.parent / f"source{ext}").is_file()), None)
-    return Run(path, records, report, pdf, doc_id, run_id, int(pages), source)
 
 
 # --- filtering and ordering: before the bid, after award ------------------------------
@@ -264,42 +101,6 @@ def filter_facts(
             continue
         out.append(r)
     return out
-
-
-_ID = re.compile(r"^p(\d+)\.(?:(\d+)|h(\d+)|t(\d+)r(\d+))$")
-
-
-def id_position(cid: str) -> tuple:
-    """Sort key of a source ID: page, number, then plain sentences before headings and
-    table rows of the same number. Unknown shapes sort last on their page."""
-    m = _ID.match(cid)
-    if not m:
-        return (10**9, 10**9, 9, 0, cid)
-    page = int(m.group(1))
-    if m.group(2):
-        return (page, int(m.group(2)), 0, 0, "")
-    if m.group(3):
-        return (page, int(m.group(3)), 1, 0, "")
-    return (page, int(m.group(4)), 2, int(m.group(5)), "")
-
-
-def document_order(records: list[dict]) -> list[dict]:
-    """By first citation: page, then position in the ID. Facts without citations go last. In a
-    bid the document comes first, in the order the documents appear on `records`; a record with
-    no `doc_no` sorts as it always did."""
-    place: dict[int, int] = {}
-    for r in records:
-        if r.get("doc_no"):
-            place.setdefault(r["doc_no"], len(place) + 1)
-
-    def key(r: dict) -> tuple:
-        doc = place.get(r.get("doc_no") or 0, 0)
-        if not r["citations"]:
-            return (doc, 10**9, (10**9, 10**9, 9, 0, ""))
-        c = r["citations"][0]
-        return (doc, c["page"] or 10**9, id_position(c["id"]))
-
-    return sorted(records, key=key)
 
 
 def page_labels(r: dict) -> str:
@@ -527,71 +328,7 @@ def render_page(pdf: str | Path | bytes, page: int, boxes: list, zoom: float = 1
         doc.close()
 
 
-# --- comparing runs -------------------------------------------------------------------
-
-
-def code_differences(a: list[dict], b: list[dict]) -> list[dict]:
-    """Source IDs both runs cite but file under different codes, in document order."""
-
-    def index(records: list[dict]) -> tuple[dict[str, set[str]], dict[str, list[str]]]:
-        codes: dict[str, set[str]] = defaultdict(set)
-        texts: dict[str, list[str]] = defaultdict(list)
-        for r in records:
-            for c in r["citations"]:
-                codes[c["id"]].add(r["category"])
-                if r["text"] not in texts[c["id"]]:
-                    texts[c["id"]].append(r["text"])
-        return codes, texts
-
-    ca, ta = index(a)
-    cb, tb = index(b)
-    out = []
-    for i in sorted(set(ca) & set(cb), key=id_position):
-        if ca[i] != cb[i]:
-            out.append({
-                "id": i,
-                "codes_a": "".join(sorted(ca[i])),
-                "codes_b": "".join(sorted(cb[i])),
-                "facts_a": " / ".join(ta[i]),
-                "facts_b": " / ".join(tb[i]),
-            })
-    return out
-
-
-# --- new run --------------------------------------------------------------------------
-
-
-def new_run_id() -> str:
-    """Same shape as extract's default run ID."""
-    return f"run_{datetime.now(timezone.utc):%Y_%m_%d}_{uuid.uuid4().hex[:6]}"
-
-
-@contextmanager
-def staged_pdf(pdf_bytes: bytes, runs_root: str | Path = "runs"):
-    """A path to `pdf_bytes` for read_pdf, which needs a file: written under
-    `runs/.staging/` (the app writes nowhere else) and removed afterwards."""
-    root = Path(runs_root)
-    staging = root / ".staging"
-    made_root = not root.exists()
-    staging.mkdir(parents=True, exist_ok=True)
-    path = staging / f"{uuid.uuid4().hex}.pdf"
-    try:
-        path.write_bytes(pdf_bytes)
-        yield path
-    finally:
-        path.unlink(missing_ok=True)
-        for d in (staging, root) if made_root else (staging,):
-            try:
-                d.rmdir()  # only when empty
-            except OSError:
-                pass
-
-
-def tag_pdf(pdf_bytes: bytes, doc_id: str, runs_root: str | Path = "runs"):
-    from ..pdf import read_pdf
-    from ..tagging import tag_pages
-
-    return tag_pages(doc_id, read_pdf(pdf_bytes))
+# --- the calls an extraction would make ------------------------------------------------
 
 
 def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
@@ -600,7 +337,7 @@ def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
     The group and summary calls that follow depend on the facts found and are not listed.
     With a `playbook` only its calls are listed (and `votes` None means the playbook's own), and
     RELATE adds one call per batch of units."""
-    from .. import relate
+    from ..bid import relate
     from ..extract import Config, chunks
 
     cfg = Config()
@@ -620,7 +357,7 @@ def plan_rows(doc, votes: int | None = 3, playbook=None) -> list[dict]:
             {"call": f"STATE{k}", "times": 1, "units": len(ids), "pages": pages(ids)}
             for k, ids in enumerate(chunks(doc, cfg.units_per_state_call), start=1)
         ]
-    whole = {"times": 1, "units": len(doc.anchors), "pages": f"1-{doc.page_count}"}
+    whole = {"times": 1, "units": len(doc.anchors), "pages": f"1-{doc.pages}"}
     rows += [{"call": c, **whole} for c in ("CHECK", "XREF") if c in calls]
     if "RELATE" in calls:
         ids = list(doc.anchors)

@@ -5,7 +5,9 @@ import json
 import pytest
 
 import fact_extractor.cli as cli
-from fact_extractor import bid as B
+from fact_extractor.bid.build import build
+from fact_extractor.bid.manifest import create_bid
+from fact_extractor.store import Layout, write_json
 from fact_extractor import bideval
 
 
@@ -49,26 +51,28 @@ RELATIONS = {  # what RELATE answered for the addendum: the section one is wrong
 
 @pytest.fixture
 def bid(tmp_path):
-    bid = B.create(tmp_path, "Ulster", "deal-1")
-    m = bid.manifest()
+    layout = Layout(tmp_path)
+    bid = create_bid(layout, "Ulster", "deal-1")
     rows = [(1, "RFP", "rfp", "2027-05-01", None), (2, "ADD1", "change-addendum", "2027-05-20", 1), (3, "call", "call-transcript", "2027-05-27", None)]
+    m = bid.manifest().to_json()
     m["documents"] = [
-        {"no": no, "doc_id": doc, "playbook": pb, "issue_date": date, "issue_number": n, "run": f"{doc}/run1", "status": "extracted",
+        {"no": no, "doc_id": doc, "playbook": pb, "issue_date": date, "issue_number": n, "result": "run1", "status": "extracted",
+         "confirmed": True,
          "speakers": [{"id": "1", "name": "Dana Pike", "side": "buyer", "proposed": "buyer", "why": "B fact"},
                       {"id": "2", "name": "Tom Okafor", "side": "buyer", "proposed": "ours", "why": "team list"}] if doc == "call" else []}
         for no, doc, pb, date, n in rows
     ]
-    bid.save(m)
+    write_json(bid.paths.manifest, m)
     for no, doc, *_ in rows:
-        folder = tmp_path / doc / "run1"
-        folder.mkdir(parents=True)
-        (folder / "facts.json").write_text(json.dumps(FACTS[doc]))
-        (folder / "units.json").write_text(json.dumps([{"id": i, "kind": k, "text": t, "side": ""} for i, k, t in UNITS[doc]]))
+        paths = layout.result(doc, "run1")
+        write_json(paths.facts, FACTS[doc])
+        write_json(paths.units, [{"id": i, "kind": k, "text": t, "side": "", "page": 1, "page_label": "1", "section": ""} for i, k, t in UNITS[doc]])
+        write_json(paths.meta, {"doc_id": doc})
         if doc in RELATIONS:
-            (folder / "relations.json").write_text(json.dumps(RELATIONS[doc]))
+            write_json(paths.relations, RELATIONS[doc])
     groups = {"categories": {"S": {"groups": [{"kind": "same", "title": "", "fact_ids": ["f_RFP_p2.2", "f_ADD1_p2.1"]}]}}}
-    (bid.folder / "groups.json").write_text(json.dumps(groups))
-    B.build(bid)
+    write_json(bid.paths.groups, groups)
+    build(bid)
     return bid
 
 
@@ -112,7 +116,7 @@ def test_an_unknown_document_and_a_bid_with_no_facts_are_refused(bid, tmp_path):
     with pytest.raises(ValueError, match="does not have"):
         bideval.score(bid, {"relations": [{"from": {"doc": "ghost", "unit": "p1.1"}, "kind": "NONE"}]})
     with pytest.raises(FileNotFoundError):
-        bideval.score(B.create(tmp_path, "Empty"), {"sides": {}})
+        bideval.score(create_bid(Layout(tmp_path), "Empty"), {"sides": {}})
     assert bideval.report({}) == "the key scores nothing: it has no relations, groups or sides"
 
 

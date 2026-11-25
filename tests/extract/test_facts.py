@@ -2,7 +2,7 @@
 
 from kit import LABELS, RFP, doc, ids_of, run, scripted, tag_pages  # noqa: F401
 
-from fact_extractor import results
+from fact_extractor import stability
 from fact_extractor.extract import VERSION, facts
 from fact_extractor.extract.label import Voted
 from fact_extractor.llm import CallFailed
@@ -68,7 +68,7 @@ async def test_fact_ids_do_not_depend_on_code_or_wording(doc):
     other = dict(LABELS, **{"p1.2": "R", "p3.1": "R"})
     b = await run(doc, scripted(other, {}))
     assert {f["fact_id"] for f in a.facts} == {f["fact_id"] for f in b.facts}
-    d = results.diff(a.facts, b.facts)
+    d = stability.diff(a.facts, b.facts)
     assert d["recoded"] == ["p1.2: S -> R", "p3.1: S -> R"] and d["added"] == d["removed"] == 0
 
 

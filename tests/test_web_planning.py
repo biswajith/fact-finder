@@ -438,18 +438,14 @@ async def test_propose_plan_with_bad_ids_goes_back_to_the_model(ws, svc):
 def records_ws(tmp_path):
     """A bid with one RFP fact, one fact from our notes and one from a call, all stating the same date."""
     from test_web_agent import bid_fact
-    from fact_extractor.web.workspace import Workspace
+    from ledger_kit import make_space
 
-    folder = tmp_path / "runs" / "_bids" / "b1"
-    folder.mkdir(parents=True)
     facts = [bid_fact("f_rfp", 1, 1, "Proposals are due June 10", 1, "Schedule", cat="D"),
              bid_fact("f_note", 3, 1, "We plan to submit by June 10", 1, "Plan", cat="D"),
              bid_fact("f_call", 4, 1, "The buyer said proposals are due June 10", 1, "Call", cat="D", side="buyer")]
-    (folder / "facts.json").write_text(json.dumps(facts))
-    (folder / "bid.json").write_text(json.dumps({"bid_id": "b1", "documents": [
+    return make_space(tmp_path, facts, documents=[
         {"no": 1, "playbook": "rfp", "file_name": "rfp.pdf"}, {"no": 3, "playbook": "deal-notes", "file_name": "n.md"},
-        {"no": 4, "playbook": "call-transcript", "file_name": "call.json"}]}))
-    return Workspace(folder / "facts.json")
+        {"no": 4, "playbook": "call-transcript", "file_name": "call.json"}])
 
 
 def test_facts_from_calls_and_our_notes_are_records(tmp_path):

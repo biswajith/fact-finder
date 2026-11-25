@@ -5,7 +5,8 @@ import asyncio
 import pytest
 from conftest import ScriptedClient, who_answer
 
-from fact_extractor import bid as B
+from fact_extractor.bid.intake import call_info
+from fact_extractor.bid.manifest import BidDocument
 from fact_extractor import cutters
 from fact_extractor.api import SourceUnit
 from fact_extractor.extract import speakers
@@ -34,7 +35,7 @@ def tagged(text: str = HEADER):
 
 
 async def ainfo():
-    return B.Bid.call_info({"voices": await speakers.find_voices(tagged(), ScriptedClient(who_answer))})
+    return call_info(BidDocument(1, "d", "f", "f", "x", voices=await speakers.find_voices(tagged(), ScriptedClient(who_answer))))
 
 
 def info():

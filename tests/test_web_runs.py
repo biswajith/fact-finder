@@ -1,11 +1,9 @@
-"""Run discovery, loading, filtering, summaries, CSV, page rendering, run comparison and starting a run. No model call."""
+"""Filtering, summaries, CSV, page rendering and the timeline of a bid's facts. No model call."""
 
 import csv
 import io
-import json
 
 import pymupdf
-import pytest
 
 from fact_extractor.web import runs as D
 
@@ -97,40 +95,6 @@ def test_csv_columns_and_encoding():
     assert D.csv_name("rfp/1", "run_x") == "rfp_1_run_x_facts.csv"
 
 
-def write(path, data):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    path.write_text(json.dumps(data))
-
-
-def test_find_runs_skips_non_fact_json(tmp_path):
-    write(tmp_path / "doc" / "a" / "facts.json", [fact("B", "x", [("p1.1", 1, "x")])])
-    write(tmp_path / "doc" / "a" / "report.json", {"run_id": "run_x", "pages": 7})
-    write(tmp_path / "doc" / "a" / "facts.judge.json", [{"gold": "x", "found": "y"}])
-    write(tmp_path / "doc" / "b" / "facts.json", [])  # an empty run still opens
-    write(tmp_path / "doc" / "c" / "facts.json", {"pairs": []})  # not a list of facts
-    (tmp_path / "doc" / "d").mkdir()
-    (tmp_path / "doc" / "d" / "facts.json").write_text("{not json")
-    write(tmp_path / "facts_run1.json", [fact("B", "y")])  # not in a run folder
-    runs = D.find_runs(tmp_path)
-    assert sorted(r.label for r in runs) == ["doc/a/facts.json", "doc/b/facts.json"]
-    assert {r.label: r.facts for r in runs}["doc/a/facts.json"] == 1
-    assert D.find_runs(tmp_path / "missing") == []
-    run = D.load_run(tmp_path / "doc" / "a" / "facts.json")
-    assert run.report == {"run_id": "run_x", "pages": 7} and run.pages == 7 and run.pdf is None
-    empty = D.load_run(tmp_path / "doc" / "b" / "facts.json")
-    assert empty.records == [] and empty.pages == 1
-
-
-def test_code_differences():
-    a = D.normalize([fact("C", "liability", [("p3.4", 3, "")]), fact("R", "support", [("p3.10", 3, "")]),
-                     fact("D", "due", [("p1.2", 1, "")])])
-    b = D.normalize([fact("X", "liability reject", [("p3.4", 3, "")]), fact("R", "support 2", [("p3.10", 3, "")]),
-                     fact("C", "due too", [("p1.2", 1, "")]), fact("D", "due", [("p1.2", 1, "")])])
-    assert D.code_differences(a, b) == [
-        {"id": "p1.2", "codes_a": "D", "codes_b": "CD", "facts_a": "due", "facts_b": "due too / due"},
-        {"id": "p3.4", "codes_a": "C", "codes_b": "X", "facts_a": "liability", "facts_b": "liability reject"},
-    ]
-
 
 def make_pdf(path, pages=2):
     doc = pymupdf.open()
@@ -175,19 +139,6 @@ def test_bid_and_after_award_views():
     # A run made before the flag existed: the bid view hides nothing.
     assert D.filter_facts(RECORDS, view="Bid") == RECORDS and D.filter_facts(RECORDS, view="After award") == []
 
-
-def test_run_list_carries_timings(tmp_path):
-    run = tmp_path / "doc" / "a"
-    run.mkdir(parents=True)
-    (run / "facts.json").write_text(json.dumps([fact("D", "Due 2027-03-05", [("p1.1", 1, "Due March 5, 2027.")])]))
-    (run / "report.json").write_text(json.dumps(
-        {"seconds": {"label_state_check": 30.5, "group_and_summaries": 6.48, "total": 36.98}, "output_tokens": 25418}))
-    old = tmp_path / "doc" / "old"
-    old.mkdir()
-    (old / "facts.json").write_text(json.dumps([fact("D", "x", [("p1.1", 1, "x")])]))  # no report
-    rows = {r["run"]: r for r in D.runs_table(D.find_runs(tmp_path))}
-    assert (rows["doc/a"]["total s"], rows["doc/a"]["output tokens"]) == (36.98, 25418)
-    assert (rows["doc/old"]["total s"], rows["doc/old"]["output tokens"]) == (None, None)
 
 def test_items_collapse_groups_in_place():
     def rec(text, page, gid="", kind="", title=""):
@@ -250,35 +201,6 @@ def test_overview_sections():
     assert [e["text"] for e in o["dates"]] == [  # the facts behind the Key dates summary, in document order
         "Proposals due: 2027-03-05 14:00 ET", "Questions due: 2027-02-10", "Award: 30 days after presentations"]
     assert "buyer" not in D.overview(recs) and len(D.overview(recs)["buyer_facts"]) == 2
-
-
-def test_load_run_finds_the_pdf_beside_it(tmp_path):
-    write(tmp_path / "doc" / "run1" / "facts.json", [fact("B", "x", [("p2.1", 2, "x")])])
-    assert D.load_run(tmp_path / "doc" / "run1" / "facts.json").pdf is None
-    make_pdf(tmp_path / "doc" / "source.pdf")  # one folder up: no longer looked for
-    assert D.load_run(tmp_path / "doc" / "run1" / "facts.json").pdf is None
-    make_pdf(tmp_path / "doc" / "run1" / "source.pdf")
-    run = D.load_run(tmp_path / "doc" / "run1" / "facts.json")
-    assert run.pdf == tmp_path / "doc" / "run1" / "source.pdf" and run.pages == 2
-    assert (run.doc_id, run.run_id) == ("rfp-1", "run_x")
-
-
-def test_load_run_finds_a_source_that_is_not_a_pdf_and_the_workspace_rebuilds_the_document(tmp_path):
-    from fact_extractor import cutters, results
-    from fact_extractor.api import document_from_units
-    from fact_extractor.web.workspace import Workspace
-
-    folder = tmp_path / "runs" / "notes-1" / "run_a"
-    folder.mkdir(parents=True)
-    (folder / "facts.json").write_text("[]")
-    (folder / "source.md").write_text("# T\n\nOne point. Another point.\n")
-    run = D.load_run(folder / "facts.json")
-    assert run.pdf is None and run.source == folder / "source.md"
-    ws = Workspace(folder / "facts.json")
-    assert ws.document() is None  # no units.json
-    doc, _ = document_from_units("notes-1", cutters.cut_notes("# T\n\nOne point. Another point.\n"))
-    (folder / "units.json").write_text(json.dumps(results.unit_rows(doc)))
-    assert ws.document().tagged_text == doc.tagged_text
 
 
 def test_timeline_rows_come_from_the_stored_text_in_time_order():

@@ -1,0 +1,374 @@
+"""Reading a bid: for each confirmed document, read the file, give each unit of a call its speaker and side, extract (or
+re-extract a reissue against its previous version), RELATE it against the earlier buyer documents, and store the result;
+then GROUP across the bid, the pair check and the build.
+
+RELATE is asked again every time for the units an earlier answer left unanswered, and for a document whose earlier
+documents changed (one was added that sorts before it); there is no separate command for it.
+
+The model is passed in. A failed document is marked `failed` in the manifest with its message and does not stop the others.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import dataclasses
+from collections import Counter
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from .. import playbooks
+from ..domain.records import Rec, as_list, items, strs, sub, text
+from ..domain.types import Json
+from ..domain.units import Tagged
+from ..extract import VERSION as EXTRACT_VERSION
+from ..extract import Config, Job, Result, speakers
+from ..extract import extract as extract_facts
+from ..extract import facts as _facts
+from ..llm import CallLog, DecisionsClient, LLMClient
+from ..read import read_bytes, tag
+from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
+from . import group as group_mod
+from . import intake, pairs, reissue, relate
+from .build import build
+from .levels import apply_levels, with_voices
+from .manifest import Bid, BidDocument, Manifest
+from .order import authority, issue_order
+from .steps import Listener, StepEvent
+from .stored import Stored, stored_of
+
+@dataclass(frozen=True)
+class Options:
+    """What a reading may be told besides the model: the number of votes, a step listener, a call log."""
+
+    votes: int | None = None
+    cfg: Config | None = None
+    on_step: Listener | None = None
+    log: CallLog | None = None
+    model: str = ""
+
+
+def config_for(pb: playbooks.Playbook, opts: Options) -> Config:
+    """The extraction settings of one document: the caller's (or the defaults) with the votes the caller asked for, else
+    the playbook's."""
+    base = opts.cfg or Config(votes=pb.votes)
+    return dataclasses.replace(base, votes=opts.votes or (opts.cfg.votes if opts.cfg else pb.votes))
+
+
+# --- the voices and sides of a call ---------------------------------------------------------
+
+
+async def read_voices(bid: Bid, no: int, client: LLMClient) -> BidDocument | None:
+    """Find who speaks each line of document `no` and keep it on the document, which proposes the speakers. The document
+    afterwards, or None when the model did not answer."""
+    d = bid.document(no)
+    tagged = tag(await asyncio.to_thread(read_bytes, bid.data(d), d.file_name, d.doc_id))
+    voices = await speakers.find_voices(tagged, client)
+    return None if voices is None else intake.set_voices(bid, no, voices)
+
+
+async def suggest_speakers(bid: Bid, no: int, client: LLMClient) -> BidDocument | None:
+    """Ask the model which side each speaker of document `no` is on and keep its answer on the document. The document
+    afterwards, or None when the model did not answer."""
+    d = bid.document(no)
+    info = intake.call_info(d)
+    if not info["speakers"]:
+        return None
+    tagged = tag(await asyncio.to_thread(read_bytes, bid.data(d), d.file_name, d.doc_id))
+    said = d.voices or {}
+    units = [dataclasses.replace(u, speaker=said.get(u.id, "")) for u in tagged.anchors.values()]
+    answer = await speakers.by_model(info, speakers.opening_text(units), intake.speakers_context(bid, no), client=client)
+    return None if answer is None else intake.set_speaker_model(bid, no, {k: dict(v) for k, v in answer.items()})
+
+
+# --- what a document is read against ------------------------------------------------------
+
+
+def earlier_documents(bid: Bid, m: Manifest, doc: BidDocument) -> list[relate.Earlier]:
+    """The documents RELATE reads `doc` against: those before it in issue order that are extracted, whose authority is the
+    buyer's and whose units were stored. Empty for a playbook that relates to nothing."""
+    if playbooks.load(doc.playbook).relate_to != "buyer documents":
+        return []
+    out = []
+    for e in issue_order(m):
+        if e.no == doc.no:
+            break
+        s = stored_of(bid.layout, e)
+        tagged = s.tagged() if s is not None and authority(e) == "buyer" else None
+        if s is not None and tagged is not None:
+            out.append(relate.Earlier(e.no, tagged, s.facts()))
+    return out
+
+
+def known_keys(bid: Bid, no: int) -> dict[str, str]:
+    """The keys the bid's other extracted documents gave their facts, each with the first value it was given: a new
+    document is asked to name the same value by the same key."""
+    out: dict[str, str] = {}
+    m = bid.manifest()
+    for d in issue_order(m):
+        s = stored_of(bid.layout, d) if d.no != no else None
+        for f in s.facts() if s is not None else []:
+            if text(f, "key") and text(f, "value"):
+                out.setdefault(text(f, "key"), text(f, "value"))
+    return out
+
+
+def needs_relate(bid: Bid, m: Manifest | None = None) -> list[int]:
+    """The numbers of the extracted documents whose stored RELATE answers were made against other documents than the
+    earlier buyer documents now in the bid (a document was added that sorts before them)."""
+    m = m or bid.manifest()
+    out = []
+    for d in m.documents:
+        s = stored_of(bid.layout, d)
+        if s is None or "RELATE" not in playbooks.load(d.playbook).calls:
+            continue
+        have = s.relations().get("against")
+        want = [e.doc.doc_id for e in earlier_documents(bid, m, d)]
+        if not isinstance(have, list) or set(strs({"v": have}, "v")) != set(want):
+            out.append(d.no)
+    return out
+
+
+def incomplete_relations(bid: Bid, m: Manifest | None = None) -> dict[int, list[str]]:
+    """Document number -> the unit IDs whose stored RELATE answer is missing. Documents with none are left out."""
+    m = m or bid.manifest()
+    out: dict[int, list[str]] = {}
+    for d in m.documents:
+        s = stored_of(bid.layout, d)
+        left = strs(s.relations(), "incomplete") if s is not None else []
+        if left:
+            out[d.no] = left
+    return out
+
+
+def _with_held_q(rel: Rec, tagged: Tagged, facts: list[Rec], *, report: Rec, pb: playbooks.Playbook) -> list[Rec]:
+    """The facts without the Q facts an earlier RELATE run made for held references, plus the ones this answer needs; the
+    report's counts follow."""
+    dropped = {text(f, "fact_id") for f in facts if f.get("from_held")}
+    kept = [f for f in facts if not f.get("from_held")]
+    for f in kept:
+        if dropped & set(strs(f, "conflicts")):
+            f["conflicts"] = [c for c in strs(f, "conflicts") if c not in dropped]
+            if not f["conflicts"] and f.get("status") == "conflict":
+                f["status"] = "valid"
+    for q in relate.q_records(rel, tagged, deal_id=text(report, "deal_id"), run_id=text(report, "run_id")):
+        apply_levels(q, pb)
+        kept.append(q)
+    _facts.mark_conflicts(kept)
+    report["facts"] = len(kept)
+    report["by_category"] = dict(Counter(text(f, "category") for f in kept))
+    report["by_status"] = dict(Counter(text(f, "status") for f in kept))
+    return kept
+
+
+# --- one document -------------------------------------------------------------------------
+
+
+class Reader:
+    """Reads the documents of one bid with one model."""
+
+    def __init__(self, bid: Bid, client: LLMClient, store: ResultStore, *, opts: Options | None = None) -> None:
+        self.bid, self.client, self.store, self.opts = bid, client, store, opts or Options()
+
+    def _say(self, no: int, step: str, status: str, *, detail: str = "") -> None:
+        if self.opts.on_step:
+            self.opts.on_step(StepEvent(no, step, status, detail))
+
+    def _mark(self, no: int, **fields: str) -> None:
+        def go(_m: Manifest, d: BidDocument) -> None:
+            for k, v in fields.items():
+                setattr(d, k, v)
+
+        self.bid.change(no, go)
+
+    async def _relate(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged, *, refs: Sequence[str],
+                      held: Sequence[Rec], only: Sequence[str] | None = None, stored: Rec | None = None) -> Rec:
+        """RELATE for one document against the earlier buyer documents now in the bid."""
+        job = relate.Relating(tagged, d.no, pb, earlier_documents(self.bid, self.bid.manifest(), d), refs, held, only, stored)
+        return await relate.relate(job, self.client, config_for(pb, self.opts))
+
+    def _previous(self, d: BidDocument, pb: playbooks.Playbook) -> Stored | None:
+        """The stored result of the version a reissued RFP replaces; None for any other document, or when that version
+        is not extracted."""
+        if pb.name != "reissued-rfp" or not d.previous:
+            return None
+        old = next((o for o in self.bid.manifest().documents if o.doc_id == d.previous), None)
+        return stored_of(self.bid.layout, old) if old is not None else None
+
+    async def _read(self, d: BidDocument, pb: playbooks.Playbook) -> Tagged:
+        document = await asyncio.to_thread(read_bytes, self.bid.data(d), d.file_name, d.doc_id)
+        tagged = tag(document)
+        return with_voices(tagged, d.voices, d.speakers) if pb.spoken else tagged
+
+    async def _extract(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged) -> Result:
+        deal, cfg = self.bid.manifest().deal_id, config_for(pb, self.opts)
+        before = self._previous(d, pb)
+        if before is not None:  # a reissued RFP: units that align to the previous version keep its votes
+            return await reissue.extract(tagged, before, pb, client=self.client,
+                                         job=Job(deal, cfg, log=self.opts.log, model=self.opts.model))
+        job = Job(deal, cfg, known_keys=known_keys(self.bid, d.no), hold_section_refs="RELATE" in pb.calls,
+                  log=self.opts.log, model=self.opts.model)
+        return await extract_facts(tagged, pb, self.client, job=job)
+
+    def _save(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged, *, result: Result, rel: Rec | None) -> StoredResult:
+        documents: dict[str, Json] = {"units": unit_rows(tagged), "labels": as_list(result.labels),
+                                      "facts": as_list(result.facts), "report": result.report}
+        if rel is not None:
+            documents["relations"] = rel
+        if result.alignment:
+            documents["alignment"] = result.alignment
+        meta: dict[str, Json] = {"deal_id": text(result.report, "deal_id"), "run_id": result.run_id, "facts": len(result.facts),
+                                 "pages": tagged.pages, "playbook": pb.key}
+        key = ResultKey(d.doc_id, d.sha256, version_of(EXTRACT_VERSION, pb.key))
+        return self.store.save(key, meta=meta, documents=documents, source=(d.file_name, self.bid.data(d)))
+
+    async def extract(self, no: int, *, fresh: bool = False) -> StoredResult:
+        """Read one confirmed document and store its result. A stored result for the same content, playbook and document
+        ID is reused without a model call, unless `fresh` asks for a new one (stored beside the old). On an error the
+        manifest says `failed` with the message, and it is raised."""
+        d = self.bid.document(no)
+        pb = playbooks.load(d.playbook)
+        missing = intake.ready(d)
+        if missing:
+            raise ValueError(f"document {no} is not ready: {', '.join(missing)}")
+        try:
+            key = ResultKey(d.doc_id, d.sha256, version_of(EXTRACT_VERSION, pb.key))
+            found = None if fresh else self.store.find(key)
+            if found is None:
+                found = await self._fresh(d, pb)
+            else:
+                self._say(no, "extract", "reused", detail="stored result")
+            self._mark(no, result=found.result_id, status="extracted", error="")
+            return found
+        except BaseException as e:
+            self._mark(no, status="failed", error=str(e) or type(e).__name__)
+            self._say(no, "extract", "failed", detail=str(e))
+            raise
+
+    async def _fresh(self, d: BidDocument, pb: playbooks.Playbook) -> StoredResult:
+        no = d.no
+        self._mark(no, status="extracting", error="")
+        self._say(no, "cut", "running")
+        tagged = await self._read(d, pb)
+        if not tagged.anchors:
+            raise ValueError("the document has no text")
+        self._say(no, "cut", "done", detail=f"{len(tagged.anchors)} units")
+        self._say(no, "extract", "running")
+        result = await self._extract(d, pb, tagged)
+        for r in result.facts:
+            apply_levels(r, pb)
+        self._say(no, "extract", "done", detail=f"{len(result.facts)} facts")
+        rel = None
+        if "RELATE" in pb.calls:
+            self._say(no, "relate", "running")
+            rel = await self._relate(d, pb, tagged, refs=result.section_units, held=result.held_refs)
+            result.report["relate_calls"] = rel.pop("calls")
+            result.facts = _with_held_q(rel, tagged, result.facts, report=result.report, pb=pb)
+            self._say(no, "relate", "done", detail=f"{len(items(rel, 'units'))} units, {len(items(rel, 'incomplete'))} left out")
+        self._say(no, "save", "running")
+        saved = self._save(d, pb, tagged, result=result, rel=rel)
+        self._say(no, "save", "done")
+        return saved
+
+    async def relate_again(self, no: int, *, only_incomplete: bool = False) -> None:
+        """Run RELATE again for an extracted document and rewrite its `relations.json`, its Q facts for held references and
+        the report's `relate_calls`. The labels, statements and checks are kept. With `only_incomplete`, only the units the
+        stored answer left unanswered are asked, and the other answers are kept."""
+        d = self.bid.document(no)
+        pb = playbooks.load(d.playbook)
+        found = stored_of(self.bid.layout, d)
+        if found is None or "RELATE" not in pb.calls:
+            raise ValueError(f"document {no} is not extracted or does not use RELATE")
+        tagged = found.tagged()
+        if tagged is None:
+            raise ValueError(f"document {no} has no stored units to relate")
+        old, report = found.relations(), found.report()
+        facts = found.facts()
+        self._say(no, "relate", "running")
+        only = strs(old, "incomplete") if only_incomplete else None
+        rel = await self._relate(d, pb, tagged, refs=strs(old, "ref_units"), held=[h for h in items(old, "held_refs") if isinstance(h, dict)],
+                                 only=only, stored=old if only_incomplete else None)
+        calls = rel.pop("calls")
+        report["relate_calls"] = [*items(report, "relate_calls"), *(calls if isinstance(calls, list) else [])] if only_incomplete else calls
+        facts = _with_held_q(rel, tagged, facts, report=report, pb=pb)
+        write_json(found.paths.facts, as_list(facts))
+        write_json(found.paths.report, report)
+        write_json(found.paths.relations, rel)
+        meta = read_json_or(found.paths.meta, {})
+        write_json(found.paths.meta, {**(meta if isinstance(meta, dict) else {}), "facts": len(facts)})
+        self._say(no, "relate", "done", detail=f"{len(only or [])} units asked again" if only_incomplete
+                  else f"{len(items(rel, 'units'))} units, {len(items(rel, 'incomplete'))} left out")
+
+    async def run(self, decisions: DecisionsClient | None) -> tuple[int, list[str]]:
+        """Read every confirmed document in issue order, ask RELATE again where documents were added before others and for
+        the units left unanswered, then GROUP, the pair check and the fact list. Returns the number of facts and the
+        failures (`d<no>: message`)."""
+        m = self.bid.manifest()
+        todo = [d for d in issue_order(m) if d.confirmed and not d.result]
+        skipped = [d for d in m.documents if not d.confirmed and not d.result]
+        self._say(0, "plan", "done", detail="reading " + (", ".join(f"d{d.no}" for d in todo) or "nothing new") + (
+            "; skipped, not confirmed: " + ", ".join(f"d{d.no} {d.file_name}" for d in skipped) if skipped else ""))
+        failed: list[str] = []
+        tried: set[int] = set()
+        for d in todo:
+            try:
+                await self.extract(d.no)
+            except Exception as e:  # marked failed in the manifest; the others go on
+                failed.append(f"d{d.no}: {e}")
+                continue
+            await self._again(tried, failed)
+        await self._again(tried, failed)
+        for no in incomplete_relations(self.bid):  # units RELATE gave no usable answer for
+            await self._try_relate(no, failed, only_incomplete=True)
+        facts = await settle(self.bid, self.client, decisions, say=self.opts.on_step)
+        return len(facts), failed
+
+    async def _again(self, tried: set[int], failed: list[str]) -> None:
+        for no in needs_relate(self.bid):
+            if no not in tried:
+                tried.add(no)
+                await self._try_relate(no, failed)
+
+    async def _try_relate(self, no: int, failed: list[str], *, only_incomplete: bool = False) -> None:
+        try:
+            await self.relate_again(no, only_incomplete=only_incomplete)
+        except Exception as e:
+            self._say(no, "relate", "failed", detail=str(e))
+            failed.append(f"d{no}: {e}")
+
+
+async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient | None, *,
+                 say: Listener | None = None) -> list[Rec]:
+    """Run the bid-level model calls, store what they answer, and build the fact list again. GROUP runs over the bid's
+    facts (a category already answered for the same facts is not asked again), then the pair check over the pairs code lists
+    (a pair already answered is not asked again; one that was skipped is). With no client or no checker that part is not
+    run (every pair is recorded as skipped). Steps are reported as document 0, steps `group`, `pairs` and `build`."""
+    def tell(step: str, status: str, detail: str = "") -> None:
+        if say:
+            say(StepEvent(0, step, status, detail))
+
+    facts = build(bid)
+    if not facts:
+        return []
+    tell("group", "running")
+    stored = read_json_or(bid.paths.groups, {})
+    report = await group_mod.group_bid(facts, bid.bid_id, client, stored=stored if isinstance(stored, dict) else {})
+    with bid.lock:
+        write_json(bid.paths.groups, report)
+    tell("group", "done", f"{len(items(report, 'asked'))} categories asked")
+    facts = build(bid)  # with the groups: the pairs start from the ones whose values differ
+    tell("pairs", "running")
+    found = pairs.pairs(facts)
+    old = read_json_or(bid.paths.pairs, {})
+    answers = await pairs.check_pairs(found, facts, decisions, stored=old if isinstance(old, dict) else {})
+    with bid.lock:
+        write_json(bid.paths.pairs, answers)
+    answered = sum(1 for p in found if not sub(answers, p.id).get("skipped"))
+    tell("pairs", "done", f"{answered} of {len(found)} pairs answered")
+    tell("build", "running")
+    facts = build(bid)
+    tell("build", "done", f"{len(facts)} facts")
+    return facts
+
+
+__all__ = ["Options", "Reader", "config_for", "earlier_documents", "incomplete_relations", "known_keys", "needs_relate",
+           "read_voices", "settle", "suggest_speakers"]

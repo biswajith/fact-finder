@@ -33,7 +33,11 @@ from pathlib import Path
 from typing import Any, Callable
 
 from .web import planning as P
-from .web.workspace import Workspace, live_entries
+from .bid.manifest import Bid
+from .bid.stored import stored_of
+from .domain.ledger import live_entries
+from .store import Layout
+from .web.space import Space
 
 # Every message is looked up, planned with its changes listed, and carried out. The modes differ in
 # when the plan waits for a yes: by what it would change (plan), never, or always (planning.py, `Planning.ask`).
@@ -138,7 +142,7 @@ def resolve(case: Case, facts: list[dict]) -> dict:
 def listing(store: str | Path, path: str | Path) -> str:
     """The cases with the facts they name, to check a cases file against a bid. No model call."""
     bid, cases = load(path)
-    facts = Workspace(Path(store) / "_bids" / bid / "facts.json").state().visible()
+    facts = Space(Bid(Layout(Path(store)), bid)).state().visible()
     lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts)"]
     for c in cases:
         x = resolve(c, facts)
@@ -151,16 +155,16 @@ def listing(store: str | Path, path: str | Path) -> str:
 
 
 def copy_bid(store: Path, bid: str, to: Path) -> Path:
-    """Copy the bid and the runs of its documents into `to`, with a clean workspace (no corrections,
-    no chat); the summaries stay. Returns the copy's facts.json."""
-    src = store / "_bids" / bid
-    manifest = json.loads((src / "bid.json").read_text(encoding="utf-8"))
-    dst = to / "_bids" / bid
-    shutil.copytree(src, dst, ignore=shutil.ignore_patterns("chat", "chat.jsonl", "corrections.jsonl"))
-    for d in manifest.get("documents") or []:
-        if d.get("run") and (store / d["run"]).is_dir():
-            shutil.copytree(store / d["run"], to / d["run"], ignore=shutil.ignore_patterns("workspace"))
-    return dst / "facts.json"
+    """Copy the bid and the stored results of its documents into the runs folder `to`, with a clean ledger (no corrections,
+    no chat); the summaries stay. Returns the copy's runs folder."""
+    source = Bid(Layout(store), bid)
+    shutil.copytree(source.folder, Layout(to).bid(bid).folder,
+                    ignore=shutil.ignore_patterns("chat", "corrections.jsonl"))
+    for d in source.manifest().documents:
+        found = stored_of(source.layout, d)
+        if found is not None:
+            shutil.copytree(found.paths.folder, Layout(to).result(d.doc_id, d.result).folder)
+    return to
 
 
 def planning_for(mode: str) -> P.Planning:
@@ -180,10 +184,10 @@ def _is_question(reply: dict, changed: bool) -> bool:
     return not changed and bool(lines) and "?" in lines[-1]
 
 
-async def converse(case: Case, expect: dict, mode: str, facts_path: Path, chat: Callable, summaries: Any, model: Any,
+async def converse(case: Case, expect: dict, mode: str, space: Space, chat: Callable, summaries: Any, model: Any,
                    planning: P.Planning | None, checker: Any = None) -> Result:
-    """Play the case's conversation on the bid at `facts_path` and score it."""
-    ws = Workspace(facts_path)
+    """Play the case's conversation on the bid in `space` and score it."""
+    ws = space
     res = Result(case.id, case.kind, mode)
     text, answered, asked_before_change = case.say, False, None
     started = time.monotonic()
@@ -224,7 +228,7 @@ async def converse(case: Case, expect: dict, mode: str, facts_path: Path, chat: 
         res.error = f"{type(e).__name__}: {e}"[:300]
     res.seconds = round(time.monotonic() - started, 1)
     _totals(ws, res)
-    res.changes = [_short(e) for e in live_entries(ws.log())]
+    res.changes = [_short(e) for e in live_entries(ws.ledger.log())]
     res.failed = check(expect, ws, res.turns[-1]["assistant"] if res.turns else "", bool(asked_before_change))
     if res.error:
         res.failed.insert(0, f"error: {res.error}")
@@ -232,8 +236,8 @@ async def converse(case: Case, expect: dict, mode: str, facts_path: Path, chat: 
     return res
 
 
-def _changes(ws: Workspace) -> list[dict]:
-    return [e for e in live_entries(ws.log()) if e.get("op") in FACT_OPS]
+def _changes(ws: Space) -> list[dict]:
+    return [e for e in live_entries(ws.ledger.log()) if e.get("op") in FACT_OPS]
 
 
 def _short(e: dict) -> dict:
@@ -243,7 +247,7 @@ def _short(e: dict) -> dict:
     return out
 
 
-def _totals(ws: Workspace, res: Result) -> None:
+def _totals(ws: Space, res: Result) -> None:
     """Model calls and estimated dollars of the conversation, from its session log."""
     try:
         events = ws.chat_events(ws.chat_session())
@@ -263,18 +267,18 @@ def _has(pattern: str, text: str) -> bool:
     return re.search(pattern, text, re.I | re.S) is not None
 
 
-def check(expect: dict, ws: Workspace, last_reply: str, asked_first: bool) -> list[str]:
+def check(expect: dict, ws: Space, last_reply: str, asked_first: bool) -> list[str]:
     """The checks that failed, in words; [] when the case passed."""
     failed: list[str] = []
     state = ws.state()
-    live = live_entries(ws.log())
+    live = live_entries(ws.ledger.log())
     own = [e for e in live if not e.get("conflict_id")]  # a resolved conflict's own changes are part of resolving it
     # an edit that writes back what the fact already said changes nothing, and is not held against the agent
     edited = {e["fact_id"] for e in own if e.get("op") == "edit" and e.get("fields") != state.before.get(e["id"])}
     deleted = {e["fact_id"] for e in own if e.get("op") == "delete"}
     added = [e for e in own if e.get("op") == "add"]
     resolved = {e["conflict_id"] for e in live if e.get("op") == "resolve"}
-    # A value set by its key (workspace.set_value) changes what every fact stating it reads as, without
+    # A value set by its key (ledger set_value) changes what every fact stating it reads as, without
     # editing them. It counts for an expected edit of a fact that carries the key, when the case gives
     # `has` patterns to hold the new value to; any other set value counts as added information.
     set_keys = {(e.get("fields") or {}).get("key"): (e.get("fields") or {}).get("value", "") for e in own if e.get("op") == "set_value"}
@@ -351,7 +355,7 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
     bid, cases = load(path)
     if only:
         cases = [c for c in cases if c.id in only or c.kind in only]
-    facts = Workspace(store / "_bids" / bid / "facts.json").state().visible()
+    facts = Space(Bid(Layout(store), bid)).state().visible()
     expects = {c.id: resolve(c, facts) for c in cases}  # fails here, before any model call, on a wrong cases file
     chat, summaries, model, checker = (models or _live_models)()
     out_dir = Path(out) if out else None
@@ -361,11 +365,12 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
         async with gate:
             tmp = Path(tempfile.mkdtemp(prefix="chateval_"))
             try:
-                facts_path = await asyncio.to_thread(copy_bid, store, bid, tmp)
-                res = await converse(case, expects[case.id], mode, facts_path, chat, summaries, model,
+                copy = await asyncio.to_thread(copy_bid, store, bid, tmp)
+                space = Space(Bid(Layout(copy), bid))
+                res = await converse(case, expects[case.id], mode, space, chat, summaries, model,
                                      planning_for(mode), checker)
                 if out_dir:
-                    logs = facts_path.parent / "workspace" / "chat"
+                    logs = space.chat_dir
                     if logs.is_dir():
                         shutil.copytree(logs, out_dir / "logs" / f"{case.id}.{mode}.{n}", dirs_exist_ok=True)
             finally:
@@ -385,17 +390,17 @@ async def run(store: str | Path, path: str | Path, modes: tuple[str, ...] = MODE
 
 def _live_models() -> tuple:
     from .web.agent import OpenAIChatModel, chat
-    from .web.consistency import ConsistencyChecker
+    from .ledger import Checker
     from .web.summaries import SummaryService
 
     class NoRebuild(SummaryService):
         """Summaries are read as stored and not rebuilt after a change: a rebuild runs in the background,
         outlives the copy of the bid, and is not part of what the modes are compared on."""
 
-        def notify_change(self, ws: Workspace) -> None:
+        def notify_change(self, ws: Space) -> None:
             pass
 
-    return chat, NoRebuild(), OpenAIChatModel(), ConsistencyChecker()
+    return chat, NoRebuild(), OpenAIChatModel(), Checker()
 
 
 def _median(values: list[float]) -> float:

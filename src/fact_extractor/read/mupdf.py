@@ -77,3 +77,12 @@ def plain_pdf_text(data: bytes, pages: int | None) -> list[str]:
     with pymupdf.open(stream=data, filetype="pdf") as doc:
         count = doc.page_count if pages is None else min(pages, doc.page_count)
         return "\n".join(str(doc[i].get_text()) for i in range(count)).splitlines()
+
+
+def page_count(data: bytes) -> int:
+    """The number of pages of a PDF; 0 when it cannot be opened."""
+    try:
+        with pymupdf.open(stream=data, filetype="pdf") as doc:
+            return int(doc.page_count)
+    except Exception:  # an unreadable file is still a document the user can classify by hand
+        return 0

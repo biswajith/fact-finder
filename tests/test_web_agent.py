@@ -5,12 +5,11 @@ from types import SimpleNamespace
 
 import pytest
 from test_web_summaries import MORE, Scripted
-from test_web_workspace import make_run
+from ledger_kit import make_bid, make_space
 
 from fact_extractor.web import ModelUnavailable
 from fact_extractor.web import agent as A
 from fact_extractor.web.summaries import SummaryService
-from fact_extractor.web.workspace import Workspace
 
 
 class ScriptedChat:
@@ -35,7 +34,7 @@ def call(name, cid="call_1", **args):
 
 @pytest.fixture
 def ws(tmp_path):
-    return Workspace(make_run(tmp_path, facts=MORE) / "facts.json")
+    return make_space(tmp_path, MORE)
 
 
 @pytest.fixture
@@ -121,7 +120,7 @@ async def test_prefix_is_stable_between_turns_in_a_block(ws, svc):
 
 async def test_system_prompt_is_static_and_state_message_follows_edits(ws, svc):
     before_prompt, before_state = A.system_prompt(ws), A.state_message(ws)
-    ws.add({"category": "D", "text": "A new deadline"}, source="chat")
+    ws.ledger.add({"category": "D", "text": "A new deadline"}, source="chat")
     assert A.system_prompt(ws) == before_prompt
     assert A.state_message(ws) != before_state and "8 facts" in A.state_message(ws)
     assert "2026" not in before_prompt
@@ -196,7 +195,7 @@ def test_tokens_do_not_over_match():
 async def test_search_ranks_more_distinct_terms_over_one_common_word(ws, svc):
     facts = [{"category": "B", "text": f"Info about item {i} is on the portal"} for i in range(6)]
     facts.append({"category": "B", "text": "The City engaged Info-Tech Research Group to select the partner"})
-    ids = [ws.add(f, source="chat")["fact_id"] for f in facts]
+    ids = [ws.ledger.add(f, source="chat")["fact_id"] for f in facts]
     ctx = A.Ctx(ws, svc, [])
     for q in ("infotech select", "info tech select", "INFO-TECH SELECT"):
         assert (await A.t_search(ctx, {"query": q}))["hits"][0]["fact_id"] == ids[-1]
@@ -212,7 +211,7 @@ async def test_edit_fact_changes_the_fact_and_reports(ws, svc):
     assert events[1]["what"] == ["facts", "conflicts", "summaries"]
     f = ws.state().get("f_d1")
     assert f["text"] == "Bids due March 5" and f["original"] == {"text": "Bids due March 3"}
-    entry = ws.log()[0]
+    entry = ws.ledger.log()[0]
     assert entry["source"] == "chat" and entry["reason"] == "customer said 5 March"
     assert events[-1]["message"]["tools"] == [{"name": "edit_fact", "label": "Changed fact f_d1", "ok": True, "summary": "f_d1",
                                                "args": {"fact_id": "f_d1", "text": "Bids due March 5", "reason": "customer said 5 March"}}]
@@ -245,7 +244,7 @@ async def test_tool_error_goes_back_to_the_model_and_is_reported(ws, svc):
     assert events[0]["ok"] is False and "no fact f_nope" in events[0]["label"]
     assert json.loads(model.seen[1][-1]["content"]) == {"error": "no fact f_nope"}
     assert events[-1]["message"]["tools"][0]["ok"] is False
-    assert ws.log() == []
+    assert ws.ledger.log() == []
 
 
 async def test_bad_arguments_and_unknown_tool_are_errors_not_crashes(ws, svc):
@@ -257,7 +256,7 @@ async def test_bad_arguments_and_unknown_tool_are_errors_not_crashes(ws, svc):
     tools = [e for e in events if e["type"] == "tool"]
     assert [t["ok"] for t in tools] == [False] * 4 and types(events)[-1] == "done"
     assert "unknown tool" in tools[1]["label"] and "category must be" in tools[2]["label"]
-    assert ws.log() == []
+    assert ws.ledger.log() == []
 
 
 async def test_round_limit(ws, svc):
@@ -293,7 +292,7 @@ async def test_search_facts_ranks_by_word_overlap_and_filters(ws, svc):
     assert [f["fact_id"] for f in by_cat["hits"]] == ["f_d1", "f_d3"] and by_cat["count"] == 3
     assert [f["fact_id"] for f in (await A.t_search(ctx, {"flag": "mandatory"}))["hits"]] == ["f_d1"]
     assert [f["fact_id"] for f in (await A.t_search(ctx, {"status": "conflict"}))["hits"]] == ["f_d1"]
-    ws.edit("f_b1", {"note": "n"})
+    ws.ledger.edit_fact("f_b1", {"note": "n"})
     assert [f["fact_id"] for f in (await A.t_search(ctx, {"edited": True}))["hits"]] == ["f_b1"]
     cited = await A.t_search(ctx, {"query": "shall give support"})  # words of the cited text count
     assert cited["hits"][0]["fact_id"] == "f_r1"
@@ -301,7 +300,7 @@ async def test_search_facts_ranks_by_word_overlap_and_filters(ws, svc):
 
 async def test_get_fact(ws, svc):
     ctx = A.Ctx(ws, svc, [])
-    ws.edit("f_d1", {"text": "changed"})
+    ws.ledger.edit_fact("f_d1", {"text": "changed"})
     f = await A.t_get_fact(ctx, {"fact_id": "f_d1"})
     assert f["original"] == {"text": "Bids due March 3"} and f["citations"][0]["text"] == "Bids are due March 3."
     assert "bbox" not in f["citations"][0]
@@ -337,7 +336,7 @@ async def test_add_delete_restore_tools(ws, svc):
     await A.t_delete_fact(ctx, {"fact_id": "f_r1", "reason": "wrong"})
     assert ws.state().get("f_r1")["deleted"]
     assert (await A.t_restore_fact(ctx, {"fact_id": "f_r1"}))["fact"]["deleted"] is False
-    assert all(e["source"] == "chat" for e in ws.log())
+    assert all(e["source"] == "chat" for e in ws.ledger.log())
 
 
 def test_every_tool_has_a_schema_and_names_match():
@@ -487,7 +486,7 @@ async def test_search_rows_are_slim(ws, svc):
     unit_row = (await A.t_search(A.Ctx(ws, svc, []), {"query": "living wage"}))["hits"][0]
     assert unit_row["votes"] == ["-", "-", "S"]  # split votes are kept
     assert len(unit_row["unit_text"]) == A.UNIT_TEXT_CHARS + 3 and unit_row["unit_text"].endswith("...")
-    ws.edit("f_d1", {"note": "n"})
+    ws.ledger.edit_fact("f_d1", {"note": "n"})
     edited = next(h for h in (await A.t_search(A.Ctx(ws, svc, []), {"query": "bids due"}))["hits"] if h.get("fact_id") == "f_d1")
     assert edited["edited"] is True
 
@@ -503,8 +502,8 @@ async def test_rows_sent_earlier_in_a_turn_come_back_as_ids(ws, svc):
 
 async def test_rare_words_outrank_common_ones_and_the_weak_tail_is_cut(ws, svc):
     for i in range(12):
-        ws.add({"category": "B", "text": f"The City of Springfield will review item {i}."}, source="chat")
-    target = ws.add({"category": "C", "text": "The contractor must carry insurance."}, source="chat")["fact_id"]
+        ws.ledger.add({"category": "B", "text": f"The City of Springfield will review item {i}."}, source="chat")
+    target = ws.ledger.add({"category": "C", "text": "The contractor must carry insurance."}, source="chat")["fact_id"]
     ctx = A.Ctx(ws, svc, [])
     hits = (await A.t_search(ctx, {"query": "City of Springfield insurance", "limit": 50}))["hits"]
     assert hits[0]["fact_id"] == target  # one rare word beats several common ones
@@ -517,7 +516,7 @@ async def test_rare_words_outrank_common_ones_and_the_weak_tail_is_cut(ws, svc):
 async def test_search_defaults(ws, svc):
     assert (A.SEARCH_LIMIT, A.MULTI_QUERY_LIMIT) == (10, 6)
     for i in range(30):
-        ws.add({"category": "B", "text": f"Bids note {i}"}, source="chat")
+        ws.ledger.add({"category": "B", "text": f"Bids note {i}"}, source="chat")
     assert len((await A.t_search(A.Ctx(ws, svc, []), {"query": "bids note"}))["hits"]) == A.SEARCH_LIMIT
     assert len((await A.t_search(A.Ctx(ws, svc, []), {"query": "bids note", "limit": 25}))["hits"]) == 25
 
@@ -552,7 +551,7 @@ async def test_get_fact_reads_several_and_leaves_out_empty_fields(ws, svc):
 
 async def test_edit_fact_refuses_to_lose_figures_but_allows_replacing_them(ws, svc):
     ctx = A.Ctx(ws, svc, [])
-    ws.edit("f_d1", {"text": "Bids due March 3 at 2 pm; liability of $1,000,000 each occurrence and $2,000,000 aggregate"})
+    ws.ledger.edit_fact("f_d1", {"text": "Bids due March 3 at 2 pm; liability of $1,000,000 each occurrence and $2,000,000 aggregate"})
     # appending keeps every figure
     ok = await A.t_edit_fact(ctx, {"fact_id": "f_d1", "reason": "r", "text":
                                    "Bids due March 3 at 2 pm; liability of $1M each occurrence and $2M aggregate; limits may change with 90 days notice"})
@@ -619,16 +618,11 @@ def bid_ws(tmp_path):
     rel = {"id": "r_1", "kind": "DISAGREES", "from": {"doc_id": "D4", "unit": "u", "fact_id": "c1"},
            "to": {"doc_id": "D1", "unit": "v", "fact_id": "d1"}, "rejected": False}
     due["relations"], call["relations"] = [rel], [dict(rel)]
-    folder = tmp_path / "runs" / "_bids" / "b1"
-    folder.mkdir(parents=True)
-    (folder / "facts.json").write_text(json.dumps([*rows, due, call, note]))
-    (folder / "bid.json").write_text(json.dumps({"bid_id": "b1", "documents": [
-        {"no": 1, "playbook": "rfp", "file_name": "rfp.pdf"}, {"no": 3, "playbook": "deal-notes", "file_name": "n.md"},
-        {"no": 4, "playbook": "call-transcript", "file_name": "call.json"}]}))
-    (folder / "conflicts.json").write_text(json.dumps([{
-        "id": "d:abc", "title": "Call disagrees with RFP", "description": "d", "fact_ids": ["c1", "d1"],
-        "options": [{"label": "Keep the RFP", "text": ""}, {"label": "Ask", "text": ""}]}]))
-    return Workspace(folder / "facts.json")
+    docs = [{"no": 1, "playbook": "rfp", "file_name": "rfp.pdf"}, {"no": 3, "playbook": "deal-notes", "file_name": "n.md"},
+            {"no": 4, "playbook": "call-transcript", "file_name": "call.json"}]
+    conflicts = [{"id": "d:abc", "title": "Call disagrees with RFP", "description": "d", "fact_ids": ["c1", "d1"],
+                  "options": [{"label": "Keep the RFP", "text": ""}, {"label": "Ask", "text": ""}]}]
+    return make_space(tmp_path, [*rows, due, call, note], conflicts=conflicts, documents=docs)
 
 
 async def test_a_hit_on_one_row_of_a_list_brings_the_other_rows_and_they_are_not_hits(tmp_path, svc):

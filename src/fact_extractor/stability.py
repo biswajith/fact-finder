@@ -60,3 +60,21 @@ def compare_runs(a: list[dict], b: list[dict]) -> dict:
         # (codes only one run used for an ID, codes only the other used), most common first
         "code_flips": flips.most_common(),
     }
+
+
+def diff(old: list[dict], new: list[dict]) -> dict:
+    """What a new extraction changed, by fact ID (the ID is the source unit)."""
+    a = {r["fact_id"]: r for r in old}
+    b = {r["fact_id"]: r for r in new}
+    both = set(a) & set(b)
+    recoded = sorted(
+        (f"{b[i]['citations'][0]['id'] if b[i]['citations'] else i}: {a[i]['category']} -> {b[i]['category']}")
+        for i in both if a[i]["category"] != b[i]["category"]
+    )
+    return {
+        "same": sum(a[i]["category"] == b[i]["category"] for i in both),
+        "recoded": recoded,
+        "added": len(set(b) - set(a)),
+        "removed": len(set(a) - set(b)),
+        "flags_changed": sum(a[i]["category"] == b[i]["category"] and sorted(a[i].get("flags", [])) != sorted(b[i].get("flags", [])) for i in both),
+    }

@@ -23,7 +23,3 @@ class Config:
     check: bool = True
     xref: bool = True  # the cross-reference call; its facts are checked in code
     xref_max_output_tokens: int = 12000  # reasoning counts against it; 8000 was cut once on a long document
-    # Temporary: the bid-level GROUP (bidgroup.py) still reads these. Phase 3 moves them to bid/.
-    grouping: bool = True
-    group_max_output_tokens: int = 4000
-    group_min_facts: int = 4  # a category with fewer facts is not worth a call

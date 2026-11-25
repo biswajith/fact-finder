@@ -6,7 +6,8 @@ from pathlib import Path
 import pytest
 from conftest import ScriptedClient, task_name
 
-from fact_extractor import legacy_brief, legacy_group, playbooks
+from fact_extractor import legacy_brief, playbooks
+from fact_extractor.bid import group as legacy_group
 from fact_extractor.extract import Config, Job, extract, label, state, xref
 from fact_extractor.extract.check import CHECK_TASK
 from fact_extractor.read import cut_pages, tag

@@ -1,6 +1,7 @@
 """Every route of the web app, through FastAPI's ASGI interface. Offline: models are scripted."""
 
 import csv
+from datetime import datetime
 import io
 import json
 import os
@@ -12,14 +13,35 @@ pytest.importorskip("httpx")
 
 import httpx
 import pymupdf
+from ledger_kit import FACTS, cite, fact, make_bid, make_run
 from test_web_agent import ScriptedChat, call
 from test_web_summaries import MORE, Scripted
-from test_web_workspace import FACTS, cite, fact, make_run
 
+from fact_extractor.bid.manifest import create_bid
+from fact_extractor.llm import DecisionCall, Predicted
+from fact_extractor.ledger import Checker
+from fact_extractor.store import Layout
 from fact_extractor.web import server
-from fact_extractor.web.server import create_app, resolve_run
+from fact_extractor.web.server import create_app
 
-RUN = "doc/run1"
+RUN = "_bids/b1"
+PDF_DOCUMENT = {"no": 1, "doc_id": "doc", "file": "1_doc.pdf", "file_name": "doc.pdf", "result": "r1", "status": "extracted",
+                "confirmed": True}
+
+
+class FakeDecisions:
+    """A DecisionsClient: every predicate gets the probability `by_text` gives for the existing fact's text in its
+    question (0.05 when none matches)."""
+
+    def __init__(self, by_text=None):
+        self.by_text = by_text or {}
+
+    async def predicates(self, inputs, questions):
+        probs = {k: next((p for t, p in self.by_text.items() if t in q), 0.05) for k, q in questions.items()}
+        return Predicted(probs, DecisionCall(model="fake", seconds=0.0))
+
+    async def choice(self, inputs, instructions, choices):
+        raise AssertionError("not asked")
 
 
 def make_pdf(path):
@@ -32,8 +54,9 @@ def make_pdf(path):
 
 @pytest.fixture
 def root(tmp_path):
-    folder = make_run(tmp_path / "runs", RUN, facts=MORE)
-    make_pdf(folder / "source.pdf")
+    bid = make_bid(tmp_path, MORE, name="b1", documents=[PDF_DOCUMENT])
+    bid.paths.files.mkdir(parents=True, exist_ok=True)
+    make_pdf(bid.paths.file("1_doc.pdf"))
     return tmp_path / "runs"
 
 
@@ -61,21 +84,23 @@ async def test_status(c, root, monkeypatch):
 
 
 async def test_runs_listing(c, root):
-    other = make_run(root, "doc/other", facts=FACTS[:2])
-    os.utime(other / "facts.json", (1, 1))
-    (root / "doc" / "run1" / "facts_extra.json").write_text(json.dumps(FACTS))  # not a run folder file
+    other = make_bid(root.parent, FACTS[:2], name="other", runs=root)
+    for path in (other.paths.facts, other.paths.manifest):
+        os.utime(path, (1, 1))
+    create_bid(Layout(root), "nobuild")  # a bid without a fact list is not a run
     await c.patch("/api/facts/f_b1", params={"run": RUN}, json={"text": "x"})
     rows = (await c.get("/api/runs")).json()
-    assert [r["run"] for r in rows] == [RUN, "doc/other"]
+    assert [r["run"] for r in rows] == [RUN, "_bids/other"]
     first = rows[0]
-    assert first == {"run": RUN, "doc_id": "doc", "run_id": "run1", "facts": len(MORE), "modified": first["modified"],
-                     "has_pdf": True, "corrections": 1}
-    assert first["modified"].endswith("Z") and rows[1]["has_pdf"] is False and rows[1]["corrections"] == 0  # a PDF one folder up is not the run's
+    assert first == {"run": RUN, "doc_id": "b1", "run_id": "bid", "facts": len(MORE), "modified": first["modified"],
+                     "has_pdf": True, "corrections": 1, "kind": "bid", "name": "b1", "documents": 1}
+    assert datetime.fromisoformat(first["modified"]).tzinfo is not None
+    assert rows[1]["has_pdf"] is False and rows[1]["corrections"] == 0 and rows[1]["facts"] == 2 and rows[1]["documents"] == 0
 
 
 async def test_facts_and_include_deleted(c):
     r = (await c.get("/api/facts", params={"run": RUN})).json()
-    assert r["doc_id"] == "doc" and r["run_id"] == "run1" and len(r["facts"]) == len(MORE) and r["pages"] >= 5
+    assert r["doc_id"] == "b1" and r["run_id"] == "bid" and len(r["facts"]) == len(MORE) and r["pages"] >= 5
     assert {"origin", "edited", "deleted", "original", "resolution", "corrections"} <= set(r["facts"][0])
     assert (await c.delete("/api/facts/f_r1", params={"run": RUN})).json() == {"ok": True}
     assert len((await c.get("/api/facts", params={"run": RUN})).json()["facts"]) == len(MORE) - 1
@@ -186,21 +211,38 @@ async def test_page_image(c, root, monkeypatch):
     assert ok.status_code == 200 and seen == [[[1, 2, 30, 40]]]  # the fact's bbox on that page
     again = await c.get("/api/page", params={**p, "page": 3, "fact_id": "f_r1"})
     assert again.content == ok.content and len(seen) == 1  # cached
-    other = await c.get("/api/page", params={**p, "page": 2, "fact_id": "f_r1"})
-    assert other.status_code == 200 and seen[-1] == []  # the fact has nothing on page 2
+    assert (await c.get("/api/page", params={**p, "page": 2, "fact_id": "f_r1"})).status_code == 404  # no citation on page 2: no document
+    other = await c.get("/api/page", params={**p, "page": 2, "fact_id": "f_r1", "doc": "doc"})
+    assert other.status_code == 200 and seen[-1] == []  # the document asked for; the fact has nothing on page 2
     assert (await c.get("/api/page", params={**p, "page": 1, "fact_id": "nope"})).status_code == 404
 
 
 async def test_page_without_pdf_is_404(tmp_path):
-    folder = make_run(tmp_path / "runs", "x/y")
+    make_run(tmp_path / "runs", "x")
     async with client(create_app(tmp_path / "runs")) as c:
-        assert (await c.get("/api/page", params={"run": "x/y", "page": 1})).status_code == 404
-    assert folder.exists()
+        assert (await c.get("/api/page", params={"run": "_bids/x", "page": 1})).status_code == 404
 
 
-@pytest.mark.parametrize("run", ["../outside", "doc/../../outside", "/etc", "", "doc/run1/../../..", "..", "doc/nope",
-                                 "doc\x00", "doc"])
-async def test_run_parameter_cannot_escape(c, tmp_path, run):
+async def test_page_of_a_document_that_is_not_a_pdf_or_is_not_cited_is_404(tmp_path):
+    notes = {**PDF_DOCUMENT, "no": 2, "doc_id": "notes", "file": "2_notes.md", "file_name": "notes.md"}
+    bid = make_bid(tmp_path, MORE, documents=[PDF_DOCUMENT, notes])
+    bid.paths.files.mkdir(parents=True, exist_ok=True)
+    make_pdf(bid.paths.file("1_doc.pdf"))
+    bid.paths.file("2_notes.md").write_text("# notes\n")
+    async with client(create_app(tmp_path / "runs")) as c:
+        p = {"run": RUN, "page": 1}
+        assert (await c.get("/api/page", params={**p, "doc": "doc"})).status_code == 200
+        assert (await c.get("/api/page", params={**p, "doc": "notes"})).json() == {"detail": "this document has no page images"}
+        assert (await c.get("/api/page", params={**p, "doc": "ghost"})).json() == {"detail": "no document ghost"}
+        assert (await c.get("/api/page", params={**p, "fact_id": "f_b1", "doc": "notes"})).status_code == 404
+        assert (await c.get("/api/page", params={**p, "fact_id": "f_b1"})).status_code == 200  # cited from document "doc"
+        assert (await c.get("/api/page", params={**p, "page": 2, "fact_id": "f_b1"})).status_code == 404  # no citation on page 2
+
+
+@pytest.mark.parametrize("run", ["../outside", "_bids/../outside", "/etc", "", "_bids/b1/../../..", "..", "_bids", "_bids/", "_bids//b1",
+                                 "_bids/B1", "_bids/.hidden", "_bids/b1/x", "b1", "doc/run1", "doc", "doc\x00", "_bids/b1\x00",
+                                 "_bids/" + "x" * 90])
+async def test_run_parameter_that_is_not_a_bid_is_no_such_run(c, tmp_path, run):
     outside = tmp_path / "outside"
     outside.mkdir(exist_ok=True)
     (outside / "facts.json").write_text(json.dumps(FACTS))
@@ -211,15 +253,12 @@ async def test_run_parameter_cannot_escape(c, tmp_path, run):
     assert not (outside / "workspace").exists()
 
 
-async def test_symlink_escape_is_404(tmp_path):
-    root = tmp_path / "runs"
-    root.mkdir()
-    outside = make_run(tmp_path, "elsewhere")
-    (root / "link").symlink_to(outside, target_is_directory=True)
-    async with client(create_app(root)) as c:
-        assert (await c.get("/api/facts", params={"run": "link"})).status_code == 404
-    with pytest.raises(Exception):
-        resolve_run(root, "link")
+async def test_unknown_bid_and_bid_without_a_build_are_404(c, root):
+    r = await c.get("/api/facts", params={"run": "_bids/nope"})
+    assert r.status_code == 404 and r.json() == {"detail": "no such bid"}
+    create_bid(Layout(root), "nobuild")
+    r = await c.get("/api/facts", params={"run": "_bids/nobuild"})
+    assert r.status_code == 404 and r.json() == {"detail": "no such run"}
 
 
 def events_of(text):
@@ -333,12 +372,8 @@ async def test_delete_chat_sessions_api(c):
 
 
 async def test_ui_added_fact_is_checked_when_a_checker_is_given(root):
-    from test_web_consistency import FakePredicates
-
-    from fact_extractor.web.consistency import ConsistencyChecker
-
     app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(),
-                     checker=ConsistencyChecker(client=FakePredicates({"Bids due March 3": 0.9})))
+                     checker=Checker(client=FakeDecisions({"Bids due March 3": 0.9})))
     async with client(app) as c:
         r = (await c.post("/api/facts", params={"run": RUN}, json={"category": "D", "text": "Bids now due March 20"})).json()
         assert r["check"]["conflicts_raised"]
@@ -350,12 +385,8 @@ async def test_ui_added_fact_is_checked_when_a_checker_is_given(root):
 
 
 async def test_ui_edit_is_checked_when_a_checker_is_given(root):
-    from test_web_consistency import FakePredicates
-
-    from fact_extractor.web.consistency import ConsistencyChecker
-
     app = create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(),
-                     checker=ConsistencyChecker(client=FakePredicates({"Questions due March 1": 0.9})))
+                     checker=Checker(client=FakeDecisions({"Questions due March 1": 0.9})))
     async with client(app) as c:
         r = (await c.patch("/api/facts/f_d1", params={"run": RUN}, json={"text": "Bids and questions due March 20"})).json()
         assert r["text"] == "Bids and questions due March 20" and r["check"]["conflicts_raised"]
@@ -376,9 +407,9 @@ async def test_timeline_route(c):
     assert (await c.get("/api/timeline", params={"run": RUN, "fact_ids": many})).status_code == 400
 
 
-# --- the review routes (WEB_UI_SPEC.md 11.1): overview, fact lists, CSV, report, runs table, compare ----------
+# --- the review routes (WEB_UI_SPEC.md 11.1): overview, fact lists, CSV, report ----------
 
-REVIEW_REPORT = {"run_id": "run1", "pages": 5, "seconds": {"total": 3.5},
+REVIEW_REPORT = {"run_id": "bid", "pages": 5, "seconds": {"total": 3.5},
                  "output_tokens": 120, "cache_hit_calls_2_to_n": 0.5, "failed_calls": [], "calls": [
                      {"name": "LABEL1", "kind": "label", "status": "ok", "seconds": 1.2, "lines": 4, "usage": {"output_tokens": 10},
                       "retries": 0, "log": ["a"], "output": "out"}]}
@@ -386,7 +417,7 @@ REVIEW_REPORT = {"run_id": "run1", "pages": 5, "seconds": {"total": 3.5},
 
 @pytest.fixture
 def review_root(tmp_path):
-    folder = make_run(tmp_path / "runs", RUN, facts=[
+    folder = make_run(tmp_path / "runs", "b1", facts=[
         *MORE,
         fact("f_p1", "O", "Winner pays tax", [cite("p4.2", 4, "After award, the winner pays tax of $5,000.")],
              flags=["post-award", "risk"]),
@@ -412,6 +443,7 @@ async def test_overview_shape_counts_and_views(rc):
     assert after["by_category"] == {"O": 1} and after["has_post_award"] is True
     assert (await rc.get("/api/overview", params={"run": RUN, "view": "x"})).status_code == 400
     assert (await rc.get("/api/overview", params={"run": "nope"})).status_code == 404
+    assert (await rc.get("/api/overview", params={"run": "_bids/nope"})).status_code == 404
 
 
 async def test_overview_uses_corrections_and_stored_summaries(rc, review_root):
@@ -421,11 +453,10 @@ async def test_overview_uses_corrections_and_stored_summaries(rc, review_root):
     assert r["counts"]["unclear"] == 1 and "B" not in r["by_category"]
     assert r["overview"]["unclear"][0]["text"] == "Vendor must keep 24/7 support"
     rep = {**REVIEW_REPORT, "summaries": {"buyer": [{"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}]}}
-    make_run(review_root, "doc/sum", facts=MORE)
-    (review_root / "doc" / "sum" / "report.json").write_text(json.dumps(rep))
-    o = (await rc.get("/api/overview", params={"run": "doc/sum"})).json()["overview"]
+    (make_run(review_root, "sum", facts=MORE) / "report.json").write_text(json.dumps(rep))
+    o = (await rc.get("/api/overview", params={"run": "_bids/sum"})).json()["overview"]
     assert "buyer" not in o and "summary" not in o
-    s = (await rc.get("/api/summaries", params={"run": "doc/sum"})).json()["sections"][0]
+    s = (await rc.get("/api/summaries", params={"run": "_bids/sum"})).json()["sections"][0]
     assert s["key"] == "buyer" and s["source"] == "extraction" and s["rows"][0]["text"] == "The County"
 
 
@@ -467,10 +498,10 @@ async def test_facts_list_edited_deleted_and_groups(rc, review_root):
     grouped = [fact("f_g1", "R", "Item one", [cite("p1.1", 1, "a")]), fact("f_g2", "R", "Item two", [cite("p1.2", 1, "b")])]
     for g in grouped:
         g.update(group_id="g1", group_kind="list", group_title="Items")
-    make_run(review_root, "doc/grp", facts=grouped)
-    r = (await rc.get("/api/facts/list", params={"run": "doc/grp"})).json()
+    make_run(review_root, "grp", facts=grouped)
+    r = (await rc.get("/api/facts/list", params={"run": "_bids/grp"})).json()
     assert r["items"] == [{"kind": "list", "fact_ids": ["f_g1", "f_g2"]}] and r["total"] == 2
-    one = (await rc.get("/api/facts/list", params={"run": "doc/grp", "q": "two"})).json()
+    one = (await rc.get("/api/facts/list", params={"run": "_bids/grp", "q": "two"})).json()
     assert one["items"] == [{"kind": "fact", "fact_ids": ["f_g2"]}]
 
 
@@ -485,11 +516,11 @@ async def test_csv_bom_headers_filters_and_effective_facts(rc):
     await rc.patch("/api/facts/f_s1", params={"run": RUN}, json={"text": "Submit by post, \"sealed\""})
     r = await rc.get("/api/facts.csv", params={"run": RUN, "categories": "S,D"})
     assert r.status_code == 200 and r.headers["content-type"].startswith("text/csv")
-    assert r.headers["content-disposition"] == 'attachment; filename="doc_run1_facts.csv"'
+    assert r.headers["content-disposition"] == 'attachment; filename="b1_bid_facts.csv"'
     assert r.content.startswith(b"\xef\xbb\xbf")
     rows = list(csv.DictReader(io.StringIO(r.content.decode("utf-8-sig"))))
     assert list(rows[0]) == ["category", "category_name", "text", "flags", "status", "page_labels", "sections",
-                             "citation_ids", "source_text", "note", "problems", "fact_id"]
+                             "citation_ids", "source_text", "note", "problems", "fact_id", "document", "level", "visibility"]
     assert [x["fact_id"] for x in rows] == ["f_d1", "f_d3", "f_s1", "f_d2"]  # document order
     assert rows[2]["text"] == 'Submit by post, "sealed"'
     only = await rc.get("/api/facts.csv", params={"run": RUN, "q": "nothing matches this"})
@@ -497,53 +528,14 @@ async def test_csv_bom_headers_filters_and_effective_facts(rc):
     assert (await rc.get("/api/facts.csv", params={"run": "../x"})).status_code == 404
 
 
-# --- report, runs table, compare -----------------------------------------------------------------
+# --- report -----------------------------------------------------------------
 
 
 async def test_report_as_is_and_missing(rc, review_root):
     assert (await rc.get("/api/report", params={"run": RUN})).json() == REVIEW_REPORT
-    make_run(review_root, "doc/bare")
-    r = await rc.get("/api/report", params={"run": "doc/bare"})
+    make_run(review_root, "bare")
+    r = await rc.get("/api/report", params={"run": "_bids/bare"})
     assert r.status_code == 404 and "report" in r.json()["detail"]
-
-
-async def test_runs_table(rc, review_root):
-    (review_root / RUN / "facts_extra.json").write_text(json.dumps(MORE))
-    make_run(review_root, "doc/run2")
-    rows = (await rc.get("/api/runs/table")).json()
-    assert {r["run"] for r in rows} == {RUN, "doc/run2"}
-    row = next(r for r in rows if r["run"] == RUN)
-    assert row["document"] == "doc" and row["facts"] == 8 and row["total s"] == 3.5
-    assert row["output tokens"] == 120 and len(row["finished"]) == 16
-
-
-async def test_compare_agreement_and_doc_mismatch(rc, review_root):
-    other = [fact("f_d1", "G", "Bids due March 3", [cite("p1.2", 1, "Bids are due March 3.")]),
-             fact("f_x", "B", "Other", [cite("p9.1", 9, "z")])]
-    make_run(review_root, "doc/run2", facts=other)
-    r = (await rc.get("/api/compare", params={"a": RUN, "b": "doc/run2"})).json()
-    assert set(r) == {"agreement", "code_differences"}
-    ag = r["agreement"]
-    assert ag["facts"] == [8, 2] and ag["cited_both"] == 1 and ag["code_agreement"] == 0.0
-    assert ag["by_category"]["G"] == {"a": 0, "b": 1, "ids_both": 0}
-    assert ag["code_flips"] == [[["DQ", "G"], 1]]
-    assert r["code_differences"] == [{"id": "p1.2", "codes_a": "DQ", "codes_b": "G", "facts_a": "Bids due March 3 / Due date is given twice",
-                                      "facts_b": "Bids due March 3"}]
-    stranger = [fact("f_y", "B", "Other", [cite("p1.1", 1, "z")])]
-    stranger[0]["doc_id"] = "other"
-    make_run(review_root, "other/run1", facts=stranger)
-    bad = await rc.get("/api/compare", params={"a": RUN, "b": "other/run1"})
-    assert bad.status_code == 400 and "different" in bad.json()["detail"]
-    assert (await rc.get("/api/compare", params={"a": RUN, "b": "nope"})).status_code == 404
-    assert (await rc.get("/api/compare", params={"a": "../..", "b": RUN})).status_code == 404
-
-
-async def test_compare_ignores_corrections(rc, review_root):
-    make_run(review_root, "doc/run2")
-    await rc.delete("/api/facts/f_b1", params={"run": RUN})
-    ag = (await rc.get("/api/compare", params={"a": RUN, "b": "doc/run2"})).json()["agreement"]
-    assert ag["facts"][0] == 8  # the stored extraction, not the corrected facts
-
 
 
 

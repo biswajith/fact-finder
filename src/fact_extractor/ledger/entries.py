@@ -1,0 +1,106 @@
+"""The entries of the correction log (`ledger/corrections.jsonl`) and the validation of what the customer sends.
+
+An entry is one line of the append-only log:
+
+    {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
+
+`op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
+`set_value`, `reject_relation`, `ungroup`. Entries are never changed or removed, and the log is never re-sorted: its order
+carries meaning (a resolve comes before the edits its choice made).
+"""
+
+from __future__ import annotations
+
+import uuid
+from collections.abc import Mapping
+from datetime import datetime, timezone
+
+from ..domain.categories import CATEGORIES, FLAGS
+from ..domain.records import Rec, rec_list, text
+from ..domain.types import Json
+from .errors import BadRequest
+
+EDITABLE = ("text", "category", "flags", "note")
+SOURCES = ("chat", "ui", "document")
+VALUE_KINDS = ("correction", "update", "decision")
+CHANGE_OPS = ("edit", "delete", "set_value")  # what a conflict option may do when chosen
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
+def new_id(prefix: str, hex_len: int = 8) -> str:
+    return f"{prefix}{uuid.uuid4().hex[:hex_len]}"
+
+
+def make(op: str, source: str, *, fact_id: str | None = None, fields: Mapping[str, Json] | None = None, reason: str = "",
+         conflict_id: str | None = None, target: str | None = None) -> Rec:
+    """One log entry, with a fresh ID and the time now (looked up in this module, so tests can freeze both)."""
+    if source not in SOURCES:
+        raise BadRequest("source must be chat, ui or document")
+    return {"id": new_id("c_"), "at": now(), "source": source, "op": op, "fact_id": fact_id, "fields": dict(fields or {}),
+            "reason": reason, "conflict_id": conflict_id, "target": target}
+
+
+def _text_field(value: Json) -> str:
+    if not isinstance(value, str) or not value.strip():
+        raise BadRequest("text must not be empty")
+    return value.strip()
+
+
+def _category(value: Json) -> str:
+    if not isinstance(value, str) or value not in CATEGORIES:
+        raise BadRequest(f"category must be one of {', '.join(CATEGORIES)}")
+    return value
+
+
+def _flags(value: Json) -> list[Json]:
+    if not isinstance(value, list) or any(f not in FLAGS for f in value):
+        raise BadRequest(f"flags must be a list of: {', '.join(FLAGS)}")
+    return list(dict.fromkeys(value))
+
+
+def _note(value: Json) -> str:
+    if not isinstance(value, str):
+        raise BadRequest("note must be text")
+    return value.strip()
+
+
+def clean_fields(fields: Mapping[str, Json], require_text: bool = False) -> Rec:
+    """Validate and normalise the fields of an edit or add. Unknown keys and bad values are a 400."""
+    out: Rec = {}
+    for key, value in fields.items():
+        if key == "text":
+            out["text"] = _text_field(value)
+        elif key == "category":
+            out["category"] = _category(value)
+        elif key == "flags":
+            out["flags"] = _flags(value)
+        elif key == "note":
+            out["note"] = _note(value)
+        else:
+            raise BadRequest(f"cannot change '{key}'; allowed: {', '.join(EDITABLE)}")
+    if require_text and "text" not in out:
+        raise BadRequest("text must not be empty")
+    return out
+
+
+def clean_option(raw: Json) -> tuple[Rec, list[str]]:
+    """One option of a raised conflict, validated: its label, text, citation and changes, and the fact IDs its changes
+    name (which the caller checks exist)."""
+    if not isinstance(raw, dict) or not text(raw, "label").strip():
+        raise BadRequest("every option needs a label")
+    changes: list[Json] = []
+    named: list[str] = []
+    for ch in rec_list(raw.get("changes")) if isinstance(raw.get("changes"), list) else []:
+        if ch.get("op") not in ("edit", "delete"):
+            raise BadRequest("a change must be an edit or a delete")
+        raw_fields = ch.get("fields")
+        fields = clean_fields(raw_fields) if ch["op"] == "edit" and isinstance(raw_fields, dict) else {}
+        if ch["op"] == "edit" and not fields:
+            raise BadRequest("an edit change needs fields")
+        named.append(text(ch, "fact_id"))
+        changes.append({"op": ch["op"], "fact_id": ch.get("fact_id"), "fields": fields})
+    opt: Rec = {"label": text(raw, "label").strip(), "text": text(raw, "text"), "citation": raw.get("citation"), "changes": changes}
+    return opt, named

@@ -1,7 +1,7 @@
 """The FastAPI app: JSON routes under /api, the chat stream, and the built frontend at /.
 
-Routes follow WEB_UI_SPEC.md section 6. The server only ever reads a run's own files; every
-change goes through `Workspace`. Needs the `web` extra (fastapi, uvicorn).
+Routes follow WEB_UI_SPEC.md section 6. The server only reads a bid's files; every
+change goes through `ledger.Ledger`. Needs the `web` extra (fastapi, uvicorn).
 """
 
 from __future__ import annotations
@@ -9,11 +9,7 @@ from __future__ import annotations
 import asyncio
 import json
 import re
-import secrets
-import threading
-import time
 from collections import Counter, OrderedDict
-from datetime import datetime, timezone
 from pathlib import Path
 from typing import AsyncIterator
 
@@ -22,18 +18,25 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, HTMLResponse, JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
-from .. import bid as B
-from .. import bidvoices, cutters, playbooks, results, stability
+from .. import playbooks
+from ..bid import intake
+from ..bid import process as BP
+from ..bid.jobs import JobFailed, Jobs, Outcome
+from ..bid.manifest import Bid, BidDocument, create_bid, list_bids, valid_date
+from ..bid.order import issue_order
 from ..extract import VERSION as EXTRACT_VERSION
 from ..extract import classify
+from ..ledger import Checker, LedgerError, NotFound
+from ..ledger.errors import BadRequest
+from ..read import plain_text, read_bytes, tag
+from ..store import Layout, ResultKey, ResultStore, version_of
 from . import has_api_key, model_name
 from . import runs as R
 from .agent import ChatModel, OpenAIChatModel, chat, check_fact
-from .consistency import ConsistencyChecker
 from .planning import Planning, planning_from_env
-from .runs import find_runs, render_page
+from .runs import render_page
+from .space import Space
 from .summaries import SECTIONS, CompletionModel, SummaryService
-from .workspace import BadRequest, Conflict, NotFound, Workspace, WorkspaceError
 
 STATIC = Path(__file__).parent / "static"
 BUILD_COMMAND = "npm --prefix web install && npm --prefix web run build"
@@ -79,21 +82,12 @@ class ChatIn(BaseModel):
     message: str
 
 
-def resolve_run(root: Path, run: str) -> Path:
-    """The facts.json of run `run` (a folder relative to `root`). Anything that leaves `root`
-    (.., an absolute path, a symlink out) or has no facts.json is a 404."""
-    try:
-        if not run or run.startswith(("/", "\\")) or "\x00" in run or ".." in Path(run).parts:
-            raise NotFound("no such run")
-        folder = (root / run).resolve()
-        if not folder.is_relative_to(root.resolve()):
-            raise NotFound("no such run")
-        facts = folder / "facts.json"
-        if not facts.is_file():
-            raise NotFound("no such run")
-    except (OSError, ValueError) as e:
-        raise NotFound("no such run") from e
-    return facts
+def bid_of(run: str) -> str:
+    """The bid ID of run `_bids/<bid>`; anything else is a 404 (every run is a bid)."""
+    prefix = "_bids/"
+    if not run.startswith(prefix) or not BID_ID.match(run[len(prefix):]):
+        raise NotFound("no such run")
+    return run[len(prefix):]
 
 
 class BidIn(BaseModel):
@@ -171,7 +165,7 @@ def with_computed(f: dict) -> dict:
     return {**f, "post_award": R.is_post_award(f), "affects_bid": R.affects_bid(f), "split": R.is_split(f)}
 
 
-def filtered(ws: Workspace, p: dict, with_categories: bool = True) -> list[dict]:
+def filtered(ws: Space, p: dict, with_categories: bool = True) -> list[dict]:
     """Effective facts through every filter in `p` (the category filter only when asked), in document order."""
     state = ws.state()
     base = state.facts if p["include_deleted"] else state.visible()
@@ -252,41 +246,47 @@ def sse(event: dict) -> str:
     return f"data: {json.dumps(event, ensure_ascii=False)}\n\n"
 
 
-def _has_pdf(facts_path: Path) -> bool:
-    """Whether the run has a source.pdf in its own folder."""
-    return (facts_path.parent / "source.pdf").is_file()
-
-
 def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
                summary_model: CompletionModel | None = None,
-               chat_planning: Planning | None = None, checker: ConsistencyChecker | None = None,
+               chat_planning: Planning | None = None, checker: Checker | None = None,
                classifier=None, bid_client=None, speaker_model=None) -> FastAPI:
     """Build the app. Models are injected by tests; otherwise the OpenAI-backed ones are created
     on first use, and a missing OPENAI_API_KEY shows up as a chat error or a section error.
     `chat_planning` sets how each chat message is planned; with the real chat model and none
-    given, it comes from FACT_EXTRACTOR_CHAT_PLANNING and _PLAN_APPROVAL. An injected chat model gets none unless passed.
+    given, it comes from FACT_EXTRACTOR_CHAT_PLAN_APPROVAL. An injected chat model gets none unless passed.
     `classifier` (an LLMClient) answers CLASSIFY at upload to a bid; `bid_client` (an LLMClient) reads a bid's
     documents when it is processed; `speaker_model` (an LLMClient) places a call's speakers on a side, and
     falls back to the client of CLASSIFY. Without them the OpenAI client is used, and only when a key is set."""
     root = Path(runs_folder)
+    layout = Layout(root)
     app = FastAPI(title="fact-extractor web", docs_url=None, redoc_url=None)
     app.state.summaries = summaries = SummaryService(summary_model)
     app.state.chat_model = chat_model or OpenAIChatModel()
     app.state.chat_planning = chat_planning if chat_planning is not None or chat_model is not None else planning_from_env()
-    # Added facts are checked against existing ones (consistency.py); like planning, only with the real chat model
+    # Added facts are checked against existing ones (ledger.consistency); like planning, only with the real chat model
     # unless a checker is passed, so tests never call the API by accident.
-    app.state.checker = checker if checker is not None or chat_model is not None else ConsistencyChecker()
-    workspaces: dict[Path, Workspace] = {}
+    app.state.checker = checker if checker is not None or chat_model is not None else Checker()
+    spaces: dict[Path, Space] = {}
     pages: OrderedDict[tuple, bytes] = OrderedDict()
-    jobs: dict[str, dict] = {}
-    jobs_lock = threading.Lock()
+    jobs = Jobs()
 
-    def ws_for(run: str) -> Workspace:
-        facts = resolve_run(root, run)
-        return workspaces.setdefault(facts, Workspace(facts))
+    def get_bid(bid_id: str) -> Bid:
+        """The bid, or a 404. The ID is checked before it is used to make a path."""
+        if not BID_ID.match(bid_id or ""):
+            raise NotFound("no such bid")
+        bid = Bid(layout, bid_id)
+        if not bid.exists():
+            raise NotFound("no such bid")
+        return bid
 
-    @app.exception_handler(WorkspaceError)
-    async def _workspace_error(_: Request, e: WorkspaceError) -> JSONResponse:
+    def ws_for(run: str) -> Space:
+        bid = get_bid(bid_of(run))
+        if not bid.paths.facts.is_file():
+            raise NotFound("no such run")
+        return spaces.setdefault(bid.folder.resolve(), Space(bid))
+
+    @app.exception_handler(LedgerError)
+    async def _workspace_error(_: Request, e: LedgerError) -> JSONResponse:
         return JSONResponse({"detail": str(e)}, status_code=e.status)
 
     @app.exception_handler(RequestValidationError)
@@ -295,54 +295,42 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         where = ".".join(str(p) for p in first.get("loc", ())[1:])
         return JSONResponse({"detail": f"invalid request: {where} {first.get('msg', '')}".strip()}, status_code=400)
 
-    def changed(ws: Workspace) -> None:
+    def changed(ws: Space) -> None:
         summaries.notify_change(ws)
 
-    def get_bid(bid_id: str) -> B.Bid:
-        """The bid, or a 404. The ID is checked before it is used to make a path."""
-        if not BID_ID.match(bid_id or ""):
-            raise NotFound("no such bid")
-        bid = B.Bid(root, bid_id)
-        if not bid.exists():
-            raise NotFound("no such bid")
-        return bid
+    def forget(bid: Bid) -> None:
+        """Drop the cached space of the bid, so the next read loads the facts as they are now."""
+        spaces.pop(bid.folder.resolve(), None)
 
-    def forget(bid: B.Bid) -> None:
-        """Drop the cached workspace of the bid, so the next read loads the facts as they are now."""
-        workspaces.pop(bid.folder.resolve() / "facts.json", None)
-
-    def entry(d: dict) -> dict:
+    def entry(d: BidDocument) -> dict:
         """A document of the manifest with what is still missing before it may be read."""
-        return {**d, "missing": B.ready(d)}
+        return {**d.to_json(), "run": d.result, "missing": intake.ready(d)}
 
-    def bid_view(bid: B.Bid, m: dict | None = None) -> dict:
-        m = m or bid.manifest()
+    def bid_view(bid: Bid) -> dict:
+        m = bid.manifest()
         pbs = [{"name": pb.name, "description": pb.description, "role": pb.role, "spoken": pb.spoken,
                 "level": pb.level, "visibility": pb.visibility, "calls": list(pb.calls), "votes": pb.votes}
                for pb in playbooks.all()]
-        team = [{"name": t.get("name", ""), "role": t.get("role", "")} for t in m.get("team", [])]
-        return {**m, "customer": m.get("customer", ""), "due": m.get("due"), "team": team,
-                "documents": [entry(d) for d in m["documents"]], "order": [d["doc_id"] for d in B.issue_order(m)],
-                "playbooks": pbs, "run": f"{B.BIDS}/{bid.bid_id}" if (bid.folder / "facts.json").is_file() else ""}
+        head = {k: v for k, v in m.to_json().items() if k != "documents"}
+        team = [{"name": t.get("name", ""), "role": t.get("role", "")} for t in m.team]
+        return {**head, "team": team, "documents": [entry(d) for d in m.documents],
+                "order": [d.doc_id for d in issue_order(m)], "playbooks": pbs,
+                "run": f"_bids/{bid.bid_id}" if bid.paths.facts.is_file() else ""}
 
-    def bid_pdf(bid: B.Bid, d: dict) -> Path | None:
+    def bid_pdf(bid: Bid, d: BidDocument) -> Path | None:
         """The uploaded PDF of a document of the bid; None when it is another kind of file."""
-        path = (bid.folder / d["file"]).resolve()
-        if not str(d["file"]).lower().endswith(".pdf") or not path.is_file() or not path.is_relative_to(bid.folder.resolve()):
-            return None
-        return path
+        path = bid.paths.file(d.file)
+        return path if d.file.lower().endswith(".pdf") and path.is_file() else None
 
-    def bid_documents(ws: Workspace) -> list[dict]:
-        folder = ws.facts_path.parent
-        bid = B.Bid(folder.parent.parent, folder.name)
+    def bid_documents(ws: Space) -> list[dict]:
         out = []
-        for d in B.issue_order(bid.manifest()):
-            if not d.get("run"):
+        for d in issue_order(ws.bid.manifest()):
+            if not d.result:
                 continue
-            pb = playbooks.load(d["playbook"])
-            out.append({"no": d["no"], "doc_id": d["doc_id"], "file_name": d["file_name"], "playbook": d["playbook"],
-                        "level": pb.level, "visibility": pb.visibility, "issue_date": d.get("issue_date"),
-                        "issue_number": d.get("issue_number"), "has_pdf": bid_pdf(bid, d) is not None})
+            pb = playbooks.load(d.playbook)
+            out.append({"no": d.no, "doc_id": d.doc_id, "file_name": d.file_name, "playbook": d.playbook,
+                        "level": pb.level, "visibility": pb.visibility, "issue_date": d.issue_date,
+                        "issue_number": d.issue_number, "has_pdf": bid_pdf(ws.bid, d) is not None})
         return out
 
     # --- runs ---
@@ -353,22 +341,16 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     @app.get("/api/runs")
     async def runs() -> list[dict]:
         out = []
-        for r in find_runs(root):
-            run = str(r.path.parent.relative_to(root))
-            corrections = Workspace(r.path).live_count() if (r.path.parent / "workspace").is_dir() else 0
-            row = {"run": run, "doc_id": r.doc_id, "run_id": r.run_id, "facts": r.facts,
-                   "modified": datetime.fromtimestamp(r.mtime, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
-                   "has_pdf": _has_pdf(r.path), "corrections": corrections}
-            if r.kind == "bid":  # an ordinary run's row stays as it was
-                m = R._read_bid(r.path) or {}
-                row.update(kind="bid", name=m.get("name") or r.doc_id, documents=r.documents,
-                           has_pdf=any(str(d.get("file", "")).lower().endswith(".pdf") for d in m.get("documents") or []))
-            out.append(row)
+        for b in list_bids(layout):
+            if not b["run"]:
+                continue
+            bid = Bid(layout, b["bid_id"])
+            m = bid.manifest()
+            out.append({"run": b["run"], "doc_id": b["bid_id"], "run_id": "bid", "facts": b["facts"], "modified": b["modified"],
+                        "has_pdf": any(bid_pdf(bid, d) is not None for d in m.documents),
+                        "corrections": Space(bid).ledger.live_count(), "kind": "bid", "name": b["name"] or b["bid_id"],
+                        "documents": b["documents"]})
         return out
-
-    @app.get("/api/runs/table")
-    async def runs_table() -> list[dict]:
-        return R.runs_table(find_runs(root))
 
     # --- facts ---
     @app.get("/api/facts")
@@ -377,8 +359,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         r, state = ws.run(), ws.state()
         out = {"doc_id": r.doc_id, "run_id": r.run_id, "pages": r.pages,
                "facts": [with_computed(f) for f in (state.facts if include_deleted else state.visible())]}
-        if ws.is_bid():
-            out["documents"] = bid_documents(ws)
+        out["documents"] = bid_documents(ws)
         return out
 
     @app.get("/api/facts/list")
@@ -400,7 +381,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         rows = filtered(ws, p)
         if audience == "external":
             rows, name = R.external_view(rows), name.replace("_facts.csv", "_facts_external.csv")
-        return Response(R.to_csv(rows, bid=ws.is_bid()), media_type="text/csv; charset=utf-8",
+        return Response(R.to_csv(rows, bid=True), media_type="text/csv; charset=utf-8",
                         headers={"Content-Disposition": f'attachment; filename="{name}"'})
 
     @app.get("/api/overview")
@@ -439,18 +420,10 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
             raise NotFound("this run has no report")
         return JSONResponse(rep)
 
-    @app.get("/api/compare")
-    async def compare(a: str, b: str) -> dict:
-        ra, rb = Workspace(resolve_run(root, a)).run(), Workspace(resolve_run(root, b)).run()
-        if ra.doc_id != rb.doc_id:
-            raise BadRequest(f"the runs are of different documents ({ra.doc_id} and {rb.doc_id})")
-        return {"agreement": stability.compare_runs(ra.records, rb.records),
-                "code_differences": R.code_differences(ra.records, rb.records)}
-
     @app.post("/api/facts")
     async def add_fact(run: str, body: FactIn) -> dict:
         ws = ws_for(run)
-        f = ws.add(body.model_dump(exclude_none=True), source="ui")
+        f = ws.ledger.add(body.model_dump(exclude_none=True), source="ui")
         check = await check_fact(ws, app.state.checker, f, "ui")
         changed(ws)
         return {**f, **({"check": check} if check else {})}
@@ -460,7 +433,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         ws = ws_for(run)
         fields = body.model_dump(exclude_unset=True)
         reason = fields.pop("reason", None) or ""
-        f = ws.edit(fact_id, fields, reason, source="ui")
+        f = ws.ledger.edit_fact(fact_id, fields, reason, source="ui")
         check = await check_fact(ws, app.state.checker, f, "ui", kind="edited") if "text" in fields else {}
         changed(ws)
         return {**f, **({"check": check} if check else {})}
@@ -468,26 +441,26 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     @app.delete("/api/facts/{fact_id}")
     async def delete_fact(fact_id: str, run: str, body: Reason | None = None) -> dict:
         ws = ws_for(run)
-        ws.delete(fact_id, (body.reason if body else None) or "", source="ui")
+        ws.ledger.delete(fact_id, (body.reason if body else None) or "", source="ui")
         changed(ws)
         return {"ok": True}
 
     @app.post("/api/facts/{fact_id}/restore")
     async def restore_fact(fact_id: str, run: str) -> dict:
         ws = ws_for(run)
-        f = ws.restore(fact_id, source="ui")
+        f = ws.ledger.restore(fact_id, source="ui")
         changed(ws)
         return f
 
     # --- corrections and conflicts ---
     @app.get("/api/corrections")
     async def corrections(run: str) -> list[dict]:
-        return ws_for(run).corrections()
+        return ws_for(run).ledger.corrections()
 
     @app.post("/api/corrections/{entry_id}/undo")
     async def undo(entry_id: str, run: str) -> dict:
         ws = ws_for(run)
-        ws.undo(entry_id, source="ui")
+        ws.ledger.undo(entry_id, source="ui")
         changed(ws)
         return {"ok": True}
 
@@ -498,14 +471,14 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     @app.post("/api/conflicts/{conflict_id}/resolve")
     async def resolve(conflict_id: str, run: str, body: ResolveIn) -> dict:
         ws = ws_for(run)
-        c = ws.resolve(conflict_id, body.option, body.text, source="ui")
+        c = ws.ledger.resolve(conflict_id, body.option, body.text, source="ui")
         changed(ws)
         return c
 
     @app.post("/api/conflicts/{conflict_id}/reopen")
     async def reopen(conflict_id: str, run: str) -> dict:
         ws = ws_for(run)
-        c = ws.reopen(conflict_id, source="ui")
+        c = ws.ledger.reopen(conflict_id, source="ui")
         changed(ws)
         return c
 
@@ -525,21 +498,6 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         summaries.generate(ws, keys or None)
         return {"sections": summaries.sections(ws), "updating": True}
 
-    # --- jobs ---
-    def finish(job_id: str, **fields) -> None:
-        with jobs_lock:
-            jobs[job_id].update(fields, ended=time.monotonic())
-
-    @app.get("/api/extract/{job_id}")
-    async def extract_status(job_id: str) -> dict:
-        with jobs_lock:
-            j = jobs.get(job_id)
-            if j is None:
-                raise NotFound("no such extraction")
-            end = j["ended"] if j["ended"] is not None else time.monotonic()
-            return {"status": j["status"], "seconds": round(end - j["started"], 1), "result": j["result"],
-                    "run": j["run"], "error": j["error"], "steps": [dict(s) for s in j.get("steps", [])]}
-
     # --- page image ---
     @app.get("/api/page")
     async def page(run: str, page: int, fact_id: str | None = None, doc: str | None = None) -> Response:
@@ -549,32 +507,25 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
             f = ws.state().get(fact_id)
             if f is None:
                 raise NotFound(f"no fact {fact_id}")
-        doc_id = ""
-        if ws.is_bid():
-            folder = ws.facts_path.parent
-            bid = B.Bid(folder.parent.parent, folder.name)
-            docs = B.issue_order(bid.manifest())
-            if doc:
-                found = next((d for d in docs if d["doc_id"] == doc), None)
-                if found is None:
-                    raise NotFound(f"no document {doc}")
-            elif f is not None:
-                cited = next((c["doc_id"] for c in f["citations"] if c["page"] == page and c["doc_id"]), "")
-                found = next((d for d in docs if d["doc_id"] == cited), None)
-                if found is None:
-                    raise NotFound("this fact cites no document on that page")
-            else:
-                found = next((d for d in docs if bid_pdf(bid, d)), None)
-                if found is None:
-                    raise NotFound("this document has no page images")
-            pdf = bid_pdf(bid, found)
-            if pdf is None:
-                raise NotFound("this document has no page images")
-            doc_id = found["doc_id"]
+        bid = ws.bid
+        docs = issue_order(bid.manifest())
+        if doc:
+            found = next((d for d in docs if d.doc_id == doc), None)
+            if found is None:
+                raise NotFound(f"no document {doc}")
+        elif f is not None:
+            cited = next((c["doc_id"] for c in f["citations"] if c["page"] == page and c["doc_id"]), "")
+            found = next((d for d in docs if d.doc_id == cited), None)
+            if found is None:
+                raise NotFound("this fact cites no document on that page")
         else:
-            pdf = ws.run().pdf
-            if pdf is None:
-                raise NotFound("this run has no PDF")
+            found = next((d for d in docs if bid_pdf(bid, d)), None)
+            if found is None:
+                raise NotFound("this document has no page images")
+        pdf = bid_pdf(bid, found)
+        if pdf is None:
+            raise NotFound("this document has no page images")
+        doc_id = found.doc_id
         boxes: list = []
         if f is not None:
             boxes = [c["bbox"] for c in f["citations"] if c["page"] == page and c["bbox"] and (not doc_id or c["doc_id"] == doc_id)]
@@ -598,26 +549,39 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         """The due date as YYYY-MM-DD, or None for none; a 400 for anything else."""
         if value in (None, ""):
             return None
-        if not B.valid_date(value):
+        if not valid_date(value):
             raise BadRequest("the due date must be YYYY-MM-DD")
         return value
 
     @app.get("/api/bids")
-    async def list_bids() -> list[dict]:
-        return B.list_bids(root)
+    async def list_bids_route() -> list[dict]:
+        return list_bids(layout)
 
     @app.post("/api/bids")
-    async def create_bid(body: BidIn) -> dict:
+    async def create_bid_route(body: BidIn) -> dict:
         if not body.name.strip():
             raise BadRequest("name is missing")
         due = check_due(body.due)
-        bid = B.create(root, body.name, body.deal_id.strip(), body.customer, due)
-        return bid_view(bid)
+        return bid_view(create_bid(layout, body.name, body.deal_id.strip(), customer=body.customer, due=due))
 
     @app.get("/api/bids/{bid_id}")
     async def get_bid_route(bid_id: str) -> dict:
-        bid = get_bid(bid_id)
-        return bid_view(bid)
+        return bid_view(get_bid(bid_id))
+
+    def clean_team(raw: list[dict]) -> list[dict]:
+        team, seen = [], set()
+        for t in raw or []:
+            name = t.get("name") if isinstance(t, dict) else None
+            if not isinstance(name, str):
+                raise BadRequest("every team member needs a name")
+            role = t.get("role", "")
+            role = "" if role is None else role
+            if not isinstance(role, str):
+                raise BadRequest("a team member's role must be text")
+            if name.strip() and name.strip().casefold() not in seen:
+                seen.add(name.strip().casefold())
+                team.append({"name": name.strip(), "role": role.strip()})
+        return team
 
     @app.patch("/api/bids/{bid_id}")
     async def patch_bid(bid_id: str, body: BidPatch) -> dict:
@@ -628,47 +592,32 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         if "customer" in fields and not isinstance(fields["customer"], str):
             raise BadRequest("customer must be text")
         due = check_due(fields["due"]) if "due" in fields else None
-        team = None
-        if "team" in fields:
-            team, seen = [], set()
-            for t in fields["team"] or []:
-                name = t.get("name") if isinstance(t, dict) else None
-                if not isinstance(name, str):
-                    raise BadRequest("every team member needs a name")
-                role = t.get("role", "")
-                if role is None:
-                    role = ""
-                if not isinstance(role, str):
-                    raise BadRequest("a team member's role must be text")
-                if name.strip() and name.strip().casefold() not in seen:
-                    seen.add(name.strip().casefold())
-                    team.append({"name": name.strip(), "role": role.strip()})
+        team = clean_team(fields["team"]) if "team" in fields else None
+        rebuild = False
         with bid.lock:
             m = bid.manifest()
             if "precedence" in fields:
                 order = fields["precedence"] or None
-                known = {d["doc_id"] for d in m["documents"]}
+                known = {d.doc_id for d in m.documents}
                 if order is not None and (len(set(order)) != len(order) or not set(order) <= known):
                     raise BadRequest("precedence must list each document of the bid once, by its ID")
-                rebuild = order != m.get("precedence")
-                m["precedence"] = order
-            else:
-                rebuild = False
+                rebuild = order != m.precedence
+                m.precedence = order
             if "name" in fields:
-                m["name"] = fields["name"].strip()
+                m.name = fields["name"].strip()
             if "customer" in fields:
-                m["customer"] = (fields["customer"] or "").strip()
+                m.customer = (fields["customer"] or "").strip()
             if "due" in fields:
-                m["due"] = due
+                m.due = due
             if team is not None:
-                m["team"] = team
+                m.team = team
             bid.save(m)
             if team is not None:
-                for d in m["documents"]:
-                    if d.get("playbook") in playbooks.names() and not d["speakers_confirmed"] and not d.get("run"):
-                        bid.refresh_speakers(d["no"])
-        if rebuild and (bid.folder / "facts.json").is_file():
-            await asyncio.to_thread(B.build, bid)
+                for d in m.documents:
+                    if d.playbook in playbooks.names() and not d.speakers_confirmed and not d.result:
+                        intake.refresh_speakers(bid, d.no)
+        if rebuild and bid.paths.facts.is_file():
+            await asyncio.to_thread(BP.build, bid)
             forget(bid)
         return bid_view(bid)
 
@@ -681,20 +630,20 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         data = await read_body(request)
         check_upload(file_name, data)
         try:
-            doc = await asyncio.to_thread(bid.add_document, data, file_name)
+            doc = await asyncio.to_thread(intake.add_document, bid, data, file_name)
         except ValueError as e:
             raise BadRequest(str(e)) from e
         client = small_client(classifier)
         if client is not None:  # one small call; any failure leaves the rules' proposal
             try:
-                text = await asyncio.to_thread(cutters.plain_text, data, file_name, classify.FIRST_WORDS, 5)
-                got = await classify.by_model(file_name, text, client, rules=doc["proposed"]) if text.strip() else None
+                words = await asyncio.to_thread(plain_text, data, file_name, words=classify.FIRST_WORDS, pages=5)
+                got = await classify.by_model(file_name, words, client, rules=doc.proposed) if words.strip() else None
                 if got is not None:
-                    doc = await asyncio.to_thread(bid.set_proposal, doc["no"], got)
+                    doc = await asyncio.to_thread(intake.set_proposal, bid, doc.no, got)
             except Exception:
                 pass
-        await suggest_speakers(bid, doc["no"], small_client(speaker_model or classifier))
-        return entry(bid.document(doc["no"]))
+        await suggest_speakers(bid, doc.no, small_client(speaker_model or classifier))
+        return entry(bid.document(doc.no))
 
     def small_client(injected):
         """The client for a small call: the injected one, else the OpenAI client when a key is set, else None."""
@@ -707,16 +656,16 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         except Exception:
             return None
 
-    async def suggest_speakers(bid: B.Bid, no: int, client) -> bool:
+    async def suggest_speakers(bid: Bid, no: int, client) -> bool:
         """For an unconfirmed call: ask the model who speaks each line, when that is not known yet, then
         who is on which side. Any failure leaves what was there."""
         d = bid.document(no)
-        if client is None or d["speakers_confirmed"] or d.get("run") or not playbooks.load(d["playbook"]).spoken:
+        if client is None or d.speakers_confirmed or d.result or not playbooks.load(d.playbook).spoken:
             return False
         try:
-            if not d.get("voices") and await bidvoices.read_voices(bid, no, client) is None:
+            if not d.voices and await BP.read_voices(bid, no, client) is None:
                 return False
-            return await bidvoices.suggest(bid, no, client) is not None
+            return await BP.suggest_speakers(bid, no, client) is not None
         except Exception:
             return False
 
@@ -727,9 +676,9 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         if client is None:
             raise BadRequest("OPENAI_API_KEY is not set")
         d = one_document(bid.document, no)
-        if not playbooks.load(d["playbook"]).spoken:
+        if not playbooks.load(d.playbook).spoken:
             raise BadRequest("only a call transcript has speakers")
-        if d["speakers_confirmed"] or d.get("run"):
+        if d.speakers_confirmed or d.result:
             raise BadRequest("the speakers of this document are confirmed")
         if not await suggest_speakers(bid, no, client):
             raise BadRequest("the model gave no answer; try again")
@@ -740,15 +689,15 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         """The lines of a call in order, each with who speaks it ("" for a line no one speaks)."""
         bid = get_bid(bid_id)
         d = one_document(bid.document, no)
-        if not playbooks.load(d["playbook"]).spoken:
+        if not playbooks.load(d.playbook).spoken:
             raise BadRequest("only a call transcript has lines with speakers")
-        tagged = await asyncio.to_thread(bid.read, d)
-        voices = d.get("voices") or {}
+        tagged = tag(await asyncio.to_thread(read_bytes, bid.data(d), d.file_name, d.doc_id))
+        voices = d.voices or {}
         units = list(tagged.anchors.values())
         return {"lines": [{"id": a.id, "text": a.text, "speaker": voices.get(a.id, "")} for a in units[:limit]],
                 "total": len(units)}
 
-    def one_document(fn, *args, **kw) -> dict:
+    def one_document(fn, *args, **kw) -> BidDocument:
         try:
             return fn(*args, **kw)
         except KeyError as e:
@@ -763,9 +712,9 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         for key in ("doc_id", "playbook", "confirmed", "speakers", "speakers_confirmed"):
             if key in fields and fields[key] is None:
                 raise BadRequest(f"{key} must not be null")
-        before = one_document(bid.document, no)["playbook"]
-        doc = one_document(bid.update_document, no, **fields)
-        if doc["playbook"] != before and (not doc.get("voices") or "speakers_model" not in doc):  # became a call
+        before = one_document(bid.document, no).playbook
+        doc = one_document(intake.update_document, bid, no, **fields)
+        if doc.playbook != before and (not doc.voices or doc.speakers_model is None):  # became a call
             if await suggest_speakers(bid, no, small_client(speaker_model or classifier)):
                 doc = bid.document(no)
         return entry(doc)
@@ -773,35 +722,34 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     @app.delete("/api/bids/{bid_id}/documents/{no}")
     async def delete_document(bid_id: str, no: int) -> dict:
         bid = get_bid(bid_id)
-        one_document(lambda: bid.remove_document(no) or {})
+        one_document(lambda: intake.remove_document(bid, no))
         return {"ok": True}
 
-    def plan_bid(bid: B.Bid, votes: int | None) -> dict:
+    def plan_bid(bid: Bid, votes: int | None) -> dict:
         m = bid.manifest()
-        store = results.ResultStore(root)
+        store = ResultStore(layout)
         planned, skipped = [], []
-        for d in B.issue_order(m):
-            if d.get("run"):
+        for d in issue_order(m):
+            if d.result:
                 continue
-            if not d["confirmed"]:
-                skipped.append({"no": d["no"], "doc_id": d["doc_id"], "why": "type not confirmed"})
+            if not d.confirmed:
+                skipped.append({"no": d.no, "doc_id": d.doc_id, "why": "type not confirmed"})
                 continue
-            pb = playbooks.load(d["playbook"])
-            row = {"no": d["no"], "doc_id": d["doc_id"], "file_name": d["file_name"], "playbook": d["playbook"],
-                   "missing": B.ready(d), "units": 0, "calls": [], "total_calls": 0, "stored": None, "error": ""}
+            pb = playbooks.load(d.playbook)
+            row = {"no": d.no, "doc_id": d.doc_id, "file_name": d.file_name, "playbook": d.playbook,
+                   "missing": intake.ready(d), "units": 0, "calls": [], "total_calls": 0, "stored": None, "error": ""}
             try:
-                data = bid.data(d)
-                tagged = cutters.read_document(data, d["file_name"], d["doc_id"], root)
+                tagged = tag(read_bytes(bid.data(d), d.file_name, d.doc_id))
                 rows = R.plan_rows(tagged, votes, pb)
                 row.update(units=len(tagged.anchors), calls=rows, total_calls=sum(r["times"] for r in rows))
-                found = store.find(d["sha256"], EXTRACT_VERSION, d["doc_id"], pb.key)
+                found = store.find(ResultKey(d.doc_id, d.sha256, version_of(EXTRACT_VERSION, pb.key)))
                 if found is not None:
-                    row["stored"] = {"run": str(found.folder.relative_to(root)), "facts": found.meta.get("facts"),
-                                     "created": found.meta.get("created")}
+                    meta = store.meta(found)
+                    row["stored"] = {"run": found.result_id, "facts": meta.get("facts"), "created": found.created}
             except Exception as e:
                 row["error"] = f"could not read this document: {e}"
             planned.append(row)
-        return {"documents": planned, "skipped": skipped, "relate_again": bid.needs_relate(m),
+        return {"documents": planned, "skipped": skipped, "relate_again": BP.needs_relate(bid, m),
                 "total_calls": sum(r["total_calls"] for r in planned)}
 
     def check_votes(votes: int | None) -> None:
@@ -815,74 +763,31 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
         check_votes(votes)
         return await asyncio.to_thread(plan_bid, bid, votes)
 
-    def note_step(job_id: str, no: int, step: str, status: str, detail: str = "") -> None:
-        with jobs_lock:
-            jobs[job_id]["steps"].append({"doc_no": no, "step": step, "status": status, "detail": detail})
+    def bid_work(bid: Bid, votes: int | None, model: str | None):
+        """The work of one job: read every ready document in issue order, run RELATE again where documents were added
+        before others, then GROUP, the pair check and the fact list. One event loop for the whole job."""
+        def work(say) -> Outcome:
+            async def go() -> tuple[int, list[str]]:
+                client = bid_client
+                if client is None:
+                    from ..llm import OpenAIClient
 
-    def bid_work(job_id: str, bid: B.Bid, votes: int | None, model: str | None) -> None:
-        """Read every ready document in issue order, run RELATE again where documents were added before
-        others, then GROUP, the pair check and the fact list. One event loop for the whole job."""
-        say = lambda *a: note_step(job_id, *a)  # noqa: E731
+                    client = OpenAIClient(model or None)
+                checking = app.state.checker
+                reader = BP.Reader(bid, client, ResultStore(layout), opts=BP.Options(votes=votes, on_step=say))
+                return await reader.run(checking.decisions() if checking is not None else None)
 
-        async def go() -> tuple[int, list[str]]:
-            client = bid_client
-            if client is None:
-                from ..llm import OpenAIClient
+            try:
+                n, failed = asyncio.run(go())
+                docs = [d for d in bid.manifest().documents if d.result]
+                if not docs or not n:
+                    raise JobFailed("no document was extracted" + (": " + "; ".join(failed) if failed else ""))
+                return Outcome(f"{n} facts from {len(docs)} documents" + (f"; failed: {'; '.join(failed)}" if failed else ""),
+                               f"_bids/{bid.bid_id}")
+            finally:
+                forget(bid)
 
-                client = OpenAIClient(model or None)
-            store = results.ResultStore(root)
-            m = bid.manifest()
-            todo = [d for d in B.issue_order(m) if d["confirmed"] and not d.get("run")]
-            skipped = [d for d in m["documents"] if not d["confirmed"] and not d.get("run")]
-            say(0, "plan", "done", "reading " + (", ".join(f"d{d['no']}" for d in todo) or "nothing new") + (
-                "; skipped, not confirmed: " + ", ".join(f"d{d['no']} {d['file_name']}" for d in skipped) if skipped else ""))
-            failed: list[str] = []
-            tried: set[int] = set()
-
-            async def relate_again() -> None:
-                for no in bid.needs_relate():
-                    if no in tried:
-                        continue
-                    tried.add(no)
-                    try:
-                        await B.extract_document(bid, no, client, votes=votes, store=store, on_step=say, relate_only=True)
-                    except Exception as e:
-                        say(no, "relate", "failed", str(e))
-                        failed.append(f"d{no}: {e}")
-
-            for d in todo:
-                try:
-                    await B.extract_document(bid, d["no"], client, votes=votes, store=store, on_step=say)
-                except Exception as e:  # marked failed in the manifest; the others go on
-                    failed.append(f"d{d['no']}: {e}")
-                    continue
-                await relate_again()
-            await relate_again()
-            for no in bid.incomplete_relations():  # units RELATE gave no usable answer for
-                try:
-                    await B.extract_document(bid, no, client, votes=votes, store=store, on_step=say,
-                                             relate_only=True, only_incomplete=True)
-                except Exception as e:
-                    say(no, "relate", "failed", str(e))
-                    failed.append(f"d{no}: {e}")
-            await B.settle(bid, client, app.state.checker, on_step=say)
-            say(0, "build", "running")
-            facts = B.build(bid)
-            say(0, "build", "done", f"{len(facts)} facts")
-            return len(facts), failed
-
-        try:
-            n, failed = asyncio.run(go())
-            docs = [d for d in bid.manifest()["documents"] if d.get("run")]
-            if not docs or not n:
-                finish(job_id, status="failed", error="no document was extracted" + (": " + "; ".join(failed) if failed else ""))
-            else:
-                finish(job_id, status="done", run=f"{B.BIDS}/{bid.bid_id}",
-                       result=f"{n} facts from {len(docs)} documents" + (f"; failed: {'; '.join(failed)}" if failed else ""))
-        except BaseException as e:
-            finish(job_id, status="failed", error=f"{type(e).__name__}: {e}")
-        finally:
-            forget(bid)
+        return work
 
     @app.post("/api/bids/{bid_id}/process")
     async def process_route(bid_id: str, body: BidProcessIn) -> dict:
@@ -893,30 +798,29 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
             raise BadRequest("OPENAI_API_KEY is not set")
         check_votes(body.votes)
         m = bid.manifest()
-        waiting = [d for d in m["documents"] if d["confirmed"] and not d.get("run")]
-        problems = [f"d{d['no']}: {', '.join(B.ready(d))}" for d in waiting if B.ready(d)]
+        waiting = [d for d in m.documents if d.confirmed and not d.result]
+        problems = [f"d{d.no}: {', '.join(intake.ready(d))}" for d in waiting if intake.ready(d)]
         if problems:
             raise BadRequest("these documents are not ready: " + "; ".join(problems))
-        if not waiting and not any(d.get("run") for d in m["documents"]):
+        if not waiting and not any(d.result for d in m.documents):
             raise BadRequest("the bid has no confirmed document")
-        with jobs_lock:
-            if any(j["status"] == "running" for j in jobs.values()):
-                raise Conflict("an extraction is already running")
-            job_id = secrets.token_hex(8)
-            jobs[job_id] = {"status": "running", "started": time.monotonic(), "ended": None,
-                            "result": None, "run": None, "error": None, "steps": []}
-        threading.Thread(target=bid_work, args=(job_id, bid, body.votes, (body.model or "").strip() or None),
-                         daemon=True).start()
-        return {"job_id": job_id}
+        return {"job_id": jobs.submit(bid.bid_id, bid_work(bid, body.votes, (body.model or "").strip() or None))}
+
+    @app.get("/api/extract/{job_id}")
+    async def extract_status(job_id: str) -> dict:
+        job = jobs.get(job_id)
+        if job is None:
+            raise NotFound("no such extraction")
+        return job.view()
 
     # --- relations and groups of a bid ---
-    def touched(ws: Workspace, key: str, value: str) -> list[str]:
+    def touched(ws: Space, key: str, value: str) -> list[str]:
         """The IDs of the facts that now carry relation `value` (key "relation") or sit in group `value`."""
         if key == "relation":
             return [f["fact_id"] for f in ws.state().facts if any(r.get("id") == value for r in f.get("relations") or [])]
         return [f["fact_id"] for f in ws.state().facts if f.get("group_id") == value]
 
-    def changed_facts(ws: Workspace, ids: list[str]) -> list[dict]:
+    def changed_facts(ws: Space, ids: list[str]) -> list[dict]:
         state = ws.state()
         return [with_computed(f) for f in (state.get(i) for i in ids) if f is not None]
 
@@ -924,7 +828,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     async def reject_relation(rid: str, run: str, body: RelationIn | None = None) -> dict:
         ws = ws_for(run)
         ids = touched(ws, "relation", rid)
-        await asyncio.to_thread(ws.reject_relation, rid, "ui", (body.reason if body else None) or "")
+        await asyncio.to_thread(ws.ledger.reject_relation, rid, "ui", (body.reason if body else None) or "")
         changed(ws)
         ids = ids or touched(ws, "relation", rid)
         return {"ok": True, "relation_id": rid, "rejected": True, "facts": changed_facts(ws, ids)}
@@ -933,7 +837,7 @@ def create_app(runs_folder: str | Path, chat_model: ChatModel | None = None,
     async def ungroup(gid: str, run: str, body: RelationIn | None = None) -> dict:
         ws = ws_for(run)
         ids = touched(ws, "group", gid)
-        await asyncio.to_thread(ws.ungroup, gid, "ui", (body.reason if body else None) or "")
+        await asyncio.to_thread(ws.ledger.ungroup, gid, "ui", (body.reason if body else None) or "")
         changed(ws)
         ids = ids or touched(ws, "group", gid)
         return {"ok": True, "group_id": gid, "ungrouped": True, "facts": changed_facts(ws, ids)}

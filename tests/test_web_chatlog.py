@@ -10,7 +10,7 @@ from test_web_planning import JSON_PLAN, FakeDecisions, verdict
 from fact_extractor.web import agent as A
 from fact_extractor.web import planning as P
 from fact_extractor.web.chatlog import CallUsage
-from fact_extractor.web.workspace import NotFound
+from fact_extractor.ledger import NotFound
 
 
 async def run(ws, svc, model, plan=None, text="hello"):

@@ -6,7 +6,9 @@ from pathlib import Path
 
 import pytest
 
-from fact_extractor import cutters, results
+from fact_extractor import cutters
+from fact_extractor.store import tagged_from_rows, unit_rows
+from fact_extractor.read import tag
 from fact_extractor.api import document_from_units
 from fact_extractor.models import Anchor
 
@@ -175,17 +177,20 @@ def test_xlsx_one_sheet_is_one_page():
 # --- stored units ----------------------------------------------------------------------------
 
 
-def test_stored_units_rebuild_the_tagged_document_exactly(tmp_path):
+def test_stored_units_rebuild_the_tagged_document_exactly():
     units = cutters.cut_notes(NOTES) + cutters.read(read("ulster-call-2026-08-12.txt"), "c.txt")[12:15]
     units = [u.__class__(f"k{n}", u.text, u.kind, u.page + (n > 12) * 10, u.page_label, u.section, "Ann" if n > 12 else "",
                          "buyer" if n > 12 else "") for n, u in enumerate(units)]
     doc, _ = document_from_units("notes-1", units)
-    (tmp_path / "units.json").write_text(json.dumps(results.unit_rows(doc)), encoding="utf-8")
-    back = results.load_document(tmp_path, "notes-1")
-    assert back.tagged_text == doc.tagged_text and back.page_count == doc.page_count
-    assert back.anchors == doc.anchors and list(back.anchors) == list(doc.anchors)
+    from fact_extractor.read.source import number_units
+
+    new, _ids = number_units("notes-1", units)
+    tagged = tag(new)
+    back = tagged_from_rows(unit_rows(tagged), "notes-1", tagged.pages)
+    assert back is not None and back.text == tagged.text == doc.tagged_text and back.pages == tagged.pages
+    assert back.anchors == tagged.anchors and list(back.anchors) == list(tagged.anchors)
     assert any(a.speaker and a.side == "buyer" for a in back.anchors.values())
-    assert results.load_document(tmp_path / "nope", "x") is None
+    assert tagged_from_rows([], "x") is None
 
 
 def test_citation_carries_document_and_speaker_when_set():

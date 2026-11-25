@@ -5,7 +5,8 @@ docs/rewrite/steps/00-baselines.md). Small ones are plain `<kind>.json`; large o
 `<kind>.json.gz`. `runs/` holds the Durham bid and the three runs it uses, in the layout the
 old code reads (`runs/_bids/durham`, `runs/<doc>/<run>`), without page images or PDFs.
 
-Later phases convert the old stored-run format here, so the new code never reads it.
+`new_runs_copy` converts that old format into the layout of `store/layout.py` (`_bids/<bid>/` and `_docs/<doc>/<result>/`),
+so the new code never reads the old one: this is the only place that knows both.
 """
 
 from __future__ import annotations
@@ -55,3 +56,66 @@ def runs_copy(dest: str | Path) -> Path:
     out = Path(dest) / "runs"
     shutil.copytree(RUNS, out)
     return out
+
+
+# --- the old layout -> the new one (test-only: converter code never goes in src/) ---------------------------
+
+
+def _read_json(p: Path) -> Any:
+    return json.loads(p.read_text(encoding="utf-8"))
+
+
+def _write(p: Path, obj: Any) -> None:
+    p.parent.mkdir(parents=True, exist_ok=True)
+    p.write_text(json.dumps(obj, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+
+def _convert_result(old: Path, new: Path, doc: dict, bid_id: str) -> dict:
+    """One old `<doc>/<run>` folder as a new `_docs/<doc>/<result>` folder; returns its index row."""
+    meta = _read_json(old / "meta.json")
+    new.mkdir(parents=True)
+    facts = _read_json(old / "facts.json")
+    for f in facts:  # the extraction call of a fact is `origin` now, not `source_call`
+        if "source_call" in f:
+            f["origin"] = f.pop("source_call")
+    _write(new / "facts.json", facts)
+    units = _read_json(old / "units.json")
+    for u in units:  # the line the model saw is rebuilt from the unit
+        u.pop("line", None)
+    _write(new / "units.json", units)
+    for name in ("labels", "report", "relations", "alignment"):
+        if (old / f"{name}.json").is_file():
+            shutil.copyfile(old / f"{name}.json", new / f"{name}.json")
+    if meta.get("source_file") and (old / meta["source_file"]).is_file():  # the PDFs are not kept in the fixtures
+        shutil.copyfile(old / meta["source_file"], new / meta["source_file"])
+    row = {"doc_id": meta["doc_id"], "sha256": meta["pdf_sha256"], "version": f"converted/{meta['playbook']}",
+           "result_id": new.name, "created": meta["created"]}
+    head = {k: meta[k] for k in ("deal_id", "run_id", "facts", "pages", "playbook", "source_name", "source_file") if k in meta}
+    _write(new / "meta.json", {**head, **{k: row[k] for k in ("doc_id", "sha256", "version", "created")}})
+    return row
+
+
+def new_runs_copy(dest: str | Path) -> Path:
+    """The Durham bid and its three results in the new layout, under `dest/runs`; returns the runs root. `build/` is left
+    out: it is rebuilt from the results."""
+    root = Path(dest) / "runs"
+    old_bid = RUNS / "_bids" / "durham"
+    bid = root / "_bids" / "durham"
+    manifest = _read_json(old_bid / "bid.json")
+    rows = []
+    for d in manifest["documents"]:
+        old_run = RUNS / d.pop("run")
+        d["result"] = old_run.name
+        d["file"] = d["file"].removeprefix("files/")
+        from fact_extractor.store import safe_name
+
+        rows.append(_convert_result(old_run, root / "_docs" / safe_name(d["doc_id"]) / old_run.name, d, "durham"))
+    _write(bid / "bid.json", manifest)
+    (bid / "files").mkdir(parents=True)
+    for f in (old_bid / "files").iterdir():
+        shutil.copyfile(f, bid / "files" / f.name)
+    for name in ("groups", "pairs"):
+        _write(bid / "answers" / f"{name}.json", _read_json(old_bid / f"{name}.json"))
+    _write(bid / "ledger" / "summaries.json", _read_json(old_bid / "workspace" / "summaries.json"))
+    _write(root / "_docs" / "index.json", {"version": 1, "results": rows})
+    return root

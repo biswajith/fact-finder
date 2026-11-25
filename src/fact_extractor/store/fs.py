@@ -89,9 +89,10 @@ def append_jsonl(path: Path, value: Json) -> None:
         os.fsync(f.fileno())
 
 
-def read_jsonl(path: Path) -> list[Json]:
+def read_jsonl(path: Path, *, strict: bool = True) -> list[Json]:
     """The lines of a JSON-lines file; none for a missing file. A last line that is cut short (the process died
-    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number."""
+    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number, unless `strict` is
+    off: then every damaged line is skipped (the correction log must stay readable, whatever happened to a line)."""
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
@@ -103,8 +104,8 @@ def read_jsonl(path: Path) -> list[Json]:
         try:
             value: Json = json.loads(line)
         except ValueError:
-            if n == len(lines):
-                break
+            if n == len(lines) or not strict:
+                continue
             raise ValueError(f"{path.name}: line {n} is not JSON") from None
         out.append(value)
     return out

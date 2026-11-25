@@ -5,7 +5,7 @@ import json
 import pytest
 from test_web_agent import ScriptedChat, call
 from test_web_summaries import MORE, Scripted
-from test_web_workspace import make_run
+from ledger_kit import make_space
 
 from fact_extractor import chateval as E
 from fact_extractor.web import agent as A
@@ -43,7 +43,7 @@ def facts_path(tmp_path):
 
     def fresh():
         made.append(1)
-        return make_run(tmp_path, name=f"doc/run{len(made)}", facts=MORE) / "facts.json"
+        return make_space(tmp_path / f"w{len(made)}", MORE)
 
     return fresh
 
@@ -140,11 +140,10 @@ async def test_the_reply_and_added_facts_are_checked(facts_path):
 
 
 async def test_run_plays_every_case_in_every_mode_on_a_copy_of_the_bid(tmp_path):
+    from ledger_kit import make_bid
+
     store = tmp_path / "runs"
-    bid = store / "_bids" / "b"
-    bid.mkdir(parents=True)
-    (bid / "facts.json").write_text(json.dumps([{**f, "doc_no": 1} for f in MORE]))
-    (bid / "bid.json").write_text(json.dumps({"bid_id": "b", "documents": []}))
+    bid = make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b").folder
     cases = tmp_path / "cases.yaml"
     cases.write_text(CASES)
 
@@ -163,7 +162,7 @@ async def test_run_plays_every_case_in_every_mode_on_a_copy_of_the_bid(tmp_path)
     results = await E.run(store, cases, modes=("plan-never",), out=out,
                           models=lambda: (A.chat, SummaryService(Scripted()), ByMessage(), None))
     assert [(r.case, r.mode, r.passed) for r in results] == [("fix-date", "plan-never", True), ("ask-first", "plan-never", True)]
-    assert not (bid / "workspace").exists()  # the stored bid was not touched
+    assert not (bid / "ledger" / "corrections.jsonl").exists()  # the stored bid was not touched
     assert json.loads((out / "results.json").read_text())[0]["changes"][0]["fact_id"] == "f_d1"
     assert (out / "logs" / "fix-date.plan-never.1").is_dir()
     text = E.report(results)

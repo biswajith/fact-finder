@@ -24,7 +24,9 @@ from ..text import missing_values
 from ..legacy_brief import Section
 from . import ModelUnavailable, model_name, require_api_key
 from .runs import _when, buyer_rows
-from .workspace import State, Workspace, now
+from ..ledger import State
+from ..ledger.entries import now
+from .space import Space as Workspace
 
 CONTRACT = Section("contract", "Contract terms and risks", ("C",), "the contract terms and risks of an RFP", (
     ("Term and renewal", "how long the contract runs, when it starts, and how it is renewed or extended."),

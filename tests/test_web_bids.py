@@ -1,24 +1,30 @@
-"""The routes for bids (WP7), through FastAPI's ASGI interface. Offline: models are scripted."""
+"""The routes for bids, through FastAPI's ASGI interface. Offline: models are scripted."""
 
 import asyncio
 import csv
 import io
 import json
+import re
 import threading
 
 import pymupdf
 import pytest
 from conftest import ScriptedClient, task_name
+from ledger_kit import cite, fact, make_run, make_space
 
 pytest.importorskip("fastapi")
 pytest.importorskip("httpx")
 
 import httpx
-from test_bid_e2e import sides, who
 from test_web_agent import ScriptedChat
 from test_web_summaries import Scripted
 
-from fact_extractor import bid as B
+from fact_extractor.bid import process
+from fact_extractor.bid.manifest import Bid, slug
+from fact_extractor.bid.stored import stored_of
+from fact_extractor.ledger import Checker
+from fact_extractor.llm import Scripted as ScriptedModel
+from fact_extractor.store import Layout, write_json
 from fact_extractor.web import runs as R
 from fact_extractor.web import server
 from fact_extractor.web.server import create_app
@@ -87,14 +93,38 @@ def small_model(req):
     return {"WHO": who, "SPEAKERS": sides}[kind](req)
 
 
+def who(req) -> str:
+    """Who speaks each line of the Gong JSON, read as a model would: a `speakerId: sN` line opens that
+    party's turn (the party lines name them); the party lines themselves are no one's."""
+    names = dict(re.findall(r"speakerId: (s\d); name: ([^;\n]+)", req.document))
+    lines = req.document.split("\nLINES\n", 1)[1].splitlines()
+    before = req.document.split("\nLINES\n", 1)[0]
+    last = (re.findall(r"\] speakerId: (s\d)$", before, re.M) or ["-"])[-1]
+    out = []
+    for ln in lines:
+        i, _, text = ln.partition("] ")
+        if m := re.fullmatch(r"speakerId: (s\d)", text):
+            last = m.group(1)
+        out.append(f"{i.lstrip('[')}|{'-' if 'name:' in text or last == '-' else names[last]}")
+    return "\n".join(out) + f"\nEND|{len(out)}\n"
+
+
+def sides(req) -> str:
+    """Each party's side from the affiliation the call system wrote next to its name."""
+    aff = dict(re.findall(r"name: ([^;\n]+); affiliation: (\w+)", req.document))
+    people = re.findall(r"^([^|\n]+?) \| ", req.document.split("ATTENDEES", 1)[1].split("\n\n")[0], re.M)[1:]
+    out = [f"{p}|{'BUYER' if aff.get(p) == 'External' else 'OURS'}|-|-|affiliation" for p in people]
+    return "\n".join(out) + f"\nEND|{len(out)}\n"
+
+
 def speaker_model(answer):
     """A small model whose answer about sides is `answer`; it says who speaks each line as `small_model`."""
     return ScriptedClient(lambda r: answer(r) if task_name(r) == "SPEAKERS" else small_model(r))
 
 
-class FakeChecker:
-    async def _ask(self, new_text, related, instructions=None):
-        return {f["fact_id"]: 0.05 for f in related}, None
+def fake_checker() -> Checker:
+    """The pair check answers 'no' for every pair."""
+    return Checker(client=ScriptedModel(probability=0.05))
 
 
 @pytest.fixture(autouse=True)
@@ -115,7 +145,7 @@ def model():
 def make_app(root, **kw):
     kw.setdefault("bid_client", ScriptedClient(handler))
     kw.setdefault("classifier", ScriptedClient(small_model))
-    kw.setdefault("checker", FakeChecker())
+    kw.setdefault("checker", fake_checker())
     return create_app(root, chat_model=ScriptedChat(["hi"]), summary_model=Scripted(), **kw)
 
 
@@ -138,7 +168,7 @@ async def wait_job(c, job_id):
     raise AssertionError("job did not finish")
 
 
-async def process(c, bid, **body):
+async def process_bid(c, bid, **body):
     r = await c.post(f"/api/bids/{bid}/process", json={"confirm": True, **body})
     assert r.status_code == 200, r.text
     return await wait_job(c, r.json()["job_id"])
@@ -276,7 +306,7 @@ async def test_uploads_are_checked(c, root):
     assert doc["proposed"]["by"] == "model" and doc["missing"] == ["type not confirmed"]
     dup = await upload(c, "ulster", "again.md", NOTES)
     assert dup.status_code == 400 and dup.json()["detail"] == "this file is already in the bid"
-    assert (await upload(c, "ulster", "../../evil.md", b"# other\n")).json()["file"] == "files/2_evil.md"
+    assert (await upload(c, "ulster", "../../evil.md", b"# other\n")).json()["file"] == "2_evil.md"
     assert (await c.delete("/api/bids/ulster/documents/2")).json() == {"ok": True}
     assert (await c.delete("/api/bids/ulster/documents/2")).status_code == 404
     assert (await c.patch("/api/bids/ulster/documents/9", json={"confirmed": True})).status_code == 404
@@ -420,7 +450,7 @@ async def test_process_is_refused_until_it_may_run(root, monkeypatch):
 async def test_a_whole_bid_through_the_routes(c, root, model, monkeypatch):
     nos = await ready_bid(c)
     unconfirmed = (await upload(c, "ulster", "extra.md", b"# Extra\n\nNot confirmed yet.\n")).json()
-    job = await process(c, "ulster")
+    job = await process_bid(c, "ulster")
     assert (job["status"], job["run"], job["error"]) == ("done", "_bids/ulster", None) and job["result"].endswith("from 3 documents")
     steps = job["steps"]
     assert set(steps[0]) == {"doc_no", "step", "status", "detail"} and steps[0]["step"] == "plan"
@@ -477,7 +507,7 @@ async def test_a_whole_bid_through_the_routes(c, root, model, monkeypatch):
 
     # nothing new to read: settle and build still run
     n = len(model.requests)
-    job = await process(c, "ulster")
+    job = await process_bid(c, "ulster")
     assert job["status"] == "done" and "reading nothing new" in job["steps"][0]["detail"]
     assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "build"}
     assert len(model.requests) >= n
@@ -485,31 +515,31 @@ async def test_a_whole_bid_through_the_routes(c, root, model, monkeypatch):
 
 async def test_process_asks_again_for_the_units_relate_left_unanswered(c, root):
     await ready_bid(c)
-    assert (await process(c, "ulster"))["status"] == "done"
-    bid = B.Bid(root, "ulster")
-    [no] = [d["no"] for d in bid.manifest()["documents"] if d["doc_id"] == "deal"]
-    path = root / bid.document(no)["run"] / "relations.json"
-    rel = json.loads(path.read_text())
+    assert (await process_bid(c, "ulster"))["status"] == "done"
+    bid = Bid(Layout(root), "ulster")
+    [doc] = [d for d in bid.manifest().documents if d.doc_id == "deal"]
+    stored = stored_of(bid.layout, doc)
+    rel = stored.relations()
     assert rel["units"], "the notes are related to the RFP"
     rel["units"][0].update(kind="", targets=[], votes=[])
     rel["incomplete"] = [rel["units"][0]["unit"]]
-    path.write_text(json.dumps(rel))
-    assert bid.incomplete_relations() == {no: rel["incomplete"]}
-    job = await process(c, "ulster")
+    stored.paths.relations.write_text(json.dumps(rel))
+    assert process.incomplete_relations(bid) == {doc.no: rel["incomplete"]}
+    job = await process_bid(c, "ulster")
     assert job["status"] == "done", job
-    assert {"doc_no": no, "step": "relate", "status": "done", "detail": "1 units asked again"} in job["steps"]
-    assert bid.incomplete_relations() == {}
+    assert {"doc_no": doc.no, "step": "relate", "status": "done", "detail": "1 units asked again"} in job["steps"]
+    assert process.incomplete_relations(bid) == {}
 
 
 async def test_an_earlier_document_added_later_makes_the_others_relate_again_and_a_relation_can_be_rejected(c, root, model):
     nos = await ready_bid(c)
-    assert (await process(c, "ulster"))["status"] == "done"
+    assert (await process_bid(c, "ulster"))["status"] == "done"
     assert (await upload(c, "ulster", "ADD1.pdf", ADDENDUM)).status_code == 200
     no = 4
     await c.patch(f"/api/bids/ulster/documents/{no}", json={"playbook": "change-addendum", "issue_number": 1, "issue_date": "2026-08-01",
                                                           "confirmed": True})
     assert [d["doc_id"] for d in (await c.post("/api/bids/ulster/plan")).json()["documents"]] == ["ADD1"]
-    job = await process(c, "ulster")
+    job = await process_bid(c, "ulster")
     assert job["status"] == "done", job
     again = {s["doc_no"] for s in job["steps"] if s["step"] == "relate" and s["status"] == "done"}
     assert {nos["call"], nos["deal"], no} <= again
@@ -544,14 +574,14 @@ async def test_a_failing_document_is_marked_failed_and_the_rest_go_on(root):
 
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=make_app(root, bid_client=ScriptedClient(flaky))), base_url="http://test") as c:
         nos = await ready_bid(c)
-        job = await process(c, "ulster")
+        job = await process_bid(c, "ulster")
         assert job["status"] == "done" and "failed:" in job["result"] and "boom" in job["result"]
         docs = {d["doc_id"]: d for d in (await c.get("/api/bids/ulster")).json()["documents"]}
         assert docs["call"]["status"] == "failed" and "boom" in docs["call"]["error"] and docs["RFP"]["status"] == "extracted"
         assert any(s["doc_no"] == nos["call"] and s["status"] == "failed" for s in job["steps"])
 
 
-async def test_one_job_at_a_time_and_old_jobs_have_steps_too(root):
+async def test_a_job_submitted_while_another_of_the_bid_runs_queues_behind_it(root):
     release = threading.Event()
 
     def slow(req):
@@ -562,11 +592,16 @@ async def test_one_job_at_a_time_and_old_jobs_have_steps_too(root):
         await ready_bid(c)
         first = (await c.post("/api/bids/ulster/process", json={"confirm": True})).json()["job_id"]
         second = await c.post("/api/bids/ulster/process", json={"confirm": True})
-        assert second.status_code == 409 and second.json()["detail"] == "an extraction is already running"
+        assert second.status_code == 200  # queued, not refused
+        queued = (await c.get(f"/api/extract/{second.json()['job_id']}")).json()
+        assert queued["status"] == "running" and queued["steps"][0]["step"] == "queue" and queued["steps"][0]["doc_no"] == 0
         running = (await c.get(f"/api/extract/{first}")).json()
         assert running["status"] == "running" and isinstance(running["steps"], list)
+        assert all(s["step"] != "queue" for s in running["steps"])
         release.set()
         assert (await wait_job(c, first))["status"] == "done"
+        last = await wait_job(c, second.json()["job_id"])
+        assert last["status"] == "done" and "reading nothing new" in last["steps"][1]["detail"]  # the first job read everything
         assert (await c.get("/api/extract/nope")).status_code == 404
 
 
@@ -592,31 +627,24 @@ def test_external_view_drops_internal_citations_and_the_facts_left_with_none():
     assert list(R.csv_row(recs[2])) == list(R.CSV_COLUMNS)
 
 
-def test_the_workspace_of_a_rebuilt_bid_is_read_again(tmp_path):
-    from fact_extractor.web.workspace import Workspace
-
-    folder = tmp_path / "_bids" / "x"
-    folder.mkdir(parents=True)
-    (folder / "bid.json").write_text(json.dumps({"bid_id": "x", "documents": []}))
+def test_the_space_of_a_rebuilt_bid_is_read_again(tmp_path):
     rec = {"category": "D", "text": "one", "fact_id": "a", "doc_id": "d", "citations": []}
-    (folder / "facts.json").write_text(json.dumps([rec]))
-    ws = Workspace(folder / "facts.json")
+    ws = make_space(tmp_path, [rec], name="x")
     assert len(ws.state().facts) == 1
-    (folder / "facts.json").write_text(json.dumps([rec, {**rec, "fact_id": "b"}]))
-    (folder / "conflicts.json").write_text(json.dumps([{"id": "d:1", "fact_ids": ["a", "b"], "options": []}]))
+    write_json(ws.bid.paths.facts, [rec, {**rec, "fact_id": "b"}])
+    write_json(ws.bid.paths.conflicts, [{"id": "d:1", "fact_ids": ["a", "b"], "options": []}])
     state = ws.state()
     assert len(state.facts) == 2 and [c["id"] for c in state.conflicts] == ["d:1"]
-    assert B.slug("Ulster County") == "ulster-county"
+    assert slug("Ulster County") == "ulster-county"
 
 
 async def test_ungroup_returns_the_facts_of_the_group(tmp_path):
-    folder = tmp_path / "runs" / "doc" / "run1"
-    folder.mkdir(parents=True)
-    grouped = [{"category": "R", "text": t, "fact_id": i, "doc_id": "doc", "run_id": "run1", "group_id": "g_1", "group_kind": "list",
-                "group_title": "Support", "citations": [{"id": f"p1.{n}", "page": 1}]} for n, (i, t) in enumerate([("a", "One."), ("b", "Two.")], 1)]
-    (folder / "facts.json").write_text(json.dumps(grouped))
+    grouped = [fact(i, "R", t, [cite(f"p1.{n}", 1, t)]) for n, (i, t) in enumerate([("a", "One."), ("b", "Two.")], 1)]
+    for g in grouped:
+        g.update(group_id="g_1", group_kind="list", group_title="Support")
+    make_run(tmp_path / "runs", "b1", facts=grouped)
     async with httpx.AsyncClient(transport=httpx.ASGITransport(app=make_app(tmp_path / "runs")), base_url="http://test") as c:
-        p = {"run": "doc/run1"}
+        p = {"run": "_bids/b1"}
         out = (await c.post("/api/groups/g_1/ungroup", params=p, json={"reason": "different"})).json()
         assert out["ok"] and out["ungrouped"] and [f["fact_id"] for f in out["facts"]] == ["a", "b"] and all(not f["group_id"] for f in out["facts"])
         assert (await c.post("/api/groups/g_1/ungroup", params=p)).status_code == 409  # already ungrouped

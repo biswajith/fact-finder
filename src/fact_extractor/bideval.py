@@ -28,8 +28,9 @@ from __future__ import annotations
 import json
 from pathlib import Path
 
-from . import bid as B
-from . import ladder
+from .bid import ladder
+from .bid.manifest import Bid, Manifest
+from .bid.stored import stored_of
 
 CHANGES = ("REPLACES", "REMOVES")
 
@@ -41,21 +42,21 @@ def _read(path: Path, default):
         return default
 
 
-def _doc_id(ref, manifest: dict) -> str:
+def _doc_id(ref, manifest: Manifest) -> str:
     """A key's document: an ID of the bid, or its number."""
-    for d in manifest["documents"]:
-        if ref in (d["doc_id"], d["no"]) or str(ref) == str(d["no"]):
-            return d["doc_id"]
+    for d in manifest.documents:
+        if ref in (d.doc_id, d.no) or str(ref) == str(d.no):
+            return d.doc_id
     raise ValueError(f"the key names a document the bid does not have: {ref!r}")
 
 
-def _targets(row: dict, manifest: dict) -> set[tuple[str, str]]:
+def _targets(row: dict, manifest: Manifest) -> set[tuple[str, str]]:
     return {(_doc_id(t["doc"], manifest), t["unit"]) for t in row.get("to") or []}
 
 
-def score_relations(bid: B.Bid, key: dict, manifest: dict) -> dict:
-    stored = {d["doc_id"]: {r["unit"]: r for r in _read(bid.root / d["run"] / "relations.json", {}).get("units", [])}
-              for d in manifest["documents"] if d.get("run")}
+def score_relations(bid: Bid, key: dict, manifest: Manifest) -> dict:
+    stored = {d.doc_id: {r["unit"]: r for r in (s.relations().get("units") or [])}
+              for d in manifest.documents if (s := stored_of(bid.layout, d)) is not None}
     expected = set()
     out = {"expected": len(key), "right": 0, "wrong_kind": 0, "wrong_targets": 0, "missing": 0, "extra": 0, "misses": []}
     for row in key:
@@ -82,17 +83,17 @@ def score_relations(bid: B.Bid, key: dict, manifest: dict) -> dict:
     return out
 
 
-def score_applied(bid: B.Bid, key: dict, manifest: dict, facts: list[dict]) -> dict:
+def score_applied(bid: Bid, key: dict, manifest: Manifest, facts: list[dict]) -> dict:
     """Which facts the key says a REPLACES or REMOVES reaches, against the facts the bid replaced."""
     by_doc: dict[str, list[dict]] = {}
     for f in facts:
         by_doc.setdefault(f["doc_id"], []).append(f)
     units = {
-        d["doc_id"]: [{"id": u["id"], "kind": u.get("kind", ""), "side": u.get("side", ""), "text": u.get("text", "")}
-                      for u in _read(bid.root / d["run"] / "units.json", [])]
-        for d in manifest["documents"] if d.get("run")
+        d.doc_id: [{"id": u["id"], "kind": u.get("kind", ""), "side": u.get("side", ""), "text": u.get("text", "")}
+                   for u in s.unit_rows()]
+        for d in manifest.documents if (s := stored_of(bid.layout, d)) is not None
     }
-    ix = ladder._Bid(manifest["documents"], by_doc, units)  # the same reading of a heading as the ladder's
+    ix = ladder.Index(manifest.documents, by_doc, units)  # the same reading of a heading as the ladder's
     want: set[str] = set()
     for row in key:
         if row["kind"].upper() not in CHANGES:
@@ -114,12 +115,12 @@ def score_applied(bid: B.Bid, key: dict, manifest: dict, facts: list[dict]) -> d
     }
 
 
-def _matches(fragment, facts: list[dict], manifest: dict) -> set[str]:
+def _matches(fragment, facts: list[dict], manifest: Manifest) -> set[str]:
     text, doc = (fragment, None) if isinstance(fragment, str) else (fragment["text"], _doc_id(fragment["doc"], manifest))
     return {f["fact_id"] for f in facts if text.casefold() in f["text"].casefold() and doc in (None, f["doc_id"])}
 
 
-def score_groups(key: list, manifest: dict, facts: list[dict]) -> dict:
+def score_groups(key: list, manifest: Manifest, facts: list[dict]) -> dict:
     same: dict[str, set[str]] = {}
     for f in facts:
         if f.get("group_id") and f.get("group_kind") == "same":
@@ -137,20 +138,20 @@ def score_groups(key: list, manifest: dict, facts: list[dict]) -> dict:
     return {"expected": len(key), "found": len(found), "missed": len(missed), "wrong": len(set(same) - found), "misses": missed}
 
 
-def score_sides(key: dict[str, str], manifest: dict) -> dict:
-    speakers = [s for d in manifest["documents"] for s in d.get("speakers") or [] if s["name"] in key]
-    names = {s["name"] for s in speakers}
+def score_sides(key: dict[str, str], manifest: Manifest) -> dict:
+    speakers = [s for d in manifest.documents for s in d.speakers if s.name in key]
+    names = {s.name for s in speakers}
     return {
-        "expected": len(key), "right": sum(s["side"] == key[s["name"]] for s in speakers),
-        "wrong": sum(s["side"] != key[s["name"]] for s in speakers), "not_in_bid": len(set(key) - names),
-        "proposed_right": sum(s["proposed"] == key[s["name"]] for s in speakers),
+        "expected": len(key), "right": sum(s.side == key[s.name] for s in speakers),
+        "wrong": sum(s.side != key[s.name] for s in speakers), "not_in_bid": len(set(key) - names),
+        "proposed_right": sum(s.proposed == key[s.name] for s in speakers),
     }
 
 
-def score(bid: B.Bid, key: dict) -> dict:
+def score(bid: Bid, key: dict) -> dict:
     """The counts for each part of the key. Raises FileNotFoundError when the bid has no fact list yet."""
     manifest = bid.manifest()
-    facts = _read(bid.folder / "facts.json", None)
+    facts = _read(bid.paths.facts, None)
     if facts is None:
         raise FileNotFoundError(f"the bid {bid.bid_id!r} has no fact list: run it first")
     out: dict = {}

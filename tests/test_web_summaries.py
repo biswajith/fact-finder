@@ -4,11 +4,10 @@ import asyncio
 import json
 
 import pytest
-from test_web_workspace import FACTS, fact, cite, make_run
+from ledger_kit import FACTS, cite, fact, make_run, make_space
 
 from fact_extractor import legacy_brief as units
 from fact_extractor.web import summaries as S
-from fact_extractor.web.workspace import Workspace
 
 SECTION = {sec.key: sec for sec in units.SECTIONS}
 MORE = [*FACTS, fact("f_d3", "D", "Questions due March 1", [cite("p2.1", 2, "Questions by March 1.")]),
@@ -39,7 +38,7 @@ class Scripted:
 
 @pytest.fixture
 def ws(tmp_path):
-    return Workspace(make_run(tmp_path, facts=MORE) / "facts.json")
+    return make_space(tmp_path, MORE)
 
 
 async def settle(svc):
@@ -51,9 +50,9 @@ def sec(svc, ws, key):
 
 
 def seeded_run(tmp_path, summaries=None, facts=MORE, **report):
-    folder = make_run(tmp_path, facts=facts)
-    (folder / "report.json").write_text(json.dumps({"summaries": summaries, **report} if summaries else report))
-    return Workspace(folder / "facts.json")
+    space = make_space(tmp_path, facts)
+    space.bid.paths.report.write_text(json.dumps({"summaries": summaries, **report} if summaries else report))
+    return space
 
 
 SUBMISSION_ROWS = [
@@ -72,10 +71,10 @@ def test_sections_are_the_extraction_ones_plus_three_web_only_ones():
 def test_section_facts_follow_the_units_codes_and_leave_out_deleted_and_replaced(ws):
     ids = lambda k: [f["fact_id"] for f in S.section_facts(ws.state(), S.BY_KEY[k])]
     assert ids("submission") == ["f_d1", "f_d3", "f_s1", "f_d2"]  # S and D
-    ws.delete("f_d3")
-    ws.resolve("q:f_q1", option=1)  # f_d1 is replaced
+    ws.ledger.delete("f_d3")
+    ws.ledger.resolve("q:f_q1", option=1)  # f_d1 is replaced
     assert ids("submission") == ["f_s1", "f_d2"]
-    ws.edit("f_r1", {"flags": ["unclear"]})
+    ws.ledger.edit_fact("f_r1", {"flags": ["unclear"]})
     assert "f_r1" in ids("questions")  # unclear_too
 
 
@@ -93,7 +92,7 @@ async def test_never_generated_section_has_no_rows(ws):
     assert d == {"key": "contract", "title": "Contract terms and risks", "codes": ["C"], "rows": [], "source": None,
                  "generated_at": None, "stale": False, "updating": False, "fact_count": 0, "uncovered": [], "error": None}
     assert [s["key"] for s in svc.sections(ws)] == [s.key for s in S.SECTIONS]
-    assert not ws.dir.exists()
+    assert not ws.bid.paths.ledger.exists()
 
 
 async def test_seeded_from_extraction_rows_and_shape(tmp_path):
@@ -106,31 +105,31 @@ async def test_seeded_from_extraction_rows_and_shape(tmp_path):
     assert d["rows"][2]["text"] == "Bids due March 5" and d["rows"][2]["checked"] is False  # the cited fact, not the wording
     assert d["uncovered"] == ["f_d3"]
     assert sec(svc, ws, "gates")["source"] is None and sec(svc, ws, "gates")["rows"] == []
-    assert not ws.dir.exists()  # lazy: nothing written
+    assert not ws.bid.paths.ledger.exists()  # lazy: nothing written
 
 
 async def test_seeded_section_is_stale_only_after_a_change_in_its_own_facts(tmp_path):
     ws = seeded_run(tmp_path, {"submission": SUBMISSION_ROWS, "buyer": [
         {"row": "Buyer", "text": "The County", "fact_ids": ["f_b1"], "checked": True}]})
     svc = S.SummaryService(Scripted())
-    ws.edit("f_r1", {"text": "Other category"})
+    ws.ledger.edit_fact("f_r1", {"text": "Other category"})
     assert not sec(svc, ws, "submission")["stale"] and not sec(svc, ws, "buyer")["stale"]
-    ws.edit("f_s1", {"text": "Submit by post"})
+    ws.ledger.edit_fact("f_s1", {"text": "Submit by post"})
     assert sec(svc, ws, "submission")["stale"] and not sec(svc, ws, "buyer")["stale"]
-    ws.undo(ws.log()[-1]["id"])
+    ws.ledger.undo(ws.ledger.log()[-1]["id"])
     assert not sec(svc, ws, "submission")["stale"]
-    ws.delete("f_d3")
+    ws.ledger.delete("f_d3")
     assert sec(svc, ws, "submission")["stale"]
-    ws.restore("f_d3")
+    ws.ledger.restore("f_d3")
     assert not sec(svc, ws, "submission")["stale"]
-    ws.add({"category": "S", "text": "Also hand deliver"})
+    ws.ledger.add({"category": "S", "text": "Also hand deliver"})
     assert sec(svc, ws, "submission")["stale"]
 
 
 async def test_seeded_section_goes_stale_when_a_conflict_touching_it_is_decided(tmp_path):
     ws = seeded_run(tmp_path, {"submission": SUBMISSION_ROWS})
     svc = S.SummaryService(Scripted())
-    ws.resolve("q:f_q1", text="March 4 by phone")
+    ws.ledger.resolve("q:f_q1", answer="March 4 by phone")
     assert sec(svc, ws, "submission")["stale"]
 
 
@@ -138,7 +137,7 @@ async def test_change_rebuilds_a_seeded_section_automatically(tmp_path):
     ws = seeded_run(tmp_path, {"submission": SUBMISSION_ROWS})
     model = Scripted()
     svc = S.SummaryService(model)
-    ws.edit("f_s1", {"text": "Submit by post"})
+    ws.ledger.edit_fact("f_s1", {"text": "Submit by post"})
     svc.notify_change(ws)
     assert sec(svc, ws, "submission")["updating"] is True
     await settle(svc)
@@ -151,7 +150,7 @@ async def test_change_rebuilds_a_seeded_section_automatically(tmp_path):
 async def test_sections_without_rows_build_only_on_explicit_generate(ws):
     model = Scripted()
     svc = S.SummaryService(model)
-    ws.edit("f_r1", {"text": "Vendor must keep 24/7 support and a hotline"})
+    ws.ledger.edit_fact("f_r1", {"text": "Vendor must keep 24/7 support and a hotline"})
     svc.notify_change(ws)
     await settle(svc)
     assert model.calls == [] and sec(svc, ws, "requirements")["rows"] == []
@@ -162,7 +161,7 @@ async def test_sections_without_rows_build_only_on_explicit_generate(ws):
     assert [r["row"] for r in d["rows"]][:2] == ["Scope of work", "Mandatory requirements"]
     assert d["rows"][0]["fact_ids"] == ["f_r1"] and d["rows"][0]["page"] == "3"
     assert len(model.calls) == 1 and model.calls[0][0] == S.brief_system(S.REQUIREMENTS)
-    ws.edit("f_r1", {"text": "Changed again"})  # now it has rows: a change rebuilds it
+    ws.ledger.edit_fact("f_r1", {"text": "Changed again"})  # now it has rows: a change rebuilds it
     svc.notify_change(ws)
     await settle(svc)
     assert len(model.calls) == 2 and "Changed again" in model.calls[1][1]
@@ -199,7 +198,7 @@ async def test_resolved_decision_goes_to_the_section_and_makes_it_stale(ws):
     svc = S.SummaryService(model)
     svc.generate(ws, ["submission"])
     await settle(svc)
-    ws.resolve("q:f_q1", text="March 4 by phone")
+    ws.ledger.resolve("q:f_q1", answer="March 4 by phone")
     assert sec(svc, ws, "submission")["stale"]
     svc.notify_change(ws)
     await settle(svc)
@@ -218,7 +217,7 @@ async def test_failed_call_sets_error_and_keeps_old_rows(ws):
     await settle(svc)
     first = sec(svc, ws, "submission")
     state["fail"] = True
-    ws.edit("f_d1", {"text": "changed"})
+    ws.ledger.edit_fact("f_d1", {"text": "changed"})
     svc.notify_change(ws)
     await settle(svc)
     d = sec(svc, ws, "submission")
@@ -257,8 +256,8 @@ async def test_updating_while_running_and_change_during_rebuild_triggers_another
     await asyncio.wait_for(started.wait(), 5)
     assert svc.view(ws)["updating"] is True
     assert {s["key"] for s in svc.sections(ws) if s["updating"]} == {"submission", "buyer"}
-    ws.edit("f_b1", {"text": "Buyer changed"})
-    ws.edit("f_d1", {"text": "Date changed during the build"})
+    ws.ledger.edit_fact("f_b1", {"text": "Buyer changed"})
+    ws.ledger.edit_fact("f_d1", {"text": "Date changed during the build"})
     gate.set()
     await settle(svc)
     assert not svc.view(ws)["updating"]
@@ -267,7 +266,7 @@ async def test_updating_while_running_and_change_during_rebuild_triggers_another
 
 
 async def test_empty_section_generates_without_a_call(tmp_path):
-    ws = Workspace(make_run(tmp_path, facts=[FACTS[0]]) / "facts.json")
+    ws = make_space(tmp_path, [FACTS[0]])
     model = Scripted()
     svc = S.SummaryService(model)
     svc.generate(ws, ["submission"])
@@ -291,11 +290,11 @@ async def test_a_raised_conflict_choice_reaches_the_summary_even_without_fact_ch
     svc = S.SummaryService(model)
     svc.generate(ws, ["submission"])
     await settle(svc)
-    c = ws.raise_conflict("Deadline wording", "Which reading?", ["f_d1"], [
+    c = ws.ledger.raise_conflict("Deadline wording", "Which reading?", ["f_d1"], options=[
         {"label": "Keep the date", "text": "Keep March 3, and note extensions may be granted.", "changes": []},
         {"label": "Change it", "changes": [{"op": "edit", "fact_id": "f_d1", "fields": {"text": "Bids due March 9"}}]}])
     assert not sec(svc, ws, "submission")["stale"]  # an open conflict is not a decision yet
-    ws.resolve(c["id"], option=0)
+    ws.ledger.resolve(c["id"], option=0)
     assert ws.state().get("f_d1")["text"] == "Bids due March 3"  # no fact changed
     assert S.decisions(ws.state(), S.section_facts(ws.state(), S.BY_KEY["submission"])) == [
         "Deadline wording -> Keep March 3, and note extensions may be granted."]
@@ -357,7 +356,7 @@ def test_parse_dates_gives_one_checked_row_per_event_in_time_order():
 async def test_key_dates_are_written_by_the_model_and_an_unchecked_row_shows_its_facts(tmp_path):
     facts = [fact("f_x", "D", "Questions due 2027-03-01 at 2 pm", [cite("p2.1", 2, "Questions by 2027-03-01, 2 pm.")]),
              fact("f_y", "D", "Proposals due 2027-03-20", [cite("p4.1", 4, "Proposals by 2027-03-20.")])]
-    ws = Workspace(make_run(tmp_path, facts=facts) / "facts.json")
+    ws = make_space(tmp_path, facts)
     model = Scripted(lambda s, u: "2027-03-01|14:00|Questions due|1\n2027-03-25||Proposals due|2\nEND|2")
     svc = S.SummaryService(model)
     assert sec(svc, ws, "dates")["rows"] == [] and svc.generate(ws, ["dates"]) == ["dates"]
@@ -369,7 +368,7 @@ async def test_key_dates_are_written_by_the_model_and_an_unchecked_row_shows_its
         ("2027-03-20", "", "Proposals due 2027-03-20", False),  # 25 is in no fact: the fact and its own date
     ]
     assert d["rows"][1]["unverified"] == ["2027-03-25"]
-    ws.edit("f_y", {"text": "Proposals due 2027-03-27"})  # a changed date rebuilds the section
+    ws.ledger.edit_fact("f_y", {"text": "Proposals due 2027-03-27"})  # a changed date rebuilds the section
     svc.notify_change(ws)
     await settle(svc)
     assert len(model.calls) == 2 and "2027-03-27" in model.calls[1][1]

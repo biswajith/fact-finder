@@ -70,6 +70,8 @@ files = [
     "src/fact_extractor/llm",
     "src/fact_extractor/store",
     "src/fact_extractor/extract",
+    "src/fact_extractor/bid",
+    "src/fact_extractor/ledger",
 ]
 
 # PyMuPDF has no usable types: mupdf.py is the one module that calls it, and turns everything into

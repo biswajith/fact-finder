@@ -1,0 +1,262 @@
+"""Replay: the effective facts and conflicts, from the build and the log. Pure: no file, no model.
+
+`replay(base, log, ...)` starts from the facts the build wrote and applies the live entries of the log in order, one handler
+for each op. An edit or delete that came from resolving a raised conflict only counts while that resolve entry is live, so
+reopening a conflict takes its changes back with it. The log is never re-sorted. `before` holds, for every edit entry (undone
+ones too), the values it replaced at that point.
+"""
+
+from __future__ import annotations
+
+import copy
+from collections.abc import Callable, Mapping, Sequence
+from dataclasses import dataclass, field
+
+from ..bid.conflicts import CUSTOM_LABEL, conflict_json, document_from_json, option_from_json, raised_conflict, source_conflict
+from ..domain.facts import ConflictOrigin
+from ..domain.ledger import live_entries
+from ..domain.records import Rec, items, rec_list, recs, strs, sub, text
+from ..domain.types import Json
+from .entries import EDITABLE
+from .records import document_order, normalize
+from .values import current_values
+
+Citer = Callable[[str], Rec | None]  # a unit ID (in a bid, `d<no>:<unit>`) -> the citation of that unit, None when unknown
+
+
+@dataclass
+class State:
+    facts: list[Rec]  # effective facts in document order, deleted ones included
+    conflicts: list[Rec]  # open first
+    live: list[Rec] = field(default_factory=list)
+    before: dict[str, Rec] = field(default_factory=dict)  # edit entry ID -> the edited fields' values just before it
+    values: list[Rec] = field(default_factory=list)  # the current value of every key, set values applied
+
+    def value(self, key: str) -> Rec | None:
+        return next((v for v in self.values if v["key"] == key), None)
+
+    def get(self, fact_id: str) -> Rec | None:
+        return next((f for f in self.facts if f["fact_id"] == fact_id), None)
+
+    def visible(self) -> list[Rec]:
+        return [f for f in self.facts if not f["deleted"]]
+
+    def conflict(self, conflict_id: str) -> Rec | None:
+        return next((c for c in self.conflicts if c["id"] == conflict_id), None)
+
+
+def without_orphans(log: Sequence[Rec], live: Sequence[Rec]) -> list[Rec]:
+    """Drop the edits and deletes that came from choosing an option of a conflict when the choice itself (the `resolve`
+    entry logged just before them) is no longer live. A conflict can be resolved, reopened and resolved again; each change
+    belongs to the resolve before it."""
+    live_ids = {text(e, "id") for e in live}
+    owner: dict[str, str] = {}
+    for e in log:
+        cid = text(e, "conflict_id")
+        if e.get("op") == "resolve":
+            owner[cid] = text(e, "id")
+        elif e.get("op") in ("edit", "delete", "set_value") and cid and owner.get(cid) not in live_ids:
+            live_ids.discard(text(e, "id"))
+    return [e for e in live if text(e, "id") in live_ids]
+
+
+def _blank(rec: Rec) -> Rec:
+    out = copy.deepcopy(rec)
+    out.update(origin="extracted", edited=False, deleted=False, original=None, resolution=None, corrections=[])
+    return out
+
+
+def _user_fact(entry: Rec, template: Rec, cite: Citer | None) -> Rec:
+    """A customer-written fact. Citations come from the documents when they have the IDs."""
+    f = sub(entry, "fields")
+    cites: list[Json] = []
+    unresolved: list[Json] = []
+    for cid in strs(f, "citation_ids"):
+        found = cite(cid) if cite is not None else None
+        (cites.append(found) if found is not None else unresolved.append(cid))
+    rec = normalize([{
+        "fact_id": entry["fact_id"], "doc_id": text(template, "doc_id"), "run_id": text(template, "run_id"),
+        "deal_id": text(template, "deal_id"), "category": f["category"], "text": f["text"], "flags": f.get("flags") or [],
+        "note": text(f, "note"), "citations": cites, "unresolved_ids": unresolved, "origin": "user", "status": "valid"}])[0]
+    rec.update(origin="user", edited=False, deleted=False, original=None, resolution=None, corrections=[entry["id"]])
+    first = cites[0] if cites and isinstance(cites[0], dict) else {}
+    if first.get("doc_no"):  # a fact added in a bid sits with the document it cites
+        rec.update(doc_no=first["doc_no"], level=first.get("level"))
+    return rec
+
+
+def _settle(c: Rec) -> None:
+    """A conflict a later buyer document settled shows as resolved, unless the user had already resolved it: then it shows
+    open again, because the answer they chose may no longer hold."""
+    if c["kind"] != "document" or not c["closed_by"]:
+        return
+    if c["status"] == "open":
+        c["status"] = "resolved"
+        c["resolution"] = {"option": None, "label": f"Settled by {c['closed_by']}", "text": "", "at": ""}
+    elif c["acknowledged"] != c["closed_by"]:  # the user chose before this document settled it
+        c["previous_resolution"] = c["resolution"]
+        c["status"], c["resolution"], c["note"] = "open", None, "A later document changes this"
+
+
+def _document_conflict(raw: Rec) -> Rec:
+    c = conflict_json(document_from_json(raw))
+    c.update(note="", acknowledged="")
+    return c
+
+
+def _raised_conflict(e: Rec) -> Rec:
+    fields = sub(e, "fields")
+    origin: ConflictOrigin = "consistency" if fields.get("origin") == "consistency" else "raised"
+    options = [option_from_json(o) for o in rec_list(fields.get("options"))]
+    c = raised_conflict(origin, text(e, "conflict_id"), text(fields, "title"), description=text(fields, "description"),
+                        fact_ids=strs(fields, "fact_ids"), options=options)
+    return conflict_json(c)
+
+
+def _choice(c: Rec, option: int | None, custom: str) -> tuple[str, str]:
+    """The label and text of what a resolve chose: an option, or the customer's own answer."""
+    if option is None:
+        return CUSTOM_LABEL, custom
+    o = rec_list(c.get("options"))[option]
+    return text(o, "label"), text(o, "text")
+
+
+class _Replay:
+    def __init__(self, base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None, derived: Sequence[Rec],
+                 issued: Mapping[str, str]) -> None:
+        self.log, self.cite, self.issued = log, cite, issued
+        self.live = without_orphans(log, live_entries(list(log)))
+        self.live_ids = {text(e, "id") for e in self.live}
+        self.before: dict[str, Rec] = {}
+        self.base = list(base)
+        self.facts = {text(r, "fact_id"): _blank(r) for r in base}
+        self.originals = {text(r, "fact_id"): r for r in base}
+        self.conflicts = self._derived_conflicts(derived)
+        self.derived_ids: set[str] = set()
+        self.template = base[0] if base else {}
+
+    def _derived_conflicts(self, derived: Sequence[Rec]) -> dict[str, Rec]:
+        out: dict[str, Rec] = {}
+        for q in self.base:
+            if q["category"] == "Q":
+                linked = [text(r, "fact_id") for r in self.base if text(q, "fact_id") in strs(r, "conflicts")]
+                c = conflict_json(source_conflict(q, linked))
+                out[text(c, "id")] = c
+        for raw in derived:
+            if raw.get("id") and any(f in self.facts for f in strs(raw, "fact_ids")):
+                out[text(raw, "id")] = _document_conflict(raw)
+        return out
+
+    def run(self) -> State:
+        for e in self.log:
+            fid = text(e, "fact_id")
+            if e.get("op") == "edit" and fid in self.facts:
+                self.before[text(e, "id")] = {k: copy.deepcopy(self.facts[fid].get(k)) for k in sub(e, "fields")}
+            if text(e, "id") in self.live_ids:
+                self._apply(e, fid)
+        self._finish_facts()
+        for c in self.conflicts.values():
+            if c["kind"] == "source" and strs(c, "fact_ids")[0] in self.facts:
+                c["title"] = self.facts[strs(c, "fact_ids")[0]]["text"]
+            _settle(c)
+        ordered = document_order(list(self.facts.values()))
+        gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
+        shown = [c for c in self.conflicts.values() if not (c["kind"] == "source" and strs(c, "fact_ids")[0] in gone)]
+        shown.sort(key=lambda c: c["status"] != "open")
+        return State(ordered, shown, self.live, self.before, current_values(ordered, self.live, self.issued))
+
+    def _apply(self, e: Rec, fid: str) -> None:
+        op = e.get("op")
+        if op == "add":
+            self.facts[fid] = _user_fact(e, self.template, self.cite)
+        elif op in ("edit", "delete") and fid in self.facts:
+            self._edit(e, fid, op == "delete")
+        elif op == "ungroup":
+            self._ungroup(text(sub(e, "fields"), "group_id"))
+        elif op == "raise":
+            self.conflicts[text(e, "conflict_id")] = _raised_conflict(e)
+        elif op == "resolve":
+            self._resolve(e)
+
+    def _edit(self, e: Rec, fid: str, delete: bool) -> None:
+        fact = self.facts[fid]
+        fact["corrections"] = [*items(fact, "corrections"), e["id"]]
+        if delete:
+            fact["deleted"] = True
+            return
+        for k, v in sub(e, "fields").items():
+            fact[k] = list(v) if isinstance(v, list) else v
+
+    def _ungroup(self, group_id: str) -> None:
+        for f in self.facts.values():
+            if f.get("group_id") and f["group_id"] == group_id:
+                f["group_id"], f["group_kind"], f["group_title"] = "", "", ""
+
+    def _resolve(self, e: Rec) -> None:
+        c = self.conflicts.get(text(e, "conflict_id"))
+        if c is None:
+            return
+        if c["kind"] == "source":
+            self._resolve_source(c, e)
+        else:
+            self._resolve_raised(c, e)
+
+    def _resolve_raised(self, c: Rec, e: Rec) -> None:
+        f = sub(e, "fields")
+        option = f.get("option")
+        idx = option if isinstance(option, int) else None
+        label, said = _choice(c, idx, text(f, "text"))
+        c["status"] = "resolved"
+        c["resolution"] = {"option": option, "label": label, "text": said, "at": e["at"]}
+        if c["kind"] == "document":
+            c["acknowledged"] = text(f, "acknowledged")
+
+    def _resolve_source(self, c: Rec, e: Rec) -> None:
+        f = sub(e, "fields")
+        option = f.get("option")
+        chosen = option if isinstance(option, int) else None
+        opts = rec_list(c.get("options"))
+        label, said = _choice(c, chosen, text(f, "text"))
+        c["status"] = "resolved"
+        c["resolution"] = {"option": chosen, "label": label, "text": said, "at": e["at"]}
+        ids = strs(c, "fact_ids")
+        if ids[0] in self.facts:
+            self.facts[ids[0]]["resolution"] = {"conflict_id": c["id"], "label": label, "text": said, "at": e["at"]}
+        winners = {text(sub(opts[chosen], "citation"), "id")} if chosen is not None else set()
+        losers = {text(sub(o, "citation"), "id") for i, o in enumerate(opts) if i != chosen} - winners
+        for fid in ids[1:]:
+            self._after_source_choice(fid, chosen, winners=winners, losers=losers)
+
+    def _after_source_choice(self, fid: str, chosen: int | None, *, winners: set[str], losers: set[str]) -> None:
+        fact = self.facts.get(fid)
+        if fact is None:
+            return
+        if fact["status"] == "conflict":
+            fact["status"] = "valid"
+        cited = {text(x, "id") for x in recs(fact, "citations")}
+        if chosen is not None and cited & losers and not cited & winners and "replaced" not in items(fact, "flags"):
+            fact["flags"] = [*items(fact, "flags"), "replaced"]
+            self.derived_ids.add(fid)  # set by the customer's choice, not an edit of the flags
+
+    def _finish_facts(self) -> None:
+        """What each fact says about its own history: edited or not, and what the extraction had."""
+        for fid, fact in self.facts.items():
+            if fact["origin"] != "extracted":
+                fact["edited"] = len(items(fact, "corrections")) > 1
+                continue
+            b = self.originals[fid]
+            now_flags = [x for x in items(fact, "flags") if not (fid in self.derived_ids and x == "replaced" and x not in items(b, "flags"))]
+            diff = {k: copy.deepcopy(b[k]) for k in EDITABLE if (now_flags if k == "flags" else fact[k]) != b[k]}
+            fact["original"] = diff or None
+            fact["edited"] = bool(diff)
+
+
+def replay(base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None = None, derived: Sequence[Rec] = (),
+           issued: Mapping[str, str] | None = None) -> State:
+    """Effective facts and conflicts: the base records with the live log entries applied in order. `derived` is the content
+    of a bid's `conflicts.json`: each becomes a conflict of kind "document", resolved like a raised one. An `ungroup`
+    entry clears the group of its facts."""
+    return _Replay(base, log, cite=cite, derived=derived, issued=issued or {}).run()
+
+
+__all__ = ["Citer", "State", "replay", "without_orphans"]

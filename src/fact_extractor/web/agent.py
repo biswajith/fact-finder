@@ -25,10 +25,13 @@ from ..text.words import fold, search_terms
 from . import ModelUnavailable, model_name, require_api_key
 from . import planning as P
 from . import points as PT
+from ..ledger import Checker as ConsistencyChecker
+from ..ledger import LedgerError as WorkspaceError
+from ..ledger.consistency import MAX_RELATED
+from ..ledger.entries import new_id, now
 from .chatlog import CallUsage, TurnLog
-from .consistency import MAX_RELATED, ConsistencyChecker
 from .summaries import BY_KEY, SECTIONS, SummaryService
-from .workspace import Workspace, WorkspaceError, new_id, now
+from .space import Space as Workspace
 
 MAX_ROUNDS = 8  # a turn with no plan
 PLAN_ROUNDS = 16  # a turn that carries out a plan: a written plan over many facts needs more lookups
@@ -263,7 +266,7 @@ def _history_start(history: list[dict]) -> int:
 
 
 def _cache_key(ws: Workspace) -> str:
-    return "fxchat-" + hashlib.sha256((str(ws.facts_path.parent.resolve()) + SYSTEM_PROMPT).encode()).hexdigest()[:24]
+    return "fxchat-" + hashlib.sha256((str(ws.folder.resolve()) + SYSTEM_PROMPT).encode()).hexdigest()[:24]
 
 
 # --- tools ----------------------------------------------------------------------------------------
@@ -310,14 +313,11 @@ def _brief(f: dict) -> dict:
 
 def _documents(ws: Workspace) -> dict[int, dict]:
     """The documents of a bid by number ({"file_name", "playbook"}); empty for a single-document run."""
-    if not ws.is_bid():
-        return {}
     try:
-        m = json.loads((ws.facts_path.parent / "bid.json").read_text(encoding="utf-8"))
+        docs = ws.bid.manifest().documents
     except (OSError, ValueError):
         return {}
-    return {d["no"]: {"file_name": d.get("file_name", ""), "playbook": d.get("playbook", "")}
-            for d in m.get("documents") or [] if isinstance(d, dict) and d.get("no")}
+    return {d.no: {"file_name": d.file_name, "playbook": d.playbook} for d in docs}
 
 
 def _limit(args: dict, default: int, top: int = 50) -> int:
@@ -579,7 +579,7 @@ async def t_edit_fact(ctx: Ctx, a: dict) -> dict:
                 f"the new text drops values the fact states: {', '.join(sorted(dropped))}. Keep them, or, only if the "
                 "customer's correction replaces or removes them, call again with values_removed: true. If the "
                 "customer gave new information rather than a correction, use add_fact instead.")
-    f = ctx.ws.edit(str(a.get("fact_id", "")), fields, str(a.get("reason") or ""), source="chat")
+    f = ctx.ws.ledger.edit_fact(str(a.get("fact_id", "")), fields, str(a.get("reason") or ""), source="chat")
     out: dict = {"ok": True, "fact": _brief(f)}
     if "text" in fields:
         # Other facts may still state what this edit changed (one value written in several places).
@@ -677,7 +677,7 @@ def ambiguous_key(values: list[dict], key: str, said: str) -> list[dict]:
         return []
     # The customer may name the value by its figure instead ("the $7,900,000 is out of date"): that points at
     # this key when no other key of the kind holds a figure they quoted.
-    from ..keyed import figures
+    from ..bid.keys import figures
 
     quoted = figures(said)
     holds = lambda v: bool(figures(v["value"]) & quoted)  # noqa: E731
@@ -696,8 +696,8 @@ async def t_set_value(ctx: Ctx, a: dict) -> dict:
         raise WorkspaceError(
             "Ambiguous: the customer did not name which of these values to change. Change nothing and ask which one: "
             + "; ".join(f"{v['key']} = {v['value']}" for v in others[:12]))
-    v = ctx.ws.set_value(key, str(a.get("value", "")), str(a.get("kind") or "update"), str(a.get("reason") or ""),
-                         source="chat", new=a.get("new") is True)
+    v = ctx.ws.ledger.set_value(key, str(a.get("value", "")), str(a.get("kind") or "update"),
+                                 reason=str(a.get("reason") or ""), source="chat", new=a.get("new") is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
     state = ctx.ws.state()
@@ -717,7 +717,7 @@ async def t_set_value(ctx: Ctx, a: dict) -> dict:
 
 
 async def t_delete_fact(ctx: Ctx, a: dict) -> dict:
-    ctx.ws.delete(str(a.get("fact_id", "")), str(a.get("reason") or ""), source="chat")
+    ctx.ws.ledger.delete(str(a.get("fact_id", "")), str(a.get("reason") or ""), source="chat")
     return {"ok": True}
 
 
@@ -739,10 +739,15 @@ async def related_facts(ws: Workspace, fact: dict, limit: int = MAX_RELATED) -> 
 
 async def check_fact(ws: Workspace, checker: ConsistencyChecker | None, fact: dict, source: str,
                      tlog: TurnLog | None = None, kind: str = "added", raise_conflicts: bool = True) -> dict:
-    """Check an added or edited fact against the related existing facts (consistency.py)."""
+    """Check an added or edited fact against the related existing facts (`ledger.consistency`); the ranking is this
+    module's search."""
     if checker is None:
         return {}
-    result = await checker.check(ws, fact, await related_facts(ws, fact), source, kind, raise_conflicts)
+
+    async def rank(f: dict, n: int) -> list[dict]:
+        return await related_facts(ws, f, n)
+
+    result = await ws.ledger.check(fact, rank, source, kind=kind, raise_conflicts=raise_conflicts, checker=checker)
     if tlog is not None:
         tlog.log("consistency_check", fact_id=fact["fact_id"], kind=kind, checked_against=len(result.findings),
                  findings=[{"fact_id": x.fact_id, "probability": round(x.probability, 3)} for x in result.findings],
@@ -753,7 +758,7 @@ async def check_fact(ws: Workspace, checker: ConsistencyChecker | None, fact: di
 
 async def t_add_fact(ctx: Ctx, a: dict) -> dict:
     fields = {k: a[k] for k in ("category", "text", "flags", "note", "citation_ids") if a.get(k) is not None}
-    f = ctx.ws.add(fields, source="chat")
+    f = ctx.ws.ledger.add(fields, source="chat")
     out: dict = {"ok": True, "fact": _brief(f)}
     check = await check_fact(ctx.ws, ctx.checker, f, "chat", ctx.tlog)
     if check.get("conflicts_raised"):
@@ -765,7 +770,7 @@ async def t_add_fact(ctx: Ctx, a: dict) -> dict:
 
 
 async def t_restore_fact(ctx: Ctx, a: dict) -> dict:
-    return {"ok": True, "fact": _brief(ctx.ws.restore(str(a.get("fact_id", "")), source="chat"))}
+    return {"ok": True, "fact": _brief(ctx.ws.ledger.restore(str(a.get("fact_id", "")), source="chat"))}
 
 
 def _conflict_view(c: dict) -> dict:
@@ -781,13 +786,13 @@ async def t_list_conflicts(ctx: Ctx, a: dict) -> dict:
 
 
 async def t_raise_conflict(ctx: Ctx, a: dict) -> dict:
-    c = ctx.ws.raise_conflict(a.get("title"), a.get("description") or "", a.get("fact_ids"), a.get("options"), source="chat")
+    c = ctx.ws.ledger.raise_conflict(a.get("title"), a.get("description") or "", a.get("fact_ids"), options=a.get("options"), source="chat")
     ctx.conflict_ids.append(c["id"])
     return {"ok": True, "conflict_id": c["id"], "note": "The customer will see this and choose. Do not resolve it yourself."}
 
 
 async def t_resolve_conflict(ctx: Ctx, a: dict) -> dict:
-    c = ctx.ws.resolve(str(a.get("conflict_id", "")), a.get("option"), a.get("text"), source="chat")
+    c = ctx.ws.ledger.resolve(str(a.get("conflict_id", "")), a.get("option"), a.get("text"), source="chat")
     return {"ok": True, "resolution": c["resolution"]}
 
 
