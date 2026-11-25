@@ -10,25 +10,13 @@ import sys
 from dataclasses import asdict
 
 from .pdf import read_pdf
+from .settings import apply_dotenv
 from .tagging import tag_pages
 
 
 def load_env(path: str = ".env") -> None:
     """Read KEY=value lines from `path` into the environment, without overriding what is already set."""
-    try:
-        with open(path) as f:
-            lines = f.read().splitlines()
-    except FileNotFoundError:
-        return
-    for line in lines:
-        line = line.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, value = line.removeprefix("export ").split("=", 1)
-        value = value.strip()
-        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
-            value = value[1:-1]
-        os.environ.setdefault(key.strip(), value)
+    apply_dotenv(path)
 
 
 def main(argv: list[str] | None = None) -> int:

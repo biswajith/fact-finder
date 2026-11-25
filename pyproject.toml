@@ -34,7 +34,7 @@ goldset = "goldset.cli:main"
 dev = [
     "fact-extractor[evals,web]",
     "httpx>=0.27",
-    "pyright>=1.1.414",
+    "mypy>=2.4.1",
     "pytest>=8",
     "pytest-asyncio>=0.24",
 ]
@@ -51,8 +51,21 @@ asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 testpaths = ["tests"]
 
-[tool.pyright]
-typeCheckingMode = "standard"
-include = ["src/goldset", "tests/goldset_builder"]
-venvPath = "."
-venv = ".venv"
+[tool.mypy]
+python_version = "3.11"
+strict = true
+disallow_any_explicit = true
+disallow_any_unimported = true
+disallow_any_decorated = true
+warn_unreachable = true
+# The old modules are not checked yet: errors in modules reached through an import stay silent.
+follow_imports = "silent"
+files = [
+    "src/fact_extractor/settings.py",
+    "src/fact_extractor/domain",
+    "src/fact_extractor/text",
+    "src/fact_extractor/read",
+    "src/fact_extractor/playbooks",
+    "src/fact_extractor/llm",
+    "src/fact_extractor/store",
+]

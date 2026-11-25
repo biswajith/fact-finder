@@ -1,0 +1,115 @@
+"""The one place the environment is read.
+
+`Settings.load()` reads the environment once into a frozen value that is passed down; no other
+module reads `os.environ` (a test enforces it). A `.env` file fills only what the environment
+leaves unset.
+"""
+
+from __future__ import annotations
+
+import os
+from collections.abc import Mapping
+from dataclasses import dataclass
+from pathlib import Path
+
+DEFAULT_MODEL = "gpt-6-luna"
+DEFAULT_DECISIONS_MODEL = "gpt-6-luna"  # the only model the Decisions API serves
+DEFAULT_COMPOSE_EFFORT = "low"
+DEFAULT_APPROVAL = "risky"
+APPROVALS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
+DEFAULT_PARALLEL = 48
+DEFAULT_RUNS_DIR = "runs"
+
+ENV_MODEL = "FACT_EXTRACTOR_MODEL"
+ENV_DECISIONS_MODEL = "FACT_EXTRACTOR_DECISIONS_MODEL"
+ENV_COMPOSE_EFFORT = "FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT"
+ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
+ENV_PARALLEL = "FACT_EXTRACTOR_PARALLEL"
+ENV_RUNS = "FACT_EXTRACTOR_RUNS"
+ENV_API_KEY = "OPENAI_API_KEY"
+
+
+@dataclass(frozen=True)
+class Settings:
+    """Everything the environment configures."""
+
+    model: str = DEFAULT_MODEL
+    decisions_model: str = DEFAULT_DECISIONS_MODEL
+    compose_effort: str | None = DEFAULT_COMPOSE_EFFORT  # None: the chat has no compose step
+    planning_approval: str = DEFAULT_APPROVAL
+    parallel: int = DEFAULT_PARALLEL
+    runs_dir: Path = Path(DEFAULT_RUNS_DIR)
+    has_api_key: bool = False
+
+    @classmethod
+    def load(cls, environ: Mapping[str, str] | None = None, dotenv: str | Path | None = None) -> Settings:
+        """Read the settings from `environ` (the process environment when not given). Names in the
+        `dotenv` file count only where `environ` has no value."""
+        env = dict(os.environ if environ is None else environ)
+        if dotenv is not None:
+            env = {**read_dotenv(dotenv), **env}
+        return cls.from_mapping(env)
+
+    @classmethod
+    def from_mapping(cls, env: Mapping[str, str]) -> Settings:
+        return cls(
+            model=env.get(ENV_MODEL) or DEFAULT_MODEL,
+            decisions_model=env.get(ENV_DECISIONS_MODEL) or DEFAULT_DECISIONS_MODEL,
+            compose_effort=_compose_effort(env.get(ENV_COMPOSE_EFFORT)),
+            planning_approval=_approval(env.get(ENV_APPROVAL)),
+            parallel=_parallel(env.get(ENV_PARALLEL)),
+            runs_dir=Path(env.get(ENV_RUNS) or DEFAULT_RUNS_DIR),
+            has_api_key=bool(env.get(ENV_API_KEY)),
+        )
+
+
+def _compose_effort(value: str | None) -> str | None:
+    """The reasoning effort of the chat's compose step; "off", "none" or empty switches the step off."""
+    text = (DEFAULT_COMPOSE_EFFORT if value is None else value).strip().lower()
+    return None if text in ("", "off", "none") else text
+
+
+def _approval(value: str | None) -> str:
+    text = (value or "").strip().lower() or DEFAULT_APPROVAL
+    if text not in APPROVALS:
+        raise ValueError(f"{ENV_APPROVAL} must be {', '.join(APPROVALS)}, not {text!r}")
+    return text
+
+
+def _parallel(value: str | None) -> int:
+    if not value:
+        return DEFAULT_PARALLEL
+    try:
+        n = int(value)
+    except ValueError:
+        raise ValueError(f"{ENV_PARALLEL} must be a whole number, not {value!r}") from None
+    if n < 1:
+        raise ValueError(f"{ENV_PARALLEL} must be at least 1, not {n}")
+    return n
+
+
+def read_dotenv(path: str | Path) -> dict[str, str]:
+    """The `KEY=value` lines of a `.env` file (an optional `export `, quotes around the value are
+    dropped). A missing file gives no values."""
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return {}
+    out: dict[str, str] = {}
+    for line in lines:
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, value = line.removeprefix("export ").split("=", 1)
+        value = value.strip()
+        if len(value) >= 2 and value[0] == value[-1] and value[0] in "\"'":
+            value = value[1:-1]
+        out[key.strip()] = value
+    return out
+
+
+def apply_dotenv(path: str | Path = ".env") -> None:
+    """Put the `.env` values into the process environment where it has none (what `fact-extractor` does
+    first, so the SDKs that read `OPENAI_API_KEY` themselves find it)."""
+    for key, value in read_dotenv(path).items():
+        os.environ.setdefault(key, value)
