@@ -1,0 +1,120 @@
+"""Recreate the Durham and Ulster bids from `examples/multi-doc` and the two RFP PDFs, under the new pipeline.
+
+The stored bids were made by older code (the keys of Durham were written into units-5/6 runs by a script), so they are
+extracted again. This makes live model calls and costs tokens: run it on `main`, once, with OPENAI_API_KEY set.
+
+    uv run python scripts/rebuild_bid.py [durham] [ulster] [--runs runs] [--votes N]
+
+For each bid: the documents are added and confirmed, the speakers of the call are read, placed on a side as the model
+proposes (and the team list says) and confirmed, then every document is read, related, grouped, pair-checked and built. The
+steps are the ones `fact-extractor bid run` makes. `rebuild` takes the models as arguments, so it is tested on a scripted one
+(tests/test_rebuild_bid.py).
+"""
+
+from __future__ import annotations
+
+import argparse
+import asyncio
+import sys
+from dataclasses import dataclass
+from pathlib import Path
+
+REPO = Path(__file__).resolve().parents[1]
+
+
+@dataclass(frozen=True)
+class Doc:
+    path: str  # relative to the repository
+    playbook: str
+    date: str | None = None  # the issue date, when the file does not say it in a way the rules read
+    number: int | None = None
+
+
+@dataclass(frozen=True)
+class BidSpec:
+    bid_id: str
+    name: str
+    docs: tuple[Doc, ...]
+    team: tuple[str, ...] = ()  # people on our side, so the call's speakers are placed without the model
+
+
+SPECS = {
+    "durham": BidSpec("durham", "Durham", (
+        Doc("RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf", "rfp", "2024-05-10"),
+        Doc("examples/multi-doc/durham-call-2024-07-24.txt", "call-transcript", "2024-07-24"),
+        Doc("examples/multi-doc/durham-deal-notes.md", "deal-notes", "2024-07-26"),
+    )),
+    "ulster": BidSpec("ulster", "Ulster", (
+        Doc("RFP-UC26-039 ACTUARIAL SERVICES FOR ULSTER COUNTY SELF INSURANCE PLAN.pdf", "rfp"),
+        Doc("examples/multi-doc/ulster-call-2026-08-12.txt", "call-transcript", "2026-08-12"),
+        Doc("examples/multi-doc/ulster-deal-notes.md", "deal-notes"),
+    )),
+}
+
+
+def _fields(doc: Doc, proposed_date: str | None) -> dict:
+    return {"playbook": doc.playbook, "issue_date": doc.date or proposed_date, "confirmed": True,
+            **({"issue_number": doc.number} if doc.number is not None else {})}
+
+
+async def _confirm_speakers(bid, no: int, client) -> None:
+    from fact_extractor.bid import intake, process
+
+    await process.read_voices(bid, no, client)
+    await process.suggest_speakers(bid, no, client)
+    d = bid.document(no)
+    given = [{"id": s.id, "side": s.proposed} for s in d.speakers]
+    intake.update_document(bid, no, speakers=given, speakers_confirmed=True)
+
+
+async def rebuild(spec: BidSpec, root: Path, client, decisions, *, votes: int | None = None, base: Path = REPO,
+                  say=lambda e: None):
+    """Make the bid `spec` in the runs folder `root` and read it. Returns the bid and the number of facts."""
+    from fact_extractor.bid import intake, process
+    from fact_extractor.bid.manifest import create_bid
+    from fact_extractor.store import Layout, ResultStore
+
+    layout = Layout(root)
+    bid = create_bid(layout, spec.name)
+    if bid.bid_id != spec.bid_id:
+        raise SystemExit(f"a bid called {spec.bid_id!r} already exists in {root}; move it away first")
+    bid.edit(lambda m: setattr(m, "team", [{"name": n, "role": ""} for n in spec.team]))
+    for doc in spec.docs:
+        path = base / doc.path
+        added = intake.add_document(bid, path.read_bytes(), path.name)
+        proposed = added.issue_date
+        intake.update_document(bid, added.no, **_fields(doc, proposed))
+        if doc.playbook == "call-transcript":
+            await _confirm_speakers(bid, added.no, client)
+    reader = process.Reader(bid, client, ResultStore(layout), opts=process.Options(votes=votes, on_step=say))
+    n, failed = await reader.run(decisions)
+    if failed:
+        raise SystemExit("failed: " + "; ".join(failed))
+    return bid, n
+
+
+def main(argv: list[str] | None = None) -> int:
+    ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    ap.add_argument("bids", nargs="*", choices=list(SPECS))
+    ap.add_argument("--runs", default="runs")
+    ap.add_argument("--votes", type=int, default=None)
+    args = ap.parse_args(argv)
+    sys.path.insert(0, str(REPO / "src"))
+    from fact_extractor.ledger import Checker
+    from fact_extractor.llm import OpenAIClient
+    from fact_extractor.settings import apply_dotenv
+
+    apply_dotenv(REPO / ".env")
+    client, checker = OpenAIClient(), Checker()
+
+    def say(e) -> None:
+        print(f"{e.no}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
+
+    for name in args.bids or list(SPECS):
+        bid, n = asyncio.run(rebuild(SPECS[name], Path(args.runs), client, checker.decisions(), votes=args.votes, say=say))
+        print(f"{name}: {n} facts in {bid.paths.facts}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
