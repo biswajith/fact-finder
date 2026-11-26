@@ -1,0 +1,8 @@
+.chip { display: inline-flex; align-items: center; height: 20px; padding: 0 var(--space-2); border-radius: 10px; font-size: var(--font-sm); font-weight: 600; white-space: nowrap; background: var(--hover); color: var(--text); }
+.neutral { background: var(--hover); color: var(--text-muted); }
+.accent { background: var(--accent-soft); color: var(--accent); }
+.ok { background: var(--ok-soft); color: var(--ok); }
+.warn { background: var(--warn-soft); color: var(--warn); }
+.bad { background: var(--bad-soft); color: var(--bad); }
+.info { background: var(--info-soft); color: var(--info); }
+.internal { background: var(--internal-soft); color: var(--internal); }

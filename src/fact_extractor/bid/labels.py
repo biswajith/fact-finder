@@ -61,8 +61,11 @@ def default_label(doc: BidDocument, others: Iterable[BidDocument]) -> str:
 
 
 def is_default(doc: BidDocument, others: Iterable[BidDocument]) -> bool:
-    """Whether the document still has the label the server proposed (so a change of its kind may propose a new one)."""
-    return not doc.label or doc.label == default_label(doc, others)
+    """Whether the document still has a label the server proposed (so a change of its kind may propose a new one): the label
+    for its kind, with or without the number that made it unique. Files added together are proposed a label before the
+    others' types are known, so the number is not always the one `default_label` gives now."""
+    base = base_label(doc)
+    return not doc.label or doc.label == default_label(doc, others) or re.fullmatch(rf"{re.escape(base)}( \d+)?", doc.label) is not None
 
 
 def name_of(doc: BidDocument) -> str:

@@ -71,3 +71,11 @@ def test_a_proposed_label_follows_the_type_a_chosen_one_does_not(bid):
     assert intake.update_document(bid, 1, playbook="deal-notes").label == "Deal notes"
     intake.update_document(bid, 1, label="Mine")
     assert intake.update_document(bid, 1, playbook="rfp").label == "Mine"
+
+
+def test_a_label_made_unique_by_a_number_is_still_a_proposed_one():
+    a = doc("rfp", no=1)
+    a.label = "RFP 2"
+    assert labels.is_default(a, [a])
+    a.label = "Capture call"
+    assert not labels.is_default(a, [a])
