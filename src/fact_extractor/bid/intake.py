@@ -14,11 +14,12 @@ from ..extract import classify
 from ..read import form_of
 from ..read.mupdf import page_count
 from ..store import content_hash, safe_name
+from . import labels
 from .manifest import SIDES, Bid, BidDocument, Manifest, Speaker, valid_date
 from .order import role
 from .stored import stored_of
 
-SETTABLE = ("doc_id", "playbook", "issue_number", "issue_date", "previous", "confirmed", "speakers", "speakers_confirmed")
+SETTABLE = ("doc_id", "label", "playbook", "issue_number", "issue_date", "previous", "confirmed", "speakers", "speakers_confirmed")
 
 
 def _unique_doc_id(m: Manifest, file_name: str) -> str:
@@ -50,6 +51,7 @@ def add_document(bid: Bid, data: bytes, file_name: str) -> BidDocument:
             no, _unique_doc_id(m, base), stored, base, sha, page_count(data) if form_of(base, data) == "pdf" else 0,
             proposed, text(proposed, "playbook", "rfp"), issue_number if isinstance(issue_number, int) else None,
             issue_date if isinstance(issue_date, str) else None)
+        doc.label = labels.default_label(doc, m.documents)
         m.documents.append(doc)
         bid.save(m)
         return doc
@@ -168,9 +170,11 @@ def set_proposal(bid: Bid, no: int, proposed: Rec) -> BidDocument:
         if d.confirmed or d.done:
             return
         number, date = proposed.get("issue_number"), proposed.get("issue_date")
+        auto = labels.is_default(d, m.documents)
         d.proposed, d.playbook = proposed, text(proposed, "playbook", d.playbook)
         d.issue_number = number if isinstance(number, int) else None
         d.issue_date = date if isinstance(date, str) else None
+        d.label = labels.default_label(d, m.documents) if auto else d.label
         if playbooks.load(d.playbook).spoken and not d.speakers:
             d.speakers = _propose(bid, m, d)
 
@@ -199,6 +203,17 @@ def _check_doc_id(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> No
         raise ValueError("an extracted document cannot change its ID")
     if any(o.doc_id == new for o in m.documents if o.no != d.no):
         raise ValueError(f"another document of the bid has the ID {new!r}")
+
+
+def _label_plan(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> str:
+    """The label after the change: the one the user typed (one line, unique among the documents), "" when the document has
+    the label the server proposed (it is proposed again for the new type, number and date), else the label it has."""
+    if "label" not in fields:
+        return "" if labels.is_default(d, m.documents) else d.label
+    new = labels.clean(fields["label"])
+    if any(o.label == new for o in m.documents if o.no != d.no):
+        raise ValueError(f"another document of the bid has the label {new!r}")
+    return new
 
 
 def _checked_number(value: Json) -> int | None:
@@ -257,7 +272,12 @@ class _Edit:
         previous = _checked_previous(fields["previous"], m, d) if "previous" in fields else d.previous
         if ("speakers" in fields or "speakers_confirmed" in fields) and d.done:
             raise ValueError("the speakers of an extracted document cannot change")
+        plan = _label_plan(fields, m, d)
         _apply(fields, d, number=number, date=date, previous=previous)
+        d.label = plan or labels.default_label(d, m.documents)
+        self._settle(m, d)
+
+    def _settle(self, m: Manifest, d: BidDocument) -> None:
         if playbooks.load(d.playbook).spoken and not d.speakers:
             d.speakers = _propose(self.bid, m, d)
         if d.status in ("uploaded", "confirmed", "failed"):
@@ -265,7 +285,7 @@ class _Edit:
 
 
 def update_document(bid: Bid, no: int, **fields: Json) -> BidDocument:
-    """Change what the user may set: doc_id, playbook, issue_number, issue_date, previous, confirmed, speakers (a list of
+    """Change what the user may set: doc_id, label, playbook, issue_number, issue_date, previous, confirmed, speakers (a list of
     {id or name, side}), speakers_confirmed. Raises ValueError for a value that is not allowed."""
     unknown = set(fields) - set(SETTABLE)
     if unknown:

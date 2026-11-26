@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .. import playbooks
 from ..bid import intake
+from ..bid.labels import name_of
 from ..bid.manifest import Bid, BidDocument
 from ..bid.order import issue_order
 from ..domain.records import Rec
@@ -51,7 +52,7 @@ def fact_documents(bid: Bid) -> list[FactDocument]:
     for d in issue_order(bid.manifest()):
         if d.result:
             pb = playbooks.load(d.playbook)
-            out.append(FactDocument(no=d.no, doc_id=d.doc_id, file_name=d.file_name, playbook=d.playbook, level=pb.level,
+            out.append(FactDocument(no=d.no, doc_id=d.doc_id, label=name_of(d), file_name=d.file_name, playbook=d.playbook, level=pb.level,
                                     visibility=pb.visibility, issue_date=d.issue_date, issue_number=d.issue_number,
                                     has_pdf=bid_pdf(bid, d) is not None))
     return out

@@ -15,7 +15,7 @@ from __future__ import annotations
 import asyncio
 import itertools
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from ..domain import ids as _ids
@@ -249,32 +249,37 @@ def _update(holder: Rec, new: Rec, replaced_text: str) -> tuple[str, str] | None
     return text(holder, "text").replace(old_s, new_s), new_s
 
 
-def _depends(holder: Rec, new: Rec) -> Conflict:
-    h_doc, n_doc, h_text = text(holder, "doc_id"), text(new, "doc_id"), clip(text(holder, "text"), 70)
+def _named(labels: Mapping[str, str], fact: Rec) -> str:
+    """The document a fact is from, as a person reads it: its label."""
+    return labels.get(text(fact, "doc_id"), text(fact, "doc_id"))
+
+
+def _depends(holder: Rec, new: Rec, labels: Mapping[str, str]) -> Conflict:
+    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), clip(text(holder, "text"), 70)
     return document_conflict(
-        "pair", "depends on changed value", n_doc, fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
+        "pair", "depends on changed value", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
         title=f"May depend on a changed value: {h_text}",
         description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\", which changes a value. \"{clip(text(holder, 'text'), 120)}\" "
         f"({h_doc}) may rest on the old one.",
         options=[option("Still correct", h_text), option("Mark for review", h_text, [flag_change(holder, "unclear")])])
 
 
-def _levels_disagree(holder: Rec, new: Rec) -> Conflict:
-    h_doc, n_doc = text(holder, "doc_id"), text(new, "doc_id")
+def _levels_disagree(holder: Rec, new: Rec, labels: Mapping[str, str]) -> Conflict:
+    h_doc, n_doc = _named(labels, holder), _named(labels, new)
     lh, ln = number(holder, "level") or 1, number(new, "level") or 1
     high, low = (holder, new) if lh < ln else (new, holder) if ln < lh else (holder, new)
     return document_conflict(
-        "pair", "levels disagree", n_doc, fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
+        "pair", "levels disagree", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
         title=f"{n_doc} disagrees with {h_doc}: {clip(text(holder, 'text'), 70)}",
         description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\"; {h_doc} says \"{clip(text(holder, 'text'), 120)}\". Both are kept until you choose.",
-        options=[option(f"Keep the {text(high, 'doc_id')} fact", clip(text(high, "text"))),
-                 option(f"Rely on {text(low, 'doc_id')} (mark the {text(high, 'doc_id')} fact replaced)", clip(text(low, "text")),
+        options=[option(f"Keep the {_named(labels, high)} fact", clip(text(high, "text"))),
+                 option(f"Rely on {_named(labels, low)} (mark the {_named(labels, high)} fact replaced)", clip(text(low, "text")),
                         [replace_change(high)]),
                  option("Ask the buyer", question=True)])
 
 
-def _old_value(holder: Rec, new: Rec, replaced_text: str) -> Conflict:
-    h_doc, n_doc, h_text = text(holder, "doc_id"), text(new, "doc_id"), clip(text(holder, "text"), 70)
+def _old_value(holder: Rec, new: Rec, replaced_text: str, *, labels: Mapping[str, str]) -> Conflict:
+    h_doc, n_doc, h_text = _named(labels, holder), _named(labels, new), clip(text(holder, "text"), 70)
     options = []
     swap = _update(holder, new, replaced_text or text(holder, "text"))
     if swap:
@@ -283,21 +288,22 @@ def _old_value(holder: Rec, new: Rec, replaced_text: str) -> Conflict:
                               [{"op": "edit", "fact_id": text(holder, "fact_id"), "fields": {"text": updated}}]))
     options += [option("Mark it replaced", h_text, [replace_change(holder)]), option("Keep it as it is", h_text)]
     return document_conflict(
-        "pair", "old value elsewhere", n_doc, fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
+        "pair", "old value elsewhere", text(new, "doc_id"), fact_ids=[text(holder, "fact_id"), text(new, "fact_id")],
         title=f"Old value elsewhere: {h_text}",
         description=f"{n_doc} says \"{clip(text(new, 'text'), 120)}\"; {h_doc} still says \"{clip(text(holder, 'text'), 120)}\".",
         options=options)
 
 
-def conflict_for(reason: str, holder: Rec, new: Rec, *, replaced_text: str = "") -> Conflict:
+def conflict_for(reason: str, holder: Rec, new: Rec, *, replaced_text: str = "", labels: Mapping[str, str] | None = None) -> Conflict:
     """The conflict one confirmed pair raises: depends, levels disagree (a pair that is not between level-1 facts), or
-    old value elsewhere."""
+    old value elsewhere. `labels` maps a document ID to the label the words use; a document without one is named by its ID."""
+    labels = labels or {}
     lh, ln = number(holder, "level") or 1, number(new, "level") or 1
     if reason == "depends":
-        return _depends(holder, new)
+        return _depends(holder, new, labels)
     if lh != 1 or ln != 1:
-        return _levels_disagree(holder, new)
-    return _old_value(holder, new, replaced_text)
+        return _levels_disagree(holder, new, labels)
+    return _old_value(holder, new, replaced_text, labels=labels)
 
 
 @dataclass(frozen=True)
@@ -307,6 +313,7 @@ class Standing:
     facts: Sequence[Rec]
     order: Sequence[str]
     precedence: Sequence[str] | None = None
+    labels: Mapping[str, str] = field(default_factory=dict)  # document ID -> label
 
 
 def _confirmed(p: Pair, bid: Standing, by_id: Mapping[str, Rec]) -> Conflict:
@@ -320,7 +327,7 @@ def _confirmed(p: Pair, bid: Standing, by_id: Mapping[str, Rec]) -> Conflict:
         if outcome(ln, lh, later, precedence_says_old=says_old(bid.precedence, text(holder, "doc_id"), text(new, "doc_id"))) == "keep-old":
             holder, new = new, holder  # the order of precedence puts the earlier document first
     replaced = by_id.get(p.replaced) if p.replaced else None
-    return conflict_for(p.reason, holder, new, replaced_text=text(replaced, "text") if replaced else "")
+    return conflict_for(p.reason, holder, new, replaced_text=text(replaced, "text") if replaced else "", labels=bid.labels)
 
 
 def settle(found: Sequence[Pair], answers: Mapping[str, Json], bid: Standing, *, threshold: float = THRESHOLD,

@@ -18,6 +18,7 @@ from pathlib import Path
 from ..domain.records import Rec, flag, items, number, rec_list, sub, text
 from ..domain.types import Json
 from ..store import BidPaths, Layout, atomic_write, check_name, read_json, write_json
+from . import labels
 
 SIDES = ("buyer", "ours", "other", "unknown")  # other: a named party that is neither the buyer nor us
 STATUSES = ("uploaded", "confirmed", "extracting", "extracted", "failed")
@@ -97,6 +98,7 @@ class BidDocument:
     result: str = ""  # the stored result this document was extracted to; "" until it is
     status: str = "uploaded"
     error: str = ""
+    label: str = ""  # the short name a person reads ("RFP", "Addendum 1"); see `labels`
 
     @property
     def done(self) -> bool:
@@ -110,6 +112,7 @@ class BidDocument:
             "previous": self.previous, "speakers": [s.to_json() for s in self.speakers],
             "speakers_confirmed": self.speakers_confirmed, "voices": dict(self.voices) if self.voices is not None else None,
             "result": self.result, "status": self.status, "error": self.error,
+            "label": self.label,
         }
         if self.speakers_model is not None:
             out["speakers_model"] = self.speakers_model
@@ -126,6 +129,7 @@ class BidDocument:
             [Speaker.from_json(s) for s in rec_list(raw.get("speakers"))], flag(raw, "speakers_confirmed"),
             {k: v for k, v in voices.items() if isinstance(v, str)} if isinstance(voices, dict) else None,
             model if isinstance(model, dict) else None, text(raw, "result"), text(raw, "status", "uploaded"), text(raw, "error"),
+            text(raw, "label"),
         )
 
 
@@ -150,10 +154,12 @@ class Manifest:
     @classmethod
     def from_json(cls, raw: Rec) -> Manifest:
         order = raw.get("precedence")
-        return cls(text(raw, "bid_id"), text(raw, "name"), text(raw, "deal_id"), text(raw, "created"), text(raw, "customer"),
+        manifest = cls(text(raw, "bid_id"), text(raw, "name"), text(raw, "deal_id"), text(raw, "created"), text(raw, "customer"),
                    _opt_text(raw, "due"), rec_list(raw.get("team")),
                    [x for x in order if isinstance(x, str)] if isinstance(order, list) else None,
                    [BidDocument.from_json(d) for d in rec_list(raw.get("documents"))])
+        labels.fill(manifest.documents)
+        return manifest
 
     def find(self, no: int) -> BidDocument:
         for d in self.documents:

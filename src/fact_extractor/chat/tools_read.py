@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, sub, text
 from ..domain.types import Json
 from ..ledger import State
@@ -174,7 +175,8 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
 
 
 def conflict_view(c: Rec) -> Rec:
-    options: list[Json] = [{"index": i, "label": o["label"], "text": o["text"], "changes": o["changes"]}
+    options: list[Json] = [{"index": i, "label": o["label"], "text": o["text"], "changes": o["changes"],
+                            "effect": words.option_effect(o)}
                            for i, o in enumerate(rec_list(c["options"]))]
     return {"conflict_id": c["id"], "kind": c["kind"], "title": c["title"], "description": c["description"],
             "fact_ids": c["fact_ids"], "status": c["status"], "resolution": c["resolution"], "options": options}

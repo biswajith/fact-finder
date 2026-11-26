@@ -584,6 +584,26 @@ def test_ids_match():
     check("ids", produce_ids())
 
 
+# A document is named by its short label (docs/rewrite/mocks/README.md, "Short document labels") where a conflict's title,
+# description or option names it. Durham's labels come from the file name and the kind of document.
+DOC_LABELS = {"durham-call-2024-07-24": "Call 24 Jul", "durham-deal-notes": "Deal notes",
+          "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1": "RFP"}
+
+
+def _named_by_label(text: str) -> str:
+    for doc_id, label in DOC_LABELS.items():
+        text = text.replace(doc_id, label)
+    return text
+
+
+def with_labels(conflicts: list[dict]) -> None:
+    """Rename the documents in each conflict's title, description and option labels (in place)."""
+    for c in conflicts:
+        c["title"], c["description"] = _named_by_label(c["title"]), _named_by_label(c["description"])
+        for o in c["options"]:
+            o["label"] = _named_by_label(o["label"])
+
+
 def as_built_now(stored: dict) -> dict:
     """The stored `bid_build` fixture with the allowed differences applied (docs/rewrite/steps/04-bid-ledger.md):
     - a fact's `source_call` is now `origin`;
@@ -591,7 +611,8 @@ def as_built_now(stored: dict) -> dict:
     - the report names each document's stored result (`result`) in place of its old run folder (`run`);
     - the report no longer carries the first document's `summaries`: the summary service writes them (phase 4);
     - the build derives the conflict of a value two buyer sources state differently (origin `key`): Durham has one,
-      the users of the meter-to-cash module (40 in the document, 60 full users on the call). Intended, phase 5."""
+      the users of the meter-to-cash module (40 in the document, 60 full users on the call). Intended, phase 5;
+    - a conflict names a document by its label, not its ID (phase 6b)."""
     out = json.loads(json.dumps(stored))
     for f in out["facts"]:
         f["origin"] = f.pop("source_call")
@@ -600,6 +621,7 @@ def as_built_now(stored: dict) -> dict:
     for d in out["report"]["documents"]:
         d["result"] = d.pop("run").split("/")[1]
     del out["report"]["summaries"]
+    with_labels(out["conflicts"])
     out["conflicts"].append(KEY_CONFLICT)
     return out
 
@@ -628,6 +650,7 @@ def as_replayed_now(stored: dict) -> dict:
     out = json.loads(json.dumps(stored))
     for c in out["conflicts"]:
         c["origin"] = {"source": "check", "document": "ladder", "raised": "raised"}[c["kind"]]
+    with_labels(out["conflicts"])
     shown = {**KEY_CONFLICT, "note": "", "acknowledged": ""}
     at = sum(c["status"] == "open" for c in out["conflicts"])
     out["conflicts"].insert(at, shown)
@@ -635,10 +658,12 @@ def as_replayed_now(stored: dict) -> dict:
 
 
 def as_chatted_now(stored: dict) -> dict:
-    """The stored `chat_turn` fixture where the state message counts the open conflicts: one more, the `key` conflict."""
+    """The stored `chat_turn` fixture where the state message counts the open conflicts: one more, the `key` conflict, and
+    a conflict's title names a document by its label."""
     text = json.dumps(stored)
     assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
-    return json.loads(text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed"))
+    text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
+    return json.loads(_named_by_label(text))
 
 
 def test_bid_build_matches():

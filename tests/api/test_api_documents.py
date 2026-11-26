@@ -315,3 +315,14 @@ async def test_changing_a_note_to_a_call_places_its_speakers_once(root):
         await c.patch("/api/bids/ulster/documents/1", json={"playbook": "deal-notes"})
         r = await c.patch("/api/bids/ulster/documents/1", json={"playbook": "call-transcript"})
         assert len(seen) == 1 and r.json()["speakers_model"]  # the first answer is kept: no second call
+
+
+# --- labels ---------------------------------------------------------------------------------
+
+
+async def test_a_document_has_a_label_the_user_may_change(c):
+    doc = (await upload(c, "ulster", "deal.md", NOTES)).json()
+    assert doc["label"] == "Deal notes"
+    got = await c.patch("/api/bids/ulster/documents/1", json={"label": "Capture notes"})
+    assert got.status_code == 200 and got.json()["label"] == "Capture notes"
+    assert (await c.patch("/api/bids/ulster/documents/1", json={"label": " "})).status_code == 400

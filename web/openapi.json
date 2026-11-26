@@ -599,6 +599,11 @@
             "title": "Kind",
             "type": "string"
           },
+          "meaning": {
+            "default": "",
+            "title": "Meaning",
+            "type": "string"
+          },
           "options": {
             "items": {
               "$ref": "#/components/schemas/OptionView"
@@ -772,6 +777,17 @@
             ],
             "title": "Issue Number"
           },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
           "playbook": {
             "anyOf": [
               {
@@ -866,6 +882,10 @@
             ],
             "title": "Issue Number"
           },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
           "missing": {
             "default": [],
             "items": {
@@ -925,6 +945,7 @@
         "required": [
           "no",
           "doc_id",
+          "label",
           "file_name",
           "playbook"
         ],
@@ -1009,6 +1030,10 @@
             ],
             "title": "Issue Number"
           },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
           "level": {
             "title": "Level",
             "type": "string"
@@ -1029,6 +1054,7 @@
         "required": [
           "no",
           "doc_id",
+          "label",
           "file_name",
           "playbook",
           "level",
@@ -1561,6 +1587,11 @@
             },
             "title": "Changes",
             "type": "array"
+          },
+          "effect": {
+            "default": "",
+            "title": "Effect",
+            "type": "string"
           },
           "label": {
             "title": "Label",

@@ -8,8 +8,9 @@ change) names the fields the pages read and lets the rest through: the pipeline 
 
 from __future__ import annotations
 
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel, ConfigDict, model_validator
 
+from ..domain import words
 from ..domain.records import Rec
 
 Blob = dict[str, object]
@@ -60,6 +61,7 @@ class SpeakerIn(Wire):
 
 class DocPatch(Wire):
     doc_id: str | None = None
+    label: str | None = None
     playbook: str | None = None
     issue_number: int | str | None = None
     issue_date: str | None = None
@@ -159,6 +161,7 @@ class SpeakerView(Wire):
 class DocumentView(Open):
     no: int
     doc_id: str
+    label: str
     file_name: str
     playbook: str
     issue_number: int | None = None
@@ -267,6 +270,7 @@ class ItemView(Wire):
 class FactDocument(Wire):
     no: int
     doc_id: str
+    label: str
     file_name: str
     playbook: str
     level: str
@@ -291,6 +295,12 @@ class OptionView(Open):
     text: str = ""
     changes: list[Blob] = []
     question: bool = False
+    effect: str = ""  # what choosing it changes, in words
+
+    @model_validator(mode="before")
+    @classmethod
+    def _word_effect(cls, data: object) -> object:
+        return {**data, "effect": words.option_effect(data)} if isinstance(data, dict) else data
 
 
 class ConflictView(Open):
@@ -303,6 +313,12 @@ class ConflictView(Open):
     options: list[OptionView]
     status: str
     resolution: Blob | None = None
+    meaning: str = ""  # what a conflict of this origin is, in one line
+
+    @model_validator(mode="before")
+    @classmethod
+    def _word_meaning(cls, data: object) -> object:
+        return {**data, "meaning": words.origin_meaning(str(data.get("origin", "")))} if isinstance(data, dict) else data
 
 
 class SourceView(Wire):

@@ -25,6 +25,7 @@ from ..domain.facts import Conflict
 from ..domain.records import Rec, items, number, rec_list, text
 from ..text.clip import clip
 from .conflicts import document_conflict, option, replace_change
+from .labels import name_of
 from .manifest import BidDocument
 
 CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
@@ -91,6 +92,11 @@ class Index:
     def _row(self, doc_id: str, unit: str) -> Rec | None:
         i = self.order.get(doc_id, {}).get(unit)
         return self.units[doc_id][i] if i is not None else None
+
+    def name(self, doc_id: str) -> str:
+        """What a person reads for the document: its label."""
+        d = self.docs.get(doc_id)
+        return name_of(d) if d is not None else doc_id
 
     def kind_of(self, doc_id: str, unit: str) -> str:
         return text(self._row(doc_id, unit) or {}, "kind")
@@ -229,7 +235,7 @@ class _Run:
         fid = text(st.fact or {}, "fact_id")
         self._raise(document_conflict(
             "ladder", "unfound target", st.doc_id, fact_ids=[fid], title=f"Target not found: {clip(st.text)}",
-            description=f"{st.doc_id} changes something, but no earlier part could be found for \"{clip(st.text, 120)}\". Nothing was applied.",
+            description=f"{self.ix.name(st.doc_id)} changes something, but no earlier part could be found for \"{clip(st.text, 120)}\". Nothing was applied.",
             options=[option("Nothing to change", "The earlier text is not in the bid."), option("Ask the buyer", question=True)]))
 
     def _reached(self, st: _Statement, t: _Target) -> list[Rec]:
@@ -293,8 +299,8 @@ class _Run:
             old_text, new_text = clip(text(tf, "text")), clip(st.text)
             self._raise(document_conflict(
                 "ladder", "user-edited fact replaced", st.doc_id, fact_ids=self._ids(st, tf),
-                title=f"You edited a fact that {st.doc_id} replaces: {old_text}",
-                description=f"{st.doc_id} says \"{clip(st.text, 120)}\", which replaces a fact you changed.",
+                title=f"You edited a fact that {self.ix.name(st.doc_id)} replaces: {old_text}",
+                description=f"{self.ix.name(st.doc_id)} says \"{clip(st.text, 120)}\", which replaces a fact you changed.",
                 options=[option("Use the new document's fact (mark mine replaced)", new_text, [replace_change(tf)]),
                          option("Keep my edit", old_text)]))
             return
@@ -304,22 +310,24 @@ class _Run:
             if s:
                 self.partial.append((t.doc, s[1]))
 
-    def _issued_together(self, st: _Statement, tf: Rec, tdoc: str) -> None:
+    def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
         old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
         self._raise(document_conflict(
-            "ladder", "issued together", st.doc_id, fact_ids=self._ids(st, tf), title=f"{st.doc_id} and {tdoc} disagree: {old_text}",
+            "ladder", "issued together", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} and {tdoc} disagree: {old_text}",
             description=f"Both were issued together, so neither replaces the other: \"{clip(st.text, 120)}\" against \"{clip(text(tf, 'text'), 120)}\".",
             options=[option(f"Rely on {tdoc}", old_text, [replace_change(st.fact)] if st.fact else []),
-                     option(f"Rely on {st.doc_id}", new_text, [replace_change(tf)]),
+                     option(f"Rely on {sdoc}", new_text, [replace_change(tf)]),
                      option("Ask the buyer", question=True)]))
 
-    def _levels_disagree(self, st: _Statement, tf: Rec, tdoc: str) -> None:
+    def _levels_disagree(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
         old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
         self._raise(document_conflict(
-            "ladder", "levels disagree", st.doc_id, fact_ids=self._ids(st, tf), title=f"{st.doc_id} disagrees with {tdoc}: {old_text}",
-            description=f"{st.doc_id} says \"{clip(st.text, 120)}\"; {tdoc} says \"{clip(text(tf, 'text'), 120)}\". Both are kept until you choose.",
+            "ladder", "levels disagree", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} disagrees with {tdoc}: {old_text}",
+            description=f"{sdoc} says \"{clip(st.text, 120)}\"; {tdoc} says \"{clip(text(tf, 'text'), 120)}\". Both are kept until you choose.",
             options=[option(f"Keep the {tdoc} fact", old_text),
-                     option(f"Rely on {st.doc_id} (mark the {tdoc} fact replaced)", new_text, [replace_change(tf)]),
+                     option(f"Rely on {sdoc} (mark the {tdoc} fact replaced)", new_text, [replace_change(tf)]),
                      option("Ask the buyer", question=True)]))
 
 

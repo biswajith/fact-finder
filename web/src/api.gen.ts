@@ -906,6 +906,11 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /**
+             * Meaning
+             * @default
+             */
+            meaning: string;
             /** Options */
             options: components["schemas"]["OptionView"][];
             /** Origin */
@@ -961,6 +966,8 @@ export interface components {
             issue_date?: string | null;
             /** Issue Number */
             issue_number?: number | string | null;
+            /** Label */
+            label?: string | null;
             /** Playbook */
             playbook?: string | null;
             /** Previous */
@@ -990,6 +997,8 @@ export interface components {
             issue_date?: string | null;
             /** Issue Number */
             issue_number?: number | null;
+            /** Label */
+            label: string;
             /**
              * Missing
              * @default []
@@ -1054,6 +1063,8 @@ export interface components {
             issue_date: string | null;
             /** Issue Number */
             issue_number: number | null;
+            /** Label */
+            label: string;
             /** Level */
             level: string;
             /** No */
@@ -1272,6 +1283,11 @@ export interface components {
             changes: {
                 [key: string]: unknown;
             }[];
+            /**
+             * Effect
+             * @default
+             */
+            effect: string;
             /** Label */
             label: string;
             /**

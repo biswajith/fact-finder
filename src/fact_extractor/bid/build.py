@@ -21,6 +21,7 @@ from ..playbooks import load as load_playbook
 from ..store import read_json_or, read_jsonl, write_json
 from . import group, keys, ladder, pairs
 from .conflicts import conflict_json
+from .labels import name_of
 from .levels import apply_levels, citation_level
 from .manifest import Bid, BidDocument, Manifest
 from .order import issue_order, role
@@ -129,7 +130,7 @@ def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
     answers = read_json_or(bid.paths.pairs, None)
     if isinstance(answers, dict) and answers:
         order = [d.doc_id for d in issue_order(manifest)]
-        built.conflicts += pairs.settle(pairs.pairs(built.facts), answers, pairs.Standing(built.facts, order, manifest.precedence))
+        built.conflicts += pairs.settle(pairs.pairs(built.facts), answers, pairs.Standing(built.facts, order, manifest.precedence, {d.doc_id: name_of(d) for d in manifest.documents}))
 
 
 def _apply_keys(built: _Built, manifest: Manifest) -> None:

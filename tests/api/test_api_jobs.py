@@ -226,7 +226,7 @@ async def test_a_whole_bid_through_the_routes(c, root, model):
 
     got = (await c.get("/api/bids/ulster/facts", params={"limit": 1000})).json()
     assert [d["doc_id"] for d in got["documents"]] == ["RFP", "call", "deal"]
-    assert set(got["documents"][0]) == {"no", "doc_id", "file_name", "playbook", "level", "visibility", "issue_date", "issue_number", "has_pdf"}
+    assert set(got["documents"][0]) == {"no", "doc_id", "label", "file_name", "playbook", "level", "visibility", "issue_date", "issue_number", "has_pdf"}
     assert [(d["has_pdf"], d["level"], d["visibility"]) for d in got["documents"]] == [
         (True, "1", "external"), (False, "by speaker", "internal"), (False, "4", "internal")]
     facts = facts_of(got)
