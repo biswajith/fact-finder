@@ -78,7 +78,8 @@ def small_model(req):
 
 
 def who(req) -> str:
-    """Who speaks each line of the Gong JSON: a `speakerId: sN` line opens that party's turn."""
+    """Who speaks each line of the Gong JSON: a `speakerId: sN` line opens that party's turn, and is no one's words itself (like the
+    call's title and the attendee lines, which carry `name:`)."""
     names = dict(re.findall(r"speakerId: (s\d); name: ([^;\n]+)", req.document))
     lines = req.document.split("\nLINES\n", 1)[1].splitlines()
     before = req.document.split("\nLINES\n", 1)[0]
@@ -86,9 +87,10 @@ def who(req) -> str:
     out = []
     for ln in lines:
         i, _, text = ln.partition("] ")
-        if m := re.fullmatch(r"speakerId: (s\d)", text):
-            last = m.group(1)
-        out.append(f"{i.lstrip('[')}|{'-' if 'name:' in text or last == '-' else names[last]}")
+        marker = re.fullmatch(r"speakerId: (s\d)", text)
+        if marker:
+            last = marker.group(1)
+        out.append(f"{i.lstrip('[')}|{'-' if marker or 'name:' in text or last == '-' else names[last]}")
     return "\n".join(out) + f"\nEND|{len(out)}\n"
 
 

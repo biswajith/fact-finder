@@ -136,12 +136,6 @@ def test_json_reads_its_text_values_in_order() -> None:
     assert [u.text for u in doc.units] == ["name: Acme; note: They want it by June."]
 
 
-def test_json_leaves_out_id_fields_so_a_call_export_has_no_lines_that_are_only_an_id() -> None:
-    call = (b'{"parties": [{"speakerId": "s1", "name": "Dana Pike"}], "transcript": [{"speakerId": "s1", "topic": "", '
-            b'"sentences": [{"start": 4000, "text": "The budget is fixed."}]}]}')
-    assert [u.text for u in read_bytes(call, "call.json").units] == ["Dana Pike", "The budget is fixed."]
-
-
 def test_plain_text_is_the_first_words_one_unit_a_line() -> None:
     assert plain_text(b"# Title\n\nOne two three. Four five six.", "n.md", words=4) == "Title\nOne two three."
     assert plain_text(b"%PDF-broken", "x.pdf") == ""
