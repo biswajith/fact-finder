@@ -11,6 +11,20 @@ export const keys = {
   job: (id: string) => ['job', id] as const,
   lines: (id: string, no: number) => ['lines', id, no] as const,
   status: ['status'] as const,
+  // What a page reads of a bid sits under ['bid', id, ...], so one prefix reaches it all (see changed.ts).
+  facts: (id: string) => ['bid', id, 'facts'] as const,
+  factList: (id: string, query: string) => ['bid', id, 'facts', 'list', query] as const,
+  fact: (id: string, factId: string) => ['bid', id, 'facts', 'one', factId] as const,
+  conflicts: (id: string) => ['bid', id, 'conflicts'] as const,
+  values: (id: string) => ['bid', id, 'values'] as const,
+  changes: (id: string) => ['bid', id, 'changes'] as const,
+  overview: (id: string, view: string) => ['bid', id, 'overview', view] as const,
+  summaries: (id: string) => ['bid', id, 'summaries'] as const,
+  timeline: (id: string, factIds: string) => ['bid', id, 'timeline', factIds] as const,
+  chat: (id: string) => ['bid', id, 'chat'] as const,
+  report: (id: string) => ['bid', id, 'report'] as const,
+  sessions: (id: string) => ['bid', id, 'sessions'] as const,
+  session: (id: string, sessionId: string) => ['bid', id, 'sessions', sessionId] as const,
 };
 
 export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: () => getJson<Status>('/status') });

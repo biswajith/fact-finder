@@ -50,3 +50,31 @@ export function fieldName(field: string): string {
   const names: Record<string, string> = { citation_ids: 'Citations', text: 'Text', category: 'Category', flags: 'Flags', note: 'Note' };
   return names[field] ?? (field[0].toUpperCase() + field.slice(1)).replace(/_/g, ' ');
 }
+
+const OP_LABEL: Record<string, string> = {
+  edit: 'Edited a fact', delete: 'Deleted a fact', restore: 'Restored a fact', add: 'Added a fact', raise: 'Found a conflict',
+  resolve: 'Resolved a conflict', reopen: 'Reopened a conflict', undo: 'Undid a change', reject_relation: 'Rejected a link', ungroup: 'Ungrouped statements',
+  set_value: 'Set a value',
+};
+
+export const opLabel = (op: string): string => OP_LABEL[op] ?? op;
+
+/** Who made a change: the chat's tools, or the person on the screen. */
+export const whoMade = (source: string): string => (source === 'chat' ? 'The chat' : 'You');
+
+/** "25 Nov, 14:51" from an ISO time; an empty string for one that is not a date. */
+export function whenMade(iso: string): string {
+  const d = new Date(iso);
+  return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+}
+
+/** A change can be undone while it stands: not already undone, and not an undo itself. */
+export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo';
+
+const str = (v: unknown): string => (typeof v === 'string' ? v : '');
+
+/** What a change's record says beyond the fields the schema names: the fields before it, a conflict's title and choice, a value's words. */
+export function detailsOf(c: Record<string, unknown>): { before: Record<string, unknown>; conflictTitle: string; choice: string; description: string } {
+  const before = c.before && typeof c.before === 'object' && !Array.isArray(c.before) ? (c.before as Record<string, unknown>) : {};
+  return { before, conflictTitle: str(c.conflict_title), choice: str(c.choice), description: str(c.description) };
+}

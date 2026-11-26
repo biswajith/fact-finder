@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { fieldName, fieldValue, wordDiff } from './changesView';
+import { canUndo, detailsOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
 
 describe('wordDiff', () => {
   it('marks only the words that changed', () => {
@@ -31,5 +31,31 @@ describe('fields in words', () => {
     expect(fieldValue('category', 'B')).toBe('Buyer information');
     expect(fieldValue('flags', [])).toBe('none');
     expect(fieldName('citation_ids')).toBe('Citations');
+  });
+});
+
+describe('what a change shows', () => {
+  it('words the operation and who made it', () => {
+    expect(opLabel('set_value')).toBe('Set a value');
+    expect(opLabel('mystery')).toBe('mystery');
+    expect(whoMade('chat')).toBe('The chat');
+    expect(whoMade('ui')).toBe('You');
+  });
+
+  it('lets a standing change be undone, and not one already undone or an undo', () => {
+    expect(canUndo({ undone: false, op: 'edit' })).toBe(true);
+    expect(canUndo({ undone: true, op: 'edit' })).toBe(false);
+    expect(canUndo({ undone: false, op: 'undo' })).toBe(false);
+  });
+
+  it('reads the details a change record carries beyond its named fields', () => {
+    expect(detailsOf({ before: { text: 'old' }, conflict_title: 'Two dates', choice: 'Page 3', description: 'Set a to b' }))
+      .toEqual({ before: { text: 'old' }, conflictTitle: 'Two dates', choice: 'Page 3', description: 'Set a to b' });
+    expect(detailsOf({ before: 'x' })).toEqual({ before: {}, conflictTitle: '', choice: '', description: '' });
+  });
+
+  it('gives a time as day, month and clock, and nothing for a bad one', () => {
+    expect(whenMade('not a date')).toBe('');
+    expect(whenMade('2026-11-25T14:51:48Z')).toMatch(/25 Nov/);
   });
 });

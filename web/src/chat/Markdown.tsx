@@ -1,0 +1,47 @@
+import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
+import remarkGfm from 'remark-gfm';
+import { linkifyFactTokens } from '../lib/factTokens';
+import { splitBlocks } from '../lib/chatBlocks';
+import { CiteChip } from './CiteChip';
+import styles from './Markdown.module.css';
+import { SourceSnippet } from './SourceSnippet';
+import { Timeline } from './Timeline';
+
+const keepFactUrls = (url: string) => (url.startsWith('fact:') ? url : defaultUrlTransform(url));
+
+/** Assistant text as safe Markdown (no raw HTML), with fact ids shown as citation chips. */
+function Markdown({ bid, text }: { bid: string; text: string }) {
+  return (
+    <div className={styles.md}>
+      <ReactMarkdown
+        remarkPlugins={[remarkGfm]}
+        urlTransform={keepFactUrls}
+        components={{
+          a({ href, children }) {
+            if (href?.startsWith('fact:')) {
+              return <span className={styles.chips}>{href.slice(5).split(',').filter(Boolean).map((id) => <CiteChip key={id} bid={bid} id={id} />)}</span>;
+            }
+            return <a href={href} target="_blank" rel="noopener noreferrer">{children}</a>;
+          },
+          table({ children }) {
+            return <div className={styles.table}><table>{children}</table></div>;
+          },
+        }}
+      >
+        {linkifyFactTokens(text)}
+      </ReactMarkdown>
+    </div>
+  );
+}
+
+/** An answer: Markdown parts, with the source and timeline blocks drawn from stored facts. `streaming` holds back an unfinished block line. */
+export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; text: string; streaming?: boolean }) {
+  return (
+    <>
+      {splitBlocks(text, { streaming }).map((p, i) =>
+        p.kind === 'text' ? <Markdown key={i} bid={bid} text={p.text} />
+          : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
+            : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
+    </>
+  );
+}

@@ -85,7 +85,7 @@ export interface PlanStep { text: string; items: string[]; done: boolean }
 
 /** A list at the end of a step ("..., including scope, volumes, and terms") as separate items,
  * so a long run of topics can be shown as tags. Fewer than three items stay in the sentence. */
-function stepItems(step: string): { text: string; items: string[] } {
+export function stepItems(step: string): { text: string; items: string[] } {
   const m = step.match(/^(.*?)(?:,\s*|\s+)(?:including|such as|covering)\s+(.+?)\.?$/i);
   if (!m) return { text: step, items: [] };
   const items = m[2].split(/\s*,\s*(?:and\s+|or\s+)?|\s+and\s+(?=[^,]*$)/).map((x) => x.trim()).filter(Boolean);

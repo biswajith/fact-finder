@@ -8,6 +8,17 @@ export interface ToolStep {
   summary?: string;
 }
 
+export interface PlanStepState { step: string; done: boolean }
+
+/** How a turn was planned: the steps, what the plan assumed, and the facts it would change. `awaiting_approval` is a plan that waits for a yes. */
+export interface Planning {
+  status?: string;
+  steps?: PlanStepState[];
+  findings?: string;
+  assumed?: string;
+  changes?: { op: string; id: string }[];
+}
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -15,6 +26,7 @@ export interface ChatMessage {
   text: string;
   tools?: ToolStep[];
   conflict_ids?: string[];
+  planning?: Planning | null;
 }
 
 export type ChangedWhat = 'facts' | 'conflicts' | 'summaries';
@@ -24,5 +36,6 @@ export type ChatEvent =
   | ({ type: 'tool' } & ToolStep)
   | { type: 'changed'; what: ChangedWhat[] }
   | { type: 'conflict'; conflict_id: string }
+  | ({ type: 'plan' } & Planning)
   | { type: 'error'; message: string }
   | { type: 'done'; message: ChatMessage };

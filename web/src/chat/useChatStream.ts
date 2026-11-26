@@ -1,0 +1,43 @@
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { streamChat } from '../api/chatQueries';
+import { changed } from '../api/changed';
+import { keys } from '../api/queries';
+import type { ChatMessage } from '../lib/chatEvents';
+import { appendTurn, applyEvent, changesData, startPending, type Pending } from '../lib/chatStream';
+
+/** Sending a message: the answer as it arrives (`pending`), and what went wrong. The stored history is refetched when the turn ends. */
+export function useChatStream(bid: string) {
+  const qc = useQueryClient();
+  const [pending, setPending] = useState<Pending | null>(null);
+  const [error, setError] = useState('');
+  const abort = useRef<AbortController | null>(null);
+  useEffect(() => () => abort.current?.abort(), [bid]);
+
+  const send = useCallback(async (message: string) => {
+    const ac = new AbortController();
+    abort.current = ac;
+    let state = startPending(message);
+    let final: ChatMessage | null = null;
+    setPending(state);
+    setError('');
+    try {
+      await streamChat(bid, message, (e) => {
+        state = applyEvent(state, e);
+        if (e.type === 'done') final = e.message;
+        setPending(state);
+        if (changesData(e)) void changed(qc, bid);
+      }, ac.signal);
+    } catch (e) {
+      if (ac.signal.aborted) return;
+      state = { ...state, error: e instanceof Error ? e.message : String(e) };
+    }
+    if (ac.signal.aborted) return;
+    qc.setQueryData<ChatMessage[]>(keys.chat(bid), (old) => appendTurn(old ?? [], state, final, new Date().toISOString()));
+    setError(state.error);
+    setPending(null);
+    await Promise.all([qc.invalidateQueries({ queryKey: keys.chat(bid) }), changed(qc, bid)]);
+  }, [bid, qc]);
+
+  return { pending, error, send, sending: pending !== null, dismiss: () => setError('') };
+}

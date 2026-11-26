@@ -1,0 +1,67 @@
+import { expect, test } from '@playwright/test';
+
+test('the facts are filtered, one is opened, edited and deleted, and the CSV downloads', async ({ page }) => {
+  await page.goto('/bids/durham/facts');
+  await expect(page.getByRole('heading', { name: 'Facts', level: 1 })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'This bid' }).getByRole('link', { name: /Facts/ })).toContainText('481');
+
+  // a filter narrows the list and lives in the URL
+  await page.getByRole('searchbox', { name: 'Search the facts' }).fill('go-live');
+  await expect(page).toHaveURL(/q=go-live/);
+  const rows = page.getByRole('link', { name: /go-live/i });
+  await expect(rows.first()).toBeVisible();
+
+  // a fact opens in the main column, with its citation shown by the document's label
+  await rows.first().click();
+  await expect(page).toHaveURL(/fact=f_/);
+  const fact = page.getByRole('article', { name: 'Fact' });
+  await expect(fact.getByRole('heading', { name: 'Where it comes from' })).toBeVisible();
+  await expect(fact.getByText(/^Read from /)).toBeVisible();
+
+  // edit it: the text changes and the change shows as a word diff against the first reading
+  await fact.getByRole('button', { name: 'Edit', exact: true }).click();
+  await fact.getByRole('textbox', { name: 'Fact text' }).fill('Go-live is planned for the autumn of 2026.');
+  await fact.getByRole('button', { name: 'Save change' }).click();
+  await expect(fact.getByText('Changed from the first reading')).toBeVisible();
+
+  // delete it, then restore it
+  await fact.getByRole('button', { name: 'Delete', exact: true }).click();
+  await expect(fact.getByText('Deleted', { exact: true })).toBeVisible();
+  await fact.getByRole('button', { name: 'Restore', exact: true }).click();
+  await expect(fact.getByText('Deleted', { exact: true })).toHaveCount(0);
+
+  // back to the list, and the export downloads a CSV of the filtered list
+  await fact.getByRole('link', { name: 'Back to the facts' }).click();
+  await expect(page).toHaveURL(/q=go-live/);
+  const download = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Export CSV' }).click();
+  await page.getByRole('menuitem', { name: /For the team/ }).click();
+  expect((await download).suggestedFilename()).toBe('durham_bid_facts.csv');
+});
+
+test('the chat answers, shows a plan that waits for a yes, and carries it out when told to', async ({ page }) => {
+  await page.goto('/bids/durham/facts');
+  await page.getByRole('button', { name: 'Ask in chat' }).click();
+  const chat = page.getByRole('complementary', { name: 'Chat' });
+  await expect(chat).toBeVisible();
+
+  await chat.getByRole('textbox', { name: 'Message' }).fill('When is go-live?');
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.getByText('The City expects go-live in 2026')).toBeVisible();
+  await expect(chat.getByText('Look up the go-live date')).toBeVisible();
+
+  // a plan that changes a fact on a guess waits for a yes
+  await chat.getByRole('textbox', { name: 'Message' }).fill('Write the solicitation number out in full');
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.getByText(/I am assuming: You meant the RFP/)).toBeVisible();
+  await expect(chat.getByRole('button', { name: 'No, change the plan' })).toBeVisible();
+  await chat.getByRole('button', { name: 'Yes, proceed' }).click();
+  await expect(chat.getByText('Done: the solicitation number is written out in full.')).toBeVisible();
+  await expect(chat.getByRole('button', { name: 'Yes, proceed' })).toHaveCount(0);
+
+  // the change is in the activity feed, with the chat as its source
+  await page.goto('/bids/durham/changes');
+  const edit = page.getByRole('listitem', { name: /Edited a fact/ }).filter({ hasText: 'The chat' });
+  await expect(edit).toContainText('RFP 24-0031');
+  await expect(edit).toContainText('The customer asked for it in full');
+});

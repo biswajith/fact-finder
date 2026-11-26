@@ -1,0 +1,2 @@
+.link { display: inline-flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); color: var(--text); }
+.doc { font-size: var(--font-sm); color: var(--text-muted); }
