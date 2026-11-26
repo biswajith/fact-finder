@@ -1,0 +1,4 @@
+{
+  "ignores": ["@eslint/js", "globals", "eslint-plugin-react-hooks", "typescript-eslint"],
+  "ignore-dirs": ["test-results", "playwright-report", ".scratch"]
+}

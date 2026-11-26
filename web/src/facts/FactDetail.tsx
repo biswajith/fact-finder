@@ -4,7 +4,7 @@ import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
 import { Link } from 'react-router';
 import { useDeleteFact, useFact, useFactDocuments, usePatchFact, useRestoreFact } from '../api/factQueries';
 import type { Fact } from '../api/types';
-import { originalOf, problemsOf, replacedByOf, resolutionOf, staleOf } from '../lib/factExtras';
+import { originalOf, problemsOf, replacedState, resolutionOf, staleOf } from '../lib/factExtras';
 import { wordDiff } from '../lib/changesView';
 import { categoryName } from '../lib/factsView';
 import { Chip, FlagChips, LevelChip, StatusChip } from '../ui/Chip';
@@ -29,14 +29,20 @@ export function patchOf(f: Fact, v: FactFormValues) {
   return patch;
 }
 
-function Alerts({ fact }: { fact: Fact }) {
+function Replaced({ fact, hrefFor }: { fact: Fact; hrefFor: (id: string) => string }) {
+  const state = replacedState(fact);
+  if (!state) return null;
+  if (state.kind === 'by') return <div className={styles.alert}>Replaced by a later document: <Link to={hrefFor(state.id)}>see the fact that replaces it</Link>.</div>;
+  return <div className={styles.alert}>{state.kind === 'removed' ? 'Removed by a later document.' : 'Replaced by a later document.'}</div>;
+}
+
+function Alerts({ fact, hrefFor }: { fact: Fact; hrefFor: (id: string) => string }) {
   const problems = problemsOf(fact);
   const stale = staleOf(fact);
-  const replacedBy = replacedByOf(fact);
   const decided = resolutionOf(fact);
   return (
     <>
-      {replacedBy && <div className={styles.alert}>Replaced by a later document.</div>}
+      <Replaced fact={fact} hrefFor={hrefFor} />
       {stale && <div className={styles.alert}>Check: {stale}</div>}
       {problems.length > 0 && <div className={styles.alert}><strong>Needs review</strong><ul>{problems.map((p) => <li key={p}>{p}</li>)}</ul></div>}
       {decided && <div className={styles.alert}>You decided: {decided}</div>}
@@ -107,7 +113,7 @@ function Body({ bid, fact, props }: { bid: string; fact: Fact; props: Props }) {
           <FactForm fact={fact} busy={patch.isPending} onSubmit={save} onCancel={() => setEditing(false)} />
         </>
       ) : (
-        <><Text fact={fact} /><Alerts fact={fact} /><Actions bid={bid} fact={fact} onEdit={() => setEditing(true)} onAsk={() => props.onAsk(fact)} /></>
+        <><Text fact={fact} /><Alerts fact={fact} hrefFor={props.hrefFor} /><Actions bid={bid} fact={fact} onEdit={() => setEditing(true)} onAsk={() => props.onAsk(fact)} /></>
       )}
       <Sources {...ctx} />
       <Reading fact={fact} />

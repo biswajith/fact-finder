@@ -7,8 +7,6 @@ import { Link } from '../router';
 import styles from './ChatPanel.module.css';
 
 interface Props {
-  /** `drawer` slides over the page; `docked` sits beside it. */
-  mode: 'drawer' | 'docked';
   onClose: () => void;
   hrefFor: (factId: string) => string;
   /** A fact the customer asked about from its detail: the box starts with a question about it. */
@@ -46,11 +44,11 @@ function PlanCard({ m, hrefFor }: { m: ChatMessage; hrefFor: (id: string) => str
   );
 }
 
-export function ChatPanel({ mode, onClose, hrefFor, about }: Props) {
+export function ChatPanel({ onClose, hrefFor, about }: Props) {
   const [draft, setDraft] = useState(about ? `Tell me more about this fact: ${about}` : '');
   const strip = (t: string) => t.replace(/^Plan:\n(?:\d+\..*\n)+\n?/, '').replace(/(?:^|\n\n)I am assuming:[^\n]*/, '');
   return (
-    <aside className={`${styles.root} ${mode === 'drawer' ? styles.drawer : styles.docked}`} aria-label="Chat">
+    <aside className={`${styles.root} ${styles.docked}`} aria-label="Chat">
       <header className={styles.head}>
         <h2 className={styles.title}>Ask about this bid</h2>
         <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>

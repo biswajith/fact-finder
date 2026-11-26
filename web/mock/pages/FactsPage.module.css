@@ -1,9 +1,6 @@
 .root { display: flex; flex-direction: column; height: 100%; }
-.mockBar { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-4); background: var(--warn-soft); border-bottom: 1px dashed var(--warn); font-size: var(--font-sm); color: var(--warn); }
 .stage { position: relative; display: flex; flex: 1; min-height: 0; }
 .scroll { flex: 1; min-width: 0; overflow: auto; }
-.withPanel { margin-right: 560px; }
-.panel { position: absolute; top: 0; right: 0; bottom: 0; width: 560px; z-index: 2; }
 .inner { max-width: 1180px; margin: 0 auto; padding: var(--space-5) var(--space-5) var(--space-6); }
 .title { margin: 0 0 var(--space-3); font-size: var(--font-xl); }
 .filters { display: flex; flex-direction: column; gap: var(--space-3); padding-bottom: var(--space-3); }

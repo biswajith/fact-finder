@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import { ActionGroup, Item, Menu, MenuTrigger, ActionButton, Picker, SearchField, Switch, ToastQueue, Button, ToggleButton } from '@adobe/react-spectrum';
+import { Item, Menu, MenuTrigger, ActionButton, Picker, SearchField, Switch, ToastQueue, Button, ToggleButton } from '@adobe/react-spectrum';
 import { facts, allFacts, type Fact, type FactItem } from '../durham';
 import { Chip, LevelChip, StatusChip } from '../ui/Chip';
 import { Link, href, useRoute, withQuery } from '../router';
@@ -43,7 +43,6 @@ function ItemBlock({ it, hrefFor, openId }: { it: FactItem; hrefFor: (id: string
 
 export function FactsPage() {
   const { query, go } = useRoute();
-  const variant = query.get('v') === 'b' ? 'b' : 'a';
   const openId = query.get('fact') ?? '';
   const chatOpen = query.get('chat') === '1';
   const x = parseFilters(query);
@@ -105,46 +104,15 @@ export function FactsPage() {
   const detail = openId && (
     <FactDetail
       factId={openId}
-      mode={variant === 'a' ? 'panel' : 'page'}
       backTo={listHref}
-      onClose={() => go(listHref)}
       onAsk={(f) => { setAbout(f.text); set({ chat: '1' }, false); }}
       hrefFor={hrefFor}
     />
   );
-  const chat = chatOpen && <ChatPanel key={about} mode={variant === 'a' ? 'drawer' : 'docked'} about={about} onClose={() => set({ chat: undefined }, false)} hrefFor={hrefFor} />;
+  const chat = chatOpen && <ChatPanel key={about} about={about} onClose={() => set({ chat: undefined }, false)} hrefFor={hrefFor} />;
 
-  const switcher = (
-    <div className={styles.mockBar}>
-      <span>Mock: two layouts to choose from</span>
-      <ActionGroup aria-label="Layout" selectionMode="single" disallowEmptySelection density="compact" selectedKeys={[variant]} onSelectionChange={(k) => set({ v: [...k][0] === 'b' ? 'b' : undefined }, false)}>
-        <Item key="a">A: wide panel, chat drawer</Item>
-        <Item key="b">B: detail in the page, chat docked</Item>
-      </ActionGroup>
-    </div>
-  );
-
-  if (variant === 'a') {
-    return (
-      <div className={styles.root}>
-        {switcher}
-        <div className={styles.stage}>
-          <div className={`${styles.scroll} ${openId ? styles.withPanel : ''}`}>
-            <div className={styles.inner}>
-              <h1 className={styles.title}>Facts</h1>
-              {filters}
-              {list}
-            </div>
-          </div>
-          {openId && <div className={styles.panel}>{detail}</div>}
-          {chat}
-        </div>
-      </div>
-    );
-  }
   return (
     <div className={styles.root}>
-      {switcher}
       <div className={styles.stage}>
         <div className={styles.scroll}>
           <div className={styles.inner}>

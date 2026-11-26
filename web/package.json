@@ -11,7 +11,8 @@
     "mock": "vite --config mock/vite.config.ts",
     "gen:types": "uv run --project .. python ../scripts/openapi.py openapi.json && node scripts/gen-types.mjs",
     "lint": "node scripts/lint.mjs",
-    "e2e": "playwright test"
+    "e2e": "playwright test",
+    "depcheck": "node scripts/depcheck.mjs"
   },
   "dependencies": {
     "@adobe/react-spectrum": "^3.47.7",

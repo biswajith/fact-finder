@@ -2,7 +2,7 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useFact, useRejectRelation } from '../api/factQueries';
 import type { Fact } from '../api/types';
-import { agreementOf, conflictIdsOf, kindWords, otherEnd, playbookOf, relationsOf, votesOf, type Relation } from '../lib/factExtras';
+import { agreementOf, conflictIdsOf, playbookOf, relationLines, votesOf, type RelationLine } from '../lib/factExtras';
 import { labelOf } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import { CitationLine } from '../ui/CitationLine';
@@ -40,17 +40,16 @@ export function Reading({ fact }: { fact: Fact }) {
   );
 }
 
-function Related({ bid, relation, fact, labels, hrefFor }: Ctx & { relation: Relation }) {
+function Related({ bid, line, labels, hrefFor }: Ctx & { line: RelationLine }) {
   const reject = useRejectRelation(bid);
-  const end = otherEnd(relation, fact.fact_id);
-  const other = useFact(bid, end.factId);
+  const other = useFact(bid, line.other.factId);
   return (
     <li>
       <span className={styles.link}>
-        <Chip tone="info">{kindWords(relation.kind)}</Chip>
-        {end.factId ? <Link to={hrefFor(end.factId)}>{other.data?.text ?? end.factId}</Link> : <span className={styles.muted}>a passage of another document</span>}
+        <Chip tone="info">{line.words}</Chip>
+        {line.other.factId ? <Link to={hrefFor(line.other.factId)}>{other.data?.text ?? line.other.factId}</Link> : <span className={styles.muted}>a passage of another document ({line.other.unit})</span>}
         {other.data && <span className={styles.muted}>({labelOf(labels, other.data.doc_no)})</span>}
-        <Button variant="secondary" isQuiet isDisabled={reject.isPending} onPress={() => reject.mutate(relation.id)} aria-label={`Reject this link: ${kindWords(relation.kind)}`}>Reject</Button>
+        <Button variant="secondary" isQuiet isDisabled={reject.isPending} onPress={() => reject.mutate(line.id)} aria-label={`Reject this link: ${line.words}`}>Reject</Button>
       </span>
       {reject.isError && <InlineError title="Could not reject the link" error={reject.error} />}
     </li>
@@ -59,12 +58,12 @@ function Related({ bid, relation, fact, labels, hrefFor }: Ctx & { relation: Rel
 
 /** The statements elsewhere that confirm, change or contradict this one, each with a way to reject the link. */
 export function Elsewhere(ctx: Ctx) {
-  const relations = relationsOf(ctx.fact);
-  if (!relations.length) return null;
+  const lines = relationLines(ctx.fact);
+  if (!lines.length) return null;
   return (
     <>
       <h3 className={styles.h}>Stated elsewhere</h3>
-      <ul className={styles.list}>{relations.map((r) => <Related key={r.id} {...ctx} relation={r} />)}</ul>
+      <ul className={styles.list}>{lines.map((l) => <Related key={`${l.id}|${l.other.factId}|${l.other.unit}`} {...ctx} line={l} />)}</ul>
     </>
   );
 }

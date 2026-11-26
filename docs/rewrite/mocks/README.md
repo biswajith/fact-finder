@@ -17,7 +17,7 @@ Where the API gives nothing, the mock leaves the thing out (see "Would need API"
 | `/bids/transit-hub-cctv` | 1 bid home before the first read |
 | `/bids/durham` | 1 bid home after the read: opens on Overview |
 | `/bids/transit-hub-cctv/intake` | 2 intake (five steps) |
-| `/bids/durham/facts?v=a` or `?v=b`, `&fact=f_...`, `&chat=1` | 3 facts and fact detail, two layouts |
+| `/bids/durham/facts`, `?fact=f_...`, `&chat=1` | 3 facts and fact detail (layout B; layout A was dropped on approval) |
 | `/bids/durham/overview` | 4 overview |
 | `/bids/durham/values` | 5 values |
 | `/bids/durham/conflicts` | 6 conflicts |
@@ -102,7 +102,7 @@ Added on approval:
 
 ---
 
-## 3. Facts and fact detail: two layouts
+## 3. Facts and fact detail: two layouts (layout A was dropped on approval; the mock and its screenshots keep B)
 
 **A: wide right panel, chat as a drawer over it.** Opening a fact narrows the list; opening the chat slides a drawer over the panel.
 ![A: list](03-facts-a-list.png)
@@ -113,7 +113,7 @@ Added on approval:
 ![B: fact open](03-facts-b-detail.png)
 ![B: list with the chat docked](03-facts-b-list-chat.png)
 
-Switch between them with the bar at the top of the page (`?v=a`, `?v=b`). The open fact is in the URL (`?fact=`), and so are the
+The mock showed both with a bar at the top of the page (`?v=a`, `?v=b`); the bar and layout A are gone. The open fact is in the URL (`?fact=`), and so are the
 filters and the open chat.
 
 **What changed**

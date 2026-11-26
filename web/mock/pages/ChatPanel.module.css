@@ -1,9 +1,5 @@
 .root { display: flex; flex-direction: column; background: var(--surface); border-left: 1px solid var(--border); min-height: 0; }
 .docked { width: 380px; height: 100%; flex: none; }
-.drawer { position: absolute; top: 0; right: 0; bottom: 0; width: 420px; z-index: 5; box-shadow: var(--shadow-panel); animation: slide 0.18s ease-out; }
-@keyframes slide { from { transform: translateX(32px); opacity: 0.3; } to { transform: none; opacity: 1; } }
-@media (prefers-reduced-motion: reduce) { .drawer { animation: none; } }
-.head { display: flex; align-items: center; justify-content: space-between; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-soft); }
 .title { margin: 0; font-size: var(--font-md); }
 .log { flex: 1; overflow: auto; padding: var(--space-4); display: flex; flex-direction: column; gap: var(--space-3); }
 .msg { max-width: 92%; font-size: var(--font-md); line-height: 1.5; }

@@ -1,6 +1,5 @@
 import { useState } from 'react';
-import { ActionButton, Button, TextArea } from '@adobe/react-spectrum';
-import Close from '@spectrum-icons/workflow/Close';
+import { Button, TextArea } from '@adobe/react-spectrum';
 import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
 import { wordDiff } from '../../src/lib/changesView';
 import { Chip, LevelChip, StatusChip } from '../ui/Chip';
@@ -13,15 +12,12 @@ import styles from './FactDetail.module.css';
 
 interface Props {
   factId: string;
-  /** `panel` is a wide right panel with a close button; `page` fills the main column and has a back link. */
-  mode: 'panel' | 'page';
   backTo: string;
-  onClose: () => void;
   onAsk: (f: Fact) => void;
   hrefFor: (id: string) => string;
 }
 
-export function FactDetail({ factId, mode, backTo, onClose, onAsk, hrefFor }: Props) {
+export function FactDetail({ factId, backTo, onAsk, hrefFor }: Props) {
   const f = fact(factId);
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
@@ -35,16 +31,11 @@ export function FactDetail({ factId, mode, backTo, onClose, onAsk, hrefFor }: Pr
   const links = (x.relations ?? []).filter((r) => !r.rejected);
   const otherEnd = (r: NonNullable<typeof x.relations>[number]) => (r.from.fact_id === f.fact_id ? r.to.fact_id : r.from.fact_id);
   return (
-    <article className={`${styles.root} ${mode === 'panel' ? styles.panel : styles.page}`} aria-label="Fact">
+    <article className={`${styles.root} ${styles.page}`} aria-label="Fact">
       <header className={styles.head}>
-        {mode === 'page' ? (
-          <Link to={backTo} className={styles.back}><ChevronLeft size="S" />Back to the facts</Link>
-        ) : (
-          <div className={styles.kicker}>{categoryName(f.category)}</div>
-        )}
-        {mode === 'panel' && <ActionButton isQuiet aria-label="Close the fact" onPress={onClose}><Close /></ActionButton>}
+        <Link to={backTo} className={styles.back}><ChevronLeft size="S" />Back to the facts</Link>
       </header>
-      {mode === 'page' && <div className={styles.kicker}>{categoryName(f.category)}</div>}
+      <div className={styles.kicker}>{categoryName(f.category)}</div>
       <div className={styles.chips}>
         <LevelChip level={f.level} />
         <StatusChip status={f.status} />
