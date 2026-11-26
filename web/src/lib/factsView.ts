@@ -76,6 +76,13 @@ export function withoutReplaced(items: FactItem[]): FactItem[] {
 
 export const countFacts = (items: FactItem[]): number => items.reduce((n, it) => n + it.facts.length, 0);
 
+/** The count line: while more pages remain, say how many of the server's total are shown. */
+export function countText(shown: number, total: number, more: boolean, filtered: boolean): string {
+  const noun = total === 1 ? 'fact' : 'facts';
+  const tail = filtered ? ' match' : '';
+  return more ? `Showing ${shown} of ${total} ${noun}${tail ? ' that match' : ''}.` : `${shown} ${shown === 1 ? 'fact' : 'facts'}${tail}.`;
+}
+
 /** Page numbers as the summaries give them ("1; 8"): a document without pages (a call, notes) has page 0, which is left out. */
 export const pagesOf = (pages: string): string => pages.split(';').map((p) => p.trim()).filter((p) => p && p !== '0').join('; ');
 

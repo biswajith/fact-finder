@@ -21,7 +21,7 @@ ORIGIN_MEANING: dict[str, str] = {
     "raised": "Someone raised this in the chat.",
 }
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
-KEEP_EFFECT = "Changes nothing. Both facts stay as they are."
+KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
 
 
 def origin_meaning(origin: str) -> str:

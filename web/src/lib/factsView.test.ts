@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { FactItem } from '../api/types';
-import { countFacts, docLabels, factsLink, isFiltered, labelOf, pageText, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
+import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageText, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
 
 const fact = (id: string, flags: string[] = []) => ({ fact_id: id, category: 'R', text: id, flags, citations: [] }) as unknown as FactItem['facts'][number];
 const item = (...facts: FactItem['facts']): FactItem => ({ kind: 'single', title: '', facts });
@@ -55,5 +55,16 @@ describe('wording', () => {
     const labels = docLabels([{ no: 3, label: 'Addendum 1' }]);
     expect(labelOf(labels, 3)).toBe('Addendum 1');
     expect(labelOf(labels, 9)).toBe('Document 9');
+  });
+});
+
+describe('countText', () => {
+  it('says how many of the total are shown while more pages remain', () => {
+    expect(countText(77, 481, true, false)).toBe('Showing 77 of 481 facts.');
+    expect(countText(5, 12, true, true)).toBe('Showing 5 of 12 facts that match.');
+  });
+  it('gives the plain count once everything is shown', () => {
+    expect(countText(1, 1, false, false)).toBe('1 fact.');
+    expect(countText(3, 3, false, true)).toBe('3 facts match.');
   });
 });

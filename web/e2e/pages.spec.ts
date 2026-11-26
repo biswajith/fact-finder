@@ -48,7 +48,7 @@ test('a conflict is resolved with an option, shown as resolved, and reopened', a
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
   const card = page.getByRole('article').first();
   // the server's words for what each option changes
-  await expect(card.getByText(/Changes nothing|Sets "|Marks the other fact|Edits the fact|Deletes the fact/).first()).toBeVisible();
+  await expect(card.getByText(/Changes nothing|Closes the conflict|Sets "|Marks the other fact|Edits the fact|Deletes the fact/).first()).toBeVisible();
   const title = await card.getByRole('heading', { level: 3 }).innerText();
   await card.getByRole('button', { name: /Choose|Ask/ }).first().click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list

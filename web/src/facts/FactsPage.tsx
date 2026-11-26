@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { ChatDock } from '../chat/ChatDock';
 import type { Bid } from '../api/types';
-import { countFacts, docLabels, isFiltered, linkTo, withParams, type FactFilters } from '../lib/factsView';
+import { countFacts, countText, docLabels, isFiltered, linkTo, withParams, type FactFilters } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { AddFactButton } from './AddFactDialog';
@@ -25,7 +25,7 @@ function FactsHome({ bid, filters, set, chatOpen }: Props) {
       <h1 className={styles.title}>Facts <AddFactButton bid={bid.bid_id} to={hrefFor} /></h1>
       {list.isError && <InlineError title="The facts could not be loaded" error={list.error} />}
       <FilterBar bid={bid.bid_id} filters={filters} set={set} documents={list.data?.documents ?? []} byCategory={list.data?.by_category ?? {}} replacedCount={replacedCount} chatOpen={chatOpen} />
-      <div className={styles.count} role="status">{list.data ? `${count} ${count === 1 ? 'fact' : 'facts'}${isFiltered(filters) ? ' match' : ''}.` : 'Loading the facts...'}</div>
+      <div className={styles.count} role="status">{list.data ? countText(count, list.data.total, more, isFiltered(filters)) : 'Loading the facts...'}</div>
       <FactList bid={bid.bid_id} items={items} more={more} onMore={showMore} hrefFor={hrefFor} openId="" labels={docLabels(bid.documents)} />
     </>
   );

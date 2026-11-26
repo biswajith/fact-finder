@@ -121,4 +121,4 @@ async def test_every_conflict_route_of_a_bid_that_does_not_exist_is_404(c, bid):
 async def test_the_server_words_each_option_and_the_origin(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
     assert q["meaning"] == "One document contradicts itself."
-    assert {o["effect"] for o in q["options"]} == {"Changes nothing. Both facts stay as they are."}
+    assert {o["effect"] for o in q["options"]} == {"Closes the conflict. Both facts stay as they are."}

@@ -21,7 +21,7 @@ export const ORIGINS: { key: string; label: string; says: string }[] = [
 /** What choosing an option does, in words: the server gives the change records, not the sentence. */
 export function whatItChanges(o: ConflictOption): string {
   if (o.question) return 'Changes nothing. The conflict stays open as a question for the buyer.';
-  if (!o.changes.length) return 'Changes nothing. Both facts stay as they are.';
+  if (!o.changes.length) return 'Closes the conflict. Both facts stay as they are.';
   return o.changes.map((c) => {
     const op = String(c.op);
     if (op === 'set_value') return `Sets "${String(c.key)}" to "${String(c.value)}".`;
