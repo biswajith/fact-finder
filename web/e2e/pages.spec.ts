@@ -1,0 +1,90 @@
+import { expect, test } from '@playwright/test';
+
+test('the overview opens three cards, folds the rest, and links each to its facts', async ({ page }) => {
+  await page.goto('/bids/durham/overview');
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
+  await expect(page.getByRole('link', { name: /Open conflicts/ })).toBeVisible();
+
+  // Key dates is a timeline; Submission and Go/no-go are open; the rest are folded
+  const dates = page.getByRole('region', { name: 'Key dates' });
+  await expect(dates.getByRole('listitem').first()).toContainText('2024');
+  const submission = page.getByRole('region', { name: 'Submission' });
+  await expect(submission.getByRole('button', { expanded: true })).toBeVisible();
+  const contract = page.getByRole('region', { name: 'Contract' });
+  await expect(contract.getByRole('button', { expanded: false })).toBeVisible();
+
+  // one "Show the facts" link goes to the facts of the card's categories
+  await submission.getByRole('link', { name: /Show the facts/ }).click();
+  await expect(page).toHaveURL(/\/bids\/durham\/facts\?cats=/);
+  await expect(page.getByRole('button', { name: 'Submission delivery' })).toHaveAttribute('aria-pressed', 'true');
+});
+
+test('the overview filter changes the view in the URL and the counts', async ({ page }) => {
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: /Which facts/ }).click();
+  await page.getByRole('option', { name: 'Bid facts' }).click();
+  await expect(page).toHaveURL(/view=Bid/);
+  await expect(page.getByRole('link', { name: /Risks/ })).toHaveAttribute('href', /flag=risk&view=Bid/);
+});
+
+test('a value is set with a reason, and it shows as set by you', async ({ page }) => {
+  await page.goto('/bids/durham/values');
+  await expect(page.getByRole('heading', { name: 'Values', level: 1 })).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search the values' }).fill('meter-to-cash');
+  const row = page.getByRole('row', { name: /Meter to cash module: Users/ });
+  await row.getByRole('button', { name: /Set value of/ }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('textbox', { name: 'Value' }).fill('55');
+  await dialog.getByRole('textbox', { name: /Why/ }).fill('Confirmed by the buyer');
+  await dialog.getByRole('button', { name: 'Set value' }).click();
+  await expect(row).toContainText('55');
+  await expect(row).toContainText('Set by you');
+  await expect(row).toContainText('Confirmed by the buyer');
+});
+
+test('a conflict is resolved with an option, shown as resolved, and reopened', async ({ page }) => {
+  await page.goto('/bids/durham/conflicts');
+  await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
+  const card = page.getByRole('article').first();
+  // the server's words for what each option changes
+  await expect(card.getByText(/Changes nothing|Sets "|Marks the other fact|Edits the fact|Deletes the fact/).first()).toBeVisible();
+  const title = await card.getByRole('heading', { level: 3 }).innerText();
+  await card.getByRole('button', { name: /Choose|Ask/ }).first().click();
+  await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list
+
+  await page.getByRole('button', { name: /Status/ }).click();
+  await page.getByRole('option', { name: 'Resolved' }).click();
+  const resolved = page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) });
+  await expect(resolved).toContainText('Resolved:');
+  await resolved.getByRole('button', { name: 'Reopen' }).click();
+  await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
+});
+
+test('a change shows in the feed and is undone', async ({ page, request }) => {
+  const facts = await (await request.get('/api/bids/durham/facts?limit=1')).json();
+  const first = facts.items[0].facts[0];
+  await request.patch(`/api/bids/durham/facts/${first.fact_id}`, { data: { note: 'checked in the smoke test', reason: 'smoke' } });
+  await page.goto('/bids/durham/changes');
+  const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) });
+  await expect(item).toContainText('checked in the smoke test');
+  await item.getByRole('button', { name: /Undo change/ }).click();
+  await expect(item).toContainText('Undone');
+  await expect(item.getByRole('button', { name: /Undo change/ })).toHaveCount(0);
+});
+
+test('the developer page has the run report, the costs and the chat log', async ({ page }) => {
+  await page.goto('/bids/durham/dev');
+  await expect(page.getByRole('heading', { name: 'Developer', level: 1 })).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Run report' })).toContainText('RFP');
+  await page.getByRole('tab', { name: 'Costs' }).click();
+  await expect(page).toHaveURL(/tab=costs/);
+  await expect(page.getByText('writing the summaries')).toBeVisible();
+  await page.getByRole('tab', { name: 'Chat log' }).click();
+  await expect(page.getByText(/The chat has not been used yet|Events of the session/)).toBeVisible();
+});
+
+test('the nav counts the open conflicts, the values and the changes', async ({ page }) => {
+  await page.goto('/bids/durham/overview');
+  const nav = page.getByRole('navigation', { name: 'This bid' });
+  for (const name of ['Conflicts', 'Values', 'Changes']) await expect(nav.getByRole('link', { name: new RegExp(`^${name}`) })).toContainText(/\d+/);
+});

@@ -3,8 +3,10 @@ import { BidFrame } from './shell/BidFrame';
 import { PlainFrame } from './shell/PlainFrame';
 import { BidHomePage } from './pages/BidHomePage';
 import { BidsPage } from './pages/BidsPage';
-import { NotYetPage } from './pages/NotYetPage';
 import { ChangesPage } from './changes/ChangesPage';
+import { OverviewPage } from './overview/OverviewPage';
+import { ValuesPage } from './values/ValuesPage';
+import { DeveloperPage } from './developer/DeveloperPage';
 import { ConflictsPage } from './conflicts/ConflictsPage';
 import { FactsPage } from './facts/FactsPage';
 import { IntakePage } from './intake/IntakePage';
@@ -20,12 +22,12 @@ export function App() {
       <Route path="bids/:bid" element={<BidFrame />}>
         <Route index element={<BidHomePage />} />
         <Route path="intake" element={<IntakePage />} />
-        <Route path="overview" element={<NotYetPage title="Overview" />} />
+        <Route path="overview" element={<OverviewPage />} />
         <Route path="facts" element={<FactsPage />} />
         <Route path="conflicts" element={<ConflictsPage />} />
-        <Route path="values" element={<NotYetPage title="Values" />} />
+        <Route path="values" element={<ValuesPage />} />
         <Route path="changes" element={<ChangesPage />} />
-        <Route path="dev" element={<NotYetPage title="Developer" />} />
+        <Route path="dev" element={<DeveloperPage />} />
       </Route>
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>

@@ -1,0 +1,24 @@
+.tools { display: flex; gap: var(--space-3); margin-bottom: var(--space-4); }
+.table { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; }
+.row { display: grid; grid-template-columns: 200px minmax(0, 1.1fr) minmax(0, 1.5fr) minmax(0, 1fr) 100px; gap: var(--space-4); align-items: start; padding: var(--space-3) var(--space-4); border-bottom: 1px solid var(--border-soft); font-size: var(--font-md); }
+.headRow { background: var(--sunken); font-size: var(--font-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.04em; }
+.group { margin: 0; padding: var(--space-2) var(--space-4); background: var(--hover); font-size: var(--font-md); font-weight: 700; border-bottom: 1px solid var(--border-soft); }
+.attr { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.attrName { font-weight: 600; }
+.key { font-size: 11px; color: var(--text-faint); word-break: break-all; }
+.current { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.value { font-weight: 700; font-size: var(--font-lg); overflow-wrap: anywhere; }
+.flags { display: flex; flex-wrap: wrap; gap: var(--space-1); }
+.badge { text-decoration: none; }
+.reason { font-size: var(--font-sm); color: var(--text-muted); line-height: 1.4; }
+.source { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.docLine { display: flex; align-items: center; gap: var(--space-2); }
+.docName { font-size: var(--font-sm); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.quote { color: var(--text); text-decoration: none; font-size: var(--font-sm); line-height: 1.4; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.quote:hover { text-decoration: underline; }
+.dim { font-size: var(--font-sm); color: var(--text-muted); }
+.others { display: flex; flex-direction: column; gap: var(--space-1); }
+.other { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-1); }
+.act { text-align: right; }
+.form { display: flex; flex-direction: column; gap: var(--space-3); }
+@media (max-width: 1000px) { .row { grid-template-columns: minmax(0, 1fr); } .headRow { display: none; } .act { text-align: left; } }

@@ -1,0 +1,89 @@
+import { Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
+import { useReport } from '../api/devQueries';
+import type { Report } from '../api/blobs';
+import { docLabels, labelOf } from '../lib/factsView';
+import { num, secondsWords, tokenTotals } from '../lib/devView';
+import { useCurrentBid } from '../shell/useCurrentBid';
+import { InlineError } from '../ui/InlineError';
+import styles from './DeveloperPage.module.css';
+
+function Stat({ v, l }: { v: string | number; l: string }) {
+  return <div className={styles.stat}><div className={styles.v}>{v}</div><div className={styles.l}>{l}</div></div>;
+}
+
+const height = (rows: number, most: number) => Math.min(most, 56 + rows * 48);
+
+/** The report of the build, one row for each document. It is empty until the bid has been read. */
+function useReportData() {
+  const bid = useCurrentBid();
+  const q = useReport(bid.bid_id);
+  return { q, labels: docLabels(bid.documents) };
+}
+
+function Failed({ error }: { error: unknown }) {
+  return <InlineError title="The report could not be loaded" error={error} />;
+}
+
+export function RunReport() {
+  const { q, labels } = useReportData();
+  if (q.isError) return <Failed error={q.error} />;
+  const r: Report | undefined = q.data;
+  if (!r) return null;
+  return (
+    <>
+      <div className={styles.stats}>
+        <Stat v={num(r.build?.facts ?? 0)} l="facts in the bid" />
+        <Stat v={r.build?.documents.length ?? 0} l="documents read" />
+        <Stat v={r.build?.pages ?? 0} l="pages" />
+      </div>
+      <TableView aria-label="Run report" height={height(r.documents.length, 420)} marginTop="size-200">
+        <TableHeader>
+          <Column key="doc" width="3fr">Document</Column>
+          <Column key="facts" align="end">Facts</Column>
+          <Column key="votes" align="end">Readings per point</Column>
+          <Column key="agreed" align="end">Readings agreed</Column>
+          <Column key="split" align="end">Readings split</Column>
+          <Column key="calls" align="end">Model calls</Column>
+          <Column key="secs" align="end">Time</Column>
+        </TableHeader>
+        <TableBody items={r.documents}>
+          {(d) => (
+            <Row key={d.no}>
+              <Cell>{labelOf(labels, d.no)}</Cell><Cell>{d.report.facts}</Cell><Cell>{d.report.votes}</Cell><Cell>{d.report.facts_votes_agreed}</Cell>
+              <Cell>{d.report.facts_votes_split}</Cell><Cell>{d.calls}</Cell><Cell>{secondsWords(d.report.seconds.total)}</Cell>
+            </Row>
+          )}
+        </TableBody>
+      </TableView>
+    </>
+  );
+}
+
+export function Costs() {
+  const { q, labels } = useReportData();
+  if (q.isError) return <Failed error={q.error} />;
+  const r = q.data;
+  if (!r) return null;
+  const t = tokenTotals(r.documents);
+  return (
+    <>
+      <div className={styles.stats}>
+        <Stat v={num(t.input)} l="input tokens" />
+        <Stat v={num(t.output)} l="output tokens" />
+        <Stat v={`$${r.summaries_cost_usd.toFixed(2)}`} l="writing the summaries" />
+      </div>
+      <TableView aria-label="Tokens per document" height={height(r.documents.length, 320)} marginTop="size-200">
+        <TableHeader>
+          <Column key="doc" width="3fr">Document</Column>
+          <Column key="in" align="end">Input tokens</Column>
+          <Column key="out" align="end">Output tokens</Column>
+          <Column key="calls" align="end">Calls</Column>
+        </TableHeader>
+        <TableBody items={r.documents}>
+          {(d) => <Row key={d.no}><Cell>{labelOf(labels, d.no)}</Cell><Cell>{num(d.input_tokens)}</Cell><Cell>{num(d.output_tokens)}</Cell><Cell>{d.calls}</Cell></Row>}
+        </TableBody>
+      </TableView>
+      <p className={styles.note}>The server reports tokens per document, not dollars. A dollar figure appears only in the estimate before a read.</p>
+    </>
+  );
+}

@@ -26,6 +26,7 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   auto_resolved: { label: 'Settled by rule', tone: 'ok' },
   open: { label: 'Open', tone: 'bad' },
   resolved: { label: 'Resolved', tone: 'ok' },
+  decided: { label: 'Set by you', tone: 'info' },
 };
 
 /** A status other than "valid" as a chip; a fact or value with nothing to say shows nothing. */
