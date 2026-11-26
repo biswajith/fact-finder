@@ -57,6 +57,7 @@ class SpeakerIn(Wire):
     id: str | None = None
     name: str | None = None
     side: str | None = None
+    acts_for: str | None = None  # for a speaker on another side: "buyer", "ours" or ""
 
 
 class DocPatch(Wire):
@@ -158,6 +159,16 @@ class SpeakerView(Wire):
     acts_for: str
 
 
+class ProposalView(Open):
+    """What the rules or the model took a file for: its type, issue number and date, and whether each was found in the text."""
+
+    playbook: str = ""
+    issue_number: int | None = None
+    issue_date: str | None = None
+    by: str = "rules"
+    checked: bool = True
+
+
 class DocumentView(Open):
     no: int
     doc_id: str
@@ -175,6 +186,8 @@ class DocumentView(Open):
     result: str = ""
     run: str = ""
     missing: list[str] = []
+    pages: int = 0
+    proposed: ProposalView = ProposalView()
 
 
 class TeamMember(Wire):

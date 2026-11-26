@@ -1006,10 +1006,23 @@ export interface components {
             missing: string[];
             /** No */
             no: number;
+            /**
+             * Pages
+             * @default 0
+             */
+            pages: number;
             /** Playbook */
             playbook: string;
             /** Previous */
             previous?: string | null;
+            /**
+             * @default {
+             *       "by": "rules",
+             *       "checked": true,
+             *       "playbook": ""
+             *     }
+             */
+            proposed: components["schemas"]["ProposalView"];
             /**
              * Result
              * @default
@@ -1373,6 +1386,33 @@ export interface components {
             /** Votes */
             votes?: number | null;
         };
+        /**
+         * ProposalView
+         * @description What the rules or the model took a file for: its type, issue number and date, and whether each was found in the text.
+         */
+        ProposalView: {
+            /**
+             * By
+             * @default rules
+             */
+            by: string;
+            /**
+             * Checked
+             * @default true
+             */
+            checked: boolean;
+            /** Issue Date */
+            issue_date?: string | null;
+            /** Issue Number */
+            issue_number?: number | null;
+            /**
+             * Playbook
+             * @default
+             */
+            playbook: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -1434,6 +1474,8 @@ export interface components {
         };
         /** SpeakerIn */
         SpeakerIn: {
+            /** Acts For */
+            acts_for?: string | null;
             /** Id */
             id?: string | null;
             /** Name */

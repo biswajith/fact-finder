@@ -254,6 +254,8 @@ async def test_a_speaker_gets_the_side_the_user_gives(c):
     await upload(c, "ulster", "call.json", CALL)
     r = await c.patch("/api/bids/ulster/documents/1", json={"speakers": [{"name": "Dana Pike", "side": "other"}]})
     assert r.status_code == 200 and {s["name"]: s["side"] for s in r.json()["speakers"]} == {"Dana Pike": "other", "Tom Okafor": ""}
+    r = await c.patch("/api/bids/ulster/documents/1", json={"speakers": [{"name": "Dana Pike", "side": "other", "acts_for": "buyer"}]})
+    assert {s["name"]: s["acts_for"] for s in r.json()["speakers"]}["Dana Pike"] == "buyer"
     r = await c.patch("/api/bids/ulster/documents/1", json={"speakers": [{"name": "Dana Pike", "side": "nowhere"}]})
     assert r.status_code == 400
     r = await c.patch("/api/bids/ulster/documents/1", json={"speakers": [{"name": "Nobody", "side": "ours"}]})

@@ -898,6 +898,11 @@
             "title": "No",
             "type": "integer"
           },
+          "pages": {
+            "default": 0,
+            "title": "Pages",
+            "type": "integer"
+          },
           "playbook": {
             "title": "Playbook",
             "type": "string"
@@ -912,6 +917,14 @@
               }
             ],
             "title": "Previous"
+          },
+          "proposed": {
+            "$ref": "#/components/schemas/ProposalView",
+            "default": {
+              "by": "rules",
+              "checked": true,
+              "playbook": ""
+            }
           },
           "result": {
             "default": "",
@@ -1813,6 +1826,51 @@
         "title": "ProcessIn",
         "type": "object"
       },
+      "ProposalView": {
+        "additionalProperties": true,
+        "description": "What the rules or the model took a file for: its type, issue number and date, and whether each was found in the text.",
+        "properties": {
+          "by": {
+            "default": "rules",
+            "title": "By",
+            "type": "string"
+          },
+          "checked": {
+            "default": true,
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "issue_date": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Date"
+          },
+          "issue_number": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Issue Number"
+          },
+          "playbook": {
+            "default": "",
+            "title": "Playbook",
+            "type": "string"
+          }
+        },
+        "title": "ProposalView",
+        "type": "object"
+      },
       "ReasonIn": {
         "additionalProperties": false,
         "properties": {
@@ -1999,6 +2057,17 @@
       "SpeakerIn": {
         "additionalProperties": false,
         "properties": {
+          "acts_for": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Acts For"
+          },
           "id": {
             "anyOf": [
               {
