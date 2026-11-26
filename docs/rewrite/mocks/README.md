@@ -27,6 +27,32 @@ Code: one `tokens.css`, one CSS module per component, no `style=` attributes. Th
 mock keep their old stylesheet, `intake.css` (their classes are global); their inline styles are gone. Spectrum's own layout
 props (`width`, `marginTop`) are still used.
 
+## Approved (2026-11-25)
+
+The user approved the mocks with these answers to the open questions below. Phase 6b builds from them.
+
+| # | Answer |
+|---|---|
+| 1 | Results pages of an unread bid stay in the nav, greyed out |
+| 2 | "Documents" stays in the nav after the first read |
+| 3 | Team members stay free text |
+| 4 | The review step re-asks `POST /plan` when a setting changes (cheap, no model call) |
+| 5 | **Layout B**: the fact opens in the main column, the chat docks on the right. Layout A is dropped |
+| 6 | Moot (A dropped) |
+| 7 | Chat resizes 340 to 960 px, with 320 px left for the page (DECISIONS 14.7) |
+| 8 | Overview opens Key dates, Submission and Go/no-go; the other cards start folded |
+| 9 | The All / Bid / After award filter stays on Overview too (it changes the tiles and links) |
+| 10 | Values grouped by thing |
+| 11 | The reason in "Set value" is optional |
+| 12 | The server words what each conflict option changes and what each origin means (new API fields); the UI and the chat show the same words |
+| 13 | Resolved conflicts: the status filter is enough |
+| 14 | Developer stays a folded nav item |
+
+Added on approval:
+- **Short document labels.** Each document gets a short label ("RFP", "Addendum 1", "Call 24 Jul"), defaulted by the
+  server from the file name and kind, editable at intake (`PATCH …/documents/{no}`). Conflict titles, option text,
+  citations and Values use the label, not the full title.
+
 ---
 
 ## 1. Shell, bids list, bid home
