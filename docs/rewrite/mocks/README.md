@@ -104,12 +104,7 @@ Added on approval:
 
 ## 3. Facts and fact detail: two layouts (layout A was dropped on approval; the mock and its screenshots keep B)
 
-**A: wide right panel, chat as a drawer over it.** Opening a fact narrows the list; opening the chat slides a drawer over the panel.
-![A: list](03-facts-a-list.png)
-![A: fact open](03-facts-a-detail.png)
-![A: fact open and chat drawer](03-facts-a-detail-chat.png)
-
-**B: the fact replaces the list in the main column, with a back link; the chat stays docked on the right.**
+**Layout B (approved): the fact replaces the list in the main column, with a back link; the chat stays docked on the right.**
 ![B: fact open](03-facts-b-detail.png)
 ![B: list with the chat docked](03-facts-b-list-chat.png)
 

@@ -10,8 +10,8 @@ export function FactLink({ bid, id, labels }: { bid: string; id: string; labels:
   const f = q.data;
   return (
     <Link to={factsLink(bid, { fact: id })} className={styles.link}>
-      {f && <LevelChip level={f.level} />}
-      <span>{f ? f.text : id}</span>
+      {f ? <LevelChip level={f.level} /> : <span />}
+      <span className={styles.text}>{f ? f.text : id}</span>
       {f && <span className={styles.doc}>{labelOf(labels, f.doc_no)}</span>}
     </Link>
   );

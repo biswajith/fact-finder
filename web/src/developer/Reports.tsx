@@ -40,9 +40,9 @@ export function RunReport() {
         <TableHeader>
           <Column key="doc" width="3fr">Document</Column>
           <Column key="facts" align="end">Facts</Column>
-          <Column key="votes" align="end">Readings per point</Column>
-          <Column key="agreed" align="end">Readings agreed</Column>
-          <Column key="split" align="end">Readings split</Column>
+          <Column key="votes" align="end">Per point</Column>
+          <Column key="agreed" align="end">Agreed</Column>
+          <Column key="split" align="end">Split</Column>
           <Column key="calls" align="end">Model calls</Column>
           <Column key="secs" align="end">Time</Column>
         </TableHeader>
@@ -55,6 +55,7 @@ export function RunReport() {
           )}
         </TableBody>
       </TableView>
+      <p className={styles.note}>Each point is read several times. Agreed and split count the points on which the readings did, and did not, give the same answer.</p>
     </>
   );
 }

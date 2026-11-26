@@ -1,12 +1,19 @@
 import { useState } from 'react';
 import { Button, TextArea } from '@adobe/react-spectrum';
 import { planLines } from '../lib/chatBlocks';
+import { splitFactTokens } from '../lib/factTokens';
+import { CiteChip } from './CiteChip';
 import type { Planning } from '../lib/chatEvents';
 import type { PlanShown } from '../lib/planView';
 import styles from './Chat.module.css';
 
+/** A step's words, with each fact it names as a chip. */
+function StepText({ bid, text }: { bid: string; text: string }) {
+  return <>{splitFactTokens(text).map((seg, i) => (seg.kind === 'text' ? <span key={i}>{seg.text}</span> : <CiteChip key={i} bid={bid} id={seg.factId} />))}</>;
+}
+
 /** A plan the assistant shows before it works: numbered steps, a long list of topics as tags, what it assumed, and what it would change. */
-export function PlanCard({ plan }: { plan: PlanShown }) {
+export function PlanCard({ bid, plan }: { bid: string; plan: PlanShown }) {
   const { steps } = plan;
   return (
     <div className={styles.plan}>
@@ -17,7 +24,7 @@ export function PlanCard({ plan }: { plan: PlanShown }) {
       <ol className={styles.steps}>
         {steps.map((s, i) => (
           <li key={i} className={s.done ? styles.done : undefined}>
-            {s.text}
+            <StepText bid={bid} text={s.text} />
             {s.items.length > 0 && <ul className={styles.items} aria-label="Including">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>}
           </li>
         ))}

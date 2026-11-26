@@ -9,7 +9,7 @@
 .diffHead { display: block; font-size: var(--font-sm); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-1); }
 .same { }
 .ins { background: var(--ins); }
-.del { background: var(--del); text-decoration: line-through; }
+.del { background: var(--del); text-decoration: line-through; margin-right: 0.25em; }
 .kv { display: grid; grid-template-columns: 70px 1fr; gap: var(--space-1) var(--space-3); margin: var(--space-3) 0; font-size: var(--font-md); }
 .kv dt { color: var(--text-muted); }
 .kv dd { margin: 0; }

@@ -1,13 +1,14 @@
 import { expect, test } from '@playwright/test';
 
-test('the overview opens three cards, folds the rest, and links each to its facts', async ({ page }) => {
+test('the overview opens three cards, folds the rest, and links each to its facts', async ({ page, request }) => {
   await page.goto('/bids/durham/overview');
   await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
   await expect(page.getByRole('link', { name: /Open conflicts/ })).toBeVisible();
 
   // Key dates is a timeline; Submission and Go/no-go are open; the rest are folded
   const dates = page.getByRole('region', { name: 'Key dates' });
-  await expect(dates.getByRole('listitem').first()).toContainText('2024');
+  const rows: { row: string }[] = (await (await request.get('/api/bids/durham/summaries')).json()).sections.find((x: { key: string }) => x.key === 'dates').rows;
+  await expect(dates.getByRole('listitem')).toHaveCount(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.row)).length); // the rows with a day, one stop each
   const submission = page.getByRole('region', { name: 'Submission' });
   await expect(submission.getByRole('button', { expanded: true })).toBeVisible();
   const contract = page.getByRole('region', { name: 'Contract' });

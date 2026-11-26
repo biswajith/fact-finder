@@ -42,7 +42,7 @@ export function Message({ bid, m }: { bid: string; m: Shown }) {
   return (
     <div className={`${styles.msg} ${styles.bot}`}>
       <Tools tools={m.tools} />
-      {plan && <PlanCard plan={plan} />}
+      {plan && <PlanCard bid={bid} plan={plan} />}
       {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} />}
       {m.conflictIds.length > 0 && <ConflictRefs ids={m.conflictIds} />}
     </div>

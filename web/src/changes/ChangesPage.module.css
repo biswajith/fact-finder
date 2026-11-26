@@ -10,6 +10,6 @@
 .field { display: inline-block; margin-right: var(--space-2); font-size: var(--font-sm); font-weight: 700; color: var(--text-muted); text-transform: uppercase; }
 .same { }
 .ins { background: var(--ins); }
-.del { background: var(--del); text-decoration: line-through; }
+.del { background: var(--del); text-decoration: line-through; margin-right: 0.25em; }
 p.removed { background: var(--sunken); color: var(--text-muted); text-decoration: line-through; }
 .reason { margin: var(--space-2) 0 0; font-size: var(--font-sm); color: var(--text-muted); }

@@ -42,6 +42,11 @@ test('a bid goes from its details to a read fact list', async ({ page }) => {
   // the bid is read: the nav lists its results, and the bids list says Read
   await page.goto('/');
   await expect(page.getByRole('row', { name: /Smoke intake/ })).toContainText('Read');
+
+  // a fact read from the PDF shows the cited page as an image
+  await page.goto('/bids/smoke-intake/facts');
+  await page.getByRole('link').filter({ hasText: /RFP, page \d/ }).first().click();
+  await expect(page.getByRole('img', { name: /with the cited text marked/ })).toBeVisible();
 });
 
 test('the speakers of a call are placed on a side and confirmed', async ({ page, request }) => {

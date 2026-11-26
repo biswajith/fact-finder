@@ -45,8 +45,8 @@ async def timeline(bid: BidDep, ledger: LedgerDep, fact_ids: str = "") -> Timeli
     return TimelineView(rows=[blob(r) for r in listing.timeline(found)])
 
 
-# TEMPORARY: the old overview endpoint, kept until mock 3 decides how the new Overview is composed (from summaries,
-# conflicts and counts, or from one endpoint). Delete it with the old UI.
+# The counts the Overview's tiles show for one view of the facts (the cards come from the summaries, the conflicts from the
+# conflicts list). The fact list only counts by category, so the counts by flag are made here.
 @router.get("/api/bids/{bid}/overview")
 async def overview(bid: BidDep, ledger: LedgerDep, view: Annotated[Literal["All", "Bid", "After award"], Query()] = "All") -> OverviewView:
     everything = ledger.state().visible()

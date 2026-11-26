@@ -45,6 +45,20 @@ test('the chat answers, shows a plan that waits for a yes, and carries it out wh
   const chat = page.getByRole('complementary', { name: 'Chat' });
   await expect(chat).toBeVisible();
 
+  // the chat is resized between 340 and 960 px, keeping 320 px for the page
+  const handle = page.getByRole('separator', { name: 'Width of the chat' });
+  await expect(handle).toHaveAttribute('aria-valuenow', '420');
+  await handle.focus();
+  await page.keyboard.press('End');
+  await expect(handle).toHaveAttribute('aria-valuenow', '340');
+  await page.keyboard.press('Home');
+  const widest = await handle.getAttribute('aria-valuenow');
+  expect(Number(widest)).toBeLessThanOrEqual(960);
+  expect(Number(widest)).toBeLessThanOrEqual(1280 - 320);
+  await page.keyboard.press('End');
+  await page.keyboard.press('Shift+ArrowLeft');
+  await expect(handle).toHaveAttribute('aria-valuenow', '420');
+
   await chat.getByRole('textbox', { name: 'Message' }).fill('When is go-live?');
   await chat.getByRole('button', { name: 'Send' }).click();
   await expect(chat.getByText('The City expects go-live in 2026')).toBeVisible();

@@ -47,3 +47,6 @@
 }
 
 html, body, #root { height: 100%; margin: 0; }
+
+/* Links read as links; `:where` keeps this the weakest rule, so a component's own link style wins. */
+:where([class*='spectrum--light']) a { color: var(--accent); }
