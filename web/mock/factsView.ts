@@ -1,5 +1,5 @@
-import { CATEGORY_NAMES } from '../src/types';
-import type { CategoryCode } from '../src/types';
+import { CATEGORY_NAMES } from '../src/lib/categories';
+type CategoryCode = keyof typeof CATEGORY_NAMES;
 import { facts, type Citation, type Fact, type FactItem } from './durham';
 
 export const categoryName = (code: string) => CATEGORY_NAMES[code as CategoryCode] ?? code;

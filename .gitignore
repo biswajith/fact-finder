@@ -59,3 +59,8 @@ web/dist/
 # --- rewrite golden fixtures: stored runs and outputs are the point, so they are committed ---
 !/tests/fixtures/golden/
 !/tests/fixtures/golden/**
+
+# --- frontend test output ---
+web/e2e/.scratch/
+web/test-results/
+web/playwright-report/

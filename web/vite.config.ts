@@ -8,5 +8,5 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 5173, strictPort: true, proxy: { '/api': { target, changeOrigin: false } } },
   build: { outDir: '../src/fact_extractor/api/static', emptyOutDir: true, chunkSizeWarningLimit: 1000 },
-  test: { environment: 'node', include: ['src/**/*.test.ts'] },
+  test: { environment: 'node', include: ['src/**/*.test.ts'], exclude: ['e2e/**', 'node_modules/**'] },
 });

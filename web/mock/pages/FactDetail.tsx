@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { ActionButton, Button, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
-import { wordDiff } from '../../src/changesView';
+import { wordDiff } from '../../src/lib/changesView';
 import { Chip, LevelChip, StatusChip } from '../ui/Chip';
 import { CitationLine } from '../ui/CitationLine';
 import { docName, fact, factById, type Fact } from '../durham';

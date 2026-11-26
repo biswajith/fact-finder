@@ -1,7 +1,7 @@
 import { useState, type ReactNode } from 'react';
 import { ActionButton, Button, TextField, ToastQueue } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
-import { splitFactTokens } from '../../src/factTokens';
+import { splitFactTokens } from '../../src/lib/factTokens';
 import { chat, type ChatMessage } from '../durham';
 import { Link } from '../router';
 import styles from './ChatPanel.module.css';

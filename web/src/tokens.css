@@ -1,0 +1,49 @@
+/* The one token file. Everything the mock draws takes its colours, spacing and type from here; the values are
+   React Spectrum's own variables, so the mock keeps looking like the app. Light theme only. */
+:root {
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --radius: 8px;
+  --radius-sm: 4px;
+  --header-h: 52px;
+  --nav-w: 216px;
+  --font-sm: 12px;
+  --font-md: 14px;
+  --font-lg: 17px;
+  --font-xl: 24px;
+  --shadow-panel: -8px 0 24px rgba(0, 0, 0, 0.12);
+}
+
+/* The colour tokens point at Spectrum's variables, which exist only inside its Provider, so they are defined there. */
+[class*='spectrum--light'] {
+  --canvas: var(--spectrum-global-color-gray-75);
+  --surface: var(--spectrum-global-color-gray-50);
+  --sunken: var(--spectrum-global-color-gray-100);
+  --hover: var(--spectrum-global-color-gray-200);
+  --border: var(--spectrum-global-color-gray-300);
+  --border-soft: var(--spectrum-global-color-gray-200);
+  --text: var(--spectrum-global-color-gray-800);
+  --text-muted: var(--spectrum-global-color-gray-700);
+  --text-faint: var(--spectrum-global-color-gray-600);
+  --accent: var(--spectrum-global-color-blue-600);
+  --accent-soft: var(--spectrum-global-color-blue-100);
+  --accent-line: var(--spectrum-global-color-blue-400);
+  --ok: var(--spectrum-global-color-green-600);
+  --ok-soft: var(--spectrum-global-color-green-100);
+  --warn: var(--spectrum-global-color-orange-600);
+  --warn-soft: var(--spectrum-global-color-orange-100);
+  --bad: var(--spectrum-global-color-red-600);
+  --bad-soft: var(--spectrum-global-color-red-100);
+  --info: var(--spectrum-global-color-indigo-600);
+  --info-soft: var(--spectrum-global-color-indigo-100);
+  --internal: var(--spectrum-global-color-purple-600);
+  --internal-soft: var(--spectrum-global-color-purple-100);
+  --ins: var(--spectrum-global-color-green-200);
+  --del: var(--spectrum-global-color-red-200);
+}
+
+html, body, #root { height: 100%; margin: 0; }

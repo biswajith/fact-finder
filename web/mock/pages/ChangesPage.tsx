@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Button } from '@adobe/react-spectrum';
-import { wordDiff, fieldName, fieldValue } from '../../src/changesView';
+import { wordDiff, fieldName, fieldValue } from '../../src/lib/changesView';
 import { changes, type Change } from '../durham';
 import { Chip } from '../ui/Chip';
 import { PageHead } from '../ui/PageHead';
