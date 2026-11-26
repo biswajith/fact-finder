@@ -123,8 +123,13 @@ def cut_notes(text: str) -> list[SourceUnit]:
 # --- JSON, read as notes --------------------------------------------------------------------
 
 
+def _is_identifier(key: str, value: str) -> bool:
+    """An ID field (`speakerId`, `call_id`): a code with no words in it, which names a record and says nothing."""
+    return key.lower().endswith("id") and not any(c.isspace() for c in value)
+
+
 def _record_line(record: dict[str, object]) -> str | None:
-    flat = [(k, x.strip()) for k, x in record.items() if isinstance(x, str) and x.strip()]
+    flat = [(k, x.strip()) for k, x in record.items() if isinstance(x, str) and x.strip() and not _is_identifier(k, x.strip())]
     if not flat:
         return None
     lone = flat[0][1] if len(flat) == 1 else ""
@@ -155,7 +160,7 @@ def _walk(value: object, lines: list[str]) -> None:
 def read_json(data: bytes) -> list[SourceUnit]:
     """JSON: the text values in document order, whatever the keys. A record's text values go on one
     line as `key: value; key: value`, so the words keep what the record says about them; a record with
-    one value that reads as words is just those words. Numbers and true/false are left out. Text that is
+    one value that reads as words is just those words. Numbers, true/false and ID fields (`speakerId: s1`) are left out. Text that is
     not JSON is read as text."""
     text = data.decode("utf-8-sig", errors="replace")
     try:
