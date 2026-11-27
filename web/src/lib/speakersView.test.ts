@@ -1,11 +1,15 @@
 import { describe, expect, it } from 'vitest';
 import type { Speaker } from '../api/types';
-import { acceptAll, changedCount, colourIndex, lineCounts, openCount, suggestionOf } from './speakersView';
+import { SIDE_LABEL, acceptAll, changedCount, colourIndex, lineCounts, openCount, suggestionOf } from './speakersView';
 
 const sp = (name: string, side: string, proposed: string): Speaker => ({ id: name, name, side, proposed, why: '', organisation: '', title: '', note: '', acts_for: '' });
 
 describe('call speakers', () => {
   const speakers = [sp('Dana', '', 'buyer'), sp('Tom', 'ours', 'ours'), sp('Kevin', '', 'unknown'), sp('Ann', 'buyer', 'other')];
+
+  it('names the sides, and an unknown side has no word', () => {
+    expect(['buyer', 'ours', 'other', 'unknown'].map((k) => SIDE_LABEL[k] ?? '')).toEqual(['Buyer', 'Our team', 'Other party', '']);
+  });
 
   it('treats "unknown" as no suggestion', () => {
     expect(speakers.map(suggestionOf)).toEqual(['buyer', 'ours', null, 'other']);

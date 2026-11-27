@@ -18,6 +18,7 @@ describe('filters', () => {
     expect(isFiltered(none)).toBe(false);
     const some = parseFilters(new URLSearchParams('q= users &cats=D,S&view=After%20award&flag=risk&doc=2'));
     expect(serverQuery(some)).toBe('q=users&categories=D%2CS&flags=risk&docs=2&view=After+award');
+    expect(serverQuery({ ...some, showReplaced: true })).toBe(serverQuery(some)); // the hide switch is the page's own, never sent
     expect(isFiltered(some)).toBe(true);
   });
 

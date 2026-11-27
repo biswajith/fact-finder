@@ -1,6 +1,6 @@
 // What a fact's own page reads from the fields the list leaves out. The server sends these on a stored fact without naming them
 // in the schema, so each one is read defensively here.
-import type { Fact } from '../api/types';
+import type { Citation, Fact } from '../api/types';
 
 export interface RelationEnd { factId: string; docId: string; unit: string }
 export interface Relation { id: string; kind: string; from: RelationEnd; to: RelationEnd }
@@ -75,3 +75,16 @@ export function originalOf(f: Fact): { text?: string; category?: string } | null
 export function resolutionOf(f: Fact): string {
   return text(obj(f.resolution).text);
 }
+
+const LEVELS: Record<number, string> = {
+  1: 'Level 1: a buyer document (the RFP or an addendum). It decides.',
+  2: 'Level 2: what the buyer said on a call.',
+  3: 'Level 3: a team member speaking.',
+  4: 'Level 4: our own notes. Never beats the buyer.',
+};
+
+/** What a level means, for the chip's tooltip; empty when the fact has no level. */
+export const levelTitle = (level: number | null | undefined): string => (level ? LEVELS[level] ?? '' : '');
+
+/** Whether a fact is internal only: it has citations and every one is from an internal document. */
+export const internalOnly = (citations: Pick<Citation, 'visibility'>[]): boolean => citations.length > 0 && citations.every((c) => c.visibility === 'internal');

@@ -92,10 +92,10 @@ export const suggestedByModel = (d: BidDocument): boolean => d.proposed.by === '
 
 export const confirmedDocs = (bid: Bid): BidDocument[] => bid.documents.filter((d) => d.confirmed);
 
-/** The confirmed documents in the order the server reads them (issue order). */
+/** The confirmed documents in the order the server reads them (issue order); one the order does not name comes last. */
 export function inIssueOrder(bid: Bid): BidDocument[] {
   const at = new Map(bid.order.map((id, i) => [id, i]));
-  return confirmedDocs(bid).sort((a, b) => (at.get(a.doc_id) ?? 0) - (at.get(b.doc_id) ?? 0));
+  return confirmedDocs(bid).sort((a, b) => (at.get(a.doc_id) ?? at.size) - (at.get(b.doc_id) ?? at.size));
 }
 
 // ---- which buyer document wins ----

@@ -4,7 +4,11 @@ Independent audit (step 09, item 4). Old tests from `main`, new tests on `rewrit
 
 Classes: covered, covered-by-golden (fixture actually exercises the case), dropped-justified (PLAN/DECISIONS), dropped-gap.
 
-## Result
+## Final pass (gaps closed)
+
+No gap is open. Of the 42 gap entries below (the 84 assertion groups of the first audit), 32 are restored with a new test, 1 is fixed and restored (the issue order now puts a confirmed document that the order does not name last), and 9 are dropped-justified (the approved mocks or the server's rule no longer have the behaviour). The precedence editor, a lost feature, is back in the review step. Each entry ends with a `Resolved:` line. No restored test found a bug in the server code. The summary table below and the ranked list are the first audit's, kept as found.
+
+## Result (first audit)
 
 853 assertion groups: 661 covered, 9 covered-by-golden, 100 dropped-justified, 84 dropped-gap (35 of those are one file, test_normalize, counted per assertion; they are 7 missing tests). No HIGH gaps. No gap is in ledger replay, IDs (one MED: user-fact ID format), conflict resolution (one MED: REPLACES rejection) or chat approval.
 
@@ -71,93 +75,118 @@ Ranked gaps:
 ## Gaps (all parts)
 ### tests/test_normalize.py:4 [MED]
 Dates and times normalise ("5 PM" = "17:00", "2027-03-04" missing from a source saying March 3, `values("3rd of March 2027")`). New owner: src/fact_extractor/text/normalize.py: `values`, `missing_values`. The plan (steps/02-foundation.md:51) says "normalize.py, whole, with test_normalize.py", but no new test file exists (tests/test_normalize.py was deleted and nothing replaced it). Still true in new code? Yes, the old test passes unchanged against the new module (7 passed). The module was refactored (months.py split, number-word run helpers), so it needs its tests back. Suggested test: restore the file as tests/foundation/test_normalize.py (import from fact_extractor.text.normalize).
+Resolved: restored (tests/foundation/test_normalize.py:4).
 
 ### tests/test_normalize.py:12 [MED]
 Money and scale ($1.2 million = $1,200,000; "1200000 USD"; a wrong amount is reported as missing). Owner: text/normalize.py `_num`/`values`. Still true? Yes. Suggested test: port test_money_and_scale.
+Resolved: restored (tests/foundation/test_normalize.py:12).
 
 ### tests/test_normalize.py:18 [MED]
 Number words, section numbers, "24/7", "99.9%" vs "99.90%" all match their source. Owner: text/normalize.py. Still true? Yes. Suggested test: port test_number_words_and_sections.
+Resolved: restored (tests/foundation/test_normalize.py:18).
 
 ### tests/test_normalize.py:26 [MED]
 Glued PDF text from real RFPs ("LastdateforSubmittingQuestions", "May10 2024", "afterMay 24") still supports the figure. This is the measured fix for the Durham/Ulster text. Owner: text/normalize.py `unglue`/`missing_values`. Still true? Yes. Suggested test: port test_glued_pdf_text.
+Resolved: restored (tests/foundation/test_normalize.py:26).
 
 ### tests/test_normalize.py:39 [MED]
 Glued text still catches wrong values (wrong date, wrong time, "45 days" vs "30 days"), the Ulster schedule cell, a form blank "___2.", and "$10,000" vs "$10k". Owner: text/normalize.py. Still true? Yes. Suggested test: port test_glued_text_still_catches_wrong_values. This is the guard against a fact showing a model-written wrong figure.
+Resolved: restored (tests/foundation/test_normalize.py:39).
 
 ### tests/test_normalize.py:52 [MED]
 Spelled-out numbers in sources (ninety-five thousand, two million five hundred thousand, "a million dollar") equal the digit forms, and words that only sit side by side are not one number ("three and two" is not 32). Owner: text/normalize.py `_spelled`/`_run_total`/`_close`. These helpers were rewritten (new `_run_total`, `_close`, `_is_unit_word`, `_step`, `_clashes`), so this is the most refactored code with no test. Still true? Yes (old test passes). Suggested test: port test_spelled_out_numbers_in_sources.
+Resolved: restored (tests/foundation/test_normalize.py:52).
 
 ### tests/test_normalize.py:64 [MED]
 A date written without its year in the source supports the full date, but the month and day must still match, and a full date is not loosened. Owner: text/normalize.py. Only the first assertion (line 65) is covered, by tests/extract/test_state.py:34-40. Still true? Yes. Suggested test: port the rest of test_a_date_written_without_its_year_supports_the_full_date (lines 66-73).
+Resolved: restored (tests/foundation/test_normalize.py:64).
 
 ### tests/test_cutters.py:23 [LOW]
 `form_of` is decided by the file format only (extension, `%PDF` magic for an unknown extension, .docx/.csv/.xlsx/.json/.md/.txt). `read` of a PDF as source units raises ValueError. Owner: src/fact_extractor/read/files.py `form_of`, `source_units`. Only .md is touched, by tests/foundation/test_read.py:91. Still true? Yes: `pdf pdf word sheet json text text`, and `source_units(b"%PDF-1.7","a.pdf")` raises ValueError. Suggested test: parametrised `form_of` table plus `pytest.raises(ValueError)` for a PDF in `source_units`.
+Resolved: restored (tests/foundation/test_read.py:163).
 
 ### tests/test_cutters.py:33 [LOW]
 In a transcript, lines that each say something stay apart and a wrapped line is joined ("Bo Kim: Thanks for\ncoming. Bye." gives two units). Owner: read/notes.py or read/files.py. Real call .txt files are in the golden tagging fixture, but this wrap case is not shown to be there. Still true? Yes, it gives `['Ann Lee: Hello all', 'Bo Kim: Thanks for coming.', 'Bye.']`. Suggested test: `source_units(b"Ann Lee: Hello all\nBo Kim: Thanks for\ncoming. Bye.\n","call.txt")` texts.
+Resolved: restored (tests/foundation/test_read.py:172).
 
 ### tests/test_cutters.py:38 [LOW]
 Any JSON is read as its text whatever the keys (nested dict/list gives "x y, z"), and non-JSON bytes in a .json file fall back to plain text. Owner: read/notes.py `read_json`. Gong export is golden-covered; test_read.py:134 covers one record shape only. Still true? Yes (`['x y, z']`, `['not json at all']`). Suggested test: those two inputs through `read_bytes`.
+Resolved: restored (tests/foundation/test_read.py:177).
 
 ### tests/test_cutters.py:64 [LOW]
 `plain_text` of a .docx contains its sentences (used for classify and speakers). Owner: read/files.py `plain_text`. test_read.py:139 only tests .md and a broken PDF. Still true? Yes. Suggested test: `plain_text(word_bytes, "rfp.docx", words=20)` contains "Proposals are due March 3, 2027."
+Resolved: restored (tests/foundation/test_read.py:182).
 
 ### tests/test_cutters.py:157 [LOW]
 An xlsx with two sheets gives one page per sheet, with the sheet name as the page label. Owner: read/sheet.py `cut_sheet`. test_read.py:100-114 uses one sheet only. Still true? Yes: `('Year: 2027 | Fee: 36000',1,'Pricing')` and `('Clause: Term | Text: Three years',2,'Terms')`. Suggested test: two-sheet workbook, assert page and label per row.
+Resolved: restored (tests/foundation/test_read.py:193).
 
 ### tests/test_cutters.py:178 [LOW]
 Stored units rebuild the tagged document exactly (tagged text, page count, anchors and their order, speaker and side kept); a missing folder gives None. Owner: src/fact_extractor/store/documents.py `unit_rows`/`tagged_from_rows`/`load_tagged`. No direct test. It is exercised indirectly: tests/bid/test_process.py:90 checks the stored side values, and tests/bid/test_reissue.py:84-87 uses `saved.tagged()`. Still true? Not re-run, the code looks equivalent. Suggested test: `tagged_from_rows(unit_rows(doc), id)` equals the original `text`/`anchors`/`pages`, and `load_tagged` of a missing folder is None.
+Resolved: restored (tests/foundation/test_store.py:227).
 
 ### tests/test_units.py:298 [LOW]
 `extract FILE --refresh` extracts again (a second model client is made) and prints the comparison "facts the same". Owner: src/fact_extractor/cli.py `run_extract`. tests/test_cli.py:119-132 covers the first run and the stored-result run, but not `--refresh`. Still true? Yes, cli.py:136-148 handles `--refresh` and prints "facts the same". Suggested test: a third `run("extract", ..., "--refresh")`, assert one more client was made and stderr has "facts the same".
+Resolved: restored (tests/test_cli.py:133, the --refresh call inside the extract test).
 
 ### tests/test_units.py:178 [LOW]
 Units saved with a result are loaded back to an identical tagged document (the ResultStore `load_document` round trip, including a non-PDF source written as source.json). Owner: same as the :178 gap in test_cutters (store/documents.py). foundation/test_store.py:141 round-trips a PDF source and facts, and `source_file_name`. Still true? Yes, indirectly. Suggested test: the same units round-trip test, with the unit rows saved through `ResultStore.save(documents={"units": ...})`.
+Resolved: restored (tests/foundation/test_store.py:227, through ResultStore.save and load_tagged).
 
 ### tests/test_golden.py:345 [LOW]
 `golden` command without the evals extra exits 1 and says "uv sync --extra evals" and names langgraph. Owner: cli.py `run_eval_golden` calling `golden.missing_dependency`. test_cli.py:173 only checks the missing-key path. Still true? Yes (cli.py:454-455). Suggested test: monkeypatch `golden.missing_dependency` to return "langgraph", assert exit 1 and the message.
+Resolved: restored (tests/test_cli.py:197).
 
 ### tests/test_golden.py:363 [LOW]
 `golden` prints the counts, "checked sample", coverage percentages, refused lines and the next score command, and passes `codes`/`cases`/`config`/`doc_id`/`out` through. Owner: cli.py `run_eval_golden` and `_golden_report`. Still true? Yes (cli.py:464-478; the "Next:" text now says `eval score`). Suggested test: fake `golden.build`, assert the output lines and the arguments seen.
+Resolved: restored (tests/test_cli.py:206).
 
 ### tests/test_golden.py:385 [LOW]
 `golden --codes RQ` exits 2 with a message that names Q. Owner: cli.py:458-461. The service-level refusal is covered (eval/test_golden.py:411), the CLI exit code is not. Still true? Yes. Suggested test: `run("eval","golden","f.pdf","--codes","RQ")` returns 2 with "Q" in stderr (with the missing-extra and key checks patched out).
+Resolved: restored (tests/test_cli.py:223).
 
 ### tests/test_bid_e2e.py:363-373 [MED]
 After the user rejects the due-date REPLACES relation, the pair-derived "old value elsewhere" conflicts vanish (nothing changed the date any more), and undo brings both back (2 open).
 New owner: bid/build.py `_apply_relations` (reads rejected ids from the live log, so the ladder skips the relation) then `_apply_answers` (`pairs.settle(pairs.pairs(built.facts), ...)`); ledger/service.py `reject_relation` / `undo` rebuild.
 Still true in new code? Yes by reading: pairs are derived from the facts after the ladder, so a rejected relation leaves no replaced fact and no pair. No test asserts it. tests/bid/test_relate.py:241 only checks the fact flags, and tests/api/test_api_relations.py:98 only checks facts.
 Suggested test: in test_pairs.py, build a bid with stored pair answers (make_bid), reject the REPLACES relation through Ledger, and assert conflicts.json has no "old value elsewhere" entry; undo it and assert both are back.
+Resolved: restored (tests/bid/test_pairs.py:210, through process.settle and Ledger.reject_relation/undo; the fixture has one old-value-elsewhere conflict, the old e2e had two).
 
 ### tests/test_bid.py:375-384 [LOW]
 `document_order` with a mix of records with and without `doc_no` (doc_no 5 and 7 on two records) puts the records with no doc_no first, then the documents in order of appearance.
 New owner: ledger/records.py `document_order`. test_listing.py:68 and :78 cover the no-doc_no case and the all-doc_no case separately, not the mix.
 Still true? Yes: records with no `doc_no` get document place 0, so they sort first, which is what the old assertion expected.
 Suggested test: add to test_listing.py `texts(document_order(recs))` with doc_no set on two of four records, expecting ["c","none","b","a"] as in the old test.
+Resolved: restored (tests/ledger/test_listing.py:84).
 
 ### tests/test_web_workspace.py:166-178 [MED]
 A user-added fact gets an ID of the form `u_` plus 10 hex characters (12 characters); replaying the same log gives the same ID.
 New owner: ledger/service.py `Ledger.add` (`entries.new_id("u_", 10)`). test_replay.py:72 uses a fixed ID "u_0123456789", and chat/test_chat_loop.py:277 only checks `startswith("u_")`. The ID golden fixture (ids.json) has no user-fact ID.
 Still true? Yes by reading (`new_id("u_", 10)`); replay uses the logged `fact_id`, so it is stable.
 Suggested test: in test_ledger_service.py, `f = ws.add({...})`; assert `re.fullmatch(r"u_[0-9a-f]{10}", f["fact_id"])` and that `replay` of the log gives the same ID.
+Resolved: restored (tests/ledger/test_ledger_service.py:329).
 
 ### tests/test_web_agent.py:447-466 [LOW]
 Asserted the OpenAI chat request: with allow_tools=False the tools are kept and tool_choice is "none"; with the default call tools are sent and tool_choice is absent; with an empty tool list neither is sent.
 New owner: src/fact_extractor/llm/chat.py:OpenAIChat._open (send_tools / tool_choice). Still true? Yes (chat.py:115-123). Tested only for the allow_tools=False case (tests/foundation/test_llm.py:222-236) and the compose case (:239-246); the default call and the empty-tools call are not asserted.
 Suggested test: stream with tools and default args, assert seen["tools"]==tools and seen["tool_choice"] is openai.omit; stream with tools=[] and assert both omitted.
+Resolved: restored (tests/foundation/test_llm.py:391).
 
 ### tests/test_web_chatlog.py:104 [LOW]
 Asserted the chat request sets stream_options {"include_usage": True} and the usage chunk (including cached tokens 400) comes out last as a usage event.
 New owner: src/fact_extractor/llm/chat.py:OpenAIChat.stream/_usage_of. Still true? Yes (chat.py:120, usage yielded last at the end of stream). Covered only partly: test_llm.py:222-236 checks the usage is read and yielded last, but with prompt_tokens_details=None, so cached_tokens and the stream_options argument are never asserted.
 Suggested test: in test_llm's chat test, give prompt_tokens_details=SimpleNamespace(cached_tokens=400) and assert ChatUsage(...,cached 400) and seen["stream_options"]=={"include_usage": True}.
+Resolved: restored (tests/foundation/test_llm.py:391, with stream_options and cached count 400).
 
 ### tests/test_web_planning.py:591-595 [LOW]
 Asserted that outside a plan (direct mode) the model may edit a fact that records what someone said (a call or our notes); only a running plan restricts records.
 New owner: src/fact_extractor/chat/guards.py:check_listed (returns at once when ctx.plan is None); the plain no-plan loop is kept (DECISIONS "A turn with no Planning stays"). Still true? Yes, by the early return. No new test edits a record fact (is_record) in the plain loop.
 Suggested test: records_ws, run_chat with plan None, scripted edit_fact on f_call with values_removed, assert the tool step ok is True and the text changed.
+Resolved: restored (tests/chat/test_chat_plan.py:436).
 
 ### tests/test_web_summaries.py:108 [LOW]
 After reading a stored (seeded) section, no files are written (`not ws.dir.exists()`). New owner: summaries/service.py section(). New test_summary_service.py:28 asserts this only for the never-generated case; test_summary_service.py:31 (stored rows) does not. Probably still true, since read paths build no files (ledger test_ledger_service.py:219 asserts the lazy ledger folder). Suggested test: after `seed(...)` and `svc.section(...)`, assert the ledger folder does not exist.
+Resolved: restored (tests/summaries/test_summary_service.py:45; the seeded file is the only one in the ledger folder and its bytes are unchanged after the read).
 
 No other gaps found. Items I checked and judged not gaps:
 - Relation restore and regroup (test_web_bids:519-524, :605-617): orphaned routes removed, PLAN §3.
@@ -166,51 +195,67 @@ No other gaps found. Items I checked and judged not gaps:
 
 ### web/src/bid.test.ts:53-79 (showPrecedence) [MED]
 Showed the precedence-order editor in the review step only when two or more level-1 documents exist. New owner: web/src/intake/ReviewStep.tsx (no precedence UI at all; grep for "precedence" in web/src finds only types/tests). Still true? No in the UI: the user can no longer set the precedence order between level-1 documents, though the API still accepts `precedence` (PATCH /bids, steps/06, DECISIONS §7 item 6 "the user sets the order"). Suggested test: intakeView helper `showPrecedence(bid)` true only with 2+ level-1 docs, plus a Playwright check that the review step offers the order.
+Resolved: restored as a feature: web/src/intake/PrecedenceOrder.tsx in ReviewStep; tests web/src/lib/intakeView.test.ts:76 (showPrecedence, precedenceStart, moved) and web/e2e/intake.spec.ts (set, confirm, clear through the API).
 
 ### web/src/intake.test.ts:152-161 (wizard waits for speakers) [MED]
 A call whose speakers could not be read ("speakers not read yet") must not block Next, only a read-but-unconfirmed call does. New owner: web/src/lib/intakeView.ts:callsOpen (`isCall && !speakers_confirmed`). Still true? No: an unread call (server `voices is None`, bid/intake.py:312) now blocks the speakers step. Suggested test: `canGoNext(input(bid([doc1, call({missing:['speakers not read yet'], speakers:[]})]), {step:'speakers'}))` is true.
+Resolved: dropped-justified: a call blocks the speakers step until its speakers are confirmed, because the server will not read a call before that (bid/intake.py voices is None). Intended; intakeView.test.ts:124 covers it..
 
 ### web/src/bid.test.ts:35-43 (rowsInOrder) [LOW]
 Documents not named in the issue order come last; a document is listed once. New owner: intakeView.ts:inIssueOrder (`at.get(id) ?? 0` sorts unnamed documents first; order itself is covered at intakeView.test.ts:54). Still true? Order yes; unnamed-last no, but the server order lists every document. Suggested test: inIssueOrder puts a confirmed doc missing from `order` last.
+Resolved: fixed + restored (a document the order does not name now comes last; web/src/lib/intakeView.test.ts:59).
 
 ### web/src/bid.test.ts:8-25 (levelLabel, playbookLabel) [LOW]
 Wording of levels and playbooks. New owner: intakeView.ts:levelWords, typeLabel (used in ReviewStep/DocumentsTable). Still true: wording exists, new text differs ("Buyer, binding"); untested. Suggested test: typeLabel for all seven playbooks and unknown; levelWords for 1/4/by speaker.
+Resolved: restored (web/src/lib/intakeView.test.ts:64, typeLabel and levelWords).
 
 ### web/src/bid.test.ts:45-51 (extractCount) [LOW]
 Counted plan documents with nothing missing for the review step. New owner: ReviewStep uses inIssueOrder (confirmed docs) and the server plan. Still true: effectively; no helper. Suggested test: inIssueOrder length equals confirmed docs with no gaps.
+Resolved: dropped-justified: the review step counts documents with inIssueOrder and the server's plan gives the calls; no separate extractCount helper exists or is needed.
 
 ### web/src/bid.test.ts:56-63 (fileSizeLabel) [LOW]
 KB/MB label for an uploaded file. New owner: none (web/src/intake shows no size). Still true? No, feature gone. Suggested test: none unless size is restored.
+Resolved: dropped-justified: the approved mock shows no file size in the documents table, so the label went with it.
 
 ### web/src/bid.test.ts:81-86 (sideLabel) [LOW]
 Side words Buyer / Our side / Other party, unknown empty. New owner: speakersView.ts:SIDE_LABEL ("Our team"), untested. Suggested test: SIDE_LABEL keys and suggestionOf('unknown') handled in PeopleList.
+Resolved: restored (web/src/lib/speakersView.test.ts:11, SIDE_LABEL and the unknown side).
 
 ### web/src/bidView.test.ts:26-28 (transcript citation label) [LOW]
 Transcript citation shows time and speaker. New owner: ui/CitationLine.tsx shows page/section only; chat/SourceSnippet shows speaker. Still true? Partly (not in fact detail). Suggested test: CitationLine renders speaker for a call citation.
+Resolved: dropped-justified: the approved mock's fact detail (ui/CitationLine) shows the document, page and section only; the speaker shows in the chat's source snippet.
 
 ### web/src/bidView.test.ts:32-37 (internalOnly) [LOW]
 A fact is internal-only when every citation is internal and there is at least one. New owner: chat/SourceSnippet.tsx:32 (`every`), FactList.tsx:23 (`some`, differs). Still true in chat only; no helper. Suggested test: extract `internalOnly` to factExtras and test the three cases.
+Resolved: restored (web/src/lib/factExtras.test.ts:49, internalOnly now a helper used by SourceSnippet).
 
 ### web/src/bidView.test.ts:40-46 (levelChip) [LOW]
 Names of the four levels. New owner: ui/Chip.tsx:LevelChip (tooltip text, `L{n}`), untested. Suggested test: render LevelChip for 0/undefined returns null.
+Resolved: restored (web/src/lib/factExtras.test.ts:56, levelTitle now a helper used by LevelChip).
 
 ### web/src/chatLog.test.ts:9-65 (groupTurns, argsText, fmtUsd, turnTotals, cacheShare) [LOW]
 Grouped log events by turn with tool calls under their model call, formatted tool arguments and costs, cache share. New owner: developer/ChatLog.tsx with lib/devView.ts (flat event list; server gives per-session totals). Still true? No: grouping, per-call cost and cache share are not shown. PLAN §4 only says ReportTab folds into the Developer page. Suggested test: if wanted again, restore fmtUsd/cacheShare in devView.ts. (The `route` event part is justified by PLAN §3 router removal.)
+Resolved: dropped-justified: the approved Developer mock shows a flat event list and per-session totals from the server; per-turn grouping, call costs and cache share are not drawn (a dollar figure appears only in the estimate).
 
 ### web/src/factsQuery.test.ts:13-30 (filters sent to server) [LOW]
 Sent statuses, page range, split_only, edited, include_deleted, levels and never the hide switch. New owner: lib/factsView.ts:serverQuery (only q, categories, flags, docs, view, limit). Still true? The server still filters on all of them (tests/api/test_api_facts.py:71-85,104,145) but the UI has no controls. Suggested test: serverQuery omits `replaced`/showReplaced.
+Resolved: restored (web/src/lib/factsView.test.ts:19, the hide switch is never sent); the other filters have no controls in the approved Facts mock, the server tests keep them (tests/api/test_api_facts.py:71-85).
 
 ### web/src/factsQuery.test.ts:75-80 (pct) [LOW]
 Share formatting. New owner: none; no caller. Suggested test: none.
+Resolved: dropped-justified: no caller, no UI.
 
 ### web/src/intake.test.ts:44-59 (agoLabel/dateLabel, customersOf/peopleOf) [LOW]
 "x minutes ago" wording and customer/person autocomplete suggestions. New owner: bidsView.ts:dayLabel (date only, tested); no autocomplete helper. Still true? No. Suggested test: none unless restored.
+Resolved: dropped-justified: the approved bids list shows a date (dayLabel, tested) and the details form has no autocomplete.
 
 ### web/src/intake.test.ts:71-85 (docLight, suggestedBy) [LOW]
 Status light for each document state, "Suggested by model/rules/Changed by you". New owner: intakeView.ts:phaseOf (tested) and suggestedByModel (untested), DocumentsTable.tsx. Still true: partly; failed/extracting states and "changed by you" no longer shown. Suggested test: suggestedByModel true only when proposed.by==='model'.
+Resolved: restored (web/src/lib/intakeView.test.ts:71, suggestedByModel); failed and 'changed by you' lights are not in the approved mock (the table shows phases).
 
 ### web/src/overviewView.test.ts:19-27 (openConflictCount by view) [LOW]
 Counted open conflicts touching the facts of the chosen view, falling back to all. New owner: OverviewPage.tsx uses conflictsView.openCount (all open; "All" case covered). Still true? No for Bid/After award views. Suggested test: tile count in a view equals conflicts touching view facts, or document the change.
+Resolved: dropped-justified: the approved Overview mock's Open conflicts tile counts every open conflict; the other tiles follow the view.
 
 ### web/src/overviewView.test.ts:30-39 (unverifiedNote) [LOW]
 Told the reader a summary row had figures not in its facts. New owner: none in web/src (server still sets `unverified`, tests/summaries/test_summary_service.py:262-284). Still true? Server side yes; the note is gone. Suggested test: restore unverifiedNote wording and test it.
@@ -394,6 +439,7 @@ tests/test_web_workspace.py:469 -> tests/ledger/test_replay.py:155
 tests/test_web_workspace.py:490 -> tests/ledger/test_ledger_service.py:307
 tests/test_web_consistency.py:36,55,63,74,82,89 -> tests/ledger/test_consistency.py:57,76,83,93,100,107
 tests/test_web_consistency.py:97,111,117,129,136 -> tests/ledger/test_consistency.py:115,129,135,147,154
+Resolved: dropped-justified: the approved mock marks a row Unchecked (SectionCard) without listing figures; the server still sends `unverified` (tests/summaries/test_summary_service.py:262-284).
 ### tests/test_web_agent.py (loop = tests/chat/test_chat_loop.py; llm = tests/foundation/test_llm.py)
 test_web_agent.py:54-62 -> test_chat_loop.py:33
 :65-78 -> test_chat_loop.py:44

@@ -5,7 +5,7 @@ import { useFact } from '../api/factQueries';
 import { useConflicts } from '../api/conflictQueries';
 import { useFactHref } from '../facts/useFactHref';
 import { labelOf, pageText } from '../lib/factsView';
-import { staleOf } from '../lib/factExtras';
+import { internalOnly, staleOf } from '../lib/factExtras';
 import { Chip } from '../ui/Chip';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { docLabels } from '../lib/factsView';
@@ -29,7 +29,7 @@ export function SourceSnippet({ bid, factId }: { bid: string; factId: string }) 
   if (!f || f.deleted) return null;
   const first = f.citations[0];
   const where = first ? [labelOf(labels, first.doc_no), pageText(first)].filter(Boolean).join(', ') : 'Source';
-  const internal = f.citations.length > 0 && f.citations.every((c) => c.visibility === 'internal');
+  const internal = internalOnly(f.citations);
   const open = conflicts?.some((c) => c.status !== 'resolved' && c.fact_ids.includes(factId));
   return (
     <figure className={styles.source}>

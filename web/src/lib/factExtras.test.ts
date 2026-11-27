@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Fact } from '../api/types';
-import { agreementOf, originalOf, relationLines, relationsOf, replacedState, votesOf } from './factExtras';
+import { agreementOf, internalOnly, levelTitle, originalOf, relationLines, relationsOf, replacedState, votesOf } from './factExtras';
 
 const fact = (over: Record<string, unknown>) => ({ fact_id: 'f1', flags: [], citations: [], ...over }) as unknown as Fact;
 const rel = (kind: string, from: string, to: string, rejected = false) =>
@@ -43,5 +43,19 @@ describe('the readings and the first text', () => {
     expect(agreementOf(f)).toBe('2/3');
     expect(originalOf(f)).toEqual({ text: 'old', category: 'R' });
     expect(originalOf(fact({ original: null }))).toBeNull();
+  });
+});
+
+describe('internalOnly', () => {
+  it('is true only when there is a citation and every one is internal', () => {
+    const c = (visibility: string) => ({ visibility }) as unknown as Fact['citations'][number];
+    expect([[], [c('internal')], [c('internal'), c('external')], [c('external')]].map(internalOnly)).toEqual([false, true, false, false]);
+  });
+});
+
+describe('levelTitle', () => {
+  it('says what each of the four levels means, and nothing for no level', () => {
+    expect([1, 2, 3, 4].map((n) => levelTitle(n).startsWith(`Level ${n}:`))).toEqual([true, true, true, true]);
+    expect([0, null, undefined, 9].map(levelTitle)).toEqual(['', '', '', '']);
   });
 });

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Bid, BidDocument } from '../api/types';
 import {
   blockerOf, buyerDocs, canGoNext, countsOf, filterDocs, filterUploads, firstStep, formatOf, gapsOf, inIssueOrder, isAccepted, leftOutNote, moved, nextLabel, nextStep,
-  phaseOf, precedenceStart, previousStep, railOf, readyToConfirm, showPrecedence, tokens, type WizardInput,
+  phaseOf, precedenceStart, previousStep, railOf, readyToConfirm, showPrecedence, suggestedByModel, tokens, typeLabel, levelWords, type WizardInput,
 } from './intakeView';
 
 const PLAYBOOKS = [
@@ -54,6 +54,22 @@ describe('what a document needs', () => {
   it('reads in the issue order the server gives', () => {
     const b = bid([doc(1, { confirmed: true }), doc(2, { confirmed: true }), doc(3)], { order: ['d2', 'd1', 'd3'] });
     expect(inIssueOrder(b).map((d) => d.no)).toEqual([2, 1]);
+  });
+
+  it('puts a confirmed document the order does not name last, and lists each once', () => {
+    const b = bid([doc(1, { confirmed: true }), doc(2, { confirmed: true }), doc(3, { confirmed: true })], { order: ['d3', 'd1'] });
+    expect(inIssueOrder(b).map((d) => d.no)).toEqual([3, 1, 2]);
+  });
+
+  it('names the types and what each level means in words', () => {
+    expect(['rfp', 'reissued-rfp', 'change-addendum', 'qa-addendum', 'fill-in-template', 'call-transcript', 'deal-notes', 'other'].map(typeLabel))
+      .toEqual(['RFP', 'Reissued RFP', 'Change addendum', 'Q&A addendum', 'Fill-in template', 'Call transcript', 'Deal notes', 'other']);
+    const pb = (level: string) => ({ ...PLAYBOOKS[0], level });
+    expect([pb('1'), pb('4'), pb('by speaker'), pb('7'), undefined].map(levelWords)).toEqual(['Buyer, binding', 'Our view', 'By speaker', '7', '']);
+  });
+
+  it('says a suggestion came from the model only when the model made it', () => {
+    expect([doc(1, { proposed: { by: 'model' } }), doc(2, { proposed: { by: 'rules' } })].map(suggestedByModel)).toEqual([true, false]);
   });
 });
 
