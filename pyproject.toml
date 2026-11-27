@@ -38,6 +38,7 @@ dev = [
     "mypy>=2.4.1",
     "pytest>=8",
     "pytest-asyncio>=0.24",
+    "types-jmespath>=1.1.0.20260724",
     "types-openpyxl>=3.1.5.20261122",
 ]
 
@@ -60,7 +61,14 @@ disallow_any_explicit = true
 disallow_any_unimported = true
 disallow_any_decorated = true
 warn_unreachable = true
-files = ["src/fact_extractor"]
+files = ["src/fact_extractor", "src/goldset"]
+
+# goldset's pydantic models (schemas, settings) and the query tool's argument model carry pydantic's own `Any` in strict mode, as
+# chat.args does; jmespath's custom functions are decorated. No goldset module writes `Any` itself (a test enforces that).
+[[tool.mypy.overrides]]
+module = ["goldset.schemas", "goldset.config", "goldset.query"]
+disallow_any_explicit = false
+disallow_any_decorated = false
 
 # PyMuPDF has no usable types: mupdf.py is the one module that calls it, and turns everything into
 # plain values at once. Its untyped calls are allowed there and nowhere else.

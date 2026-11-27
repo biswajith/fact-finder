@@ -41,6 +41,12 @@ class Ledger:
         self.output_tokens: Counter[str] = Counter()
         self.tool_calls: Counter[str] = Counter()
 
+    def add_tokens(self, stage: str, message: object) -> None:
+        """Count the tokens a model message reports having used."""
+        usage = getattr(message, "usage_metadata", None) or {}
+        self.input_tokens[stage] += usage.get("input_tokens", 0)
+        self.output_tokens[stage] += usage.get("output_tokens", 0)
+
     def as_dict(self) -> dict[str, dict[str, int]]:
         stages = sorted(set(self.calls) | set(self.cached))
         return {
@@ -63,7 +69,9 @@ class Brain(Protocol):
 
 
 def model_for(cfg: Config, stage: str) -> ModelCfg:
-    return getattr(cfg.models, STAGE_MODEL[stage])
+    models = cfg.models
+    roles = {"planner": models.planner, "worker": models.worker, "solver": models.solver, "adjudicator": models.adjudicator}
+    return roles[STAGE_MODEL[stage]]
 
 
 def _merge(parts: list[DecisionResponse]) -> DecisionResponse:
@@ -95,10 +103,8 @@ class LangChainBrain:
         async with self._sem:
             out = await llm.ainvoke([SystemMessage(system), HumanMessage(user)])
         assert isinstance(out, dict)
-        usage = getattr(out["raw"], "usage_metadata", None) or {}
         self.ledger.calls[stage] += 1
-        self.ledger.input_tokens[stage] += usage.get("input_tokens", 0)
-        self.ledger.output_tokens[stage] += usage.get("output_tokens", 0)
+        self.ledger.add_tokens(stage, out["raw"])
         if out["parsing_error"] is not None:
             raise out["parsing_error"]
         return schema.model_validate(out["parsed"])
@@ -118,9 +124,7 @@ class LangChainBrain:
         self.ledger.calls[stage] += 1
         self.ledger.tool_calls[stage] += sum(1 for m in result["messages"] if isinstance(m, ToolMessage) and m.name in names)
         for m in result["messages"]:
-            usage = getattr(m, "usage_metadata", None) or {}
-            self.ledger.input_tokens[stage] += usage.get("input_tokens", 0)
-            self.ledger.output_tokens[stage] += usage.get("output_tokens", 0)
+            self.ledger.add_tokens(stage, m)
         return schema.model_validate(result["structured_response"])
 
     async def decide(self, stage: str, shared: Sequence[HumanMessage], questions: dict[str, Question]) -> DecisionResponse:

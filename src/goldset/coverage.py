@@ -16,8 +16,6 @@ import re
 from collections import Counter
 from dataclasses import dataclass
 
-from pydantic import BaseModel
-
 from .checks import normalize
 from .chunks import chunk_of, chunk_source
 from .config import Config
@@ -183,7 +181,8 @@ def covered_by(item: Item, evidence: list[Evidence], source: Source, *, atlas: A
     return hit
 
 
-class CoverageReport(BaseModel):
+@dataclass
+class CoverageReport:
     total: int
     covered: int
     by_kind: dict[str, tuple[int, int]]  # kind -> (covered, total)

@@ -15,7 +15,7 @@ from .coverage import Atlas, CoverageReport, covered_by, measure
 from .profile import pattern, render_profile, within
 from .query import query_tool
 from .schemas import Item, PromptSpec, Source, Span, Task
-from .sources import leaves, render_for_planner, render_span, resolve_pointer
+from .sources import glossary_section, leaves, render_for_planner, render_span, resolve_pointer
 from .store import RunStore
 
 TM = TypeVar("TM", bound=BaseModel)
@@ -35,11 +35,6 @@ def copy_items(items: dict[str, Item]) -> dict[str, Item]:
 
 def task_items(items: dict[str, Item], task_id: str) -> list[Item]:
     return [i for i in items.values() if i.task_id == task_id]
-
-
-def glossary_part(source: Source) -> list[str]:
-    """The source's field glossary as a prompt section (none when it has no glossary)."""
-    return [f"FIELD GLOSSARY ({source.glossary_id})\n{source.glossary.strip()}"] if source.glossary else []
 
 
 @dataclass
@@ -81,7 +76,7 @@ class Deps:
         parts = [f"SOURCE {source.id}: an aggregate case over {root or '(whole document)'} ({leaf_count(node)} leaves, too many "
                  "to show). Compute every count, sum, average or filter with the query_json tool; its root is the whole document.",
                  f"PROFILE OF {root or '(whole document)'}\n{render_profile(stats)}", f"SAMPLE (first leaves)\n{sample}"]
-        return "\n\n".join(parts + glossary_part(source))
+        return "\n\n".join(parts + glossary_section(source))
 
     def new_id(self) -> str:
         self._issued += 1
@@ -112,7 +107,7 @@ class Deps:
         if source.kind == "json":
             head = (f"SOURCE {source.id} (JSON, {leaf_count(source.data)} leaves: too large to show; profile of every field pattern)\n"
                     f"{render_profile(atlas.stats)}")
-            parts = [head, *glossary_part(source)]
+            parts = [head, *glossary_section(source)]
         else:
             parts = [render_for_planner(source, self.cfg.render)]
         return "\n\n".join(parts + [f"CHUNKS\n{chunks}"])

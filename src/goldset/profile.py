@@ -9,7 +9,10 @@ import json
 import re
 from collections import Counter
 from dataclasses import dataclass, field
-from typing import Any
+
+from pydantic import JsonValue
+
+from .sources import escape_key
 
 _INDEX = re.compile(r"/\d+(?=/|$)")
 
@@ -24,7 +27,7 @@ def within(pointer: str, root: str) -> bool:
     return root == "" or pointer == root or pointer.startswith(root + "/")
 
 
-def _type(v: Any) -> str:
+def _type(v: JsonValue) -> str:
     if v is None:
         return "null"
     if isinstance(v, bool):
@@ -70,21 +73,17 @@ class PathStat:
         return not self.many_values and len(self.values) >= 2 and not self.numeric
 
 
-def _esc(key: str) -> str:
-    return key.replace("~", "~0").replace("/", "~1")
-
-
 def _stat(stats: dict[str, PathStat], pat: str) -> PathStat:
     if pat not in stats:
         stats[pat] = PathStat(pattern=pat)
     return stats[pat]
 
 
-def _note_missing_keys(stats: dict[str, PathStat], objs: list[tuple[int, dict[str, Any]]], ptr: str) -> None:
+def _note_missing_keys(stats: dict[str, PathStat], objs: list[tuple[int, dict[str, JsonValue]]], ptr: str) -> None:
     """Keys some elements of an array of objects have and others lack."""
-    keys = set().union(*(x.keys() for _, x in objs)) if objs else set()
+    keys: set[str] = set().union(*(x.keys() for _, x in objs)) if objs else set()
     for k in keys:
-        ks = _stat(stats, pattern(f"{ptr}/0/{_esc(k)}"))
+        ks = _stat(stats, pattern(f"{ptr}/0/{escape_key(k)}"))
         ks.parents += len(objs)
         for i, x in objs:
             if k not in x:
@@ -92,7 +91,7 @@ def _note_missing_keys(stats: dict[str, PathStat], objs: list[tuple[int, dict[st
                 ks.missing_example = ks.missing_example or f"{ptr}/{i}"
 
 
-def _note_array(stats: dict[str, PathStat], s: PathStat, node: list[Any], *, ptr: str) -> None:
+def _note_array(stats: dict[str, PathStat], s: PathStat, node: list[JsonValue], *, ptr: str) -> None:
     s.len_min = len(node) if s.len_min is None else min(s.len_min, len(node))
     s.len_max = len(node) if s.len_max is None else max(s.len_max, len(node))
     _note_missing_keys(stats, [(i, x) for i, x in enumerate(node) if isinstance(x, dict)], ptr)
@@ -122,14 +121,14 @@ def _note_scalar(s: PathStat, node: str | int | float | bool, ptr: str, *, enum_
         s.value_example.setdefault(enc, ptr)
 
 
-def _walk(stats: dict[str, PathStat], node: Any, ptr: str, *, enum_max: int) -> None:
+def _walk(stats: dict[str, PathStat], node: JsonValue, ptr: str, *, enum_max: int) -> None:
     s = _stat(stats, pattern(ptr) or "(root)")
     s.count += 1
     s.types[_type(node)] += 1
     s.example = s.example or ptr
     if isinstance(node, dict):
         for k, v in node.items():
-            _walk(stats, v, f"{ptr}/{_esc(k)}", enum_max=enum_max)
+            _walk(stats, v, f"{ptr}/{escape_key(k)}", enum_max=enum_max)
     elif isinstance(node, list):
         _note_array(stats, s, node, ptr=ptr)
         for i, v in enumerate(node):
@@ -141,7 +140,7 @@ def _walk(stats: dict[str, PathStat], node: Any, ptr: str, *, enum_max: int) -> 
         _note_scalar(s, node, ptr, enum_max=enum_max)
 
 
-def profile(data: Any, enum_max: int = 12) -> dict[str, PathStat]:
+def profile(data: JsonValue, enum_max: int = 12) -> dict[str, PathStat]:
     stats: dict[str, PathStat] = {}
     _walk(stats, data, "", enum_max=enum_max)
     stats.pop("(root)", None)  # the document itself is not a field

@@ -17,8 +17,7 @@ The planner proposes, code disposes: ids, spans, caps, attempt budgets, coverage
 Each stage is a function in its own module; this module only wires them together.
 """
 
-from collections.abc import Awaitable, Callable
-from typing import Literal
+from typing import Literal, Protocol
 
 from langgraph.graph import END, START, StateGraph
 from langgraph.graph.state import CompiledStateGraph
@@ -30,12 +29,20 @@ from .reconciling import reconcile
 from .verifying import verify
 from .working import work
 
-Stage = Callable[[Deps, State], Awaitable[dict[str, object]]]
+
+class Stage(Protocol):
+    async def __call__(self, deps: Deps, state: State) -> dict[str, object]: ...
+
+
+class Node(Protocol):
+    async def __call__(self, state: State) -> dict[str, object]: ...
+
+
 NODES: dict[str, Stage] = {"plan": plan, "work": work, "verify": verify, "reconcile": reconcile, "finalize": finalize}
 EDGES = (("plan", "work"), ("work", "verify"), ("verify", "reconcile"))
 
 
-def _node(deps: Deps, stage: Stage) -> Callable[[State], Awaitable[dict[str, object]]]:
+def _node(deps: Deps, stage: Stage) -> Node:
     async def run(state: State) -> dict[str, object]:
         return await stage(deps, state)
 

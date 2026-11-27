@@ -1,4 +1,4 @@
-"""System prompts for each role. User messages are built in graph.py from typed state."""
+"""System prompts for each role. The user messages are built in each stage module (planning, working, verifying, reconciling) from typed state."""
 
 PLANNER = """You are the planning agent for a golden dataset. A golden dataset holds reference cases used to evaluate
 a TASK PROMPT: each case is an input plus the ideal output that prompt should produce for one SOURCE.

@@ -16,76 +16,87 @@ Added functions (JMESPath has length, sum, avg, min, max, sort_by, max_by, min_b
 
 import json
 from datetime import datetime, timezone
-from typing import Any
+from typing import Protocol
 
 import jmespath
 from jmespath import exceptions, functions
 from langchain_core.tools import BaseTool, StructuredTool
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
 MAX_EXPR = 600
 
 
-def _key(v: Any) -> str:
+def _key(v: JsonValue) -> str:
     return v if isinstance(v, str) else json.dumps(v)
+
+
+class _Expref(Protocol):
+    """A `&field` argument: jmespath hands it to a custom function to evaluate against each element."""
+
+    expression: object
+
+    def visit(self, node: object, value: JsonValue) -> JsonValue: ...
+
+
+def _eval(expref: _Expref, element: JsonValue) -> JsonValue:
+    return expref.visit(expref.expression, element)
 
 
 class _Functions(functions.Functions):
     @functions.signature({"types": ["array"]}, {"types": ["expref"]})
-    def _func_count_by(self, array, expref):  # noqa: ANN001, ANN202 - jmespath's calling convention
+    def _func_count_by(self, array: list[JsonValue], expref: _Expref) -> dict[str, int]:
         out: dict[str, int] = {}
         for x in array:
-            k = _key(expref.visit(expref.expression, x))
+            k = _key(_eval(expref, x))
             out[k] = out.get(k, 0) + 1
         return out
 
     @functions.signature({"types": ["array"]}, {"types": ["expref"]}, {"types": ["expref"]})
-    def _func_sum_by(self, array, key_ref, value_ref):  # noqa: ANN001, ANN202
+    def _func_sum_by(self, array: list[JsonValue], key_ref: _Expref, value_ref: _Expref) -> dict[str, float]:
         out: dict[str, float] = {}
         for x in array:
-            k, v = _key(key_ref.visit(key_ref.expression, x)), value_ref.visit(value_ref.expression, x)
+            k, v = _key(_eval(key_ref, x)), _eval(value_ref, x)
             if isinstance(v, bool) or not isinstance(v, (int, float)):
                 raise exceptions.JMESPathTypeError("sum_by", v, type(v).__name__, ["number"])
             out[k] = out.get(k, 0) + v
         return out
 
     @functions.signature({"types": ["array"]})
-    def _func_unique(self, array):  # noqa: ANN001, ANN202
-        seen: list[Any] = []
+    def _func_unique(self, array: list[JsonValue]) -> list[JsonValue]:
+        seen: list[JsonValue] = []
         for x in array:
             if x not in seen:
                 seen.append(x)
         return seen
 
     @functions.signature({"types": ["number"]}, {"types": ["number"]})
-    def _func_mul(self, a, b):  # noqa: ANN001, ANN202
+    def _func_mul(self, a: float, b: float) -> float:
         return a * b
 
     @functions.signature({"types": ["number"]}, {"types": ["number"]})
-    def _func_div(self, a, b):  # noqa: ANN001, ANN202
+    def _func_div(self, a: float, b: float) -> float:
         if b == 0:
             raise exceptions.JMESPathError("div: division by zero")
         return a / b
 
     @functions.signature({"types": ["number"]}, {"types": ["number"]})
-    def _func_add(self, a, b):  # noqa: ANN001, ANN202
+    def _func_add(self, a: float, b: float) -> float:
         return a + b
 
     @functions.signature({"types": ["number"]}, {"types": ["number"]})
-    def _func_sub(self, a, b):  # noqa: ANN001, ANN202
+    def _func_sub(self, a: float, b: float) -> float:
         return a - b
 
     @functions.signature({"types": ["number"]}, {"types": ["number"]})
-    def _func_round(self, n, digits):  # noqa: ANN001, ANN202
+    def _func_round(self, n: float, digits: float) -> float:
         return round(n, int(digits))
 
-
     @functions.signature({"types": ["string"]}, {"types": ["string"]})
-    def _func_before(self, a, b):  # noqa: ANN001, ANN202
+    def _func_before(self, a: str, b: str) -> bool:
         return _iso(a) < _iso(b)
 
     @functions.signature({"types": ["string"]}, {"types": ["string"]})
-    def _func_after(self, a, b):  # noqa: ANN001, ANN202
+    def _func_after(self, a: str, b: str) -> bool:
         return _iso(a) > _iso(b)
 
 
@@ -104,16 +115,17 @@ class QueryError(ValueError):
     pass
 
 
-def run_query(data: Any, expression: str) -> Any:
+def run_query(data: JsonValue, expression: str) -> JsonValue:
     if len(expression) > MAX_EXPR:
         raise QueryError(f"expression longer than {MAX_EXPR} characters")
     try:
-        return jmespath.search(expression, data, options=_OPTIONS)
+        result: JsonValue = jmespath.search(expression, data, options=_OPTIONS)
+        return result
     except exceptions.JMESPathError as e:
         raise QueryError(str(e).replace("\n", " ")) from e
 
 
-def same_result(a: Any, b: Any) -> bool:
+def same_result(a: JsonValue, b: JsonValue) -> bool:
     """Equal as JSON, with numbers compared to 1e-9 (sums of floats)."""
     if isinstance(a, bool) or isinstance(b, bool):
         return a is b
@@ -145,7 +157,7 @@ class _Args(BaseModel):
     expression: str = Field(description="A JMESPath expression.")
 
 
-def query_tool(data: Any, max_chars: int) -> BaseTool:
+def query_tool(data: JsonValue, max_chars: int) -> BaseTool:
     def run(expression: str) -> str:
         try:
             out = json.dumps(run_query(data, expression), ensure_ascii=False)

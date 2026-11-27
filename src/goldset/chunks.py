@@ -6,20 +6,15 @@ start at headings and are packed paragraph by paragraph. Spans keep the source's
 line numbers, so nothing is renumbered.
 """
 
-import json
-from typing import Any
+from pydantic import JsonValue
 
 from .config import ChunkingCfg
 from .profile import within
 from .schemas import Chunk, Source, Span
-from .sources import leaves, resolve_pointer
+from .sources import escape_key, leaf_line, leaves, resolve_pointer
 
 
-def _esc(k: str) -> str:
-    return k.replace("~", "~0").replace("/", "~1")
-
-
-def leaf_count(node: Any) -> int:
+def leaf_count(node: JsonValue) -> int:
     if isinstance(node, dict) and node:
         return sum(leaf_count(v) for v in node.values())
     if isinstance(node, list) and node:
@@ -30,13 +25,13 @@ def leaf_count(node: Any) -> int:
 Group = tuple[list[str], int]  # the pointers packed into one chunk, and their leaves
 
 
-def _children(node: dict[str, Any] | list[Any], ptr: str) -> list[tuple[str, Any]]:
+def _children(node: dict[str, JsonValue] | list[JsonValue], ptr: str) -> list[tuple[str, JsonValue]]:
     if isinstance(node, dict):
-        return [(f"{ptr}/{_esc(str(k))}", v) for k, v in node.items()]
+        return [(f"{ptr}/{escape_key(k)}", v) for k, v in node.items()]
     return [(f"{ptr}/{i}", v) for i, v in enumerate(node)]
 
 
-def _walk_groups(node: Any, ptr: str, size: int, *, max_leaves: int) -> list[Group]:
+def _walk_groups(node: JsonValue, ptr: str, size: int, *, max_leaves: int) -> list[Group]:
     """Keep a subtree that fits whole; split a bigger one into its children, packing runs of small siblings."""
     if size <= max_leaves or not isinstance(node, (dict, list)) or not node:
         return [([ptr], size)]
@@ -59,7 +54,7 @@ def _walk_groups(node: Any, ptr: str, size: int, *, max_leaves: int) -> list[Gro
     return out
 
 
-def _json_groups(data: Any, max_leaves: int) -> list[Group]:
+def _json_groups(data: JsonValue, max_leaves: int) -> list[Group]:
     return _walk_groups(data, "", leaf_count(data), max_leaves=max_leaves)
 
 
@@ -95,12 +90,12 @@ def _heading(lines: list[str], a: int) -> str:
     return f"line {a}"
 
 
-def _text_size(lines: list[str], a: int, b: int) -> int:
+def text_size(lines: list[str], a: int, b: int | None) -> int:
     return sum(len(x) + 1 for x in lines[a - 1 : b])
 
 
 def _text_chunk(lines: list[str], a: int, b: int) -> Chunk:
-    return Chunk(id="", title=_heading(lines, a), start_line=a, end_line=b, size=_text_size(lines, a, b))
+    return Chunk(id="", title=_heading(lines, a), start_line=a, end_line=b, size=text_size(lines, a, b))
 
 
 def _text_chunks(text: str, max_chars: int) -> list[Chunk]:
@@ -109,7 +104,7 @@ def _text_chunks(text: str, max_chars: int) -> list[Chunk]:
     cur: tuple[int, int] | None = None
     for a, b in _blocks(lines):
         top = lines[a - 1].lstrip().startswith(("# ", "## "))  # a section break: cut here once the chunk is half full
-        if cur and (_text_size(lines, cur[0], b) > max_chars or (top and _text_size(lines, *cur) >= max_chars // 2)):
+        if cur and (text_size(lines, cur[0], b) > max_chars or (top and text_size(lines, *cur) >= max_chars // 2)):
             out.append(_text_chunk(lines, *cur))
             cur = None
         cur = (cur[0], b) if cur else (a, b)
@@ -148,12 +143,12 @@ def inside(chunk: Chunk, span: Span) -> bool:
 def span_size(source: Source, span: Span) -> int:
     if source.kind == "json":
         return leaf_count(resolve_pointer(source.data, span.pointer or ""))
-    return sum(len(x) + 1 for x in source.text.splitlines()[(span.start_line or 1) - 1 : span.end_line])
+    return text_size(source.text.splitlines(), span.start_line or 1, span.end_line)
 
 
 def render_chunk(source: Source, chunk: Chunk) -> str:
     if source.kind == "json":
-        body = "\n".join(f"{p or '(root)'} = {json.dumps(v, ensure_ascii=False)}" for root in chunk.pointers for p, v in leaves(resolve_pointer(source.data, root), root))
+        body = "\n".join(leaf_line(p, v) for root in chunk.pointers for p, v in leaves(resolve_pointer(source.data, root), root))
         return f"SOURCE {source.id}, CHUNK {chunk.id}: {chunk.title} (one line per leaf: pointer = value)\n{body}"
     lines = source.text.splitlines()
     a, b = chunk.start_line or 1, chunk.end_line or len(lines)
