@@ -222,3 +222,24 @@ def test_source_file_names_and_the_document_file_list() -> None:
     assert source_file_name("x.exe") == "source.txt" and source_file_name("sheet.xlsx") == "source.xlsx"
     assert DOCUMENT_FILES == ("units", "labels", "facts", "report", "relations", "alignment")
     assert content_hash(b"") == "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+
+
+def test_stored_units_rebuild_the_tagged_document_exactly_and_a_missing_folder_gives_none(tmp_path: Path) -> None:
+    from fact_extractor.domain.types import DocId, UnitId
+    from fact_extractor.domain.units import Document, Unit
+    from fact_extractor.read.tag import tag
+    from fact_extractor.store.documents import load_tagged, tagged_from_rows, unit_rows
+
+    units = (Unit(UnitId("k1"), "heading", "Scope", 1, "1", "Scope", None, "", ""),
+             Unit(UnitId("k2"), "sentence", "We need it by June.", 1, "1", "Scope", (1.0, 2.0, 3.0, 4.0), "Ann", "buyer"),
+             Unit(UnitId("k3"), "table_row", "Item: Uptime | Need: 99.9%", 11, "11", "Terms", None, "", ""))
+    doc = tag(Document(DocId("notes-1"), units, 11))
+    back = tagged_from_rows(unit_rows(doc), "notes-1", 11)
+    assert back is not None and back.text == doc.text and back.pages == doc.pages
+    assert back.anchors == doc.anchors and list(back.anchors) == list(doc.anchors)
+    assert any(a.speaker and a.side == "buyer" for a in back.anchors.values())
+    store = _store(tmp_path)
+    saved = store.save(KEY, meta={"pages": 11}, documents={"units": unit_rows(doc)})
+    loaded = load_tagged(saved.paths, "notes-1")
+    assert loaded is not None and loaded.text == doc.text and loaded.anchors == doc.anchors
+    assert load_tagged(Layout(tmp_path / "nope").result("x", "y"), "x") is None

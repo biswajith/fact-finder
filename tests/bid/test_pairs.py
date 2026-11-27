@@ -11,6 +11,7 @@ from fact_extractor.bid.build import build
 from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.domain.ids import conflict_id
+from fact_extractor.ledger import Ledger
 from fact_extractor.llm import DecisionCall, Predicted
 from fact_extractor.store import write_json
 
@@ -204,3 +205,22 @@ def test_the_bid_run_command_settles(tmp_path, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert cli.main(["bid", "run", bid.bid_id, "--store", str(tmp_path)]) == 0
     assert len(json.loads(bid.paths.pairs.read_text())) == 4
+
+
+async def test_rejecting_the_replaces_relation_drops_the_old_value_elsewhere_conflicts_and_undo_brings_them_back(tmp_path):
+    bid = make_bid(tmp_path)
+    checker = FakeChecker({"after June 10": 0.95, "Questions are due": 0.92, "site visit": 0.1, "signed original": 0.6})
+    await process.settle(bid, ScriptedClient(lambda r: "END|0"), checker)
+    ws = Ledger(bid)
+
+    def open_elsewhere():
+        return [c for c in ws.state().conflicts if c.get("reason") == "old value elsewhere" and c["status"] == "open"]
+
+    old = ws.state().get("f_RFP_p1.1")
+    assert "replaced" in old["flags"] and len(open_elsewhere()) == 1
+    entry = ws.reject_relation(old["relations"][0]["id"])
+    assert "replaced" not in ws.state().get("f_RFP_p1.1")["flags"]
+    assert open_elsewhere() == []  # nothing changed the date any more
+    assert ws.state().conflicts == []
+    ws.undo(entry["id"])
+    assert "replaced" in ws.state().get("f_RFP_p1.1")["flags"] and len(open_elsewhere()) == 1

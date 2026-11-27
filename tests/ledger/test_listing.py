@@ -81,6 +81,18 @@ def test_document_order_puts_the_document_first_in_a_bid():
     assert texts(document_order(later + first)) == ["from the second", "from the first"]  # by the order the documents appear
 
 
+def test_document_order_with_some_records_lacking_a_doc_no_puts_those_first_then_the_documents_in_order():
+    recs = normalize([
+        {"category": "B", "text": "b", "citations": [{"id": "p2.1", "page": 2}]},
+        {"category": "B", "text": "none", "citations": []},
+        {"category": "B", "text": "a", "citations": [{"id": "p1.10", "page": 1}]},
+        {"category": "B", "text": "c", "citations": [{"id": "p1.2", "page": 1}]},
+    ])
+    assert texts(document_order(recs)) == ["c", "a", "b", "none"]
+    recs[0]["doc_no"], recs[2]["doc_no"] = 5, 7
+    assert texts(document_order(recs)) == ["c", "none", "b", "a"]
+
+
 # --- filters ----------------------------------------------------------------------------------------------------
 
 

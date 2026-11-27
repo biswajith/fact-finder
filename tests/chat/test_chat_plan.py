@@ -433,6 +433,14 @@ def test_risky_asks_for_records_several_facts_and_conflicts():
         Planning(None, "sometimes")
 
 
+async def test_a_record_may_be_edited_in_a_turn_with_no_plan_only_a_running_plan_restricts_records(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([call("edit_fact", fact_id="f_call", text="The buyer said June 17", values_removed=True, reason="r")], ["ok"])
+    events = await run(rws, svc, model, None, "Fix the call fact [f_call] to June 17")
+    assert next(e for e in events if e["type"] == "tool")["ok"] is True
+    assert rws.state().get("f_call")["text"] == "The buyer said June 17"
+
+
 async def test_a_listed_plan_runs_at_once_and_only_its_listed_changes_run(tmp_path, svc):
     rws = records_ws(tmp_path)
     propose = call("propose_plan", "p1", steps=["Change the due date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])

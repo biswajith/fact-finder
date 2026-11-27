@@ -386,3 +386,24 @@ def test_importing_the_model_layer_loads_no_sdk() -> None:
 
     code = "import sys, fact_extractor.llm\nbad = [m for m in ('openai', 'langchain_openai', 'langchain_core') if m in sys.modules]\nassert not bad, bad\n"
     subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
+
+
+async def test_the_chat_request_keeps_the_tools_unless_refused_or_empty_and_asks_for_usage_with_the_cached_count() -> None:
+    tools = [{"type": "function", "function": {"name": "search", "parameters": {}}}]
+    messages = [{"role": "user", "content": "q"}]
+
+    async def run(tool_list: list[dict[str, object]], **kw: object) -> tuple[dict[str, object], list[object]]:
+        seen: dict[str, object] = {}
+        usage = SimpleNamespace(prompt_tokens=500, completion_tokens=7, prompt_tokens_details=SimpleNamespace(cached_tokens=400))
+        chat = OpenAIChat("m", api_key="not-a-key")
+        chat._client = _fake_sdk([_delta("hi"), SimpleNamespace(choices=[], usage=usage)], seen)  # type: ignore[assignment]
+        return seen, [e async for e in chat.stream(messages, tool_list, **kw)]  # type: ignore[arg-type]
+
+    refused, _ = await run(tools, allow_tools=False)
+    assert refused["tools"] == tools and refused["tool_choice"] == "none"
+    default, events = await run(tools)
+    assert default["tools"] == tools and default["tool_choice"] is openai.omit
+    empty, _ = await run([], allow_tools=False)
+    assert empty["tools"] is openai.omit and empty["tool_choice"] is openai.omit
+    assert default["stream_options"] == {"include_usage": True}
+    assert events[0] == "hi" and events[-1] == ChatUsage(500, 400, 7, "m")  # the usage comes out last

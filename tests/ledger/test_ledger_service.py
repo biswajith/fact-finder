@@ -2,6 +2,7 @@
 Offline, no model."""
 
 import json
+import re
 
 import pytest
 from ledger_kit import FACTS, cite, fact, make_ledger
@@ -323,3 +324,12 @@ def test_set_value_is_one_change_that_every_fact_shows_and_undo_takes_back(tmp_p
     w.undo(entry["id"])
     assert w.state().value("contract.term")["value"] == "3 years" and w.state().facts[0]["value_now"] is None
 
+
+
+def test_a_user_fact_gets_an_id_of_u_and_ten_hex_characters_that_replay_keeps(ws):
+    ws.add({"category": "R", "text": "Needs ISO cert"})
+    ws.add({"category": "R", "text": "Needs ISO cert"})
+    ids = [e["fact_id"] for e in ws.log()]
+    assert all(re.fullmatch(r"u_[0-9a-f]{10}", i) for i in ids) and ids[0] != ids[1]
+    assert [f["fact_id"] for f in ws.state().facts if f["origin"] == "user"] == ids
+    assert [f["fact_id"] for f in ws.state().facts if f["origin"] == "user"] == ids  # a second replay gives the same IDs

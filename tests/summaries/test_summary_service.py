@@ -33,12 +33,16 @@ async def test_stored_rows_and_shape(tmp_path):
     seed(ledger, {"submission": SUBMISSION_ROWS + [
         {"row": "Format", "text": "Max 90 pages", "fact_ids": ["f_d2"], "checked": False}]})
     svc = S.SummaryService(model())
+    kept = ledger.bid.paths.summaries.read_bytes()
     d = sec(svc, ledger, "submission")
+    assert ledger.bid.paths.summaries.read_bytes() == kept
     assert d["source"] == "app" and d["generated_at"] and d["stale"] is False
     assert d["rows"][0] == {"row": "Deadline", "text": "Bids due March 3", "page": "1", "fact_ids": ["f_d1"], "checked": True}
     assert d["rows"][2]["text"] == "Bids due March 5" and d["rows"][2]["checked"] is False  # the cited fact, not the wording
     assert d["uncovered"] == ["f_d3"]
     assert sec(svc, ledger, "gates")["source"] is None and sec(svc, ledger, "gates")["rows"] == []
+    paths = ledger.bid.paths
+    assert not paths.corrections.exists() and sorted(p.name for p in paths.ledger.iterdir()) == ["summaries.json"]  # reading wrote nothing
 
 
 async def test_stored_section_is_stale_only_after_a_change_in_its_own_facts(tmp_path):

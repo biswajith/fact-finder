@@ -128,6 +128,11 @@ def test_extract_reads_one_file_as_a_bid_of_one_document(tmp_path, capsys, monke
     monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: pytest.fail("a model call"))
     assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1") == 0  # the stored result is shown
     assert "No model call" in capsys.readouterr().err
+    made = []
+    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: made.append(1) or ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1", "--no-xref", "--no-check", "--refresh") == 0
+    err = capsys.readouterr().err  # --refresh extracts again and says how the new result compares with the stored one
+    assert len(made) == 1 and "No model call" not in err and "facts the same" in err
     assert (tmp_path / "runs" / "_bids" / "rfp" / "build" / "facts.json").is_file()  # the bid of one document
 
 
@@ -175,6 +180,49 @@ def test_eval_golden_needs_a_key(tmp_path, capsys, monkeypatch):
     assert run("eval", "golden", tmp_path / "f.pdf") == 1
     err = capsys.readouterr().err
     assert "OPENAI_API_KEY" in err or "evals extra" in err
+
+
+@pytest.fixture
+def golden_ready(monkeypatch, tmp_path):
+    """`eval golden` past its two checks (the evals extra, a key), in an empty folder."""
+    from fact_extractor.eval import golden
+
+    monkeypatch.setattr(golden, "missing_dependency", lambda: None)
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    return golden
+
+
+def test_eval_golden_without_the_evals_extra_says_how_to_install_it(monkeypatch, capsys):
+    from fact_extractor.eval import golden
+
+    monkeypatch.setattr(golden, "missing_dependency", lambda: "langgraph")
+    assert run("eval", "golden", "rfp.pdf") == 1
+    err = capsys.readouterr().err
+    assert "uv sync --extra evals" in err and "langgraph" in err
+
+
+def test_eval_golden_prints_the_counts_and_the_next_command_and_passes_its_options(golden_ready, monkeypatch, capsys):
+    seen = {}
+
+    def fake_build(pdf, out, **kw):
+        seen.update(pdf=pdf, out=str(out), **kw)
+        return {"accepted": 5, "by_code": {"C": 2, "R": 3}, "rejected": 1, "needs_human": 2, "coverage": {"C": 1.0, "R": 0.5},
+                "gold": f"{out}/gold.txt", "rejected_file": f"{out}/rejected.jsonl", "report": f"{out}/build/report.md"}
+
+    monkeypatch.setattr(golden_ready, "build", fake_build)
+    assert run("eval", "golden", "docs/My RFP.pdf", "--codes", "cr", "--cases", "12") == 0
+    assert (seen["pdf"], seen["codes"], seen["cases"], seen["doc_id"], seen["config"]) == ("docs/My RFP.pdf", "CR", 12, "My RFP", "goldset.yaml")
+    assert seen["out"].endswith("My_RFP/golden")
+    out = capsys.readouterr().out
+    assert "5 reference facts" in out and "C 2, R 3" in out and "checked sample" in out and "not every fact" in out
+    assert "C 100%, R 50%" in out and "1 lines refused" in out and "eval score" in out and "--facts <facts.json>" in out
+
+
+def test_eval_golden_refuses_q_and_unknown_codes_with_exit_2(golden_ready, capsys):
+    assert run("eval", "golden", "rfp.pdf", "--codes", "RQ") == 2
+    assert "Q" in capsys.readouterr().err
 
 
 def test_web_serves_on_this_machine_with_the_chosen_folder(tmp_path, monkeypatch, capsys):

@@ -158,3 +158,52 @@ def test_every_workbook_is_opened_read_only() -> None:
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "load_workbook":
                 assert any(k.arg == "read_only" and getattr(k.value, "value", False) is True for k in node.keywords), path.name
+
+
+def test_the_file_format_alone_names_how_it_is_read_and_a_pdf_has_no_source_units() -> None:
+    form = read_files.form_of
+    assert form("a.PDF", b"") == "pdf" and form("a.bin", b"%PDF-1.7") == "pdf"
+    assert form("a.docx", b"PK") == "word" and form("a.csv", b"") == "sheet" and form("a.xlsx", b"") == "sheet"
+    assert form("a.json", b"{}") == "json" and form("a.md", b"# t") == "text" and form("a.txt", b"[00:00:01] A: x") == "text"
+    with pytest.raises(ValueError):
+        read_files.source_units(b"%PDF-1.7", "a.pdf")
+
+
+def test_lines_that_each_say_something_stay_apart_and_a_wrapped_line_is_joined() -> None:
+    units = read_files.source_units(b"Ann Lee: Hello all\nBo Kim: Thanks for\ncoming. Bye.\n", "call.txt")
+    assert [u.text for u in units] == ["Ann Lee: Hello all", "Bo Kim: Thanks for coming.", "Bye."]
+
+
+def test_any_json_is_read_as_its_text_whatever_the_keys_and_bad_json_falls_back_to_text() -> None:
+    assert [u.text for u in read_files.source_units(b'{"a": {"b": ["x y", "z"]}, "n": 3}', "a.json")] == ["x y, z"]
+    assert [u.text for u in read_files.source_units(b"not json at all", "a.json")] == ["not json at all"]
+
+
+def test_plain_text_of_a_word_file_holds_its_sentences() -> None:
+    from docx import Document as W
+
+    d = W()
+    d.add_heading("Scope", level=1)
+    d.add_paragraph("The vendor must provide support. Proposals are due March 3, 2027.")
+    buf = io.BytesIO()
+    d.save(buf)
+    assert "Proposals are due March 3, 2027." in plain_text(buf.getvalue(), "rfp.docx", words=20)
+
+
+def test_each_sheet_of_a_workbook_is_one_page_labelled_with_its_name() -> None:
+    from openpyxl import Workbook
+
+    wb = Workbook()
+    a = wb.active
+    assert a is not None
+    a.title = "Pricing"
+    a.append(["Year", "Fee"])
+    a.append([2027, 36000.0])
+    b = wb.create_sheet("Terms")
+    b.append(["Clause", "Text"])
+    b.append(["Term", "Three years"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    units = read_files.source_units(buf.getvalue(), "t.xlsx")
+    assert [(u.text, u.page, u.page_label) for u in units] == [
+        ("Year: 2027 | Fee: 36000", 1, "Pricing"), ("Clause: Term | Text: Three years", 2, "Terms")]
