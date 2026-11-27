@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from ..domain.records import Rec, flag, recs, rec_of, strs, sub, text
+from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import document_order
 

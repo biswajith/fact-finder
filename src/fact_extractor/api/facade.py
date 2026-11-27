@@ -21,7 +21,7 @@ from ..domain.units import Tagged
 from ..extract import Config, Job, extract
 from ..llm import LLMClient
 from ..models import Anchor, TaggedDocument
-from ..read.source import MAX_UNITS_PER_PAGE, number_units
+from ..read.source import number_units
 from ..read.tag import tag
 
 _STATUSES: tuple[Literal["valid", "needs_review", "conflict"], ...] = ("valid", "needs_review", "conflict")

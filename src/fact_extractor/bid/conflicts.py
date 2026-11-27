@@ -22,7 +22,7 @@ from collections.abc import Iterable, Mapping, Sequence
 
 from ..domain import ids as _ids
 from ..domain.facts import Conflict, ConflictOption, ConflictOrigin
-from ..domain.records import Rec, flag, items, number, rec_list, text
+from ..domain.records import Rec, flag, items, rec_list, text
 from ..domain.types import ConflictId, FactId, Json
 
 ORIGINS: tuple[ConflictOrigin, ...] = ("check", "xref", "relate", "ladder", "pair", "key", "consistency", "raised")
@@ -131,7 +131,3 @@ def document_from_json(raw: Mapping[str, Json]) -> Conflict:
                     tuple(FactId(i) for i in items(raw, "fact_ids") if isinstance(i, str)),
                     tuple(option_from_json(o) for o in rec_list(raw.get("options"))), description=text(raw, "description"),
                     reason=text(raw, "reason"), doc_id=text(raw, "doc_id"), closed_by=text(raw, "closed_by"))
-
-
-def level_number(fact: Mapping[str, Json], default: int = 1) -> int:
-    return number(fact, "level") or default

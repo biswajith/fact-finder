@@ -11,7 +11,6 @@ from .errors import CallFailed, RateLimited
 from .types import Request, Response
 
 if TYPE_CHECKING:  # the SDK is imported when a client is built, so importing fact_extractor.llm stays light
-    import openai
     from openai.types.shared import ReasoningEffort
 
 EFFORTS: dict[str, ReasoningEffort] = {

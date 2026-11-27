@@ -14,7 +14,7 @@ from dataclasses import dataclass, field
 from ..domain.records import Rec
 from ..llm import ToolCall, ToolSpec
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg, user_msg
-from .plan import AWAITING, Step, change_ids, ask_text
+from .plan import Step, change_ids
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
 from .toolrun import run_logged

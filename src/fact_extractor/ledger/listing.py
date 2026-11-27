@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, items, number, recs, strs, text
+from ..domain.records import Rec, items, number, page_labels, recs, strs, text
 from ..domain.types import Json
 from ..text import values as figures
 from .records import document_order
@@ -98,10 +98,6 @@ def keeps(r: Rec, f: Filters, *, with_categories: bool = True) -> bool:
 def filtered(facts: Sequence[Rec], f: Filters, *, with_categories: bool = True) -> list[Rec]:
     """The facts that pass the filters, in document order."""
     return document_order([r for r in facts if keeps(r, f, with_categories=with_categories)])
-
-
-def page_labels(r: Rec) -> str:
-    return "; ".join(dict.fromkeys(text(c, "page_label") for c in recs(r, "citations") if text(c, "page_label")))
 
 
 @dataclass

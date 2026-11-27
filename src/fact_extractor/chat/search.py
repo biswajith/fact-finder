@@ -18,10 +18,9 @@ documents linked to it and with its open conflicts, and what a result sent in fu
 from __future__ import annotations
 
 import math
-from collections.abc import Callable
 from dataclasses import dataclass
 
-from ..domain.records import Rec, flag, recs, rec_list, strs, sub, text
+from ..domain.records import Rec, recs, rec_list, strs, sub, text
 from ..domain.types import Json
 from ..ledger import Ledger, Ranker
 from ..ledger.consistency import MAX_RELATED

@@ -15,7 +15,7 @@ from ..llm import ChatMessage, ToolCall
 from ..domain.records import Rec
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg
 from .ctx import Proposal
-from .plan import Step, change_ids, parse_changes, parse_findings, parse_plan
+from .plan import Step, parse_changes, parse_findings, parse_plan
 from .planprompts import LAST_ROUND, explore_prompt, propose_json_prompt
 from .state import TurnState
 from .toolrun import run_logged

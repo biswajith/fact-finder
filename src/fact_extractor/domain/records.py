@@ -37,6 +37,11 @@ def recs(rec: Mapping[str, Json], key: str) -> list[Rec]:
     return [v for v in items(rec, key) if isinstance(v, dict)]
 
 
+def page_labels(rec: Mapping[str, Json]) -> str:
+    """The page labels a fact cites, in order, each once, joined with "; "."""
+    return "; ".join(dict.fromkeys(text(c, "page_label") for c in recs(rec, "citations") if text(c, "page_label")))
+
+
 def strs(rec: Mapping[str, Json], key: str) -> list[str]:
     return [v for v in items(rec, key) if isinstance(v, str)]
 

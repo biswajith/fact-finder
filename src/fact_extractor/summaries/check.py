@@ -9,8 +9,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..domain.records import Rec, items, recs, strs, text
-from ..domain.types import Json
+from ..domain.records import Rec, items, page_labels, recs, strs, text
 from ..text import missing_values, values
 
 
@@ -39,10 +38,6 @@ def unverified(facts_by_id: dict[str, Rec], row: Rec) -> list[str]:
     sources = [text(f, "text") for f in cited] + [text(c, "text") for f in cited for c in recs(f, "citations")]
     missing = sorted(readable(v) for v in missing_values(text(row, "text"), sources))
     return missing or ["its figures could not be matched to the facts it cites"]
-
-
-def page_labels(f: Rec) -> str:
-    return "; ".join(dict.fromkeys(text(c, "page_label") for c in recs(f, "citations") if text(c, "page_label")))
 
 
 def when(claim: str) -> tuple[str, str]:

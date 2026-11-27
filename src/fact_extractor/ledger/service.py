@@ -72,9 +72,6 @@ class Ledger:
     def log(self) -> list[Rec]:
         return rec_list(as_list(read_jsonl(self.bid.paths.corrections, strict=False)))
 
-    def live_count(self) -> int:
-        return len(live_entries(self.log()))
-
     def _issued(self) -> dict[str, str]:
         """Each document's issue date by doc_id, for ranking values inside a source level."""
         return {d.doc_id: d.issue_date or "" for d in self.bid.manifest().documents}
