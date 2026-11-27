@@ -74,7 +74,7 @@ def test_units_list_rare_edge_cases_first_and_evidence_covers_them() -> None:
 async def test_large_json_is_planned_per_chunk_swept_and_driven_to_coverage(tmp_path: Path) -> None:
     brain = LargeScriptedBrain()
     logs: list[str] = []
-    state = await run(LARGE / "sources", LARGE / "prompts" / "support_lookup.md", tmp_path, Config(), brain=brain, log=logs.append)
+    state = await run(LARGE / "sources", LARGE / "prompts" / "support_lookup.md", tmp_path, cfg=Config(), brain=brain, log=logs.append)
     items = list(state["items"].values())
     atlas = build_atlas(_orders(), Config())
 

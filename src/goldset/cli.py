@@ -35,7 +35,7 @@ def run(
     if not os.environ.get("OPENAI_API_KEY"):
         raise typer.BadParameter("OPENAI_API_KEY is not set (put it in .env or the environment)")
     out = out or Path("runs") / f"{date.today().isoformat()}_{sources.resolve().name}"
-    asyncio.run(run_build(sources, prompts, out, load_config(config), log=typer.echo))
+    asyncio.run(run_build(sources, prompts, out, cfg=load_config(config), log=typer.echo))
     typer.echo(f"report: {out / 'report.md'}")
 
 

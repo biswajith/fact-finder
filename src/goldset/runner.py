@@ -17,6 +17,7 @@ async def run(
     sources_dir: Path,
     prompts_path: Path,
     out_dir: Path,
+    *,
     cfg: Config,
     brain: Brain | None = None,
     log: Callable[[str], None] = print,

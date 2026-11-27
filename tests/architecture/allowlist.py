@@ -7,9 +7,4 @@ Limit names: lines, branches, depth, nested, params.
 
 from __future__ import annotations
 
-ALLOWED: dict[tuple[str, str, str], str] = {
-    ("../goldset/runner.py", "run", "params"): (
-        "fact_extractor.eval.golden calls run(sources, prompts, out, cfg, ...) with cfg positional and is outside this "
-        "pass; make cfg keyword-only there, then drop this entry"
-    ),
-}
+ALLOWED: dict[tuple[str, str, str], str] = {}

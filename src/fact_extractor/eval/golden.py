@@ -366,7 +366,7 @@ def build_tagged(
     sources, prompt_dir = write_inputs(doc, out, codes, cases=cases)
     cfg = budgeted(load_config(Path(config) if config else None), cases)
     log(f"{doc.doc_id}: {len(doc.anchors)} units, categories {codes}, {cases} cases each")
-    asyncio.run(run(sources, prompt_dir, out / "build", cfg, brain=brain, log=log))
+    asyncio.run(run(sources, prompt_dir, out / "build", cfg=cfg, brain=brain, log=log))
     lines, rejected = to_gold(_read_jsonl(out / "build" / "golden.jsonl"), doc, codes)
     (out / "gold.txt").write_text("".join(f"{ln}\n" for ln in lines), encoding="utf-8")
     (out / "rejected.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rejected), encoding="utf-8")
