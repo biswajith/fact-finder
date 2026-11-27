@@ -148,7 +148,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - A playbook is a markdown file: a header that code reads (codes, flags, precedence, calls, relations, votes, level, visibility, sections, version) and a body that the model reads.
     - Parsed by a small parser; no YAML dependency.
     - Unknown keys raise `ValueError` naming the file.
-    - Sources: `playbooks/__init__.py:1`; `playbooks/__init__.py:142`; multi-document-design.html:227.
+    - Sources: `playbooks/__init__.py:1`; `playbooks/__init__.py:142`; multi-document-design.html:512.
 18. **One `ingest_document(…, playbook)`**, not per-type skills. The playbook is the parameter and the orchestration lives in code (proposed, not built; what was built is `bid/process.py:167`). Source: ingest-document-design.html:77.
 19. **Playbook refactor test.** The assembled prompt had to be byte-identical (snapshot test).
     - Why: a score comparison is unusable as a test because labels vary between runs.
@@ -224,7 +224,7 @@ Per-type reading rules (`playbooks/*.md`):
 5. **Visibility belongs to each citation.**
    - A fact can be exported if at least one citation may be; the export shows only those citations.
    - Internal notes must not leak.
-   - Sources: multi-document-design.html:340; `ledger/listing.py` `external_view`.
+   - Sources: multi-document-design.html:647; `ledger/listing.py` `external_view`.
 6. **The chat cannot add a fact whose cited units are all unknown** (it is refused). Bid units are cited `d<no>:<unit>`. Sources: d099ea8; `ledger/service.py:141`; how-the-chat-works.html:282.
 7. **Relation IDs:** `r_` + sha1(from doc | from unit | kind | to doc | to unit)[:10]. Stable, so a rejection stays attached. Sources: multi-document-build-plan.md:410; `domain/ids.py:26`.
 8. **Document conflict IDs:** `d:` + sha1 of the sorted fact IDs and a reason word. Sources: multi-document-build-plan.md:167; `domain/ids.py:32`.
@@ -309,7 +309,7 @@ Per-type reading rules (`playbooks/*.md`):
    - 3: our side on a call
    - 4: deal notes
 
-   A fact's level comes from its document or its speakers, never from the model. Sources: multi-document-design.html:62; `bid/levels.py:16`.
+   A fact's level comes from its document or its speakers, never from the model. Sources: multi-document-design.html:211; `bid/levels.py:16`.
 3. **Ladder rule.**
    - A lower level never changes a higher one, and nothing below level 1 replaces anything automatically.
    - Between level-1 documents, the later issue wins unless the user-confirmed precedence order says otherwise.
@@ -335,7 +335,7 @@ Per-type reading rules (`playbooks/*.md`):
 11. **Code gathers candidates; it never resolves references by itself** (same lesson as the regex xref, 1 of 9).
     - Candidates: earlier headings for units with a section reference, earlier facts sharing a value, and the top 8 by rare-word overlap.
     - Limits: 12 candidates per unit, 30 units per batch.
-    - Sources: `bid/relate.py:46-50`; `bid/relate.py:203`; multi-document-design.html:275.
+    - Sources: `bid/relate.py:46-50`; `bid/relate.py:203`; multi-document-design.html:705.
 12. **A heading target stands for the units up to the next heading.** Headings have no levels, so a section with subsections is named by each heading. (Heading detection reads "1.0 Scope" as a heading but "1. Scope" as a list item, so a section replaced by its heading may reach further than it should in an RFP numbered that way.) Source: multi-document-design.html:713.
 13. **Partly replaced sections.** When some units are replaced but not the heading, the section's other facts are marked `stale = "section partly replaced"`. Sources: multi-document-build-plan.md:408-409; `bid/ladder.py:33`.
 14. **A replaced fact the user had edited is not silently replaced**; a conflict "user-edited fact replaced" is raised instead. Sources: multi-document-build-plan.md:412-415; `bid/ladder.py:301`.
@@ -365,17 +365,17 @@ Per-type reading rules (`playbooks/*.md`):
     - Align units by text (`difflib`, `autojunk=False`, kinds must match), keep the votes of aligned units, and relabel only unaligned units and continuations of changed coded units.
     - A fact is carried when all its units align; corrections follow an old→new fact-ID map.
     - Why: comparing two fact lists reports false changes, since labels differ about 1 in 10.
-    - Sources: multi-document-design.html:222; multi-document-build-plan.md:486-502; `bid/reissue.py:46`.
-22. **Durham "Addendum 1" is actually a reissued full RFP.** RELATE has never been measured on a real change or Q&A addendum. Source: multi-document-design.html:623.
+    - Sources: multi-document-design.html:766; multi-document-build-plan.md:486-502; `bid/reissue.py:46`.
+22. **Durham "Addendum 1" is actually a reissued full RFP.** RELATE has never been measured on a real change or Q&A addendum. Source: multi-document-design.html:768.
 23. **Speakers.**
     - Original proposal: exact match to the team list, then name in a B fact, then Gong affiliation. **[REVERSED]**
     - e7d8c19: team list, model, B fact, affiliation.
     - 75ccfe0: affiliation dropped as a rule.
     - Sides: buyer, ours, other, unknown. An "other" acting for the buyer (an advisor) counts as buyer, level 2 (0e1b7e8).
     - The user confirms every side before labelling; a wrong side creates false conflicts.
-    - Sources: multi-document-design.html:184; `bid/intake.py:81`; `bid/levels.py:13`.
+    - Sources: multi-document-design.html:774; `bid/intake.py:81`; `bid/levels.py:13`.
 24. **A fact spanning both sides** (our question, their "yes") takes the buyer's level and the `both-sides` flag, and shows the source words from both turns, never a STATE statement. Code can't tell if the answer agreed. Source: multi-document-design.html:776.
-25. **A tentative buyer statement that disagrees** is still a conflict, and the card shows the flag. Source: multi-document-design.html:335.
+25. **A tentative buyer statement that disagrees** is still a conflict, and the card shows the flag. Source: multi-document-design.html:777.
 26. **RELATE answers are stored and re-asked only for units left unanswered** (`relate(only=…)`). Whether RELATE needs votes is unmeasured. Sources: multi-document-build-plan.md:649-652; `bid/relate.py:22`; `bid/process.py:273`.
 27. **One job at a time; a failed document doesn't stop the others.** **[REWRITE]** The old known issue (two addenda dropped together failed) is fixed: one queue per bid. Sources: multi-document-build-plan.md:520-524; `bid/jobs.py:1`.
 28. **Proposed `ingest_document`, not built.**
