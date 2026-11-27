@@ -33,14 +33,14 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
    - Why: over 14 Durham runs of the old pipeline, of 578 units, 315 were used by every run, 119 by none and 144 by some.
    - Sources: REV:205-211; `extract/pipeline.py:1`; fact-extraction-explained.html:128.
 2. **"Model gives closed answers; code checks and applies them."** Every answer that changes what happens to a fact comes from a fixed set (label, flag, relation kind, a unit ID it was shown, line numbers, a probability). Free text is bounded by figure checks.
-   - Sources: multi-document-design.html:595; multi-document-build-plan.md:16.
+   - Sources: multi-document-design.html:595; multi-document-build-plan.md:18.
 3. **A fact's text is never rewritten by code**, and no later document rewrites it either. Supersede, don't rewrite.
-   - Sources: multi-document-build-plan.md:16; ingest-document-design.html:119; `bid/ladder.py:1`.
+   - Sources: multi-document-build-plan.md:18; ingest-document-design.html:119; `bid/ladder.py:1`.
 4. **General rules, not point fixes.** Patching the prompt case by case fixed one RFP and moved the variation elsewhere.
    - The prompt was rebuilt in this order: reader, what a fact is, categories, flags with tests, citations/writing.
    - Source: REV:186-203.
 5. **No names, numbers or wording from the test documents in any prompt or playbook**, or the playbook overfits.
-   - Sources: multi-document-build-plan.md:17-18; multi-document-design.html.
+   - Sources: multi-document-build-plan.md:19-20; multi-document-design.html.
 6. **Runs are not repeatable.** Labels differ on about 1 unit in 10 between runs.
    - Cause: no temperature or seed is set, and low reasoning effort, so every call is a fresh sample (REV:152-162).
    - Decision: store results and show them again rather than regenerate (`extract/pipeline.py:9`; REV:281-284).
@@ -71,7 +71,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
 6. **A file is read by its format alone, never by its document type.** **[SUPERSEDES]** the per-playbook `cutter` header.
    - Readers: PDF, .docx, .csv/.xlsx, JSON, text/markdown.
    - Why: a deal-notes PDF went through the notes cutter, which decoded raw PDF bytes, so the model labelled PDF internals. The same happened to an .xlsx typed as an RFP.
-   - Sources: a706c77, 75ccfe0; `read/files.py:1`; multi-document-build-plan.md:3.
+   - Sources: a706c77, 75ccfe0; `read/files.py:1`; multi-document-build-plan.md:5.
 7. **A reader keeps only what the format makes plain** (pages, headings, tables). Who speaks and what the document is are for the model to say. Source: `read/files.py:1`.
 8. **Word (.docx).**
    - A heading style is a heading; a first-level heading starts a new "page".
@@ -93,8 +93,8 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Original: parse Gong JSON plus `[hh:mm:ss] Name:` lines. **[REVERSED → 75ccfe0]**
     - Now: a WHO model call says who speaks each line, in batches of 80 lines with 6 lines of context and 300 opening words.
     - Code keeps a name only if the document writes it.
-    - Sources: `extract/speakers.py:24`; `extract/speakers.py:189`; multi-document-build-plan.md:3.
-14. **Store `units.json` with every result.** The workspace used to rebuild units from the PDF, which fails for non-PDF forms. Sources: multi-document-build-plan.md:98-100; `store/layout.py:13`.
+    - Sources: `extract/speakers.py:24`; `extract/speakers.py:189`; multi-document-build-plan.md:5.
+14. **Store `units.json` with every result.** The workspace used to rebuild units from the PDF, which fails for non-PDF forms. Sources: multi-document-build-plan.md:100-102; `store/layout.py:13`.
 
 ## 2. Unit labelling and voting
 
@@ -152,7 +152,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
 18. **One `ingest_document(…, playbook)`**, not per-type skills. The playbook is the parameter and the orchestration lives in code (proposed, not built; what was built is `bid/process.py:167`). Source: ingest-document-design.html:77.
 19. **Playbook refactor test.** The assembled prompt had to be byte-identical (snapshot test).
     - Why: a score comparison is unusable as a test because labels vary between runs.
-    - Sources: multi-document-design.html:803; multi-document-build-plan.md:197-209; `tests/extract/test_prompt_bytes.py:1`.
+    - Sources: multi-document-design.html:803; multi-document-build-plan.md:199-211; `tests/extract/test_prompt_bytes.py:1`.
 20. **Playbook name and version are in the stored-result key**, so changing one type doesn't invalidate the others. Source: `store/results.py:1`.
 21. **New categories and flags touch many places** (`domain/categories.py`, `playbooks/definitions.py`, `text/modal.py` BINDS_BIDDER, `summaries/sections.py`, the UI's `web/src/lib/categories.ts`, the playbook headers). Sources: `domain/categories.py:8`; `text/modal.py:9`; `summaries/sections.py:26`.
 22. **No buyer-specific or sector overlays** until the base playbooks are measured; otherwise you can't tell which layer caused a bad label. Source: multi-document-design.html:798.
@@ -184,8 +184,8 @@ Per-type reading rules (`playbooks/*.md`):
    - Why: the Durham insurance clause "name the City as additional insured" was filed as a gate though it applies only after award.
    - Flag test: "would a bidder who does not win ever have to do this?"
    - Sources: REV:164-184, 201-202.
-4. **Flags:** mandatory, desirable, risk, unclear, replaced, post-award; later tentative, precedence, both-sides. Free text goes in `note`. Sources: REV:41-43; multi-document-build-plan.md:245; `domain/categories.py:6`.
-5. **New multi-document codes:** PRIORITY, DECIDER, BUDGET, QUESTION (transcript and notes), COMPETITOR and ACTION (notes only). Sources: multi-document-build-plan.md:48-52; `playbooks/definitions.py:3`.
+4. **Flags:** mandatory, desirable, risk, unclear, replaced, post-award; later tentative, precedence, both-sides. Free text goes in `note`. Sources: REV:41-43; multi-document-build-plan.md:247; `domain/categories.py:6`.
+5. **New multi-document codes:** PRIORITY, DECIDER, BUDGET, QUESTION (transcript and notes), COMPETITOR and ACTION (notes only). Sources: multi-document-build-plan.md:50-54; `playbooks/definitions.py:3`.
 6. **A fact is one coded unit plus its continuation units.**
    - Fields: `fact_id`, category, votes, agreement, text, text_from, source_text, citations, flags, status.
    - Sources: fact-extraction-explained.html:275; `extract/facts.py:80`.
@@ -219,17 +219,17 @@ Per-type reading rules (`playbooks/*.md`):
    - Source: multi-document-design.html:509.
 3. **A citation key is the pair (doc_id, unit id).** Shown as `d2 · p1.4`; written `d<no>:<unit>` in prompts and chat, mapped back before storage.
    - `no` is the upload sequence and never changes.
-   - Sources: multi-document-design.html:706; multi-document-build-plan.md:89-90, 132; `ledger/cite.py:1`.
-4. **Every citation carries** doc_id, doc_no, speaker, side, level and visibility. Source: multi-document-build-plan.md:85-90; `domain/records.py` and `extract/facts.py:citation`.
+   - Sources: multi-document-design.html:706; multi-document-build-plan.md:91-92, 134; `ledger/cite.py:1`.
+4. **Every citation carries** doc_id, doc_no, speaker, side, level and visibility. Source: multi-document-build-plan.md:87-92; `domain/records.py` and `extract/facts.py:citation`.
 5. **Visibility belongs to each citation.**
    - A fact can be exported if at least one citation may be; the export shows only those citations.
    - Internal notes must not leak.
    - Sources: multi-document-design.html:340; `ledger/listing.py` `external_view`.
 6. **The chat cannot add a fact whose cited units are all unknown** (it is refused). Bid units are cited `d<no>:<unit>`. Sources: d099ea8; `ledger/service.py:141`; how-the-chat-works.html:282.
-7. **Relation IDs:** `r_` + sha1(from doc | from unit | kind | to doc | to unit)[:10]. Stable, so a rejection stays attached. Sources: multi-document-build-plan.md:408; `domain/ids.py:26`.
-8. **Document conflict IDs:** `d:` + sha1 of the sorted fact IDs and a reason word. Sources: multi-document-build-plan.md:165; `domain/ids.py:32`.
+7. **Relation IDs:** `r_` + sha1(from doc | from unit | kind | to doc | to unit)[:10]. Stable, so a rejection stays attached. Sources: multi-document-build-plan.md:410; `domain/ids.py:26`.
+8. **Document conflict IDs:** `d:` + sha1 of the sorted fact IDs and a reason word. Sources: multi-document-build-plan.md:167; `domain/ids.py:32`.
 9. **Group IDs hash the bid, not one document.** Sources: multi-document-design.html:633; `domain/ids.py:37`.
-10. **Pair IDs:** sha1 of the two fact IDs and the reason. Sources: multi-document-build-plan.md:450; `domain/ids.py:42`.
+10. **Pair IDs:** sha1 of the two fact IDs and the reason. Sources: multi-document-build-plan.md:452; `domain/ids.py:42`.
 
 ## 5. Normalization and figure checks
 
@@ -263,8 +263,8 @@ Per-type reading rules (`playbooks/*.md`):
 2. **The regex version failed.** It matched "Article N" or "Section N" against headings and caught 1 of 9 real mistakes.
    - Durham: `_headings()` was empty because headings are "1.1. Purpose" with no kind word.
    - Ulster: 62 sightings, 40 compared, 1 real catch.
-   - Source: docs/xref-measurement.md:17-30, 144-156.
-3. **CHECK and xref barely overlap.** On Durham, CHECK caught 2 of 6 and their union still missed 4 of 6. Source: docs/xref-measurement.md:144-150.
+   - Source: docs/xref-measurement.md:19-32, 146-158.
+3. **CHECK and xref barely overlap.** On Durham, CHECK caught 2 of 6 and their union still missed 4 of 6. Source: docs/xref-measurement.md:146-152.
 4. **What any reference finder must handle:**
    - numbered headings with no kind word
    - plural and quoted forms
@@ -274,7 +274,7 @@ Per-type reading rules (`playbooks/*.md`):
    - blank targets
    - attachments named differently across places
 
-   Source: docs/xref-measurement.md:150-156.
+   Source: docs/xref-measurement.md:152-158.
 5. **Verification rules a-f** (REV:123-133; code: `extract/xref.py:337` rules a to c, `extract/xref.py:348` d, `extract/xref.py:359` e, `extract/xref.py:568` f):
    - a: the target is missing.
    - b: the target is blank or "intentionally left blank".
@@ -286,7 +286,7 @@ Per-type reading rules (`playbooks/*.md`):
 7. **What is never an error:**
    - External references (laws, statutes).
    - An attachment missing from the PDF; it is often supplied separately and should be listed as "files to obtain".
-   - Source: docs/xref-measurement.md:90-93.
+   - Source: docs/xref-measurement.md:92-95.
 8. **Rule f reads identifiers from every unit**, not only the ones the model listed, because the model copies short references and misses list entries. Source: `extract/xref.py:476`.
 9. **Merging with CHECK.** A verified problem merges with a CHECK line when they overlap on units or the CHECK wording names its subject, giving one Q fact with source `CHECK,XREF` and the CHECK wording. Source: `extract/facts.py:154`.
 10. **XREF never fails the run**; a bug in verification must not cost the run. Source: `extract/pipeline.py:163`.
@@ -319,15 +319,15 @@ Per-type reading rules (`playbooks/*.md`):
 5. **"Later" means issue or call date, not upload order.**
    - Addenda sort by issue number first, then date.
    - Addendum 3 loaded before addendum 2 still applies after it.
-   - Sources: multi-document-build-plan.md:138-141; `bid/order.py:26`; multi-document-design.html:270.
+   - Sources: multi-document-build-plan.md:140-143; `bid/order.py:26`; multi-document-design.html:270.
 6. **The precedence clause is a voted `precedence` flag.** Code cannot read a ranking out of a sentence, so the user sets the order. Sources: multi-document-design.html:691; `bid/ladder.py:68`.
 7. **CLASSIFY: rules plus a model.**
    - Rules only tell an addendum or Q&A by its own words; anything else is an RFP. **[SUPERSEDES]** rules that mapped transcript and notes types by form.
    - The model's answer is checked part by part: the playbook must exist, the number must be on the pages, the date must be found by `normalize`. A part that fails keeps the rules' value and sets `checked: false`.
    - The user confirms.
    - Sources: `extract/classify.py:1`; `extract/classify.py:94`; 75ccfe0.
-8. **Readiness gate before spending tokens:** type confirmed, issue date (change and context documents), issue number (change), speakers confirmed with sides, previous version (reissue). Sources: multi-document-build-plan.md:317-320; `bid/intake.py:320`.
-9. **The same sha256 twice in one bid is refused**, and doc IDs are made unique (`-2`, `-3`). Sources: multi-document-build-plan.md:306-308; `bid/intake.py:25`; `bid/intake.py:41`.
+8. **Readiness gate before spending tokens:** type confirmed, issue date (change and context documents), issue number (change), speakers confirmed with sides, previous version (reissue). Sources: multi-document-build-plan.md:319-322; `bid/intake.py:320`.
+9. **The same sha256 twice in one bid is refused**, and doc IDs are made unique (`-2`, `-3`). Sources: multi-document-build-plan.md:308-310; `bid/intake.py:25`; `bid/intake.py:41`.
 10. **RELATE: one closed answer per unit**: `ID|KIND|targets`. Kinds are REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES, NONE; the playbook limits which apply.
     - Targets must be among the candidates shown.
     - RELATE answers for every unit, even `-` ones, because "Section 3.17 is deleted" may be labelled `-`.
@@ -337,8 +337,8 @@ Per-type reading rules (`playbooks/*.md`):
     - Limits: 12 candidates per unit, 30 units per batch.
     - Sources: `bid/relate.py:46-50`; `bid/relate.py:203`; multi-document-design.html:275.
 12. **A heading target stands for the units up to the next heading.** Headings have no levels, so a section with subsections is named by each heading. (Heading detection reads "1.0 Scope" as a heading but "1. Scope" as a list item, so a section replaced by its heading may reach further than it should in an RFP numbered that way.) Source: multi-document-design.html:713.
-13. **Partly replaced sections.** When some units are replaced but not the heading, the section's other facts are marked `stale = "section partly replaced"`. Sources: multi-document-build-plan.md:406-407; `bid/ladder.py:33`.
-14. **A replaced fact the user had edited is not silently replaced**; a conflict "user-edited fact replaced" is raised instead. Sources: multi-document-build-plan.md:410-413; `bid/ladder.py:301`.
+13. **Partly replaced sections.** When some units are replaced but not the heading, the section's other facts are marked `stale = "section partly replaced"`. Sources: multi-document-build-plan.md:408-409; `bid/ladder.py:33`.
+14. **A replaced fact the user had edited is not silently replaced**; a conflict "user-edited fact replaced" is raised instead. Sources: multi-document-build-plan.md:412-415; `bid/ladder.py:301`.
 15. **Relations are not log entries.**
     - They are stored per document and applied in issue order before the log is replayed.
     - Why: log order carries meaning (a resolve precedes its edits), so the log can't be re-sorted.
@@ -347,7 +347,7 @@ Per-type reading rules (`playbooks/*.md`):
 16. **Document conflicts are derived with fixed IDs.**
     - A later buyer document can close one (`closed_by`).
     - One the user already resolved is reopened with a note, never silently changed.
-    - Sources: multi-document-design.html:783; multi-document-build-plan.md:419-422; `ledger/replay.py:88`.
+    - Sources: multi-document-design.html:783; multi-document-build-plan.md:421-424; `ledger/replay.py:88`.
 17. **Old value elsewhere.**
     - Code lists facts that hold a value the replaced fact had; the pair check (subject test) decides if they are about the same thing.
     - Code flags them as conflicts offering the edit; it never rewrites them.
@@ -360,12 +360,12 @@ Per-type reading rules (`playbooks/*.md`):
 20. **GROUP across the bid.**
     - It replaces per-document groups and includes replaced facts, so a restated rule groups with its replacement.
     - The group shows its highest current member first: not replaced, then lowest level, then latest document.
-    - Sources: multi-document-build-plan.md:441-469; `bid/group.py:1`.
+    - Sources: multi-document-build-plan.md:443-471; `bid/group.py:1`.
 21. **Reissued RFP.**
     - Align units by text (`difflib`, `autojunk=False`, kinds must match), keep the votes of aligned units, and relabel only unaligned units and continuations of changed coded units.
     - A fact is carried when all its units align; corrections follow an old→new fact-ID map.
     - Why: comparing two fact lists reports false changes, since labels differ about 1 in 10.
-    - Sources: multi-document-design.html:222; multi-document-build-plan.md:484-500; `bid/reissue.py:46`.
+    - Sources: multi-document-design.html:222; multi-document-build-plan.md:486-502; `bid/reissue.py:46`.
 22. **Durham "Addendum 1" is actually a reissued full RFP.** RELATE has never been measured on a real change or Q&A addendum. Source: multi-document-design.html:623.
 23. **Speakers.**
     - Original proposal: exact match to the team list, then name in a B fact, then Gong affiliation. **[REVERSED]**
@@ -376,8 +376,8 @@ Per-type reading rules (`playbooks/*.md`):
     - Sources: multi-document-design.html:184; `bid/intake.py:81`; `bid/levels.py:13`.
 24. **A fact spanning both sides** (our question, their "yes") takes the buyer's level and the `both-sides` flag, and shows the source words from both turns, never a STATE statement. Code can't tell if the answer agreed. Source: multi-document-design.html:776.
 25. **A tentative buyer statement that disagrees** is still a conflict, and the card shows the flag. Source: multi-document-design.html:335.
-26. **RELATE answers are stored and re-asked only for units left unanswered** (`relate(only=…)`). Whether RELATE needs votes is unmeasured. Sources: multi-document-build-plan.md:647-650; `bid/relate.py:22`; `bid/process.py:273`.
-27. **One job at a time; a failed document doesn't stop the others.** **[REWRITE]** The old known issue (two addenda dropped together failed) is fixed: one queue per bid. Sources: multi-document-build-plan.md:518-522; `bid/jobs.py:1`.
+26. **RELATE answers are stored and re-asked only for units left unanswered** (`relate(only=…)`). Whether RELATE needs votes is unmeasured. Sources: multi-document-build-plan.md:649-652; `bid/relate.py:22`; `bid/process.py:273`.
+27. **One job at a time; a failed document doesn't stop the others.** **[REWRITE]** The old known issue (two addenda dropped together failed) is fixed: one queue per bid. Sources: multi-document-build-plan.md:520-524; `bid/jobs.py:1`.
 28. **Proposed `ingest_document`, not built.**
     - Snapshot, extract, compare, update, then a change report as a pure-code diff.
     - Open question: is the fact ID stable across `build()`?
@@ -613,7 +613,7 @@ Per-type reading rules (`playbooks/*.md`):
 
 ## 14. UI rules
 
-1. **Light theme only.** **[REVERSED]** the System/Light/Dark switch of c7736fb. Sources: docs/archive/intake-build-plan.md:14; `web/src/tokens.css:1`.
+1. **Light theme only.** **[REVERSED]** the System/Light/Dark switch of c7736fb. Sources: docs/archive/intake-build-plan.md:16; `web/src/tokens.css:1`.
 2. **What the server can't give is cut, not faked.** Cut items:
    - cost, time and budget meters
    - confidence %
@@ -622,20 +622,20 @@ Per-type reading rules (`playbooks/*.md`):
    - a time-left estimate
    - three of the four result numbers
 
-   Show "Suggested by the model/rules" with no %. Source: docs/archive/intake-build-plan.md:33; `web/src/lib/intakeView.ts`.
-3. **Hide "Accept N suggestions" when the suggestions came from rules.** Show "not found in the document; check it" when `checked` is false. Sources: docs/archive/intake-build-plan.md:36; multi-document-build-plan.md:554.
-4. **Show "Issue order decides which document wins, not upload order."** Source: multi-document-build-plan.md:556; `web/src/intake/ReviewStep.tsx`.
+   Show "Suggested by the model/rules" with no %. Source: docs/archive/intake-build-plan.md:35; `web/src/lib/intakeView.ts`.
+3. **Hide "Accept N suggestions" when the suggestions came from rules.** Show "not found in the document; check it" when `checked` is false. Sources: docs/archive/intake-build-plan.md:38; multi-document-build-plan.md:556.
+4. **Show "Issue order decides which document wins, not upload order."** Source: multi-document-build-plan.md:558; `web/src/intake/ReviewStep.tsx`.
 5. **Fact display in a bid.**
    - Level chips L1 to L4; replaced facts dimmed with a link to their replacement; "Hide replaced" on by default.
    - Internal citations marked; two CSVs (team, external).
-   - Source: multi-document-build-plan.md:576-590.
+   - Source: multi-document-build-plan.md:578-592.
 6. **Post-award View switch.** "Bid" hides post-award facts unless they are risky or have an amount; "After award" shows them. Source: REV:181-184.
 7. **Chat panel.**
    - Resizable from 340 to 960 px, always leaving 320 px for the page.
    - Plan card with numbered steps, plus "Yes, proceed" and "No, change the plan" buttons.
    - Sources: b93e6f3, 21edb0c, d84b219; `web/src/lib/chatWidth.ts`; `web/src/chat/PlanCard.tsx`.
 8. **Changes page is an activity feed** with word-level diffs and Undo; no raw field dumps. Source: b5f4e04.
-9. **Progress** = finished steps over expected steps (4 per document plus 3 bid steps), shown as a checklist that respects reduced motion. Sources: docs/archive/intake-build-plan.md:46; 157076f; `web/src/lib/runView.ts`.
+9. **Progress** = finished steps over expected steps (4 per document plus 3 bid steps), shown as a checklist that respects reduced motion. Sources: docs/archive/intake-build-plan.md:48; 157076f; `web/src/lib/runView.ts`.
 10. **Small rules:**
     - `index.html` is served with no-cache.
     - React Spectrum `Item` needs `<Text>` slots.
@@ -646,10 +646,10 @@ Per-type reading rules (`playbooks/*.md`):
 
 ## 15. Engineering conventions
 
-1. No real model calls or network in tests (`llm.Scripted`). Sources: multi-document-build-plan.md:19-20; `llm/scripted.py:1`.
+1. No real model calls or network in tests (`llm.Scripted`). Sources: multi-document-build-plan.md:21-22; `llm/scripted.py:1`.
 2. **[REWRITE]** Imports flow downward through `domain, text, read, playbooks, llm, store, extract, bid, ledger, summaries, chat, eval, api, cli`. Only `api` imports FastAPI; the model clients are passed in; `llm` is the only package that imports `openai` or `langchain`. Sources: `tests/architecture/test_layers.py:1`; `tests/architecture/source.py:1`.
 3. No new dependencies without need: core is pymupdf, openai, openpyxl, python-docx and pydantic; `web` and `evals` are extras (`pyproject.toml`); no YAML in the core.
-4. Manifests are written atomically. Sources: multi-document-build-plan.md:110; `store/fs.py:45`.
+4. Manifests are written atomically. Sources: multi-document-build-plan.md:112; `store/fs.py:45`.
 5. Run data is not tracked in git. Source: e1495e3.
 6. A failed log or check must not break the chat or the run. Sources: `chat/log.py:83`; `extract/pipeline.py:170`.
 

@@ -1,3 +1,5 @@
+> Archived: this describes the code before the rewrite (2026-11). See docs/DECISIONS.md and docs/WEB_UI.md for the code as built.
+
 # Intake redesign: build plan
 
 Build the bid intake of the mock in `web/mock/` into the real web app. The mock is the design: run

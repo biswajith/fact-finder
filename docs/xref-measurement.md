@@ -1,3 +1,5 @@
+> This measures the first, regex-only cross-reference check (the old `xref.py`, removed). The check today asks the model and verifies in code: `src/fact_extractor/extract/xref.py`.
+
 # Cross-reference check: measurement on the two test RFPs
 
 Purpose: the TODO in `src/fact_extractor/xref.py` proposes replacing the code-only check with a

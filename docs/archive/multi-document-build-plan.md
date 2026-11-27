@@ -1,3 +1,5 @@
+> Archived: this describes the code before the rewrite (2026-11). See docs/DECISIONS.md and docs/WEB_UI.md for the code as built.
+
 # Many documents, one bid: build plan
 
 > Changed on 2026-11-24: a file is read by its format alone (PDF, Word, sheet, JSON or text), never by its document type, and playbooks no longer have a cutter. Calls are no longer parsed for Gong keys or timestamped speaker lines: a model call (`speakers.find_voices`) says who speaks each line. The call system's affiliation is no longer a rule for a speaker's side. Where this document says otherwise, the README is current.
