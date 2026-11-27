@@ -244,6 +244,29 @@ def delete_bid(bid: Bid) -> None:
         shutil.rmtree(bid.folder)
 
 
+INTERRUPTED = "interrupted: the server stopped while this document was being read; read it again"
+
+
+def release_interrupted(layout: Layout) -> list[tuple[str, int]]:
+    """Mark every document left `extracting` as `failed`, and return `(bid_id, no)` for each. Reading jobs live in memory,
+    so when the server starts none is running: a document still `extracting` was cut off by a stop, and as `extracting` it
+    counts as done, so it could be neither read again, removed nor retyped. Called once at server start."""
+    out: list[tuple[str, int]] = []
+    for bid_id in layout.bid_ids():
+        bid = Bid(layout, bid_id)
+        if not bid.exists():
+            continue
+        with bid.lock:
+            m = bid.manifest()
+            stuck = [d for d in m.documents if d.status == "extracting"]
+            for d in stuck:
+                d.status, d.error = "failed", INTERRUPTED
+                out.append((bid_id, d.no))
+            if stuck:
+                bid.save(m)
+    return out
+
+
 def _fact_count(path: Path) -> int:
     try:
         return len(items({"v": read_json(path)}, "v"))

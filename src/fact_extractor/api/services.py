@@ -11,7 +11,7 @@ from pathlib import Path
 from typing import Protocol
 
 from ..bid.jobs import Jobs
-from ..bid.manifest import Bid
+from ..bid.manifest import Bid, release_interrupted
 from ..chat import Planning
 from ..chat.judge import planning_from
 from ..domain.units import BBox
@@ -121,7 +121,9 @@ class Services:
 
 
 def real_services(settings: Settings) -> Services:
-    """The services of the running app: the OpenAI chat and models, the Decisions-based plan judge and consistency check."""
+    """The services of the running app: the OpenAI chat and models, the Decisions-based plan judge and consistency check.
+    Documents a stopped server left half-read are marked failed first (`release_interrupted`)."""
+    release_interrupted(Layout(settings.runs_dir))
     return Services(
         layout=Layout(settings.runs_dir), summaries=SummaryService(), chat=OpenAIChat(settings.model),
         planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=OpenAIModels(settings),

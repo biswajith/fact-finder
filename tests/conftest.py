@@ -88,6 +88,17 @@ def no_compose_call(monkeypatch):
     monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")
 
 
+@pytest.fixture(autouse=True)
+def no_real_key(monkeypatch):
+    """No test sees a real OpenAI key: the environment's key is removed, and the CLI's default `.env` (a developer's real one,
+    or a link to it) is not read. A test that wants a key sets one; `load_env` with an explicit path still reads that file."""
+    from fact_extractor import cli
+    from fact_extractor.settings import apply_dotenv
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(cli, "load_env", lambda path=".env": None if path == ".env" else apply_dotenv(path))
+
+
 # --- the API tests (tests/api, built by tests/apikit.py) ---------------------------------------------------------------------
 
 

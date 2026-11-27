@@ -31,3 +31,27 @@ def test_create_keeps_the_customer_and_the_due_date(tmp_path):
     old = {r["bid_id"]: r for r in list_bids(layout)}["without"]
     assert (old["customer"], old["due"]) == ("", None)
     assert valid_date("2026-09-02") and not valid_date("2026-02-30") and not valid_date("9/2/2026")
+
+
+def test_a_document_left_extracting_by_a_stopped_server_is_released(tmp_path):
+    from fact_extractor.bid.intake import add_document, remove_document
+    from fact_extractor.bid.manifest import INTERRUPTED, release_interrupted
+
+    layout = Layout(tmp_path)
+    bid = create_bid(layout, "Stopped")
+    stuck = add_document(bid, b"The proposal is due 2026-09-02.\n", "notes.txt")
+    kept = add_document(bid, b"Another note.\n", "other.txt")
+
+    def mark(_m, d):
+        d.status = "extracting"
+
+    bid.change(stuck.no, mark)
+    assert bid.document(stuck.no).done  # what made it stuck: it could not be removed or retyped
+
+    assert release_interrupted(layout) == [("stopped", stuck.no)]
+    d = bid.document(stuck.no)
+    assert (d.status, d.error, d.done) == ("failed", INTERRUPTED, False)
+    assert bid.document(kept.no).status != "failed"
+    assert release_interrupted(layout) == []  # nothing left to release
+    remove_document(bid, stuck.no)
+    assert [x.no for x in bid.manifest().documents] == [kept.no]
