@@ -1,0 +1,203 @@
+# Where the evidence is, and the line that reads it
+
+Everything is under the runs folder (`runs/` by default). Run these from the repository root. All of them only read.
+
+- Every `bash` block below is checked by `tickets/check-evidence.sh`, which runs them in order against a scratch copy of
+  the Durham bid. The IDs in the examples are Durham's; put in your own.
+- A block marked `bash server` needs a server that is already running: set `API`, e.g. `API=http://127.0.0.1:8765`.
+  Do not start a server on the real runs folder to get one (SKILL.md, safety rule 2).
+- Times in every file are UTC.
+
+## Setup
+
+```bash
+: "${RUNS:=runs}" "${BID:=durham}"
+source .claude/skills/ayar/env.sh "$RUNS" "$BID"   # sets B=$RUNS/_bids/$BID and defines: doc <no> -> the result folder of that document
+state() { OPENAI_API_KEY= uv run --quiet python .claude/skills/ayar/state.py "$RUNS" "$BID" "$@"; }   # the bid with the ledger replayed
+```
+
+If your shell does not keep variables between commands, start each command with these three lines.
+
+`doc 3` prints `runs/_docs/<doc>/<result>` for document 3, from `result` in `bid.json`. It prints nothing for a
+document that was never extracted. `state` reads through the app's own code, with no server and no model call.
+
+## The bid and its documents: `_bids/<bid>/bid.json`, `files/`
+
+```bash
+OPENAI_API_KEY= uv run --quiet fact-extractor bid show "$BID" --store "$RUNS"
+jq -c '.documents[] | {no, doc_id, file, playbook, issue_number, issue_date, confirmed, status, error, result, speakers_confirmed}' "$B/bid.json"
+jq -c '.documents[] | select(.no == 1) | {speakers_confirmed, voices: (.voices != null), speakers: [.speakers[] | {name, side, proposed, acts_for, organisation}]}' "$B/bid.json"
+ls -l "$B/files"
+jq -r '.documents[] | "\(.sha256)  \(.file)"' "$B/bid.json"       # compare with: (cd "$B/files" && sha256sum *)
+jq -c '.results[] | {doc_id, sha256: .sha256[:12], version, result_id, created}' "$RUNS/_docs/index.json"
+```
+
+- `status` is one of uploaded, confirmed, extracting, extracted, failed. `error` is the message of a failed read.
+- A file listed in `bid.json` and absent from `files/` means no page images for that document (T11).
+- Two rows for one `doc_id` in `index.json` mean it was read twice: a different `sha256` (new bytes) or `version`.
+
+## One document's result: `_docs/<doc>/<result>/`
+
+```bash
+D=$(doc 3)
+jq '{doc_id, pages, facts, playbook, version, created, sha256}' "$D/meta.json"
+jq -c '.[] | select(.text | test("proposals due"; "i")) | {id, page, kind, section, text}' "$D/units.json"     # is the text there, as code cut it?
+jq -c '[.[].page] | unique' "$D/units.json"                                                                    # pages that have units
+UNIT=p8.t3r2
+jq -c --arg u "$UNIT" '.[] | select(.id == $u) | {id, label, also, votes, flags, key, value, key_votes}' "$D/labels.json"    # the votes
+jq -c --arg u "$UNIT" '.[] | select(any(.citations[]; .id == $u)) | {fact_id, category, agreement, votes, text_from, origin, status, text, source_text}' "$D/facts.json"
+```
+
+The file the model read, as text with unit IDs. No model call:
+
+```bash
+OPENAI_API_KEY= uv run --quiet fact-extractor tag "$B/files/2_durham-deal-notes.md" | head -20
+OPENAI_API_KEY= uv run --quiet fact-extractor anchors "$B/files/2_durham-deal-notes.md" | head -3
+```
+
+For a PDF, an empty `tag` output means the pages have no text layer (a scan).
+
+## The read's report: `report.json`
+
+```bash
+D=$(doc 2)
+jq '{pipeline, playbook, votes, facts, output_tokens, seconds, cache_hit_calls_2_to_n, failed_calls, cut_calls, incomplete_calls, retried_calls, units_unanswered_votes}' "$D/report.json"
+jq -r '.calls[] | "\(.name) \(.kind) \(.status) retries=\(.retries) in=\(.usage.input_tokens) cached=\(.usage.cached_tokens) out=\(.usage.output_tokens) \(.log | join(" / "))"' "$D/report.json"
+jq -c '[.calls[] | {kind, out: .usage.output_tokens, inp: .usage.input_tokens}] | group_by(.kind) | map({kind: .[0].kind, calls: length, output_tokens: (map(.out) | add), input_tokens: (map(.inp) | add)})' "$D/report.json"
+UNIT=p9.3
+jq -r --arg u "$UNIT" '.calls[] | select(.kind == "state") | .name as $n | .output | split("\n")[] | select(startswith($u + "|")) | "\($n): \(.)"' "$D/report.json"    # the model's raw STATE line for a unit
+jq -c '.xref' "$D/report.json"
+```
+
+- Call `status`: ok, retried, incomplete, partial, failed. A failed or incomplete LABEL call costs its units a vote; it
+  does not fail the document.
+- `log` holds why a call was asked again or failed, e.g. "call failed: rate limited too many times".
+
+## What a later document does to earlier ones: `relations.json`, `relate_calls`
+
+```bash
+D=$(doc 2)
+jq -c '{playbook, against, incomplete, held_refs}' "$D/relations.json"
+UNIT=p1.t1r6
+jq -c --arg u "$UNIT" '.units[] | select(.unit == $u) | {unit, kind, targets, votes, candidates: (.candidates | length)}' "$D/relations.json"
+jq -c '.units[] | select(.kind == "DISAGREES" or .kind == "REPLACES") | {unit, kind, targets: [.targets[].unit]}' "$D/relations.json"
+jq -r --arg u "$UNIT" '.relate_calls[] | .name as $n | .output | split("\n")[] | select(test(":" + $u + "\\|")) | "\($n): \(.)"' "$D/report.json"    # the model's raw RELATE line
+jq -r '.relate_calls[] | "\(.name) \(.status) \(.log | join(" / "))"' "$D/report.json"
+```
+
+A raw RELATE line reads `d<no>:<unit>|KIND|d<no>:<target unit>`. RELATE has one vote per unit and answers for every
+unit, also the ones labelled `-`.
+
+## The bid as extracted: `build/`, `answers/`
+
+```bash
+FACT=f_816716ee8a
+jq --arg f "$FACT" '.[] | select(.fact_id == $f) | del(.citations) + {citations: [.citations[] | {doc_no, id, page, level, visibility}]}' "$B/build/facts.json"
+jq -c '.[] | select(.text | test("termination"; "i")) | {fact_id, doc_no, level, category, agreement, key, value, text: .text[:90]}' "$B/build/facts.json"    # find a fact by its words
+KEY=proposal.due
+jq -c --arg k "$KEY" '.[] | select(.key == $k) | {fact_id, doc_no, level, value, unit: .citations[0].id, text: .text[:90]}' "$B/build/facts.json"         # every fact that states one value
+jq -c '.[] | {id, origin, reason, status, doc_id, fact_ids, title}' "$B/build/conflicts.json"
+CONFLICT=d:fa67b424c6
+jq --arg c "$CONFLICT" '.[] | select(.id == $c) | {id, origin, reason, status, title, description, fact_ids, doc_id, closed_by, options: [.options[].label]}' "$B/build/conflicts.json"
+jq -c '[.[] | .agreement] | group_by(.) | map({agreement: .[0], facts: length})' "$B/build/facts.json"
+jq '.' "$B/build/report.json"
+jq -c 'to_entries[] | {pair: .key, probability: .value.probability, skipped: .value.skipped}' "$B/answers/pairs.json"
+jq -c '{asked, categories: (.categories | keys)}' "$B/answers/groups.json"
+```
+
+- `build/` is never edited. `level` is 1 a buyer document, 2 the buyer on a call, 3 our side on a call, 4 deal notes.
+- `conflicts.json` holds the conflicts between documents (`d:...`) and the `key` conflicts. The contradictions inside one
+  document (`q:...`, origin `check` or `xref`) are derived from the Q facts: `state conflicts` lists them all.
+- Search facts by the user's words (a fact's `text` is often the model's one-line statement). Search units by ID
+  (`citations[].id` of the fact): a unit holds the document's own words, which may differ.
+- `state values KEY` prints nothing for a key that does not exist: read the key from the fact first.
+- A conflict's `description` quotes the words of the later unit. Search for those words in that document's `units.json`
+  to get the unit ID.
+
+## The bid as the user sees it: the ledger replayed
+
+```bash
+state conflicts | jq -c '{id, origin, status, title: .title[:70]}'
+state values proposal.due | jq '{key, value, status, reason, fact_ids}'
+state fact f_816716ee8a | jq '{fact_id, text, category, flags, status, deleted, replaced_by, stale}'
+state summaries | jq -c '{key, stale, generated_at, error, rows}'
+```
+
+The same from a running server, which also knows what is in its memory (`updating`, jobs):
+
+```bash server
+curl -s "$API/api/status"                                  # model, has_key, runs_folder
+curl -s "$API/api/bids" | jq -c '.[] | {bid_id, name, documents, facts}'
+curl -s "$API/api/bids/$BID/summaries" | jq -c '.sections[] | {key, stale, updating, error}'
+curl -s "$API/api/bids/$BID/values" | jq -c '.values[] | {key, value, status}'
+curl -s "$API/api/bids/$BID/conflicts" | jq -c '.[] | {id, origin, status}'
+curl -s "$API/api/bids/$BID/facts/f_816716ee8a" | jq '{fact_id, text, status}'
+curl -s "$API/api/bids/$BID/report" | jq 'keys'           # what the Developer page shows: /bids/<bid>/developer?tab=report|costs|chat
+curl -s -o /dev/null -w '%{http_code}\n' "$API/api/bids/$BID/documents/3/pages/8.png"     # 404: no page image
+curl -s "$API/api/jobs/JOB_ID"                             # a reading's steps; "no such job" after a restart
+```
+
+## Changes: `ledger/corrections.jsonl`
+
+One line per change, never edited: `id`, `at`, `source` (ui, chat, document), `op` (add, edit, delete, undo, raise,
+resolve, set_value, reject_relation, ungroup), `fact_id`, `fields`, `reason`, `conflict_id`, `target`. The file does
+not exist until the first change.
+
+```bash
+L=$B/ledger/corrections.jsonl
+test -f "$L" && jq -c '{id, at, source, op, fact_id, conflict_id, target, fields}' "$L"
+test -f "$L" && jq -c 'select(.source == "chat")' "$L"
+FACT=f_a07201ed5b
+test -f "$L" && jq -c --arg f "$FACT" 'select(.fact_id == $f)' "$L"
+test -f "$L" && jq -c 'select(.at >= "2026-11-25T10:00:00Z" and .at <= "2026-11-25T11:00:00Z")' "$L"
+```
+
+## Summaries: `ledger/summaries.json`
+
+```bash
+jq -c '.sections | to_entries[] | {key, generated_at: .value.generated_at, input_hash: .value.input_hash, error: .value.error, cost: .value.cost, rows: (.value.rows | length)}' "$B/ledger/summaries.json"
+jq -c '.sections.dates.rows[] | {row, time, checked, fact_ids, text: .text[:80]}' "$B/ledger/summaries.json"
+FACT=f_816716ee8a
+jq -c --arg f "$FACT" '.sections | to_entries[] | .key as $k | .value.rows[]? | select(.fact_ids | index($f)) | {section: $k, row, time, checked, text: .text[:80]}' "$B/ledger/summaries.json"    # rows that cite a fact
+```
+
+`stale` and `updating` are not in the file: `state summaries` computes `stale`; only a running server knows `updating`.
+`error` set means the last rebuild failed and the rows are the old ones.
+
+## The chat: `chat/<session>.jsonl`, `chat/current.json`
+
+One file per conversation. Lines with `"event": "message"` are the conversation; the others are the turn log.
+
+```bash
+ls "$B/chat" 2>/dev/null || echo "no chat was used"
+SESSION=$(jq -r '.session_id' "$B/chat/current.json")
+C=$B/chat/$SESSION.jsonl
+jq -r 'select(.turn_id and .event == "user_message") | "\(.at) \(.turn_id) \(.text)"' "$C"                       # the turns
+TURN=t_91be20c4a7
+jq -c --arg t "$TURN" 'select(.turn_id == $t and (.event | IN("user_message", "route", "feedback", "plan", "tool", "assistant_message", "turn_end"))) | del(.session_id, .planning)' "$C"
+jq -c 'select(.event == "plan") | {at, turn_id, status, ask_reason, assumed, changes, steps: [.steps[]?.step]}' "$C"         # what each plan listed, and whether it waited
+jq -c 'select(.event == "feedback") | {at, turn_id, verdict, source, confidence, plan}' "$C"                                 # the judge's reading of the user's reply
+jq -c 'select(.event == "tool" and (.name | IN("edit_fact", "delete_fact", "restore_fact", "resolve_conflict", "add_fact", "set_value", "raise_conflict"))) | {at, turn_id, name, ok, args, summary}' "$C"
+jq -c 'select(.event == "turn_end") | {at, turn_id, totals, error}' "$C"
+```
+
+To tie a ledger entry to its turn: same second in `at`, and the entry's `fact_id` in the `args` of a `tool` event of
+that turn. Nothing stronger is recorded (gap G1).
+
+## Two readings of one document
+
+```bash
+A=$(doc 3)/facts.json
+OPENAI_API_KEY= uv run --quiet fact-extractor eval stability "$A" "$A" | head -4
+jq -n --slurpfile a "$A" --slurpfile b "$A" '($b[0] | map({key: .fact_id, value: .category}) | from_entries) as $second | [$a[0][] | select($second[.fact_id] != null and $second[.fact_id] != .category) | {fact_id, first: .category, second: $second[.fact_id], votes_first: .votes, agreement_first: .agreement}]'
+```
+
+Put the two facts files in place of `$A`. The first line gives the agreement numbers; the second lists the facts whose
+code changed, with the first reading's votes: split votes (`2/3`, `1/3`) are expected to move, `3/3` are not.
+
+## The code and the decisions
+
+```bash
+git rev-parse --short HEAD
+grep -n '^## ' docs/DECISIONS.md | head -30          # the sections; an entry "D 7.3" is item 3 under "## 7."
+```

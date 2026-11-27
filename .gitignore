@@ -3,7 +3,10 @@
 .env.*
 !.env.example
 .venv/
-.claude/
+# .claude/ is personal (settings.local.json), except the project's skills and agents.
+.claude/*
+!.claude/skills/
+!.claude/agents/
 
 # --- Python and tool caches ---
 __pycache__/
