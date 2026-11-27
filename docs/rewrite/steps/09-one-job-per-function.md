@@ -67,3 +67,19 @@ known offenders get their own split as the phase that replaces them lands:
 5. **Shrink.** After phase 5, `src/fact_extractor` has 15.0k code lines (non-blank, non-comment), against 12.7k on `main` before the rewrite, even though features were removed. `bid/` alone has 3.6k against about 2.4k in the old modules. Find duplication, wrappers that only forward, dataclasses that mirror each other, and tests of glue. The target is at or below main's count, with the gates unchanged. Report per package, before and after.
 6. Also look for split-worthy functions under the limits: one that mixes IO with
    logic, or a model call with parsing. Use judgement here; there is no metric.
+
+## Final pass: result (2026-11-26)
+
+- **Allowlist:** empty. `src/goldset` is under the same shape check, mypy strict and its own layer rules.
+- **goldset:** `build_graph` split into one module per stage. Output unchanged (records, plans, report, cache keys).
+- **Test audit:** `docs/rewrite/test-audit.md`. 853 assertion groups; the 42 gap entries are restored (32),
+  fixed and restored (1), or justified (9). The precedence editor, lost in the UI rebuild, is back.
+- **IO/logic splits:** `classify.by_model` → `parse_classification`, `speakers.by_model` → `parse_sides`,
+  `settings.read_dotenv` → `parse_dotenv`.
+- **Shrink: target not met.** 15,184 code lines against main's 12,871 (13,316 without docstrings). Measured in code
+  tokens (comments and docstrings excluded) the rewrite is 148.9k against main's 128.1k, so the growth is not
+  formatting. It is spread over every module (about 15 to 25% per module against its old counterpart), which matches what the rules
+  cost: strict types and typed Wire/tool-arg models instead of dicts, one router per area, and functions small enough
+  to pass the shape check, each with a signature and a docstring. Dead-code and duplicate-code scans found little
+  (one duplicated helper, two dead functions, 11 unused imports). Getting under main's count would mean loosening
+  those rules or removing features, so the target is dropped, with these numbers as the reason.
