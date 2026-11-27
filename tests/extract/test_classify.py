@@ -100,3 +100,8 @@ def test_the_prompt_has_no_example_wording():
     text = classify.system()
     assert "PLAYBOOK|issue number or -|date as YYYY-MM-DD or -" in text
     json.dumps(text)
+
+
+def test_parse_classification_keeps_only_what_the_text_supports():
+    got = classify.parse_classification("nope | 9 | 2020-01-01", "no such thing here", {"playbook": "rfp", "issue_number": 1})
+    assert got["playbook"] == "rfp" and got["issue_number"] == 1 and got["checked"] is False

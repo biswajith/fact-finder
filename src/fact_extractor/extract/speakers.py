@@ -120,6 +120,16 @@ def _side_line(line: str, speakers: Mapping[str, Mapping[str, Json]], haystack: 
     return parts[0], {"side": side, "organisation": organisation, "acts_for": acts_for, "reason": parts[4][:_REASON_MAX]}
 
 
+def parse_sides(answer: str, speakers: Mapping[str, Mapping[str, Json]], haystack: str) -> dict[str, dict[str, str]]:
+    """The answer lines of the speaker call that code keeps, by speaker ID."""
+    out: dict[str, dict[str, str]] = {}
+    for line in answer.splitlines():
+        kept = _side_line(line, speakers, haystack)
+        if kept:
+            out[kept[0]] = kept[1]
+    return out
+
+
 async def by_model(info: Mapping[str, Json], opening: str, context: Mapping[str, Json], *,
                    client: LLMClient) -> dict[str, dict[str, str]] | None:
     """The speaker call. `info` is `Bid.call_info`, `opening` the first words of the call. Code keeps a
@@ -136,13 +146,7 @@ async def by_model(info: Mapping[str, Json], opening: str, context: Mapping[str,
     text = await ask(client, request)
     if text is None:
         return None
-    haystack = f"{attendees}\n{opening}".casefold()
-    out: dict[str, dict[str, str]] = {}
-    for line in text.splitlines():
-        kept = _side_line(line, speakers, haystack)
-        if kept:
-            out[kept[0]] = kept[1]
-    return out
+    return parse_sides(text, speakers, f"{attendees}\n{opening}".casefold())
 
 
 # --- who speaks each line -------------------------------------------------------------------

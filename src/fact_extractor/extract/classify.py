@@ -110,11 +110,13 @@ async def by_model(file_name: str, text: str, client: LLMClient, *, rules: Mappi
     number only if it is on the pages read, the date only if `values` finds that date in the text read, or the
     text writes it as YYYY-MM-DD (also inside a time stamp). A part that fails keeps the value in `rules` (what
     `by_rules` gave) and sets `checked` false. None when the call fails."""
-    rules = rules or {}
     task = f"TASK CLASSIFY\nFile name: {file_name}\nSay what kind of document this is.\nFormat: {CLASSIFY_FORMAT}"
     answer = await ask(client, Request(system(), text, task, "low", 300))
-    if answer is None:
-        return None
+    return None if answer is None else parse_classification(answer, text, rules or {})
+
+
+def parse_classification(answer: str, text: str, rules: Mapping[str, Json]) -> dict[str, Json]:
+    """What code keeps of the CLASSIFY answer (see `by_model`)."""
     line = next((ln for ln in answer.splitlines() if ln.count("|") >= 2), "")
     parts = [p.strip() for p in line.split("|")] + ["", "", ""]
     name, number, date = parts[0].lower(), parts[1], parts[2]

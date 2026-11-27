@@ -100,14 +100,17 @@ def _parallel(value: str | None) -> int:
 
 
 def read_dotenv(path: str | Path) -> dict[str, str]:
-    """The `KEY=value` lines of a `.env` file (an optional `export `, quotes around the value are
-    dropped). A missing file gives no values."""
+    """The values of a `.env` file (see `parse_dotenv`). A missing file gives no values."""
     try:
-        lines = Path(path).read_text(encoding="utf-8").splitlines()
+        return parse_dotenv(Path(path).read_text(encoding="utf-8"))
     except FileNotFoundError:
         return {}
+
+
+def parse_dotenv(content: str) -> dict[str, str]:
+    """The `KEY=value` lines of a `.env` file (an optional `export `, quotes around the value are dropped)."""
     out: dict[str, str] = {}
-    for line in lines:
+    for line in content.splitlines():
         line = line.strip()
         if not line or line.startswith("#") or "=" not in line:
             continue
