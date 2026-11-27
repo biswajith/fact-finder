@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const file = (name: string) => fileURLToPath(new URL(`./files/${name}`, import.meta.url));
@@ -67,4 +68,31 @@ test('the speakers of a call are placed on a side and confirmed', async ({ page,
   await page.getByRole('button', { name: 'Confirm speakers' }).click();
   await expect(page.getByText('Speakers confirmed')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Next: review' })).toBeEnabled();
+});
+
+test('with two buyer documents the review step lets the user set which one wins, and clears it', async ({ page, request }) => {
+  await request.post('/api/bids', { data: { name: 'Order check', customer: 'Ulster County' } });
+  const upload = async (name: string, body: Buffer, patch: Record<string, unknown>) => {
+    const made = await request.post(`/api/bids/order-check/documents?name=${encodeURIComponent(name)}`, { data: body, headers: { 'content-type': 'application/octet-stream' } });
+    const { no } = (await made.json()) as { no: number };
+    await request.patch(`/api/bids/order-check/documents/${no}`, { data: { confirmed: true, ...patch } });
+  };
+  await upload('RFP 2026-04.pdf', readFileSync(fileURLToPath(new URL('./files/RFP 2026-04.pdf', import.meta.url))), { playbook: 'rfp', issue_date: '2026-04-01' });
+  await upload('Addendum 1.md', Buffer.from('# Addendum 1\n\nProposals are now due June 24.\n'), { playbook: 'change-addendum', issue_date: '2026-05-01', issue_number: 1 });
+
+  await page.goto('/bids/order-check/intake');
+  await page.getByRole('button', { name: /Review and start/ }).click();
+  await page.getByRole('button', { name: /Which document wins/ }).click();
+  const list = page.getByRole('list', { name: 'Documents, highest precedence first' });
+  // without an order the later issue is first
+  await expect(list.getByRole('listitem').first()).toContainText('Addendum 1');
+  await page.getByRole('button', { name: /Move .*Addendum 1.* down/ }).click();
+  await expect(list.getByRole('listitem').first()).toContainText('RFP');
+  await page.getByRole('button', { name: 'Confirm order' }).click();
+  await expect(page.getByRole('button', { name: 'Which document wins: set' })).toBeVisible();
+  expect(((await (await request.get('/api/bids/order-check')).json()) as { precedence: string[] }).precedence).toHaveLength(2);
+
+  await page.getByRole('button', { name: /Clear \(later issue wins\)/ }).click();
+  await expect(page.getByRole('button', { name: 'Which document wins', exact: true })).toBeVisible();
+  expect(((await (await request.get('/api/bids/order-check')).json()) as { precedence: string[] | null }).precedence).toBeNull();
 });

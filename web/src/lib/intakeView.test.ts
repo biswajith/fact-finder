@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { Bid, BidDocument } from '../api/types';
 import {
-  blockerOf, canGoNext, countsOf, filterDocs, filterUploads, firstStep, formatOf, gapsOf, inIssueOrder, isAccepted, leftOutNote, nextLabel, nextStep,
-  phaseOf, previousStep, railOf, readyToConfirm, tokens, type WizardInput,
+  blockerOf, buyerDocs, canGoNext, countsOf, filterDocs, filterUploads, firstStep, formatOf, gapsOf, inIssueOrder, isAccepted, leftOutNote, moved, nextLabel, nextStep,
+  phaseOf, precedenceStart, previousStep, railOf, readyToConfirm, showPrecedence, tokens, type WizardInput,
 } from './intakeView';
 
 const PLAYBOOKS = [
@@ -54,6 +54,32 @@ describe('what a document needs', () => {
   it('reads in the issue order the server gives', () => {
     const b = bid([doc(1, { confirmed: true }), doc(2, { confirmed: true }), doc(3)], { order: ['d2', 'd1', 'd3'] });
     expect(inIssueOrder(b).map((d) => d.no)).toEqual([2, 1]);
+  });
+});
+
+describe('which buyer document wins', () => {
+  const docs = (...over: Record<string, unknown>[]) => over.map((o, i) => doc(i + 1, { confirmed: true, ...o }));
+  const two = bid(docs({}, { playbook: 'change-addendum' }, { playbook: 'call-transcript' }));
+
+  it('is offered only with two or more confirmed buyer documents', () => {
+    expect(showPrecedence(two)).toBe(true);
+    expect(showPrecedence(bid(docs({}, { playbook: 'call-transcript' })))).toBe(false);
+    expect(showPrecedence(bid(docs({}, { confirmed: false })))).toBe(false);
+    expect(showPrecedence(bid(docs({}, { playbook: 'change-addendum', confirmed: false })))).toBe(false);
+    expect(buyerDocs(two).map((d) => d.no)).toEqual([1, 2]);
+  });
+
+  it('starts with the later issue first, then what the user set', () => {
+    expect(precedenceStart(two)).toEqual(['d2', 'd1']);
+    expect(precedenceStart({ ...two, precedence: ['d1', 'd2'] })).toEqual(['d1', 'd2']);
+    expect(precedenceStart({ ...two, precedence: ['d1', 'gone'] })).toEqual(['d1', 'd2']);
+  });
+
+  it('moves one document up or down and stops at the ends', () => {
+    expect(moved(['a', 'b', 'c'], 1, -1)).toEqual(['b', 'a', 'c']);
+    expect(moved(['a', 'b', 'c'], 1, 1)).toEqual(['a', 'c', 'b']);
+    expect(moved(['a', 'b'], 0, -1)).toEqual(['a', 'b']);
+    expect(moved(['a', 'b'], 1, 1)).toEqual(['a', 'b']);
   });
 });
 

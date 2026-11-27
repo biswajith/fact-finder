@@ -98,6 +98,30 @@ export function inIssueOrder(bid: Bid): BidDocument[] {
   return confirmedDocs(bid).sort((a, b) => (at.get(a.doc_id) ?? 0) - (at.get(b.doc_id) ?? 0));
 }
 
+// ---- which buyer document wins ----
+
+/** The confirmed buyer documents (level 1) in issue order: the ones that could disagree with each other. */
+export const buyerDocs = (bid: Bid): BidDocument[] => inIssueOrder(bid).filter((d) => playbookOf(bid, d.playbook)?.level === '1');
+
+/** Whether "Which document wins" is offered: two or more buyer documents. */
+export const showPrecedence = (bid: Bid): boolean => buyerDocs(bid).length >= 2;
+
+/** The buyer documents, highest precedence first: the order the user set, then the rest latest issue first (what wins without one). */
+export function precedenceStart(bid: Bid): string[] {
+  const ids = buyerDocs(bid).map((d) => d.doc_id);
+  const set = (bid.precedence ?? []).filter((id) => ids.includes(id));
+  return [...set, ...[...ids].reverse().filter((id) => !set.includes(id))];
+}
+
+/** `order` with the item at `i` moved up (-1) or down (1); unchanged at either end. */
+export function moved(order: string[], i: number, by: -1 | 1): string[] {
+  const to = i + by;
+  if (to < 0 || to >= order.length) return order;
+  const next = [...order];
+  [next[i], next[to]] = [next[to], next[i]];
+  return next;
+}
+
 // ---- the steps ----
 
 export interface StepInfo { key: StepKey; title: string; sub: string; state: 'done' | 'current' | 'todo' | 'skipped'; enabled: boolean }

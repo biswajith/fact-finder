@@ -2,10 +2,11 @@ import { AlertDialog, Badge, Button, ContextualHelp, Content, DialogTrigger, Fle
 import { usePlan } from '../api/queries';
 import type { Bid } from '../api/types';
 import {
-  ACCURACY, ACCURACY_SHORT, dollars, inIssueOrder, isCall, isInternal, levelWords, playbookOf, tokens, typeLabel,
+  ACCURACY, ACCURACY_SHORT, dollars, inIssueOrder, isCall, isInternal, levelWords, playbookOf, showPrecedence, tokens, typeLabel,
 } from '../lib/intakeView';
 import { InlineError } from '../ui/InlineError';
 import { FileBadge } from './FileBadge';
+import { PrecedenceOrder } from './PrecedenceOrder';
 import styles from './ReviewStep.module.css';
 import step from './Step.module.css';
 
@@ -109,7 +110,10 @@ export function ReviewStep({ bid, votes, onVotes, onBack, onStart, starting, err
   const docs = inIssueOrder(bid);
   return (
     <div className={styles.grid}>
-      <Order bid={bid} onChange={onBack} />
+      <div className={step.stack}>
+        <Order bid={bid} onChange={onBack} />
+        {showPrecedence(bid) && <PrecedenceOrder bid={bid} />}
+      </div>
       <div className={step.stack}>
         <Estimate bid={bid} votes={votes} onVotes={onVotes} />
         <Warnings bid={bid} />
