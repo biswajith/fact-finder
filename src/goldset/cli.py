@@ -26,6 +26,7 @@ def _load_env(path: Path = Path(".env")) -> None:
 def run(
     sources: Path = typer.Argument(..., exists=True, file_okay=False, help="Folder of source files (text, or .json with a glossary .md)."),
     prompts: Path = typer.Argument(..., exists=True, help="A prompt file, or a folder of .md/.txt prompts."),
+    *,
     out: Path | None = typer.Option(None, help="Run folder. Default runs/<date>_<sources folder name>. Re-use it to resume."),
     config: Path = typer.Option(Path("goldset.yaml"), help="Settings file (optional)."),
 ) -> None:

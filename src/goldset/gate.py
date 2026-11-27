@@ -36,7 +36,7 @@ def candidate_block(item: Item, task: Task) -> str:
     return block
 
 
-def questions_for(item: Item, task: Task, source: Source, novelty: list[str]) -> dict[str, Question]:
+def questions_for(item: Item, task: Task, source: Source, *, novelty: list[str]) -> dict[str, Question]:
     """Question keys are local ('grounded', 'criterion_1', ...); the caller prefixes them per item."""
     b = candidate_block(item, task)
     q: dict[str, Question] = {

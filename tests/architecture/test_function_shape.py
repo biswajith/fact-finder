@@ -1,18 +1,19 @@
 """One job per function (docs/rewrite/steps/09-one-job-per-function.md, "The check").
 
-The limits are enforced on the new packages. The old modules are only reported (run with `-s` to see the
+The limits are enforced on the new packages and on `src/goldset`. The old modules are only reported (run with `-s` to see the
 report): each phase that replaces them splits their offenders.
 """
 
 from __future__ import annotations
 
 import ast
+import os
 from dataclasses import dataclass
 from pathlib import Path
 
 import pytest
 from allowlist import ALLOWED
-from source import PKG, files, parse
+from source import PKG, files, goldset_files, parse
 
 MAX_LINES = 60
 MAX_BRANCHES = 10
@@ -97,7 +98,7 @@ def _walk(node: ast.AST, prefix: str, nested: bool) -> list[tuple[str, ast.Funct
 
 
 def breaches(path: Path) -> list[Breach]:
-    rel = str(path.relative_to(PKG))
+    rel = os.path.relpath(path, PKG)  # goldset files read `../goldset/x.py`
     found: list[Breach] = []
     for name, fn, nested in _walk(parse(path), "", False):
         lines = _body_lines(fn)
@@ -118,7 +119,7 @@ def breaches(path: Path) -> list[Breach]:
     return found
 
 
-NEW = files(new=True)
+NEW = [*files(new=True), *goldset_files()]
 OLD = files(new=False)
 
 
@@ -128,7 +129,7 @@ def test_new_packages_keep_the_shape() -> None:
 
 
 def test_the_allowlist_holds_only_real_exceptions() -> None:
-    live = {b.key for p in files(new=True) + files(new=False) for b in breaches(p)}
+    live = {b.key for p in [*NEW, *OLD] for b in breaches(p)}
     stale = [k for k in ALLOWED if k not in live]
     reasonless = [k for k, why in ALLOWED.items() if len(why.strip()) < 15]
     assert not stale, f"{stale}: these functions now pass; remove the entries"

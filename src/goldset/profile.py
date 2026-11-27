@@ -70,61 +70,80 @@ class PathStat:
         return not self.many_values and len(self.values) >= 2 and not self.numeric
 
 
+def _esc(key: str) -> str:
+    return key.replace("~", "~0").replace("/", "~1")
+
+
+def _stat(stats: dict[str, PathStat], pat: str) -> PathStat:
+    if pat not in stats:
+        stats[pat] = PathStat(pattern=pat)
+    return stats[pat]
+
+
+def _note_missing_keys(stats: dict[str, PathStat], objs: list[tuple[int, dict[str, Any]]], ptr: str) -> None:
+    """Keys some elements of an array of objects have and others lack."""
+    keys = set().union(*(x.keys() for _, x in objs)) if objs else set()
+    for k in keys:
+        ks = _stat(stats, pattern(f"{ptr}/0/{_esc(k)}"))
+        ks.parents += len(objs)
+        for i, x in objs:
+            if k not in x:
+                ks.missing += 1
+                ks.missing_example = ks.missing_example or f"{ptr}/{i}"
+
+
+def _note_array(stats: dict[str, PathStat], s: PathStat, node: list[Any], *, ptr: str) -> None:
+    s.len_min = len(node) if s.len_min is None else min(s.len_min, len(node))
+    s.len_max = len(node) if s.len_max is None else max(s.len_max, len(node))
+    _note_missing_keys(stats, [(i, x) for i, x in enumerate(node) if isinstance(x, dict)], ptr)
+
+
+def _note_number(s: PathStat, node: float, ptr: str) -> None:
+    if s.num_min is None or node < s.num_min:
+        s.num_min, s.num_examples["min"] = node, ptr
+    if s.num_max is None or node > s.num_max:
+        s.num_max, s.num_examples["max"] = node, ptr
+    if node == 0:
+        s.num_examples.setdefault("zero", ptr)
+
+
+def _note_scalar(s: PathStat, node: str | int | float | bool, ptr: str, *, enum_max: int) -> None:
+    if isinstance(node, (int, float)) and not isinstance(node, bool):
+        _note_number(s, node, ptr)
+    enc = json.dumps(node, ensure_ascii=False)
+    if s.many_values:
+        return
+    if enc not in s.values and len(s.values) >= enum_max:
+        s.many_values = True
+        s.values.clear()
+        s.value_example.clear()
+    else:
+        s.values[enc] += 1
+        s.value_example.setdefault(enc, ptr)
+
+
+def _walk(stats: dict[str, PathStat], node: Any, ptr: str, *, enum_max: int) -> None:
+    s = _stat(stats, pattern(ptr) or "(root)")
+    s.count += 1
+    s.types[_type(node)] += 1
+    s.example = s.example or ptr
+    if isinstance(node, dict):
+        for k, v in node.items():
+            _walk(stats, v, f"{ptr}/{_esc(k)}", enum_max=enum_max)
+    elif isinstance(node, list):
+        _note_array(stats, s, node, ptr=ptr)
+        for i, v in enumerate(node):
+            _walk(stats, v, f"{ptr}/{i}", enum_max=enum_max)
+    elif node is None:
+        s.nulls += 1
+        s.null_example = s.null_example or ptr
+    else:
+        _note_scalar(s, node, ptr, enum_max=enum_max)
+
+
 def profile(data: Any, enum_max: int = 12) -> dict[str, PathStat]:
     stats: dict[str, PathStat] = {}
-
-    def stat(pat: str) -> PathStat:
-        if pat not in stats:
-            stats[pat] = PathStat(pattern=pat)
-        return stats[pat]
-
-    def walk(node: Any, ptr: str) -> None:
-        s = stat(pattern(ptr) or "(root)")
-        s.count += 1
-        s.types[_type(node)] += 1
-        s.example = s.example or ptr
-        if isinstance(node, dict):
-            for k, v in node.items():
-                walk(v, f"{ptr}/{k.replace('~', '~0').replace('/', '~1')}")
-            return
-        if isinstance(node, list):
-            s.len_min = len(node) if s.len_min is None else min(s.len_min, len(node))
-            s.len_max = len(node) if s.len_max is None else max(s.len_max, len(node))
-            objs = [(i, x) for i, x in enumerate(node) if isinstance(x, dict)]
-            if objs:  # keys some elements have and others lack
-                keys = set().union(*(x.keys() for _, x in objs))
-                for k in keys:
-                    ks = stat(pattern(f"{ptr}/0/{k.replace('~', '~0').replace('/', '~1')}"))
-                    ks.parents += len(objs)
-                    for i, x in objs:
-                        if k not in x:
-                            ks.missing += 1
-                            ks.missing_example = ks.missing_example or f"{ptr}/{i}"
-            for i, v in enumerate(node):
-                walk(v, f"{ptr}/{i}")
-            return
-        if node is None:
-            s.nulls += 1
-            s.null_example = s.null_example or ptr
-            return
-        if isinstance(node, (int, float)) and not isinstance(node, bool):
-            if s.num_min is None or node < s.num_min:
-                s.num_min, s.num_examples["min"] = node, ptr
-            if s.num_max is None or node > s.num_max:
-                s.num_max, s.num_examples["max"] = node, ptr
-            if node == 0:
-                s.num_examples.setdefault("zero", ptr)
-        enc = json.dumps(node, ensure_ascii=False)
-        if not s.many_values:
-            if enc not in s.values and len(s.values) >= enum_max:
-                s.many_values = True
-                s.values.clear()
-                s.value_example.clear()
-            else:
-                s.values[enc] += 1
-                s.value_example.setdefault(enc, ptr)
-
-    walk(data, "")
+    _walk(stats, data, "", enum_max=enum_max)
     stats.pop("(root)", None)  # the document itself is not a field
     return stats
 
@@ -133,27 +152,28 @@ def _fmt_num(x: float) -> str:
     return str(int(x)) if float(x).is_integer() else f"{x:g}"
 
 
+def _profile_line(s: PathStat) -> str:
+    kinds = "|".join(t for t, _ in s.types.most_common())
+    parts = [f"{s.pattern}  {kinds}  {s.count}x"]
+    if s.len_min is not None:
+        parts.append(f"len {s.len_min}..{s.len_max}")
+    if s.nulls:
+        parts.append(f"null {s.nulls}")
+    if s.missing:
+        parts.append(f"missing in {s.missing} of {s.parents}")
+    if not s.many_values and len(s.values) >= 2:
+        parts.append("values: " + ", ".join(f"{v} {n}" for v, n in s.values.most_common()))
+    if s.num_min is not None:
+        parts.append(f"{_fmt_num(s.num_min)}..{_fmt_num(s.num_max or 0)}")
+    elif s.many_values:
+        parts.append(f"many distinct, e.g. at {s.example}")
+    elif len(s.values) == 1:
+        parts.append(f"always {next(iter(s.values))}")
+    return "  ".join(parts)
+
+
 def render_profile(stats: dict[str, PathStat], max_lines: int = 400) -> str:
-    lines = []
-    for pat in sorted(stats):
-        s = stats[pat]
-        kinds = "|".join(t for t, _ in s.types.most_common())
-        parts = [f"{pat}  {kinds}  {s.count}x"]
-        if s.len_min is not None:
-            parts.append(f"len {s.len_min}..{s.len_max}")
-        if s.nulls:
-            parts.append(f"null {s.nulls}")
-        if s.missing:
-            parts.append(f"missing in {s.missing} of {s.parents}")
-        if not s.many_values and len(s.values) >= 2:
-            parts.append("values: " + ", ".join(f"{v} {n}" for v, n in s.values.most_common()))
-        if s.num_min is not None:
-            parts.append(f"{_fmt_num(s.num_min)}..{_fmt_num(s.num_max or 0)}")
-        elif s.many_values:
-            parts.append(f"many distinct, e.g. at {s.example}")
-        elif len(s.values) == 1:
-            parts.append(f"always {next(iter(s.values))}")
-        lines.append("  ".join(parts))
+    lines = [_profile_line(stats[pat]) for pat in sorted(stats)]
     if len(lines) > max_lines:
         lines = lines[:max_lines] + [f"... {len(lines) - max_lines} more paths"]
     return "\n".join(lines)
