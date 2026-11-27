@@ -1,4 +1,4 @@
-"""How far two runs on the same document agree (REVIEW.md, "Run-to-run stability").
+"""How far two runs on the same document agree (docs/DECISIONS.md 0.6 and section 20).
 
 The model never words a fact the same way twice, so runs are compared on what they
 cite and how they file it, not on text:

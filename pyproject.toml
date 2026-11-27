@@ -13,7 +13,7 @@ dependencies = [
 
 [project.optional-dependencies]
 # Chat workspace web UI (fact-extractor web).
-# langchain-openai: the Decisions API client that picks the chat planning mode (web/planning.py).
+# langchain-openai: the Decisions API client that judges the reply to a chat plan and answers the pair check (chat/judge.py, bid/pairs.py).
 web = ["fastapi>=0.115", "uvicorn>=0.30", "langchain-openai>=1.7.2"]
 # goldset (src/goldset) runtime dependencies plus the DeepEval suite.
 evals = [

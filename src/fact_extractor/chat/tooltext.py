@@ -1,6 +1,6 @@
 """What each tool says about itself to the model: the description sent with its schema.
 
-The wording is measured (chat-eval); change it only with a measurement. Each is one constant so that the tool table in `tools.py` stays short.
+The wording is measured (`fact-extractor eval chat`); change it only with a measurement. Each is one constant so that the tool table in `tools.py` stays short.
 """
 
 from __future__ import annotations

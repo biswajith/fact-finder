@@ -1,4 +1,4 @@
-"""What the planning steps say to the model, and what the judge is asked. Wording measured on chat-eval: change it only with
+"""What the planning steps say to the model, and what the judge is asked. Wording measured with `fact-extractor eval chat`: change it only with
 a measurement. The prompts are constants; the two that take numbers are filled in by `explore_prompt` and `propose_json_prompt`.
 """
 

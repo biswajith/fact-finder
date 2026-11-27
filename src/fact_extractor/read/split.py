@@ -69,7 +69,7 @@ def split_long(text: str, start: int, end: int) -> list[tuple[int, int]]:
 
 
 def escape(text: str) -> str:
-    """Source text must never look like an ID tag: square brackets become round (REVIEW.md, "Spec departures" item 2)."""
+    """Source text must never look like an ID tag: square brackets become round (docs/DECISIONS.md 1.2)."""
     return " ".join(text.replace("[", "(").replace("]", ")").split())
 
 

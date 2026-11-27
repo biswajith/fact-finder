@@ -556,7 +556,7 @@ COMMANDS = (
     Command("web", "open the chat workspace in a browser (needs the web extra)", _web_args, run_web),
 )
 GROUPS = (("bid", "a bid: several documents about one opportunity, read one by one and listed together", BID_COMMANDS),
-          ("eval", "score and compare results", EVAL_COMMANDS))
+          ("eval", "score runs, bids and chat cases; build reference lists", EVAL_COMMANDS))
 
 
 def _add(sub: argparse._SubParsersAction[argparse.ArgumentParser], c: Command) -> None:

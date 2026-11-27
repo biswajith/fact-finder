@@ -1,4 +1,4 @@
-"""The search ranking, pinned on the Durham bid's facts (the golden copy). The ranking was measured on chat-eval: a change that
+"""The search ranking, pinned on the Durham bid's facts (the golden copy). The ranking was measured with `fact-extractor eval chat`: a change that
 moves any of these orders needs a new measurement, not a new expected value."""
 
 import sys

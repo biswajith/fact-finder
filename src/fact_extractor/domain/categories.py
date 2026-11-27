@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-# post-award: the fact applies only to the bidder who wins (REVIEW.md, "Before the bid and after award").
+# post-award: the fact applies only to the bidder who wins (docs/DECISIONS.md 3.3).
 FLAGS = ("mandatory", "desirable", "risk", "unclear", "replaced", "post-award", "tentative", "precedence", "both-sides")
 
 CATEGORIES: dict[str, str] = {
