@@ -108,7 +108,8 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
-    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
+    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
+                 layers=args.layers, key_votes=int(args.key_votes or args.votes), mention_votes=int(args.mention_votes or args.votes))
     return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
 
@@ -125,21 +126,21 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     """Read one file as a bid of one document, store the result, and build the bid's fact list; or show the stored result."""
     from .bid import process
     from .eval.stability import diff
-    from .extract import VERSION
+    from .extract import version_for
     from .store import Layout, ResultKey, ResultStore, version_of
 
     root = _store(args, settings)
     bid, d = _one_document_bid(args, root)
     store = ResultStore(Layout(root))
     previous = store.latest(d.doc_id, d.sha256)
-    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(VERSION, "rfp@1")))
+    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(version_for(_extract_config(args)), "rfp@1")))
     if found is not None and not args.refresh:
         facts, report = rec_list(store.document(found, "facts")), store.document(found, "report")
         _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
         print(f"stored result {found.paths.folder} from {found.created}: {len(facts)} facts. No model call. "
               "Use --refresh to extract again.", file=sys.stderr)
         return 0
-    opts = process.Options(cfg=_extract_config(args))
+    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model)  # the report prices each layer's calls at it
     saved = asyncio.run(process.Reader(bid, OpenAIClient(args.model), store, opts=opts).extract(d.no, fresh=True))
     facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
     build(bid)
@@ -159,6 +160,10 @@ def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--deal-id", required=True)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
+    p.add_argument("--layers", choices=("joined", "split"), default="joined",
+                   help="joined (default): one LABEL call gives the label, key and names; split: calls of their own for each")
+    p.add_argument("--key-votes", type=int, default=None, help="split only: KEY passes per unit (default: --votes)")
+    p.add_argument("--mention-votes", type=int, default=None, help="split only: MENTIONS passes per unit (default: --votes)")
     p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
     p.add_argument("--refresh", action="store_true", help="extract again even when this file already has a stored result")
     p.add_argument("--no-statements", action="store_true", help="show every fact in the document's own words")
@@ -293,7 +298,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     async def summarise() -> None:
         await summaries.build_missing(ledger)
 
-    opts = process.Options(votes=args.votes, on_step=say, after_build=summarise)
+    opts = process.Options(votes=args.votes, layers=args.layers, model=args.model or settings.model, on_step=say, after_build=summarise)
     reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)
     n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_api_key else None))
     for message in failed:
@@ -337,6 +342,7 @@ def _bid_show_args(p: argparse.ArgumentParser) -> None:
 def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("bid")
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
+    p.add_argument("--layers", choices=("joined", "split"), default=None, help="split: the key and the names in calls of their own (default: joined)")
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     _store_arg(p)
 

@@ -68,7 +68,7 @@ async def _confirm_speakers(bid, no: int, client) -> None:
 
 
 async def rebuild(spec: BidSpec, root: Path, client, decisions, *, votes: int | None = None, base: Path = REPO,
-                  say=lambda e: None):
+                  say=lambda e: None, layers: str | None = None):
     """Make the bid `spec` in the runs folder `root` and read it. Returns the bid and the number of facts."""
     from fact_extractor.bid import intake, process
     from fact_extractor.bid.manifest import create_bid
@@ -86,21 +86,22 @@ async def rebuild(spec: BidSpec, root: Path, client, decisions, *, votes: int | 
         intake.update_document(bid, added.no, **_fields(doc, proposed))
         if doc.playbook == "call-transcript":
             await _confirm_speakers(bid, added.no, client)
-    reader = process.Reader(bid, client, ResultStore(layout), opts=process.Options(votes=votes, on_step=say))
+    reader = process.Reader(bid, client, ResultStore(layout), opts=process.Options(votes=votes, layers=layers, on_step=say))
     n, failed = await reader.run(decisions)
     if failed:
         raise SystemExit("failed: " + "; ".join(failed))
     return bid, n
 
 
-async def rebuild_all(specs, root: Path, client, decisions, *, votes: int | None = None, say=lambda e: None, out=print):
+async def rebuild_all(specs, root: Path, client, decisions, *, votes: int | None = None, say=lambda e: None, out=print,
+                      layers: str | None = None):
     """Rebuild each bid in turn inside the caller's one event loop.
 
     The client keeps a pool of connections that belong to the loop that opened them, so every bid must run in the same loop:
     one `asyncio.run` per bid made the second bid fail with "Event loop is closed".
     """
     for spec in specs:
-        bid, n = await rebuild(spec, root, client, decisions, votes=votes, say=say)
+        bid, n = await rebuild(spec, root, client, decisions, votes=votes, say=say, layers=layers)
         out(f"{spec.bid_id}: {n} facts in {bid.paths.facts}")
 
 
@@ -109,6 +110,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("bids", nargs="*", choices=list(SPECS))
     ap.add_argument("--runs", default="runs")
     ap.add_argument("--votes", type=int, default=None)
+    ap.add_argument("--layers", choices=("joined", "split"), default=None)
     args = ap.parse_args(argv)
     sys.path.insert(0, str(REPO / "src"))
     from fact_extractor.ledger import Checker
@@ -122,7 +124,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"{e.no}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
 
     specs = [SPECS[name] for name in args.bids or list(SPECS)]
-    asyncio.run(rebuild_all(specs, Path(args.runs), client, checker.decisions(), votes=args.votes, say=say))
+    asyncio.run(rebuild_all(specs, Path(args.runs), client, checker.decisions(), votes=args.votes, say=say, layers=args.layers))
     return 0
 
 

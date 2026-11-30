@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:253-254` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:254-255` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -179,7 +179,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:43` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
+   (`src/fact_extractor/extract/pipeline.py:45` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -196,7 +196,7 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:243-244` `status="failed"`). One failed document does not stop the others (D 7.27).
+   (`src/fact_extractor/bid/process.py:244-245` `status="failed"`). One failed document does not stop the others (D 7.27).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
      (`src/fact_extractor/bid/manifest.py:247` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
@@ -207,7 +207,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.14). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:250` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:251` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.

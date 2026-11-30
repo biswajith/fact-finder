@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
+
+Layers = Literal["joined", "split"]
 
 
 @dataclass(frozen=True)
@@ -19,6 +22,9 @@ class Config:
     rate_limit_retries: int = 5
     backoff_base: float = 1.0
     keys: bool = True  # LABEL also gives a unit that states a value its key and value
+    layers: Layers = "joined"  # "split": the key and the names come from calls of their own (docs/split-layers.md)
+    key_votes: int = 3  # split only: passes of the KEY layer
+    mention_votes: int = 3  # split only: passes of the MENTIONS layer
     statements: bool = True
     check: bool = True
     xref: bool = True  # the cross-reference call; its facts are checked in code

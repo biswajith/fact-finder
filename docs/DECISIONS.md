@@ -424,6 +424,11 @@ Per-type reading rules (`playbooks/*.md`):
    - Measured on the two live bids (no model call, `docs/keyed-values-vs-pairs.md`): Durham 15 pairs become 7 (8 dropped, all the same value under `keys.same`, model 0.00 to 0.12); Ulster 7 stay 7. No stored answer is at 0.5 or above in either bid, so no conflict or review mark changes.
    - Not applied to the add/edit check (`ledger/consistency.py`): an added fact cannot carry a key (`EDITABLE` has no key or value), and an edit changes the text but not the stored value.
    - Sources: `bid/pairs.py:94`; `bid/pairs.py:144`; `bid/pairs.py:165`; `bid/keys.py:87`; `bid/keys.py:182`; `bid/build.py:133`; `ledger/entries.py:23`.
+12. **LABEL can run split: label, key and names in three calls** (2026-11-30). **[REWRITE]**
+   - Rule: `Config(layers="split")` asks LABEL (`ID|LABEL|flags`), KEY (`ID|key=value`) and MENTIONS (`ID|mentions`) as separate calls over the same units, in the one round on the one cached prefix. The key and the names of a `-` or `=` unit are dropped in code after the vote. The default is `joined`, which sends what it always sent; a split result is stored under the version `x-2+split`.
+   - Why: a change to the key or the names no longer has to change the label prompt; that one line grew in x-1 and x-2, and each growth made every stored result stale.
+   - Measured once on the two RFPs (`docs/split-layers.md`): 1.9 times the cost of the cold joined run, same wall time, keys and values about as stable as joined against joined, names much looser, recall by ID 1 to 2 points lower. Not adopted: no per-layer version in the cache key, no re-run of one layer, no stored bid extracted in split mode.
+   - Sources: `extract/config.py:25`; `extract/label.py:42`; `extract/pipeline.py:108`; `docs/split-layers.md:1`.
 
 ## 9. Chat agent: router, planning, tools
 
