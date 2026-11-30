@@ -4,6 +4,8 @@
 
 - extraction (`complete`): the reply is looked up by the call's purpose (`LABEL`, `STATE`, `CHECK`, ...), or
   comes from `default`; it streams to `on_text` in small pieces like the real client;
+  a request with a JSON schema (`Request.schema`) is answered the same way: the reply is the JSON text, and the
+  recorded request holds the schema, so a test can read it;
 - plain completion (`ask`): replies are taken from a list in order, or from a function of the two messages;
 - chat (`stream`): each call plays the next scripted turn (text pieces, tool calls, usage);
 - decisions (`choice`, `predicates`): a fixed answer.

@@ -33,6 +33,8 @@ from .config import Config
 from .label import (KEY_LAYER, LABEL_LAYER, MENTIONS_LAYER, NO_ANSWER, NOTHING, KeyValue, Label, Names, Voted, answered, key_task,
                     label_task, mentions_task, parse_keys, parse_labels, parse_mentions, vote)
 from .label import covered as label_covered
+from .label_json import (Shape, covered_json, label_schema, label_task_json, parse_keys_json, parse_labels_json,
+                         parse_mentions_json)
 from .state import covered as state_covered
 from .state import parse_statements, state_task
 
@@ -44,6 +46,7 @@ from .state import parse_statements, state_task
 #      majority; a fact stores what its units mention as `mentions` (domain/names.py joins the names of a bid).
 VERSION = "x-2"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
+JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 
 
 @dataclass(frozen=True)
@@ -108,6 +111,8 @@ def chunks(doc: Tagged, size: int) -> list[list[str]]:
 def version_for(cfg: Config) -> str:
     """The extraction version a result made with these settings is stored under: the joined result's is `VERSION`
     itself, a split one's has the mode in it, so the two are never taken for each other."""
+    if cfg.output == "json":
+        return JSON_VERSION + cfg.json_shape
     return SPLIT_VERSION if cfg.layers == "split" else VERSION
 
 
@@ -131,10 +136,16 @@ class _Layer:
     votes: int
     task: Callable[[Sequence[str]], str]
     cover: Cover
+    schema: Callable[[Sequence[str]], dict[str, object]] | None = None  # JSON output: the schema of a call over these units
 
 
 def _layers(pb: Playbook, job: Job) -> list[_Layer]:
     cfg = job.cfg
+    if cfg.output == "json":  # one call answers the label, the key and the names, as JSON
+        shape = cfg.json_shape
+        return [_Layer("LABEL", cfg.votes, lambda ids: label_task_json(ids, pb, shape, keys=cfg.keys, known=job.known_keys),
+                       lambda text, units: covered_json(text, units, pb, shape=shape),
+                       lambda ids: label_schema(ids, pb, shape, keys=cfg.keys))]
     if cfg.layers != "split":  # one call answers the label, the key and the names
         return [_Layer("LABEL", cfg.votes, lambda ids: label_task(ids, pb, keys=cfg.keys, known=job.known_keys),
                        lambda text, units: label_covered(text, units, pb))]
@@ -152,7 +163,7 @@ def _layer_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> tupl
         for vote_no in range(1, layer.votes + 1):
             for k, ids in enumerate(parts, start=1):
                 specs.append(CallSpec(f"{layer.name}{k}#{vote_no}", layer.name.lower(), layer.task(ids), cfg.label_max_output_tokens,
-                                      tuple(ids), cover=layer.cover))
+                                      tuple(ids), cover=layer.cover, schema=layer.schema(ids) if layer.schema else None))
                 wanted.append((layer.name, vote_no, list(ids)))
     return specs, wanted
 
@@ -215,6 +226,12 @@ def _read_layers(plan: _Plan, results: Sequence[CallResult], *, pb: Playbook, jo
     key_passes: list[dict[str, KeyValue]] = [{} for _ in range(keys_n)]
     mention_passes: list[dict[str, Names]] = [{} for _ in range(names_n)]
     for (layer, vote_no, ids), result in zip(plan.layer_parts, results):
+        if layer == "LABEL" and cfg.output == "json":
+            shape: Shape = cfg.json_shape
+            passes[vote_no - 1].update(parse_labels_json(result.text, ids, pb, shape=shape))
+            key_passes[vote_no - 1].update(parse_keys_json(result.text, ids, shape=shape))
+            mention_passes[vote_no - 1].update(parse_mentions_json(result.text, ids, shape=shape))
+            continue
         if layer == "LABEL":
             passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
         if layer == "KEY":
@@ -293,6 +310,8 @@ def _layers_report(job: Job) -> dict[str, Json]:
     """Which mode ran, for a split run: each layer's prompt version and its number of votes. A joined run (the default)
     adds nothing to its report, which stays as it was before the mode existed: no `mode` means joined."""
     cfg = job.cfg
+    if cfg.output == "json":
+        return {"output": "json", "json_shape": cfg.json_shape}
     if cfg.layers != "split":
         return {}
     layers: dict[str, Json] = {"label": LABEL_LAYER}

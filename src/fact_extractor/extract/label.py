@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 from collections import Counter
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..domain.names import mention_key
@@ -106,6 +106,16 @@ def mentions_task(ids: Sequence[str]) -> str:
 # --- parsing ------------------------------------------------------------------------------
 
 
+def label_of(codes: Sequence[str], given: Iterable[str], pb: Playbook) -> Label | None:
+    """One unit's (codes, flags) from the codes and flags an answer gave, or None when the codes are not allowed: none,
+    an unknown one, three, or `=` or `-` mixed with a code. Flags are kept only on a coded unit, in the playbook's order."""
+    special = set(codes) & {CONTINUES, NOTHING}
+    if not codes or len(codes) > 2 or (special and len(codes) > 1) or not all(c in pb.codes or c in special for c in codes):
+        return None
+    flags = tuple(f for f in pb.flags if f in {x.strip().lower() for x in given})
+    return tuple(codes), flags if codes[0] in pb.codes else ()
+
+
 def parse_labels(text: str, ids: Sequence[str], pb: Playbook) -> dict[str, Label]:
     """Each unit's codes and flags from the lines of a LABEL answer. A line with an unknown code, three codes,
     `=` or `-` mixed with a code, or for a unit not asked about, is dropped."""
@@ -116,13 +126,9 @@ def parse_labels(text: str, ids: Sequence[str], pb: Playbook) -> dict[str, Label
         uid = p[0].strip("[]")
         if len(p) < 2 or uid not in want:
             continue
-        codes = tuple(c for c in p[1].upper().replace(" ", "").split("+") if c)
-        special = set(codes) & {CONTINUES, NOTHING}
-        if not codes or len(codes) > 2 or (special and len(codes) > 1) or not all(c in pb.codes or c in special for c in codes):
-            continue
-        given = {x.strip().lower() for x in (p[2] if len(p) > 2 else "").split(",")}
-        flags = tuple(f for f in pb.flags if f in given)
-        out[uid] = (codes, flags if codes[0] in pb.codes else ())
+        label = label_of([c for c in p[1].upper().replace(" ", "").split("+") if c], (p[2] if len(p) > 2 else "").split(","), pb)
+        if label is not None:
+            out[uid] = label
     return out
 
 

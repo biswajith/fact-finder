@@ -49,7 +49,7 @@ These come before any step.
 2. **Ask first, and work on a copy,** before anything that spends tokens or changes a bid:
    - `bid run`, `bid add`, `bid create`, `extract`;
    - `bid speakers`: with speakers not confirmed it rewrites the manifest and, with a key, calls the model
-     (`src/fact_extractor/cli.py:240-244` `if not doc.speakers_confirmed`). Read the speakers from `bid.json` instead;
+     (`src/fact_extractor/cli.py:252-256` `if not doc.speakers_confirmed`). Read the speakers from `bid.json` instead;
    - `eval chat` without `--list`, `eval label-annotate`;
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
@@ -63,7 +63,7 @@ These come before any step.
 3. **No real key.** Put `OPENAI_API_KEY=` (empty) in front of every `uv run`. Unsetting the variable is not enough: the
    CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:132` `os.environ.setdefault`). With
    an empty key, `bid run` on a bid with nothing waiting only rebuilds from what is stored
-   (`src/fact_extractor/cli.py:293-295` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
+   (`src/fact_extractor/cli.py:305-307` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
    (`src/fact_extractor/playbooks/deal-notes.md:15` `visibility: internal`). A handoff that leaves the team quotes only
    external citations, or says that it leaves internal ones out (D 4.5).

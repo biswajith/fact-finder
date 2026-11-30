@@ -429,6 +429,10 @@ Per-type reading rules (`playbooks/*.md`):
    - Why: a change to the key or the names no longer has to change the label prompt; that one line grew in x-1 and x-2, and each growth made every stored result stale.
    - Measured once on the two RFPs (`docs/split-layers.md`): 1.9 times the cost of the cold joined run, same wall time, keys and values about as stable as joined against joined, names much looser, recall by ID 1 to 2 points lower. Not adopted: no per-layer version in the cache key, no re-run of one layer, no stored bid extracted in split mode.
    - Sources: `extract/config.py:25`; `extract/label.py:42`; `extract/pipeline.py:108`; `docs/split-layers.md:1`.
+13. **LABEL can answer as schema-constrained JSON** (2026-11-30). **[REWRITE]**
+   - Rule: `Config(output="json", json_shape="array"|"object")` sends the LABEL call with a strict JSON schema (`Request.schema`, Chat Completions `response_format`) instead of asking for pipe-delimited lines; the answer is read back into the same `Label`, `KeyValue` and `Names` values, so the vote is unchanged. The default is `lines`, which sends what it always sent, byte for byte; a JSON result is stored under `x-2+json-array` or `x-2+json-object`; JSON with `layers="split"` is refused. Nothing was removed: the line parsers, the END handling, the re-ask and the ` | ` replacement all stay.
+   - Why: to find out whether JSON would make that machinery unnecessary. Measured once on the two RFPs (`docs/structured-output.md`): no unit dropped in either shape (lines: 1 of 8,526), LABEL output tokens about 1.8 to 2.0 times, cost about 9 to 15% more with a cold cache, labels within noise to 3 points below, names much looser in Ulster, same-code recall 1 to 2.5 points lower. STATE, CHECK and XREF were not tried. Not adopted.
+   - Sources: `extract/config.py:25`; `extract/label_json.py:1`; `extract/pipeline.py:47`; `llm/openai_client.py:1`; `docs/structured-output.md:1`.
 
 ## 9. Chat agent: router, planning, tools
 

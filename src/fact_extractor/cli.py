@@ -108,8 +108,12 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
-    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
-                 layers=args.layers, key_votes=int(args.key_votes or args.votes), mention_votes=int(args.mention_votes or args.votes))
+    try:
+        cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
+                     layers=args.layers, key_votes=int(args.key_votes or args.votes), mention_votes=int(args.mention_votes or args.votes),
+                     output=args.output, json_shape=args.json_shape)
+    except ValueError as e:
+        raise SystemExit(f"error: {e}") from None
     return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
 
@@ -154,6 +158,13 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _output_args(p: argparse.ArgumentParser, *, default: str | None) -> None:
+    p.add_argument("--output", choices=("lines", "json"), default=default,
+                   help="lines (default): the LABEL answer is pipe-delimited lines; json: schema-constrained JSON (joined layers only)")
+    p.add_argument("--json-shape", choices=("array", "object"), default=None if default is None else "array",
+                   help="json only: array (one entry per unit) or object (one required property per unit ID)")
+
+
 def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("file")
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
@@ -162,6 +173,7 @@ def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
     p.add_argument("--layers", choices=("joined", "split"), default="joined",
                    help="joined (default): one LABEL call gives the label, key and names; split: calls of their own for each")
+    _output_args(p, default="lines")
     p.add_argument("--key-votes", type=int, default=None, help="split only: KEY passes per unit (default: --votes)")
     p.add_argument("--mention-votes", type=int, default=None, help="split only: MENTIONS passes per unit (default: --votes)")
     p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
@@ -298,7 +310,11 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     async def summarise() -> None:
         await summaries.build_missing(ledger)
 
-    opts = process.Options(votes=args.votes, layers=args.layers, model=args.model or settings.model, on_step=say, after_build=summarise)
+    try:
+        opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
+                               model=args.model or settings.model, on_step=say, after_build=summarise)
+    except ValueError as e:
+        return _fail(str(e))
     reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)
     n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_api_key else None))
     for message in failed:
@@ -343,6 +359,7 @@ def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("bid")
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
     p.add_argument("--layers", choices=("joined", "split"), default=None, help="split: the key and the names in calls of their own (default: joined)")
+    _output_args(p, default=None)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     _store_arg(p)
 
