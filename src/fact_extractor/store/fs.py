@@ -1,0 +1,111 @@
+"""Files, safely: atomic writes, JSON lines, and path joins that cannot leave their folder."""
+
+from __future__ import annotations
+
+import json
+import os
+import re
+import tempfile
+from pathlib import Path
+
+from ..domain.types import Json
+
+
+class UnsafePath(ValueError):
+    """A name or path that would leave the folder it belongs in. The API layer answers it with a 404."""
+
+
+_SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
+_UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]")
+
+
+def check_name(name: str) -> str:
+    """`name` itself when it is one plain path component (letters, digits, `.`, `_`, `-`), else UnsafePath."""
+    if not _SAFE_NAME.match(name) or name.strip(".") == "" or ".." in name:
+        raise UnsafePath(f"{name!r} is not a plain name")
+    return name
+
+
+def safe_name(name: str) -> str:
+    """A folder name made from any text: every other character becomes `_`. Not injective: callers that need
+    the true name keep it elsewhere (the results index does)."""
+    out = _UNSAFE_CHARS.sub("_", name)
+    return out if out.strip(".") else "_"
+
+
+def safe_join(root: Path, *parts: str) -> Path:
+    """`root` joined with `parts`, which must stay inside `root` once symlinks are resolved."""
+    base = root.resolve()
+    path = (base.joinpath(*parts)).resolve()
+    if path != base and base not in path.parents:
+        raise UnsafePath(f"{'/'.join(parts)!r} leaves {root}")
+    return path
+
+
+def atomic_write(path: Path, data: str | bytes) -> None:
+    """Write the whole file or none of it: a temp file beside it, flushed, then renamed over it."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    raw = data.encode("utf-8") if isinstance(data, str) else data
+    fd, tmp = tempfile.mkstemp(dir=path.parent, prefix=f".{path.name}.", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "wb") as f:
+            f.write(raw)
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp, path)
+    except BaseException:
+        Path(tmp).unlink(missing_ok=True)
+        raise
+
+
+def dumps(value: Json, *, indent: int | None = 2) -> str:
+    return json.dumps(value, indent=indent, ensure_ascii=False) + "\n"
+
+
+def write_json(path: Path, value: Json, *, indent: int | None = 2) -> None:
+    atomic_write(path, dumps(value, indent=indent))
+
+
+def read_json(path: Path) -> Json:
+    """The JSON in the file. A missing file raises FileNotFoundError, a damaged one ValueError."""
+    value: Json = json.loads(path.read_text(encoding="utf-8"))
+    return value
+
+
+def read_json_or(path: Path, default: Json) -> Json:
+    """The JSON in the file, or `default` when it is missing or damaged."""
+    try:
+        return read_json(path)
+    except (OSError, ValueError):
+        return default
+
+
+def append_jsonl(path: Path, value: Json) -> None:
+    """Add one line to a JSON-lines file (created with its folder when missing), flushed to disk."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a", encoding="utf-8") as f:
+        f.write(json.dumps(value, ensure_ascii=False) + "\n")
+        f.flush()
+        os.fsync(f.fileno())
+
+
+def read_jsonl(path: Path, *, strict: bool = True) -> list[Json]:
+    """The lines of a JSON-lines file; none for a missing file. A last line that is cut short (the process died
+    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number, unless `strict` is
+    off: then every damaged line is skipped (the correction log must stay readable, whatever happened to a line)."""
+    try:
+        lines = path.read_text(encoding="utf-8").splitlines()
+    except FileNotFoundError:
+        return []
+    out: list[Json] = []
+    for n, line in enumerate(lines, start=1):
+        if not line.strip():
+            continue
+        try:
+            value: Json = json.loads(line)
+        except ValueError:
+            if n == len(lines) or not strict:
+                continue
+            raise ValueError(f"{path.name}: line {n} is not JSON") from None
+        out.append(value)
+    return out

@@ -1,0 +1,15 @@
+.rail { position: sticky; top: 24px; display: flex; flex-direction: column; }
+.step { all: unset; display: grid; grid-template-columns: 28px 1fr; gap: var(--space-3); padding: 6px 4px 18px; cursor: pointer; position: relative; border-radius: 6px; }
+.step[aria-disabled='true'] { cursor: default; }
+.step:focus-visible { outline: 2px solid var(--accent); }
+.step::before { content: ''; position: absolute; left: 17px; top: 34px; bottom: 2px; width: 2px; background: var(--border); }
+.step:last-child::before { display: none; }
+.step.done::before { background: var(--accent-line); }
+.dot { width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; font-size: 13px; font-weight: 700; z-index: 1;
+  border: 2px solid var(--text-faint); background: var(--surface); color: var(--text-muted); }
+.current .dot { border-color: var(--accent); color: var(--accent); box-shadow: 0 0 0 4px var(--accent-soft); }
+.done .dot { border-color: var(--accent); background: var(--accent); color: #fff; }
+.skipped .dot { border-style: dashed; }
+.title { font-weight: 700; font-size: var(--font-md); padding-top: 4px; }
+.step:not(.current):not(.done) .title { color: var(--text-muted); }
+.sub { font-size: var(--font-sm); color: var(--text-muted); margin-top: 2px; }

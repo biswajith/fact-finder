@@ -9,9 +9,8 @@ import fnmatch
 import json
 from collections.abc import Iterator
 from pathlib import Path
-from typing import Any
-
 import yaml
+from pydantic import JsonValue
 
 from .config import RenderCfg
 from .schemas import PromptSpec, Source, Span, Task
@@ -55,7 +54,7 @@ def load_sources(root: Path) -> list[Source]:
     return out
 
 
-def _front_matter(text: str) -> tuple[dict[str, Any], str]:
+def _front_matter(text: str) -> tuple[dict[str, object], str]:
     if text.startswith("---\n"):
         end = text.find("\n---", 4)
         if end != -1:
@@ -69,7 +68,7 @@ def load_prompts(root: Path) -> list[PromptSpec]:
     out: list[PromptSpec] = []
     for p in paths:
         meta, body = _front_matter(p.read_text(encoding="utf-8"))
-        out.append(PromptSpec(id=p.stem, text=body.strip(), **meta))
+        out.append(PromptSpec.model_validate({"id": p.stem, "text": body.strip(), **meta}))
     return out
 
 
@@ -85,11 +84,11 @@ def make_tasks(prompts: list[PromptSpec], sources: list[Source]) -> list[Task]:
 # --- JSON pointers ------------------------------------------------------------
 
 
-def _escape(key: str) -> str:
+def escape_key(key: str) -> str:
     return key.replace("~", "~0").replace("/", "~1")
 
 
-def resolve_pointer(data: Any, pointer: str) -> Any:
+def resolve_pointer(data: JsonValue, pointer: str) -> JsonValue:
     """RFC 6901. Raises KeyError if the pointer does not resolve."""
     if pointer == "":
         return data
@@ -107,11 +106,11 @@ def resolve_pointer(data: Any, pointer: str) -> Any:
     return cur
 
 
-def leaves(data: Any, prefix: str = "") -> Iterator[tuple[str, Any]]:
+def leaves(data: JsonValue, prefix: str = "") -> Iterator[tuple[str, JsonValue]]:
     """(pointer, value) for every scalar and every empty container."""
     if isinstance(data, dict) and data:
         for k, v in data.items():
-            yield from leaves(v, f"{prefix}/{_escape(str(k))}")
+            yield from leaves(v, f"{prefix}/{escape_key(k)}")
     elif isinstance(data, list) and data:
         for i, v in enumerate(data):
             yield from leaves(v, f"{prefix}/{i}")
@@ -122,6 +121,15 @@ def leaves(data: Any, prefix: str = "") -> Iterator[tuple[str, Any]]:
 # --- rendering ----------------------------------------------------------------
 
 
+def leaf_line(pointer: str, value: JsonValue) -> str:
+    return f"{pointer or '(root)'} = {json.dumps(value, ensure_ascii=False)}"
+
+
+def glossary_section(source: Source) -> list[str]:
+    """The source's field glossary as a prompt section (none when it has no glossary)."""
+    return [f"FIELD GLOSSARY ({source.glossary_id})\n{source.glossary.strip()}"] if source.glossary else []
+
+
 def _numbered(lines: list[str], start: int) -> str:
     width = len(str(start + len(lines)))
     return "\n".join(f"{n:>{width}} | {line}" for n, line in enumerate(lines, start))
@@ -130,13 +138,10 @@ def _numbered(lines: list[str], start: int) -> str:
 def _json_view(source: Source, pointer: str, cfg: RenderCfg) -> str:
     found = list(leaves(resolve_pointer(source.data, pointer), pointer))
     shown = found[: cfg.max_json_leaves]
-    body = "\n".join(f"{p or '(root)'} = {json.dumps(v, ensure_ascii=False)}" for p, v in shown)
+    body = "\n".join(leaf_line(p, v) for p, v in shown)
     if len(found) > len(shown):
         body += f"\n... {len(found) - len(shown)} more leaves not shown"
-    parts = [f"SOURCE {source.id} (JSON, one line per leaf: pointer = value)\n{body}"]
-    if source.glossary:
-        parts.append(f"FIELD GLOSSARY ({source.glossary_id})\n{source.glossary.strip()}")
-    return "\n\n".join(parts)
+    return "\n\n".join([f"SOURCE {source.id} (JSON, one line per leaf: pointer = value)\n{body}", *glossary_section(source)])
 
 
 def render_for_planner(source: Source, cfg: RenderCfg) -> str:

@@ -1,0 +1,25 @@
+.root { padding: var(--space-4) var(--space-5) var(--space-6); background: var(--surface); max-width: 880px; margin: 0 auto; }
+.head { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
+.back { display: inline-flex; align-items: center; gap: var(--space-1); color: var(--accent); text-decoration: none; font-weight: 600; }
+.kicker { font-size: var(--font-sm); font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--text-muted); }
+.chips { display: flex; flex-wrap: wrap; gap: var(--space-1); margin: var(--space-2) 0; }
+.text { font-size: var(--font-lg); line-height: 1.5; margin: var(--space-2) 0 var(--space-3); }
+.gone { text-decoration: line-through; color: var(--text-muted); }
+.diff { font-size: var(--font-md); padding: var(--space-2) var(--space-3); background: var(--sunken); border-radius: 6px; }
+.diffHead { display: block; font-size: var(--font-sm); font-weight: 700; color: var(--text-muted); margin-bottom: var(--space-1); }
+.same { }
+.ins { background: var(--ins); }
+.del { background: var(--del); text-decoration: line-through; margin-right: 0.25em; }
+.kv { display: grid; grid-template-columns: 70px 1fr; gap: var(--space-1) var(--space-3); margin: var(--space-3) 0; font-size: var(--font-md); }
+.kv dt { color: var(--text-muted); }
+.kv dd { margin: 0; }
+.note { padding: var(--space-2) var(--space-3); background: var(--warn-soft); border-radius: 6px; font-size: var(--font-md); }
+.alert { padding: var(--space-2) var(--space-3); background: var(--warn-soft); border-radius: 6px; font-size: var(--font-md); margin: var(--space-3) 0; }
+.alert ul { margin: var(--space-1) 0 0; padding-left: var(--space-4); }
+.actions { display: flex; flex-wrap: wrap; gap: var(--space-2); margin: var(--space-4) 0; }
+.h { margin: var(--space-5) 0 var(--space-2); font-size: var(--font-md); }
+.muted { color: var(--text-muted); font-size: var(--font-md); }
+.list { margin: 0; padding-left: var(--space-4); display: flex; flex-direction: column; gap: var(--space-2); font-size: var(--font-md); }
+.link { display: flex; align-items: baseline; flex-wrap: wrap; gap: var(--space-2); }
+.page { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: var(--space-2); }
+.hidden { display: none; }

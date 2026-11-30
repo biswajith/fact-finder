@@ -1,0 +1,218 @@
+"""The chat routes of a bid: one message as a stream of events, the conversation, and the session logs."""
+
+import pytest
+from apikit import client, create_app, make_services, settings_for
+from apikit_facts import ALL_NO_BID, events_of
+from chatkit import ScriptedChat, call
+
+from fact_extractor.llm import ModelUnavailable
+
+BID = "/api/bids/b1"
+
+
+def app_with(root, *turns):
+    """An app whose chat model plays `turns` (and makes no compose call after a tool round), and that model."""
+    model = ScriptedChat(*turns)
+    return create_app(settings_for(root, compose_effort=None), make_services(root, chat=model)), model
+
+
+async def say(c, message="hi"):
+    r = await c.post(f"{BID}/chat", json={"message": message})
+    assert r.status_code == 200, r.text
+    return events_of(r.text)
+
+
+async def test_chat_stream_format_and_history(root):
+    app, model = app_with(root, [call("edit_fact", fact_id="f_d1", text="Bids due March 5", reason="customer")], ["Changed ", "[f_d1]."])
+    async with client(app) as c:
+        r = await c.post(f"{BID}/chat", json={"message": "The deadline is 5 March"})
+        assert r.status_code == 200 and r.headers["content-type"].startswith("text/event-stream")
+        assert r.headers["cache-control"] == "no-cache" and r.headers["x-accel-buffering"] == "no"
+        ev = events_of(r.text)
+        assert [e["type"] for e in ev] == ["tool", "changed", "text", "text", "done"]
+        assert ev[0] == {"type": "tool", "name": "edit_fact", "label": "Changed fact f_d1", "ok": True}
+        assert [e["delta"] for e in ev if e["type"] == "text"] == ["Changed ", "[f_d1]."]
+        assert ev[-1]["message"]["text"] == "Changed [f_d1]."
+        hist = (await c.get(f"{BID}/chat")).json()
+        assert [m["role"] for m in hist] == ["user", "assistant"] and hist[0]["text"] == "The deadline is 5 March"
+        assert hist[1]["text"] == "Changed [f_d1]." and hist[1]["tools"][0]["ok"] is True
+        corr = (await c.get(f"{BID}/changes")).json()
+        assert corr[0]["source"] == "chat" and corr[0]["fact_text"] == "Bids due March 5"
+        assert (await c.get(f"{BID}/facts/f_d1")).json()["text"] == "Bids due March 5"
+        assert (await c.delete(f"{BID}/chat")).json() == {"ok": True}
+        assert (await c.get(f"{BID}/chat")).json() == []
+        assert len((await c.get(f"{BID}/changes")).json()) == 1  # the changes stay
+        await app.state.services.summaries.wait_idle()
+    assert len(model.chat_calls) == 2
+
+
+async def test_each_event_is_one_data_line(root):
+    app, _ = app_with(root, ["one ", "two"])
+    async with client(app) as c:
+        r = await c.post(f"{BID}/chat", json={"message": "hi"})
+        assert r.text.count("\n\n") == len(events_of(r.text))
+        assert all(line.startswith("data: ") for line in r.text.strip().split("\n\n"))
+        assert events_of(r.text)[-1]["type"] == "done"
+
+
+async def test_a_message_that_changes_nothing_streams_text_then_done(root):
+    app, _ = app_with(root, ["Nothing to change."])
+    async with client(app) as c:
+        ev = await say(c, "What is due?")
+        assert [e["type"] for e in ev] == ["text", "done"] and ev[-1]["message"]["text"] == "Nothing to change."
+        assert (await c.get(f"{BID}/changes")).json() == []
+
+
+async def test_history_keeps_every_turn_in_order(root):
+    app, _ = app_with(root, ["first answer"], ["second answer"])
+    async with client(app) as c:
+        await say(c, "one")
+        await say(c, "two")
+        hist = (await c.get(f"{BID}/chat")).json()
+        assert [(m["role"], m["text"]) for m in hist] == [("user", "one"), ("assistant", "first answer"),
+                                                          ("user", "two"), ("assistant", "second answer")]
+        assert len((await c.get(f"{BID}/chat/sessions")).json()) == 1  # one session, two turns
+        assert (await c.get(f"{BID}/chat/sessions")).json()[0]["turns"] == 2
+
+
+async def test_the_message_is_trimmed(root):
+    app, _ = app_with(root, ["ok"])
+    async with client(app) as c:
+        await say(c, "  hello there \n")
+        assert (await c.get(f"{BID}/chat")).json()[0]["text"] == "hello there"
+
+
+async def test_empty_message_is_400(root):
+    app, model = app_with(root, ["never"])
+    async with client(app) as c:
+        r = await c.post(f"{BID}/chat", json={"message": "  "})
+        assert r.status_code == 400 and r.json() == {"detail": "message must not be empty"}
+        assert (await c.post(f"{BID}/chat", json={"message": ""})).status_code == 400
+        assert (await c.post(f"{BID}/chat", json={"message": "\n\t"})).status_code == 400
+        assert (await c.post(f"{BID}/chat", json={})).status_code == 400  # message is required
+        assert (await c.post(f"{BID}/chat", json={"message": 5})).status_code == 400
+        assert (await c.post(f"{BID}/chat", json={"message": "hi", "run": "x"})).status_code == 400  # a field it does not know
+        assert (await c.post(f"{BID}/chat")).status_code == 400
+        assert (await c.get(f"{BID}/chat")).json() == []  # nothing was said
+    assert model.chat_calls == []  # and the model was not asked
+
+
+async def test_chat_without_an_api_key_streams_an_error_then_done(root):
+    app, _ = app_with(root, ModelUnavailable("OPENAI_API_KEY is not set"))
+    async with client(app) as c:
+        r = await c.post(f"{BID}/chat", json={"message": "hi"})
+        assert r.status_code == 200
+        ev = events_of(r.text)
+        assert ev[0] == {"type": "error", "message": "OPENAI_API_KEY is not set"} and ev[-1]["type"] == "done"
+        assert [e["type"] for e in ev] == ["error", "done"]
+        assert (await c.get(f"{BID}/changes")).json() == []
+        s = await c.post(f"{BID}/summaries/generate", json={"sections": ["submission"]})
+        assert s.status_code == 200  # the rest of the app works
+        await app.state.services.summaries.wait_idle()
+
+
+async def test_a_model_that_breaks_streams_an_error_then_done(root):
+    app, _ = app_with(root, RuntimeError("boom"))
+    async with client(app) as c:
+        ev = await say(c, "hi")
+        assert ev[0]["type"] == "error" and "boom" in ev[0]["message"] and ev[-1]["type"] == "done"
+
+
+async def test_a_tool_that_is_refused_is_reported_and_the_turn_goes_on(root):
+    app, _ = app_with(root, [call("edit_fact", fact_id="nope", text="x", reason="r")], ["I could not find it."])
+    async with client(app) as c:
+        ev = await say(c, "change nope")
+        tool = [e for e in ev if e["type"] == "tool"][0]
+        assert tool["name"] == "edit_fact" and tool["ok"] is False
+        assert ev[-1]["type"] == "done" and ev[-1]["message"]["text"] == "I could not find it."
+        assert (await c.get(f"{BID}/changes")).json() == []
+
+
+# --- the sessions ----------------------------------------------------------------------------------------------------
+
+
+async def test_chat_sessions_api(root):
+    app, _ = app_with(root, ["hello"])
+    async with client(app) as c:
+        assert (await c.get(f"{BID}/chat/sessions")).json() == []
+        await say(c)
+        sessions = (await c.get(f"{BID}/chat/sessions")).json()
+        assert len(sessions) == 1 and sessions[0]["current"] and sessions[0]["turns"] == 1
+        sid = sessions[0]["session_id"]
+        r = (await c.get(f"{BID}/chat/sessions/{sid}")).json()
+        assert set(r) == {"session", "events"} and r["session"]["session_id"] == sid
+        assert [e["event"] for e in r["events"]] == ["user_message", "llm_call", "assistant_message", "turn_end"]
+        assert (await c.get(f"{BID}/chat/sessions/s_000000000000")).status_code == 404
+        assert (await c.get(f"{BID}/chat/sessions/..%2F..")).status_code == 404
+        assert (await c.get(f"{BID}/chat/sessions/%2e%2e")).status_code == 404
+        assert (await c.get(f"{BID}/chat/sessions/x" + "y" * 200)).status_code == 404
+
+
+async def test_a_cleared_chat_keeps_its_session_log_and_starts_a_new_session(root):
+    app, _ = app_with(root, ["a"], ["b"])
+    async with client(app) as c:
+        await say(c, "one")
+        first = (await c.get(f"{BID}/chat/sessions")).json()[0]["session_id"]
+        await c.delete(f"{BID}/chat")
+        await say(c, "two")
+        sessions = (await c.get(f"{BID}/chat/sessions")).json()
+        assert len(sessions) == 2 and [s["current"] for s in sessions] == [True, False]  # newest first
+        assert sessions[1]["session_id"] == first
+        assert [m["text"] for m in (await c.get(f"{BID}/chat")).json()] == ["two", "b"]
+
+
+async def test_delete_chat_sessions_api(root):
+    app, _ = app_with(root, ["a"], ["b"])
+    async with client(app) as c:
+        await say(c)
+        sid = (await c.get(f"{BID}/chat/sessions")).json()[0]["session_id"]
+        r = await c.delete(f"{BID}/chat/sessions/{sid}")
+        assert r.json() == {"ok": True, "deleted": [sid], "chat_cleared": True}  # it was the current session
+        assert (await c.get(f"{BID}/chat")).json() == []
+        assert (await c.delete(f"{BID}/chat/sessions/{sid}")).status_code == 404
+        assert (await c.get(f"{BID}/chat/sessions/{sid}")).status_code == 404
+        await say(c, "again")
+        r = await c.delete(f"{BID}/chat/sessions")
+        assert r.status_code == 200 and len(r.json()["deleted"]) == 1 and r.json()["ok"] is True and r.json()["chat_cleared"] is True
+        assert (await c.get(f"{BID}/chat/sessions")).json() == []
+        assert (await c.get(f"{BID}/chat")).json() == []
+
+
+async def test_deleting_an_old_session_leaves_the_current_chat(root):
+    app, _ = app_with(root, ["a"], ["b"])
+    async with client(app) as c:
+        await say(c, "one")
+        old = (await c.get(f"{BID}/chat/sessions")).json()[0]["session_id"]
+        await c.delete(f"{BID}/chat")
+        await say(c, "two")
+        r = await c.delete(f"{BID}/chat/sessions/{old}")
+        assert r.json() == {"ok": True, "deleted": [old], "chat_cleared": False}
+        assert [m["text"] for m in (await c.get(f"{BID}/chat")).json()] == ["two", "b"]
+        assert len((await c.get(f"{BID}/chat/sessions")).json()) == 1
+
+
+async def test_delete_all_sessions_when_there_are_none(root):
+    app, _ = app_with(root)
+    async with client(app) as c:
+        r = await c.delete(f"{BID}/chat/sessions")
+        assert r.status_code == 200 and r.json()["deleted"] == []
+
+
+async def test_clear_an_empty_chat_is_ok(c):
+    assert (await c.delete(f"{BID}/chat")).json() == {"ok": True}
+    assert (await c.get(f"{BID}/chat")).json() == []
+
+
+# --- the bid in the path ---------------------------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize("bid", ALL_NO_BID)
+async def test_every_chat_route_of_a_bid_that_does_not_exist_is_404(c, app, bid):
+    p = f"/api/bids/{bid}/chat"
+    calls = [("GET", "", {}), ("POST", "", {"json": {"message": "hi"}}), ("DELETE", "", {}), ("GET", "/sessions", {}),
+             ("DELETE", "/sessions", {}), ("GET", "/sessions/s_000000000000", {}), ("DELETE", "/sessions/s_000000000000", {})]
+    for method, path, kw in calls:
+        r = await c.request(method, p + path, **kw)
+        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
+        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
+    assert app.state.services.chat.chat_calls == []  # no model call was made for a bid that is not there

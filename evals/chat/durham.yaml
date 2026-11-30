@@ -1,4 +1,4 @@
-# Chat cases for the Durham bid (the call, our deal notes and the RFP), for `fact-extractor chat-eval`.
+# Chat cases for the Durham bid (the call, our deal notes and the RFP), for `fact-extractor eval chat`.
 #
 # Each case is one customer message and what should be true when the conversation ends. The runner
 # plays the customer: it approves a plan that waits ("Yes, go ahead."), and answers a question once

@@ -1,0 +1,4 @@
+.order { list-style: decimal; margin: 0 0 var(--space-3); padding-left: var(--space-5); display: flex; flex-direction: column; gap: var(--space-2); }
+.order li { display: list-item; padding-left: var(--space-1); }
+.order li > * { vertical-align: middle; }
+.name { display: inline-block; margin-right: var(--space-3); font-weight: 600; }

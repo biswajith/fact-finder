@@ -4,9 +4,9 @@ Models the LLM fills (marked "model-facing") use only required fields, plain typ
 `X | None`, so they work with OpenAI strict structured output.
 """
 
-from typing import Any, Literal
+from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, JsonValue
 
 # --- inputs -----------------------------------------------------------------
 
@@ -15,7 +15,7 @@ class Source(BaseModel):
     id: str  # path relative to the sources dir, e.g. "orders/o-17.json"
     kind: Literal["text", "json"]
     text: str  # raw file text
-    data: Any = None  # parsed JSON, for kind == "json"
+    data: JsonValue = None  # parsed JSON, for kind == "json"
     glossary: str | None = None  # markdown that explains the JSON keys
     glossary_id: str | None = None
 
@@ -228,4 +228,4 @@ class GoldenRecord(BaseModel):
     expected_output: str
     evidence: list[Evidence]
     span: Span
-    provenance: dict[str, Any]
+    provenance: dict[str, object]

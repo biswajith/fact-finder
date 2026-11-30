@@ -14,7 +14,7 @@ EX = Path(__file__).parent.parent.parent / "examples" / "goldset"
 async def test_loop_corrects_itself_and_routes_the_rest(tmp_path: Path) -> None:
     brain = ScriptedBrain()
     logs: list[str] = []
-    state = await run(EX / "sources", EX / "prompts", tmp_path, Config(), brain=brain, log=logs.append)
+    state = await run(EX / "sources", EX / "prompts", tmp_path, cfg=Config(), brain=brain, log=logs.append)
     items = state["items"]
     by = {i.instruction.split(":")[0]: i for i in items.values()}
 
@@ -46,14 +46,14 @@ async def test_loop_corrects_itself_and_routes_the_rest(tmp_path: Path) -> None:
 
     # Re-running into the same folder replays every call from the cache.
     again = ScriptedBrain()
-    state2 = await run(EX / "sources", EX / "prompts", tmp_path, Config(), brain=again, log=logs.append)
+    state2 = await run(EX / "sources", EX / "prompts", tmp_path, cfg=Config(), brain=again, log=logs.append)
     assert sum(again.ledger.calls.values()) == 0
     assert {k: v.status for k, v in state2["items"].items()} == {k: v.status for k, v in items.items()}
 
 
 async def test_round_budget_sends_open_items_to_a_human(tmp_path: Path) -> None:
     cfg = Config.model_validate({"loop": {"max_rounds": 1}})
-    state = await run(EX / "sources", EX / "prompts", tmp_path, cfg, brain=ScriptedBrain(), log=lambda _: None)
+    state = await run(EX / "sources", EX / "prompts", tmp_path, cfg=cfg, brain=ScriptedBrain(), log=lambda _: None)
     st = {i.instruction.split(":")[0]: i.status for i in state["items"].values()}
     assert st["london"] == "accepted"
     assert st["lateclaim"] == "needs_human"  # revised by the adjudicator, but never re-verified

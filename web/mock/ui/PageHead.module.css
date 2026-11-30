@@ -1,0 +1,5 @@
+.head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-4); }
+.text { flex: 1; min-width: 0; }
+.title { margin: 0; font-size: var(--font-xl); font-weight: 700; }
+.sub { margin-top: var(--space-1); color: var(--text-muted); font-size: var(--font-md); }
+.actions { display: flex; align-items: center; gap: var(--space-2); }

@@ -1,0 +1,2973 @@
+[
+  {
+    "fact_id": "f_8eae1aef45",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Meeting concerns the short-list briefing for RFP #24-0031, Oracle ERP Implementation Partner.",
+    "text_from": "model",
+    "source_text": "Meeting: RFP #24-0031 Oracle ERP Implementation Partner - short-list briefing",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.1",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Meeting: RFP #24-0031 Oracle ERP Implementation Partner - short-list briefing",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "solicitation.number",
+    "value": "24-0031",
+    "key_votes": [
+      "solicitation.number",
+      "solicitation.number",
+      "solicitation.number"
+    ]
+  },
+  {
+    "fact_id": "f_26bb3a210c",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "Meeting date and time: 2024-07-24, 2:00 PM - 2:05 PM ET.",
+    "text_from": "model",
+    "source_text": "Date: Wednesday, July 24, 2024, 2:00 PM - 2:05 PM ET",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.2",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Date: Wednesday, July 24, 2024, 2:00 PM - 2:05 PM ET",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "meeting.date",
+    "value": "2024-07-24 14:00 ET",
+    "key_votes": [
+      "meeting.date",
+      "meeting.date",
+      "meeting.date"
+    ]
+  },
+  {
+    "fact_id": "f_3804ec7042",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Marco Delgado is Info-Tech Research Group's Advisory Director and the City's selection advisor.",
+    "text_from": "model",
+    "source_text": "Marco Delgado - Info-Tech Research Group, Advisory Director (the City's selection advisor)",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.6",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Marco Delgado - Info-Tech Research Group, Advisory Director (the City's selection advisor)",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "B",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "selection-advisor.role",
+    "value": "Info-Tech Research Group, Advisory Director",
+    "key_votes": [
+      "",
+      "selection-advisor.role",
+      "selection-advisor.role"
+    ]
+  },
+  {
+    "fact_id": "f_e959263476",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Renee Caldwell is the City of Durham's ERP Program Manager.",
+    "text_from": "model",
+    "source_text": "Renee Caldwell - City of Durham, ERP Program Manager",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.7",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Renee Caldwell - City of Durham, ERP Program Manager",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "DECIDER",
+      "B",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "buyer.contact",
+    "value": "Renee Caldwell",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "fact_id": "f_66fac5d4d5",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Kevin Osei is with the City of Durham's Water Management, Customer Billing Services.",
+    "text_from": "model",
+    "source_text": "Kevin Osei - City of Durham, Water Management, Customer Billing Services",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.8",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Kevin Osei - City of Durham, Water Management, Customer Billing Services",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "buyer.contact",
+    "value": "Kevin Osei",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "fact_id": "f_b02e30631a",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Nadia Brooks is Corvane Consulting's Engagement Partner.",
+    "text_from": "model",
+    "source_text": "Nadia Brooks - Corvane Consulting, Engagement Partner",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.9",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Nadia Brooks - Corvane Consulting, Engagement Partner",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "-",
+      "B",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_7da68d85a1",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Sam Whitfield is Corvane Consulting's Bid Manager.",
+    "text_from": "model",
+    "source_text": "Sam Whitfield - Corvane Consulting, Bid Manager",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.10",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Sam Whitfield - Corvane Consulting, Bid Manager",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "-",
+      "B",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_9f5590d56b",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "A person joined by phone at +1 919 555 0187.",
+    "text_from": "model",
+    "source_text": "+1 919 555 0187 (joined by phone)",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.11",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "+1 919 555 0187 (joined by phone)",
+        "bbox": null
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "buyer.contact.phone",
+    "value": "+1 919 555 0187",
+    "key_votes": [
+      "buyer.contact.phone",
+      "buyer.contact.phone",
+      "buyer.contact"
+    ]
+  },
+  {
+    "fact_id": "f_711eec174e",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Info-Tech set up the call, making it the sanctioned channel.",
+    "text_from": "model",
+    "source_text": "Just so it's on the record, Info-Tech set this call up, so this is the sanctioned channel. Please keep going through me for anything else.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.14",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Just so it's on the record, Info-Tech set this call up, so this is the sanctioned channel.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.15",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Please keep going through me for anything else.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "B",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_3443eaedb4",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "Partner presentations will be held during the week of 2024-09-16.",
+    "text_from": "model",
+    "source_text": "The partner presentations will be the week of September 16th.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.20",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "The partner presentations will be the week of September 16th.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "presentations.date",
+    "value": "week of 2024-09-16",
+    "key_votes": [
+      "presentations.date",
+      "presentations.date",
+      "presentations.date"
+    ]
+  },
+  {
+    "fact_id": "f_1b2076fe3b",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "Each presentation will last three hours in person at City Hall.",
+    "text_from": "model",
+    "source_text": "Each one is three hours, in person at City Hall.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.21",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Each one is three hours, in person at City Hall.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "D",
+      "D"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "presentation.duration",
+    "value": "3 hours",
+    "key_votes": [
+      "presentations.duration",
+      "presentation.duration",
+      "presentation.duration"
+    ]
+  },
+  {
+    "fact_id": "f_d9b7a6455c",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "The City will send the presentation agenda about two weeks ahead.",
+    "text_from": "model",
+    "source_text": "We'll send the agenda about two weeks ahead.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.22",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "We'll send the agenda about two weeks ahead.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "presentation-agenda.due",
+    "value": "about 2 weeks ahead",
+    "key_votes": [
+      "presentation-agenda.due",
+      "presentation.agenda-deadline",
+      "presentation.agenda.deadline"
+    ]
+  },
+  {
+    "fact_id": "f_d7e0dedfb6",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "[00:00:32] Nadia Brooks: Three hours including the demo portion? [00:00:35] Renee Caldwell: Including everything.",
+    "text_from": "rfp",
+    "source_text": "[00:00:32] Nadia Brooks: Three hours including the demo portion? [00:00:35] Renee Caldwell: Including everything.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.23",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:00:32] Nadia Brooks: Three hours including the demo portion?",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.24",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:00:35] Renee Caldwell: Including everything.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "D",
+      "="
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_35b4d52433",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Each presentation will include ninety minutes of scripted scenarios, with the rest for the bidder's approach and Q and A.",
+    "text_from": "model",
+    "source_text": "Plan on ninety minutes of scripted scenarios, the rest is your approach and Q and A.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.25",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Plan on ninety minutes of scripted scenarios, the rest is your approach and Q and A.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "scripted-scenarios.duration",
+    "value": "90 minutes",
+    "key_votes": [
+      "scripted-scenarios.duration",
+      "scripted-scenarios.duration",
+      "scripted-scenarios.duration"
+    ]
+  },
+  {
+    "fact_id": "f_54a643bf67",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "Refined pricing is due one week before each bidder's presentation slot.",
+    "text_from": "model",
+    "source_text": "[00:00:42] Marco Delgado: And the refined pricing is due one week before your presentation slot.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.26",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:00:42] Marco Delgado: And the refined pricing is due one week before your presentation slot.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "refined-pricing.due",
+    "value": "1 week before presentation slot",
+    "key_votes": [
+      "refined-pricing.due",
+      "refined-pricing.due",
+      "refined-pricing.deadline"
+    ]
+  },
+  {
+    "fact_id": "f_67a6c2e376",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "S",
+    "also": null,
+    "text": "Bidders must use the same pricing template, updated.",
+    "text_from": "model",
+    "source_text": "Same pricing template, updated.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.27",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Same pricing template, updated.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_c8f7a0caef",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "S",
+    "also": null,
+    "text": "Sam asks whether Corvane can hold its pricing for ninety days.",
+    "text_from": "model",
+    "source_text": "[00:00:49] Sam Whitfield: On pricing, can we hold our numbers for ninety days? Our standard validity is ninety.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.28",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:00:49] Sam Whitfield: On pricing, can we hold our numbers for ninety days?",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.29",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Our standard validity is ninety.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "R",
+      "="
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_aa3e522dd4",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "[00:00:55] Marco Delgado: The RFP asks for a hundred and eighty days from the due date. I'd keep it at that. [00:01:00] Sam Whitfield: Okay, a hundred and eighty it is.",
+    "text_from": "rfp",
+    "source_text": "[00:00:55] Marco Delgado: The RFP asks for a hundred and eighty days from the due date. I'd keep it at that. [00:01:00] Sam Whitfield: Okay, a hundred and eighty it is.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.30",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:00:55] Marco Delgado: The RFP asks for a hundred and eighty days from the due date.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.31",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "I'd keep it at that.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.32",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:00] Sam Whitfield: Okay, a hundred and eighty it is.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "R",
+      "C"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "proposal.validity-period",
+    "value": "180 days from the due date",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "fact_id": "f_cd45758841",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "The RFP leaves the implementation approach to the bidder.",
+    "text_from": "model",
+    "source_text": "The RFP leaves the approach to us.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.34",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "The RFP leaves the approach to us.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_d67deabac3",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "PRIORITY",
+    "also": null,
+    "text": "Do you have a preference? [00:01:09] Renee Caldwell: We do, honestly.",
+    "text_from": "rfp",
+    "source_text": "Do you have a preference? [00:01:09] Renee Caldwell: We do, honestly.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.35",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Do you have a preference?",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.36",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:09] Renee Caldwell: We do, honestly.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_11c4764f44",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "PRIORITY",
+    "also": null,
+    "text": "The City prefers Finance and Procurement first, HR and Payroll second, and utility billing last.",
+    "text_from": "model",
+    "source_text": "Finance and procurement first, then HR and payroll, then utility billing last.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.37",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "Finance and procurement first, then HR and payroll, then utility billing last.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_94d64e2304",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "The City wants payroll to go live on January 1 so the tax year is clean.",
+    "text_from": "model",
+    "source_text": "We want payroll to go live on a January first, so the tax year is clean.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.38",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "We want payroll to go live on a January first, so the tax year is clean.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "PRIORITY"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_79165f7699",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "January 2026 if that's realistic. We'd propose phased anyway.",
+    "text_from": "rfp",
+    "source_text": "January 2026 if that's realistic. We'd propose phased anyway.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p1.39",
+        "page": 1,
+        "page_label": "0",
+        "section": "",
+        "text": "January 2026 if that's realistic.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.1",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "We'd propose phased anyway.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative",
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "go-live.date",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "fact_id": "f_9d3849ebfe",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Durham has about 95,000 customer accounts for utility billing.",
+    "text_from": "model",
+    "source_text": "[00:01:26] Kevin Osei: For utility billing, just so you can size it, we have about ninety-five thousand customer accounts.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.2",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:26] Kevin Osei: For utility billing, just so you can size it, we have about ninety-five thousand customer accounts.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "meter-to-cash-module.accounts",
+    "value": "95,000 customer accounts",
+    "key_votes": [
+      "meter-to-cash-module.accounts",
+      "utility-billing.customer-accounts",
+      "meter-to-cash-module.accounts"
+    ]
+  },
+  {
+    "fact_id": "f_c5e158a16a",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "The accounts are billed monthly, mostly for water and sewer, with some stormwater.",
+    "text_from": "model",
+    "source_text": "Monthly billing, mostly water and sewer, some stormwater.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.3",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Monthly billing, mostly water and sewer, some stormwater.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "utility-billing.billing-frequency",
+    "value": "monthly",
+    "key_votes": [
+      "",
+      "utility-billing.billing-frequency",
+      "utility-billing.frequency"
+    ]
+  },
+  {
+    "fact_id": "f_223ac017f0",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "[00:01:36] Nadia Brooks: And how many staff will work in the billing system day to day?",
+    "text_from": "rfp",
+    "source_text": "[00:01:36] Nadia Brooks: And how many staff will work in the billing system day to day?",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.4",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:36] Nadia Brooks: And how many staff will work in the billing system day to day?",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_1cc6ab4292",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "The RFP table lists 40 full users for the billing system.",
+    "text_from": "model",
+    "source_text": "[00:01:40] Kevin Osei: The table in the RFP says forty full users.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.5",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:40] Kevin Osei: The table in the RFP says forty full users.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "meter-to-cash-module.users",
+    "value": "40 full users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "fact_id": "f_b5d1056dab",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "It's closer to sixty now, we added a call center team in the spring. [00:01:48] Sam Whitfield: Sixty full users for Meter to Cash. Got it.",
+    "text_from": "rfp",
+    "source_text": "It's closer to sixty now, we added a call center team in the spring. [00:01:48] Sam Whitfield: Sixty full users for Meter to Cash. Got it.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.6",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "It's closer to sixty now, we added a call center team in the spring.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.7",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:48] Sam Whitfield: Sixty full users for Meter to Cash.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.8",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Got it.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "meter-to-cash-module.users",
+    "value": "60 full users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "fact_id": "f_521519dd7d",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "The RFP table stands unless the City issues a change in writing.",
+    "text_from": "model",
+    "source_text": "[00:01:51] Marco Delgado: Kevin, the RFP table stands unless we issue something in writing.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.9",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:01:51] Marco Delgado: Kevin, the RFP table stands unless we issue something in writing.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "R",
+      "B"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_a9b379a7c0",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Bidders must price to the RFP and note the user-count difference as an assumption.",
+    "text_from": "model",
+    "source_text": "Proponents, price to the RFP and note the difference as an assumption. [00:02:00] Kevin Osei: Fair, yes. Go by the table.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.10",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Proponents, price to the RFP and note the difference as an assumption.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.11",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:00] Kevin Osei: Fair, yes.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.12",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Go by the table.",
+        "bbox": null,
+        "speaker": "Kevin Osei",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_bd25230c32",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "[00:02:03] Sam Whitfield: On data migration, how much history do you want brought over from Munis?",
+    "text_from": "rfp",
+    "source_text": "[00:02:03] Sam Whitfield: On data migration, how much history do you want brought over from Munis?",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.13",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:03] Sam Whitfield: On data migration, how much history do you want brought over from Munis?",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_4d9485c4e5",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Migrate seven years of financial history from Munis.",
+    "text_from": "model",
+    "source_text": "[00:02:08] Renee Caldwell: Seven years of financial history.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.14",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:08] Renee Caldwell: Seven years of financial history.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_d4bae3f19e",
+    "group_kind": "list",
+    "group_title": "Data to migrate",
+    "level": 2,
+    "key": "financial-history.migration-period",
+    "value": "7 years",
+    "key_votes": [
+      "financial-history.migration-period",
+      "financial-history.migration-period",
+      "munis.financial-history"
+    ]
+  },
+  {
+    "fact_id": "f_5fdd54b228",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Migrate open items and balances for everything else.",
+    "text_from": "model",
+    "source_text": "Open items and balances for everything else.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.15",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Open items and balances for everything else.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_d4bae3f19e",
+    "group_kind": "list",
+    "group_title": "Data to migrate",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_fe4684fe91",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Kronos is being retired.",
+    "text_from": "model",
+    "source_text": "[00:02:14] Renee Caldwell: And Kronos is being retired.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.16",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:14] Renee Caldwell: And Kronos is being retired.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_822a53cc23",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Oracle Time and Labor will replace Kronos, so the bidder must plan for that cutover.",
+    "text_from": "model",
+    "source_text": "Oracle Time and Labor replaces it, so plan for that cutover.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.17",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Oracle Time and Labor replaces it, so plan for that cutover.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_182b60b7a9",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "QUESTION",
+    "also": null,
+    "text": "Section 3.15 says Attachment A is the EBOP form, but the list in 3.17 calls the workforce diversity form Attachment A and EBOP Attachment B. Which is right? [00:02:33] Marco Delgado: 3.15 is right.",
+    "text_from": "rfp",
+    "source_text": "Section 3.15 says Attachment A is the EBOP form, but the list in 3.17 calls the workforce diversity form Attachment A and EBOP Attachment B. Which is right? [00:02:33] Marco Delgado: 3.15 is right.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.20",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Section 3.15 says Attachment A is the EBOP form, but the list in 3.17 calls the workforce diversity form Attachment A and EBOP Attachment B. Which is right?",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.21",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:33] Marco Delgado: 3.15 is right.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear",
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "QUESTION",
+      "QUESTION"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_f91e57c3c1",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "S",
+    "also": null,
+    "text": "Attachment A is the EBOP form.",
+    "text_from": "model",
+    "source_text": "Attachment A is EBOP.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.22",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Attachment A is EBOP.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "=",
+      "S"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_407f7d96ca",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "S",
+    "also": null,
+    "text": "The diversity questionnaire is an online form.",
+    "text_from": "model",
+    "source_text": "The diversity questionnaire is the online form.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.23",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "The diversity questionnaire is the online form.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_0096c0c6ce",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": null,
+    "text": "Marco will include the clarification in meeting notes sent to all shortlisted firms.",
+    "text_from": "model",
+    "source_text": "We'll put that in the meeting notes we send to all short-listed firms.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.24",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "We'll put that in the meeting notes we send to all short-listed firms.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "=",
+      "D",
+      "B"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "meeting-notes.distribution",
+    "value": "to all short-listed firms",
+    "key_votes": [
+      "",
+      "meeting-notes.distribution",
+      "meeting-notes.distribution"
+    ]
+  },
+  {
+    "fact_id": "f_fc778eb939",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The thirty-day termination for convenience is tough for a multi-year implementation. We'd want ninety days. [00:02:53] Renee Caldwell: That's standard City language. I wouldn't count on it moving.",
+    "text_from": "rfp",
+    "source_text": "The thirty-day termination for convenience is tough for a multi-year implementation. We'd want ninety days. [00:02:53] Renee Caldwell: That's standard City language. I wouldn't count on it moving.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.27",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "The thirty-day termination for convenience is tough for a multi-year implementation.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.28",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "We'd want ninety days.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.29",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:53] Renee Caldwell: That's standard City language.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.30",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "I wouldn't count on it moving.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "risk",
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "fact_id": "f_b5348a5ed5",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The bidder may raise the termination term as an exception in negotiation.",
+    "text_from": "model",
+    "source_text": "[00:02:57] Marco Delgado: You can raise it as an exception in negotiation.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.31",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:02:57] Marco Delgado: You can raise it as an exception in negotiation.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_51687fd32d",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The RFP does let the City negotiate terms. [00:03:03] Nadia Brooks: We'll list it as an exception, then.",
+    "text_from": "rfp",
+    "source_text": "The RFP does let the City negotiate terms. [00:03:03] Nadia Brooks: We'll list it as an exception, then.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.32",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "The RFP does let the City negotiate terms.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.33",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:03] Nadia Brooks: We'll list it as an exception, then.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_9eca128c42",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The contract term is three years, with two one-year options.",
+    "text_from": "model",
+    "source_text": "[00:03:06] Renee Caldwell: On the term itself, it's three years with two one-year options.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.34",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:06] Renee Caldwell: On the term itself, it's three years with two one-year options.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "post-award"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "contract.term",
+    "value": "3 years",
+    "key_votes": [
+      "contract.term",
+      "contract.term",
+      "contract.term"
+    ]
+  },
+  {
+    "fact_id": "f_9229b1166e",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The City tentatively expects to use both one-year options.",
+    "text_from": "model",
+    "source_text": "Realistically we expect to use both options.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.35",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Realistically we expect to use both options.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "post-award",
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "contract.renewal-term",
+    "value": "2 one-year options",
+    "key_votes": [
+      "contract.renewal-term",
+      "contract.renewal-term",
+      "contract.renewal-term"
+    ]
+  },
+  {
+    "fact_id": "f_356e7a1635",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "Do you need cyber liability? It isn't in section 3.8.",
+    "text_from": "rfp",
+    "source_text": "Do you need cyber liability? It isn't in section 3.8.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.37",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Do you need cyber liability?",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.38",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "It isn't in section 3.8.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "post-award"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "QUESTION",
+      "C",
+      "-"
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_dbc3cc0c52",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "B",
+    "also": null,
+    "text": "Lauren from Budget and Management Services joined by phone at +1 919 555 0187.",
+    "text_from": "model",
+    "source_text": "[00:03:18] +1 919 555 0187: Sorry, this is Lauren from Budget and Management Services, I'm on my phone.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.39",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:18] +1 919 555 0187: Sorry, this is Lauren from Budget and Management Services, I'm on my phone.",
+        "bbox": null,
+        "speaker": "Lauren",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "buyer.contact",
+    "value": "Lauren, Budget and Management Services",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "fact_id": "f_bf03601009",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "Risk Management may require $5 million in cyber liability insurance; this is not final.",
+    "text_from": "model",
+    "source_text": "Risk Management will probably ask for cyber at five million.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p2.40",
+        "page": 2,
+        "page_label": "0",
+        "section": "",
+        "text": "Risk Management will probably ask for cyber at five million.",
+        "bbox": null,
+        "speaker": "Lauren",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "risk",
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_a3f004d646",
+    "group_kind": "list",
+    "group_title": "Related statements",
+    "level": 2,
+    "key": "cyber-insurance.limit",
+    "value": "5 million",
+    "key_votes": [
+      "cyber-insurance.limit",
+      "cyber-insurance.limit",
+      "cyber-insurance.limit"
+    ]
+  },
+  {
+    "fact_id": "f_471e36c36d",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "Lauren said Risk Management may require cyber liability coverage of five million, but it is not final.",
+    "text_from": "model",
+    "source_text": "Don't quote me, it isn't final.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.1",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "Don't quote me, it isn't final.",
+        "bbox": null,
+        "speaker": "Lauren from Budget and Management Services",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "tentative"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "=",
+      "C",
+      "C"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "g_a3f004d646",
+    "group_kind": "list",
+    "group_title": "Related statements",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_d850b792a5",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "[00:03:27] Marco Delgado: If that becomes a requirement it'll come in writing. Price to 3.8 for now. [00:03:32] Sam Whitfield: Understood.",
+    "text_from": "rfp",
+    "source_text": "[00:03:27] Marco Delgado: If that becomes a requirement it'll come in writing. Price to 3.8 for now. [00:03:32] Sam Whitfield: Understood.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.2",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:27] Marco Delgado: If that becomes a requirement it'll come in writing.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.3",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "Price to 3.8 for now.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.4",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:32] Sam Whitfield: Understood.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "=",
+      "C",
+      "C"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_88c874ca27",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "Section 3.13 lists a livable wage of seventeen sixty through June 2023.",
+    "text_from": "model",
+    "source_text": "The livable wage in 3.13 is seventeen sixty through June 2023.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.6",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "The livable wage in 3.13 is seventeen sixty through June 2023.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "livable-wage.rate",
+    "value": "17.60 per hour",
+    "key_votes": [
+      "livable-wage.rate",
+      "livable-wage.rate",
+      "livable-wage.rate"
+    ]
+  },
+  {
+    "fact_id": "f_d1fcf80437",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "QUESTION",
+    "also": null,
+    "text": "Sam asked what the current livable wage rate is.",
+    "text_from": "model",
+    "source_text": "What's the current rate?",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.7",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "What's the current rate?",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "QUESTION",
+      "C",
+      "QUESTION"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_54c1d4d6b9",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "The livable wage figure is out of date and has been reset; the current rate is not provided.",
+    "text_from": "model",
+    "source_text": "[00:03:41] Renee Caldwell: That figure's out of date, it's been reset since.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.8",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:41] Renee Caldwell: That figure's out of date, it's been reset since.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_458620c830",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "C",
+    "also": null,
+    "text": "Purchasing can provide the current livable wage rate.",
+    "text_from": "model",
+    "source_text": "Purchasing can give you the current number. [00:03:47] Marco Delgado: Send that one to me and I'll get the rate from Purchasing.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.9",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "Purchasing can give you the current number.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.10",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:47] Marco Delgado: Send that one to me and I'll get the rate from Purchasing.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "unclear"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "QUESTION",
+      "C",
+      "="
+    ],
+    "agreement": "1/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_278d1d9dd2",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "D",
+    "also": "R",
+    "text": "[00:03:51] Renee Caldwell: References. We'll call them in August, so have contact names ready when we ask. [00:03:57] Nadia Brooks: Will do.",
+    "text_from": "rfp",
+    "source_text": "[00:03:51] Renee Caldwell: References. We'll call them in August, so have contact names ready when we ask. [00:03:57] Nadia Brooks: Will do.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.11",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:51] Renee Caldwell: References.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.12",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "We'll call them in August, so have contact names ready when we ask.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.13",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:03:57] Nadia Brooks: Will do.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "D",
+      "D",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "references.call-date",
+    "value": "August",
+    "key_votes": [
+      "references.call-date",
+      "",
+      "references.call-date"
+    ]
+  },
+  {
+    "fact_id": "f_58970ce526",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Corvane has completed Oracle projects for two North Carolina municipalities in the hundred to five hundred thousand range and will lead with those references.",
+    "text_from": "model",
+    "source_text": "We've done Oracle for two North Carolina municipalities in the hundred to five hundred thousand range, so we'll lead with those.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.14",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "We've done Oracle for two North Carolina municipalities in the hundred to five hundred thousand range, so we'll lead with those.",
+        "bbox": null,
+        "speaker": "Nadia Brooks",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "-"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 3,
+    "key": "oracle-municipal-projects.count",
+    "value": "2 municipalities",
+    "key_votes": [
+      "oracle-municipal-projects.count",
+      "municipal-oracle-implementations.count",
+      "oracle-municipal-references.count"
+    ]
+  },
+  {
+    "fact_id": "f_1ca4a8bd86",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "R",
+    "also": null,
+    "text": "Oracle references for two North Carolina municipalities in the hundred to five hundred thousand range are mandatory.",
+    "text_from": "model",
+    "source_text": "[00:04:05] Renee Caldwell: Good, that's the mandatory one.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.15",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:04:05] Renee Caldwell: Good, that's the mandatory one.",
+        "bbox": null,
+        "speaker": "Renee Caldwell",
+        "side": "buyer"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "mandatory"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "agreement": "3/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "fact_id": "f_66f0aaad44",
+    "deal_id": "durham",
+    "doc_id": "durham-call-2024-07-24",
+    "run_id": "run_2026_11_24_c09b92",
+    "category": "S",
+    "also": null,
+    "text": "The presentations are recorded, so assume anything you say there is on the record. [00:04:14] Sam Whitfield: Noted.",
+    "text_from": "rfp",
+    "source_text": "The presentations are recorded, so assume anything you say there is on the record. [00:04:14] Sam Whitfield: Noted.",
+    "citations": [
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.17",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "The presentations are recorded, so assume anything you say there is on the record.",
+        "bbox": null,
+        "speaker": "Marco Delgado",
+        "side": "buyer"
+      },
+      {
+        "doc_id": "durham-call-2024-07-24",
+        "id": "p3.18",
+        "page": 3,
+        "page_label": "0",
+        "section": "",
+        "text": "[00:04:14] Sam Whitfield: Noted.",
+        "bbox": null,
+        "speaker": "Sam Whitfield",
+        "side": "ours"
+      }
+    ],
+    "unresolved_ids": [],
+    "flags": [
+      "both-sides"
+    ],
+    "note": "",
+    "status": "valid",
+    "votes": [
+      "S",
+      "R",
+      "S"
+    ],
+    "agreement": "2/3",
+    "source_call": "LABEL",
+    "playbook": "call-transcript",
+    "problems": [],
+    "conflicts": [],
+    "group_id": "",
+    "group_kind": "",
+    "group_title": "",
+    "level": 2,
+    "key": "",
+    "value": "",
+    "key_votes": []
+  }
+]

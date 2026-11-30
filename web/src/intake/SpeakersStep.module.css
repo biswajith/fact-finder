@@ -1,0 +1,25 @@
+.call { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: var(--space-5); }
+.head { display: flex; align-items: center; gap: var(--space-2); margin-bottom: var(--space-2); }
+.grow { flex: 1; }
+.transcript { display: flex; flex-direction: column; gap: 2px; max-height: 460px; overflow: auto; padding-right: var(--space-1); }
+.line { display: grid; grid-template-columns: 4px 1fr; gap: 10px; padding: 6px var(--space-2); border-radius: 6px; font-size: 13px; line-height: 1.45; }
+.line:hover, .hi { background: var(--sunken); }
+.stripe { border-radius: 2px; background: var(--who); }
+.who { font-weight: 700; font-size: var(--font-sm); color: var(--who); }
+.none { color: var(--text-faint); font-style: italic; }
+.people { display: flex; flex-direction: column; }
+.person { display: grid; grid-template-columns: 10px 1fr auto; gap: var(--space-3); align-items: center; padding: var(--space-3) var(--space-1); border-bottom: 1px solid var(--border-soft); }
+.person:last-child { border-bottom: 0; }
+.swatch { width: 10px; height: 10px; border-radius: 50%; background: var(--who); }
+.name { font-weight: 700; }
+.why { font-size: var(--font-sm); color: var(--text-muted); display: flex; gap: 6px; align-items: center; margin-top: 2px; }
+.small { font-size: var(--font-sm); color: var(--text-muted); }
+.team { margin-left: var(--space-2); }
+.actions { display: flex; align-items: center; gap: var(--space-4); margin-top: var(--space-4); border-top: 1px solid var(--border); padding-top: var(--space-4); }
+.min0 { min-width: 0; }
+.tab { padding-top: var(--space-4); }
+.sp0 { --who: var(--spectrum-global-color-blue-600); } .sp1 { --who: var(--spectrum-global-color-orange-600); }
+.sp2 { --who: var(--spectrum-global-color-seafoam-600); } .sp3 { --who: var(--spectrum-global-color-magenta-600); }
+.sp4 { --who: var(--spectrum-global-color-purple-600); } .sp5 { --who: var(--spectrum-global-color-green-600); }
+.sp6 { --who: var(--spectrum-global-color-red-600); } .sp7 { --who: var(--spectrum-global-color-yellow-600); }
+.spNone { --who: transparent; }

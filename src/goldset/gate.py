@@ -5,7 +5,7 @@ identical across rounds, so the Decisions prompt cache can reuse it. Each candid
 goes into its questions' instructions.
 """
 
-import json
+from typing import Literal
 
 from langchain_core.messages import HumanMessage
 from langchain_openai.decisions import Choice, DecisionResponse, Predicate, Question
@@ -36,7 +36,7 @@ def candidate_block(item: Item, task: Task) -> str:
     return block
 
 
-def questions_for(item: Item, task: Task, source: Source, novelty: list[str]) -> dict[str, Question]:
+def questions_for(item: Item, task: Task, source: Source, *, novelty: list[str]) -> dict[str, Question]:
     """Question keys are local ('grounded', 'criterion_1', ...); the caller prefixes them per item."""
     b = candidate_block(item, task)
     q: dict[str, Question] = {
@@ -123,12 +123,8 @@ def triage(answers: DecisionResponse, prefix: str, cfg: GateCfg) -> GateResult:
         weak.append(f"agreement: {agreement} but low confidence ({confidence:.2f})")
     weak += [f"{k}: refused" for k in refusals]
 
-    outcome = "fail" if failing else "unsure" if weak else "pass"
+    outcome: Literal["pass", "fail", "unsure"] = "fail" if failing else "unsure" if weak else "pass"
     return GateResult(
         scores=scores, agreement=agreement, agreement_confidence=confidence if agree else 0.0,
         refusals=refusals, outcome=outcome, failing=failing + weak,
     )
-
-
-def describe(result: GateResult) -> str:
-    return json.dumps({"outcome": result.outcome, "failing": result.failing, "agreement": result.agreement})

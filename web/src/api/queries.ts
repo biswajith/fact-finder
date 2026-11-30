@@ -1,0 +1,120 @@
+// Server state: one query for each thing a page reads, one mutation for each write. A write invalidates the queries it
+// touches, so an edit costs its own request and the refetches of what changed.
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { getJson, uploadFile, writeJson } from './http';
+import type { Bid, BidDocument, BidPatch, BidSummary, DocumentPatch, Job, Lines, Plan, Status } from './types';
+
+export const keys = {
+  bids: ['bids'] as const,
+  bid: (id: string) => ['bid', id] as const,
+  plan: (id: string, votes: number) => ['plan', id, votes] as const,
+  job: (id: string) => ['job', id] as const,
+  lines: (id: string, no: number) => ['lines', id, no] as const,
+  status: ['status'] as const,
+  // What a page reads of a bid sits under ['bid', id, ...], so one prefix reaches it all (see changed.ts).
+  facts: (id: string) => ['bid', id, 'facts'] as const,
+  factList: (id: string, query: string) => ['bid', id, 'facts', 'list', query] as const,
+  fact: (id: string, factId: string) => ['bid', id, 'facts', 'one', factId] as const,
+  conflicts: (id: string) => ['bid', id, 'conflicts'] as const,
+  values: (id: string) => ['bid', id, 'values'] as const,
+  changes: (id: string) => ['bid', id, 'changes'] as const,
+  overview: (id: string, view: string) => ['bid', id, 'overview', view] as const,
+  summaries: (id: string) => ['bid', id, 'summaries'] as const,
+  timeline: (id: string, factIds: string) => ['bid', id, 'timeline', factIds] as const,
+  chat: (id: string) => ['bid', id, 'chat'] as const,
+  report: (id: string) => ['bid', id, 'report'] as const,
+  sessions: (id: string) => ['bid', id, 'sessions'] as const,
+  session: (id: string, sessionId: string) => ['bid', id, 'sessions', sessionId] as const,
+};
+
+export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: () => getJson<Status>('/status') });
+export const useBids = () => useQuery({ queryKey: keys.bids, queryFn: () => getJson<BidSummary[]>('/bids') });
+export const useBid = (id: string) => useQuery({ queryKey: keys.bid(id), queryFn: () => getJson<Bid>(`/bids/${id}`) });
+
+/** What reading would cost for these documents at this accuracy: a calculation on the server, no model call. */
+export function usePlan(id: string, votes: number, enabled: boolean) {
+  return useQuery({
+    queryKey: keys.plan(id, votes), enabled,
+    queryFn: () => writeJson<Plan>('POST', `/bids/${id}/plan`, { votes }),
+  });
+}
+
+/** The lines of a call with who speaks each; `enabled` is false until the call's speakers have been read. */
+export function useLines(id: string, no: number, enabled: boolean) {
+  return useQuery({ queryKey: keys.lines(id, no), enabled, queryFn: () => getJson<Lines>(`/bids/${id}/documents/${no}/lines?limit=400`) });
+}
+
+/** A job, asked again every second while it runs. */
+export function useJob(jobId: string | null) {
+  return useQuery({
+    queryKey: keys.job(jobId ?? ''), enabled: jobId !== null,
+    queryFn: () => getJson<Job>(`/jobs/${jobId}`),
+    refetchInterval: (q) => (q.state.data?.status === 'done' || q.state.data?.status === 'failed' ? false : 1000),
+  });
+}
+
+/** What a change to a bid's documents or details touches: the bid, its estimate and the list of bids. */
+function touched(qc: QueryClient, id: string): Promise<unknown> {
+  return Promise.all([
+    qc.invalidateQueries({ queryKey: keys.bid(id) }),
+    qc.invalidateQueries({ queryKey: ['plan', id] }),
+    qc.invalidateQueries({ queryKey: keys.bids }),
+  ]);
+}
+
+export function useCreateBid() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: { name: string; customer?: string; due?: string | null }) => writeJson<Bid>('POST', '/bids', body),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.bids }),
+  });
+}
+
+export function usePatchBid(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (body: BidPatch) => writeJson<Bid>('PATCH', `/bids/${id}`, body),
+    onSuccess: () => touched(qc, id),
+  });
+}
+
+export function useUpload(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => uploadFile<BidDocument>(`/bids/${id}/documents`, file),
+    onSettled: () => touched(qc, id),
+  });
+}
+
+export function usePatchDocument(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { no: number; patch: DocumentPatch }) => writeJson<BidDocument>('PATCH', `/bids/${id}/documents/${v.no}`, v.patch),
+    onSuccess: () => touched(qc, id),
+  });
+}
+
+export function useRemoveDocument(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (no: number) => writeJson<{ ok: boolean }>('DELETE', `/bids/${id}/documents/${no}`),
+    onSuccess: () => touched(qc, id),
+  });
+}
+
+export function useStart(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (votes: number) => writeJson<{ job_id: string }>('POST', `/bids/${id}/process`, { confirm: true, votes }),
+    onSuccess: () => touched(qc, id),
+  });
+}
+
+/** Ask the model who speaks a call and on which side each person is. */
+export function useSuggestSpeakers(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (no: number) => writeJson<BidDocument>('POST', `/bids/${id}/documents/${no}/speakers/suggest`),
+    onSuccess: (_doc, no) => Promise.all([touched(qc, id), qc.invalidateQueries({ queryKey: keys.lines(id, no) })]),
+  });
+}

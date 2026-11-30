@@ -1,0 +1,35 @@
+// The chat of a bid: its stored messages, clearing it, and sending a message (a stream of events).
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { asChat } from './blobs';
+import { ApiError, getJson, messageOf, writeJson } from './http';
+import { keys } from './queries';
+import type { ChatEvent } from '../lib/chatEvents';
+import { readEventStream } from '../lib/sse';
+
+export const useChat = (bid: string) => useQuery({ queryKey: keys.chat(bid), queryFn: async () => asChat(await getJson(`/bids/${bid}/chat`)) });
+
+export function useClearChat(bid: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: () => writeJson<{ ok: boolean }>('DELETE', `/bids/${bid}/chat`),
+    onSuccess: () => qc.invalidateQueries({ queryKey: keys.chat(bid) }),
+  });
+}
+
+/** Send one message and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
+export async function streamChat(bid: string, message: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+  let res: Response;
+  try {
+    res = await fetch(`/api/bids/${bid}/chat`, {
+      method: 'POST', signal,
+      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
+      body: JSON.stringify({ message }),
+    });
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiError('Cannot reach the server. Is it running?', 0);
+  }
+  if (!res.ok) throw new ApiError(await messageOf(res), res.status);
+  if (!res.body) throw new ApiError('The server sent no stream.', 0);
+  await readEventStream(res.body, onEvent);
+}

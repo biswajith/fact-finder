@@ -1,0 +1,1240 @@
+{
+ "doc": {
+  "doc_id": "rfp-001",
+  "tag": "[p1.h1] 1. Introduction\n[p1.1] The City of Springfield seeks proposals for a records management system.\n[p1.2] Questions must be sent by email to jane.doe@springfield.gov.\n[p1.h2] 2. Schedule\n[p1.3] Proposals are due March 3, 2027 at 5:00 PM Eastern.\n[p1.4] A pre-bid meeting will be held on February 10, 2027.\n[p2.h1] 3. Requirements\n[p2.1] The system shall support 500 concurrent users.\n[p2.2] The vendor must provide 24/7 support.\n[p2.3] Data must be retained for 7 years.\n[p2.t1r1] Item: Support hours ; Requirement: 24/7 ; Mandatory: Yes\n[p2.t1r2] Item: Uptime ; Requirement: 99.9% ; Mandatory: Yes\n[p3.h1] 4. Submission\n[p3.1] Proposals shall not exceed 50 pages.\n[p3.2] Proposals are due March 5, 2027.\n"
+ },
+ "facts": [
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "B",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p1.1",
+     "page": 1,
+     "page_label": "i",
+     "section": "1. Introduction",
+     "text": "The City of Springfield seeks proposals for a records management system."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_c11dd33f74",
+   "flags": [],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "The City of Springfield seeks proposals for a records management system.",
+   "status": "valid",
+   "text": "The City of Springfield seeks proposals for a records management system.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "S",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p1.2",
+     "page": 1,
+     "page_label": "i",
+     "section": "1. Introduction",
+     "text": "Questions must be sent by email to jane.doe@springfield.gov."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_d9eb4429af",
+   "flags": [
+    "mandatory"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Questions must be sent by email to jane.doe@springfield.gov.",
+   "status": "valid",
+   "text": "Questions must be sent by email to jane.doe@springfield.gov.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "S",
+    "S",
+    "S"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "D",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p1.3",
+     "page": 1,
+     "page_label": "i",
+     "section": "2. Schedule",
+     "text": "Proposals are due March 3, 2027 at 5:00 PM Eastern."
+    }
+   ],
+   "conflicts": [
+    "f_a1e1b07df5"
+   ],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_fc68f01c2f",
+   "flags": [],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Proposals are due March 3, 2027 at 5:00 PM Eastern.",
+   "status": "conflict",
+   "text": "Proposals due: 2027-03-03 17:00 Eastern",
+   "text_from": "model",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "D",
+    "D",
+    "D"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "D",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p1.4",
+     "page": 1,
+     "page_label": "i",
+     "section": "2. Schedule",
+     "text": "A pre-bid meeting will be held on February 10, 2027."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_a9319a5977",
+   "flags": [],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "A pre-bid meeting will be held on February 10, 2027.",
+   "status": "valid",
+   "text": "A pre-bid meeting will be held on February 10, 2027.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "D",
+    "D",
+    "D"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "R",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p2.1",
+     "page": 2,
+     "page_label": "1",
+     "section": "3. Requirements",
+     "text": "The system shall support 500 concurrent users."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_3db7cf1f5a",
+   "flags": [
+    "mandatory"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "The system shall support 500 concurrent users.",
+   "status": "valid",
+   "text": "The system shall support 500 concurrent users.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "R",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p2.2",
+     "page": 2,
+     "page_label": "1",
+     "section": "3. Requirements",
+     "text": "The vendor must provide 24/7 support."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_35976ffdc6",
+   "flags": [
+    "mandatory",
+    "risk"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "The vendor must provide 24/7 support.",
+   "status": "valid",
+   "text": "Provide 24/7 support",
+   "text_from": "model",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "R",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p2.3",
+     "page": 2,
+     "page_label": "1",
+     "section": "3. Requirements",
+     "text": "Data must be retained for 7 years."
+    },
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p2.t1r1",
+     "page": 2,
+     "page_label": "1",
+     "section": "3. Requirements",
+     "text": "Item: Support hours | Requirement: 24/7 | Mandatory: Yes"
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_831db1a7bd",
+   "flags": [
+    "mandatory",
+    "post-award"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Data must be retained for 7 years. Item: Support hours | Requirement: 24/7 | Mandatory: Yes",
+   "status": "valid",
+   "text": "Data must be retained for 7 years. Item: Support hours | Requirement: 24/7 | Mandatory: Yes",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "R",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p2.t1r2",
+     "page": 2,
+     "page_label": "1",
+     "section": "3. Requirements",
+     "text": "Item: Uptime | Requirement: 99.9% | Mandatory: Yes"
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_2ea6470590",
+   "flags": [
+    "mandatory"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Item: Uptime | Requirement: 99.9% | Mandatory: Yes",
+   "status": "valid",
+   "text": "Item: Uptime | Requirement: 99.9% | Mandatory: Yes",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": null,
+   "category": "S",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p3.1",
+     "page": 3,
+     "page_label": "2",
+     "section": "4. Submission",
+     "text": "Proposals shall not exceed 50 pages."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_838ec18b4f",
+   "flags": [
+    "mandatory"
+   ],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Proposals shall not exceed 50 pages.",
+   "status": "valid",
+   "text": "Proposals shall not exceed 50 pages.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "S",
+    "S",
+    "S"
+   ]
+  },
+  {
+   "agreement": "3/3",
+   "also": "D",
+   "category": "X",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p3.2",
+     "page": 3,
+     "page_label": "2",
+     "section": "4. Submission",
+     "text": "Proposals are due March 5, 2027."
+    }
+   ],
+   "conflicts": [
+    "f_a1e1b07df5"
+   ],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_7b32a4fc78",
+   "flags": [],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "note": "",
+   "playbook": "rfp",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "LABEL",
+   "source_text": "Proposals are due March 5, 2027.",
+   "status": "conflict",
+   "text": "Proposals are due March 5, 2027.",
+   "text_from": "rfp",
+   "unresolved_ids": [],
+   "value": "",
+   "votes": [
+    "X",
+    "X",
+    "X"
+   ]
+  },
+  {
+   "agreement": "",
+   "also": null,
+   "category": "Q",
+   "citations": [
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p1.3",
+     "page": 1,
+     "page_label": "i",
+     "section": "2. Schedule",
+     "text": "Proposals are due March 3, 2027 at 5:00 PM Eastern."
+    },
+    {
+     "bbox": null,
+     "doc_id": "rfp-001",
+     "id": "p3.2",
+     "page": 3,
+     "page_label": "2",
+     "section": "4. Submission",
+     "text": "Proposals are due March 5, 2027."
+    }
+   ],
+   "conflicts": [],
+   "deal_id": "d",
+   "doc_id": "rfp-001",
+   "fact_id": "f_a1e1b07df5",
+   "flags": [],
+   "group_id": "",
+   "group_kind": "",
+   "group_title": "",
+   "note": "",
+   "problems": [],
+   "run_id": "r1",
+   "source_call": "CHECK",
+   "source_text": "Proposals are due March 3, 2027 at 5:00 PM Eastern. / Proposals are due March 5, 2027.",
+   "status": "valid",
+   "text": "Due 2027-03-03 vs 2027-03-05",
+   "text_from": "model",
+   "unresolved_ids": [],
+   "votes": []
+  }
+ ],
+ "held_refs": [],
+ "labels": [
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.h1",
+   "key": "",
+   "key_votes": [],
+   "label": "-",
+   "page": "i",
+   "section": "1. Introduction",
+   "side": "",
+   "speaker": "",
+   "text": "1. Introduction",
+   "value": "",
+   "votes": [
+    "-",
+    "-",
+    "-"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.1",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "B",
+   "page": "i",
+   "section": "1. Introduction",
+   "side": "",
+   "speaker": "",
+   "text": "The City of Springfield seeks proposals for a records management system.",
+   "value": "",
+   "votes": [
+    "B",
+    "B",
+    "B"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.2",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "S",
+   "page": "i",
+   "section": "1. Introduction",
+   "side": "",
+   "speaker": "",
+   "text": "Questions must be sent by email to jane.doe@springfield.gov.",
+   "value": "",
+   "votes": [
+    "S",
+    "S",
+    "S"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.h2",
+   "key": "",
+   "key_votes": [],
+   "label": "-",
+   "page": "i",
+   "section": "2. Schedule",
+   "side": "",
+   "speaker": "",
+   "text": "2. Schedule",
+   "value": "",
+   "votes": [
+    "-",
+    "-",
+    "-"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.3",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "D",
+   "page": "i",
+   "section": "2. Schedule",
+   "side": "",
+   "speaker": "",
+   "text": "Proposals are due March 3, 2027 at 5:00 PM Eastern.",
+   "value": "",
+   "votes": [
+    "D",
+    "D",
+    "D"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p1.4",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "D",
+   "page": "i",
+   "section": "2. Schedule",
+   "side": "",
+   "speaker": "",
+   "text": "A pre-bid meeting will be held on February 10, 2027.",
+   "value": "",
+   "votes": [
+    "D",
+    "D",
+    "D"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p2.h1",
+   "key": "",
+   "key_votes": [],
+   "label": "-",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "3. Requirements",
+   "value": "",
+   "votes": [
+    "-",
+    "-",
+    "-"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p2.1",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "R",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "The system shall support 500 concurrent users.",
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [
+    "risk"
+   ],
+   "id": "p2.2",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "R",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "The vendor must provide 24/7 support.",
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [
+    "post-award"
+   ],
+   "id": "p2.3",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "R",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "Data must be retained for 7 years.",
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p2.t1r1",
+   "key": "",
+   "key_votes": [],
+   "label": "=",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "Item: Support hours | Requirement: 24/7 | Mandatory: Yes",
+   "value": "",
+   "votes": [
+    "=",
+    "=",
+    "="
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p2.t1r2",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "R",
+   "page": "1",
+   "section": "3. Requirements",
+   "side": "",
+   "speaker": "",
+   "text": "Item: Uptime | Requirement: 99.9% | Mandatory: Yes",
+   "value": "",
+   "votes": [
+    "R",
+    "R",
+    "R"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p3.h1",
+   "key": "",
+   "key_votes": [],
+   "label": "-",
+   "page": "2",
+   "section": "4. Submission",
+   "side": "",
+   "speaker": "",
+   "text": "4. Submission",
+   "value": "",
+   "votes": [
+    "-",
+    "-",
+    "-"
+   ]
+  },
+  {
+   "also": null,
+   "flags": [],
+   "id": "p3.1",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "S",
+   "page": "2",
+   "section": "4. Submission",
+   "side": "",
+   "speaker": "",
+   "text": "Proposals shall not exceed 50 pages.",
+   "value": "",
+   "votes": [
+    "S",
+    "S",
+    "S"
+   ]
+  },
+  {
+   "also": "D",
+   "flags": [],
+   "id": "p3.2",
+   "key": "",
+   "key_votes": [
+    "",
+    "",
+    ""
+   ],
+   "label": "X",
+   "page": "2",
+   "section": "4. Submission",
+   "side": "",
+   "speaker": "",
+   "text": "Proposals are due March 5, 2027.",
+   "value": "",
+   "votes": [
+    "X",
+    "X",
+    "X"
+   ]
+  }
+ ],
+ "report": {
+  "by_category": {
+   "B": 1,
+   "D": 2,
+   "Q": 1,
+   "R": 4,
+   "S": 2,
+   "X": 1
+  },
+  "by_status": {
+   "conflict": 2,
+   "valid": 9
+  },
+  "cache_hit_calls_2_to_n": 0.738,
+  "calls": [
+   {
+    "kind": "label",
+    "lines": 16,
+    "log": [],
+    "name": "LABEL1#1",
+    "output": "p1.h1|-\np1.1|B\np1.2|S\np1.h2|-\np1.3|D\np1.4|D\np2.h1|-\np2.1|R\np2.2|R|risk\np2.3|R|post-award\np2.t1r1|=\np2.t1r2|R\np3.h1|-\np3.1|S\np3.2|X+D\nEND|15\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 2162,
+     "output_tokens": 35
+    }
+   },
+   {
+    "kind": "label",
+    "lines": 16,
+    "log": [],
+    "name": "LABEL1#2",
+    "output": "p1.h1|-\np1.1|B\np1.2|S\np1.h2|-\np1.3|D\np1.4|D\np2.h1|-\np2.1|R\np2.2|R|risk\np2.3|R|post-award\np2.t1r1|=\np2.t1r2|R\np3.h1|-\np3.1|S\np3.2|X+D\nEND|15\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 1473,
+     "input_tokens": 2162,
+     "output_tokens": 35
+    }
+   },
+   {
+    "kind": "label",
+    "lines": 16,
+    "log": [],
+    "name": "LABEL1#3",
+    "output": "p1.h1|-\np1.1|B\np1.2|S\np1.h2|-\np1.3|D\np1.4|D\np2.h1|-\np2.1|R\np2.2|R|risk\np2.3|R|post-award\np2.t1r1|=\np2.t1r2|R\np3.h1|-\np3.1|S\np3.2|X+D\nEND|15\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 1473,
+     "input_tokens": 2162,
+     "output_tokens": 35
+    }
+   },
+   {
+    "kind": "state",
+    "lines": 16,
+    "log": [],
+    "name": "STATE1",
+    "output": "p1.h1|-\np1.1|-\np1.2|-\np1.h2|-\np1.3|Proposals due: 2027-03-03 17:00 Eastern\np1.4|-\np2.h1|-\np2.1|Support 900 concurrent users\np2.2|Provide 24/7 support\np2.3|-\np2.t1r1|-\np2.t1r2|-\np3.h1|-\np3.1|-\np3.2|-\nEND|15\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 1473,
+     "input_tokens": 1703,
+     "output_tokens": 51
+    }
+   },
+   {
+    "kind": "check",
+    "lines": 2,
+    "log": [],
+    "name": "CHECK",
+    "output": "Q|Due 2027-03-03 vs 2027-03-05|p1.3,p3.2|\nEND|1\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 1473,
+     "input_tokens": 1708,
+     "output_tokens": 12
+    }
+   },
+   {
+    "kind": "xref",
+    "lines": 1,
+    "log": [],
+    "name": "XREF",
+    "output": "END|0\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 1473,
+     "input_tokens": 2246,
+     "output_tokens": 1
+    }
+   },
+   {
+    "kind": "brief",
+    "lines": 4,
+    "log": [],
+    "name": "BRIEF.buyer",
+    "output": "Buyer|The City of Springfield|1\nScale|900 users|1\nWhy|not stated|\nEND|7\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 453,
+     "output_tokens": 18
+    }
+   },
+   {
+    "kind": "brief",
+    "lines": 4,
+    "log": [],
+    "name": "BRIEF.submission",
+    "output": "Buyer|The City of Springfield|1\nScale|900 users|1\nWhy|not stated|\nEND|7\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 506,
+     "output_tokens": 18
+    }
+   },
+   {
+    "kind": "brief",
+    "lines": 4,
+    "log": [],
+    "name": "BRIEF.gates",
+    "output": "Buyer|The City of Springfield|1\nScale|900 users|1\nWhy|not stated|\nEND|7\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 434,
+     "output_tokens": 18
+    }
+   },
+   {
+    "kind": "brief",
+    "lines": 4,
+    "log": [],
+    "name": "BRIEF.questions",
+    "output": "Buyer|The City of Springfield|1\nScale|900 users|1\nWhy|not stated|\nEND|7\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 360,
+     "output_tokens": 18
+    }
+   },
+   {
+    "kind": "group",
+    "lines": 1,
+    "log": [],
+    "name": "GROUP.R",
+    "output": "END|0\n",
+    "retries": 0,
+    "status": "ok",
+    "usage": {
+     "cached_tokens": 0,
+     "input_tokens": 350,
+     "output_tokens": 1
+    }
+   }
+  ],
+  "cut_calls": [],
+  "deal_id": "d",
+  "doc_id": "rfp-001",
+  "facts": 11,
+  "facts_in_groups": 0,
+  "facts_in_rfp_words": 8,
+  "facts_votes_agreed": 10,
+  "facts_votes_split": 0,
+  "facts_with_statement": 2,
+  "failed_calls": [],
+  "groups": {},
+  "ids": 15,
+  "incomplete_calls": [],
+  "output_tokens": 242,
+  "pages": 3,
+  "pipeline": "units-9",
+  "playbook": "rfp@1",
+  "retried_calls": [],
+  "run_id": "r1",
+  "summaries": {
+   "buyer": [
+    {
+     "checked": true,
+     "fact_ids": [
+      "f_c11dd33f74"
+     ],
+     "row": "Buyer",
+     "text": "The City of Springfield"
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Solicitation",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "What they are buying",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Why",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [
+      "f_c11dd33f74"
+     ],
+     "row": "Scale",
+     "text": "900 users"
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Current situation",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Contacts",
+     "text": ""
+    }
+   ],
+   "gates": [
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Who may bid",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Experience required",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Before the deadline",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Rejected if",
+     "text": ""
+    }
+   ],
+   "questions": [
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Contradictions",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Unclear points",
+     "text": ""
+    }
+   ],
+   "scoring": [
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Method",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Criteria",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Price",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Stages",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Who decides",
+     "text": ""
+    }
+   ],
+   "submission": [
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Deadline",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "How to submit",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Format",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "What to include",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Required forms",
+     "text": ""
+    },
+    {
+     "checked": false,
+     "fact_ids": [],
+     "row": "Questions",
+     "text": ""
+    }
+   ]
+  },
+  "units_coded": 10,
+  "units_continuing": 1,
+  "units_unanswered_votes": 0,
+  "units_without_a_point": 4,
+  "votes": 3,
+  "xref": {
+   "checked": 0,
+   "dropped": 0,
+   "end_count": 0,
+   "error": "",
+   "external": 0,
+   "found": 0,
+   "malformed": 0,
+   "problems": 0,
+   "status": "ok",
+   "verified": 0
+  },
+  "xref_conflicts": 0
+ },
+ "run_id": "r1",
+ "section_units": []
+}

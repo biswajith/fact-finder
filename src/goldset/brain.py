@@ -9,7 +9,7 @@ import asyncio
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Sequence
+from collections.abc import Awaitable, Callable, Sequence
 from pathlib import Path
 from typing import Protocol, TypeVar
 
@@ -41,6 +41,12 @@ class Ledger:
         self.output_tokens: Counter[str] = Counter()
         self.tool_calls: Counter[str] = Counter()
 
+    def add_tokens(self, stage: str, message: object) -> None:
+        """Count the tokens a model message reports having used."""
+        usage = getattr(message, "usage_metadata", None) or {}
+        self.input_tokens[stage] += usage.get("input_tokens", 0)
+        self.output_tokens[stage] += usage.get("output_tokens", 0)
+
     def as_dict(self) -> dict[str, dict[str, int]]:
         stages = sorted(set(self.calls) | set(self.cached))
         return {
@@ -53,9 +59,9 @@ class Ledger:
 class Brain(Protocol):
     ledger: Ledger
 
-    async def structured(self, stage: str, schema: type[T], system: str, user: str) -> T: ...
+    async def structured(self, stage: str, schema: type[T], *, system: str, user: str) -> T: ...
 
-    async def agent(self, stage: str, schema: type[T], system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
+    async def agent(self, stage: str, schema: type[T], *, system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
         """Like `structured`, but the model may call `tools` (at most `max_tool_calls` times) before it answers."""
         ...
 
@@ -63,7 +69,9 @@ class Brain(Protocol):
 
 
 def model_for(cfg: Config, stage: str) -> ModelCfg:
-    return getattr(cfg.models, STAGE_MODEL[stage])
+    models = cfg.models
+    roles = {"planner": models.planner, "worker": models.worker, "solver": models.solver, "adjudicator": models.adjudicator}
+    return roles[STAGE_MODEL[stage]]
 
 
 def _merge(parts: list[DecisionResponse]) -> DecisionResponse:
@@ -90,20 +98,18 @@ class LangChainBrain:
             max_retries=3,
         )
 
-    async def structured(self, stage: str, schema: type[T], system: str, user: str) -> T:
+    async def structured(self, stage: str, schema: type[T], *, system: str, user: str) -> T:
         llm = self._chat(model_for(self.cfg, stage)).with_structured_output(schema, method="json_schema", strict=True, include_raw=True)
         async with self._sem:
             out = await llm.ainvoke([SystemMessage(system), HumanMessage(user)])
         assert isinstance(out, dict)
-        usage = getattr(out["raw"], "usage_metadata", None) or {}
         self.ledger.calls[stage] += 1
-        self.ledger.input_tokens[stage] += usage.get("input_tokens", 0)
-        self.ledger.output_tokens[stage] += usage.get("output_tokens", 0)
+        self.ledger.add_tokens(stage, out["raw"])
         if out["parsing_error"] is not None:
             raise out["parsing_error"]
         return schema.model_validate(out["parsed"])
 
-    async def agent(self, stage: str, schema: type[T], system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
+    async def agent(self, stage: str, schema: type[T], *, system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
         graph = create_agent(
             self._chat(model_for(self.cfg, stage)),
             tools,
@@ -118,9 +124,7 @@ class LangChainBrain:
         self.ledger.calls[stage] += 1
         self.ledger.tool_calls[stage] += sum(1 for m in result["messages"] if isinstance(m, ToolMessage) and m.name in names)
         for m in result["messages"]:
-            usage = getattr(m, "usage_metadata", None) or {}
-            self.ledger.input_tokens[stage] += usage.get("input_tokens", 0)
-            self.ledger.output_tokens[stage] += usage.get("output_tokens", 0)
+            self.ledger.add_tokens(stage, m)
         return schema.model_validate(result["structured_response"])
 
     async def decide(self, stage: str, shared: Sequence[HumanMessage], questions: dict[str, Question]) -> DecisionResponse:
@@ -162,30 +166,36 @@ class CachedBrain:
         tmp.write_text(text)
         tmp.replace(path)
 
-    async def structured(self, stage: str, schema: type[T], system: str, user: str) -> T:
-        m = model_for(self.cfg, stage)
-        path = self._path(stage, [m.model_dump(), schema.__name__, schema.model_json_schema(), system, user])
-        if (hit := self._hit(stage, path)) is not None:
-            return schema.model_validate_json(hit)
-        out = await self.inner.structured(stage, schema, system, user)
-        self._put(path, out.model_dump_json())
-        return out
-
-    async def agent(self, stage: str, schema: type[T], system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
-        m = model_for(self.cfg, stage)
-        key = [m.model_dump(), schema.__name__, schema.model_json_schema(), system, user, sorted(t.name for t in tools), max_tool_calls]
+    async def _answered(self, stage: str, schema: type[T], *, key: list[object], ask: Callable[[], Awaitable[T]]) -> T:
+        """The cached answer to a request, or the inner brain's, cached for next time."""
         path = self._path(stage, key)
         if (hit := self._hit(stage, path)) is not None:
             return schema.model_validate_json(hit)
-        out = await self.inner.agent(stage, schema, system, user, tools, max_tool_calls)
+        out = await ask()
         self._put(path, out.model_dump_json())
         return out
 
+    async def structured(self, stage: str, schema: type[T], *, system: str, user: str) -> T:
+        key: list[object] = [model_for(self.cfg, stage).model_dump(), schema.__name__, schema.model_json_schema(), system, user]
+
+        def ask() -> Awaitable[T]:
+            return self.inner.structured(stage, schema, system=system, user=user)
+
+        return await self._answered(stage, schema, key=key, ask=ask)
+
+    async def agent(self, stage: str, schema: type[T], *, system: str, user: str, tools: list[BaseTool], max_tool_calls: int) -> T:
+        key: list[object] = [model_for(self.cfg, stage).model_dump(), schema.__name__, schema.model_json_schema(), system, user,
+                             sorted(t.name for t in tools), max_tool_calls]
+
+        def ask() -> Awaitable[T]:
+            return self.inner.agent(stage, schema, system=system, user=user, tools=tools, max_tool_calls=max_tool_calls)
+
+        return await self._answered(stage, schema, key=key, ask=ask)
+
     async def decide(self, stage: str, shared: Sequence[HumanMessage], questions: dict[str, Question]) -> DecisionResponse:
-        payload = [self.cfg.models.decisions, [m.content for m in shared], {k: q.model_dump() for k, q in questions.items()}]
-        path = self._path(stage, payload)
-        if (hit := self._hit(stage, path)) is not None:
-            return DecisionResponse.model_validate_json(hit)
-        out = await self.inner.decide(stage, shared, questions)
-        self._put(path, out.model_dump_json())
-        return out
+        key: list[object] = [self.cfg.models.decisions, [m.content for m in shared], {k: q.model_dump() for k, q in questions.items()}]
+
+        def ask() -> Awaitable[DecisionResponse]:
+            return self.inner.decide(stage, shared, questions)
+
+        return await self._answered(stage, DecisionResponse, key=key, ask=ask)

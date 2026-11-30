@@ -1,0 +1,2034 @@
+[
+  {
+    "id": "p1.1",
+    "page": "0",
+    "section": "",
+    "text": "Meeting: RFP #24-0031 Oracle ERP Implementation Partner - short-list briefing",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "solicitation.number",
+    "value": "24-0031",
+    "key_votes": [
+      "solicitation.number",
+      "solicitation.number",
+      "solicitation.number"
+    ]
+  },
+  {
+    "id": "p1.2",
+    "page": "0",
+    "section": "",
+    "text": "Date: Wednesday, July 24, 2024, 2:00 PM - 2:05 PM ET",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "meeting.date",
+    "value": "2024-07-24 14:00 ET",
+    "key_votes": [
+      "meeting.date",
+      "meeting.date",
+      "meeting.date"
+    ]
+  },
+  {
+    "id": "p1.3",
+    "page": "0",
+    "section": "",
+    "text": "Platform: Zoom, recorded by Gong",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.4",
+    "page": "0",
+    "section": "",
+    "text": "Readable source of durham-call-2024-07-24.gong.json, which to_gong.py builds from this file.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.5",
+    "page": "0",
+    "section": "",
+    "text": "Attendees:",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.6",
+    "page": "0",
+    "section": "",
+    "text": "Marco Delgado - Info-Tech Research Group, Advisory Director (the City's selection advisor)",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "selection-advisor.role",
+    "value": "Info-Tech Research Group, Advisory Director",
+    "key_votes": [
+      "",
+      "selection-advisor.role",
+      "selection-advisor.role"
+    ]
+  },
+  {
+    "id": "p1.7",
+    "page": "0",
+    "section": "",
+    "text": "Renee Caldwell - City of Durham, ERP Program Manager",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "DECIDER",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "buyer.contact",
+    "value": "Renee Caldwell",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "id": "p1.8",
+    "page": "0",
+    "section": "",
+    "text": "Kevin Osei - City of Durham, Water Management, Customer Billing Services",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "buyer.contact",
+    "value": "Kevin Osei",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "id": "p1.9",
+    "page": "0",
+    "section": "",
+    "text": "Nadia Brooks - Corvane Consulting, Engagement Partner",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.10",
+    "page": "0",
+    "section": "",
+    "text": "Sam Whitfield - Corvane Consulting, Bid Manager",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.11",
+    "page": "0",
+    "section": "",
+    "text": "+1 919 555 0187 (joined by phone)",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "",
+    "side": "",
+    "key": "buyer.contact.phone",
+    "value": "+1 919 555 0187",
+    "key_votes": [
+      "buyer.contact.phone",
+      "buyer.contact.phone",
+      "buyer.contact"
+    ]
+  },
+  {
+    "id": "p1.12",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:03] Marco Delgado: Good afternoon, everyone.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.13",
+    "page": "0",
+    "section": "",
+    "text": "Congratulations again on the short-list.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "B",
+      "-"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.14",
+    "page": "0",
+    "section": "",
+    "text": "Just so it's on the record, Info-Tech set this call up, so this is the sanctioned channel.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "B",
+      "B"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.15",
+    "page": "0",
+    "section": "",
+    "text": "Please keep going through me for anything else.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.16",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:14] Sam Whitfield: Understood, thanks Marco.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.17",
+    "page": "0",
+    "section": "",
+    "text": "And thanks for having us.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.18",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:18] Marco Delgado: Renee, do you want to cover the presentations first?",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.19",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:21] Renee Caldwell: Sure.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.20",
+    "page": "0",
+    "section": "",
+    "text": "The partner presentations will be the week of September 16th.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "presentations.date",
+    "value": "week of 2024-09-16",
+    "key_votes": [
+      "presentations.date",
+      "presentations.date",
+      "presentations.date"
+    ]
+  },
+  {
+    "id": "p1.21",
+    "page": "0",
+    "section": "",
+    "text": "Each one is three hours, in person at City Hall.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "D",
+      "D"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "presentation.duration",
+    "value": "3 hours",
+    "key_votes": [
+      "presentations.duration",
+      "presentation.duration",
+      "presentation.duration"
+    ]
+  },
+  {
+    "id": "p1.22",
+    "page": "0",
+    "section": "",
+    "text": "We'll send the agenda about two weeks ahead.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "presentation-agenda.due",
+    "value": "about 2 weeks ahead",
+    "key_votes": [
+      "presentation-agenda.due",
+      "presentation.agenda-deadline",
+      "presentation.agenda.deadline"
+    ]
+  },
+  {
+    "id": "p1.23",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:32] Nadia Brooks: Three hours including the demo portion?",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "D",
+      "="
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.24",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:35] Renee Caldwell: Including everything.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.25",
+    "page": "0",
+    "section": "",
+    "text": "Plan on ninety minutes of scripted scenarios, the rest is your approach and Q and A.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "scripted-scenarios.duration",
+    "value": "90 minutes",
+    "key_votes": [
+      "scripted-scenarios.duration",
+      "scripted-scenarios.duration",
+      "scripted-scenarios.duration"
+    ]
+  },
+  {
+    "id": "p1.26",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:42] Marco Delgado: And the refined pricing is due one week before your presentation slot.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "refined-pricing.due",
+    "value": "1 week before presentation slot",
+    "key_votes": [
+      "refined-pricing.due",
+      "refined-pricing.due",
+      "refined-pricing.deadline"
+    ]
+  },
+  {
+    "id": "p1.27",
+    "page": "0",
+    "section": "",
+    "text": "Same pricing template, updated.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.28",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:49] Sam Whitfield: On pricing, can we hold our numbers for ninety days?",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "R",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.29",
+    "page": "0",
+    "section": "",
+    "text": "Our standard validity is ninety.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.30",
+    "page": "0",
+    "section": "",
+    "text": "[00:00:55] Marco Delgado: The RFP asks for a hundred and eighty days from the due date.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "R",
+      "C"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "proposal.validity-period",
+    "value": "180 days from the due date",
+    "key_votes": [
+      "proposal.validity-period",
+      "proposal.validity-period",
+      "proposal.validity-period"
+    ]
+  },
+  {
+    "id": "p1.31",
+    "page": "0",
+    "section": "",
+    "text": "I'd keep it at that.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.32",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:00] Sam Whitfield: Okay, a hundred and eighty it is.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.33",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:03] Nadia Brooks: Can I ask about phasing?",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.34",
+    "page": "0",
+    "section": "",
+    "text": "The RFP leaves the approach to us.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.35",
+    "page": "0",
+    "section": "",
+    "text": "Do you have a preference?",
+    "label": "PRIORITY",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.36",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:09] Renee Caldwell: We do, honestly.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.37",
+    "page": "0",
+    "section": "",
+    "text": "Finance and procurement first, then HR and payroll, then utility billing last.",
+    "label": "PRIORITY",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "PRIORITY",
+      "PRIORITY",
+      "PRIORITY"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.38",
+    "page": "0",
+    "section": "",
+    "text": "We want payroll to go live on a January first, so the tax year is clean.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "PRIORITY"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p1.39",
+    "page": "0",
+    "section": "",
+    "text": "January 2026 if that's realistic.",
+    "label": "D",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "D",
+      "D",
+      "D"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "payroll.go-live.date",
+    "value": "2026-01-01",
+    "key_votes": [
+      "go-live.date",
+      "payroll.go-live.date",
+      "payroll.go-live.date"
+    ]
+  },
+  {
+    "id": "p1.40",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:22] Nadia Brooks: That's useful.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.1",
+    "page": "0",
+    "section": "",
+    "text": "We'd propose phased anyway.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "=",
+      "="
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.2",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:26] Kevin Osei: For utility billing, just so you can size it, we have about ninety-five thousand customer accounts.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "meter-to-cash-module.accounts",
+    "value": "95,000 customer accounts",
+    "key_votes": [
+      "meter-to-cash-module.accounts",
+      "utility-billing.customer-accounts",
+      "meter-to-cash-module.accounts"
+    ]
+  },
+  {
+    "id": "p2.3",
+    "page": "0",
+    "section": "",
+    "text": "Monthly billing, mostly water and sewer, some stormwater.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "utility-billing.billing-frequency",
+    "value": "monthly",
+    "key_votes": [
+      "",
+      "utility-billing.billing-frequency",
+      "utility-billing.frequency"
+    ]
+  },
+  {
+    "id": "p2.4",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:36] Nadia Brooks: And how many staff will work in the billing system day to day?",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.5",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:40] Kevin Osei: The table in the RFP says forty full users.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "meter-to-cash-module.users",
+    "value": "40 full users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "id": "p2.6",
+    "page": "0",
+    "section": "",
+    "text": "It's closer to sixty now, we added a call center team in the spring.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "meter-to-cash-module.users",
+    "value": "60 full users",
+    "key_votes": [
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users",
+      "meter-to-cash-module.users"
+    ]
+  },
+  {
+    "id": "p2.7",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:48] Sam Whitfield: Sixty full users for Meter to Cash.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.8",
+    "page": "0",
+    "section": "",
+    "text": "Got it.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "=",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.9",
+    "page": "0",
+    "section": "",
+    "text": "[00:01:51] Marco Delgado: Kevin, the RFP table stands unless we issue something in writing.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "R",
+      "B"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.10",
+    "page": "0",
+    "section": "",
+    "text": "Proponents, price to the RFP and note the difference as an assumption.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.11",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:00] Kevin Osei: Fair, yes.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.12",
+    "page": "0",
+    "section": "",
+    "text": "Go by the table.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Kevin Osei",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.13",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:03] Sam Whitfield: On data migration, how much history do you want brought over from Munis?",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.14",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:08] Renee Caldwell: Seven years of financial history.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "financial-history.migration-period",
+    "value": "7 years",
+    "key_votes": [
+      "financial-history.migration-period",
+      "financial-history.migration-period",
+      "munis.financial-history"
+    ]
+  },
+  {
+    "id": "p2.15",
+    "page": "0",
+    "section": "",
+    "text": "Open items and balances for everything else.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.16",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:14] Renee Caldwell: And Kronos is being retired.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.17",
+    "page": "0",
+    "section": "",
+    "text": "Oracle Time and Labor replaces it, so plan for that cutover.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.18",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:20] Sam Whitfield: Thanks.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.19",
+    "page": "0",
+    "section": "",
+    "text": "A paperwork question.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.20",
+    "page": "0",
+    "section": "",
+    "text": "Section 3.15 says Attachment A is the EBOP form, but the list in 3.17 calls the workforce diversity form Attachment A and EBOP Attachment B. Which is right?",
+    "label": "QUESTION",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "S",
+      "QUESTION",
+      "QUESTION"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.21",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:33] Marco Delgado: 3.15 is right.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "S",
+      "="
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.22",
+    "page": "0",
+    "section": "",
+    "text": "Attachment A is EBOP.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "=",
+      "S"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.23",
+    "page": "0",
+    "section": "",
+    "text": "The diversity questionnaire is the online form.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "S",
+      "S"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.24",
+    "page": "0",
+    "section": "",
+    "text": "We'll put that in the meeting notes we send to all short-listed firms.",
+    "label": "D",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "D",
+      "B"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "meeting-notes.distribution",
+    "value": "to all short-listed firms",
+    "key_votes": [
+      "",
+      "meeting-notes.distribution",
+      "meeting-notes.distribution"
+    ]
+  },
+  {
+    "id": "p2.25",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:43] Sam Whitfield: Great, thank you.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.26",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:45] Nadia Brooks: On the contract.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.27",
+    "page": "0",
+    "section": "",
+    "text": "The thirty-day termination for convenience is tough for a multi-year implementation.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "risk"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "termination.notice-period",
+    "value": "30 days",
+    "key_votes": [
+      "termination.notice-period",
+      "termination.notice-period",
+      "termination.notice-period"
+    ]
+  },
+  {
+    "id": "p2.28",
+    "page": "0",
+    "section": "",
+    "text": "We'd want ninety days.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "=",
+      "="
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.29",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:53] Renee Caldwell: That's standard City language.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "C",
+      "="
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.30",
+    "page": "0",
+    "section": "",
+    "text": "I wouldn't count on it moving.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "C",
+      "="
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.31",
+    "page": "0",
+    "section": "",
+    "text": "[00:02:57] Marco Delgado: You can raise it as an exception in negotiation.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.32",
+    "page": "0",
+    "section": "",
+    "text": "The RFP does let the City negotiate terms.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.33",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:03] Nadia Brooks: We'll list it as an exception, then.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "=",
+      "="
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.34",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:06] Renee Caldwell: On the term itself, it's three years with two one-year options.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "post-award"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "contract.term",
+    "value": "3 years",
+    "key_votes": [
+      "contract.term",
+      "contract.term",
+      "contract.term"
+    ]
+  },
+  {
+    "id": "p2.35",
+    "page": "0",
+    "section": "",
+    "text": "Realistically we expect to use both options.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "post-award",
+      "tentative"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "contract.renewal-term",
+    "value": "2 one-year options",
+    "key_votes": [
+      "contract.renewal-term",
+      "contract.renewal-term",
+      "contract.renewal-term"
+    ]
+  },
+  {
+    "id": "p2.36",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:13] Sam Whitfield: Insurance.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.37",
+    "page": "0",
+    "section": "",
+    "text": "Do you need cyber liability?",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "post-award"
+    ],
+    "votes": [
+      "QUESTION",
+      "C",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.38",
+    "page": "0",
+    "section": "",
+    "text": "It isn't in section 3.8.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "QUESTION"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p2.39",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:18] +1 919 555 0187: Sorry, this is Lauren from Budget and Management Services, I'm on my phone.",
+    "label": "B",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "B",
+      "B",
+      "B"
+    ],
+    "speaker": "Lauren",
+    "side": "buyer",
+    "key": "buyer.contact",
+    "value": "Lauren, Budget and Management Services",
+    "key_votes": [
+      "buyer.contact",
+      "buyer.contact.role",
+      "buyer.contact"
+    ]
+  },
+  {
+    "id": "p2.40",
+    "page": "0",
+    "section": "",
+    "text": "Risk Management will probably ask for cyber at five million.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "risk",
+      "tentative"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Lauren",
+    "side": "buyer",
+    "key": "cyber-insurance.limit",
+    "value": "5 million",
+    "key_votes": [
+      "cyber-insurance.limit",
+      "cyber-insurance.limit",
+      "cyber-insurance.limit"
+    ]
+  },
+  {
+    "id": "p3.1",
+    "page": "0",
+    "section": "",
+    "text": "Don't quote me, it isn't final.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "tentative"
+    ],
+    "votes": [
+      "=",
+      "C",
+      "C"
+    ],
+    "speaker": "Lauren from Budget and Management Services",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.2",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:27] Marco Delgado: If that becomes a requirement it'll come in writing.",
+    "label": "C",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "C",
+      "C"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.3",
+    "page": "0",
+    "section": "",
+    "text": "Price to 3.8 for now.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "C",
+      "=",
+      "="
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.4",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:32] Sam Whitfield: Understood.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "-",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.5",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:34] Sam Whitfield: One more.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.6",
+    "page": "0",
+    "section": "",
+    "text": "The livable wage in 3.13 is seventeen sixty through June 2023.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "livable-wage.rate",
+    "value": "17.60 per hour",
+    "key_votes": [
+      "livable-wage.rate",
+      "livable-wage.rate",
+      "livable-wage.rate"
+    ]
+  },
+  {
+    "id": "p3.7",
+    "page": "0",
+    "section": "",
+    "text": "What's the current rate?",
+    "label": "QUESTION",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "QUESTION",
+      "C",
+      "QUESTION"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.8",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:41] Renee Caldwell: That figure's out of date, it's been reset since.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "C",
+      "C",
+      "C"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.9",
+    "page": "0",
+    "section": "",
+    "text": "Purchasing can give you the current number.",
+    "label": "C",
+    "also": null,
+    "flags": [
+      "unclear"
+    ],
+    "votes": [
+      "QUESTION",
+      "C",
+      "="
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.10",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:47] Marco Delgado: Send that one to me and I'll get the rate from Purchasing.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.11",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:51] Renee Caldwell: References.",
+    "label": "D",
+    "also": "R",
+    "flags": [],
+    "votes": [
+      "D",
+      "D",
+      "-"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "references.call-date",
+    "value": "August",
+    "key_votes": [
+      "references.call-date",
+      "",
+      "references.call-date"
+    ]
+  },
+  {
+    "id": "p3.12",
+    "page": "0",
+    "section": "",
+    "text": "We'll call them in August, so have contact names ready when we ask.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "D"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.13",
+    "page": "0",
+    "section": "",
+    "text": "[00:03:57] Nadia Brooks: Will do.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "-",
+      "="
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.14",
+    "page": "0",
+    "section": "",
+    "text": "We've done Oracle for two North Carolina municipalities in the hundred to five hundred thousand range, so we'll lead with those.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "-"
+    ],
+    "speaker": "Nadia Brooks",
+    "side": "ours",
+    "key": "oracle-municipal-projects.count",
+    "value": "2 municipalities",
+    "key_votes": [
+      "oracle-municipal-projects.count",
+      "municipal-oracle-implementations.count",
+      "oracle-municipal-references.count"
+    ]
+  },
+  {
+    "id": "p3.15",
+    "page": "0",
+    "section": "",
+    "text": "[00:04:05] Renee Caldwell: Good, that's the mandatory one.",
+    "label": "R",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "R",
+      "R",
+      "R"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.16",
+    "page": "0",
+    "section": "",
+    "text": "[00:04:08] Marco Delgado: Last thing from me.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.17",
+    "page": "0",
+    "section": "",
+    "text": "The presentations are recorded, so assume anything you say there is on the record.",
+    "label": "S",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "S",
+      "R",
+      "S"
+    ],
+    "speaker": "Marco Delgado",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.18",
+    "page": "0",
+    "section": "",
+    "text": "[00:04:14] Sam Whitfield: Noted.",
+    "label": "=",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "=",
+      "=",
+      "="
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.19",
+    "page": "0",
+    "section": "",
+    "text": "Thanks all.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Sam Whitfield",
+    "side": "ours",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  },
+  {
+    "id": "p3.20",
+    "page": "0",
+    "section": "",
+    "text": "[00:04:16] Renee Caldwell: Thanks, see you in September.",
+    "label": "-",
+    "also": null,
+    "flags": [],
+    "votes": [
+      "-",
+      "-",
+      "-"
+    ],
+    "speaker": "Renee Caldwell",
+    "side": "buyer",
+    "key": "",
+    "value": "",
+    "key_votes": []
+  }
+]

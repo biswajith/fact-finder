@@ -1,0 +1,123 @@
+"""Looking before planning, and writing the plan.
+
+The model looks up what the plan depends on: only tools that read run (the others are refused while `ctx.exploring`), for
+EXPLORE_ROUNDS rounds; in one more round only `propose_plan` runs ("a model does not count its rounds", seen live 2026-11-24).
+The plan comes from `propose_plan`, or from a JSON plan the model writes instead; failing both, from one more call with no tools
+that must write it as JSON. `ctx.proposed` is set, or left None. The lookups and their results are added to the conversation, so
+the same turn can carry the plan out with them in view.
+"""
+
+from __future__ import annotations
+
+from collections.abc import AsyncIterator, Sequence
+
+from ..llm import ChatMessage, ToolCall
+from ..domain.records import Rec
+from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg
+from .ctx import Proposal
+from .plan import Step, parse_changes, parse_findings, parse_plan
+from .planprompts import LAST_ROUND, explore_prompt, propose_json_prompt
+from .state import TurnState
+from .toolrun import run_logged
+from .tools import PLAN_TOOL_SPECS, READ_TOOLS
+from .tools_plan import plan_changes
+
+EXPLORE_ROUNDS = 4  # rounds of lookups before the plan; one more round may only propose it
+
+
+def written(s: TurnState, raw: str, steps: list[str]) -> Proposal:
+    """A plan the model wrote as text: its steps, findings, changes (the ones that are wrong are left out) and assumptions."""
+    return Proposal(steps=steps, findings=parse_findings(raw), changes=plan_changes(s.ctx, parse_changes(raw), strict=False),
+                    assumed=parse_findings(raw, "assumed")[:400])
+
+
+async def _round(s: TurnState, ask: list[ChatMessage], round_no: int) -> tuple[list[ToolCall], str]:
+    """One lookup round: the tool calls the model asked for, and the text it wrote."""
+    calls: list[ToolCall] = []
+    said: list[str] = []
+    plan = CallPlan("plan_explore", round_no, s.cache_key)
+    async for item in stream_logged(s.agent.model, ask, PLAN_TOOL_SPECS, tlog=s.tlog, plan=plan):
+        if isinstance(item, ToolCall):
+            calls.append(item)
+        else:
+            said.append(item)
+    return calls, "".join(said)
+
+
+async def lookups(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
+    """Up to EXPLORE_ROUNDS rounds of lookups, then a round in which only propose_plan runs. Yields the tool events."""
+    ctx = s.ctx
+    for round_no in range(1, EXPLORE_ROUNDS + 2):
+        if round_no > EXPLORE_ROUNDS:
+            ctx.proposing = True
+            ask.append(system_msg(LAST_ROUND))
+        calls, said = await _round(s, ask, round_no)
+        if not calls:
+            found = parse_plan(said)
+            if found:  # a plan answered as text in place of lookups: its findings are not kept
+                ctx.proposed = written(s, said, found)
+                ctx.proposed.findings = ""
+            return
+        ask.append(assistant_calls(said, calls))
+        for c in calls:
+            run = await run_logged(s, c, round_no)
+            ask.append(tool_msg(c.id, run.result))
+            yield run.event
+        if ctx.proposed:
+            return
+
+
+async def _json_plan(s: TurnState, ask: Sequence[ChatMessage]) -> None:
+    """Out of rounds, or it answered without a plan: write it now, with no tools (they stay in the request, switched off)."""
+    asked = [*ask, system_msg(propose_json_prompt())]
+    said = [i async for i in stream_logged(s.agent.model, asked, PLAN_TOOL_SPECS, tlog=s.tlog,
+                                           plan=CallPlan("plan_heavy", None, s.cache_key, allow_tools=False)) if isinstance(i, str)]
+    raw = "".join(said)
+    found, question = parse_plan(raw), parse_findings(raw, "question")
+    if found:
+        s.ctx.proposed = written(s, raw, found)
+    elif question:
+        s.ctx.proposed = Proposal(question=question)
+
+
+async def explore(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
+    """Look up what the plan depends on, then propose it. `ask` is the conversation so far; the lookups are added to it."""
+    ask.append(system_msg(explore_prompt(READ_TOOLS, EXPLORE_ROUNDS)))
+    s.ctx.exploring, s.ctx.proposed = True, None
+    try:
+        async for event in lookups(s, ask):
+            yield event
+        if s.ctx.proposed is None:
+            await _json_plan(s, ask)
+    finally:
+        s.ctx.exploring = s.ctx.proposing = False
+        s.ctx.tools_run = 0  # the plan was written from these lookups: revising it needs something found later
+
+
+def take(s: TurnState, proposal: Proposal) -> None:
+    """Make the proposal the plan of the route: its steps, findings, changes and assumptions."""
+    route = s.route
+    assert route is not None
+    route.steps = [Step(t) for t in proposal.steps]
+    route.findings = proposal.findings
+    route.changes = proposal.changes if proposal.changes is not None else []
+    route.assumed = proposal.assumed
+    route.ask_reason = ""
+
+
+async def write_plan(s: TurnState) -> AsyncIterator[Rec]:
+    """Write the plan again (the customer asked for changes): fill the route's steps, findings and changes, or its question. A
+    plan that could not be written leaves them empty. Yields the events of the lookups."""
+    route = s.route
+    assert route is not None
+    route.steps, route.findings, route.question = [], "", ""
+    route.changes, route.ask_reason, route.assumed = None, "", ""
+    async for event in explore(s, list(s.messages)):
+        yield event
+    proposed = s.ctx.proposed
+    if proposed is not None and proposed.question:
+        route.question = proposed.question
+    elif proposed is not None:
+        take(s, proposed)
+    else:
+        route.add_note("planning call gave no steps")

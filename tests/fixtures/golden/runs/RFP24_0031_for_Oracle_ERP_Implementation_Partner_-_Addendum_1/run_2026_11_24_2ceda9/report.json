@@ -1,0 +1,1226 @@
+{
+  "pipeline": "units-5",
+  "run_id": "run_2026_11_24_2ceda9",
+  "deal_id": "durham",
+  "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+  "pages": 23,
+  "ids": 572,
+  "facts": 365,
+  "by_category": {
+    "B": 70,
+    "D": 11,
+    "R": 141,
+    "E": 32,
+    "X": 10,
+    "S": 39,
+    "C": 54,
+    "G": 1,
+    "Q": 7
+  },
+  "by_status": {
+    "valid": 354,
+    "conflict": 11
+  },
+  "votes": 3,
+  "units_coded": 358,
+  "units_continuing": 57,
+  "units_without_a_point": 154,
+  "units_unanswered_votes": 0,
+  "facts_votes_agreed": 259,
+  "facts_votes_split": 99,
+  "facts_with_statement": 355,
+  "facts_in_rfp_words": 3,
+  "seconds": {
+    "label_state_check": 96.02,
+    "group_and_summaries": 7.41,
+    "total": 103.43
+  },
+  "cache_hit_calls_2_to_n": 0.448,
+  "output_tokens": 57724,
+  "failed_calls": [],
+  "cut_calls": [],
+  "incomplete_calls": [],
+  "retried_calls": [],
+  "calls": [
+    {
+      "name": "LABEL1#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 8.932,
+      "queue_seconds": 1.8443002772983164e-05,
+      "ttft_seconds": 6.041,
+      "model_seconds": 8.932,
+      "usage": {
+        "input_tokens": 19961,
+        "cached_tokens": 0,
+        "output_tokens": 1059
+      },
+      "lines": 75,
+      "retries": 0,
+      "log": [],
+      "output": "p1.1|B|\np1.2|B|\np1.3|D|\np2.h1|-|\np2.t1r1|-|\np2.t1r2|-|\np2.t1r3|-|\np2.t1r4|-|\np2.t1r5|-|\np2.t1r6|-|\np2.t1r7|-|\np2.t1r8|-|\np2.t1r9|-|\np2.t1r10|-|\np2.t1r11|-|\np2.t1r12|-|\np2.t1r13|-|\np2.t1r14|-|\np2.t1r15|-|\np2.t1r16|-|\np2.t1r17|-|\np2.t1r18|-|\np2.t1r19|-|\np2.t1r20|-|\np2.t1r21|-|\np2.t1r22|-|\np2.t1r23|-|\np2.t1r24|-|\np2.t1r25|-|\np2.t1r26|-|\np2.t1r27|-|\np2.t1r28|-|\np2.t1r29|-|\np2.t1r30|-|\np2.t1r31|-|\np2.t1r32|-|\np2.t1r33|-|\np2.t1r34|-|\np2.t1r35|-|\np2.t1r36|-|\np2.t1r37|-|\np2.t1r38|-|\np2.t1r39|-|\np2.t1r40|-|\np2.t1r41|-|\np2.t1r42|-|\np2.t1r43|-|\np2.t1r44|-|\np2.t1r45|-|\np3.t1r1|-|\np3.t1r2|-|\np3.t1r3|-|\np3.t1r4|-|\np3.t1r5|-|\np3.t1r6|-|\np3.t1r7|-|\np4.1|-|\np4.h1|-|\np4.2|B|\np4.3|R|\np4.4|R|\np4.5|R|\np4.6|B|\np4.7|B|\np4.8|B|\np4.9|-|\np4.10|B|\np4.11|B|\np4.12|B|\np4.13|=|\np4.14|=|\np4.h2|-|\np4.15|B|\np4.16|B|\nEND|74"
+    },
+    {
+      "name": "LABEL2#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 14.158,
+      "queue_seconds": 1.6095000319182873e-05,
+      "ttft_seconds": 10.454,
+      "model_seconds": 14.158,
+      "usage": {
+        "input_tokens": 19940,
+        "cached_tokens": 19937,
+        "output_tokens": 1319
+      },
+      "lines": 86,
+      "retries": 0,
+      "log": [],
+      "output": "p5.1|B|\np5.2|B|\np5.3|E|\np5.4|E|\np5.5|B|\np5.6|R|\np5.7|E|\np5.8|B|\np5.9|R+B|\np5.10|R|\np5.11|X|\np5.h1|-|\np5.12|B|\np5.13|-|\np5.14|-|\np5.15|-|\np5.h2|-|\np5.16|-|\np5.17|-|\np5.18|-|\np5.19|X|\np5.h3|-|\np5.20|C|\np5.21|=|\np5.22|C|\np5.23|R|\np6.1|-|\np6.h1|-|\np6.2|-|\np6.h2|-|\np6.3|-|\np6.4|B|\np6.5|-|\np6.6|-|\np6.7|-|\np6.8|-|\np6.9|-|\np6.10|-|\np6.11|-|\np6.12|-|\np6.13|-|\np6.14|-|\np6.15|-|\np6.16|-|\np6.h3|-|\np6.17|B|\np6.18|B|\np6.19|B|\np6.20|B|\np6.21|B|\np6.22|B|\np6.23|B|\np6.24|B|\np6.25|=|\np6.26|B|\np6.27|B|\np6.28|B|\np6.29|B|\np6.30|B|\np7.1|B|\np7.2|B|\np7.3|B|\np7.4|B|\np7.h1|-|\np7.5|=|\np7.t1r1|B|\np7.t1r2|B|\np7.t1r3|B|\np7.t1r5|B|\np7.t1r8|B|\np7.t1r10|B|\np7.t1r11|B|\np7.t1r12|B|\np7.6|B|\np7.h2|-|\np7.7|B|\np7.8|=|\np7.9|B|\np7.10|B|\np7.t2r1|B|\np7.t2r2|B|\np7.t2r3|B|\np7.t2r4|B|\np7.t2r5|B|\np7.t2r6|B|\nEND|85"
+    },
+    {
+      "name": "LABEL3#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 10.06,
+      "queue_seconds": 1.9619983504526317e-06,
+      "ttft_seconds": 7.028,
+      "model_seconds": 10.06,
+      "usage": {
+        "input_tokens": 19826,
+        "cached_tokens": 1163,
+        "output_tokens": 915
+      },
+      "lines": 64,
+      "retries": 0,
+      "log": [],
+      "output": "p8.t1r1|B|\np8.t1r2|B|\np8.1|B|\np8.t2r1|B|\np8.t2r2|B|\np8.t2r3|B|\np8.t2r4|B|\np8.h1|-|\np8.2|=|\np8.3|D|\np8.4|R|\np8.5|-|\np8.t3r1|D|\np8.t3r2|D|\np8.t3r3|D|\np8.t3r4|D|\np8.t3r5|D|\np8.t3r6|D|\np8.6|-|\np8.h2|-|\np8.7|R|\np8.8|X|\np8.9|=|\np8.10|C|risk\np8.11|C|risk\np8.h3|-|\np8.12|C|risk\np8.13|C|risk\np8.14|=|\np8.15|C|\np9.h1|-|\np9.1|B|\np9.2|C|risk\np9.3|C|risk\np9.4|C|risk\np9.h2|-|\np9.5|R|\np9.h3|-|\np9.6|C|risk\np9.7|-|\np9.8|-|\np9.9|C|risk\np9.10|C|\np9.11|-|\np9.12|-|\np9.13|-|\np9.14|=|\np9.15|=|\np9.16|=|\np9.17|-|\np9.18|-|\np9.19|S|\np9.20|R|\np9.21|R|\np9.22|S|\np9.23|=|\np9.24|=|\np9.25|C|\np9.26|R|\np9.27|-|\np9.28|C|risk\np9.29|=|\np9.30|C|risk\nEND|63"
+    },
+    {
+      "name": "LABEL4#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 5.533,
+      "queue_seconds": 2.1999985619913787e-06,
+      "ttft_seconds": 2.19,
+      "model_seconds": 5.533,
+      "usage": {
+        "input_tokens": 19797,
+        "cached_tokens": 1163,
+        "output_tokens": 544
+      },
+      "lines": 63,
+      "retries": 0,
+      "log": [],
+      "output": "p10.1|=|\np10.2|=|\np10.3|=|\np10.4|C|risk\np10.5|C|risk\np10.6|C|risk\np10.7|=|\np10.8|=|\np10.9|=|\np10.10|C|risk\np10.11|C|risk\np10.12|C|risk\np10.13|C|risk\np10.h1|-|\np10.14|C|\np10.15|C|\np10.16|B|\np10.h2|-|\np10.17|C|post-award,risk\np10.18|C|post-award,risk\np10.19|C|post-award,risk\np10.20|C|post-award,risk\np10.21|C|post-award,risk\np10.22|C|post-award,risk\np10.23|C|post-award,risk\np10.24|C|post-award,risk\np10.25|=|\np10.26|C|post-award,risk\np10.27|C|post-award,risk\np10.28|C|post-award,risk\np10.29|C|post-award,risk\np10.30|C|post-award,risk\np10.31|=|\np11.1|C|post-award,risk\np11.2|C|post-award,risk\np11.3|=|\np11.4|C|post-award\np11.h1|-|\np11.5|S|\np11.6|S|\np11.7|S|\np11.8|S|\np11.9|S|\np11.h2|-|\np11.10|S|\np11.11|B|\np11.12|S|\np11.13|S|\np11.14|-|\np11.15|-|\np11.16|C|\np11.17|=|\np11.18|=|\np11.19|C|risk\np11.20|-|\np11.21|-|\np11.22|B|\np11.23|=|\np11.h3|-|\np11.24|-|\np11.25|C|post-award\np11.26|=|\nEND|62"
+    },
+    {
+      "name": "LABEL5#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 14.725,
+      "queue_seconds": 7.6169999374542385e-06,
+      "ttft_seconds": 11.028,
+      "model_seconds": 14.725,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 1163,
+        "output_tokens": 1549
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p12.1|R|post-award\np12.2|R|post-award\np12.3|=|\np12.4|R|post-award\np12.5|R|post-award\np12.6|-|\np12.7|R|post-award\np12.8|R|post-award,risk,unclear\np12.9|R|post-award,unclear\np12.h1|-|\np12.10|R|\np12.11|=|\np12.12|-|\np12.13|-|\np12.14|R|\np12.15|=|\np12.16|R+D|\np12.17|R|\np12.18|=|\np12.19|D|\np12.h2|-|\np12.20|S+D|\np12.21|-|\np12.22|S|\np12.23|S|\np12.24|S|\np12.25|S|\np12.26|S|\np13.1|S+R|\np13.2|R|\np13.3|R|\np13.4|S|\np13.5|=|\np13.6|-|\np13.7|G|\np13.8|D|\np13.9|S|\np13.10|X|\np13.11|C|post-award,risk\np13.12|R|\np13.13|R|\np13.14|X|\np13.15|R|\np13.16|R|\np13.17|S|\np13.18|-|\np13.19|-|\np13.20|E|\np13.21|C|risk\np13.22|D|\np13.23|=|\np13.24|X|\np13.25|=|\np13.26|=|\np13.27|-|\np13.h1|-|\np13.28|S|\np14.1|S|\np14.2|S|\np14.3|-|\np14.4|S|\np14.5|S|\np14.6|S|\np14.7|S|\np14.8|S|\np14.9|R|\np14.10|R|\np14.11|R|\np14.12|S|\np14.13|S|\np14.14|S|\np14.15|C|\np14.16|R|\np14.17|S|\np14.18|S|\np14.h1|-|\np14.19|S|\np14.20|S|\np14.21|S|\np14.22|R|\np14.23|R|\np14.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL6#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 12.836,
+      "queue_seconds": 1.7940001271199435e-06,
+      "ttft_seconds": 9.703,
+      "model_seconds": 12.836,
+      "usage": {
+        "input_tokens": 19893,
+        "cached_tokens": 1163,
+        "output_tokens": 1293
+      },
+      "lines": 71,
+      "retries": 0,
+      "log": [],
+      "output": "p15.h1|-|\np15.1|E|\np15.2|B|\np15.h2|-|\np15.3|E|\np15.4|E|\np15.5|E|\np15.6|E|\np15.7|E|\np15.t1r1|E|\np15.t1r2|E|\np15.t1r3|E|\np16.t1r1|E|\np16.t1r2|E|\np16.h1|-|\np16.1|X|\np16.2|=|\np16.t2r1|G|\np16.t2r2|G|\np16.3|-|\np17.1|E|\np17.2|E|\np17.3|E|\np17.4|D+E|unclear\np17.5|E|\np17.6|E|\np17.7|E|\np17.8|E|\np17.9|-|\np17.h1|-|\np17.10|B|\np17.11|=|\np17.12|B|\np17.13|B|\np17.14|B|\np17.15|B|\np17.16|B|\np17.t1r1|B|\np17.t1r4|B|\np17.t1r5|B|\np17.t1r6|B|\np17.t1r7|B|\np17.t1r8|B|\np17.t1r9|B|\np17.t1r10|B|\np17.t1r11|B|\np18.t1r1|B|\np18.t1r2|B|\np18.t1r3|B|\np18.t1r4|B|\np18.t1r5|B|\np18.t1r6|B|\np18.t1r7|B|\np18.t1r8|B|\np18.t1r9|B|\np18.t1r10|B|\np18.t1r12|B|\np18.t1r13|B|\np18.h1|-|\np18.1|R|\np18.2|R|post-award\np18.3|R|post-award\np18.4|R|post-award\np18.5|B|\np18.6|E|\np18.7|E|\np18.8|E|\np18.9|E|\np18.10|E|\np18.11|E|\nEND|70"
+    },
+    {
+      "name": "LABEL7#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 9.528,
+      "queue_seconds": 2.1949999791104347e-06,
+      "ttft_seconds": 6.307,
+      "model_seconds": 9.528,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 1163,
+        "output_tokens": 857
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p19.1|E|\np19.2|E|\np19.3|E|\np19.4|E|\np19.h1|-|\np19.5|R|\np19.6|R|\np19.7|R|\np19.8|R|\np19.9|R|\np19.10|R|\np19.11|R|\np19.12|R|\np19.13|R|\np19.14|R|\np19.15|R|\np19.16|R|\np19.17|R|\np19.18|R|\np19.19|R|\np19.20|R|\np19.21|R|\np19.22|R|\np19.23|R|\np19.24|R|\np19.25|R|\np19.26|R|\np19.27|R|\np19.28|R|\np19.29|R|\np19.30|R|\np20.h1|-|\np20.1|R|\np20.2|R|\np20.3|R|\np20.4|=|\np20.5|=|\np20.h2|-|\np20.6|=|\np20.7|R|\np20.8|R|\np20.9|R|\np20.10|R|\np20.11|=|\np20.12|R|\np20.13|R|\np20.14|R|\np20.15|=|\np20.16|R|\np20.17|=|\np20.18|R|\np20.19|=|\np20.20|R|\np20.h3|-|\np20.21|R|\np21.1|R|\np21.2|R|\np21.3|R|\np21.h1|-|\np21.4|R|\np21.5|R|\np21.6|R|\np21.7|R|\np21.8|R|\np21.9|R|\np21.10|-|\np21.11|R|\np21.12|R|\np21.13|S|\np21.h2|-|\np21.14|R|\np21.15|R|\np21.16|R|\np21.17|R|\np21.18|R|\np21.19|R|\np21.20|R|\np21.21|R|\np21.22|R|\np21.h3|-|\np21.23|R|\np21.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL8#1",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 5.666,
+      "queue_seconds": 1.7730017134454101e-06,
+      "ttft_seconds": 3.298,
+      "model_seconds": 5.666,
+      "usage": {
+        "input_tokens": 19757,
+        "cached_tokens": 19754,
+        "output_tokens": 387
+      },
+      "lines": 55,
+      "retries": 0,
+      "log": [],
+      "output": "p22.1|B|\np22.2|B|\np22.h1|-|\np22.3|R|\np22.4|R|\np22.5|R|\np22.6|-|\np22.h2|-|\np22.7|S|\np22.8|R|\np22.9|=|\np22.10|R|\np22.11|=|\np22.12|=|\np22.13|=|\np22.14|-|\np22.15|=|\np22.16|=|\np22.17|=|\np22.18|=|\np22.19|=|\np22.20|S|\np22.21|=|\np22.22|R|\np22.23|=|\np22.24|=|\np22.25|R|\np22.26|R|\np22.27|R|\np22.28|R|\np22.29|R|\np22.30|C|risk\np22.31|C|risk\np22.32|=|\np22.33|S|\np22.h3|-|\np22.34|R|\np22.35|=|\np22.36|=|\np23.h1|-|\np23.1|R|\np23.2|=|\np23.3|=|\np23.4|=|\np23.5|=|\np23.h2|-|\np23.6|R|\np23.h3|-|\np23.7|R|\np23.8|-|\np23.h4|-|\np23.9|C|post-award\np23.10|C|post-award,risk\np23.11|-|\nEND|54"
+    },
+    {
+      "name": "LABEL1#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 10.346,
+      "queue_seconds": 1.800999598344788e-06,
+      "ttft_seconds": 7.181,
+      "model_seconds": 10.345,
+      "usage": {
+        "input_tokens": 19961,
+        "cached_tokens": 19958,
+        "output_tokens": 1033
+      },
+      "lines": 75,
+      "retries": 0,
+      "log": [],
+      "output": "p1.1|B|\np1.2|B|\np1.3|D|\np2.h1|-|\np2.t1r1|-|\np2.t1r2|-|\np2.t1r3|-|\np2.t1r4|-|\np2.t1r5|-|\np2.t1r6|-|\np2.t1r7|-|\np2.t1r8|-|\np2.t1r9|-|\np2.t1r10|-|\np2.t1r11|-|\np2.t1r12|-|\np2.t1r13|-|\np2.t1r14|-|\np2.t1r15|-|\np2.t1r16|-|\np2.t1r17|-|\np2.t1r18|-|\np2.t1r19|-|\np2.t1r20|-|\np2.t1r21|-|\np2.t1r22|-|\np2.t1r23|-|\np2.t1r24|-|\np2.t1r25|-|\np2.t1r26|-|\np2.t1r27|-|\np2.t1r28|-|\np2.t1r29|-|\np2.t1r30|-|\np2.t1r31|-|\np2.t1r32|-|\np2.t1r33|-|\np2.t1r34|-|\np2.t1r35|-|\np2.t1r36|-|\np2.t1r37|-|\np2.t1r38|-|\np2.t1r39|-|\np2.t1r40|-|\np2.t1r41|-|\np2.t1r42|-|\np2.t1r43|-|\np2.t1r44|-|\np2.t1r45|-|\np3.t1r1|-|\np3.t1r2|-|\np3.t1r3|-|\np3.t1r4|-|\np3.t1r5|-|\np3.t1r6|-|\np3.t1r7|-|\np4.1|-|\np4.h1|-|\np4.2|B|\np4.3|R|\np4.4|R|\np4.5|R|\np4.6|B|\np4.7|B|\np4.8|B|\np4.9|B|\np4.10|B|\np4.11|B|\np4.12|=|\np4.13|=|\np4.14|=|\np4.h2|-|\np4.15|B|\np4.16|B|\nEND|74"
+    },
+    {
+      "name": "LABEL2#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 10.01,
+      "queue_seconds": 4.561999958241358e-06,
+      "ttft_seconds": 6.466,
+      "model_seconds": 10.01,
+      "usage": {
+        "input_tokens": 19940,
+        "cached_tokens": 19937,
+        "output_tokens": 962
+      },
+      "lines": 86,
+      "retries": 0,
+      "log": [],
+      "output": "p5.1|B|\np5.2|R|\np5.3|E|\np5.4|E|\np5.5|-|\np5.6|R|\np5.7|E|\np5.8|B|\np5.9|B|\np5.10|S|\np5.11|X|\np5.h1|-|\np5.12|C|\np5.13|-|\np5.14|-|\np5.15|-|\np5.h2|-|\np5.16|-|\np5.17|-|\np5.18|-|\np5.19|-|\np5.h3|-|\np5.20|C|\np5.21|=|\np5.22|C|\np5.23|R|\np6.1|-|\np6.h1|-|\np6.2|-|\np6.h2|-|\np6.3|B|\np6.4|B|\np6.5|B|\np6.6|B|\np6.7|B|\np6.8|B|\np6.9|B|\np6.10|B|\np6.11|B|\np6.12|B|\np6.13|B|\np6.14|B|\np6.15|B|\np6.16|B|\np6.h3|-|\np6.17|B|\np6.18|B|\np6.19|B|\np6.20|B|\np6.21|B|\np6.22|B|\np6.23|B|\np6.24|B|\np6.25|-|\np6.26|B|\np6.27|B|\np6.28|B|\np6.29|B|\np6.30|B|\np7.1|B|\np7.2|B|\np7.3|B|\np7.4|B|\np7.h1|-|\np7.5|-|\np7.t1r1|B|\np7.t1r2|B|\np7.t1r3|B|\np7.t1r5|B|\np7.t1r8|B|\np7.t1r10|B|\np7.t1r11|B|\np7.t1r12|B|\np7.6|B|\np7.h2|-|\np7.7|B|\np7.8|=|\np7.9|=|\np7.10|=|\np7.t2r1|B|\np7.t2r2|B|\np7.t2r3|B|\np7.t2r4|B|\np7.t2r5|B|\np7.t2r6|B|\nEND|85"
+    },
+    {
+      "name": "LABEL3#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 6.427,
+      "queue_seconds": 1.8040009308606386e-06,
+      "ttft_seconds": 3.306,
+      "model_seconds": 6.427,
+      "usage": {
+        "input_tokens": 19826,
+        "cached_tokens": 19823,
+        "output_tokens": 495
+      },
+      "lines": 64,
+      "retries": 0,
+      "log": [],
+      "output": "p8.t1r1|D|\np8.t1r2|D|\np8.1|B| \np8.t2r1|B|\np8.t2r2|B|\np8.t2r3|B|\np8.t2r4|B|\np8.h1|-|\np8.2|-|\np8.3|C|risk\np8.4|R|\np8.5|-|\np8.t3r1|D|\np8.t3r2|D|\np8.t3r3|D|unclear\np8.t3r4|D|unclear\np8.t3r5|D|unclear\np8.t3r6|D|unclear\np8.6|-|\np8.h2|-|\np8.7|R|\np8.8|X|\np8.9|=|\np8.10|C|risk\np8.11|=|\np8.h3|-|\np8.12|C|risk\np8.13|C|risk\np8.14|=|\np8.15|C|risk\np9.h1|-|\np9.1|-|\np9.2|C|unclear\np9.3|C|risk\np9.4|C|risk\np9.h2|-|\np9.5|R|\np9.h3|-|\np9.6|C|risk\np9.7|-|\np9.8|-|\np9.9|B|\np9.10|C|risk\np9.11|-|\np9.12|-|\np9.13|-|\np9.14|=|\np9.15|=|\np9.16|=|\np9.17|-|\np9.18|-|\np9.19|R|\np9.20|R|\np9.21|R+D|\np9.22|R|\np9.23|=|\np9.24|=|\np9.25|C|risk\np9.26|R+D|\np9.27|-|\np9.28|C|risk\np9.29|=|\np9.30|C|risk\nEND|63"
+    },
+    {
+      "name": "LABEL4#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 5.947,
+      "queue_seconds": 2.038999809883535e-06,
+      "ttft_seconds": 2.519,
+      "model_seconds": 5.946,
+      "usage": {
+        "input_tokens": 19797,
+        "cached_tokens": 19794,
+        "output_tokens": 525
+      },
+      "lines": 63,
+      "retries": 0,
+      "log": [],
+      "output": "p10.1|=|\np10.2|=|\np10.3|C|\np10.4|C|risk\np10.5|C|risk\np10.6|=|\np10.7|=|\np10.8|=|\np10.9|=|\np10.10|C|risk\np10.11|C|risk\np10.12|=|\np10.13|C|risk\np10.h1|-|\np10.14|C|\np10.15|C|\np10.16|B|\np10.h2|-|\np10.17|C|post-award\np10.18|C|post-award\np10.19|C|post-award,risk\np10.20|C|post-award\np10.21|C|post-award,risk\np10.22|C|post-award\np10.23|C|post-award\np10.24|C|post-award\np10.25|=|\np10.26|C|post-award,risk\np10.27|C|post-award\np10.28|C|post-award,risk\np10.29|C|post-award\np10.30|C|post-award\np10.31|=|\np11.1|C|post-award\np11.2|D+C|post-award\np11.3|=|\np11.4|C+B|post-award\np11.h1|-|\np11.5|S|\np11.6|=|\np11.7|S|post-award\np11.8|S|\np11.9|S|\np11.h2|-|\np11.10|S|\np11.11|B|\np11.12|=|\np11.13|=|\np11.14|-|\np11.15|-|\np11.16|C|\np11.17|=|\np11.18|=|\np11.19|C|risk\np11.20|-|\np11.21|-|\np11.22|D+B|\np11.23|=|\np11.h3|-|\np11.24|-|\np11.25|C|post-award\np11.26|=|\nEND|62"
+    },
+    {
+      "name": "LABEL5#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 14.878,
+      "queue_seconds": 1.6570011212024838e-06,
+      "ttft_seconds": 11.168,
+      "model_seconds": 14.878,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 1163,
+        "output_tokens": 1390
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p12.1|R|post-award\np12.2|R|post-award\np12.3|=|\np12.4|R|post-award\np12.5|R|post-award\np12.6|-|\np12.7|R|post-award\np12.8|R|post-award,unclear\np12.9|R|post-award,unclear\np12.h1|-|\np12.10|R|\np12.11|=|\np12.12|-|\np12.13|=|\np12.14|R|\np12.15|-|\np12.16|R+D|\np12.17|-|\np12.18|-|\np12.19|D|\np12.h2|-|\np12.20|S+D|\np12.21|-|\np12.22|S|\np12.23|S|\np12.24|S|\np12.25|S|\np12.26|S|\np13.1|S|\np13.2|R|\np13.3|R|\np13.4|S|\np13.5|-|\np13.6|-|\np13.7|G|\np13.8|-|\np13.9|S|\np13.10|X|\np13.11|C|post-award,risk\np13.12|-|\np13.13|-|\np13.14|X|\np13.15|R|\np13.16|R|\np13.17|S|\np13.18|-|\np13.19|-|\np13.20|E|\np13.21|C|risk\np13.22|-|\np13.23|=|\np13.24|X|\np13.25|=|\np13.26|=|\np13.27|C|post-award\np13.h1|-|\np13.28|S|\np14.1|S|\np14.2|S|\np14.3|R|\np14.4|R|\np14.5|R|\np14.6|R|\np14.7|R|\np14.8|R|\np14.9|R|\np14.10|R|\np14.11|=|\np14.12|S|\np14.13|S|\np14.14|S|\np14.15|R|\np14.16|R|\np14.17|S|\np14.18|S|\np14.h1|-|\np14.19|S|\np14.20|R|\np14.21|R|\np14.22|R|\np14.23|R|\np14.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL6#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 13.633,
+      "queue_seconds": 1.7909987946040928e-06,
+      "ttft_seconds": 10.33,
+      "model_seconds": 13.633,
+      "usage": {
+        "input_tokens": 19893,
+        "cached_tokens": 19890,
+        "output_tokens": 1336
+      },
+      "lines": 71,
+      "retries": 0,
+      "log": [],
+      "output": "p15.h1|-|\np15.1|E|\np15.2|E|\np15.h2|-|\np15.3|E|\np15.4|E|\np15.5|E|\np15.6|E|\np15.7|-|\np15.t1r1|E|\np15.t1r2|E|\np15.t1r3|E|\np16.t1r1|E|\np16.t1r2|E|\np16.h1|-|\np16.1|X|\np16.2|=|\np16.t2r1|X|\np16.t2r2|X|\np16.3|-|\np17.1|E|\np17.2|E|\np17.3|=|\np17.4|D+E|unclear\np17.5|E|\np17.6|E|\np17.7|=|\np17.8|=|\np17.9|-|\np17.h1|-|\np17.10|B|\np17.11|-|unclear\np17.12|B|\np17.13|B|\np17.14|B|\np17.15|B|\np17.16|B|\np17.t1r1|R|\np17.t1r4|R|\np17.t1r5|R|\np17.t1r6|R|\np17.t1r7|R|\np17.t1r8|R|\np17.t1r9|R|\np17.t1r10|R|\np17.t1r11|R|\np18.t1r1|R|\np18.t1r2|R|\np18.t1r3|R|\np18.t1r4|R|\np18.t1r5|R|\np18.t1r6|R|\np18.t1r7|R|\np18.t1r8|R|\np18.t1r9|R|\np18.t1r10|R|\np18.t1r12|R|\np18.t1r13|R|\np18.h1|-|\np18.1|R|\np18.2|R|post-award\np18.3|R|post-award\np18.4|R|\np18.5|B|\np18.6|E|\np18.7|E|\np18.8|E|\np18.9|E|\np18.10|E|\np18.11|E|\nEND|70"
+    },
+    {
+      "name": "LABEL7#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 11.834,
+      "queue_seconds": 1.8380014807917178e-06,
+      "ttft_seconds": 8.282,
+      "model_seconds": 11.834,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 19894,
+        "output_tokens": 1086
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p19.1|R|\np19.2|R|\np19.3|R|\np19.4|R|\np19.h1|-|\np19.5|R|\np19.6|R|\np19.7|R|\np19.8|R|\np19.9|R|\np19.10|R|\np19.11|R|\np19.12|R|\np19.13|R|\np19.14|R|\np19.15|R|\np19.16|R|\np19.17|R|\np19.18|R|\np19.19|R|\np19.20|R|\np19.21|R|\np19.22|R|\np19.23|R|\np19.24|R|\np19.25|R|\np19.26|R|\np19.27|R|\np19.28|R|\np19.29|R|\np19.30|R|\np20.h1|-|\np20.1|R|post-award\np20.2|R|post-award\np20.3|R|\np20.4|=|\np20.5|=|\np20.h2|-|\np20.6|=|\np20.7|R|\np20.8|R|\np20.9|R|\np20.10|R|\np20.11|R|\np20.12|R|\np20.13|R|\np20.14|R|\np20.15|R|\np20.16|R|\np20.17|R|\np20.18|R|\np20.19|R|\np20.20|R|\np20.h3|-|\np20.21|R|\np21.1|R|\np21.2|R|\np21.3|R|\np21.h1|-|\np21.4|R|\np21.5|R|\np21.6|R|\np21.7|R|\np21.8|R|\np21.9|R|\np21.10|-|\np21.11|R|\np21.12|R|\np21.13|S|\np21.h2|-|\np21.14|R|\np21.15|R|\np21.16|R|\np21.17|R|\np21.18|R|\np21.19|R|\np21.20|R|\np21.21|R|\np21.22|R|\np21.h3|-|\np21.23|R|\np21.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL8#2",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 10.779,
+      "queue_seconds": 1.7479978851042688e-06,
+      "ttft_seconds": 8.405,
+      "model_seconds": 10.779,
+      "usage": {
+        "input_tokens": 19757,
+        "cached_tokens": 19754,
+        "output_tokens": 884
+      },
+      "lines": 55,
+      "retries": 0,
+      "log": [],
+      "output": "p22.1|R|\np22.2|R|\np22.h1|-|\np22.3|R|\np22.4|R|\np22.5|R|\np22.6|-|\np22.h2|-|\np22.7|R|\np22.8|C|\np22.9|R|\np22.10|R|\np22.11|R|\np22.12|R|\np22.13|R|\np22.14|=|\np22.15|R|\np22.16|=|\np22.17|=|\np22.18|R|\np22.19|R|\np22.20|S|\np22.21|=|\np22.22|R|\np22.23|R|\np22.24|E|\np22.25|R|\np22.26|R|\np22.27|R|\np22.28|R|\np22.29|C|\np22.30|C|risk\np22.31|C|risk\np22.32|C|\np22.33|S|\np22.h3|-|\np22.34|R|\np22.35|R|\np22.36|=|\np23.h1|-|\np23.1|R|\np23.2|R|\np23.3|R|\np23.4|R|\np23.5|R|\np23.h2|-|\np23.6|R|\np23.h3|-|\np23.7|R|\np23.8|-|\np23.h4|-|\np23.9|C|\np23.10|C|risk\np23.11|-|\nEND|54"
+    },
+    {
+      "name": "LABEL1#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 11.03,
+      "queue_seconds": 2.2610001906286925e-06,
+      "ttft_seconds": 7.706,
+      "model_seconds": 11.03,
+      "usage": {
+        "input_tokens": 19961,
+        "cached_tokens": 19958,
+        "output_tokens": 944
+      },
+      "lines": 75,
+      "retries": 0,
+      "log": [],
+      "output": "p1.1|B|\np1.2|B|\np1.3|D|\np2.h1|-|\np2.t1r1|-|\np2.t1r2|-|\np2.t1r3|-|\np2.t1r4|-|\np2.t1r5|-|\np2.t1r6|-|\np2.t1r7|-|\np2.t1r8|-|\np2.t1r9|-|\np2.t1r10|-|\np2.t1r11|-|\np2.t1r12|-|\np2.t1r13|-|\np2.t1r14|-|\np2.t1r15|-|\np2.t1r16|-|\np2.t1r17|-|\np2.t1r18|-|\np2.t1r19|-|\np2.t1r20|-|\np2.t1r21|-|\np2.t1r22|-|\np2.t1r23|-|\np2.t1r24|-|\np2.t1r25|-|\np2.t1r26|-|\np2.t1r27|-|\np2.t1r28|-|\np2.t1r29|-|\np2.t1r30|-|\np2.t1r31|-|\np2.t1r32|-|\np2.t1r33|-|\np2.t1r34|-|\np2.t1r35|-|\np2.t1r36|-|\np2.t1r37|-|\np2.t1r38|-|\np2.t1r39|-|\np2.t1r40|-|\np2.t1r41|-|\np2.t1r42|-|\np2.t1r43|-|\np2.t1r44|-|\np2.t1r45|-|\np3.t1r1|-|\np3.t1r2|-|\np3.t1r3|-|\np3.t1r4|-|\np3.t1r5|-|\np3.t1r6|-|\np3.t1r7|-|\np4.1|-|\np4.h1|-|\np4.2|B|\np4.3|=|\np4.4|R|\np4.5|R|\np4.6|B|\np4.7|B|\np4.8|B|\np4.9|-|\np4.10|B|\np4.11|B|\np4.12|B|\np4.13|=|\np4.14|=|\np4.h2|-|\np4.15|B|\np4.16|R|\nEND|74"
+    },
+    {
+      "name": "LABEL2#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 12.916,
+      "queue_seconds": 2.4550026864744723e-06,
+      "ttft_seconds": 9.226,
+      "model_seconds": 12.915,
+      "usage": {
+        "input_tokens": 19940,
+        "cached_tokens": 1163,
+        "output_tokens": 1240
+      },
+      "lines": 86,
+      "retries": 0,
+      "log": [],
+      "output": "p5.1|B|\np5.2|B|\np5.3|E|\np5.4|E|\np5.5|B|\np5.6|R|\np5.7|E|\np5.8|B|\np5.9|X|\np5.10|S|\np5.11|X|\np5.h1|-|\np5.12|C|post-award\np5.13|-|\np5.14|-|\np5.15|-|\np5.h2|-|\np5.16|-|\np5.17|-|\np5.18|-|\np5.19|=|\np5.h3|-|\np5.20|C|post-award\np5.21|=|\np5.22|C|post-award\np5.23|R|\np6.1|-|\np6.h1|-|\np6.2|-|\np6.h2|-|\np6.3|-|\np6.4|B|\np6.5|-|\np6.6|-|\np6.7|-|\np6.8|-|\np6.9|-|\np6.10|-|\np6.11|-|\np6.12|B|\np6.13|-|\np6.14|B|\np6.15|-|\np6.16|-|\np6.h3|-|\np6.17|B|\np6.18|B|\np6.19|B|\np6.20|B|\np6.21|B|\np6.22|B|\np6.23|B|\np6.24|B|\np6.25|=|\np6.26|B|\np6.27|B|\np6.28|B|\np6.29|B|\np6.30|B|\np7.1|B|\np7.2|B|\np7.3|B|\np7.4|B|\np7.h1|-|\np7.5|B|\np7.t1r1|B|\np7.t1r2|B|\np7.t1r3|B|\np7.t1r5|B|\np7.t1r8|B|\np7.t1r10|B|\np7.t1r11|B|\np7.t1r12|B|\np7.6|B|\np7.h2|-|\np7.7|B|\np7.8|=|\np7.9|B|\np7.10|=|\np7.t2r1|B|\np7.t2r2|B|\np7.t2r3|B|\np7.t2r4|B|\np7.t2r5|B|\np7.t2r6|B|\nEND|85"
+    },
+    {
+      "name": "LABEL3#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 13.405,
+      "queue_seconds": 1.8130012904293835e-06,
+      "ttft_seconds": 10.51,
+      "model_seconds": 13.404,
+      "usage": {
+        "input_tokens": 19826,
+        "cached_tokens": 19823,
+        "output_tokens": 1082
+      },
+      "lines": 64,
+      "retries": 0,
+      "log": [],
+      "output": "p8.t1r1|B|\np8.t1r2|B|\np8.1|B|\np8.t2r1|B|\np8.t2r2|B|\np8.t2r3|B|\np8.t2r4|B|\np8.h1|-|\np8.2|-|\np8.3|D|\np8.4|R|\np8.5|-|\np8.t3r1|D|\np8.t3r2|D|\np8.t3r3|D|\np8.t3r4|D|\np8.t3r5|D|\np8.t3r6|D|\np8.6|-|\np8.h2|-|\np8.7|R|\np8.8|X|\np8.9|=|\np8.10|X|\np8.11|C|risk\np8.h3|-|\np8.12|C|risk\np8.13|C|risk\np8.14|=|\np8.15|C|\np9.h1|-|\np9.1|-|\np9.2|C|risk\np9.3|C|risk\np9.4|C|risk\np9.h2|-|\np9.5|R|\np9.h3|-|\np9.6|C|risk\np9.7|-|\np9.8|-|\np9.9|C|risk\np9.10|C|\np9.11|-|\np9.12|-|\np9.13|-|\np9.14|=|\np9.15|=|\np9.16|=|\np9.17|=|\np9.18|-|\np9.19|S|\np9.20|R|\np9.21|R|\np9.22|S|\np9.23|S|\np9.24|S|\np9.25|C|\np9.26|R|\np9.27|-|\np9.28|C|\np9.29|=|\np9.30|=|\nEND|63"
+    },
+    {
+      "name": "LABEL4#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 6.734,
+      "queue_seconds": 2.2070016711950302e-06,
+      "ttft_seconds": 3.736,
+      "model_seconds": 6.734,
+      "usage": {
+        "input_tokens": 19797,
+        "cached_tokens": 19794,
+        "output_tokens": 511
+      },
+      "lines": 63,
+      "retries": 0,
+      "log": [],
+      "output": "p10.1|=|\np10.2|C|\np10.3|=|\np10.4|C|risk\np10.5|=|\np10.6|=|\np10.7|=|\np10.8|=|\np10.9|=|\np10.10|C|risk\np10.11|C|risk\np10.12|C|\np10.13|C|\np10.h1|-|\np10.14|C|\np10.15|C|\np10.16|B|\np10.h2|-|\np10.17|C|post-award\np10.18|C|post-award\np10.19|C|post-award\np10.20|C|post-award\np10.21|C|post-award\np10.22|C|post-award\np10.23|C|post-award\np10.24|C|post-award\np10.25|C|post-award\np10.26|C|post-award\np10.27|C|post-award\np10.28|C|post-award\np10.29|C|post-award\np10.30|C|post-award\np10.31|=|\np11.1|C|post-award\np11.2|C+D|post-award\np11.3|=|\np11.4|C|post-award\np11.h1|-|\np11.5|S|\np11.6|=|\np11.7|S|post-award\np11.8|S|\np11.9|S|\np11.h2|-|\np11.10|S|\np11.11|B|\np11.12|S|\np11.13|S|\np11.14|-|\np11.15|-|\np11.16|C|\np11.17|=|\np11.18|=|\np11.19|C|risk\np11.20|-|\np11.21|-|\np11.22|B+D|\np11.23|=|\np11.h3|-|\np11.24|=|\np11.25|C|\np11.26|=\nEND|62"
+    },
+    {
+      "name": "LABEL5#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 14.59,
+      "queue_seconds": 2.8530012059491128e-06,
+      "ttft_seconds": 10.579,
+      "model_seconds": 14.589,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 19894,
+        "output_tokens": 1311
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p12.1|R|post-award\np12.2|R|post-award\np12.3|=|\np12.4|R|post-award\np12.5|R|post-award\np12.6|-|\np12.7|C|post-award,risk,unclear\np12.8|C|post-award,risk,unclear\np12.9|=|\np12.h1|-|\np12.10|R|\np12.11|=|\np12.12|-|\np12.13|=|\np12.14|R|\np12.15|-|\np12.16|R+D|\np12.17|-|\np12.18|-|\np12.19|D|\np12.h2|-|\np12.20|S+D|\np12.21|-|\np12.22|S|\np12.23|S|\np12.24|S|\np12.25|S|\np12.26|S|\np13.1|S+R|\np13.2|R|\np13.3|R|\np13.4|S|\np13.5|S|\np13.6|-|\np13.7|G|\np13.8|-|\np13.9|S|\np13.10|X|\np13.11|C|risk\np13.12|-|\np13.13|R|\np13.14|X|\np13.15|S|\np13.16|R|\np13.17|S|\np13.18|-|\np13.19|-|\np13.20|E|\np13.21|E+C|risk\np13.22|D|\np13.23|=|\np13.24|X|\np13.25|=|\np13.26|=|\np13.27|C|\np13.h1|-|\np13.28|S|\np14.1|S|\np14.2|S|\np14.3|S|\np14.4|S|\np14.5|S|\np14.6|S|\np14.7|S|\np14.8|S|\np14.9|R|\np14.10|R|\np14.11|=|\np14.12|S|\np14.13|S|\np14.14|S|\np14.15|C|\np14.16|R|\np14.17|S|\np14.18|S|\np14.h1|-|\np14.19|S|\np14.20|R|\np14.21|R|\np14.22|R|\np14.23|R|\np14.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL6#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 15.733,
+      "queue_seconds": 2.0270017557777464e-06,
+      "ttft_seconds": 11.799,
+      "model_seconds": 15.732,
+      "usage": {
+        "input_tokens": 19893,
+        "cached_tokens": 19890,
+        "output_tokens": 1341
+      },
+      "lines": 71,
+      "retries": 0,
+      "log": [],
+      "output": "p15.h1|-|\np15.1|E|\np15.2|E|\np15.h2|-|\np15.3|E|\np15.4|E|\np15.5|E|\np15.6|E|\np15.7|-|\np15.t1r1|E|\np15.t1r2|E|\np15.t1r3|E|\np16.t1r1|E|\np16.t1r2|E|\np16.h1|-|\np16.1|X|\np16.2|=|\np16.t2r1|X|\np16.t2r2|X|\np16.3|-|\np17.1|E|\np17.2|E|\np17.3|E|\np17.4|D+E|unclear\np17.5|E|\np17.6|E|\np17.7|E|\np17.8|E|\np17.9|-|\np17.h1|-|\np17.10|B|\np17.11|=|\np17.12|-|\np17.13|B|\np17.14|B|\np17.15|-|\np17.16|-|\np17.t1r1|R|\np17.t1r4|R|\np17.t1r5|R|\np17.t1r6|R|\np17.t1r7|R|\np17.t1r8|R|\np17.t1r9|R|\np17.t1r10|R|\np17.t1r11|R|\np18.t1r1|R|\np18.t1r2|R|\np18.t1r3|R|\np18.t1r4|R|\np18.t1r5|R|\np18.t1r6|R|\np18.t1r7|R|\np18.t1r8|R|\np18.t1r9|R|\np18.t1r10|R|\np18.t1r12|R|\np18.t1r13|R|\np18.h1|-|\np18.1|E|\np18.2|R|post-award\np18.3|R|post-award\np18.4|R|post-award\np18.5|-|\np18.6|E|\np18.7|=|\np18.8|E|\np18.9|E|\np18.10|E|\np18.11|E|\nEND|70"
+    },
+    {
+      "name": "LABEL7#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 14.912,
+      "queue_seconds": 1.8050013750325888e-06,
+      "ttft_seconds": 11.615,
+      "model_seconds": 14.911,
+      "usage": {
+        "input_tokens": 19897,
+        "cached_tokens": 19894,
+        "output_tokens": 1316
+      },
+      "lines": 83,
+      "retries": 0,
+      "log": [],
+      "output": "p19.1|E|\np19.2|E|\np19.3|E|\np19.4|E|\np19.h1|-|\np19.5|R|\np19.6|R|\np19.7|R|\np19.8|R|\np19.9|R|\np19.10|R|\np19.11|R|\np19.12|R|\np19.13|R|\np19.14|R|\np19.15|R|\np19.16|R|\np19.17|R|\np19.18|R|\np19.19|R|\np19.20|R|\np19.21|R|\np19.22|R|\np19.23|R|\np19.24|R|\np19.25|R|\np19.26|R|\np19.27|R|\np19.28|R|\np19.29|R|\np19.30|R|\np20.h1|-|\np20.1|R|\np20.2|R|\np20.3|R|\np20.4|=|\np20.5|=|\np20.h2|-|\np20.6|-|\np20.7|R|\np20.8|R|\np20.9|R|\np20.10|R|\np20.11|R|\np20.12|R|\np20.13|R|\np20.14|R|\np20.15|=|\np20.16|R|\np20.17|R|\np20.18|R|\np20.19|R|\np20.20|R|\np20.h3|-|\np20.21|R|\np21.1|R|\np21.2|R|\np21.3|R|\np21.h1|-|\np21.4|R|\np21.5|R|\np21.6|R|\np21.7|R|\np21.8|R|\np21.9|R|\np21.10|-|\np21.11|R|\np21.12|R|\np21.13|S|\np21.h2|-|\np21.14|R|\np21.15|R|\np21.16|R|\np21.17|R|\np21.18|R|\np21.19|R|\np21.20|R|\np21.21|R|\np21.22|R|\np21.h3|-|\np21.23|R|\np21.24|R|\nEND|82"
+    },
+    {
+      "name": "LABEL8#3",
+      "kind": "label",
+      "status": "ok",
+      "seconds": 4.801,
+      "queue_seconds": 1.7420024960301816e-06,
+      "ttft_seconds": 2.458,
+      "model_seconds": 4.801,
+      "usage": {
+        "input_tokens": 19757,
+        "cached_tokens": 1163,
+        "output_tokens": 381
+      },
+      "lines": 55,
+      "retries": 0,
+      "log": [],
+      "output": "p22.1|R|\np22.2|R|\np22.h1|-|\np22.3|R|\np22.4|R|\np22.5|R|\np22.6|-|\np22.h2|-|\np22.7|R|\np22.8|R|\np22.9|=|\np22.10|=|\np22.11|=|\np22.12|=|\np22.13|=|\np22.14|-|\np22.15|=|\np22.16|=|\np22.17|=|\np22.18|=|\np22.19|=|\np22.20|=|\np22.21|=|\np22.22|=|\np22.23|=|\np22.24|=|\np22.25|=|\np22.26|=|\np22.27|=|\np22.28|=|\np22.29|=|\np22.30|C|risk\np22.31|C|risk\np22.32|C|risk\np22.33|S|\np22.h3|-|\np22.34|R|\np22.35|=|\np22.36|=|\np23.h1|-|\np23.1|R|\np23.2|=|\np23.3|=|\np23.4|=|\np23.5|=|\np23.h2|-|\np23.6|R|\np23.h3|-|\np23.7|R|\np23.8|-|\np23.h4|-|\np23.9|C|\np23.10|C|risk\np23.11|-|\nEND|54"
+    },
+    {
+      "name": "STATE1",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 7.042,
+      "queue_seconds": 1.800999598344788e-06,
+      "ttft_seconds": 4.514,
+      "model_seconds": 7.042,
+      "usage": {
+        "input_tokens": 19854,
+        "cached_tokens": 1163,
+        "output_tokens": 580
+      },
+      "lines": 50,
+      "retries": 0,
+      "log": [],
+      "output": "p1.1|The buyer is the City of Durham.\np1.2|The solicitation is Request for Proposal (RFP) #24-0031 for an Oracle ERP Implementation Partner.\np1.3|RFP issued: 2024-05-10; proposals due: 2024-06-10.\np2.h1|-\np2.t1r1|-\np2.t1r2|-\np2.t1r3|-\np2.t1r4|-\np2.t1r5|-\np2.t1r6|-\np2.t1r7|-\np2.t1r8|-\np2.t1r9|-\np2.t1r10|-\np2.t1r11|-\np2.t1r12|-\np2.t1r13|-\np2.t1r14|-\np2.t1r15|-\np2.t1r16|-\np2.t1r17|-\np2.t1r18|-\np2.t1r19|-\np2.t1r20|-\np2.t1r21|-\np2.t1r22|-\np2.t1r23|-\np2.t1r24|-\np2.t1r25|-\np2.t1r26|-\np2.t1r27|-\np2.t1r28|-\np2.t1r29|-\np2.t1r30|-\np2.t1r31|-\np2.t1r32|-\np2.t1r33|-\np2.t1r34|-\np2.t1r35|-\np2.t1r36|-\np2.t1r37|-\np2.t1r38|-\np2.t1r39|-\np2.t1r40|-\np2.t1r41|-\np2.t1r42|-\np2.t1r43|-\np2.t1r44|-\np2.t1r45|-\nEND|49"
+    },
+    {
+      "name": "STATE2",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 14.916,
+      "queue_seconds": 2.5740009732544422e-06,
+      "ttft_seconds": 7.554,
+      "model_seconds": 14.916,
+      "usage": {
+        "input_tokens": 19788,
+        "cached_tokens": 1163,
+        "output_tokens": 1481
+      },
+      "lines": 52,
+      "retries": 0,
+      "log": [],
+      "output": "p3.t1r1|-\np3.t1r2|-\np3.t1r3|-\np3.t1r4|-\np3.t1r5|-\np3.t1r6|-\np3.t1r7|-\np4.1|-\np4.h1|-\np4.2|The City invites qualified implementation partners to propose deployment and integration of Oracle ERP and Utility Billing solutions.\np4.3|The RFP sets the City\u2019s requirements for Oracle solution implementation, customization, and operational integration.\np4.4|The City requires a partner with proven Oracle implementation expertise, particularly in local government utility billing.\np4.5|Proponents should demonstrate a comprehensive approach and experience succeeding on similar projects.\np4.6|This solicitation is the second phase of a two-step process.\np4.7|The City selected Oracle as its enterprise software solution in the first phase.\np4.8|This RFP seeks an implementation partner only.\np4.9|Proponents involved in the initial software selection, including Oracle VARs or resellers, receive neither preference nor exclusion.\np4.10|The City intends to run a fair, transparent process to select a competent, compatible implementation partner.\np4.11|The Operating Model guides operational decisions.\np4.12|The Operating Model defines system boundaries and scope and identifies which mega-processes receive implementation support.\np4.13|The Operating Model consolidates core operational processes into mega-processes.\np4.14|Mega-processes are interconnected, sequential processes that work together to produce a unified output.\np4.h2|-\np4.15|The City and Info-Tech are advancing to implementation of the selected Oracle solution.\np4.16|Implementation will follow a structured, collaborative approach using Info-Tech\u2019s ERP implementation methodology.\np5.1|The implementation remains aligned with the City\u2019s business vision, goals, and previously established business requirements.\np5.2|The implementation partner will translate defined future business processes and IT requirements into a functional Oracle environment.\np5.3|The City will select a partner based on competency across several factors.\np5.4|Selection factors include government implementation experience, Oracle experience, collaboration, communication and support, methodology, viability, capability, references, cooperation, and price.\np5.5|The City expects a business-critical relationship with the selected implementation partner.\np5.6|The City requires a partner willing to cooperate and respect the City\u2019s culture and wishes.\np5.7|The City will view adherence to the selection process as an indicator of the future relationship.\np5.8|The Underutilized Business Compliance Division handles initial submissions; Info-Tech\u2019s consulting partner handles post-submission contact.\np5.9|Send initial submissions to Underutilized Business Compliance Division at ubcfinance@durhamnc.gov and copy Ahmed Ebrahim at aebrahim@infotech.com; do not contact City personnel directly.\np5.10|Direct all questions, marketing materials, and other contact through the identified City of Durham contact.\np5.11|Contacting City personnel directly may lead to disqualification from the selection process.\np5.h1|-\np5.12|The RFP and resulting agreement are intended for all City departments and entities receiving City financial support.\np5.13|For material changes, the City will endeavor to give proponents enough time to adjust their proposals.\np5.14|Issuing the RFP and receiving proposals do not commit the City to award a contract.\np5.15|The entire RFP comprises this document, its addenda, and attached schedules.\np5.h2|-\np5.16|The RFP defines City, RFP, Proposal, Proponent, Contractor, and Should.\np5.17|\u201cCity\u201d means Durham; \u201cproposal\u201d is a response; \u201cProponent\u201d is a submitting or prospective bidder; \u201cContractor\u201d is the firm contracted by the City; \u201cRFP\u201d includes amendments or updates.\np5.18|\u201cContractor\u201d generally means a successful proponent with a fully executed contract; \u201cproponent\u201d refers to the pre-contract stage; \u201cshould\u201d expresses what the City or project manager prefers.\np5.19|Proponents should generally follow \u201cshould\u201d instructions to improve selection chances, but noncompliance does not automatically result in rejection.\np5.h3|-\np5.20|The City anticipates contracting with the successful proponent to provide the software solution described in the RFP.\np5.21|-\np5.22|The City intends to use Appendix A, Model Services Contract, modified and completed to reflect the RFP and proposal.\np5.23|Proponents should state any objections to the contract in their proposals.\nEND|51"
+    },
+    {
+      "name": "STATE3",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 12.311,
+      "queue_seconds": 1.8279970390722156e-06,
+      "ttft_seconds": 3.669,
+      "model_seconds": 12.311,
+      "usage": {
+        "input_tokens": 19842,
+        "cached_tokens": 1163,
+        "output_tokens": 1300
+      },
+      "lines": 60,
+      "retries": 0,
+      "log": [],
+      "output": "p6.1|-\np6.h1|-\np6.2|The City will retain the RFP and related materials in original form as an archival copy under North Carolina public records retention requirements.\np6.h2|-\np6.3|Durham is a city in North Carolina and the county seat of Durham County; small portions of the city extend into Orange and Wake counties.\np6.4|Durham had a population of 283,506 in the 2020 Census.\np6.5|The Durham-Chapel Hill Metropolitan Area had a population of 649,903 as of the 2020 U.S. Census.\np6.6|The Raleigh-Durham-Cary Combined Statistical Area had a population of 2,043,867 as of the 2020 U.S. Census.\np6.7|Durham Station expanded rapidly after the Civil War, partly due to the tobacco industry.\np6.8|Durham was incorporated in April 1869.\np6.9|Durham County was established in 1881.\np6.10|Durham was the founding place and headquarters of the American Tobacco Company.\np6.11|Textile and electric power industries also played an important role in Durham.\np6.12|Durham has become an educational, medical, and research center; it is home to Duke University and North Carolina Central University.\np6.13|Duke University Hospital and private companies focus Durham\u2019s health-related activities.\np6.14|Duke and Duke University Health System are Durham\u2019s largest employers.\np6.15|North Carolina Central University is a historically Black university in the University of North Carolina system.\np6.16|Research Triangle Park south of Durham covers 11 square miles and is devoted to research facilities.\np6.h3|-\np6.17|The City\u2019s systems are largely unintegrated and disparate; some are unsupported and lack reporting capabilities.\np6.18|Users across the City rely significantly on manual interactions.\np6.19|Some strategic processes are poorly supported by existing technologies.\np6.20|The City\u2019s existing applications and manual tools do not adequately support needed business capabilities.\np6.21|The lack of a single source of truth is a growing challenge as business and resident expectations increase.\np6.22|Multiple systems of record and departmental solutions create inefficiency and manual work that can inhibit process effectiveness.\np6.23|An accurate operational picture is expected to support long-term sustainability, rising community expectations, and continuous service improvement.\np6.24|The solution must produce timely reports, integrate processes, and provide consistent corporate data across Finance, Budget & Management Services, Customer Billing Services, and Human Resources.\np6.25|The City identifies several challenges, including data duplication, manual processes, inconsistent information, and inefficient work.\np6.26|Multiple systems of record duplicate data and complicate data access, cross-checking, and reporting.\np6.27|Manual processes and poor visibility across disparate systems create inconsistent information.\np6.28|Time-consuming reconciliation and poor visibility across disparate systems produce inconsistent answers to the same questions.\np6.29|Without aggregate data from a single integrated, reliable information set, the City cannot make data-driven business decisions.\np6.30|Resources spend increased effort on non-value-added work such as re-keying, data validation, and transaction tracing.\np7.1|Different departmental systems contribute to poor coordination and cohesion.\np7.2|Existing tools may impede scalability and future operations.\np7.3|The City needs an integrated ERP solution to address current support needs and future organizational needs.\np7.4|Without an integrated ERP, the City risks missing efficiencies, cost savings, and innovation opportunities needed to support its strategy.\np7.h1|-\np7.5|Table 1 lists the City\u2019s current technology environment.\np7.t1r1|The City uses Tyler Munis for financial and procurement solutions.\np7.t1r2|The City\u2019s asset solutions include Tyler Munis, Asset Works, Facility Dude, CityWorks, and Boss IT Service Desk Software.\np7.t1r3|The City uses Tyler Munis for core HR, including employee records, position management, and benefits.\np7.t1r5|The City uses NeoGov, Cornerstone, and Saba for HR talent functions, including recruitment, onboarding, and performance management.\np7.t1r8|The City uses Kronos and Tyler Munis for workforce functions, including time and attendance.\np7.t1r10|The City uses Tyler Munis, SharePoint, and Excel for budgeting.\np7.t1r11|The City uses Tyler Munis Utility for utility services.\np7.t1r12|Other City software includes WasteWorks, Faster, Neighborly, NextGen, OnBase, Boss, Grayco, FuelMaster, Saba, CivicPlus, Paymentus, and ESRI.\np7.6|Appendix B provides a full list of applications and their anticipated disposition.\np7.h2|-\np7.7|Tables 2 and 3 provide expected users by module and employee count.\np7.8|Table 2 breaks down expected users by function.\np7.9|Full-access users require full access to their identified function.\np7.10|Limited users require restricted access, such as reports and queries.\np7.t2r1|Record to Report (Finance & Accounting Mgmt) has 35 full-access users and 247 limited users.\np7.t2r2|Procure to Pay (Purchasing Mgmt) has 13 full-access users and 353 limited users.\np7.t2r3|Acquire to dispose (Asset Mgmt) has 62 full-access users and 17 limited users.\np7.t2r4|HR \u2013 Core (employee records, position management, benefits) has 100 full-access users and 2900 limited users.\np7.t2r5|HR \u2013 Talent Mgmt (recruiting, onboarding, performance, L&D) has 3000 full-access users and 120 limited users.\np7.t2r6|HR \u2013 Workforce Mgmt has 3000 users.\nEND|59"
+    },
+    {
+      "name": "STATE4",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 15.549,
+      "queue_seconds": 2.133998350473121e-06,
+      "ttft_seconds": 7.316,
+      "model_seconds": 15.549,
+      "usage": {
+        "input_tokens": 19858,
+        "cached_tokens": 1163,
+        "output_tokens": 1800
+      },
+      "lines": 64,
+      "retries": 0,
+      "log": [],
+      "output": "p8.t1r1|RFP issued: 2024-05-10; questions due: 2024-05-24 at 2 pm ET.\np8.t1r2|RFP issued: 2024-05-10; proposals due: 2024-06-10 at 2 pm ET.\np8.1|Table 3 gives employee counts.\np8.t2r1|Full-time employees: 2,459.\np8.t2r2|Part-time employees: 258.\np8.t2r3|Seasonal employees: 186.\np8.t2r4|Total employees: 2,903.\np8.h1|-\np8.2|The schedule of events governs this RFP.\np8.3|The City may change dates at its sole discretion due to its needs or unforeseen circumstances.\np8.4|Proponents should state in their proposals if unavailable to present during the identified short-list presentation weeks.\np8.5|-\np8.t3r1|Questions due: 2024-05-24 at 2 pm ET.\np8.t3r2|Proposals due: 2024-06-10 at 2 pm ET.\np8.t3r3|Short-listed proponents notified: estimated 30 days after the previous step.\np8.t3r4|Partner presentations: estimated 60 days after the previous step.\np8.t3r5|Final partner recommendation: estimated 30 days after the previous step.\np8.t3r6|Final award target: estimated 90 days after the previous step.\np8.6|-\np8.h2|-\np8.7|By responding, proponents accept full responsibility for understanding the entire RFP in detail and making necessary inquiries to the City through Info-Tech.\np8.8|The City may disqualify a proponent that demonstrates insufficient understanding of the RFP.\np8.9|The City may determine, at its sole discretion, whether a proponent has demonstrated sufficient understanding.\np8.10|The City\u2019s right to disqualify for insufficient understanding extends to canceling an award already made.\np8.11|The City has no fault, cost, or liability for disqualification or cancellation of award.\np8.h3|-\np8.12|Proponents have no claims or rights against the City arising from participation in the proposal process.\np8.13|Proponents have no claims or rights against the City for failure to award them a contract or awarding one to another party, whether or not that party participated or submitted a compliant proposal.\np8.14|-\np8.15|A notice of award is not acceptance; the City accepts only by executing a formal contract in accordance with law.\np9.h1|-\np9.1|The City provides all RFP information in good faith.\np9.2|The City may change individual items at any time.\np9.3|The City does not certify that any item is error-free.\np9.4|The City is not responsible or liable for use of the information or claims arising from it.\np9.h2|-\np9.5|Proponents should not use City intellectual property, including logos, trademarks, or trade names, without prior written City approval.\np9.h3|-\np9.6|Accepted proposals become City property and will not be returned.\np9.7|-\np9.8|-\np9.9|Submissions to the City are generally available to the public.\np9.10|The City will take reasonable steps to protect qualifying trade secrets.\np9.11|-\np9.12|In this section, \u201cproponent\u201d includes a proponent after becoming a contractor under a City contract.\np9.13|A trade secret is business or technical information, including a formula, pattern, program, device, compilation, method, technique, or process, that meets the following conditions.\np9.14|The information derives actual or potential commercial value from not being generally known or readily ascertainable by people who could gain economic value from its disclosure or use.\np9.15|The information is subject to reasonable efforts to maintain its secrecy.\np9.16|Information remains a trade secret even if independently developed, used, or owned by more than one person, or licensed to others.\np9.17|A \u201crecord\u201d includes any documentary material, regardless of form or characteristics, received by the City in connection with a proposal.\np9.18|-\np9.19|To seek confidentiality for trade secrets, proponents must prominently mark the material \u201ctrade secrets\u201d when first disclosing it to the City.\np9.20|Proponents must not designate material as trade secrets without a reasonable, good-faith belief that it contains a trade secret.\np9.21|When the City requests it, proponents must promptly explain the basis for designating material as trade secrets; they may mark parts of the explanation as trade secrets.\np9.22|Proponents must make reasonable efforts to separate designated trade secrets from other material in submissions.\np9.23|If only part of a page is a trade secret, proponents must mark the page to show that distinction.\np9.24|The RFP says it is generally best to put only trade secret information on a page.\np9.25|The City will maintain confidentiality of records designated \u201ctrade secrets\u201d to the extent authorized by state and federal law.\np9.26|Proponents must promptly notify the City when they no longer have a good-faith belief that a record contains a trade secret.\np9.27|-\np9.28|When someone requests access to a record designated as a trade secret, the City may take one of the actions described in the following provisions.\np9.29|The City may decline the request for access.\np9.30|The City may notify the proponent that it has provided or intends to provide access because applicable law requires it.\nEND|63"
+    },
+    {
+      "name": "STATE5",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 13.676,
+      "queue_seconds": 1.844000507844612e-06,
+      "ttft_seconds": 2.851,
+      "model_seconds": 13.676,
+      "usage": {
+        "input_tokens": 19829,
+        "cached_tokens": 1163,
+        "output_tokens": 1603
+      },
+      "lines": 63,
+      "retries": 0,
+      "log": [],
+      "output": "p10.1|The City may notify the proponent that it intends to decline a public access request for a record designated as a trade secret.\np10.2|Before declining access, the City may require the proponent to provide further assurances of compliance with subsection (c).\np10.3|If the City declines access to a designated trade-secret record, the proponent\u2019s defense and indemnity duties in subsection (c) apply.\np10.4|The proponent must defend, indemnify, and hold harmless the City and its listed indemnitees against all charges arising from the City\u2019s nondisclosure of designated trade-secret records.\np10.5|The proponent must provide the defense at its sole expense using legal counsel.\np10.6|Defense counsel must be reasonably acceptable to the City Attorney.\np10.7|-\np10.8|\u201cCharges\u201d includes claims, judgments, costs, damages, losses, demands, liabilities, fines, penalties, settlements, expenses, attorneys\u2019 fees, and interest.\np10.9|\u201cIndemnitees\u201d means the City and its officers, officials, independent contractors, agents, and employees; it excludes the proponent.\np10.10|The City may require the proponent to prove it can pay amounts reasonably expected to become monetary obligations under this section.\np10.11|If the proponent fails to provide proof in a timely manner, the City need not keep confidential the records that could create the monetary obligation.\np10.12|Nothing in the agreement requires the City to put anyone at substantial risk of imprisonment, contempt, or violating a court order.\np10.13|This subsection\u2019s defense and indemnity obligation is separate from and construed separately from other contract indemnification and warranty provisions.\np10.h1|-\np10.14|The RFP and proposal are governed by North Carolina law.\np10.15|Data collected, created, received, maintained, or disseminated for proposal submission and evaluation is governed by North Carolina General Statutes.\np10.16|After receipt by the City, a proposal is generally public data.\np10.h2|-\np10.17|The contractor must maintain applicable specified insurance coverage and limits, on a primary basis and at its sole expense, throughout the contract.\np10.18|Insurance requirements and the City\u2019s review or acceptance do not limit or qualify the contractor\u2019s contract liabilities or obligations.\np10.19|The contractor must maintain Commercial General Liability coverage of at least $1,000,000 per occurrence and $2,000,000 aggregate.\np10.20|Commercial General Liability coverage must not exclude or limit Product/Completed Operations, Contractual Liability, Cross Liability, or Personal and Advertising Injury Liability.\np10.21|The contractor must maintain Automobile Liability coverage of at least $1,000,000 Combined Single Limit.\np10.22|Automobile coverage must include liability for owned, non-owned, and hired automobiles.\np10.23|If the contractor owns no automobiles, it must maintain Hired and Non-Owned Auto Liability coverage, through a Commercial General Liability endorsement or separate auto policy.\np10.24|Automobile coverage is required only if vehicles are used to provide contract services or brought onto a City of Durham site.\np10.25|The contractor may meet the required liability limits through an Umbrella or Excess Liability policy.\np10.26|Umbrella or Excess Liability has no minimum per-occurrence limit, but its annual aggregate must be at least the highest each-occurrence limit for required policies.\np10.27|The contractor must name the City of Durham as an additional insured on Umbrella or Excess Liability, unless the certificate states coverage is follow-form.\np10.28|The contractor must maintain workers\u2019 compensation insurance under North Carolina General Statute Chapter 97 and employers liability limits of at least $1,000,000 for each accident, each employee, and policy limit.\np10.29|The workers\u2019 compensation policy must include a waiver of subrogation.\np10.30|The contractor must name the City as an additional insured on Commercial General Liability.\np10.31|The additional insured wording must read \u201cCity of Durham as its interest may appear.\u201d\np11.1|The contractor must provide a certificate of insurance showing required coverage, limits, and endorsements in force; certificates must provide at least 30 days\u2019 notice of intent to cancel when available.\np11.2|If the contractor receives notice of non-renewal, cancellation, or noncompliant coverage, it must notify the City within 5 business days and provide the notice or written details.\np11.3|The certificate holder address must be:\np11.4|Use this certificate holder address: Attn: Technology Solutions Department, City of Durham, 101 City Hall Plaza, Durham, NC 27701; all primary insurers must be authorized to do business in North Carolina.\np11.h1|-\np11.5|A completed Contractor Workforce Diversity Questionnaire is available through the linked online form.\np11.6|To request a printable Workforce Diversity Questionnaire, email purchmailbox@durhamnc.gov.\np11.7|The contractor must provide the completed Diversity Questionnaire before any contract is authorized for execution; it is not an award recommendation factor.\np11.8|Submitting the Diversity Questionnaire with the proposal is recommended to facilitate processing.\np11.9|The Diversity Questionnaire is excluded from proposal page limits.\np11.h2|-\np11.10|Complete and return the UBE forms specified in RFP #24-0031 Attachment A \u2013 EBOP fillable professional Services.\np11.11|For help with UBE forms, call the City\u2019s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180.\np11.12|Proponents may print and complete the UBE forms included in the RFP.\np11.13|Proponents may use the Contracts & Compliance Division webpage to complete UBE forms online, print them, and submit them.\np11.14|-\np11.15|-\np11.16|For contracts valued at $1,000 or more, submitting a proposal affirms that the proponent is not on the specified North Carolina State Treasurer\u2019s Israel boycott or Iran investment lists and has no reason to expect to be listed, unless the proposal states otherwise.\np11.17|-\np11.18|-\np11.19|A contract between the City and a company named on either specified list may be void.\np11.20|-\np11.21|-\np11.22|A person with a disability may request an auxiliary aid or service from the ADA Coordinator by phone (919) 560-4197, fax 560-4196, TTY (919) 560-1200, or ADA@durhamnc.gov, as soon as possible and no later than 48 hours before the event or deadline.\np11.23|A person with a disability may request an auxiliary aid or service from the ADA Coordinator by phone (919) 560-4197, fax 560-4196, TTY (919) 560-1200, or ADA@durhamnc.gov, as soon as possible and no later than 48 hours before the event or deadline.\np11.h3|-\np11.24|-\np11.25|The City opposes employment discrimination based on race, color, religion, national origin, sex, disability, age, familial status, military status, sexual orientation, gender identity, or protected hairstyle.\np11.26|The City desires that firms doing business with it follow its EEO policy, including the actions listed in the following units.\nEND|62"
+    },
+    {
+      "name": "STATE6",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 12.349,
+      "queue_seconds": 2.1039995772298425e-06,
+      "ttft_seconds": 3.195,
+      "model_seconds": 12.349,
+      "usage": {
+        "input_tokens": 19804,
+        "cached_tokens": 1163,
+        "output_tokens": 1330
+      },
+      "lines": 57,
+      "retries": 0,
+      "log": [
+        "every unit answered, but no END line"
+      ],
+      "output": "p12.1|-\np12.2|Firms doing business with the City should not discriminate against employees or job applicants on the listed protected grounds.\np12.3|Firms should take affirmative action to ensure equal employment and treatment across employment activities, without regard to the listed protected grounds.\np12.4|Firms should state in employee solicitations or advertisements that all qualified applicants will receive consideration without regard to the listed protected grounds.\np12.5|Firms should include the City EEO Policy in every purchase order for goods used to perform City contracts and every related subcontract.\np12.6|-\np12.7|The City desires firms doing business with it to pay workers a livable wage while working on City contracts.\np12.8|The stated livable wage rate is $17.60 per hour through 2023-06-30.\np12.9|The City will reset the livable wage rate after 2023-06-30.\np12.h1|-\np12.10|Verbal communication is not effective unless formally confirmed in writing by the official managing the RFP.\np12.11|Written communication governs over verbal communication.\np12.12|-\np12.13|RFP terms and conditions govern communications and inquiries between the City and proponents.\np12.14|Proponents must direct RFP inquiries, questions, and clarification requests by email to the specified City contact.\np12.15|The identified City contact will collect responses for the City project team.\np12.16|Questions and clarification requests requiring addenda must use subject line \u201cRFP #24-0031\u2013 Re: (description of question)\u201d; the City will make a good-faith effort to respond in writing within five (5) business days.\np12.17|The City will share all inquiries, questions, answers, and addenda with all recipients.\np12.18|The City will post addenda questions and answers on the Purchasing Division webpage.\np12.19|The City will not respond to questions or clarification requests requiring addenda received after 2024-05-24 2:00 pm ET.\np12.h2|-\np12.20|Proponents must email proposals by 2024-06-10 2:00 pm ET to ubcfinance@durhamnc.gov, copy Ahmed Ebrahim at aebrahim@infotech.com, and use subject \u201cRFP #24-0031 \u2013 Proposal Submission - (proponent name).\u201d\np12.21|The City will email proponents confirmation that their proposal was received.\np12.22|Proponents must submit proposals electronically by email with the listed required items.\np12.23|The proposal response must be in PDF or Microsoft Word format.\np12.24|Proponents must submit the completed RFP #24-0031 Proponent Response Template in Microsoft Excel.\np12.25|Proponents must submit the completed RFP #24-0031 Proponent Pricing Template in Microsoft Excel.\np12.26|Proponents must submit the completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form.\np13.1|Proponents must submit a separate RFP #24-0031 UBE Statement of Intent document answering the two questions in units p13.2 and p13.3.\np13.2|Proponents must explain how their organization is committed to promoting equitable contracting and procurement opportunities to Underutilized Businesses.\np13.3|Proponents must explain what efforts they have made to provide Underutilized Businesses contracting opportunities with their company.\np13.4|Proponents must complete and submit the RFP #24-0031 Workforce Diversity Questionnaire using the online form.\np13.5|To request a printable Workforce Diversity Questionnaire, proponents should email purchmailbox@durhamnc.gov.\np13.6|The City will not review proposals before the RFP deadline.\np13.7|All proponents must comply with North Carolina law governing the transaction of business in the state.\np13.8|The City will verify North Carolina business-law compliance after award and before contracting.\np13.9|Proposals must follow the format described in the RFP.\np13.10|To be considered, proposals must respond to all RFP requirements.\np13.11|The RFP and proposal contents will become part of any resulting contract.\np13.12|The City may request additional information it considers necessary to assess the proposer\u2019s competence, business organization, and financial resources.\np13.13|The City may investigate the proposer\u2019s ability to perform, and the proposer must provide requested information and data.\np13.14|The City may reject a proposal if submitted evidence or its investigation fails to satisfy it that the proposer is qualified to perform the contract work.\np13.15|When asked, proposers must answer the RFP questions using the same sequence as the RFP.\np13.16|Proposals should be prepared simply and economically, with a concise description of the proposer\u2019s ability to meet RFP requirements.\np13.17|Proposers should put relevant information not applicable to the listed questions in an appendix.\np13.18|-\np13.19|-\np13.20|The City may reject any or all proposals or parts of proposals, or accept the proposal it considers in its best interest regardless of whether it is the lowest-priced.\np13.21|The City may negotiate any RFP or proposal term with any proponent, including mandatory terms, and may contract for some or all work with entities that did not submit proposals.\np13.22|The City may waive deadlines at its discretion.\np13.23|The City\u2019s negotiation and contracting discretion also applies to the UBE portions of the RFP.\np13.24|The City may reject a proposal for failure to follow requested instructions, including format or actions taken while seeking the contract.\np13.25|The City may waive non-compliance at its discretion.\np13.26|Subsection C does not limit the City\u2019s discretion under subsections A and B.\np13.27|After signing, the parties may enforce the contract according to its terms and applicable law.\np13.h1|-\np13.28|Each proposal must include an Executive Summary of the ERP offering, any marketing collateral provided, and the items listed in the following units."
+    },
+    {
+      "name": "STATE7",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 11.258,
+      "queue_seconds": 1.8179998733103275e-06,
+      "ttft_seconds": 3.205,
+      "model_seconds": 11.258,
+      "usage": {
+        "input_tokens": 19758,
+        "cached_tokens": 1163,
+        "output_tokens": 1177
+      },
+      "lines": 46,
+      "retries": 0,
+      "log": [],
+      "output": "p14.1|Proposal item 1 is contact information.\np14.2|The proposal must give the proponent\u2019s name and address, and the proposal contact\u2019s name, mailing address, email address, and telephone number.\np14.3|Proposal item 2 is the legal status of the proponent and signers.\np14.4|The proposal must state the proponent\u2019s full, exact legal name.\np14.5|The proposal must state the proponent\u2019s entity type and, if it is not an individual or general partnership, its state of organization.\np14.6|If organized outside North Carolina, the proposal must state whether the proponent has a North Carolina Secretary of State certificate of authority to transact business in North Carolina.\np14.7|The proposal must state whether the proponent exists when submitting and, if not, whether and when it intends to form the entity.\np14.8|The proposal must state the names and titles of individuals who will sign the contract with the City.\np14.9|The proposal must include an overview of the solution and its components.\np14.10|The proposal must include assumptions regarding City of Durham actions and participation.\np14.11|If the proposal assumes City actions, facilities, or other contributions, the proposal should state those assumptions explicitly.\np14.12|The proponent must submit an electronic Microsoft Excel Proponent Response Template addressing Section 4 functional requirements.\np14.13|The proponent must submit an electronic Microsoft Excel Proponent Response Template addressing Section 6 proponent requirements.\np14.14|The proponent must submit an electronic Microsoft Excel Proponent Pricing Response Template addressing Section 7 pricing.\np14.15|Pricing is indicative; short-listed proponents will have an opportunity to provide refined pricing during the demonstration period.\np14.16|The proposal should explain any potential conflict of interest the proponent has grounds to believe may exist.\np14.17|Proposal item 9 is the completed Workforce Diversity form, Attachment A.\np14.18|Proposal item 10 is the completed Equal Business Opportunity Program Procurement Forms, Attachment B.\np14.h1|-\np14.19|Proponents must submit one proposal for evaluation regardless of subcontractors or other entities; the City seeks a single primary proponent.\np14.20|For a partnership proposal, one primary proponent must represent the partnership.\np14.21|Proponents must disclose all partnerships and subcontractors included in performing the RFP obligations.\np14.22|The partnership disclosure should name the primary proponent and all partners, describe their business relationship, and confirm its stability and duration relevant to the proposed contract period.\np14.23|Each proposal must comprehensively describe the proponent\u2019s and partners\u2019 roles and responsibilities, including primary proponent functions and partner contributions, services, or resources.\np14.24|The proposal must include the scope of work for which each partner is responsible.\np15.h1|-\np15.1|The City will evaluate responses based on demonstrated competence, compliance, format, and enterprise.\np15.2|The RFP seeks proponents with the interest, capability, and financial strength to supply the City with Oracle implementation services specified in the Scope of Work.\np15.h2|-\np15.3|The City may determine the specific evaluation criteria in its sole discretion.\np15.4|The City may request additional information or clarification from some or all proponents, including interviews, presentations, samples, demonstrations, or additional technical data.\np15.5|Evaluation criteria are intended to inform a recommendation to the City Manager or City Council, who award the contract but are not bound to use the criteria or recommendation.\np15.6|The City may change the criteria or vary the evaluation procedure as it determines to be in its interest.\np15.7|-\np15.t1r1|Project Understanding: evaluators consider the proponent\u2019s understanding and insight into City challenges, issues, risks, strategic priorities, and the nature and scope of work; no points are stated.\np15.t1r2|Project Management: evaluators consider project management methodology, relevant staff skills and qualifications, and the proposed implementation and training plan with stage deliverables; no points are stated.\np15.t1r3|Implementation Approach: evaluators consider implementation approach, discovery and business analysis, data migration, City/proponent roles and deliverables, interfaces, training, testing, maintenance and support, and implementation model; no points are stated.\np16.t1r1|Experience & Qualifications: evaluators consider viability, Oracle ERP qualifications and experience, comparable public-sector projects, experience with at least two municipalities of 100k\u2013500k population, recent successful implementations, references, and implementation team expertise; no points are stated.\np16.t1r2|Cost: evaluators consider indicative project costs, support, training and maintenance costs if applicable, implementation cost breakdown, and confirmation of support for all required modules; no points are stated.\np16.h1|-\np16.1|The submission must meet 100% of mandatory requirements to be considered for evaluation and award.\np16.2|The following requirements are mandatory.\np16.t2r1|The proponent must be an Oracle-approved partner in good standing, authorized in the United States to implement Oracle Fusion and related solutions described in Section 4.1.\np16.t2r2|The proponent must provide similar-scope implementation experience from the last 5 years, including a comparable-size U.S. municipality and at least two municipalities with populations of 100k\u2013500k; North Carolina experience is preferred, not mandatory.\np16.3|-\nEND|45"
+    },
+    {
+      "name": "STATE8",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 10.419,
+      "queue_seconds": 1.9700019038282335e-06,
+      "ttft_seconds": 3.726,
+      "model_seconds": 10.419,
+      "usage": {
+        "input_tokens": 19811,
+        "cached_tokens": 1163,
+        "output_tokens": 997
+      },
+      "lines": 51,
+      "retries": 0,
+      "log": [],
+      "output": "p17.1|Shortlisted proponents deemed capable of competing must participate in a presentation/interview with City subject matter experts.\np17.2|The City will record the selection presentation.\np17.3|The City will provide shortlisted proponents the presentation agenda and details according to the schedule.\np17.4|Presentation dates are TBD; the City selection team will complete its evaluation after presentations.\np17.5|The City will select the proposal it considers most valuable.\np17.6|After presentations, selected proponent(s) will enter negotiations.\np17.7|Selected proponents will be notified in writing by email.\np17.8|Unselected proponents will be notified in writing by email.\np17.9|-\np17.h1|-\np17.10|The City selected Oracle ERP, HCM, and Utility Billing as its enterprise solutions after extensive due diligence.\np17.11|-\np17.12|This component list informs prospective implementation partners preparing implementation proposals.\np17.13|The City engaged Info-Tech Research Group to help select the implementation partner.\np17.14|Info-Tech\u2019s engagement covered ERP, HCM, and Utility Billing vision and strategy, solution evaluation and selection, and implementation partner selection.\np17.15|The partner selection process follows Info-Tech Research Group\u2019s ERP Partner Selection methodology.\np17.16|The structured process seeks a qualified partner whose implementation solution satisfies the City\u2019s business process, IT, and software requirements.\np17.t1r1|The solution includes Oracle Fusion Human Capital Management Base Cloud Service.\np17.t1r4|The solution includes Oracle Fusion Human Resource Help Desk Cloud Service.\np17.t1r5|The solution includes Oracle Fusion Recruiting Cloud Service.\np17.t1r6|The solution includes Oracle Fusion Workforce Health and Safety Incidents Cloud Service.\np17.t1r7|The solution includes Oracle Fusion HCM Communicate Cloud Service.\np17.t1r8|The solution includes Oracle Fusion Talent Management Cloud Service.\np17.t1r9|The solution includes Oracle Fusion Workforce Compensation Cloud Service.\np17.t1r10|The solution includes Oracle Fusion Payroll Cloud Service for United States.\np17.t1r11|The solution includes Oracle Fusion Time and Labor Cloud Service.\np18.t1r1|The solution includes Oracle Fusion Learning Cloud Service.\np18.t1r2|The solution includes Oracle Fusion Enterprise Resource Planning Cloud Service.\np18.t1r3|The solution includes Oracle Fusion Procurement Cloud Service.\np18.t1r4|The solution includes Oracle Fusion Supply Chain Execution Cloud Service.\np18.t1r5|The solution includes Oracle Fusion Risk Management Cloud Service.\np18.t1r6|The solution includes Oracle HIPAA Advanced Security for Fusion SaaS in the Oracle Public Cloud.\np18.t1r7|The solution includes Oracle Database Vault and Break Glass for Fusion Cloud Service.\np18.t1r8|The solution includes Oracle Fusion WebCenter Forms Recognition Cloud Service.\np18.t1r9|The solution includes Oracle Enterprise Performance Management Enterprise Cloud Service.\np18.t1r10|The solution includes Oracle Additional Application for Oracle Enterprise Performance Management Enterprise Cloud Service.\np18.t1r12|The solution includes Oracle Utilities Customer Cloud Service (B90577).\np18.t1r13|The solution includes Oracle PaaS and IaaS Universal Credits.\np18.h1|-\np18.1|The ideal proponent should have successfully implemented Oracle ERP in a local government environment.\np18.2|The successful proponent must deliver the City-approved Oracle ERP design, installation, implementation, configuration, user acceptance testing, training, system integration, and connectivity to existing applications.\np18.3|The proponent is expected to provide related professional services, including best-practice guidance, process reengineering, training, project management, migration assistance, implementation, integration, and report development, timely and professionally.\np18.4|Services should be delivered by experienced Oracle ERP experts who have successfully implemented comparable projects covering the in-scope solution modules.\np18.5|The RFP seeks the City\u2019s best and most experienced implementation partner.\np18.6|The City will award to the qualified proponent whose proposal is most advantageous, considering price and other factors.\np18.7|Other factors that may contribute to selection include the following listed considerations.\np18.8|Selection may consider the project approach and understanding of the City\u2019s objectives and requirements.\np18.9|Selection may consider the proponent\u2019s implementation methodology and success.\np18.10|Selection may consider the ability to meet the City\u2019s functionality, usability, performance, flexibility, integration, and technology requirements.\np18.11|Selection may consider the proponent\u2019s experience in local government environments similar to the City.\nEND|50"
+    },
+    {
+      "name": "STATE9",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 16.48,
+      "queue_seconds": 1.6450030670966953e-06,
+      "ttft_seconds": 8.117,
+      "model_seconds": 16.48,
+      "usage": {
+        "input_tokens": 19794,
+        "cached_tokens": 1163,
+        "output_tokens": 1725
+      },
+      "lines": 55,
+      "retries": 0,
+      "log": [
+        "every unit answered, but no END line"
+      ],
+      "output": "p19.1|Customer reference feedback may contribute to selection.\np19.2|Compliance with the City\u2019s terms and conditions may contribute to selection.\np19.3|Ability to integrate with other City systems may contribute to selection.\np19.4|Cost and quality of ongoing training, maintenance, and support may contribute to selection.\np19.h1|-\np19.5|The Proponent shall provide a detailed description of its project management approach and implementation methodology.\np19.6|The Proponent should propose realistic phasing of the solution components.\np19.7|The Proponent must state assumptions and dependencies behind its implementation approach, such as big bang or phased.\np19.8|The Proponent shall provide lead-resource bios and project-team structure, clearly defining roles and responsibilities.\np19.9|The Proponent should provide a module-based project plan with timelines, milestones, deliverables, and City staff commitment expectations.\np19.10|The project plan should identify the critical path and dependencies among tasks.\np19.11|The project plan should include a risk management plan with potential risks and mitigation strategies.\np19.12|The Proponent should identify whether implementation will be phased or big bang and describe risk mitigation and delay prevention.\np19.13|The Proponent should describe tools and technologies for project tracking, documentation, and collaboration.\np19.14|The Proponent should include regular review meetings to ensure alignment with project objectives.\np19.15|The Proponent should describe organizational change readiness, a change management plan, stakeholder engagement, and how change impacts will be assessed and managed.\np19.16|The Proponent should detail communication techniques, frequency, format, contacts, methods, and materials.\np19.17|The Proponent should include a crisis communication plan for major issues or project-direction changes.\np19.18|The Proponent should detail its approach to identifying process inefficiency.\np19.19|The Proponent should explain techniques and tools for documenting current processes, identifying inefficiencies, and gathering requirements.\np19.20|The Proponent should detail requirements and workflow design, including version control and change tracking to document and review changes.\np19.21|The Proponent should include data-migration prerequisites, activities, and the roles of City and Proponent staff.\np19.22|The Proponent should describe data validation and cleansing to ensure accuracy and completeness.\np19.23|The Proponent should discuss experienced developers for REST API, Web Services, and FBDI interfaces, plus integration error handling and troubleshooting.\np19.24|The Proponent should explain training organization by user type or process, delivery methods, and effectiveness evaluation such as quizzes or feedback surveys.\np19.25|The Proponent should detail functional, user acceptance, and system integration testing levels and responsibilities.\np19.26|The Proponent should detail bug tracking and resolution processes.\np19.27|The Proponent should cover deployment and business readiness, release management, a back-out plan, and approvals before production.\np19.28|The Proponent should describe post-go-live system monitoring, support, and ticketing.\np19.29|The Proponent should discuss long-term maintenance, including management of upgrades, patches, and enhancements.\np19.30|The Proponent should include a user-feedback loop for continuous improvement.\np20.h1|-\np20.1|The City will require the Proponent to develop specific interfaces between Oracle ERP and other City systems.\np20.2|For each interface, the Proponent shall configure, code, and test all applications, application extensions, and data acquisition/interfaces.\np20.3|The Proponent should identify existing experience or pre-built connectors for listed software.\np20.4|The Proponent should refer to Appendix B for applications and expected disposition.\np20.5|The Proponent should refer to the attached RFP #24-0031 Proponent Application Inventory list for further specific requirements.\np20.h2|-\np20.6|Testing at different implementation phases is critical to ensure the solution meets the City\u2019s needs.\np20.7|The Proponent must describe its testing methodology, phases, and implementation-team and City-resource roles and responsibilities.\np20.8|The Proponent must outline testing success and acceptance criteria, including benchmarks or KPIs to measure solution effectiveness and efficiency.\np20.9|The Proponent must delineate testing dependencies, risks, and mitigation strategies.\np20.10|The Proponent must provide a realistic schedule for each testing phase, with timelines, milestones, deliverables, and review meetings.\np20.11|The testing schedule should account for City operational constraints and potential implementation challenges.\np20.12|The Proponent should describe how discrepancies, defects, and deviations will be documented, addressed, and resolved.\np20.13|The Proponent should describe retesting and validation after modifications or corrections.\np20.14|The Proponent should describe training, support, and documentation for City resources to support transition and knowledge transfer throughout testing.\np20.15|The training, support, and documentation should enable City resources to operate, maintain, and troubleshoot the solution independently after implementation.\np20.16|The Proponent must describe the solution acceptance process, including criteria and procedures for formal City acceptance.\np20.17|The acceptance process should cover final validation, approval, and sign-off required to confirm requirements are met and the solution is ready for operational deployment.\np20.18|Proponents are requested to describe available customer support levels or tiers and price each package.\np20.19|Post-implementation support options and prices are optional at this time; the City wants to understand them.\np20.20|The Proponent should include ongoing training options beyond training included in implementation activities.\np20.h3|-\np20.21|For each support tier, provide service nature and price and invoicing, commitment terms and change penalties, availability, request process and response times, escalation, and prioritization."
+    },
+    {
+      "name": "STATE10",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 15.139,
+      "queue_seconds": 2.2050007828511298e-06,
+      "ttft_seconds": 6.389,
+      "model_seconds": 15.138,
+      "usage": {
+        "input_tokens": 19849,
+        "cached_tokens": 1163,
+        "output_tokens": 1621
+      },
+      "lines": 67,
+      "retries": 0,
+      "log": [],
+      "output": "p21.1|Provide a copy of a standard service level agreement consistent with the proposed services.\np21.2|Include standard issue-resolution response times; escalation and severity levels and definitions; resolution targets; and maintenance and update support, including release frequency and how updates, patches, and upgrades are communicated and implemented for the City.\np21.3|Describe other services that could benefit the City, including any performance tuning, optimization, consulting, auditing, proactive monitoring, alerting, or preventative maintenance.\np21.h1|-\np21.4|Provide details of training offerings for system administrators, normal users, and super users, such as classroom, onsite, remote, tutorial, or reference-material training.\np21.5|Specify preferred training patterns, such as training super users to train others, large group sessions, or ad hoc topic training.\np21.6|Indicate whether role-based certification programs are available and describe their structure, benefits, and costs.\np21.7|Explain the availability of customized training for the City and provide pricing models for custom training.\np21.8|Explain how training materials are kept current with system updates and upgrades.\np21.9|Describe any community or forum support where users can share experiences, solutions, and learn from each other.\np21.10|-\np21.11|Provide company and service information, references, and descriptions of projects similar in size, application, and scope.\np21.12|Disclose in the RFP all partnerships and third parties proposed for the software, services, or support response.\np21.13|Provide the requested information in the RFP #24-0031 City of Durham - Partner Response Template.\np21.h2|-\np21.14|Provide the proponent\u2019s full legal name, year established, head office location, and other contact addresses.\np21.15|Provide the company\u2019s legal status and ownership, such as corporation, private, or publicly traded.\np21.16|Provide the number of people currently employed.\np21.17|Provide the number of employees dedicated to customer support.\np21.18|Provide the number of employees dedicated to implementation activity.\np21.19|Describe the company\u2019s organizational structure and key management personnel.\np21.20|Describe the company\u2019s core competencies and differentiators.\np21.21|Identify certifications, awards, or industry recognitions received.\np21.22|Disclose legal disputes or litigation the company has been involved in during the past 5 years.\np21.h3|-\np21.23|Provide documents substantiating the proponent\u2019s financial viability.\np21.24|Publicly traded companies must include their most recent annual report, including financial performance.\np22.1|Highlight strategic partnerships or alliances that contribute to the company\u2019s financial stability.\np22.2|Provide an overview of the company\u2019s growth trend over the last five years.\np22.h1|-\np22.3|Provide customer case studies and references showing previous Oracle ERP experience and relevant local government experience.\np22.4|Provide actual customer-reference points of contact when requested during the shortlisted-proponent phase.\np22.5|Provide evidence of ongoing relationships or repeat business with references, such as managed services.\np22.6|-\np22.h2|-\np22.7|Use the provided pricing sheet template to price implementation activities.\np22.8|Pricing is indicative and may change during discovery or negotiation with the selected proponent.\np22.9|Provide pricing as precisely as possible using the information provided.\np22.10|List all one-time costs for initial solution setup and implementation.\np22.11|Provide an estimated cost for each sub-item, such as installation, integration, and customization.\np22.12|For a multi-year implementation, show the years in which costs will be incurred.\np22.13|Use the \u201cOther (please specify)\u201d slots for items not listed.\np22.14|The template sums the sections and rows.\np22.15|Use the Other Charges section for additional costs not covered in the listed categories.\np22.16|Other charges may include interface or integration tools and other miscellaneous expenses.\np22.17|Use the \u201cOther (please specify)\u201d slots as needed.\np22.18|Use the Vendor Comments column to provide additional cost context or clarification.\np22.19|Detail assumptions, discounts, or specific conditions tied to a price in the Vendor Comments column.\np22.20|Attach relevant documentation for items indicated, such as support service levels or training options.\np22.21|Attachments help the City understand the proposed pricing structure.\np22.22|Fill out all pricing fields accurately.\np22.23|Identify non-applicable cost items in the template\u2019s comments column.\np22.24|Support charges are optional and will not be used to evaluate the overall score.\np22.25|Proponents are encouraged to provide managed-services options.\np22.26|For Support Fees, state the support type and service level and attach supporting documentation.\np22.27|For Ongoing Training, specify training type and post-go-live options and attach supporting documentation.\np22.28|Prices should reflect all costs associated with implementation.\np22.29|Provide prices in $USD.\np22.30|If a contract results from this RFP, the proposed contract is fixed-price unless otherwise stated.\np22.31|The proponent must keep its prices valid for 180 days of the RFP due date.\np22.32|The City, through the Info-Tech contact, may release a proponent from the price-validity obligation by written letter specifically referring to this section if the contact determines the proponent or proposal will not meet the City\u2019s needs.\np22.33|Provide pricing using the RFP #24-0031 Proponent Pricing Response Template.\np22.h3|-\np22.34|Provide details for 3 previously completed similar projects.\np22.35|For each project, describe the project and similarities, key milestone dates, discovered costs, initial estimated costs, and total final cost.\np22.36|The City notes that projects differ and the provided cost references do not guarantee a similar final cost for the City.\nEND|66"
+    },
+    {
+      "name": "STATE11",
+      "kind": "state",
+      "status": "ok",
+      "seconds": 6.311,
+      "queue_seconds": 1.9750004867091775e-06,
+      "ttft_seconds": 4.261,
+      "model_seconds": 6.311,
+      "usage": {
+        "input_tokens": 19594,
+        "cached_tokens": 1163,
+        "output_tokens": 455
+      },
+      "lines": 16,
+      "retries": 0,
+      "log": [],
+      "output": "p23.h1|-\np23.1|For any tasks or resources billed hourly, the Proponent must provide a complete list of hourly rates.\np23.2|For each billing rate, the Proponent must describe the rate, example tasks, how work is assigned to rates, and any decision-making process.\np23.3|For proposed resources, the Proponent must identify the applicable billing rate if rates are based on resource or resource type.\np23.4|For project management, the Proponent must describe how resource or task time is tracked for billing.\np23.5|The Proponent must include an example of standard reports or invoice details provided for time-and-materials billing.\np23.h2|-\np23.6|If the Proponent offers project components or services at a standard fixed cost, it must describe each, including in-scope items and commonly misunderstood out-of-scope elements.\np23.h3|-\np23.7|The Proponent shall provide other relevant costing information, including pricing structures, fees, and discounts, so the City can understand pricing variables for project completion or beyond.\np23.8|-\np23.h4|-\np23.9|The contract term is 3 years, with two one-year renewal options.\np23.10|The City may terminate any resulting contract on thirty (30) days written notice.\np23.11|-\nEND|15"
+    },
+    {
+      "name": "CHECK",
+      "kind": "check",
+      "status": "ok",
+      "seconds": 27.246,
+      "queue_seconds": 1.6779995348770171e-06,
+      "ttft_seconds": 25.587,
+      "model_seconds": 27.246,
+      "usage": {
+        "input_tokens": 19544,
+        "cached_tokens": 0,
+        "output_tokens": 2917
+      },
+      "lines": 8,
+      "retries": 0,
+      "log": [],
+      "output": "Q|Section 4.1 says \u201cRefer to\u201d for the full component list, but gives no reference|p17.11|\nQ|All mandatory requirements must be met, but the City reserves the right to negotiate changes even to mandatory requirements|p16.1,p13.21|\nQ|The EBOP form is Attachment A in the submission instructions but Attachment B in the proposal-format checklist|p12.26,p14.18|\nQ|The Workforce Diversity Questionnaire is identified as an online form, but the proposal-format checklist calls it Attachment A, which is identified elsewhere as EBOP|p13.4,p14.17,p11.10|\nQ|Appendix A is said to contain the Model Services Contract, but it is absent from the supplied RFP text|p5.22|\nQ|Appendix B is said to contain the applications list and disposition, but it is absent from the supplied RFP text|p7.6|\nQ|The attached Proponent Application Inventory is referenced but absent from the supplied RFP text|p20.5|\nEND|7"
+    },
+    {
+      "name": "XREF",
+      "kind": "xref",
+      "status": "ok",
+      "seconds": 89.77,
+      "queue_seconds": 1.9090002751909196e-06,
+      "ttft_seconds": 78.704,
+      "model_seconds": 89.77,
+      "usage": {
+        "input_tokens": 19998,
+        "cached_tokens": 0,
+        "output_tokens": 11284
+      },
+      "lines": 89,
+      "retries": 0,
+      "log": [],
+      "output": "REF|p4.11|figure below|none|section|\nREF|p4.12|grey bars in the middle|none|section|\nREF|p5.1|business requirements previously established|none|section|\nREF|p5.15|any addenda to it|none|attachment|\nREF|p5.15|any attached schedules|none|attachment|\nREF|p5.22|RFP #24-0031\u2013 -Appendix A- Model Services Contract|none|attachment|Model Services Contract\nREF|p6.2|North Carolina public records law|none|external|\nREF|p7.5|Table 1|p7.t1r1|section|\nREF|p7.6|Appendix B|none|attachment|applications and anticipated disposition\nREF|p7.7|Table 2|p7.t2r1|section|\nREF|p7.7|Table 3|p8.1|section|\nREF|p8.2|following table|p8.t3r1|section|\nREF|p8.4|weeks identified|p8.t3r4|section|\nREF|p9.12|this section (Trade Secrets and Confidentiality)|p9.8|section|\nREF|p9.13|this section (Trade Secrets and Confidentiality)|p9.8|section|\nREF|p9.28|subsection (a) above|p9.18|section|\nREF|p10.2|subsection (c) below|p10.3|section|\nREF|p10.4|(b) above|p9.27|section|\nREF|p10.4|subsection (a) above|p9.18|section|\nREF|p10.4|Charges|p10.8|section|\nREF|p10.4|Indemnitees|p10.9|section|\nREF|p10.8|this subsection (c)|p10.3|section|\nREF|p10.10|this section|p9.7|section|\nREF|p10.12|this agreement|p5.22|attachment|Model Services Contract\nREF|p10.13|This subsection (c)|p10.3|section|\nREF|p10.13|indemnification and warranty provisions in the contract between the City and the proponent|p5.22|attachment|Model Services Contract\nREF|p10.14|laws of the State of North Carolina|none|external|\nREF|p10.15|North Carolina General Statutes|none|external|\nREF|p11.1|required herein|p10.17|section|\nREF|p11.5|online form|p11.5|attachment|Contractor Workforce Diversity Questionnaire\nREF|p11.6|printable copy|p11.5|attachment|Contractor Workforce Diversity Questionnaire\nREF|p11.7|Diversity Questionnaire|p11.5|attachment|Contractor Workforce Diversity Questionnaire\nREF|p11.10|RFP #24-0031 Attachment A \u2013 EBOP fillable professional Services for Equal Business Opportunity Program (EBOP)|p11.10|attachment|Equal Business Opportunity Program\nREF|p11.10|UBE forms|p11.10|attachment|UBE forms\nREF|p11.12|UBE forms that are in the RFP|p11.10|attachment|UBE forms\nREF|p11.13|UBE material in this RFP|p11.10|attachment|UBE forms\nREF|p11.13|Contracts & Compliance Division's webpage|none|external|\nREF|p11.16|list of companies that are engaged in a boycott of Israel|none|external|\nREF|p11.16|list created by the Treasurer|none|external|\nREF|p11.17|147 86.81(a)(1)|none|external|\nREF|p11.18|147 86.58|none|external|\nREF|p11.21|Americans with Disabilities Act|none|external|\nREF|p12.5|this Statement of City EEO Policy|p11.24|section|\nREF|p12.18|City website on the Purchasing Division\u2019s webpage|none|external|\nREF|p12.20|designated City of Durham contact|p5.9|section|\nREF|p12.22|following|p12.23|section|\nREF|p12.24|RFP #24-0031 Proponent Response Template|p12.24|attachment|Proponent Response Template\nREF|p12.25|RFP #24-0031 Proponent Pricing Template|p12.25|attachment|Proponent Pricing Template\nREF|p12.26|RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form|p11.10|attachment|EBOP Instruction and Fillable Form\nREF|p13.1|RFP #24-0031 UBE Statement of Intent|p13.1|attachment|UBE Statement of Intent\nREF|p13.1|two following questions|p13.2|section|\nREF|p13.1|two following questions|p13.3|section|\nREF|p13.4|RFP #24-0031 Link to form - click link for Workforce Diversity Questionnaire online form|p11.5|attachment|Workforce Diversity Questionnaire\nREF|p13.5|printable copy|p11.5|attachment|Contractor Workforce Diversity Questionnaire\nREF|p13.7|North Carolina law governing the transaction of business in the State of North Carolina|none|external|\nREF|p13.15|questions listed in this RFP|none|section|\nREF|p13.21|this document|none|section|\nREF|p13.21|addendums to this document|none|attachment|\nREF|p13.21|this provision|p13.21|section|\nREF|p13.23|This subparagraph B|p13.21|section|\nREF|p13.23|UBE portions|p11.10|section|\nREF|p13.24|stated format|p13.h1|section|\nREF|p13.26|This subsection (C)|p13.24|section|\nREF|p13.27|subsections (A) and (B)|p13.20|section|\nREF|p13.27|subsections (A) and (B)|p13.21|section|\nREF|p13.28|following items|p14.1|section|\nREF|p14.12|Section 4|p17.9|section|\nREF|p14.13|Section 6|p21.10|section|\nREF|p14.14|Section 7|p22.6|section|\nREF|p14.15|demonstration period|p17.1|section|\nREF|p14.17|Attachment A|p11.10|attachment|Workforce Diversity form\nREF|p14.18|Attachment B|p14.18|attachment|Equal Business Opportunity Program Procurement Forms\nREF|p15.5|these criteria|p15.t1r1|section|\nREF|p16.1|following are those mandatory requirements|p16.t2r1|section|\nREF|p16.t2r1|section 4.1|p17.h1|section|\nREF|p17.3|schedule outlined below|p17.4|section|\nREF|p17.11|Refer to|none|section|\nREF|p17.11|below|p17.t1r1|section|\nREF|p17.12|This list|p17.t1r1|section|\nREF|p18.4|section 4.1|p17.h1|section|\nREF|p18.7|following|p18.8|section|\nREF|p20.4|Appendix B|none|attachment|applications and expected disposition\nREF|p20.5|attached RFP #24-0031 Proponent Application Inventory list|none|attachment|Proponent Application Inventory\nREF|p21.13|RFP #24-0031 City of Durham - Partner Response Template|p21.13|attachment|Partner Response Template\nREF|p22.7|pricing sheet template|p12.25|attachment|Proponent Pricing Template\nREF|p22.20|support service levels|p20.21|section|\nREF|p22.20|training options|p20.20|section|\nREF|p22.33|RFP #24-0031 Proponent Pricing Response Template|p22.33|attachment|Proponent Pricing Response Template\nEND|80"
+    },
+    {
+      "name": "BRIEF.buyer",
+      "kind": "brief",
+      "status": "ok",
+      "seconds": 4.206,
+      "queue_seconds": 2.7339992811903358e-06,
+      "ttft_seconds": 2.459,
+      "model_seconds": 4.206,
+      "usage": {
+        "input_tokens": 1698,
+        "cached_tokens": 0,
+        "output_tokens": 479
+      },
+      "lines": 8,
+      "retries": 0,
+      "log": [],
+      "output": "Buyer|City of Durham|1\nSolicitation|Request for Proposal (RFP) #24-0031 for an Oracle ERP Implementation Partner|2\nWhat they are buying|An implementation partner to deploy and integrate Oracle ERP and Utility Billing solutions.|3,6\nWhy|To select a qualified, compatible partner and implement an integrated solution aligned with the City\u2019s business vision, goals, and requirements.|7,12,34,69\nScale|Full-time employees: 2,459; Part-time employees: 258; Seasonal employees: 186; Total employees: 2,903; module user counts include 3,000 HR \u2013 Talent Mgmt full-access users and 3,000 HR \u2013 Workforce Mgmt users.|52,53,57,58,59,60\nCurrent situation|The City\u2019s systems are largely unintegrated and disparate, with manual work and limited reporting; it uses Tyler Munis for financial and procurement solutions and Tyler Munis Utility for utility services; the City selected Oracle ERP, HCM, and Utility Billing as its enterprise solutions.|19,20,26,37,43,64\nContacts|For help with UBE forms, call the City\u2019s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180; Info-Tech\u2019s consulting partner handles post-submission contact.|15,62\nEND|7"
+    },
+    {
+      "name": "BRIEF.submission",
+      "kind": "brief",
+      "status": "ok",
+      "seconds": 4.325,
+      "queue_seconds": 2.0229999790899456e-06,
+      "ttft_seconds": 2.237,
+      "model_seconds": 4.325,
+      "usage": {
+        "input_tokens": 1405,
+        "cached_tokens": 0,
+        "output_tokens": 465
+      },
+      "lines": 7,
+      "retries": 0,
+      "log": [],
+      "output": "Deadline|2024-06-10 at 2 pm ET|5\nHow to submit|Email proposals to ubcfinance@durhamnc.gov; copy Ahmed Ebrahim at aebrahim@infotech.com; subject \u201cRFP #24-0031 \u2013 Proposal Submission - (proponent name)\u201d|20,21\nFormat|Proposal response in PDF or Microsoft Word; templates in Microsoft Excel; follow the format described in the RFP; put relevant information not applicable to listed questions in an appendix|22,23,24,29,30\nWhat to include|Executive Summary of the ERP offering; marketing collateral provided; contact information; proponent legal status and signers; completed response and pricing templates; requested information in the City of Durham - Partner Response Template; relevant documentation for indicated items|32,33,34,35,36,37,38,39,40,41,42,43,48,49,50\nRequired forms|Completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form; separate RFP #24-0031 UBE Statement of Intent answering units p13.2 and p13.3; Workforce Diversity Questionnaire; Equal Business Opportunity Program Procurement Forms, Attachment B|25,26,27,44,45\nQuestions|Direct questions through the identified City of Durham contact; questions due 2024-05-24 at 2 pm ET; no response to questions or clarification requests requiring addenda received after 2024-05-24 2:00 pm ET|2,4,19\nEND|6"
+    },
+    {
+      "name": "BRIEF.gates",
+      "kind": "brief",
+      "status": "ok",
+      "seconds": 3.941,
+      "queue_seconds": 1.720000000204891e-06,
+      "ttft_seconds": 2.314,
+      "model_seconds": 3.941,
+      "usage": {
+        "input_tokens": 581,
+        "cached_tokens": 0,
+        "output_tokens": 429
+      },
+      "lines": 5,
+      "retries": 0,
+      "log": [],
+      "output": "Who may bid|Must comply with North Carolina law governing the transaction of business in the state and be an Oracle-approved partner in good standing, authorized in the United States to implement Oracle Fusion and related solutions described in Section 4.1|5,10\nExperience required|Similar-scope implementation experience from the last 5 years, including a comparable-size U.S. municipality and at least two municipalities with populations of 100k\u2013500k; North Carolina experience is preferred, not mandatory|11\nBefore the deadline|Send initial submissions to Underutilized Business Compliance Division at ubcfinance@durhamnc.gov and copy Ahmed Ebrahim at aebrahim@infotech.com; do not contact City personnel directly|1\nRejected if|The City may disqualify a proponent for directly contacting City personnel or demonstrating insufficient understanding of the RFP; may reject a proposal that does not respond to all RFP requirements, fails to establish the proposer is qualified, or fails to follow requested instructions; submission must meet 100% of mandatory requirements to be considered for evaluation and award|2,4,6,7,8,9\nEND|4"
+    },
+    {
+      "name": "BRIEF.scoring",
+      "kind": "brief",
+      "status": "ok",
+      "seconds": 4.125,
+      "queue_seconds": 1.7400016076862812e-06,
+      "ttft_seconds": 2.664,
+      "model_seconds": 4.125,
+      "usage": {
+        "input_tokens": 1013,
+        "cached_tokens": 0,
+        "output_tokens": 425
+      },
+      "lines": 6,
+      "retries": 0,
+      "log": [],
+      "output": "Method|Best value: the City selects the proposal it considers most valuable and most advantageous, considering price and other factors; it need not be the lowest-priced.|4,19,23\nCriteria|Project understanding; project management; implementation approach; experience and qualifications, including Oracle and comparable public-sector experience; functionality, usability, performance, flexibility, integration and technology; references; compliance with City terms and conditions; ongoing training, maintenance and support. No points or weights stated.|11,12,13,14,25,26,27,28,29,30,31,32\nPrice|Indicative project costs, support, training and maintenance costs, and implementation cost breakdown are considered; price is considered with other factors. No points or weight stated.|15,23,32\nStages|Shortlisted proponents participate in a presentation/interview with City subject matter experts; after presentations, selected proponent(s) enter negotiations.|16,20\nWho decides|Evaluators inform a recommendation to the City Manager or City Council; the City Manager or City Council award the contract and are not bound to use the criteria or recommendation.|9,23\nEND|5"
+    },
+    {
+      "name": "BRIEF.questions",
+      "kind": "brief",
+      "status": "ok",
+      "seconds": 4.193,
+      "queue_seconds": 1.7320016922894865e-06,
+      "ttft_seconds": 3.093,
+      "model_seconds": 4.193,
+      "usage": {
+        "input_tokens": 453,
+        "cached_tokens": 0,
+        "output_tokens": 349
+      },
+      "lines": 3,
+      "retries": 0,
+      "log": [],
+      "output": "Contradictions|How should proponents reconcile the requirement to meet all mandatory requirements with the City\u2019s right to negotiate changes to them?; Is the EBOP form Attachment A or Attachment B, and is the Workforce Diversity Questionnaire an online form or Attachment A?|5,6,7\nUnclear points|What will the livable wage rate be after 2023-06-30?; When will presentations take place?; What reference gives the full component list in Section 4.1?; Can the City provide Appendix A, Appendix B, and the Proponent Application Inventory, which are absent from the supplied RFP text?|1,2,3,4,8,9,10\nEND|2"
+    },
+    {
+      "name": "GROUP.B",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 4.158,
+      "queue_seconds": 1.8020000425167382e-06,
+      "ttft_seconds": 3.819,
+      "model_seconds": 4.158,
+      "usage": {
+        "input_tokens": 1836,
+        "cached_tokens": 0,
+        "output_tokens": 501
+      },
+      "lines": 4,
+      "retries": 0,
+      "log": [],
+      "output": "LIST|Current technology environment|37,38,39,40,41,42,43,44\nLIST|Expected users by module|48,49,50,51,52,53,54,55\nLIST|Employee counts|57,58,59,60\nEND|3"
+    },
+    {
+      "name": "GROUP.C",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 4.188,
+      "queue_seconds": 1.8700011423788965e-06,
+      "ttft_seconds": 4.092,
+      "model_seconds": 4.188,
+      "usage": {
+        "input_tokens": 1776,
+        "cached_tokens": 0,
+        "output_tokens": 462
+      },
+      "lines": 2,
+      "retries": 0,
+      "log": [],
+      "output": "LIST|Minimum insurance limits|28,30,34,36\nEND|1"
+    },
+    {
+      "name": "GROUP.X",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 2.809,
+      "queue_seconds": 2.2889980755280703e-06,
+      "ttft_seconds": 2.765,
+      "model_seconds": 2.809,
+      "usage": {
+        "input_tokens": 601,
+        "cached_tokens": 0,
+        "output_tokens": 292
+      },
+      "lines": 1,
+      "retries": 0,
+      "log": [],
+      "output": "END|0"
+    },
+    {
+      "name": "GROUP.D",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 3.323,
+      "queue_seconds": 1.691998477326706e-06,
+      "ttft_seconds": 3.225,
+      "model_seconds": 3.323,
+      "usage": {
+        "input_tokens": 520,
+        "cached_tokens": 0,
+        "output_tokens": 334
+      },
+      "lines": 2,
+      "retries": 0,
+      "log": [],
+      "output": "LIST|Procurement timeline milestones|5,6,7,8\nEND|1"
+    },
+    {
+      "name": "GROUP.S",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 7.399,
+      "queue_seconds": 1.776999852154404e-06,
+      "ttft_seconds": 7.097,
+      "model_seconds": 7.399,
+      "usage": {
+        "input_tokens": 1275,
+        "cached_tokens": 0,
+        "output_tokens": 947
+      },
+      "lines": 5,
+      "retries": 0,
+      "log": [],
+      "output": "LIST|UBE form completion methods|9,10\nLIST|Required proposal submission documents|14,15,16,17,18\nLIST|Proposal Response Template sections|31,32\nLIST|Proposal contents|23,25,34,35\nEND|4"
+    },
+    {
+      "name": "GROUP.E",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 2.912,
+      "queue_seconds": 1.8230020941700786e-06,
+      "ttft_seconds": 2.654,
+      "model_seconds": 2.912,
+      "usage": {
+        "input_tokens": 1095,
+        "cached_tokens": 0,
+        "output_tokens": 328
+      },
+      "lines": 3,
+      "retries": 0,
+      "log": [],
+      "output": "LIST|Evaluation criteria|11,12,13,14,15\nLIST|Other selection considerations|25,26,27,28,29,30,31,32\nEND|2"
+    },
+    {
+      "name": "GROUP.R",
+      "kind": "group",
+      "status": "ok",
+      "seconds": 6.016,
+      "queue_seconds": 2.0949992176610976e-06,
+      "ttft_seconds": 5.7,
+      "model_seconds": 6.015,
+      "usage": {
+        "input_tokens": 3487,
+        "cached_tokens": 0,
+        "output_tokens": 683
+      },
+      "lines": 4,
+      "retries": 0,
+      "log": [],
+      "output": "SAME|12,13\nSAME|31,113\nLIST|Oracle solution components|35,36,37,38,39,40,41,42,43,44,45,46,47,48,49,50,51,52,53,54,55\nEND|3"
+    }
+  ],
+  "playbook": "rfp@1",
+  "xref": {
+    "status": "ok",
+    "found": 88,
+    "malformed": 0,
+    "dropped": 8,
+    "external": 10,
+    "checked": 69,
+    "verified": 68,
+    "problems": 3,
+    "end_count": 80,
+    "error": ""
+  },
+  "xref_conflicts": 3,
+  "summaries": {
+    "buyer": [
+      {
+        "row": "Buyer",
+        "text": "City of Durham",
+        "fact_ids": [
+          "f_b4273062cb"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Solicitation",
+        "text": "Request for Proposal (RFP) #24-0031 for an Oracle ERP Implementation Partner",
+        "fact_ids": [
+          "f_aec41fd5ff"
+        ],
+        "checked": true
+      },
+      {
+        "row": "What they are buying",
+        "text": "An implementation partner to deploy and integrate Oracle ERP and Utility Billing solutions.",
+        "fact_ids": [
+          "f_db7ca2e370",
+          "f_0c4d7bb425"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Why",
+        "text": "To select a qualified, compatible partner and implement an integrated solution aligned with the City\u2019s business vision, goals, and requirements.",
+        "fact_ids": [
+          "f_a3999015bc",
+          "f_6d5a09283d",
+          "f_2222002b20",
+          "f_68dfc9cc68"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Scale",
+        "text": "Full-time employees: 2,459; Part-time employees: 258; Seasonal employees: 186; Total employees: 2,903; module user counts include 3,000 HR \u2013 Talent Mgmt full-access users and 3,000 HR \u2013 Workforce Mgmt users.",
+        "fact_ids": [
+          "f_72d8dcd9ac",
+          "f_f60aed10f6",
+          "f_1d27228d84",
+          "f_34c8424df0",
+          "f_a874d1fe70",
+          "f_310b74ddf6"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Current situation",
+        "text": "The City\u2019s systems are largely unintegrated and disparate, with manual work and limited reporting; it uses Tyler Munis for financial and procurement solutions and Tyler Munis Utility for utility services; the City selected Oracle ERP, HCM, and Utility Billing as its enterprise solutions.",
+        "fact_ids": [
+          "f_47388aae4a",
+          "f_c3ec948d17",
+          "f_fa2f0b0147",
+          "f_9052a2e88e",
+          "f_a88d23a13d",
+          "f_4fe6bb7014"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Contacts",
+        "text": "For help with UBE forms, call the City\u2019s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180; Info-Tech\u2019s consulting partner handles post-submission contact.",
+        "fact_ids": [
+          "f_83b47824f5",
+          "f_311bb4f074"
+        ],
+        "checked": true
+      }
+    ],
+    "submission": [
+      {
+        "row": "Deadline",
+        "text": "2024-06-10 at 2 pm ET",
+        "fact_ids": [
+          "f_816716ee8a"
+        ],
+        "checked": true
+      },
+      {
+        "row": "How to submit",
+        "text": "Email proposals to ubcfinance@durhamnc.gov; copy Ahmed Ebrahim at aebrahim@infotech.com; subject \u201cRFP #24-0031 \u2013 Proposal Submission - (proponent name)\u201d",
+        "fact_ids": [
+          "f_ca0e19546b",
+          "f_1c6d01d9b3"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Format",
+        "text": "Proposal response in PDF or Microsoft Word; templates in Microsoft Excel; follow the format described in the RFP; put relevant information not applicable to listed questions in an appendix",
+        "fact_ids": [
+          "f_81a4023023",
+          "f_7109273f6e",
+          "f_e5ef2ca1af",
+          "f_0985665bb2",
+          "f_b5395e5a21"
+        ],
+        "checked": true
+      },
+      {
+        "row": "What to include",
+        "text": "Executive Summary of the ERP offering; marketing collateral provided; contact information; proponent legal status and signers; completed response and pricing templates; requested information in the City of Durham - Partner Response Template; relevant documentation for indicated items",
+        "fact_ids": [
+          "f_15dadd25eb",
+          "f_595a05b410",
+          "f_f3c73a0fcf",
+          "f_d689d021bd",
+          "f_51f6c9ba95",
+          "f_89edd5fe11",
+          "f_cd70ddafdd",
+          "f_32c3f7f2ac",
+          "f_9b9b9b879d",
+          "f_e04ed8513a",
+          "f_5451f5214b",
+          "f_8fb2d53eac",
+          "f_b17a6efed4",
+          "f_bbf8ec56b1",
+          "f_e94c6cffb1"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Required forms",
+        "text": "Completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form; separate RFP #24-0031 UBE Statement of Intent answering units p13.2 and p13.3; Workforce Diversity Questionnaire; Equal Business Opportunity Program Procurement Forms, Attachment B",
+        "fact_ids": [
+          "f_7a1d0204b4",
+          "f_5727042881",
+          "f_de407a3b26",
+          "f_27ef30fb9a",
+          "f_136053243b"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Questions",
+        "text": "Direct questions through the identified City of Durham contact; questions due 2024-05-24 at 2 pm ET; no response to questions or clarification requests requiring addenda received after 2024-05-24 2:00 pm ET",
+        "fact_ids": [
+          "f_5c770e5f98",
+          "f_4bffa5f44f",
+          "f_6f2651c1d9"
+        ],
+        "checked": true
+      }
+    ],
+    "gates": [
+      {
+        "row": "Who may bid",
+        "text": "Must comply with North Carolina law governing the transaction of business in the state and be an Oracle-approved partner in good standing, authorized in the United States to implement Oracle Fusion and related solutions described in Section 4.1",
+        "fact_ids": [
+          "f_48cf16991b",
+          "f_ef7005ef02"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Experience required",
+        "text": "Similar-scope implementation experience from the last 5 years, including a comparable-size U.S. municipality and at least two municipalities with populations of 100k\u2013500k; North Carolina experience is preferred, not mandatory",
+        "fact_ids": [
+          "f_d6a3608bc1"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Before the deadline",
+        "text": "Send initial submissions to Underutilized Business Compliance Division at ubcfinance@durhamnc.gov and copy Ahmed Ebrahim at aebrahim@infotech.com; do not contact City personnel directly",
+        "fact_ids": [
+          "f_ed2b1d49a4"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Rejected if",
+        "text": "The City may disqualify a proponent for directly contacting City personnel or demonstrating insufficient understanding of the RFP; may reject a proposal that does not respond to all RFP requirements, fails to establish the proposer is qualified, or fails to follow requested instructions; submission must meet 100% of mandatory requirements to be considered for evaluation and award",
+        "fact_ids": [
+          "f_3a0ac06205",
+          "f_d72c744a26",
+          "f_88dd4507f9",
+          "f_b2c74b4d7b",
+          "f_11cf07195c",
+          "f_e4e2b0057f"
+        ],
+        "checked": true
+      }
+    ],
+    "scoring": [
+      {
+        "row": "Method",
+        "text": "Best value: the City selects the proposal it considers most valuable and most advantageous, considering price and other factors; it need not be the lowest-priced.",
+        "fact_ids": [
+          "f_27c405735f",
+          "f_ba02021708",
+          "f_01677e8786"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Criteria",
+        "text": "Project understanding; project management; implementation approach; experience and qualifications, including Oracle and comparable public-sector experience; functionality, usability, performance, flexibility, integration and technology; references; compliance with City terms and conditions; ongoing training, maintenance and support. No points or weights stated.",
+        "fact_ids": [
+          "f_e7bd611a9e",
+          "f_af28387c9a",
+          "f_fa32fca003",
+          "f_30434119e7",
+          "f_696e2ed7c7",
+          "f_94b920654a",
+          "f_0d1403ad0c",
+          "f_24b7c19a62",
+          "f_60374f0ba2",
+          "f_4b753dfac5",
+          "f_c6eba4d539",
+          "f_c0f046f071"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Price",
+        "text": "Indicative project costs, support, training and maintenance costs, and implementation cost breakdown are considered; price is considered with other factors. No points or weight stated.",
+        "fact_ids": [
+          "f_05b912c9b4",
+          "f_01677e8786",
+          "f_c0f046f071"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Stages",
+        "text": "Shortlisted proponents participate in a presentation/interview with City subject matter experts; after presentations, selected proponent(s) enter negotiations.",
+        "fact_ids": [
+          "f_ad6c714b69",
+          "f_511d3001aa"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Who decides",
+        "text": "Evaluators inform a recommendation to the City Manager or City Council; the City Manager or City Council award the contract and are not bound to use the criteria or recommendation.",
+        "fact_ids": [
+          "f_57e35c48b4",
+          "f_01677e8786"
+        ],
+        "checked": true
+      }
+    ],
+    "questions": [
+      {
+        "row": "Contradictions",
+        "text": "How should proponents reconcile the requirement to meet all mandatory requirements with the City\u2019s right to negotiate changes to them?; Is the EBOP form Attachment A or Attachment B, and is the Workforce Diversity Questionnaire an online form or Attachment A?",
+        "fact_ids": [
+          "f_739526e4c0",
+          "f_413a720531",
+          "f_04512038ab"
+        ],
+        "checked": true
+      },
+      {
+        "row": "Unclear points",
+        "text": "What will the livable wage rate be after 2023-06-30?; When will presentations take place?; What reference gives the full component list in Section 4.1?; Can the City provide Appendix A, Appendix B, and the Proponent Application Inventory, which are absent from the supplied RFP text?",
+        "fact_ids": [
+          "f_ebc17508d9",
+          "f_7aba9ed549",
+          "f_18c28476e2",
+          "f_b8893a5f8f",
+          "f_b1329eabb7",
+          "f_3087129800",
+          "f_21e2a044a1"
+        ],
+        "checked": true
+      }
+    ]
+  },
+  "groups": {
+    "list": 12,
+    "same": 2
+  },
+  "facts_in_groups": 79
+}

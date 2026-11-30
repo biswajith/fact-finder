@@ -1,0 +1,35 @@
+import { expect, test } from '@playwright/test';
+
+test('the bids list shows the bids, finds one, and starts a new one', async ({ page }) => {
+  await page.goto('/');
+  await expect(page.getByRole('heading', { name: 'Bids' })).toBeVisible();
+  const durham = page.getByRole('row', { name: /Durham/ });
+  await expect(durham).toContainText('Read');
+
+  await page.getByRole('searchbox', { name: 'Search' }).fill('nothing like this');
+  await expect(page.getByText('No bids match.')).toBeVisible();
+  await page.getByRole('searchbox', { name: 'Search' }).fill('durham');
+  await expect(durham).toBeVisible();
+
+  await page.getByRole('button', { name: 'New bid' }).click();
+  await page.getByRole('textbox', { name: 'Bid name' }).fill('Transit Hub CCTV');
+  await page.getByRole('button', { name: 'Create bid' }).click();
+  await expect(page).toHaveURL(/\/bids\/transit-hub-cctv\/intake$/);
+  await expect(page.getByRole('heading', { name: 'Transit Hub CCTV', level: 1 })).toBeVisible();
+});
+
+test('a bid before its first read shows the intake steps, and a read bid opens on its overview', async ({ page, request }) => {
+  await request.post('/api/bids', { data: { name: 'Home check' } });
+  await page.goto('/bids/home-check');
+  await expect(page.getByRole('heading', { name: 'Get this bid ready to read' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'This bid' }).getByText('Overview', { exact: true })).toHaveAttribute('aria-disabled', 'true');
+
+  await page.goto('/bids/durham');
+  await expect(page).toHaveURL(/\/bids\/durham\/overview$/);
+  await expect(page.getByRole('navigation', { name: 'This bid' }).getByRole('link', { name: 'Documents' })).toBeVisible();
+});
+
+test('a bid that does not exist says so', async ({ page }) => {
+  await page.goto('/bids/no-such-bid');
+  await expect(page.getByText('This bid could not be opened')).toBeVisible();
+});

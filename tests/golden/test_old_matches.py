@@ -1,0 +1,737 @@
+"""The old code reproduces every golden fixture (phase 0 of the rewrite).
+
+`tests/fixtures/golden/` holds what the old code produced for fixed inputs, captured before anything
+was deleted or replaced (docs/rewrite/steps/00-baselines.md section 2). Each fixture kind has one
+`produce_<kind>()` function that runs the code under test and returns plain data, and one test that
+compares it with the stored fixture. A later phase re-points a kind at the new code by editing its
+`produce_` function (and, where the stored format differs, converting in `tests/fixtures/golden/load.py`);
+the stored fixture does not change unless a difference is listed and justified.
+
+No model is called: every call goes to a client that records the request and answers from a script.
+`python tests/golden/capture.py` writes the fixtures from these same functions.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import contextlib
+import copy
+import dataclasses
+import itertools
+import json
+import re
+import sys
+import tempfile
+from pathlib import Path
+from unittest import mock
+
+import pytest
+
+HERE = Path(__file__).resolve().parent
+REPO = HERE.parent.parent
+sys.path.insert(0, str(REPO / "tests"))
+sys.path.insert(0, str(REPO / "tests" / "fixtures" / "golden"))
+
+import load  # noqa: E402  (tests/fixtures/golden/load.py)
+from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa: E402
+
+from fact_extractor import playbooks  # noqa: E402
+from fact_extractor.read import source_units  # noqa: E402
+from fact_extractor.bid import group as bid_group  # noqa: E402
+from fact_extractor.bid import pairs as bid_pairs  # noqa: E402
+from fact_extractor.bid import relate  # noqa: E402
+from fact_extractor.bid.build import build  # noqa: E402
+from fact_extractor.bid.manifest import Bid  # noqa: E402
+from fact_extractor.ledger import Ledger, entries  # noqa: E402
+from fact_extractor.llm import OpenAIDecisionsClient  # noqa: E402
+from fact_extractor.read import read_bytes  # noqa: E402
+from fact_extractor.store import Layout  # noqa: E402
+from fact_extractor.extract import VERSION, Config, Job, classify, extract, speakers  # noqa: E402
+from fact_extractor.extract import label  # noqa: E402
+from fact_extractor.domain import ids  # noqa: E402
+from fact_extractor.read import cut_pages, read, tag  # noqa: E402
+from fact_extractor.domain.units import Document, Tagged, Unit  # noqa: E402
+from fact_extractor import chat as C  # noqa: E402
+from fact_extractor import summaries  # noqa: E402
+from fact_extractor.chat import history, planprompts, prompt, tools  # noqa: E402
+from fact_extractor.llm import Scripted, ToolCall  # noqa: E402
+from fact_extractor.settings import Settings  # noqa: E402
+from fact_extractor.summaries import stored as summaries_stored  # noqa: E402
+
+KINDS = ("tagging", "prompts", "prompts_summaries", "ids", "bid_build", "replay", "extract", "chat_turn")
+
+# Wall-clock fields: they differ on every run and say nothing about the output.
+VOLATILE = {"seconds", "queue_seconds", "ttft_seconds", "model_seconds", "at", "generated_at", "created"}
+
+
+# --- helpers ------------------------------------------------------------------------------------
+
+
+def _default(o):
+    if dataclasses.is_dataclass(o) and not isinstance(o, type):
+        return dataclasses.asdict(o)
+    if isinstance(o, (set, frozenset)):
+        return sorted(o)
+    if isinstance(o, Path):
+        return o.name
+    raise TypeError(f"cannot store {type(o).__name__}")
+
+
+def _scrub(o):
+    if isinstance(o, dict):
+        return {k: _scrub(v) for k, v in o.items() if k not in VOLATILE}
+    if isinstance(o, list):
+        return [_scrub(v) for v in o]
+    return o
+
+
+def norm(obj):
+    """Plain JSON data (what a fixture file holds): tuples as lists, dataclasses as dicts, no wall-clock fields."""
+    return _scrub(json.loads(json.dumps(obj, default=_default, sort_keys=True)))
+
+
+@contextlib.contextmanager
+def frozen_ids():
+    """Fixed IDs and time stamps for everything the workspace and the chat write."""
+    counter = itertools.count(1)
+
+    def new_id(prefix: str, hex_len: int = 8) -> str:
+        return f"{prefix}{next(counter):0{hex_len}x}"
+
+    with contextlib.ExitStack() as stack:
+        for mod in (entries,):
+            stack.enter_context(mock.patch.object(mod, "new_id", new_id))
+            stack.enter_context(mock.patch.object(mod, "now", lambda: "2026-01-01T00:00:00Z"))
+        yield
+
+
+def request_body(r) -> dict:
+    return {"system": r.system, "document": r.document, "task": r.task, "effort": r.effort,
+            "max_output_tokens": r.max_output_tokens, "cache_key": r.cache_key}
+
+
+def bodies(requests) -> list[dict]:
+    return sorted((request_body(r) for r in requests), key=lambda b: (b["task"], b["system"], b["document"]))
+
+
+class Recorder:
+    """Stands in for OpenAIDecisions: records each request, answers every question with a fixed answer."""
+
+    def __init__(self, probability: float = 0.9, choice: str | None = None) -> None:
+        self.requests: list[dict] = []
+        self.probability, self.choice = probability, choice
+
+    async def ainvoke(self, request):
+        from langchain_openai.decisions import ChoiceAnswer, DecisionResponse, PredicateAnswer, Usage
+
+        self.requests.append({
+            "input": [m.content for m in request["input"]],
+            "questions": {k: {"type": type(q).__name__, "instructions": q.instructions,
+                              "choices": sorted(getattr(q, "choices", None) or [])}
+                          for k, q in request["questions"].items()},
+        })
+        answers = {}
+        for k, q in request["questions"].items():
+            if self.choice is not None:
+                choices = list(q.choices)
+                probs = {c: (0.9 if c == self.choice else 0.1 / (len(choices) - 1)) for c in choices}
+                answers[k] = ChoiceAnswer(type="choice", choice=self.choice, probabilities=probs, confidence=0.9)
+            else:
+                answers[k] = PredicateAnswer(type="predicate", probability=self.probability)
+        return DecisionResponse(model="gpt-6-luna", answers=answers, usage=Usage(input_tokens=10))
+
+
+def durham(tmp) -> Path:
+    """The Durham bid and its results in the new layout (converted by `load`); returns the runs root."""
+    return load.new_runs_copy(tmp)
+
+
+def durham_bid(tmp) -> Bid:
+    return Bid(Layout(durham(tmp)), "durham")
+
+
+# --- tagging -----------------------------------------------------------------------------------
+
+
+def _tag_files() -> list[Path]:
+    pdfs = sorted(REPO.glob("*.pdf"))
+    return [*pdfs, *sorted(p for p in (REPO / "examples" / "multi-doc").iterdir() if p.is_file())]
+
+
+def produce_tagging() -> dict:
+    """`tag` text, anchors and page count of the two RFP PDFs and every examples/multi-doc file, through
+    the new readers (`read.read` and `read.tag`)."""
+    out = {}
+    for p in _tag_files():
+        tagged = tag(read(p, p.stem))
+        out[p.name] = {"tag": tagged.text, "pages": tagged.pages,
+                       "anchors": [{"doc_id": tagged.doc_id, **dataclasses.asdict(u)} for u in tagged.anchors.values()]}
+    return norm(out)
+
+
+# --- the scripted extraction -------------------------------------------------------------------
+
+FAST = Config(backoff_base=0, warmup_timeout=1)
+LABELS = {
+    "p1.1": "B", "p1.2": "S", "p1.3": "D", "p1.4": "D",
+    "p2.1": "R", "p2.2": "R|risk", "p2.3": "R|post-award", "p2.t1r1": "=", "p2.t1r2": "R",
+    "p3.1": "S", "p3.2": "X+D",
+}
+STATEMENTS = {
+    "p1.3": "Proposals due: 2027-03-03 17:00 Eastern",
+    "p2.1": "Support 900 concurrent users",
+    "p2.2": "Provide 24/7 support",
+}
+CHECK = "Q|Due 2027-03-03 vs 2027-03-05|p1.3,p3.2|\nEND|1\n"
+BRIEF = "Buyer|The City of Springfield|1\nScale|900 users|1\nWhy|not stated|\nEND|7\n"
+
+
+def scripted_client() -> ScriptedClient:
+    def handler(req):
+        kind = task_name(req)
+        if kind == "CHECK":
+            return CHECK
+        if kind == "XREF":
+            return "END|0\n"
+        if kind == "GROUP":
+            return "END|0\n"
+        if kind == "BRIEF":
+            return BRIEF
+        ids = [i.strip() for i in req.task.splitlines()[2].split(",")]
+        table = LABELS if kind == "LABEL" else STATEMENTS
+        return "\n".join(f"{i}|{table.get(i, '-')}" for i in ids) + f"\nEND|{len(ids)}\n"
+
+    return ScriptedClient(handler)
+
+
+def _extract():
+    doc = tag(cut_pages("rfp-001", sample_pages()))
+    client = scripted_client()
+    res = asyncio.run(extract(doc, playbooks.load("rfp"), client, job=Job("d", FAST, "r1")))
+    return doc, client, res
+
+
+def produce_extract() -> dict:
+    """One scripted `extract.pipeline.extract` on a small tagged document: its facts, report and the rest of the result."""
+    doc, _client, res = _extract()
+    return norm({"doc": {"doc_id": doc.doc_id, "tag": doc.text}, "run_id": res.run_id, "facts": res.facts,
+                 "report": res.report, "labels": res.labels, "held_refs": res.held_refs,
+                 "section_units": res.section_units})
+
+
+# --- prompt bodies -----------------------------------------------------------------------------
+
+
+def _tagged(doc_id: str, *rows) -> Tagged:
+    units = tuple(Unit(i, k, t, 1, "1", "") for i, k, t in rows)
+    return tag(Document(doc_id, units, 1))
+
+
+def _relate_bodies() -> dict:
+    rfp = _tagged("RFP", ("p1.1", "sentence", "Proposals are due June 10, 2026."), ("p1.2", "sentence", "Vendors must carry insurance."))
+    add = _tagged("ADD1", ("p1.1", "sentence", "The proposal due date is changed to June 24, 2026."),
+                  ("p1.2", "sentence", "Section 3.15 of the RFP is deleted."), ("p1.3", "sentence", "Nothing else is changed."))
+    earlier_facts = [{"fact_id": "f_rfp_p1.1", "doc_id": "RFP", "category": "D", "text": "Proposals due June 10, 2026",
+                      "citations": [{"id": "p1.1"}]}]
+    client = ScriptedClient(lambda r: "d2:p1.1|REPLACES|d1:p1.1\nd2:p1.2|NONE|\nd2:p1.3|NONE|\nEND|3\n")
+    pb = playbooks.load("change-addendum")
+    job = relate.Relating(add, 2, pb, [relate.Earlier(1, rfp, earlier_facts)])
+    asyncio.run(relate.relate(job, client, FAST))
+    return {"input": {"earlier": [rfp.text], "document": add.text, "playbook": pb.key},
+            "requests": bodies(client.requests)}
+
+
+def _call_bodies(tmp) -> dict:
+    bid = durham_bid(tmp)
+    m = bid.manifest()
+    call = m.documents[0].to_json()
+    notes = m.documents[1].to_json()
+    out = {}
+    # WHO: who speaks each line of the Durham call transcript
+    doc = tag(read_bytes((REPO / "examples/multi-doc/durham-call-2024-07-24.txt").read_bytes(),
+                         "durham-call-2024-07-24.txt", "durham-call-2024-07-24"))
+    client = ScriptedClient(who_answer)
+    voices = asyncio.run(speakers.find_voices(doc, client))
+    out["WHO"] = {"input": {"document": "examples/multi-doc/durham-call-2024-07-24.txt"}, "voices": voices,
+                  "requests": bodies(client.requests)}
+    # SPEAKERS: which side each person is on
+    info = {"speakers": [{k: s.get(k, "") for k in ("id", "name", "organisation", "title", "note", "email")}
+                         for s in call["speakers"]]}
+    ctx = {"bid_name": "Durham", "team": ["Sam Whitfield"], "buyer_names": ["City of Durham"],
+           "other_documents": [notes["doc_id"]]}
+    opening = speakers.opening_text(list(doc.anchors.values()))
+    answer = "\n".join(f"{s['id']}|BUYER|City of Durham|-|says so" for s in info["speakers"]) + f"\nEND|{len(info['speakers'])}\n"
+    client = ScriptedClient(lambda r: answer)
+    got = asyncio.run(speakers.by_model(info, opening, ctx, client=client))
+    out["SPEAKERS"] = {"input": {"info": info, "context": ctx, "opening": opening}, "answer": got,
+                       "requests": bodies(client.requests)}
+    # CLASSIFY: what kind of document, from the start of the deal notes
+    data = (REPO / "examples/multi-doc/durham-deal-notes.md").read_bytes()
+    first = classify.first_text(source_units(data, "durham-deal-notes.md"))
+    rules = classify.by_rules("durham-deal-notes.md", data)
+    client = ScriptedClient(lambda r: "deal-notes|-|2024-07-24\n")
+    got = asyncio.run(classify.by_model("durham-deal-notes.md", first, client, rules=rules))
+    out["CLASSIFY"] = {"input": {"file_name": "durham-deal-notes.md", "first_text": first, "rules": rules},
+                       "answer": got, "requests": bodies(client.requests)}
+    return out
+
+
+def _bid_bodies(tmp) -> dict:
+    """The bid-level GROUP call and the pair check (consistency checker), over the built Durham facts."""
+    bid = durham_bid(tmp)
+    facts = build(bid)
+    out = {}
+    client = ScriptedClient(lambda r: "END|0\n")
+    asyncio.run(bid_group.group_bid(facts, bid.bid_id, client, cfg=FAST))
+    out["GROUP"] = {"input": {"bid": "durham", "facts": len(facts)}, "requests": bodies(client.requests)}
+    found = bid_pairs.pairs(facts)
+    rec = Recorder()
+    answers = asyncio.run(bid_pairs.check_pairs(found, facts, OpenAIDecisionsClient(invoker=rec)))
+    out["PAIRS"] = {"input": {"bid": "durham", "pairs": [p.to_json() for p in found]},
+                    "answers": {k: v["probability"] for k, v in answers.items()},
+                    "requests": sorted(rec.requests, key=lambda r: json.dumps(r, sort_keys=True))}
+    rec = Recorder()
+    related = [f for f in facts if f["category"] == "D"][:2]
+    asyncio.run(bid_pairs.ask(OpenAIDecisionsClient(invoker=rec), "The buyer moved the bid deadline to March 20", related))
+    out["CONSISTENCY"] = {"input": {"new": "The buyer moved the bid deadline to March 20", "related": [f["fact_id"] for f in related]},
+                          "requests": rec.requests, "depends": bid_pairs.DEPENDS}
+    return out
+
+
+def _feedback_bodies() -> dict:
+    rec = Recorder(choice="approve")
+    judge = C.Judge(OpenAIDecisionsClient(invoker=rec))
+    fb = asyncio.run(judge.judge("RECENT CONVERSATION\n(none)", "Plan:\n1. Change the due date in [f_x]", "yes, go ahead"))
+    return {"input": {"context": "RECENT CONVERSATION\n(none)", "plan": "Plan:\n1. Change the due date in [f_x]", "reply": "yes, go ahead"},
+            "verdict": fb.verdict, "requests": rec.requests,
+            "instructions": {"feedback": planprompts.FEEDBACK_INSTRUCTIONS, "choices": list(planprompts.FEEDBACK_CHOICES)}}
+
+
+def _wire_example() -> dict:
+    """What the OpenAI client would send for one request: the model, messages and parameters."""
+    from fact_extractor.llm import OpenAIClient, Request
+
+    seen = {}
+
+    class Stream:
+        def __aiter__(self):
+            return self
+
+        async def __anext__(self):
+            raise StopAsyncIteration
+
+    class Completions:
+        async def create(self, **kw):
+            seen.update(kw)
+            return Stream()
+
+    c = OpenAIClient(model="m", api_key="not-a-key")
+    c.client = type("C", (), {"chat": type("Ch", (), {"completions": Completions()})()})()
+    asyncio.run(c.complete(Request("SYSTEM", "DOCUMENT", "TASK X", "low", 123, "key-1"), lambda _t: None))
+    return seen
+
+
+def produce_prompts() -> dict:
+    """The exact request of every call kind, with the input that produced it."""
+    _doc, client, _res = _extract()
+    first = {k: [b for b in bodies(client.requests) if task_name_of(b) == k]
+             for k in ("LABEL", "STATE", "CHECK", "XREF")}  # no GROUP or BRIEF per document any more
+    out = {k: {"input": {"document": "tests/conftest.py sample_pages, scripted as tests/golden/test_old_matches.py"},
+               "requests": v} for k, v in first.items()}
+    out["RELATE"] = _relate_bodies()
+    with tempfile.TemporaryDirectory() as tmp:
+        out.update(_call_bodies(Path(tmp)))
+    with tempfile.TemporaryDirectory() as tmp:
+        bid_part = _bid_bodies(Path(tmp))
+    out["BID_GROUP"], out["BID_PAIRS"], out["CONSISTENCY"] = bid_part["GROUP"], bid_part["PAIRS"], bid_part["CONSISTENCY"]
+    out["FEEDBACK"] = _feedback_bodies()
+    out["WIRE"] = _wire_example()
+    return norm(out)
+
+
+def task_name_of(body: dict) -> str:
+    return body["task"].split("\n", 1)[0].removeprefix("TASK ").strip()
+
+
+class RecordingCompletion:
+    """A summaries CompletionModel that records what it is asked and answers every row citing every fact."""
+
+    def __init__(self) -> None:
+        self.calls: list[dict] = []
+
+    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+        self.calls.append({"system": system, "user": user})
+        if "date|time|event|fact numbers" in system:
+            n = [ln.split(".")[0].split()[0] for ln in user.splitlines() if ln[:1].isdigit()]
+            return f"2024-06-10||Proposals due|{n[0] if n else ''}\nEND|1"
+        rows = [line.split("|")[0] for line in system.splitlines() if line.endswith("|text|fact numbers")]
+        nums = ",".join(line.split("|")[0] for line in user.splitlines() if line[:1].isdigit())
+        return "\n".join(f"{r}|About {r.lower()}|{nums}" for r in rows) + f"\nEND|{len(rows)}"
+
+
+def produce_prompts_summaries() -> dict:
+    """The summary prompts: each section's system and user message, built over the Durham bid's facts
+    (the user message holds the section's facts and the customer's decisions)."""
+    with tempfile.TemporaryDirectory() as tmp, frozen_ids():
+        bid = durham_bid(tmp)
+        build(bid)
+        ws = Ledger(bid)
+        model = RecordingCompletion()
+        svc = summaries.SummaryService(model)
+        out = {}
+        for key in summaries.BY_KEY:
+            before = len(model.calls)
+            asyncio.run(svc.build(ws, key))
+            out[key] = {"input": {"bid": "durham", "section": key}, "calls": model.calls[before:],
+                        "rows": summaries_stored.read(bid)["sections"][key]["rows"]}
+        return norm(out)
+
+
+# --- IDs ----------------------------------------------------------------------------------------
+
+
+def produce_ids() -> dict:
+    """fact, relation, document-conflict, group and pair IDs for fixed inputs, from `domain.ids`."""
+    facts = [{"fact_id": ids.fact_id(d, u), "text": t, "doc_id": d} for d, u, t in (
+        ("rfp", "p1.1", "Proposals due 2027-03-03"), ("rfp", "p2.3", "Support 24/7"),
+        ("add1", "p1.1", "Proposals due 2027-03-10"), ("add1", "p1.2", "Support 8/5"))]
+    groups = [{"fact_id": f["fact_id"], "text": f["text"], "group_id": "", "group_kind": "", "group_title": ""} for f in facts]
+    # the second group takes a fact the first one holds (the later group wins), as units.apply_groups does
+    for kind, title, members in (("list", "Related", groups[:2]), ("list", "Related statements", groups[2:3] + groups[:1])):
+        gid = ids.group_id("doc", kind, (m["fact_id"] for m in members))
+        for m in members:
+            m.update({"group_id": gid, "group_kind": kind, "group_title": title})
+    return norm({
+        "fact_id": {f"{d}|{u}": ids.fact_id(d, u) for d, u in (("rfp", "p1.1"), ("rfp", "p2.3"), ("add1", "p1.1"), ("D 1", "p10.t3r2"))},
+        "relation_id": {k: _relation(ids, k) for k in (
+            "add1|p1.1|REPLACES|rfp|p1.1", "add1|p1.2|REMOVES|rfp|p2.3", "notes|p1.1|CONFIRMS|call|p4.2")},
+        "document_conflict_id": {k: ids.conflict_id(k.split(",")[:-1], k.split(",")[-1]) for k in (
+            f"{facts[0]['fact_id']},{facts[2]['fact_id']},replaced", f"{facts[1]['fact_id']},{facts[3]['fact_id']},disagrees",
+            f"{facts[2]['fact_id']},{facts[0]['fact_id']},replaced")},
+        "group_id": [{"fact_id": g["fact_id"], "group_id": g["group_id"], "kind": g["group_kind"], "title": g["group_title"]} for g in groups],
+        "pair_id": [_pair(ids, facts[0], facts[2], "same-value"), _pair(ids, facts[1], facts[3], "depends", facts[0]["fact_id"])],
+    })
+
+
+def _relation(ids_module, key: str) -> str:
+    from_doc, from_unit, kind, to_doc, to_unit = key.split("|")
+    return ids_module.relation_id((from_doc, from_unit), kind, (to_doc, to_unit))
+
+
+def _pair(ids_module, old: dict, new: dict, reason: str, replaced: str = "") -> dict:
+    return {"id": ids_module.pair_id(old["fact_id"], new["fact_id"], reason), "reason": reason, "old": old["fact_id"],
+            "new": new["fact_id"], "replaced": replaced}
+
+
+# --- the Durham bid ----------------------------------------------------------------------------
+
+
+def produce_bid_build() -> dict:
+    """`bid.build` on the converted Durham bid: the facts, conflicts and report it writes."""
+    with tempfile.TemporaryDirectory() as tmp:
+        bid = durham_bid(tmp)
+        facts = build(bid)
+        read = lambda p: json.loads(p.read_text(encoding="utf-8"))  # noqa: E731
+        return norm({"facts": facts, "conflicts": read(bid.paths.conflicts), "report": read(bid.paths.report)})
+
+
+def _first(seq, pred):
+    return next(x for x in seq if pred(x))
+
+
+def produce_replay() -> dict:
+    """The old workspace replay after a scripted ledger: edit, delete, add, undo, raise, resolve,
+    reopen, set_value, reject_relation, ungroup. Effective facts, conflicts, values and the changes feed."""
+    with tempfile.TemporaryDirectory() as tmp, frozen_ids():
+        bid = durham_bid(tmp)
+        build(bid)
+        ws = Ledger(bid)
+        live = [f for f in ws.state().facts if f["category"] == "D" and f["doc_no"] == 3 and not f["deleted"]]
+        edit_id, delete_id, other_id, extra_id = (f["fact_id"] for f in live[:4])
+        ws.edit_fact(edit_id, {"text": "RFP issued: 2024-05-10; proposals due: 2024-06-17.", "flags": ["mandatory"]}, "the buyer moved it")
+        ws.delete(delete_id, "not a date")
+        added = ws.add({"category": "D", "text": "The buyer will answer questions by 2024-05-31.", "citation_ids": []},
+                       source="chat", reason="said on the call")
+        undo_target = ws.edit_fact(extra_id, {"note": "check with the buyer"}, "a note")["corrections"][-1]
+        ws.undo(undo_target)
+        raised = ws.raise_conflict(
+            "Two dates for questions", "Two facts give different dates.", [other_id, added["fact_id"]],
+            options=[{"label": "The added date applies", "changes": [{"op": "delete", "fact_id": other_id}]},
+             {"label": "Both are true", "changes": []}])
+        ws.resolve(raised["id"], option=0, reason="the added one applies")
+        ws.reopen(raised["id"])
+        ws.resolve(raised["id"], option=1)
+        value = ws.state().values[0]
+        ws.set_value(value["key"], "a custom value", kind="decision", reason="the customer chose")
+        rel = _first([(f, r) for f in ws.state().facts for r in f.get("relations") or []], lambda x: True)[1]
+        ws.reject_relation(rel["id"], reason="not the same thing")
+        gid = _first(ws.state().facts, lambda f: f.get("group_id"))["group_id"]
+        ws.ungroup(gid, reason="not one point")
+        state = ws.state()
+        return norm({"facts": state.facts, "conflicts": state.conflicts, "values": state.values,
+                     "changes": ws.corrections(), "ledger": ws.log(), "live": state.live})
+
+
+# --- one chat turn -----------------------------------------------------------------------------
+
+
+class StubJudge:
+    """The feedback judge of a turn that is never answered a plan (no model)."""
+
+    async def judge(self, context, plan, reply):
+        raise AssertionError("no plan was waiting")
+
+
+def chat_calls(model: Scripted) -> list[dict]:
+    """Every call the chat model was given, as the golden fixture keeps it: messages, the names of the tools, the keywords."""
+    return [{"messages": list(c.messages), "tools": [t["function"]["name"] for t in c.tools], "cache_key": c.cache_key,
+             "allow_tools": c.allow_tools, "effort": c.effort} for c in model.chat_calls]
+
+
+def produce_chat_turn() -> dict:
+    """One scripted plan-mode chat turn on the Durham bid: look up, propose a plan that lists one edit,
+    carry it out, and write the reply. The events, the stored reply, the tool calls and every model call."""
+    with tempfile.TemporaryDirectory() as tmp, frozen_ids():
+        bid = durham_bid(tmp)
+        build(bid)
+        ws = Ledger(bid)
+        target = _first(ws.state().facts, lambda f: f["category"] == "D" and f["doc_no"] == 3 and "proposals due" in f["text"])
+        call = lambda cid, name, **a: ToolCall(cid, name, json.dumps(a))  # noqa: E731
+        model = Scripted(chat_turns=[
+            [call("c1", "search", query="proposals due date")],
+            [call("c2", "propose_plan", steps=[f"Read [{target['fact_id']}]", f"Change the due date in [{target['fact_id']}]", "Answer"],
+                  findings=f"[{target['fact_id']}] gives the due date",
+                  changes=[{"op": "edit", "id": target["fact_id"]}], assumed="")],
+            [call("c3", "edit_fact", fact_id=target["fact_id"], text="RFP issued: 2024-05-10; proposals due: 2024-06-17.",
+                  values_removed=True, reason="the buyer moved it")],
+            ["The due date is now 2024-06-17."],  # the draft after the last tool round
+            ["Done: proposals are now due 2024-06-17."],  # the composed reply
+        ])
+        agent = C.Agent(ws, summaries.SummaryService(RecordingCompletion()), model, C.Planning(StubJudge(), "risky"), None, Settings())
+
+        async def go():
+            return [e async for e in C.chat(agent, "The proposals are now due June 17, 2024")]
+
+        events = asyncio.run(go())
+        done = events[-1]["message"]
+        calls = chat_calls(model)
+        for c in calls:  # the key hashes the bid's folder, which is a scratch folder here
+            if c["cache_key"] == history.cache_key(bid.folder):
+                c["cache_key"] = "<fxchat- and a hash of the run folder and the system prompt>"
+        specs = {"TOOL_SPECS": tools.TOOL_SPECS, "LISTED_TOOL_SPECS": tools.PLAN_TOOL_SPECS}
+        return norm({
+            "input": {"bid": "durham", "mode": "plan", "ask": "risky", "message": "The proposals are now due June 17, 2024",
+                      "target": target["fact_id"]},
+            "events": events, "tool_calls": done["tools"], "reply": done,
+            "model_calls": calls, "tool_specs": specs,
+            "system_prompt": prompt.system_prompt(), "state_message": prompt.state_message(ws.state()),
+            "edited": ws.state().get(target["fact_id"])["text"], "ledger": ws.log(),
+        })
+
+
+# --- the tests ---------------------------------------------------------------------------------
+
+
+def check(kind: str, produced) -> None:
+    stored = load.read(kind)
+    assert produced == stored, f"the code no longer reproduces golden fixture {kind!r}"
+
+
+# --- what changed on purpose in phase 2 (docs/rewrite/steps/03-extract.md) -------------------------
+
+
+def as_extracted_now(stored: dict, now: dict) -> dict:
+    """The stored `extract` fixture with the allowed differences applied, so that it must equal what the pipeline gives:
+    - a fact's `source_call` is now `origin`;
+    - there are no GROUP and BRIEF calls (they moved out of the per-document extraction), so the calls of the report,
+      its token total and its `summaries`, `groups` and `facts_in_groups` are gone;
+    - the report names the new pipeline version (`extract.VERSION`);
+    - LABEL asks for the names each unit mentions, and the answers recorded have none. Its task is longer, so the scripted
+      model counts more input tokens for each LABEL call and the cache hit moves: those two are taken from `now` (the bytes of
+      the LABEL task are checked in tests/extract/test_prompt_bytes.py)."""
+    out = json.loads(json.dumps(stored))
+    for f in out["facts"]:
+        f["origin"] = f.pop("source_call")
+    rep = out["report"]
+    rep["calls"] = [c for c in rep["calls"] if c["kind"] not in ("group", "brief")]
+    rep["output_tokens"] = sum(c["usage"]["output_tokens"] for c in rep["calls"])
+    for key in ("summaries", "groups", "facts_in_groups"):
+        del rep[key]
+    rep["pipeline"] = VERSION
+    for c, c_now in zip(rep["calls"], now["report"]["calls"]):
+        if c["kind"] == "label":
+            c["usage"]["input_tokens"] = c_now["usage"]["input_tokens"]
+    rep["cache_hit_calls_2_to_n"] = now["report"]["cache_hit_calls_2_to_n"]
+    return out
+
+
+# The intended differences of x-2 (extract/pipeline.py VERSION): a keyed LABEL task asks for the names each unit mentions,
+# and the chat has the `about` tool and rule 14 that says when to call it.
+_LABEL_KEYED = re.compile(r"(Line format: ID\|LABEL\|flags\|key=value)(\\n.*?)(\\nRead each unit with the units around it)")
+
+
+def with_names(dumped: str) -> str:
+    """A JSON text of recorded requests with every keyed LABEL task as it is asked now."""
+    rules = json.dumps(label.mention_rules())[1:-1]
+    return _LABEL_KEYED.sub(lambda m: f"{m[1]}|mentions{m[2]}\\n{rules}{m[3]}", dumped)
+
+
+def _with_about(obj):
+    """Every recorded tool list (of specs, or of names) with `about` after `get_values`, and the read tools a plan's
+    exploring step names with it too."""
+    if isinstance(obj, dict):
+        return {k: _with_about(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        return obj.replace("search, get_fact, get_values, list_conflicts", "search, get_fact, get_values, about, list_conflicts")
+    if not isinstance(obj, list):
+        return obj
+    out = [_with_about(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    if "get_values" in names and "about" not in names:
+        spec = tools.spec_of(tools.BY_NAME["about"]) if isinstance(out[0], dict) else "about"
+        out.insert(names.index("get_values") + 1, spec)
+    return out
+
+
+def with_about(stored: dict) -> dict:
+    """A recorded chat with the `about` tool in its tool lists and rule 14 in its system prompt."""
+    rule = json.dumps(prompt.SYSTEM_PROMPT.split("\n14. ", 1)[1].split("\n", 1)[0])[1:-1]
+    text = json.dumps(_with_about(stored))
+    end13 = "asks for that record to be changed.\\n"
+    assert end13 in text
+    return json.loads(text.replace(end13, f"{end13}14. {rule}\\n"))
+
+
+def as_prompted_now(stored: dict) -> dict:
+    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, and with LABEL asking for names."""
+    return json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))
+
+
+def test_fixtures_exist_and_are_small():
+    total = sum(p.stat().st_size for p in load.GOLDEN.rglob("*") if p.is_file())
+    assert total < 5_000_000, f"golden fixtures are {total} bytes, over the 5 MB budget"
+    for kind in KINDS:
+        load.path(kind)
+
+
+def test_tagging_matches():
+    check("tagging", produce_tagging())
+
+
+def test_prompts_match():
+    assert produce_prompts() == as_prompted_now(load.read("prompts"))
+
+
+def test_summary_prompts_match():
+    check("prompts_summaries", produce_prompts_summaries())
+
+
+def test_ids_match():
+    check("ids", produce_ids())
+
+
+# A document is named by its short label (docs/rewrite/mocks/README.md, "Short document labels") where a conflict's title,
+# description or option names it. Durham's labels come from the file name and the kind of document.
+DOC_LABELS = {"durham-call-2024-07-24": "Call 24 Jul", "durham-deal-notes": "Deal notes",
+          "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1": "RFP"}
+
+
+def _named_by_label(text: str) -> str:
+    for doc_id, label in DOC_LABELS.items():
+        text = text.replace(doc_id, label)
+    return text
+
+
+def with_labels(conflicts: list[dict]) -> None:
+    """Rename the documents in each conflict's title, description and option labels (in place)."""
+    for c in conflicts:
+        c["title"], c["description"] = _named_by_label(c["title"]), _named_by_label(c["description"])
+        for o in c["options"]:
+            o["label"] = _named_by_label(o["label"])
+
+
+def as_built_now(stored: dict) -> dict:
+    """The stored `bid_build` fixture with the allowed differences applied (docs/rewrite/steps/04-bid-ledger.md):
+    - a fact's `source_call` is now `origin`;
+    - every conflict names its `origin` (all ten of Durham's come from the ladder);
+    - the report names each document's stored result (`result`) in place of its old run folder (`run`);
+    - the report no longer carries the first document's `summaries`: the summary service writes them (phase 4);
+    - the build derives the conflict of a value two buyer sources state differently (origin `key`): Durham has one,
+      the users of the meter-to-cash module (40 in the document, 60 full users on the call). Intended, phase 5;
+    - a conflict names a document by its label, not its ID (phase 6b)."""
+    out = json.loads(json.dumps(stored))
+    for f in out["facts"]:
+        f["origin"] = f.pop("source_call")
+    for c in out["conflicts"]:
+        c["origin"] = "ladder"
+    for d in out["report"]["documents"]:
+        d["result"] = d.pop("run").split("/")[1]
+    del out["report"]["summaries"]
+    with_labels(out["conflicts"])
+    out["conflicts"].append(KEY_CONFLICT)
+    return out
+
+
+KEY_CONFLICT = {
+    "id": "d:921731b7e4", "origin": "key", "kind": "document", "status": "open", "resolution": None,
+    "title": "Two values for meter to cash module users: 40 or 60 full users",
+    "description": "The buyer said something different on a call than its document says. The document's value stands until a "
+                   "person decides. The buyer's sources give 40 and 60 full users for the meter to cash module users.",
+    "fact_ids": ["f_00301ff043", "f_1cc6ab4292", "f_f89f4caf17", "f_b5d1056dab"],
+    "options": [
+        {"label": "The value is 40", "text": "The document's value stands: 40", "citation": None,
+         "changes": [{"op": "set_value", "key": "meter-to-cash-module.users", "value": "40", "kind": "decision"}]},
+        {"label": "The value is 60 full users", "text": "The other statement holds: 60 full users", "citation": None,
+         "changes": [{"op": "set_value", "key": "meter-to-cash-module.users", "value": "60 full users", "kind": "decision"}]},
+        {"label": "Ask the buyer", "text": "", "citation": None, "changes": [], "question": True},
+    ],
+    "reason": "key meter-to-cash-module.users", "doc_id": "", "closed_by": "",
+}
+
+
+def as_replayed_now(stored: dict) -> dict:
+    """The stored `replay` fixture with each conflict's `origin`: a contradiction of the document is a `check`, a conflict
+    between documents `ladder`, one the chat raised `raised`; and the open `key` conflict the build now derives
+    (KEY_CONFLICT), after the other open ones."""
+    out = json.loads(json.dumps(stored))
+    for c in out["conflicts"]:
+        c["origin"] = {"source": "check", "document": "ladder", "raised": "raised"}[c["kind"]]
+    with_labels(out["conflicts"])
+    shown = {**KEY_CONFLICT, "note": "", "acknowledged": ""}
+    at = sum(c["status"] == "open" for c in out["conflicts"])
+    out["conflicts"].insert(at, shown)
+    return out
+
+
+def as_chatted_now(stored: dict) -> dict:
+    """The stored `chat_turn` fixture where the state message counts the open conflicts: one more, the `key` conflict, and
+    a conflict's title names a document by its label."""
+    text = json.dumps(stored)
+    assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
+    text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
+    return with_about(json.loads(_named_by_label(text)))
+
+
+def test_bid_build_matches():
+    assert produce_bid_build() == as_built_now(load.read("bid_build"))
+
+
+def test_replay_matches():
+    assert produce_replay() == as_replayed_now(load.read("replay"))
+
+
+def test_scripted_extraction_matches():
+    now = produce_extract()
+    assert now == as_extracted_now(load.read("extract"), now)
+
+
+def test_scripted_chat_turn_matches():
+    assert produce_chat_turn() == as_chatted_now(load.read("chat_turn"))
+
+
+def test_durham_copy_is_the_stored_bid():
+    """The fixture results load, and building the bid from them gives the facts the bid already holds."""
+    stored = json.loads((load.RUNS / "_bids/durham/facts.json").read_text(encoding="utf-8"))
+    for f in stored:
+        f["origin"] = f.pop("source_call")
+    assert produce_bid_build()["facts"] == norm(stored)

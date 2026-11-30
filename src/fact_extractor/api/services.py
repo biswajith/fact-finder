@@ -1,0 +1,134 @@
+"""What the API is built from. `create_app` takes these, so a test hands in scripted models and a real run hands in the
+OpenAI ones: no route reaches for a global."""
+
+from __future__ import annotations
+
+import threading
+from collections import OrderedDict
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+from pathlib import Path
+from typing import Protocol
+
+from ..bid.jobs import Jobs
+from ..bid.manifest import Bid, release_interrupted
+from ..chat import Planning
+from ..chat.judge import planning_from
+from ..domain.units import BBox
+from ..ledger import Checker, Ledger
+from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, OpenAIClient
+from ..read import mupdf
+from ..settings import Settings
+from ..store import Layout
+from ..summaries import SummaryService
+
+STATIC = Path(__file__).parent / "static"
+
+
+class Models(Protocol):
+    """The clients the bid's own work asks for: the reading model of a job, and the small one for a short call (the type of a
+    new file, who is on which side)."""
+
+    def reader(self, model: str | None) -> LLMClient: ...
+
+    def small(self) -> LLMClient | None: ...
+
+    def writer(self, log: CallLog) -> SummaryService:
+        """The summary service one job writes the first sections with. A model client is tied to the event loop it first
+        runs in, and a job's loop ends with the job, so the real one is made new for each job."""
+        ...
+
+
+class PageRenderer(Protocol):
+    def render(self, pdf: Path, page: int, boxes: Sequence[BBox | None]) -> bytes: ...
+
+
+class MupdfRenderer:
+    def render(self, pdf: Path, page: int, boxes: Sequence[BBox | None]) -> bytes:
+        return mupdf.render_page(pdf, page, boxes)
+
+
+class OpenAIModels:
+    """The real clients. The small one exists only when a key is set."""
+
+    def __init__(self, settings: Settings) -> None:
+        self.settings = settings
+
+    def reader(self, model: str | None) -> LLMClient:
+        if not self.settings.has_api_key:
+            raise ModelUnavailable("OPENAI_API_KEY is not set")
+        return OpenAIClient(model or self.settings.model)
+
+    def writer(self, log: CallLog) -> SummaryService:
+        return SummaryService(log=log)
+
+    def small(self) -> LLMClient | None:
+        return OpenAIClient(self.settings.model) if self.settings.has_api_key else None
+
+
+class PageCache:
+    """The most recent page images, so scrolling back and forth does not draw a page twice."""
+
+    def __init__(self, size: int = 32) -> None:
+        self.size = size
+        self._png: OrderedDict[tuple[str, int, int, str], bytes] = OrderedDict()
+        self._lock = threading.Lock()
+
+    def get(self, key: tuple[str, int, int, str]) -> bytes | None:
+        with self._lock:
+            found = self._png.get(key)
+            if found is not None:
+                self._png.move_to_end(key)
+            return found
+
+    def put(self, key: tuple[str, int, int, str], png: bytes) -> None:
+        with self._lock:
+            self._png[key] = png
+            while len(self._png) > self.size:
+                self._png.popitem(last=False)
+
+
+class Ledgers:
+    """One `Ledger` for each bid, kept so its replayed state is shared between requests."""
+
+    def __init__(self, checker: Checker | None) -> None:
+        self.checker = checker
+        self._by_folder: dict[Path, Ledger] = {}
+        self._lock = threading.Lock()
+
+    def of(self, bid: Bid) -> Ledger:
+        key = bid.folder.resolve()
+        with self._lock:
+            return self._by_folder.setdefault(key, Ledger(bid, self.checker))
+
+
+@dataclass(frozen=True)
+class Services:
+    layout: Layout
+    summaries: SummaryService
+    chat: ChatClient
+    planning: Planning | None
+    checker: Checker | None
+    jobs: Jobs
+    models: Models
+    renderer: PageRenderer
+    static: Path = STATIC
+    ledgers: Ledgers = field(init=False)
+    pages: PageCache = field(default_factory=PageCache)
+
+    def __post_init__(self) -> None:
+        object.__setattr__(self, "ledgers", Ledgers(self.checker))
+
+
+def real_services(settings: Settings) -> Services:
+    """The services of the running app: the OpenAI chat and models, the Decisions-based plan judge and consistency check.
+    Documents a stopped server left half-read are marked failed first (`release_interrupted`)."""
+    release_interrupted(Layout(settings.runs_dir))
+    return Services(
+        layout=Layout(settings.runs_dir), summaries=SummaryService(), chat=OpenAIChat(settings.model),
+        planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=OpenAIModels(settings),
+        renderer=MupdfRenderer(),
+    )
+
+
+__all__ = ["Ledgers", "Models", "MupdfRenderer", "PageCache", "OpenAIModels", "PageRenderer", "STATIC", "Services", "real_services"]

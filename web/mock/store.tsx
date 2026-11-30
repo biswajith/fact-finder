@@ -10,7 +10,6 @@ export interface Details {
   customer: string;
   dealId: string;
   due: string | null;
-  owner: string;
   team: Person[];
 }
 
@@ -49,7 +48,7 @@ interface State {
   mock: Mock;
 }
 
-const EMPTY: Details = { name: '', customer: '', dealId: '', due: null, owner: 'Tom Okafor', team: [{ name: 'Tom Okafor', role: 'Bid manager' }] };
+const EMPTY: Details = { name: '', customer: '', dealId: '', due: null, team: [] };
 
 const initial = (mock?: Mock): State => ({
   view: 'bids', step: 'details', details: EMPTY, docs: [], left: {}, votes: 3, notify: true, run: null,
@@ -209,8 +208,7 @@ function reducer(s: State, a: Action): State {
       const docs = a.docs.map((d, i) => (a.fail && i === 2 ? { ...d, error: 'The file could not be read. It may be damaged or protected with a password.' } : d));
       return {
         ...initial({ ...s.mock, failNext: false }), view: 'intake', step: 'documents',
-        details: { name: 'Transit Hub CCTV replacement', customer: 'City of Albany', dealId: 'OPP-20417', due: '2027-06-24', owner: 'Tom Okafor',
-          team: [{ name: 'Tom Okafor', role: 'Bid manager' }, { name: 'Lena Voss', role: 'Solution lead' }] },
+        details: { name: 'Transit Hub CCTV', customer: 'Albany Transit Authority', dealId: 'transit-hub-cctv', due: '2027-07-15', team: [] },
         docs,
       };
     }

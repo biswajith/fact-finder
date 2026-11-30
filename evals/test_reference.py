@@ -8,7 +8,8 @@ import pytest
 from conftest import facts, gold, judging
 
 from deepeval import assert_test
-from fact_extractor.evalsuite import NOT_FOUND, ReferenceFound, judge_model, reference_cases, same_fact
+from fact_extractor.eval.deepeval_suite import NOT_FOUND, ReferenceFound, judge_model, reference_cases, same_fact
+from fact_extractor.settings import Settings
 
 CASES = reference_cases(gold(), facts())
 
@@ -17,5 +18,5 @@ CASES = reference_cases(gold(), facts())
 def test_reference(case):
     metrics = [ReferenceFound()]
     if judging() and case.actual_output != NOT_FOUND:
-        metrics.append(same_fact(judge_model()))
+        metrics.append(same_fact(judge_model(Settings.load())))
     assert_test(case, metrics)

@@ -1,0 +1,16 @@
+.stats { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--space-3); max-width: 420px; margin: var(--space-5) auto 0; }
+.stat { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) 14px; background: var(--surface); }
+.value { font-size: 22px; font-weight: 700; }
+.label { font-size: var(--font-sm); color: var(--text-muted); }
+.small { font-size: var(--font-sm); color: var(--text-muted); }
+.task { display: grid; grid-template-columns: 22px 1fr auto; gap: 10px; align-items: center; padding: 6px 0; font-size: 13px; }
+.waiting { color: var(--text-faint); }
+.waitdot { width: 18px; height: 18px; border-radius: 50%; border: 2px solid var(--text-faint); box-sizing: border-box; }
+.tasks { display: flex; flex-direction: column; gap: var(--space-1); margin-top: var(--space-3); }
+.doc { border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-3) var(--space-4); background: var(--surface); }
+.doc + .doc { margin-top: 10px; }
+.row { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-2) 0; border-bottom: 1px solid var(--border-soft); }
+.grow { flex: 1; min-width: 0; }
+.bold { font-weight: 600; }
+.actions { display: flex; gap: var(--space-3); justify-content: center; margin-top: var(--space-5); }
+.noMargin { margin-bottom: 0; }

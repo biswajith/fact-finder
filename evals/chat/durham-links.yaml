@@ -1,0 +1,61 @@
+# Writer questions for the Durham bid that join facts across the RFP, the call and our notes:
+# a person to what they care about, a risk to what it threatens, a priority to where it is scored.
+# They test the chat's `about` tool (domain/names.py): every fact that names a person, team, system or
+# workstream, with the facts that state the same keyed values.
+#
+#   uv run fact-extractor eval chat evals/chat/durham-links.yaml --list             # no model call
+#   uv run fact-extractor eval chat evals/chat/durham-links.yaml --repeat 2         # spends tokens
+#
+# Durham's stored facts carry names only once the bid is extracted again (pipeline x-2). Same format as
+# durham.yaml. Nothing should change, so every case is a lookup-style review.
+
+bid: durham
+
+cases:
+  - id: link-kevin
+    kind: person
+    say: "What does Kevin Osei care about, and what in our proposal should speak to him?"
+    expect:
+      answer: ['utility billing', 'Munis', 'reference|Lakemont']
+
+  - id: link-deciders
+    kind: person
+    say: "Who decides on the City side, and what does each of them want from us?"
+    expect:
+      answer: ['Renee', 'Kevin', 'Lauren', 'Marco', 'Council|City Manager', 'phas']
+
+  - id: link-cyber-owner
+    kind: person
+    say: "Who on the City side is behind the cyber insurance question, and what should we do about it for now?"
+    expect:
+      answer: ['Lauren', 'Risk', '3\.8', '5 ?million|\$5 ?M']
+
+  - id: link-lakemont
+    kind: depends
+    say: "What depends on the Lakemont teaming agreement?"
+    expect:
+      answer: ['reference', 'two municipalit|2 municipalit|second', 'August|8/9', 'mandatory|disqualif|100%|must']
+
+  - id: link-payroll-threats
+    kind: depends
+    say: "What could stop payroll going live on January 1, 2026?"
+    expect:
+      answer: ['Council', 'Kronos|Time and Labor', '2025']
+
+  - id: link-priorities-criteria
+    kind: crosswalk
+    say: "Which of the City's priorities match its evaluation criteria, and where in the proposal should we answer each one?"
+    expect:
+      answer: ['phas', 'staff time|staff are thin|City staff', 'utility billing', 'Implementation Approach|Project Management|Project Understanding']
+
+  - id: link-competitors
+    kind: crosswalk
+    say: "Where are our competitors strong, and which of our strengths answer that?"
+    expect:
+      answer: ['national integrator', 'utility[- ]billing reference', 'Brightline']
+
+  - id: link-utility-billing
+    kind: topic
+    say: "Pull together everything we know about utility billing across the RFP, the call and our notes."
+    expect:
+      answer: ['95,?000|95k', '60', '40', 'Kevin', 'contingency', 'last|third', 'Lakemont']

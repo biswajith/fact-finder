@@ -1,0 +1,9 @@
+.page { max-width: 1320px; margin: 0 auto; padding: var(--space-5) var(--space-6) 120px; }
+.head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: 20px; }
+.title { margin: 4px 0 0; font-size: var(--font-xl); font-weight: 700; }
+.sub { color: var(--text-muted); margin-top: var(--space-1); font-size: var(--font-md); }
+.grow { flex: 1; }
+.wizard { display: grid; grid-template-columns: 210px minmax(0, 1fr); gap: 28px; align-items: start; }
+.footer { position: fixed; left: var(--nav-w); right: 0; bottom: 0; z-index: 2; background: var(--surface); border-top: 1px solid var(--border); box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05); }
+.footerIn { max-width: 1480px; margin: 0 auto; padding: var(--space-3) var(--space-6); display: flex; align-items: center; gap: var(--space-3); }
+.note { color: var(--text-muted); font-size: var(--font-sm); }

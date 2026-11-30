@@ -1,13 +1,11 @@
 from __future__ import annotations
 
-import asyncio
 from typing import Callable
 
 import pytest
 
-from fact_extractor.llm import Request, Response
-from fact_extractor.models import Usage
-from fact_extractor.tagging import Heading, Page, Paragraph, Table, tag_pages
+from fact_extractor.llm import Request, Scripted, purpose_of
+from fact_extractor.read import Heading, Page, Paragraph, Table, cut_pages, tag
 
 
 def sample_pages() -> list[Page]:
@@ -41,40 +39,22 @@ def sample_pages() -> list[Page]:
 
 @pytest.fixture
 def doc():
-    return tag_pages("rfp-001", sample_pages())
+    return tag(cut_pages("rfp-001", sample_pages()))
 
 
 Handler = Callable[[Request], "str | Exception"]
 
 
-class ScriptedClient:
-    """Fake model: a handler maps each request to output text or an exception."""
+class ScriptedClient(Scripted):
+    """Fake model: a handler maps each request to output text or an exception (`llm.Scripted` with a default reply)."""
 
     def __init__(self, handler: Handler, chunk: int = 7, truncate_at: int | None = None) -> None:
+        super().__init__(default=handler, chunk=chunk)
         self.handler = handler
-        self.chunk = chunk
-        self.truncate_at = truncate_at
-        self.requests: list[Request] = []
-        self.seen_prefixes: set[tuple[str, str]] = set()
-
-    async def complete(self, request: Request, on_text) -> Response:
-        self.requests.append(request)
-        out = self.handler(request)
-        if isinstance(out, Exception):
-            raise out
-        cached = (request.system, request.document) in self.seen_prefixes
-        self.seen_prefixes.add((request.system, request.document))
-        text = out
-        for i in range(0, len(text), self.chunk):
-            await asyncio.sleep(0)
-            on_text(text[i : i + self.chunk])
-        n_in = len(request.system + request.document + request.task) // 4
-        usage = Usage(n_in, len(request.system + request.document) // 4 if cached else 0, len(text) // 4)
-        return Response(text, False, usage)
 
 
 def task_name(req: Request) -> str:
-    return req.task.split("\n", 1)[0].removeprefix("TASK ").strip()
+    return purpose_of(req)
 
 
 _NAME = r"[A-Z][\w.'-]+(?: [A-Z][\w.'-]+)+|\+[\d -]+\d"  # two capitalised words, or a phone number
@@ -100,3 +80,53 @@ def who_answer(req: Request) -> str:
             last = m.group(1).strip()
         out.append(f"{i.lstrip('[')}|{last}")
     return "\n".join(out) + f"\nEND|{len(out)}\n"
+
+
+@pytest.fixture(autouse=True)
+def no_compose_call(monkeypatch):
+    """The chat's compose call is a second model call after a tool round: scripted turns that do not expect it switch it off."""
+    monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")
+
+
+@pytest.fixture(autouse=True)
+def no_real_key(monkeypatch):
+    """No test sees a real OpenAI key: the environment's key is removed, and the CLI's default `.env` (a developer's real one,
+    or a link to it) is not read. A test that wants a key sets one; `load_env` with an explicit path still reads that file."""
+    from fact_extractor import cli
+    from fact_extractor.settings import apply_dotenv
+
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    monkeypatch.setattr(cli, "load_env", lambda path=".env": None if path == ".env" else apply_dotenv(path))
+
+
+# --- the API tests (tests/api, built by tests/apikit.py) ---------------------------------------------------------------------
+
+
+@pytest.fixture
+def root(tmp_path):
+    from apikit import bid_with_pdf
+
+    bid_with_pdf(tmp_path)
+    return tmp_path / "runs"
+
+
+@pytest.fixture
+def renderer():
+    from apikit import FakeRenderer
+
+    return FakeRenderer()
+
+
+@pytest.fixture
+def app(root, renderer):
+    from apikit import create_app, make_services, settings_for
+
+    return create_app(settings_for(root), make_services(root, renderer=renderer))
+
+
+@pytest.fixture
+async def c(app):
+    from apikit import client
+
+    async with client(app) as c:
+        yield c

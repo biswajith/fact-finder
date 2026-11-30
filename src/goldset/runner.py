@@ -6,7 +6,8 @@ from pathlib import Path
 from .brain import Brain, CachedBrain, LangChainBrain
 from .config import Config
 from .coverage import build_atlas
-from .graph import Deps, State, build_graph
+from .deps import Deps, State
+from .graph import build_graph
 from .schemas import Item, Task
 from .sources import load_prompts, load_sources, make_tasks
 from .store import RunStore
@@ -16,6 +17,7 @@ async def run(
     sources_dir: Path,
     prompts_path: Path,
     out_dir: Path,
+    *,
     cfg: Config,
     brain: Brain | None = None,
     log: Callable[[str], None] = print,

@@ -1,0 +1,14 @@
+.drop { width: 100%; box-sizing: border-box; min-height: 220px; }
+.dropFilled { min-height: 0; padding: 4px var(--space-4); }
+.padded { padding: var(--space-3); }
+.fileCell { display: flex; align-items: center; gap: 10px; min-width: 0; }
+.name { font-weight: 600; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; word-break: break-word; }
+.meta { font-size: var(--font-sm); color: var(--text-muted); }
+.suggested { display: inline-flex; align-items: center; gap: 6px; font-size: var(--font-sm); color: var(--text-muted); }
+.internal { margin-left: var(--space-2); }
+.refused { margin-top: var(--space-3); }
+.toolbar { display: flex; align-items: center; margin-bottom: var(--space-3); gap: var(--space-4); }
+.grow { flex: 1; }
+.small { font-size: var(--font-sm); color: var(--text-muted); }
+.foot { margin: var(--space-3) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
+.sampleLink { margin-top: var(--space-2); }

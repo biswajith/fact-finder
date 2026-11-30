@@ -1,0 +1,81 @@
+"""What refuses a tool call before or while it runs. Each guard is a rule that was added after the model got it wrong:
+
+- before the plan is written nothing can be changed, and in the last round before it only `propose_plan` works;
+- while a plan runs, only the facts and conflicts it lists can be changed (a plan's own text did not stop the model editing
+  more than it said);
+- an edit to a fact that sits in an open conflict is sent back once, pointing to `resolve_conflict` (the agent edited and left
+  the conflict open);
+- an edit whose text drops more figures than it adds is refused unless the customer's correction removes them.
+
+A guard raises `ToolError`; its message is the tool's result, so the model reads what to do instead.
+"""
+
+from __future__ import annotations
+
+from ..domain.records import Rec, strs, text
+from ..text import missing_values
+from .ctx import Ctx
+from .errors import ToolError
+from .points import doc_no
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, LAST_ROUND, NOT_IN_PLAN
+from .search import documents_of
+
+GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
+RECORD_PLAYBOOKS = ("call-transcript", "deal-notes")  # what someone said, wrote or decided stays true as a record
+
+
+def is_record(ctx: Ctx, fact: Rec) -> bool:
+    """Whether a fact records what someone said, wrote or decided: it comes from a call or from our notes."""
+    doc = documents_of(ctx.ledger).get(doc_no(fact))
+    playbook = ((doc.playbook if doc else "") or text(fact, "playbook")).split("@")[0]
+    return playbook in RECORD_PLAYBOOKS
+
+
+def open_conflict(ctx: Ctx, fact_id: str) -> Rec | None:
+    """The first open conflict that holds the fact."""
+    return next((c for c in ctx.ledger.state().conflicts if c.get("status") == "open" and fact_id in strs(c, "fact_ids")), None)
+
+
+def warn_once_in_conflict(ctx: Ctx, fact_id: str) -> None:
+    """Refuse, once per fact and turn, to edit a fact that sits in an open conflict: a customer who chose a side means
+    resolve_conflict, and a model that edits the fact instead leaves the conflict open (seen live 2026-11-25)."""
+    conflict = open_conflict(ctx, fact_id)
+    if conflict is not None and fact_id not in ctx.conflict_warned:
+        ctx.conflict_warned.add(fact_id)
+        raise ToolError(IN_CONFLICT.format(fact_id=fact_id, conflict_id=conflict["id"], title=text(conflict, "title")[:120]))
+
+
+def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
+    """Before the plan is written nothing can be changed; in the last round before it only propose_plan runs."""
+    if ctx.exploring and changes:
+        raise ToolError(EXPLORE_REFUSED)
+    if ctx.proposing and name != "propose_plan":
+        raise ToolError(LAST_ROUND)
+
+
+def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
+    """While a plan that lists its changes runs, only the facts and conflicts it lists can be changed; and an edit to a fact in
+    an open conflict is sent back once, in case the customer was choosing a side."""
+    if ctx.plan is None or ctx.plan_changes is None or name not in GUARDED:
+        return
+    target = str(args.get(GUARDED[name], ""))
+    state = ctx.ledger.state()
+    known = state.conflict(target) if name == "resolve_conflict" else state.get(target)
+    if known is None:
+        return  # the tool reports an ID it does not know
+    if target not in ctx.plan_changes:
+        raise ToolError(NOT_IN_PLAN.format(id=target))
+    if name == "edit_fact" and "text" in args:
+        warn_once_in_conflict(ctx, target)
+
+
+def check_figures_kept(current: str, new: str) -> None:
+    """An edit must not lose an amount, date or other figure by accident. A correction that replaces a figure drops one and
+    adds one; an edit that drops more figures than it adds loses information."""
+    dropped = missing_values(current, [new])
+    added = missing_values(new, [current])
+    if len(dropped) > len(added):
+        raise ToolError(
+            f"the new text drops values the fact states: {', '.join(sorted(dropped))}. Keep them, or, only if the "
+            "customer's correction replaces or removes them, call again with values_removed: true. If the "
+            "customer gave new information rather than a correction, use add_fact instead.")

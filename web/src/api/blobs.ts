@@ -1,0 +1,36 @@
+// The server types some of its answers as free-form objects (`Blob`). These are the shapes the pages read from them, with the
+// narrowing done in one place: a field the server stops sending shows up here and nowhere else.
+import type { components } from '../api.gen';
+import type { ChatMessage } from '../lib/chatEvents';
+
+type S = components['schemas'];
+
+export interface SummaryRow { row: string; text: string; page: string; fact_ids: string[]; checked: boolean; time?: string }
+export interface Section {
+  key: string; title: string; codes: string[]; rows: SummaryRow[]; source: string; generated_at: string; stale: boolean;
+  updating: boolean; fact_count: number; uncovered: string[];
+}
+export interface Summaries { sections: Section[]; updating: boolean }
+
+export interface TimelineRow { fact_id: string; date: string; label: string; time: string; text: string; page: string; replaced: boolean; doc_no: number; internal: boolean }
+
+export interface Totals { llm_calls: number; llm_seconds: number; tool_calls: number; seconds: number }
+export interface SessionRow { session_id: string; started: string; run: string; turns: number; current: boolean; totals: Totals }
+export interface LogEvent { seq: number; event: string; at: string; turn_id?: string; [k: string]: unknown }
+
+export interface ReportDoc {
+  no: number; doc_id: string; calls: number; input_tokens: number; output_tokens: number;
+  report: { pages: number; facts: number; votes: number; seconds: { total: number }; facts_votes_agreed: number; facts_votes_split: number };
+}
+export interface Report {
+  build: { documents: { doc_no: number; doc_id: string; playbook: string; facts: number }[]; facts: number; pages: number } | null;
+  documents: ReportDoc[];
+  summaries_cost_usd: number;
+}
+
+export const asSummaries = (v: S['SummariesView']): Summaries => v as unknown as Summaries;
+export const asTimeline = (v: S['TimelineView']): TimelineRow[] => v.rows as unknown as TimelineRow[];
+export const asChat = (v: S['ChatMessageView'][]): ChatMessage[] => v as unknown as ChatMessage[];
+export const asSessions = (v: Record<string, unknown>[]): SessionRow[] => v as unknown as SessionRow[];
+export const asEvents = (v: S['SessionDetail']): LogEvent[] => v.events as unknown as LogEvent[];
+export const asReport = (v: S['DevReport']): Report => v as unknown as Report;

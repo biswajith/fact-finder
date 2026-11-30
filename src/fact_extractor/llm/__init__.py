@@ -1,0 +1,27 @@
+"""The model layer: the one place that talks to a model SDK.
+
+One request type and one retry policy; an OpenAI streaming client for the extraction calls, one for the chat, one
+for plain completions, and a Decisions client; the price table and a call log; and a `Scripted` fake for tests.
+"""
+
+from __future__ import annotations
+
+from ..domain.usage import Usage
+from .calllog import CallEntry, CallLog, Logged
+from .chat import ChatClient, ChatEvent, ChatMessage, ChatUsage, OpenAIChat, ToolCall, ToolSpec
+from .completion import CompletionClient, OpenAICompletion
+from .cost import CHAT, DECISIONS, Price, cost, estimate
+from .decisions import Chosen, DecisionCall, DecisionsClient, OpenAIDecisionsClient, Predicted
+from .errors import CallFailed, ModelUnavailable, RateLimited
+from .openai_client import OpenAIClient
+from .retry import Outcome, RetryPolicy, call_with_retry
+from .scripted import Scripted
+from .types import LLMClient, Request, Response, purpose_of
+
+__all__ = [
+    "CHAT", "CallEntry", "CallFailed", "CallLog", "ChatClient", "ChatEvent", "ChatMessage", "ChatUsage", "Chosen",
+    "CompletionClient", "DECISIONS", "DecisionCall", "DecisionsClient", "LLMClient", "Logged", "ModelUnavailable",
+    "OpenAIChat", "OpenAIClient", "OpenAICompletion", "OpenAIDecisionsClient", "Outcome", "Predicted", "Price",
+    "RateLimited", "Request", "Response", "RetryPolicy", "Scripted", "ToolCall", "ToolSpec", "Usage", "call_with_retry",
+    "cost", "estimate", "purpose_of",
+]

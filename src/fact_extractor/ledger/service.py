@@ -1,0 +1,406 @@
+"""The ledger: the only way to change a bid after it is built.
+
+Every change the customer or the chat makes is one line appended to `ledger/corrections.jsonl`; the effective facts, the
+conflicts and the current values are replayed from the build and the log (`replay`), so undo is exact. The build's own files
+are never touched. Rules kept (DECISIONS 9.1, 9.2, 7.15):
+
+- An undo cannot be undone.
+- Restore writes one undo for each live change of the fact.
+- Reopening a conflict undoes its resolve, and with it the changes that resolve made.
+- Relations are applied by the build, in issue order, before the log is replayed; the log is never re-sorted.
+"""
+
+from __future__ import annotations
+
+import threading
+from collections.abc import Mapping, Sequence
+from pathlib import Path
+
+from ..bid.build import build
+from ..bid.conflicts import CUSTOM_LABEL
+from ..bid.manifest import Bid
+from ..bid.reissue import bid_map, map_log
+from ..domain.categories import CATEGORIES
+from ..domain.ledger import live_entries, undone_ids
+from ..domain.records import Rec, as_list, items, rec_list, strs, sub, text
+from ..domain.types import Json
+from ..extract.label import clean_key
+from ..store import append_jsonl, read_json_or, read_jsonl
+from . import entries
+from .cite import BidCiter
+from .consistency import CheckResult, Checker, MAX_RELATED, Ranker, conflict_text, options_for
+from .errors import BadRequest, Conflict, NotFound
+from .records import normalize
+from .replay import State, replay
+
+Stamp = tuple[int, int] | None
+
+
+def _stamp(path: Path) -> Stamp:
+    try:
+        st = path.stat()
+    except FileNotFoundError:
+        return None
+    return (st.st_mtime_ns, st.st_size)
+
+
+class Ledger:
+    """The ledger of one bid. All reads and writes go through one lock."""
+
+    def __init__(self, bid: Bid, checker: Checker | None = None) -> None:
+        self.bid = bid
+        self.checker = checker
+        self.lock: threading.RLock = bid.lock
+        self.cite = BidCiter(bid)
+        self._base: tuple[Stamp, list[Rec]] | None = None
+        self._state: tuple[tuple[Stamp, ...], State] | None = None
+
+    # --- reading ------------------------------------------------------------------------------
+
+    def base(self) -> list[Rec]:
+        """The facts the build wrote, every field present; read again when the file changed."""
+        with self.lock:
+            stamp = _stamp(self.bid.paths.facts)
+            if self._base is None or self._base[0] != stamp:
+                self._base = (stamp, normalize(rec_list(read_json_or(self.bid.paths.facts, []))))
+            return self._base[1]
+
+    def report(self) -> Rec | None:
+        raw = read_json_or(self.bid.paths.report, None)
+        return raw if isinstance(raw, dict) else None
+
+    def log(self) -> list[Rec]:
+        return rec_list(as_list(read_jsonl(self.bid.paths.corrections, strict=False)))
+
+    def _issued(self) -> dict[str, str]:
+        """Each document's issue date by doc_id, for ranking values inside a source level."""
+        return {d.doc_id: d.issue_date or "" for d in self.bid.manifest().documents}
+
+    def _derived(self) -> list[Rec]:
+        return rec_list(read_json_or(self.bid.paths.conflicts, []))
+
+    def _follow_reissues(self, log: list[Rec]) -> list[Rec]:
+        """The log with the fact IDs of older versions of a reissued RFP sent through the bid's merged old-to-new map, so
+        corrections follow the carried fact. The log file is not changed."""
+        return map_log(log, bid_map(self.bid))
+
+    def state(self) -> State:
+        """The replayed log, kept until the build or the log changes. Shared: callers must not change what it holds."""
+        with self.lock:
+            p = self.bid.paths
+            base = self.base()
+            key = (_stamp(p.facts), _stamp(p.corrections), _stamp(p.conflicts), _stamp(p.manifest))
+            if self._state is None or self._state[0] != key:
+                log = self._follow_reissues(self.log())
+                self._state = (key, replay(base, log, cite=self.cite, derived=self._derived(), issued=self._issued()))
+            return self._state[1]
+
+    def _fact(self, fact_id: str) -> Rec:
+        f = self.state().get(fact_id)
+        if f is None:
+            raise NotFound(f"no fact {fact_id}")
+        return f
+
+    def _append(self, new: Sequence[Rec]) -> None:
+        for e in new:
+            append_jsonl(self.bid.paths.corrections, e)
+
+    def _rebuild(self) -> None:
+        """Derive the bid's facts again (a rejected relation changes which facts are replaced)."""
+        build(self.bid)
+
+    # --- facts --------------------------------------------------------------------------------
+
+    def edit_fact(self, fact_id: str, fields: Mapping[str, Json], reason: str = "", *, source: str = "ui") -> Rec:
+        with self.lock:
+            self._fact(fact_id)
+            clean = entries.clean_fields(fields)
+            if not clean:
+                raise BadRequest("nothing to change")
+            self._append([entries.make("edit", source, fact_id=fact_id, fields=clean, reason=reason or "")])
+            return self._fact(fact_id)
+
+    def delete(self, fact_id: str, reason: str = "", source: str = "ui") -> None:
+        with self.lock:
+            self._fact(fact_id)
+            self._append([entries.make("delete", source, fact_id=fact_id, reason=reason or "")])
+
+    def add(self, fields: Mapping[str, Json], source: str = "ui", reason: str = "") -> Rec:
+        """A fact the customer writes. `citation_ids` name the units it rests on (`d<no>:<unit>`); a fact whose units are
+        all unknown is refused."""
+        with self.lock:
+            ids = fields.get("citation_ids") or []
+            if not isinstance(ids, list) or any(not isinstance(i, str) for i in ids):
+                raise BadRequest("citation_ids must be a list of IDs")
+            clean = entries.clean_fields({k: v for k, v in fields.items() if k != "citation_ids" and v is not None}, require_text=True)
+            if "category" not in clean:
+                raise BadRequest(f"category must be one of {', '.join(CATEGORIES)}")
+            clean["citation_ids"] = ids
+            unknown = [i for i in ids if isinstance(i, str) and self.cite(i) is None]
+            if ids and len(unknown) == len(ids):  # some may miss; a fact with no source found at all is refused
+                raise BadRequest(f"no source unit {', '.join(unknown)}. In a bid, cite a unit as d<no>:<unit ID>, as get_fact shows it.")
+            fid = entries.new_id("u_", 10)
+            self._append([entries.make("add", source, fact_id=fid, fields=clean, reason=reason)])
+            return self._fact(fid)
+
+    def restore(self, fact_id: str, source: str = "ui") -> Rec:
+        """Cancel every live entry on the fact except the one that created it: one undo for each."""
+        with self.lock:
+            fact = self._fact(fact_id)
+            by_id = {text(e, "id"): e for e in self.log()}
+            targets = [c for c in strs(fact, "corrections") if by_id.get(c, {}).get("op") != "add"]
+            self._append([entries.make("undo", source, target=t) for t in targets])
+            return self._fact(fact_id)
+
+    def undo(self, entry_id: str, source: str = "ui") -> None:
+        """Cancel one entry. An undo cannot itself be undone."""
+        with self.lock:
+            log = self.log()
+            target = next((e for e in log if e.get("id") == entry_id and e.get("op") != "undo"), None)
+            if target is None:
+                raise NotFound(f"no correction {entry_id}")
+            if entry_id in undone_ids(log):
+                raise Conflict("that correction is already undone")
+            self._append([entries.make("undo", source, target=entry_id)])
+            if target.get("op") == "reject_relation":
+                self._rebuild()
+
+    # --- values -------------------------------------------------------------------------------
+
+    def set_value(self, key: str, value: str, kind: str = "update", *, reason: str = "", source: str = "ui",
+                  new: bool = False) -> Rec:
+        """Change the current value of a key: one entry, undone like any other. The facts that state the key are not
+        changed; each then says its own value is no longer the current one (`value_now`). `new` allows a key no fact
+        carries yet."""
+        with self.lock:
+            clean = self._checked_value(key, value, kind)
+            known = self.state().value(clean)
+            if known is None and not new:
+                raise NotFound(f"no value has the key {clean}")
+            # The same value again changes nothing, unless it settles a value that was not final or in dispute.
+            if (known is not None and text(known, "value").strip().lower() == value.strip().lower()
+                    and (kind == "correction" or known["status"] not in ("tentative", "needs_review"))):
+                return {**known, "unchanged": True}
+            self._append([entries.make("set_value", source, fields={"key": clean, "value": value.strip(), "kind": kind},
+                                       reason=reason or "")])
+            return self.state().value(clean) or {}
+
+    @staticmethod
+    def _checked_value(key: str, value: str, kind: str) -> str:
+        """The key as it is written, after the checks on what is being set."""
+        if kind not in entries.VALUE_KINDS:
+            raise BadRequest(f"kind must be one of {', '.join(entries.VALUE_KINDS)}")
+        if not isinstance(value, str) or not value.strip():
+            raise BadRequest("value must not be empty")
+        clean = clean_key(str(key))
+        if not clean:
+            raise BadRequest("key must be thing.attribute")
+        return clean
+
+    # --- relations and groups -----------------------------------------------------------------
+
+    def _live(self, op: str, key: str, value: str) -> Rec | None:
+        """The newest live entry of `op` whose field `key` is `value`."""
+        found = [e for e in live_entries(self.log()) if e.get("op") == op and sub(e, "fields").get(key) == value]
+        return found[-1] if found else None
+
+    def reject_relation(self, rid: str, source: str = "ui", reason: str = "") -> Rec:
+        """The user says a relation between two documents is wrong. It is skipped when the bid's facts are derived, so the
+        fact it replaced is current again. Undo takes it back."""
+        with self.lock:
+            rel = next((r for f in self.state().facts for r in rec_list(f.get("relations")) if r.get("id") == rid), None)
+            if rel is None:
+                raise NotFound(f"no relation {rid}")
+            if self._live("reject_relation", "relation_id", rid):
+                raise Conflict("that relation is already rejected")
+
+            ends = {k: f"{text(sub(rel, k), 'doc_id')}:{text(sub(rel, k), 'unit')}" for k in ("from", "to")}
+            fields: Rec = {"relation_id": rid, "kind": rel["kind"], **ends}
+            entry = entries.make("reject_relation", source, reason=reason, fields=fields)
+            self._append([entry])
+            self._rebuild()
+            return entry
+
+    def ungroup(self, gid: str, source: str = "ui", reason: str = "") -> Rec:
+        """The user says the facts of a group do not belong together: they are shown one by one."""
+        with self.lock:
+            if self._live("ungroup", "group_id", gid):
+                raise Conflict("that group is already ungrouped")
+            members = [f for f in self.state().facts if f.get("group_id") == gid]
+            if not members:
+                raise NotFound(f"no group {gid}")
+            fields: Rec = {"group_id": gid, "title": text(members[0], "group_title"), "kind": text(members[0], "group_kind"),
+                           "facts": len(members)}
+            entry = entries.make("ungroup", source, reason=reason, fields=fields)
+            self._append([entry])
+            return entry
+
+    # --- conflicts ----------------------------------------------------------------------------
+
+    def _clean_options(self, options: Json, state: State) -> list[Json]:
+        if not isinstance(options, list) or len(options) < 2:
+            raise BadRequest("a conflict needs at least two options")
+        out: list[Json] = []
+        for raw in options:
+            opt, named = entries.clean_option(raw)
+            for fid in named:
+                if state.get(fid) is None:
+                    raise NotFound(f"no fact {fid}")
+            out.append(opt)
+        return out
+
+    def raise_conflict(self, title: Json, description: Json, fact_ids: Json, *, options: Json, source: str = "chat",
+                       origin: str = "raised") -> Rec:
+        """A conflict between facts, with the options a person may choose; each option carries the changes it makes."""
+        with self.lock:
+            if not isinstance(title, str) or not title.strip():
+                raise BadRequest("title must not be empty")
+            if not isinstance(fact_ids, list) or not fact_ids:
+                raise BadRequest("fact_ids must list at least one fact")
+            state = self.state()
+            for fid in fact_ids:
+                if not isinstance(fid, str) or state.get(fid) is None:
+                    raise NotFound(f"no fact {fid}")
+            opts = self._clean_options(options, state)
+            cid = entries.new_id("k_")
+            fields: Rec = {"id": cid, "kind": "raised", "title": title.strip(), "description": str(description or ""),
+                           "fact_ids": [*fact_ids], "options": opts}
+            if origin == "consistency":
+                fields["origin"] = origin
+            self._append([entries.make("raise", source, conflict_id=cid, fields=fields)])
+            return self.state().conflict(cid) or {}
+
+    def _change_entry(self, ch: Rec, c: Rec, *, reason: str, source: str, conflict_id: str) -> Rec:
+        """The log entry one change of a chosen option makes (an edit or a delete of a fact, or a set_value)."""
+        op = text(ch, "op")
+        if op == "set_value":
+            fields: Rec = {"key": text(ch, "key"), "value": text(ch, "value"), "kind": text(ch, "kind") or "decision"}
+            return entries.make("set_value", source, fields=fields, reason=reason or text(c, "title"), conflict_id=conflict_id)
+        fields = sub(ch, "fields")
+        if ch.get("add_flag"):  # add to the flags the fact has now, which the user may have changed
+            now_fact = self.state().get(text(ch, "fact_id"))
+            flags = items(now_fact, "flags") if now_fact else []
+            fields = {"flags": [*flags, *([] if ch["add_flag"] in flags else [ch["add_flag"]])]}
+        return entries.make(op, source, fact_id=text(ch, "fact_id"), fields=fields, reason=reason or text(c, "title"),
+                            conflict_id=conflict_id)
+
+    @staticmethod
+    def _choice_fields(c: Rec, option: int | None, answer: str | None) -> Rec:
+        """What the resolve entry holds: the option chosen, or the customer's own answer."""
+        if option is not None:
+            count = len(rec_list(c.get("options")))
+            if isinstance(option, bool) or not isinstance(option, int) or not 0 <= option < count:
+                raise BadRequest(f"option must be between 0 and {count - 1}")
+            fields: Rec = {"option": option}
+        else:
+            if not isinstance(answer, str) or not answer.strip():
+                raise BadRequest("choose an option or give a custom answer")
+            fields = {"option": None, "text": answer.strip()}
+        if c["kind"] == "document" and c.get("note"):  # chosen with the later document in view: stays resolved
+            fields["acknowledged"] = c["closed_by"]
+        return fields
+
+    def resolve(self, conflict_id: str, option: int | None = None, answer: str | None = None, *, source: str = "ui",
+                reason: str = "") -> Rec:
+        """Choose an option of a conflict, or give an answer of your own. The option's changes are written with the choice."""
+        with self.lock:
+            c = self.state().conflict(conflict_id)
+            if c is None:
+                raise NotFound(f"no conflict {conflict_id}")
+            if c["status"] == "resolved":
+                raise Conflict("that conflict is already resolved; reopen it first")
+            fields = self._choice_fields(c, option, answer)
+            new = [entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason)]
+            if c["kind"] in ("raised", "document") and option is not None:
+                made = rec_list(rec_list(c.get("options"))[option].get("changes"))
+                new += [self._change_entry(ch, c, reason=reason, source=source, conflict_id=conflict_id) for ch in made]
+            self._append(new)
+            return self.state().conflict(conflict_id) or {}
+
+    def reopen(self, conflict_id: str, source: str = "ui") -> Rec:
+        """Take a choice back: the resolve is undone, and the changes it made go with it."""
+        with self.lock:
+            c = self.state().conflict(conflict_id)
+            if c is None:
+                raise NotFound(f"no conflict {conflict_id}")
+            if c["status"] != "resolved":
+                raise Conflict("that conflict is not resolved")
+            live = [e for e in live_entries(self.log()) if e.get("op") == "resolve" and e.get("conflict_id") == conflict_id]
+            if not live:
+                raise Conflict("that conflict was settled by a later document, not by you")
+            self._append([entries.make("undo", source, target=text(live[-1], "id"))])
+            return self.state().conflict(conflict_id) or {}
+
+    # --- the changes feed ---------------------------------------------------------------------
+
+    def corrections(self) -> list[Rec]:
+        """The log without undo entries, newest first, each with `undone` and the fact's current text."""
+        with self.lock:
+            log = self.log()
+            gone = undone_ids(log)
+            state = self.state()
+            return [self._row(e, state, text(e, "id") in gone) for e in reversed(log) if e.get("op") != "undo"]
+
+    def _row(self, e: Rec, state: State, undone: bool) -> Rec:
+        f = state.get(text(e, "fact_id")) if e.get("fact_id") else None
+        row: Rec = {**e, "undone": undone, "fact_text": f["text"] if f else None}
+        if e["id"] in state.before:
+            row["before"] = state.before[e["id"]]
+        if e.get("conflict_id"):
+            c = state.conflict(text(e, "conflict_id"))
+            row["conflict_title"] = c["title"] if c else (text(sub(e, "fields"), "title") if e.get("op") == "raise" else None)
+            if e.get("op") == "resolve":
+                row["choice"] = _choice(c, sub(e, "fields"))
+        if e.get("op") in ("reject_relation", "ungroup", "set_value"):
+            row["description"] = _describe(e)
+        return row
+
+    # --- the consistency check of an added or edited fact -------------------------------------
+
+    async def check(self, fact: Rec, rank: Ranker, source: str, *, kind: str = "added", raise_conflicts: bool = True,
+                    checker: Checker | None = None) -> CheckResult:
+        """Check an added or edited fact against its closest existing facts (`rank`: the chat search, the fact itself left
+        out before ranking). Every likely contradiction is raised as a conflict with `raise_conflicts`. Never raises."""
+        asker = checker or self.checker
+        if asker is None:
+            return CheckResult()
+        result = await asker.check(fact, await rank(fact, MAX_RELATED))
+        if raise_conflicts:
+            for finding in result.findings:
+                old = self.state().get(finding.fact_id)
+                if old is not None and finding.probability >= asker.threshold:
+                    result.conflict_ids.append(self._raise_for(fact, old, finding.probability, source=source, kind=kind))
+        return result
+
+    def _raise_for(self, new: Rec, old: Rec, probability: float, *, source: str, kind: str) -> str:
+        options, _verb = options_for(new, old, kind)
+        title, description = conflict_text(new, old, probability=probability, kind=kind)
+        made = self.raise_conflict(title, description, [new["fact_id"], old["fact_id"]], options=as_list(options), source=source,
+                                   origin="consistency")
+        return text(made, "id")
+
+
+def _describe(e: Rec) -> str:
+    """A line for the corrections list about an entry that has no fact of its own."""
+    f = sub(e, "fields")
+    if e.get("op") == "set_value":
+        return f"Set {text(f, 'key')} to {text(f, 'value')}"
+    if e.get("op") == "reject_relation":
+        return f"Rejected the relation {text(f, 'kind')}: {text(f, 'from')} to {text(f, 'to')}".replace("  ", " ")
+    n = f.get("facts")
+    what = text(f, "title") or (f"{n} facts" if n else text(f, "group_id"))
+    return f"Ungrouped: {what}"
+
+
+def _choice(c: Rec | None, fields: Rec) -> str | None:
+    """What a resolve entry chose, in words: the option's label or the customer's own answer."""
+    option = fields.get("option")
+    if option is None:
+        return f"Your own answer: {text(fields, 'text')}"
+    opts = rec_list(c.get("options")) if c is not None else []
+    if isinstance(option, int) and 0 <= option < len(opts):
+        return text(opts[option], "label")
+    return None
+
+
+__all__ = ["CUSTOM_LABEL", "Ledger"]

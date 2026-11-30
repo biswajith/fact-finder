@@ -1,0 +1,10 @@
+/* What every step of the intake shares. */
+.stack > * + * { margin-top: var(--space-4); }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: 20px var(--space-5); }
+.h { margin: 0 0 var(--space-1); font-size: var(--font-lg); }
+.lede { color: var(--text-muted); margin: 0 0 var(--space-4); font-size: var(--font-md); }
+.muted { color: var(--text-muted); }
+.small { font-size: var(--font-sm); }
+.grow { flex: 1; }
+.min0 { min-width: 0; }
+.row { display: flex; align-items: center; gap: var(--space-2); }

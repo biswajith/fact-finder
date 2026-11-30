@@ -1,0 +1,409 @@
+"""llm/: the client layer, tested with fakes only. The wire body of the extraction client is pinned by the golden suite
+(tests/golden); here are the retry policy, the cost table, the call log, the other clients and the `Scripted` fake."""
+
+from __future__ import annotations
+
+import asyncio
+import sys
+from collections.abc import AsyncIterator
+from types import SimpleNamespace
+
+import httpx
+import openai
+import pytest
+
+from fact_extractor.domain.usage import Usage
+from fact_extractor.llm import (
+    CallFailed,
+    CallLog,
+    Logged,
+    ModelUnavailable,
+    OpenAIChat,
+    OpenAIClient,
+    OpenAICompletion,
+    OpenAIDecisionsClient,
+    RateLimited,
+    Request,
+    RetryPolicy,
+    Scripted,
+    ToolCall,
+    call_with_retry,
+    cost,
+    estimate,
+)
+from fact_extractor.llm.chat import ChatUsage
+from fact_extractor.llm.cost import CHAT, DECISIONS
+from fact_extractor.llm.openai_client import effort_param
+
+def _golden(kind: str) -> dict[str, dict[str, object]]:
+    """A golden fixture (the loader sits beside the fixtures and is not a package)."""
+    import importlib.util
+    from pathlib import Path
+
+    path = Path(__file__).resolve().parents[1] / "fixtures" / "golden" / "load.py"
+    spec = importlib.util.spec_from_file_location("golden_load", path)
+    assert spec is not None and spec.loader is not None
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module.read(kind)  # type: ignore[no-any-return]
+
+
+REQ = Request("SYSTEM", "DOCUMENT", "TASK LABEL3\nids", "low", 100, "k")
+
+
+# --- retry ------------------------------------------------------------------------------------
+
+
+async def _no_wait(_seconds: float) -> None:
+    return None
+
+
+def _flaky(*outcomes: Exception | str):
+    calls = []
+
+    async def attempt() -> str:
+        calls.append(1)
+        out = outcomes[len(calls) - 1]
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+    return attempt, calls
+
+
+async def test_rate_limits_back_off_and_then_succeed(monkeypatch: pytest.MonkeyPatch) -> None:
+    waits: list[float] = []
+
+    async def fake_sleep(seconds: float) -> None:
+        waits.append(seconds)
+
+    monkeypatch.setattr(asyncio, "sleep", fake_sleep)
+    attempt, calls = _flaky(RateLimited(), RateLimited(), RateLimited(), "ok")
+    out = await call_with_retry(attempt, RetryPolicy(backoff_base=1.0))
+    assert (out.value, out.retries, len(calls)) == ("ok", 3, 4)
+    assert waits == [1.0, 2.0, 4.0]
+
+
+async def test_rate_limit_retries_run_out_after_five(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+    attempt, calls = _flaky(*[RateLimited()] * 10)
+    with pytest.raises(CallFailed, match="rate limited too many times"):
+        await call_with_retry(attempt, RetryPolicy(backoff_base=0))
+    assert len(calls) == 6  # the first try and five retries
+
+
+async def test_any_other_failure_is_retried_once_and_the_reason_is_reported() -> None:
+    notes: list[str] = []
+    attempt, calls = _flaky(CallFailed("boom"), "ok")
+    out = await call_with_retry(attempt, on_retry=notes.append)
+    assert (out.value, out.retries, notes) == ("ok", 1, ["retrying after error: boom"])
+    attempt, calls = _flaky(CallFailed("boom"), CallFailed("again"), "never")
+    with pytest.raises(CallFailed, match="again"):
+        await call_with_retry(attempt)
+    assert len(calls) == 2
+
+
+async def test_a_slow_attempt_is_a_timeout_and_a_failure() -> None:
+    async def slow() -> str:
+        await asyncio.sleep(5)
+        return "late"
+
+    with pytest.raises(CallFailed, match="timeout"):
+        await call_with_retry(slow, RetryPolicy(timeout=0.01))
+
+
+# --- cost and the log -------------------------------------------------------------------------
+
+
+def test_cost_prices_cached_and_uncached_input_and_output() -> None:
+    usage = Usage(input_tokens=200_000, cached_tokens=80_000, output_tokens=20_000)
+    assert cost(usage, "gpt-6-luna") == pytest.approx((120_000 * 0.10 + 80_000 * 0.01 + 20_000 * 0.50) / 1_000_000)
+    assert cost(usage, "unknown-model") is None
+
+
+def test_cost_uses_the_long_context_factors_above_the_threshold() -> None:
+    big = Usage(input_tokens=300_000, cached_tokens=0, output_tokens=10_000)
+    assert cost(big, "gpt-6-luna") == pytest.approx((300_000 * 0.10 * 2 + 10_000 * 0.50 * 1.5) / 1_000_000)
+
+
+def test_decisions_are_priced_on_input_only() -> None:
+    assert cost(Usage(input_tokens=1_000_000, output_tokens=5_000_000), "gpt-6-luna", kind="decisions") == pytest.approx(0.10)
+    assert estimate(DECISIONS, "gpt-6-luna", None) is None
+    assert CHAT["gpt-6-luna"].cached_input == 0.01
+
+
+async def test_a_logged_client_records_each_call_and_its_failures() -> None:
+    log = CallLog()
+    client = Scripted({"LABEL3": "x|R\nEND|1\n", "STATE1": CallFailed("down")})
+    logged = Logged(client, log, model="gpt-6-luna", purpose=lambda r: r.task.split("\n")[0].removeprefix("TASK "))
+    await logged.complete(REQ, lambda _t: None)
+    with pytest.raises(CallFailed):
+        await logged.complete(Request("S", "D", "TASK STATE1\nids"), lambda _t: None)
+    assert [e.purpose for e in log.entries] == ["LABEL3", "STATE1"]
+    assert log.entries[0].cost_usd is not None and log.entries[1].error == "CallFailed: down"
+    assert [e.purpose for e in log.failed()] == ["STATE1"]
+    assert log.total_cost() == pytest.approx(log.entries[0].cost_usd or 0.0)
+    assert log.totals().input_tokens == log.entries[0].usage.input_tokens
+
+
+# --- the extraction client --------------------------------------------------------------------
+
+
+class _Stream:
+    def __init__(self, chunks: list[SimpleNamespace]) -> None:
+        self._chunks = chunks
+
+    def __aiter__(self) -> AsyncIterator[SimpleNamespace]:
+        return self._gen()
+
+    async def _gen(self) -> AsyncIterator[SimpleNamespace]:
+        for c in self._chunks:
+            yield c
+
+
+def _chunk(text: str | None = None, finish: str | None = None, usage: SimpleNamespace | None = None) -> SimpleNamespace:
+    choices = [] if text is None and finish is None else [
+        SimpleNamespace(delta=SimpleNamespace(content=text, tool_calls=None), finish_reason=finish)]
+    return SimpleNamespace(choices=choices, usage=usage)
+
+
+def _fake_sdk(chunks: list[SimpleNamespace] | Exception, seen: dict[str, object]) -> object:
+    class Completions:
+        async def create(self, **kw: object) -> object:
+            seen.update(kw)
+            if isinstance(chunks, Exception):
+                raise chunks
+            return _Stream(chunks)
+
+    return SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+
+
+async def test_the_client_streams_text_and_reads_usage_and_truncation() -> None:
+    seen: dict[str, object] = {}
+    usage = SimpleNamespace(prompt_tokens=100, completion_tokens=7, prompt_tokens_details=SimpleNamespace(cached_tokens=60))
+    client = OpenAIClient("m", api_key="not-a-key")
+    client.client = _fake_sdk([_chunk("ab"), _chunk("cd", "length"), _chunk(usage=usage)], seen)  # type: ignore[assignment]
+    pieces: list[str] = []
+    r = await client.complete(REQ, pieces.append)
+    assert (r.text, r.truncated, pieces) == ("abcd", True, ["ab", "cd"])
+    assert (r.usage.input_tokens, r.usage.cached_tokens, r.usage.output_tokens) == (100, 60, 7)
+    assert seen["prompt_cache_key"] == "k" and seen["stream"] is True and seen["reasoning_effort"] == "low"
+
+
+async def test_the_client_maps_sdk_errors_to_ours() -> None:
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    limited = openai.RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
+    broken = openai.APIConnectionError(request=request)
+    for error, want in ((limited, RateLimited), (broken, CallFailed)):
+        client = OpenAIClient("m", api_key="not-a-key")
+        client.client = _fake_sdk(error, {})  # type: ignore[assignment]
+        with pytest.raises(want):
+            await client.complete(REQ, lambda _t: None)
+
+
+def test_the_sdk_never_retries_and_an_unknown_effort_is_refused() -> None:
+    assert OpenAIClient("m", api_key="not-a-key").client.max_retries == 0
+    assert effort_param("none") == "none"
+    with pytest.raises(ValueError, match="unknown reasoning effort"):
+        effort_param("extreme")
+
+
+# --- chat and completion ----------------------------------------------------------------------
+
+
+def _delta(content: str | None = None, calls: list[SimpleNamespace] | None = None) -> SimpleNamespace:
+    return SimpleNamespace(choices=[SimpleNamespace(delta=SimpleNamespace(content=content, tool_calls=calls), finish_reason=None)], usage=None)
+
+
+def _tc(index: int, call_id: str | None, name: str | None, args: str | None) -> SimpleNamespace:
+    return SimpleNamespace(index=index, id=call_id, function=SimpleNamespace(name=name, arguments=args))
+
+
+async def test_the_chat_assembles_tool_calls_and_reports_usage() -> None:
+    seen: dict[str, object] = {}
+    usage = SimpleNamespace(prompt_tokens=50, completion_tokens=5, prompt_tokens_details=None)
+    chunks = [_delta("Hi "), _delta(calls=[_tc(0, "c1", "search", '{"q":')]), _delta(calls=[_tc(0, None, None, '"x"}')]),
+              _delta(calls=[_tc(1, None, "get_fact", "{}")]), SimpleNamespace(choices=[], usage=usage)]
+    chat = OpenAIChat("m", api_key="not-a-key")
+    chat._client = _fake_sdk(chunks, seen)  # type: ignore[assignment]
+    tools = [{"type": "function", "function": {"name": "search", "parameters": {}}}]
+    events = [e async for e in chat.stream([{"role": "user", "content": "q"}], tools, cache_key="fxchat-1", allow_tools=False)]  # type: ignore[arg-type]
+    assert events[0] == "Hi "
+    assert events[1] == ToolCall("c1", "search", '{"q":"x"}')
+    assert events[2].name == "get_fact" and events[2].id.startswith("call_")  # type: ignore[union-attr]
+    assert events[3] == ChatUsage(50, None, 5, "m")
+    assert seen["tool_choice"] == "none" and seen["tools"] == tools and seen["prompt_cache_key"] == "fxchat-1"
+    assert seen["reasoning_effort"] == "none" and seen["max_completion_tokens"] == 8000
+
+
+async def test_the_compose_call_sends_no_tools_and_has_its_own_budget() -> None:
+    seen: dict[str, object] = {}
+    chat = OpenAIChat("m", api_key="not-a-key")
+    chat._client = _fake_sdk([_delta("done")], seen)  # type: ignore[assignment]
+    tools = [{"type": "function", "function": {"name": "search", "parameters": {}}}]
+    _ = [e async for e in chat.stream([{"role": "user", "content": "q"}], tools, effort="low")]  # type: ignore[arg-type]
+    assert seen["tools"] is openai.omit and seen["tool_choice"] is openai.omit
+    assert seen["reasoning_effort"] == "low" and seen["max_completion_tokens"] == 12000
+
+
+async def test_a_missing_key_is_a_clear_error_not_an_sdk_one(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    with pytest.raises(ModelUnavailable, match="OPENAI_API_KEY"):
+        _ = [e async for e in OpenAIChat("m").stream([], [])]
+    with pytest.raises(ModelUnavailable):
+        await OpenAICompletion("m").ask("s", "u")
+
+
+async def test_completion_sends_system_and_user_at_low_effort() -> None:
+    seen: dict[str, object] = {}
+    usage = SimpleNamespace(prompt_tokens=500, completion_tokens=7, prompt_tokens_details=SimpleNamespace(cached_tokens=400))
+    reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content="answer"))], usage=usage)
+
+    class Completions:
+        async def create(self, **kw: object) -> SimpleNamespace:
+            seen.update(kw)
+            return reply
+
+    c = OpenAICompletion("m", api_key="not-a-key")
+    c._client = SimpleNamespace(chat=SimpleNamespace(completions=Completions()))  # type: ignore[assignment]
+    assert await c.ask("sys", "user", "SUMMARY buyer") == "answer"
+    [entry] = c.log.entries  # every call is in the call log, with its tokens
+    assert (entry.purpose, entry.usage.input_tokens, entry.usage.cached_tokens, entry.usage.output_tokens) == ("SUMMARY buyer", 500, 400, 7)
+    assert seen["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}]
+    assert seen["reasoning_effort"] == "low" and seen["max_completion_tokens"] == 8000
+
+
+# --- decisions --------------------------------------------------------------------------------
+
+
+class _Recorder:
+    """Stands in for the langchain client: records the request, answers with fixed probabilities."""
+
+    def __init__(self, pick: str | None = None, probability: float = 0.9) -> None:
+        self.requests: list[dict[str, object]] = []
+        self.pick, self.probability = pick, probability
+
+    async def ainvoke(self, request):  # type: ignore[no-untyped-def]
+        from langchain_openai.decisions import ChoiceAnswer, DecisionResponse, PredicateAnswer, Usage as DUsage
+
+        self.requests.append({
+            "input": [m.content for m in request["input"]],
+            "questions": {k: {"type": type(q).__name__, "instructions": q.instructions,
+                              "choices": sorted(getattr(q, "choices", None) or [])} for k, q in request["questions"].items()},
+        })
+        answers = {}
+        for k, q in request["questions"].items():
+            if self.pick is not None:
+                labels = list(q.choices)
+                probs = {c: (0.9 if c == self.pick else 0.1 / (len(labels) - 1)) for c in labels}
+                answers[k] = ChoiceAnswer(type="choice", choice=self.pick, probabilities=probs, confidence=0.9)
+            else:
+                answers[k] = PredicateAnswer(type="predicate", probability=self.probability)
+        return DecisionResponse(model="gpt-6-luna", answers=answers, usage=DUsage(input_tokens=10))
+
+
+async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer() -> None:
+    from fact_extractor.chat import planprompts as P
+    rec = _Recorder(pick="approve")
+    client = OpenAIDecisionsClient(invoker=rec)
+    inputs = ["RECENT CONVERSATION\n(none)", "PLAN\nPlan:\n1. Change the due date in [f_x]", "CUSTOMER REPLY\nyes, go ahead"]
+    got = await client.choice(inputs, P.FEEDBACK_INSTRUCTIONS, P.FEEDBACK_CHOICES)
+    assert (got.choice, got.confidence) == ("approve", 0.9)
+    assert got.probabilities["approve"] == 0.9 and got.call.input_tokens == 10 and got.call.response is not None
+    assert [r for r in rec.requests] == _golden("prompts")["FEEDBACK"]["requests"]
+
+
+async def test_choice_refuses_an_answer_that_is_not_one_of_the_choices() -> None:
+    client = OpenAIDecisionsClient(invoker=_Recorder(pick="elsewhere"))
+    with pytest.raises(CallFailed, match="no usable choice"):
+        await client.choice(["x"], "pick", {"a": "first", "b": "second"})
+
+
+async def test_predicates_ask_one_question_each_and_read_their_probabilities() -> None:
+    rec = _Recorder(probability=0.7)
+    got = await OpenAIDecisionsClient(invoker=rec).predicates(["NEW: x"], {"q0": "Does A hold?", "q1": "Does B hold?"})
+    assert got.probabilities == {"q0": 0.7, "q1": 0.7}
+    assert rec.requests[0]["input"] == ["NEW: x"]
+    assert list(rec.requests[0]["questions"]) == ["q0", "q1"]  # type: ignore[call-overload]
+
+
+async def test_a_decisions_rate_limit_is_retried(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(asyncio, "sleep", _no_wait)
+    request = httpx.Request("POST", "https://api.openai.com/v1/decisions")
+    limited = openai.RateLimitError("slow", response=httpx.Response(429, request=request), body=None)
+    inner = _Recorder(probability=0.5)
+    state = {"n": 0}
+
+    class Flaky:
+        async def ainvoke(self, request):  # type: ignore[no-untyped-def]
+            state["n"] += 1
+            if state["n"] == 1:
+                raise limited
+            return await inner.ainvoke(request)
+
+    got = await OpenAIDecisionsClient(invoker=Flaky(), policy=RetryPolicy(backoff_base=0)).predicates(["x"], {"q0": "?"})
+    assert got.probabilities == {"q0": 0.5} and state["n"] == 2
+
+
+# --- the fake ---------------------------------------------------------------------------------
+
+
+async def test_scripted_matches_by_purpose_and_streams_in_pieces() -> None:
+    s = Scripted({"LABEL": "p1.1|R\nEND|1\n", "STATE": lambda r: "echo " + r.task.splitlines()[1]}, chunk=5)
+    pieces: list[str] = []
+    r = await s.complete(Request("sys", "doc", "TASK LABEL3\nids"), pieces.append)
+    assert r.text == "".join(pieces) == "p1.1|R\nEND|1\n" and len(pieces) == 3 and not r.truncated
+    assert (await s.complete(Request("sys", "doc", "TASK STATE1\np1.1"), lambda _t: None)).text == "echo p1.1"
+    assert r.usage.cached_tokens == 0
+    again = await s.complete(Request("sys", "doc", "TASK LABEL4\nids"), lambda _t: None)
+    assert again.usage.cached_tokens > 0  # the second call over the same prefix reads the cache
+    assert [x.task.split("\n")[0] for x in s.requests] == ["TASK LABEL3", "TASK STATE1", "TASK LABEL4"]
+
+
+async def test_scripted_refuses_an_unscripted_call_and_raises_scripted_errors() -> None:
+    with pytest.raises(AssertionError, match="no scripted reply for 'CHECK'"):
+        await Scripted({"LABEL": "x"}).complete(Request("s", "d", "TASK CHECK\n"), lambda _t: None)
+    with pytest.raises(RateLimited):
+        await Scripted(default=RateLimited()).complete(REQ, lambda _t: None)
+    cut = await Scripted(default="abcdefghij", truncate_at=4).complete(REQ, lambda _t: None)
+    assert (cut.text, cut.truncated) == ("abcd", True)
+
+
+async def test_scripted_plays_chat_turns_completions_and_decisions() -> None:
+    s = Scripted(chat_turns=[["Hello ", ToolCall("c1", "search", "{}")], ["Bye"]], completions=["first", "second"], chosen="revise")
+    first = [e async for e in s.stream([{"role": "user", "content": "q"}], [], cache_key="k")]
+    second = [e async for e in s.stream([], [], effort="low")]
+    assert first == ["Hello ", ToolCall("c1", "search", "{}")] and second == ["Bye"]
+    assert [c.cache_key for c in s.chat_calls] == ["k", None] and s.chat_calls[1].effort == "low"
+    assert [await s.ask("a", "b"), await s.ask("c", "d")] == ["first", "second"] and s.asked[1] == ("c", "d")
+    got = await s.choice(["x"], "pick", {"approve": "yes", "revise": "change"})
+    assert got.choice == "revise" and s.decisions[0].choices == ("approve", "revise")
+    assert (await s.predicates(["n"], {"q0": "?"})).probabilities == {"q0": 0.9}
+
+
+def test_importing_the_model_layer_loads_no_sdk() -> None:
+    import subprocess
+
+    code = "import sys, fact_extractor.llm\nbad = [m for m in ('openai', 'langchain_openai', 'langchain_core') if m in sys.modules]\nassert not bad, bad\n"
+    subprocess.run([sys.executable, "-c", code], check=True, capture_output=True)
+
+
+async def test_the_chat_request_keeps_the_tools_unless_refused_or_empty_and_asks_for_usage_with_the_cached_count() -> None:
+    tools = [{"type": "function", "function": {"name": "search", "parameters": {}}}]
+    messages = [{"role": "user", "content": "q"}]
+
+    async def run(tool_list: list[dict[str, object]], **kw: object) -> tuple[dict[str, object], list[object]]:
+        seen: dict[str, object] = {}
+        usage = SimpleNamespace(prompt_tokens=500, completion_tokens=7, prompt_tokens_details=SimpleNamespace(cached_tokens=400))
+        chat = OpenAIChat("m", api_key="not-a-key")
+        chat._client = _fake_sdk([_delta("hi"), SimpleNamespace(choices=[], usage=usage)], seen)  # type: ignore[assignment]
+        return seen, [e async for e in chat.stream(messages, tool_list, **kw)]  # type: ignore[arg-type]
+
+    refused, _ = await run(tools, allow_tools=False)
+    assert refused["tools"] == tools and refused["tool_choice"] == "none"
+    default, events = await run(tools)
+    assert default["tools"] == tools and default["tool_choice"] is openai.omit
+    empty, _ = await run([], allow_tools=False)
+    assert empty["tools"] is openai.omit and empty["tool_choice"] is openai.omit
+    assert default["stream_options"] == {"include_usage": True}
+    assert events[0] == "hi" and events[-1] == ChatUsage(500, 400, 7, "m")  # the usage comes out last

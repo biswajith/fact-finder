@@ -1,0 +1,7 @@
+/* The frame of a page inside the shell, and the card every page uses. */
+.page { max-width: 1320px; margin: 0 auto; padding: var(--space-5) var(--space-6) var(--space-6); }
+.wide { max-width: none; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); padding: var(--space-4) var(--space-5); }
+.muted { color: var(--text-muted); }
+.small { font-size: var(--font-sm); }
+.empty { padding: var(--space-5); text-align: center; color: var(--text-muted); }

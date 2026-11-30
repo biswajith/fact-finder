@@ -69,17 +69,17 @@ def test_checks_catch_invented_quotes_wrong_values_bad_json_and_duplicates() -> 
     cases = Task(id="t", prompt_id="p", source_id=text.id, mode="cases")
     good = Candidate(case_input="Q?", expected_output="A", rationale="",
                      evidence=[E("Alcohol  is not\nreimbursed.", None, None)])
-    assert check_candidate(good, _item(), cases, text, []) == []  # whitespace differences are fine
+    assert check_candidate(good, _item(), cases, source=text, accepted_inputs=[]) == []  # whitespace differences are fine
     bad = good.model_copy(update={"evidence": [E("Alcohol is never reimbursed.", None, None)]})
-    assert "not verbatim" in check_candidate(bad, _item(), cases, text, [])[0]
-    assert check_candidate(good, _item(), cases, text, ["q?"]) == ["case_input duplicates an accepted case"]
+    assert "not verbatim" in check_candidate(bad, _item(), cases, source=text, accepted_inputs=[])[0]
+    assert check_candidate(good, _item(), cases, source=text, accepted_inputs=["q?"]) == ["case_input duplicates an accepted case"]
 
     ref = Task(id="t", prompt_id="p", source_id=order.id, mode="reference", output_format="json")
     ev = [E(None, "/discount_pct", "10"), E(None, "/delivered_at", "null")]
     ok = Candidate(case_input="", expected_output='{"a": 1}', evidence=ev, rationale="")
-    assert check_candidate(ok, _item(), ref, order, []) == []
+    assert check_candidate(ok, _item(), ref, source=order, accepted_inputs=[]) == []
     wrong = ok.model_copy(update={"expected_output": "{a: 1}", "evidence": [E(None, "/nope", "1")]})
-    errs = check_candidate(wrong, _item(), ref, order, [])
+    errs = check_candidate(wrong, _item(), ref, source=order, accepted_inputs=[])
     assert any("not valid JSON" in e for e in errs) and any("does not exist" in e for e in errs)
     assert normalize("“Hi”  there") == '"Hi" there'
 

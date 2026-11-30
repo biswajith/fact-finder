@@ -66,7 +66,7 @@ def test_units_list_rare_edge_cases_first_and_evidence_covers_them() -> None:
                 chunk_id=missing.chunk_id)
     ev = [E(None, missing.example, None),
           E(None, f"{missing.example}/status", None)]
-    hit = covered_by(item, ev, src, atlas.chunks, atlas.units)
+    hit = covered_by(item, ev, src, atlas=atlas)
     assert {"missing:/orders/*/coupon", f"chunk:{missing.chunk_id}", "path:/orders/*/status"} <= hit
     assert any(h.startswith("value:/orders/*/status=") for h in hit)
 
@@ -74,7 +74,7 @@ def test_units_list_rare_edge_cases_first_and_evidence_covers_them() -> None:
 async def test_large_json_is_planned_per_chunk_swept_and_driven_to_coverage(tmp_path: Path) -> None:
     brain = LargeScriptedBrain()
     logs: list[str] = []
-    state = await run(LARGE / "sources", LARGE / "prompts" / "support_lookup.md", tmp_path, Config(), brain=brain, log=logs.append)
+    state = await run(LARGE / "sources", LARGE / "prompts" / "support_lookup.md", tmp_path, cfg=Config(), brain=brain, log=logs.append)
     items = list(state["items"].values())
     atlas = build_atlas(_orders(), Config())
 
@@ -150,9 +150,9 @@ def test_checks_rerun_cited_queries() -> None:
         return Candidate(case_input="How many?", expected_output="6", evidence=list(ev), rationale="")
 
     q = "length(orders[?status=='CAN'])"
-    assert check_candidate(cand(E(query=q, result="6")), item, task, src, []) == []
-    assert "query result mismatch" in check_candidate(cand(E(query=q, result="5")), item, task, src, [])[0]
-    assert "query failed" in check_candidate(cand(E(query="orders[?", result="1")), item, task, src, [])[0]
-    assert "query result missing" in check_candidate(cand(E(query=q, result=None)), item, task, src, [])[0]
-    errs = check_candidate(cand(E(None, "/orders/40/status", '"CAN"')), item, task, src, [])
+    assert check_candidate(cand(E(query=q, result="6")), item, task, source=src, accepted_inputs=[]) == []
+    assert "query result mismatch" in check_candidate(cand(E(query=q, result="5")), item, task, source=src, accepted_inputs=[])[0]
+    assert "query failed" in check_candidate(cand(E(query="orders[?", result="1")), item, task, source=src, accepted_inputs=[])[0]
+    assert "query result missing" in check_candidate(cand(E(query=q, result=None)), item, task, source=src, accepted_inputs=[])[0]
+    errs = check_candidate(cand(E(None, "/orders/40/status", '"CAN"')), item, task, source=src, accepted_inputs=[])
     assert errs == ["computed evidence missing: an aggregate case must cite the query_json query and result behind each number"]

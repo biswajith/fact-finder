@@ -1,0 +1,685 @@
+{
+ "sections": {
+  "submission": {
+   "rows": [
+    {
+     "row": "Deadline",
+     "text": "Proposals are due 2024-06-10 at 2 pm ET.",
+     "fact_ids": [
+      "f_816716ee8a",
+      "f_93c28aea12"
+     ],
+     "checked": true
+    },
+    {
+     "row": "How to submit",
+     "text": "Proponents must email proposals to ubcfinance@durhamnc.gov, copy Ahmed Ebrahim at aebrahim@infotech.com, and use subject “RFP #24-0031 – Proposal Submission - (proponent name).”",
+     "fact_ids": [
+      "f_ca0e19546b",
+      "f_1c6d01d9b3"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Format",
+     "text": "The proposal response must be PDF or Microsoft Word; the Proponent Response Template and Proponent Pricing Template must be Microsoft Excel; proposals must follow the RFP format; relevant information not applicable to listed questions should go in an appendix.",
+     "fact_ids": [
+      "f_81a4023023",
+      "f_7109273f6e",
+      "f_e5ef2ca1af",
+      "f_0985665bb2",
+      "f_b5395e5a21"
+     ],
+     "checked": true
+    },
+    {
+     "row": "What to include",
+     "text": "Each proposal must include an Executive Summary of the ERP offering, marketing collateral, contact information, legal status and signer details, the completed templates addressing Sections 4, 6, and 7, relevant documentation for indicated items, and one proposal for evaluation.",
+     "fact_ids": [
+      "f_15dadd25eb",
+      "f_595a05b410",
+      "f_f3c73a0fcf",
+      "f_d689d021bd",
+      "f_51f6c9ba95",
+      "f_89edd5fe11",
+      "f_cd70ddafdd",
+      "f_32c3f7f2ac",
+      "f_9b9b9b879d",
+      "f_e04ed8513a",
+      "f_5451f5214b",
+      "f_8fb2d53eac",
+      "f_3834708573",
+      "f_b17a6efed4",
+      "f_bbf8ec56b1",
+      "f_e94c6cffb1"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Required forms",
+     "text": "The package must include the completed RFP #24-0031 Proponent Response Template, RFP #24-0031 Proponent Pricing Template, RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form, separate RFP #24-0031 UBE Statement of Intent answering units p13.2 and p13.3, and completed Workforce Diversity Questionnaire.",
+     "fact_ids": [
+      "f_7109273f6e",
+      "f_e5ef2ca1af",
+      "f_7a1d0204b4",
+      "f_5727042881",
+      "f_de407a3b26"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Questions",
+     "text": "Proponents must direct questions through the identified City of Durham contact; questions are due 2024-05-24 at 2 pm ET; the City will not respond to questions or clarification requests requiring addenda received after 2024-05-24 2:00 pm ET.",
+     "fact_ids": [
+      "f_5c770e5f98",
+      "f_4bffa5f44f",
+      "f_6f2651c1d9"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:50:52Z",
+   "input_hash": "862d83efd66b3ae7",
+   "error": null
+  },
+  "gates": {
+   "rows": [
+    {
+     "row": "Who may bid",
+     "text": "Proponents must comply with North Carolina law governing the transaction of business in the state; The proponent must be an Oracle-approved partner in good standing, authorized in the United States to implement Oracle Fusion and related solutions described in Section 4.1",
+     "fact_ids": [
+      "f_48cf16991b",
+      "f_ef7005ef02"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Experience required",
+     "text": "The proponent must show similar-scope implementation experience from the last 5 years, including a comparable-size U.S. municipality and at least two municipalities with populations of 100k–500k; North Carolina experience is preferred, not mandatory",
+     "fact_ids": [
+      "f_d6a3608bc1"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Before the deadline",
+     "text": "Proponents must send initial submissions to Underutilized Business Compliance Division at ubcfinance@durhamnc.gov and copy Ahmed Ebrahim at aebrahim@infotech.com; Proponents must not contact City personnel directly",
+     "fact_ids": [
+      "f_ed2b1d49a4"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Rejected if",
+     "text": "The City may disqualify a proponent that contacts City personnel directly; The City may disqualify a proponent that demonstrates insufficient understanding of the RFP; The City may reject a proposal if submitted evidence or its investigation fails to satisfy it that the proposer is qualified to perform the contract work; The City may reject a proposal for failure to follow requested instructions, including format or actions taken while seeking the contract; Proposals must respond to all RFP requirements and meet 100% of mandatory requirements to be considered for evaluation and award",
+     "fact_ids": [
+      "f_3a0ac06205",
+      "f_d72c744a26",
+      "f_88dd4507f9",
+      "f_b2c74b4d7b",
+      "f_11cf07195c",
+      "f_e4e2b0057f"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:40:05Z",
+   "input_hash": "37da78e486b8b3e1",
+   "error": null
+  },
+  "questions": {
+   "rows": [
+    {
+     "row": "Contradictions",
+     "text": "Can the City confirm whether the EBOP form is Attachment A and the Workforce Diversity Questionnaire is Attachment B, as Section 3.15 says, or whether the proposal-format checklist labels them correctly?",
+     "fact_ids": [
+      "f_413a720531",
+      "f_04512038ab",
+      "f_182b60b7a9",
+      "f_e042936fc3"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Unclear points",
+     "text": "Can the City provide Appendix A, which is said to contain the Model Services Contract?",
+     "fact_ids": [
+      "f_b1329eabb7"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:50:43Z",
+   "input_hash": "1dd5fdad5cad55cf",
+   "error": null
+  },
+  "scoring": {
+   "rows": [
+    {
+     "row": "Method",
+     "text": "The City selects the proposal it considers most valuable and awards to the qualified proponent whose proposal is most advantageous, considering price and other factors; the City may accept a proposal regardless of whether it is lowest-priced.",
+     "fact_ids": [
+      "f_27c405735f",
+      "f_ba02021708",
+      "f_01677e8786"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Criteria",
+     "text": "The City evaluates demonstrated competence, compliance, format, and enterprise; Evaluators consider project understanding, project management, implementation approach, experience and qualifications, and cost; Selection may consider project approach, methodology and success, functionality, usability, performance, flexibility, integration, technology, local government experience, references, terms and conditions, and ongoing training, maintenance, and support.",
+     "fact_ids": [
+      "f_b1e2b9f33b",
+      "f_e7bd611a9e",
+      "f_af28387c9a",
+      "f_fa32fca003",
+      "f_30434119e7",
+      "f_05b912c9b4",
+      "f_696e2ed7c7",
+      "f_94b920654a",
+      "f_0d1403ad0c",
+      "f_24b7c19a62",
+      "f_60374f0ba2",
+      "f_4b753dfac5",
+      "f_c6eba4d539",
+      "f_c0f046f071"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Price",
+     "text": "Evaluators consider indicative project costs, support, training and maintenance costs if applicable, implementation cost breakdown, and confirmation of support for all required modules; The City considers price and may select a proposal regardless of whether it is lowest-priced.",
+     "fact_ids": [
+      "f_27c405735f",
+      "f_05b912c9b4",
+      "f_01677e8786"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Stages",
+     "text": "The City may request information or clarification, including interviews, presentations, samples, demonstrations, or technical data; Shortlisted proponents participate in a presentation/interview with City subject matter experts; After presentations, selected proponent(s) enter negotiations.",
+     "fact_ids": [
+      "f_a0d4c5b859",
+      "f_ad6c714b69",
+      "f_511d3001aa"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Who decides",
+     "text": "Evaluators inform a recommendation to the City Manager or City Council, who award the contract but are not bound to use the criteria or recommendation; The City makes the selection and award.",
+     "fact_ids": [
+      "f_57e35c48b4",
+      "f_ba02021708",
+      "f_01677e8786"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:50:39Z",
+   "input_hash": "329b1398d8dbb7f2",
+   "error": null
+  },
+  "buyer": {
+   "rows": [
+    {
+     "row": "Buyer",
+     "text": "The City of Durham",
+     "fact_ids": [
+      "f_b4273062cb"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Solicitation",
+     "text": "Request for Proposal (RFP) #24-0031 for an Oracle ERP Implementation Partner",
+     "fact_ids": [
+      "f_aec41fd5ff"
+     ],
+     "checked": true
+    },
+    {
+     "row": "What they are buying",
+     "text": "The City seeks an implementation partner to deploy and integrate Oracle ERP, HCM with payroll, EPM, and Oracle Utilities Customer Cloud Service for water billing.",
+     "fact_ids": [
+      "f_db7ca2e370",
+      "f_0c4d7bb425",
+      "f_3a23612984"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Why",
+     "text": "The City seeks an integrated solution to support current and future needs, provide consistent corporate data and timely reports, and enable data-driven decisions, efficiencies, cost savings, and innovation.",
+     "fact_ids": [
+      "f_9de664f264",
+      "f_fa2f0b0147",
+      "f_2fe52a38ec",
+      "f_2222002b20",
+      "f_46e4625820"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Scale",
+     "text": "The City has about 2,900 employees; 95,000 utility accounts billed monthly; 40 listed full-access Meter to Cash users and 50 limited users; staff reported about 60 full users as an assumption, while the RFP table stands unless changed in writing.",
+     "fact_ids": [
+      "f_19a7aaa445",
+      "f_00301ff043",
+      "f_310b74ddf6",
+      "f_9d3849ebfe",
+      "f_c5e158a16a",
+      "f_1cc6ab4292",
+      "f_b5d1056dab",
+      "f_521519dd7d",
+      "f_f89f4caf17"
+     ],
+     "checked": false
+    },
+    {
+     "row": "Current situation",
+     "text": "The City selected Oracle ERP, HCM, and Utility Billing in phase one; this RFP seeks an implementation partner in phase two. Current systems include Tyler Munis, Kronos, NeoGov, and others; Kronos is retiring and Oracle Time and Labor will replace it. The City has seven years of financial history from Munis.",
+     "fact_ids": [
+      "f_397096b20b",
+      "f_62cb397108",
+      "f_9052a2e88e",
+      "f_6d6aa3a09e",
+      "f_fabb2d3c7e",
+      "f_93c8eb7603",
+      "f_a88d23a13d",
+      "f_48da10ccd8",
+      "f_4fe6bb7014",
+      "f_b53256dcd5",
+      "f_3a23612984",
+      "f_37a38eb52e"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Contacts",
+     "text": "Info-Tech Research Group runs the selection and handles post-submission contact; Marco Delgado is the selection advisor. For help with UBE forms, call the City’s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180.",
+     "fact_ids": [
+      "f_83b47824f5",
+      "f_311bb4f074",
+      "f_3804ec7042",
+      "f_b53256dcd5"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:50:47Z",
+   "input_hash": "88a05665327754f4",
+   "error": null
+  },
+  "contract": {
+   "rows": [
+    {
+     "row": "Term and renewal",
+     "text": "The contract runs 3 years with two one-year renewal options; the City tentatively expects to use both options.",
+     "fact_ids": [
+      "f_a9245b6295",
+      "f_9229b1166e"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Pricing and payment",
+     "text": "The contract is fixed-price unless otherwise stated; prices are indicative initially, refined pricing is available to short-listed proponents during demonstrations, and prices must be in $USD; prices must remain valid for 180 days of the RFP due date.",
+     "fact_ids": [
+      "f_c039ed57e0",
+      "f_96252ef2fe",
+      "f_35797a92cd",
+      "f_fb8ab68edf"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Insurance and bonds",
+     "text": "The contractor must maintain insurance at its sole expense throughout the contract: Commercial General Liability of at least $1,000,000 per occurrence and $2,000,000 aggregate; Automobile Liability of at least $1,000,000 Combined Single Limit when vehicles are used for services or brought onto a City of Durham site; Umbrella or Excess Liability with an annual aggregate at least the highest each-occurrence limit for required policies; and workers’ compensation under North Carolina General Statute Chapter 97 plus employers liability of at least $1,000,000 for each accident, each employee, and policy limit.",
+     "fact_ids": [
+      "f_70f601ebcf",
+      "f_223538f04b",
+      "f_ad4c2dfb8f",
+      "f_0e359f552b",
+      "f_2e31bd4794",
+      "f_ad54a502dd"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Liability and indemnity",
+     "text": "The proponent must defend, indemnify, and hold harmless the City and its listed indemnitees against all charges arising from the City’s nondisclosure of designated trade-secret records; the proponent must provide the defense at its sole expense using legal counsel and may be required to prove ability to pay.",
+     "fact_ids": [
+      "f_9dd3cba070",
+      "f_c0811e2f46",
+      "f_1439a3d8da"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Termination",
+     "text": "The City may terminate any resulting contract on thirty (30) days written notice; the bidder may raise this term as an exception in negotiation.",
+     "fact_ids": [
+      "f_a07201ed5b",
+      "f_b5348a5ed5",
+      "f_51687fd32d"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Other risks",
+     "text": "Accepted proposals become City property and will not be returned; submissions are generally available to the public, though the City will take reasonable steps to protect qualifying trade secrets; the proponent bears defense and indemnity risk if the City does not disclose designated trade-secret records.",
+     "fact_ids": [
+      "f_d22c13f426",
+      "f_957d1302f4",
+      "f_4dfbe2a153",
+      "f_9dd3cba070"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T01:50:56Z",
+   "input_hash": "9e4a83511a0d2d7d",
+   "error": null
+  },
+  "requirements": {
+   "rows": [
+    {
+     "row": "Scope of work",
+     "text": "The vendor must implement, customize, configure, integrate, test, and train users on the City-approved Oracle solution, including Oracle ERP, HCM, Procurement, Supply Chain, Risk Management, EPM, and Utilities Customer Cloud Service; the vendor is expected to provide project management, process reengineering, migration assistance, and report development.",
+     "fact_ids": [
+      "f_bbd359a8b5",
+      "f_ec894552f9",
+      "f_f855a68741"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Mandatory requirements",
+     "text": "The proposer must be an Oracle approved partner and provide references for two municipalities with populations of 100k-500k; the successful proposer must deliver the City-approved design, installation, implementation, configuration, user acceptance testing, training, system integration, and connectivity to existing applications; the proposer must disclose partnerships and subcontractors and provide requested investigation information.",
+     "fact_ids": [
+      "f_c0142ad3f6",
+      "f_bdfe312d94",
+      "f_1ca4a8bd86",
+      "f_6af3a21476",
+      "f_13c86bba84"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Technical requirements",
+     "text": "The solution must include Oracle HIPAA Advanced Security for Fusion SaaS in the Oracle Public Cloud and Oracle Database Vault and Break Glass for Fusion Cloud Service; the vendor must configure, code, and test interfaces, including REST API, Web Services, and FBDI; migrate seven years of financial history from Munis and open items and balances for everything else; plan the Oracle Time and Labor cutover from Kronos.",
+     "fact_ids": [
+      "f_87a078053f",
+      "f_c03eef7f0f",
+      "f_8a09f46a0c",
+      "f_7e88d51f2f",
+      "f_4d9485c4e5",
+      "f_822a53cc23"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Deliverables",
+     "text": "The vendor must provide an overview of the solution and its components; a module-based project plan with timelines, milestones, deliverables, City staff commitment expectations, critical path, dependencies, and risk management plan; testing schedules, acceptance criteria, and formal acceptance process; a standard service level agreement; and pricing using the provided template.",
+     "fact_ids": [
+      "f_7ce0c3c60f",
+      "f_1c9b2bb519",
+      "f_dbe055d091",
+      "f_65e4453f27",
+      "f_4d311a6357",
+      "f_9e7d269a78",
+      "f_47937e8199",
+      "f_ac1056fd42",
+      "f_2197ff18f6"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Staffing and key personnel",
+     "text": "The vendor must provide experienced Oracle ERP experts with comparable project experience; the proposer shall provide lead-resource bios and project-team structure, defining roles and responsibilities; the proposal must describe the roles and responsibilities of the primary proponent and partners.",
+     "fact_ids": [
+      "f_f2653676ca",
+      "f_58e10a80e2",
+      "f_8049a8feb5"
+     ],
+     "checked": true
+    },
+    {
+     "row": "Other requirements",
+     "text": "The proposer must state contract objections and presentation-week unavailability; direct inquiries to the specified City contact; explain its commitment and efforts to provide Underutilized Businesses contracting opportunities; disclose conflicts of interest; state user-count differences as an assumption; provide complete hourly rates and price all implementation costs; comply with City EEO Policy and the stated livable wage of $17.60 per hour through 2023-06-30.",
+     "fact_ids": [
+      "f_4eff890a54",
+      "f_a316367fdf",
+      "f_a9490bdd06",
+      "f_5a6c503ec8",
+      "f_cb377a43ae",
+      "f_b9e19553d1",
+      "f_a86daf3ef7",
+      "f_5a3d4056ae",
+      "f_a9b379a7c0",
+      "f_5ed1f7486b",
+      "f_7aba9ed549"
+     ],
+     "checked": false
+    }
+   ],
+   "generated_at": "2026-11-24T01:51:03Z",
+   "input_hash": "7bf06b3e53a7263b",
+   "error": null
+  },
+  "dates": {
+   "rows": [
+    {
+     "row": "2024-05-10",
+     "time": "",
+     "text": "RFP issued",
+     "fact_ids": [
+      "f_fa9327572d",
+      "f_4005ad3dda"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-05-24",
+     "time": "14:00",
+     "text": "Questions due; the City will not respond to questions or clarification requests requiring addenda received after this deadline",
+     "fact_ids": [
+      "f_4bffa5f44f",
+      "f_6f2651c1d9",
+      "f_a05b9a4177"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-06-07",
+     "time": "",
+     "text": "The team submitted its proposal by email",
+     "fact_ids": [
+      "f_a97ec2be6c"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-06-10",
+     "time": "14:00",
+     "text": "Proposals due; sources disagree on the time, and the team submitted early",
+     "fact_ids": [
+      "f_fa9327572d",
+      "f_816716ee8a",
+      "f_93c28aea12"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-06-10",
+     "time": "17:00",
+     "text": "Proposals due by email to the UBC Division, copying Info-Tech; sources disagree on the time",
+     "fact_ids": [
+      "f_fa9327572d",
+      "f_a05b9a4177"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-07-12",
+     "time": "",
+     "text": "The team was short-listed",
+     "fact_ids": [
+      "f_ca80ee2717"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-07-24",
+     "time": "14:00",
+     "text": "Short-list briefing call; the meeting was listed as 2:00 PM - 2:05 PM ET and included Info-Tech, Renee Caldwell, Kevin Osei, and Lauren by phone",
+     "fact_ids": [
+      "f_26bb3a210c",
+      "f_cf76672882",
+      "f_348e346a3a"
+     ],
+     "checked": true
+    },
+    {
+     "row": "2024-09-16",
+     "time": "",
+     "text": "Partner presentations during the week starting this day, at City Hall; three hours in person, recorded, with 90 minutes of scripted scenarios",
+     "fact_ids": [
+      "f_3443eaedb4",
+      "f_1b2076fe3b",
+      "f_10c0bfe9cb"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Estimated short-listed proponents notification 30 days after the previous step",
+     "fact_ids": [
+      "f_214e617f88"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "References will be called in August; have contact names ready when requested",
+     "fact_ids": [
+      "f_278d1d9dd2",
+      "f_4dd8e9f177"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "The City will send the presentation agenda about two weeks ahead",
+     "fact_ids": [
+      "f_d9b7a6455c",
+      "f_10c0bfe9cb"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Refined pricing is due one week before each bidder’s presentation slot",
+     "fact_ids": [
+      "f_54a643bf67",
+      "f_7a851b62a1"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Estimated partner presentations 60 days after the previous step",
+     "fact_ids": [
+      "f_15507d567c"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "The City selection team will complete its evaluation after presentations; presentation dates were TBD",
+     "fact_ids": [
+      "f_18c28476e2",
+      "f_0bb953965b"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Estimated final partner recommendation 30 days after the previous step",
+     "fact_ids": [
+      "f_24ee732d76"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Estimated final award target 90 days after the previous step",
+     "fact_ids": [
+      "f_96e28c6819"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "The City wants payroll to go live on January 1, 2026; January 2026 was considered realistic, with phased implementation proposed",
+     "fact_ids": [
+      "f_94d64e2304",
+      "f_79165f7699"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Council timing could push the start into 2025 and squeeze the January 2026 payroll date",
+     "fact_ids": [
+      "f_8fe1cc9178"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "The City may change dates at its sole discretion due to its needs or unforeseen circumstances",
+     "fact_ids": [
+      "f_2085220473"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "The City may waive deadlines at its discretion",
+     "fact_ids": [
+      "f_c5e04b9275"
+     ],
+     "checked": true
+    },
+    {
+     "row": "",
+     "time": "",
+     "text": "Marco will include the clarification in meeting notes sent to all shortlisted firms",
+     "fact_ids": [
+      "f_0096c0c6ce"
+     ],
+     "checked": true
+    }
+   ],
+   "generated_at": "2026-11-24T03:43:03Z",
+   "input_hash": "4b739809235c91ea",
+   "error": null
+  }
+ },
+ "pinned": []
+}

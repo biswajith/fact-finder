@@ -3,7 +3,10 @@
 .env.*
 !.env.example
 .venv/
-.claude/
+# .claude/ is personal (settings.local.json), except the project's skills and agents.
+.claude/*
+!.claude/skills/
+!.claude/agents/
 
 # --- Python and tool caches ---
 __pycache__/
@@ -52,6 +55,15 @@ tagged.txt
 .latest_test_run.json
 
 # --- web UI: built frontend and its node install ---
-src/fact_extractor/web/static/
+src/fact_extractor/api/static/
 web/node_modules/
 web/dist/
+
+# --- rewrite golden fixtures: stored runs and outputs are the point, so they are committed ---
+!/tests/fixtures/golden/
+!/tests/fixtures/golden/**
+
+# --- frontend test output ---
+web/e2e/.scratch/
+web/test-results/
+web/playwright-report/

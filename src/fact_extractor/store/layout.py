@@ -1,0 +1,163 @@
+"""Where everything lives under the runs folder.
+
+    runs/
+      _bids/<bid>/
+        bid.json            the manifest: documents, speakers, order
+        files/              the uploaded files
+        build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
+        answers/            groups.json, pairs.json: the model's answers about the whole bid
+        ledger/             corrections.jsonl (the customer's changes), summaries.json
+        chat/               one <session>.jsonl a conversation
+      _docs/
+        index.json          result key -> result folder
+        <doc>/<result>/     meta.json, units.json, labels.json, facts.json, report.json, relations.json,
+                            alignment.json, source.<ext>
+
+Every name that comes from outside is checked: one that would leave its folder raises `UnsafePath`.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+
+from .fs import check_name, safe_join, safe_name
+
+BIDS = "_bids"
+DOCS = "_docs"
+
+
+@dataclass(frozen=True)
+class BidPaths:
+    folder: Path
+
+    @property
+    def manifest(self) -> Path:
+        return self.folder / "bid.json"
+
+    @property
+    def files(self) -> Path:
+        return self.folder / "files"
+
+    def file(self, name: str) -> Path:
+        """An uploaded file of the bid, by its stored name."""
+        return safe_join(self.files, check_name(name))
+
+    @property
+    def build(self) -> Path:
+        return self.folder / "build"
+
+    @property
+    def facts(self) -> Path:
+        return self.build / "facts.json"
+
+    @property
+    def conflicts(self) -> Path:
+        return self.build / "conflicts.json"
+
+    @property
+    def report(self) -> Path:
+        return self.build / "report.json"
+
+    @property
+    def answers(self) -> Path:
+        return self.folder / "answers"
+
+    @property
+    def groups(self) -> Path:
+        return self.answers / "groups.json"
+
+    @property
+    def pairs(self) -> Path:
+        return self.answers / "pairs.json"
+
+    @property
+    def ledger(self) -> Path:
+        return self.folder / "ledger"
+
+    @property
+    def corrections(self) -> Path:
+        return self.ledger / "corrections.jsonl"
+
+    @property
+    def summaries(self) -> Path:
+        return self.ledger / "summaries.json"
+
+    @property
+    def chat(self) -> Path:
+        return self.folder / "chat"
+
+    def session(self, session_id: str) -> Path:
+        """The log of one chat session."""
+        return safe_join(self.chat, check_name(session_id) + ".jsonl")
+
+
+@dataclass(frozen=True)
+class ResultPaths:
+    folder: Path
+
+    @property
+    def meta(self) -> Path:
+        return self.folder / "meta.json"
+
+    @property
+    def units(self) -> Path:
+        return self.folder / "units.json"
+
+    @property
+    def labels(self) -> Path:
+        return self.folder / "labels.json"
+
+    @property
+    def facts(self) -> Path:
+        return self.folder / "facts.json"
+
+    @property
+    def report(self) -> Path:
+        return self.folder / "report.json"
+
+    @property
+    def relations(self) -> Path:
+        return self.folder / "relations.json"
+
+    @property
+    def alignment(self) -> Path:
+        return self.folder / "alignment.json"
+
+    def source(self, file_name: str) -> Path:
+        return safe_join(self.folder, check_name(file_name))
+
+
+@dataclass(frozen=True)
+class Layout:
+    """The runs folder."""
+
+    root: Path
+
+    @property
+    def bids(self) -> Path:
+        return self.root / BIDS
+
+    def bid(self, bid_id: str) -> BidPaths:
+        return BidPaths(safe_join(self.bids, check_name(bid_id)))
+
+    def bid_ids(self) -> list[str]:
+        """The bids that have a manifest, by name."""
+        if not self.bids.is_dir():
+            return []
+        return sorted(p.name for p in self.bids.iterdir() if (p / "bid.json").is_file())
+
+    @property
+    def docs(self) -> Path:
+        return self.root / DOCS
+
+    @property
+    def index(self) -> Path:
+        return self.docs / "index.json"
+
+    def doc_folder(self, doc_id: str) -> Path:
+        """The folder of a document's results; the name is made safe, the index keeps the true document ID."""
+        return safe_join(self.docs, safe_name(doc_id))
+
+    def result(self, doc_id: str, result_id: str) -> ResultPaths:
+        return ResultPaths(safe_join(self.doc_folder(doc_id), check_name(result_id)))

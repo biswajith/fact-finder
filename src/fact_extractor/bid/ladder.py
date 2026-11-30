@@ -1,0 +1,347 @@
+"""The priority ladder: what a relation may do to a fact. Pure code: no model, no file.
+
+Levels: 1 buyer documents, 2 the buyer on a call, 3 our side on a call, 4 deal notes. The rule: a fact from a lower level
+(a bigger number) never changes a fact from a higher one, and below level 1 nothing replaces anything automatically: two
+disagreeing statements are both kept and the user decides. Between level-1 documents the later issue wins, unless the
+buyer's stated order of precedence (confirmed by the user, a list of document IDs, highest first) says otherwise. Two
+level-1 documents issued together (the same issue date and number) that disagree are a conflict, never a replacement.
+
+`apply` takes the facts of every document in issue order and the stored `relations.json` of each, and returns the facts
+with `relations`, `replaced_by`, the flag `replaced` and `stale` filled in, and the conflicts to raise for the documents.
+Relations are applied in issue order, not in the order the documents were loaded, so addendum 3 loaded before addendum 2
+still applies after it. A fact's text is never changed.
+"""
+
+from __future__ import annotations
+
+import copy
+import dataclasses
+from collections.abc import Collection, Mapping, Sequence
+from dataclasses import dataclass, field
+
+from .. import playbooks
+from ..domain import ids as _ids
+from ..domain.facts import Conflict
+from ..domain.records import Rec, items, number, rec_list, text
+from ..text.clip import clip
+from .conflicts import document_conflict, option, replace_change
+from .labels import name_of
+from .manifest import BidDocument
+
+CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
+SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document does that settles a conflict
+STALE = "section partly replaced"
+REASONS = (
+    "user-edited fact replaced", "old value elsewhere", "depends on changed value", "levels disagree", "unfound target",
+    "issued together",
+)
+
+
+@dataclass
+class Applied:
+    facts: list[Rec] = field(default_factory=list)
+    conflicts: list[Conflict] = field(default_factory=list)  # document conflicts, in the order they were found
+
+
+def outcome(new_level: int, old_level: int, later: bool, *, precedence_says_old: bool | None = None,
+            together: bool = False) -> str:
+    """What a statement that changes or disagrees does to an existing fact.
+
+    - "conflict": the new statement is level 2 to 4. Both are kept; the user decides.
+    - "q-fact": both are level 1 and were issued together (`together`): a contradiction, no winner.
+    - "keep-old": both are level 1 and the order of precedence puts the old one first, or the new one is not the later
+      issue; or the new one is level 1 and the old one is not later than it.
+    - "replace": both are level 1 and the new one is later or the order of precedence puts it first (`precedence_says_old`
+      is False; None means the order says nothing); or a level-1 statement changes a lower-level fact.
+    """
+    if new_level >= 2:
+        return "conflict"
+    if old_level >= 2:
+        return "replace" if later else "keep-old"
+    if together:
+        return "q-fact"
+    if precedence_says_old is not None:
+        return "keep-old" if precedence_says_old else "replace"
+    return "replace" if later else "keep-old"
+
+
+def says_old(precedence: Sequence[str] | None, old_doc: str, new_doc: str) -> bool | None:
+    """Whether the buyer's order of precedence puts the old document first; None when it names neither."""
+    if precedence and old_doc in precedence and new_doc in precedence:
+        return list(precedence).index(old_doc) < list(precedence).index(new_doc)
+    return None
+
+
+class Index:
+    """What `apply` reads: facts by ID and by unit, the units of each document in order."""
+
+    def __init__(self, docs: Sequence[BidDocument], facts: Mapping[str, list[Rec]], units: Mapping[str, list[Rec]]) -> None:
+        self.docs = {d.doc_id: d for d in docs}
+        self.pos = {d.doc_id: i for i, d in enumerate(docs)}
+        self.units = units
+        self.by_unit: dict[tuple[str, str], list[Rec]] = {}
+        self.order: dict[str, dict[str, int]] = {d: {text(u, "id"): i for i, u in enumerate(us)} for d, us in units.items()}
+        for doc_id, fs in facts.items():
+            for f in fs:
+                if f.get("category") == "Q":  # a contradiction cites units; it does not own them
+                    continue
+                for i, c in enumerate(rec_list(f.get("citations"))):
+                    row = self.by_unit.setdefault((doc_id, text(c, "id")), [])
+                    row.insert(0, f) if i == 0 else row.append(f)  # the fact coded from the unit comes first
+
+    def _row(self, doc_id: str, unit: str) -> Rec | None:
+        i = self.order.get(doc_id, {}).get(unit)
+        return self.units[doc_id][i] if i is not None else None
+
+    def name(self, doc_id: str) -> str:
+        """What a person reads for the document: its label."""
+        d = self.docs.get(doc_id)
+        return name_of(d) if d is not None else doc_id
+
+    def kind_of(self, doc_id: str, unit: str) -> str:
+        return text(self._row(doc_id, unit) or {}, "kind")
+
+    def unit_text(self, doc_id: str, unit: str) -> str:
+        return text(self._row(doc_id, unit) or {}, "text")
+
+    def section(self, doc_id: str, unit: str) -> tuple[str, set[str]] | None:
+        """The heading a unit sits under (itself, for a heading) and the units from it to the next heading."""
+        us = self.units.get(doc_id) or []
+        i = self.order.get(doc_id, {}).get(unit)
+        if i is None:
+            return None
+        start = next((j for j in range(i, -1, -1) if us[j].get("kind") == "heading"), None)
+        if start is None:
+            return None
+        end = next((j for j in range(start + 1, len(us)) if us[j].get("kind") == "heading"), len(us))
+        return text(us[start], "id"), {text(u, "id") for u in us[start:end]}
+
+    def facts_in(self, doc_id: str, ids: set[str]) -> list[Rec]:
+        seen: set[str] = set()
+        out: list[Rec] = []
+        for uid in sorted(ids, key=lambda u: self.order[doc_id].get(u, 0)):
+            for f in self.by_unit.get((doc_id, uid), []):
+                cites = rec_list(f.get("citations"))
+                if text(f, "fact_id") not in seen and cites and text(cites[0], "id") == uid:  # by main unit
+                    seen.add(text(f, "fact_id"))
+                    out.append(f)
+        return out
+
+    def level_of_unit(self, doc_id: str, unit: str, from_fact: Rec | None) -> int:
+        if from_fact is not None and from_fact.get("level"):
+            return number(from_fact, "level")
+        try:
+            pb = playbooks.load(self.docs[doc_id].playbook)
+        except (KeyError, ValueError):
+            return 1
+        if pb.level != "by speaker":
+            return int(pb.level)
+        return 2 if text(self._row(doc_id, unit) or {}, "side") == "buyer" else 3
+
+    def together(self, a: str, b: str) -> bool:
+        x, y = self.docs.get(a), self.docs.get(b)
+        return bool(x and y and (x.issue_date, x.issue_number) == (y.issue_date, y.issue_number))
+
+
+@dataclass(frozen=True)
+class _Statement:
+    """The unit of a later document that carries a relation, and what is known of it."""
+
+    doc_id: str
+    unit: str
+    kind: str
+    fact: Rec | None  # the fact coded from the unit, when there is one
+    level: int
+    text: str
+
+
+def _mark(target: Rec, by: Rec | None, kind: str) -> None:
+    if "replaced" not in items(target, "flags"):
+        target["flags"] = [*items(target, "flags"), "replaced"]
+    target["replaced_by"] = text(by, "fact_id") if by is not None and kind != "REMOVES" else ""
+
+
+def _link(entry: Rec, *ends: Rec | None) -> None:
+    """Record the relation on the facts at both ends."""
+    for end in ends:
+        if end is None:
+            continue
+        have = end.get("relations")
+        if not isinstance(have, list):
+            have = end["relations"] = []
+        have.append(copy.deepcopy(entry))
+
+
+@dataclass(frozen=True)
+class _Rules:
+    """What the relations are applied under."""
+
+    relations: Mapping[str, Rec]
+    rejected: Collection[str]
+    precedence: Sequence[str] | None
+    units: Mapping[str, list[Rec]]
+    edited: Collection[str]
+
+
+@dataclass(frozen=True)
+class _Target:
+    """The unit of an earlier document a relation points at."""
+
+    doc: str
+    unit: str
+    heading: bool
+
+
+class _Run:
+    """One application of the stored relations, in issue order."""
+
+    def __init__(self, docs: Sequence[BidDocument], facts_by_doc: Mapping[str, list[Rec]], rules: _Rules) -> None:
+        self.docs, self.rules = docs, rules
+        self.facts = {d: copy.deepcopy(fs) for d, fs in facts_by_doc.items()}
+        self.ix = Index(docs, self.facts, rules.units)
+        self.conflicts: dict[str, Conflict] = {}
+        self.partial: list[tuple[str, set[str]]] = []  # (document, units of a section) with a unit replaced
+
+    def run(self) -> Applied:
+        for doc in self.docs:
+            rel = self.rules.relations.get(doc.doc_id) or {}
+            held = {text(h, "unit") for h in rec_list(rel.get("held_refs"))}
+            for row in rec_list(rel.get("units")):
+                self._row(doc.doc_id, row, held)
+        for tdoc, section in self.partial:  # some of a section changed, its heading did not
+            for f in self.ix.facts_in(tdoc, section):
+                if "replaced" not in items(f, "flags"):
+                    f["stale"] = STALE
+        return Applied([f for fs in self.facts.values() for f in fs], list(self.conflicts.values()))
+
+    def _raise(self, c: Conflict) -> None:
+        self.conflicts.setdefault(c.id, c)
+
+    def _row(self, doc_id: str, row: Rec, held: set[str]) -> None:
+        kind, unit = text(row, "kind"), text(row, "unit")
+        if kind in ("", "NONE"):
+            return
+        mains = self.ix.by_unit.get((doc_id, unit), [])
+        fact = mains[0] if mains else None
+        said = self.ix.unit_text(doc_id, unit) or text(fact or {}, "source_text")
+        st = _Statement(doc_id, unit, kind, fact, self.ix.level_of_unit(doc_id, unit, fact), said)
+        targets = rec_list(row.get("targets"))
+        if not targets and kind in ("REPLACES", "REMOVES") and unit not in held and fact is not None:
+            self._unfound(st)
+        for t in targets:
+            self._target(st, text(t, "doc_id"), text(t, "unit"))
+
+    def _unfound(self, st: _Statement) -> None:
+        fid = text(st.fact or {}, "fact_id")
+        self._raise(document_conflict(
+            "ladder", "unfound target", st.doc_id, fact_ids=[fid], title=f"Target not found: {clip(st.text)}",
+            description=f"{self.ix.name(st.doc_id)} changes something, but no earlier part could be found for \"{clip(st.text, 120)}\". Nothing was applied.",
+            options=[option("Nothing to change", "The earlier text is not in the bid."), option("Ask the buyer", question=True)]))
+
+    def _reached(self, st: _Statement, t: _Target) -> list[Rec]:
+        """The facts a relation reaches, and the relation recorded on them and on the fact it comes from: a heading
+        reaches every fact up to the next heading."""
+        rid = _ids.relation_id((st.doc_id, st.unit), st.kind, (t.doc, t.unit))
+        sec = self.ix.section(t.doc, t.unit) if t.heading else None
+        targets = self.ix.facts_in(t.doc, sec[1]) if sec else self.ix.by_unit.get((t.doc, t.unit), [])[:1]
+        ends: list[Rec | None] = [*targets] if targets else [None]
+        for tf in ends:
+            entry: Rec = {
+                "id": rid, "kind": st.kind,
+                "from": {"doc_id": st.doc_id, "unit": st.unit, "fact_id": text(st.fact or {}, "fact_id")},
+                "to": {"doc_id": t.doc, "unit": t.unit, "fact_id": text(tf or {}, "fact_id")}, "rejected": False}
+            _link(entry, st.fact, tf)
+        return targets
+
+    def _target(self, st: _Statement, tdoc: str, tunit: str) -> None:
+        if tdoc not in self.facts:
+            return
+        if _ids.relation_id((st.doc_id, st.unit), st.kind, (tdoc, tunit)) in self.rules.rejected:
+            return
+        t = _Target(tdoc, tunit, self.ix.kind_of(tdoc, tunit) == "heading")
+        targets = self._reached(st, t)
+        if not targets:
+            return
+        if st.level == 1 and st.kind in SETTLING:
+            self._close(st, targets)
+        if st.kind in CHANGING:
+            for tf in targets:
+                if tf is not st.fact:
+                    self._changes(st, tf, t)
+
+    def _close(self, st: _Statement, targets: list[Rec]) -> None:
+        """A later buyer document that replaces, removes or confirms the buyer's fact settles an open conflict about it."""
+        for cid, c in list(self.conflicts.items()):
+            if (c.reason == "levels disagree" and not c.closed_by and self.ix.pos[c.doc_id] < self.ix.pos[st.doc_id]
+                    and any(text(tf, "fact_id") in c.fact_ids for tf in targets)):
+                self.conflicts[cid] = dataclasses.replace(c, closed_by=st.doc_id)
+
+    def _changes(self, st: _Statement, tf: Rec, t: _Target) -> None:
+        old_level = number(tf, "level") or 1
+        o = outcome(st.level, old_level, self.ix.pos[st.doc_id] > self.ix.pos[t.doc],
+                    precedence_says_old=says_old(self.rules.precedence, t.doc, st.doc_id),
+                    together=st.level == 1 and old_level == 1 and self.ix.together(st.doc_id, t.doc))
+        if o == "replace":
+            self._replace(st, tf, t)
+        elif o == "keep-old":
+            if st.fact is not None:  # the order of precedence puts the earlier document first
+                _mark(st.fact, tf, "REPLACES")
+        elif o == "q-fact":
+            self._issued_together(st, tf, t.doc)
+        else:
+            self._levels_disagree(st, tf, t.doc)
+
+    def _ids(self, st: _Statement, tf: Rec) -> list[str]:
+        return [text(tf, "fact_id"), *([text(st.fact or {}, "fact_id")] if st.fact else [])]
+
+    def _replace(self, st: _Statement, tf: Rec, t: _Target) -> None:
+        if text(tf, "fact_id") in self.rules.edited:
+            old_text, new_text = clip(text(tf, "text")), clip(st.text)
+            self._raise(document_conflict(
+                "ladder", "user-edited fact replaced", st.doc_id, fact_ids=self._ids(st, tf),
+                title=f"You edited a fact that {self.ix.name(st.doc_id)} replaces: {old_text}",
+                description=f"{self.ix.name(st.doc_id)} says \"{clip(st.text, 120)}\", which replaces a fact you changed.",
+                options=[option("Use the new document's fact (mark mine replaced)", new_text, [replace_change(tf)]),
+                         option("Keep my edit", old_text)]))
+            return
+        _mark(tf, st.fact, st.kind)
+        if not t.heading:
+            s = self.ix.section(t.doc, t.unit)
+            if s:
+                self.partial.append((t.doc, s[1]))
+
+    def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
+        old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
+        self._raise(document_conflict(
+            "ladder", "issued together", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} and {tdoc} disagree: {old_text}",
+            description=f"Both were issued together, so neither replaces the other: \"{clip(st.text, 120)}\" against \"{clip(text(tf, 'text'), 120)}\".",
+            options=[option(f"Rely on {tdoc}", old_text, [replace_change(st.fact)] if st.fact else []),
+                     option(f"Rely on {sdoc}", new_text, [replace_change(tf)]),
+                     option("Ask the buyer", question=True)]))
+
+    def _levels_disagree(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
+        old_text, new_text = clip(text(tf, "text")), clip(st.text)
+        tdoc, sdoc = self.ix.name(tdoc_id), self.ix.name(st.doc_id)
+        self._raise(document_conflict(
+            "ladder", "levels disagree", st.doc_id, fact_ids=self._ids(st, tf), title=f"{sdoc} disagrees with {tdoc}: {old_text}",
+            description=f"{sdoc} says \"{clip(st.text, 120)}\"; {tdoc} says \"{clip(text(tf, 'text'), 120)}\". Both are kept until you choose.",
+            options=[option(f"Keep the {tdoc} fact", old_text),
+                     option(f"Rely on {sdoc} (mark the {tdoc} fact replaced)", new_text, [replace_change(tf)]),
+                     option("Ask the buyer", question=True)]))
+
+
+def apply(docs_in_order: Sequence[BidDocument], facts_by_doc: Mapping[str, list[Rec]], relations_by_doc: Mapping[str, Rec], *,
+          rejected: Collection[str] = frozenset(), precedence: Sequence[str] | None = None,
+          units_by_doc: Mapping[str, list[Rec]] | None = None, edited: Collection[str] = frozenset()) -> Applied:
+    """Apply every document's relations, in the order given, to the facts of the documents before it.
+
+    `docs_in_order` are the manifest's documents in issue order. `units_by_doc` holds each document's units in document
+    order, `{id, kind, side, text}`: a heading target reaches the facts from that heading to the next one. `rejected` are
+    relation IDs the user rejected: skipped everywhere. `edited` are the IDs of facts the user edited: such a fact is not
+    flagged replaced, a conflict is raised instead. The input is not changed."""
+    rules = _Rules(relations_by_doc, rejected, precedence, units_by_doc or {}, edited)
+    return _Run(docs_in_order, facts_by_doc, rules).run()
+
+
+__all__ = ["Applied", "CHANGING", "Index", "REASONS", "SETTLING", "STALE", "apply", "outcome", "says_old"]
