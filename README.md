@@ -49,6 +49,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `OPENAI_API_KEY` | Needed by every command that calls a model. Reading, chat and summaries need it; browsing a built bid does not |
 | `FACT_EXTRACTOR_MODEL` | Model for extraction, chat and summaries. Default `gpt-6-luna`. `--model` overrides it |
 | `FACT_EXTRACTOR_DECISIONS_MODEL` | Model for the Decisions API questions (plan judge, pair check, consistency check). Default `gpt-6-luna` |
+| `FACT_EXTRACTOR_ANNOTATOR_MODEL` | Second annotator of the unit label set (`eval label-annotate`). Default: the extraction model, at high reasoning effort |
 | `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | When a chat plan waits for a yes: `risky` (default), `always` or `never` |
 | `FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT` | Reasoning effort of the call that writes the chat's final reply: `low` (default), `medium`, `high`, or `off` |
 | `FACT_EXTRACTOR_PARALLEL` | Calls at once while extracting. Default 48 |
@@ -76,6 +77,10 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
+| `eval label-sample FILE --gold LIST... --out TSV [--n 150] [--seed 1]` | Draws the units to label, at random over all units, and fills `reference` from the hand-written lists (docs/unit-labels.md) | no |
+| `eval label-annotate TSV FILE [--model]` | A second model labels the sampled units (`second`, `unsure`) | yes |
+| `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
+| `eval label-review TSV --out SHEET [--result ...] [--show-extractor]` and `eval label-merge TSV SHEET` | Writes the rows a person must decide, and puts the filled sheet back | no |
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
 | `eval golden FILE [--doc-id] [--out DIR] [--codes BCGXDSER] [--cases N] [--config FILE]` | Builds a reference list with goldset (the `evals` extra) | yes, about 1,300 to 1,600 calls for all eight categories |
 

@@ -93,6 +93,17 @@ async def rebuild(spec: BidSpec, root: Path, client, decisions, *, votes: int | 
     return bid, n
 
 
+async def rebuild_all(specs, root: Path, client, decisions, *, votes: int | None = None, say=lambda e: None, out=print):
+    """Rebuild each bid in turn inside the caller's one event loop.
+
+    The client keeps a pool of connections that belong to the loop that opened them, so every bid must run in the same loop:
+    one `asyncio.run` per bid made the second bid fail with "Event loop is closed".
+    """
+    for spec in specs:
+        bid, n = await rebuild(spec, root, client, decisions, votes=votes, say=say)
+        out(f"{spec.bid_id}: {n} facts in {bid.paths.facts}")
+
+
 def main(argv: list[str] | None = None) -> int:
     ap = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     ap.add_argument("bids", nargs="*", choices=list(SPECS))
@@ -110,9 +121,8 @@ def main(argv: list[str] | None = None) -> int:
     def say(e) -> None:
         print(f"{e.no}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
 
-    for name in args.bids or list(SPECS):
-        bid, n = asyncio.run(rebuild(SPECS[name], Path(args.runs), client, checker.decisions(), votes=args.votes, say=say))
-        print(f"{name}: {n} facts in {bid.paths.facts}")
+    specs = [SPECS[name] for name in args.bids or list(SPECS)]
+    asyncio.run(rebuild_all(specs, Path(args.runs), client, checker.decisions(), votes=args.votes, say=say))
     return 0
 
 

@@ -61,9 +61,9 @@ These come before any step.
    `fact-extractor web --runs "$SCRATCH/runs" --port 8798` (any free port; never the user's). Wait until
    `curl -s http://127.0.0.1:8798/api/status` answers. Stop it when you are done: Ctrl-C, or `kill` its process.
 3. **No real key.** Put `OPENAI_API_KEY=` (empty) in front of every `uv run`. Unsetting the variable is not enough: the
-   CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:129` `os.environ.setdefault`). With
+   CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:132` `os.environ.setdefault`). With
    an empty key, `bid run` on a bid with nothing waiting only rebuilds from what is stored
-   (`src/fact_extractor/cli.py:284-286` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
+   (`src/fact_extractor/cli.py:288-290` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
    (`src/fact_extractor/playbooks/deal-notes.md:15` `visibility: internal`). A handoff that leaves the team quotes only
    external citations, or says that it leaves internal ones out (D 4.5).

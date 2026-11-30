@@ -175,6 +175,26 @@ def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypa
     assert run("eval", "chat", tmp_path / "none.yaml", "--list", *store) == 2
 
 
+def test_eval_chat_list_shows_every_case_and_fails_when_some_cannot_be_resolved(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b1\ncases:\n"
+                     "  - {id: gone-one, kind: change, say: x, expect: {edits: [{doc: 1, text: no such words}]}}\n"
+                     "  - {id: fine, kind: lookup, say: 'Who?', expect: {answer: [County]}}\n"
+                     "  - {id: gone-two, kind: change, say: y, expect: {deletes: [{doc: 9, text: also none}]}}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "chat", cases, "--list", *store) == 2
+    out = capsys.readouterr().out
+    assert "2 cannot be resolved" in out and "fine" in out
+    assert "gone-one" in out and "gone-two" in out and out.count("UNRESOLVED") == 2 and "0 facts of document 1" in out
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    assert run("eval", "chat", cases, *store) == 2  # refuses before any model call, naming every case it cannot run
+    err = capsys.readouterr().err
+    assert "2 of 3 cases cannot be resolved" in err and "gone-one" in err and "gone-two" in err
+
+
 def test_eval_golden_needs_a_key(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     assert run("eval", "golden", tmp_path / "f.pdf") == 1

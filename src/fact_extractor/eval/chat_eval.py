@@ -179,16 +179,33 @@ def resolve(case: Case, facts: list[Rec]) -> Rec:
     return out
 
 
-def listing(store: str | Path, path: str | Path) -> str:
-    """The cases with the facts they name, to check a cases file against a bid. No model call."""
+def resolve_each(cases: list[Case], facts: list[Rec]) -> tuple[dict[str, Rec], dict[str, str]]:
+    """Resolve every case: the expectations of those that resolve, and the reason of each that does not (by case ID)."""
+    good: dict[str, Rec] = {}
+    bad: dict[str, str] = {}
+    for c in cases:
+        try:
+            good[c.id] = resolve(c, facts)
+        except CaseError as e:
+            bad[c.id] = str(e).removeprefix(f"{c.id}: ")
+    return good, bad
+
+
+def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
+    """The cases with the facts they name, to check a cases file against a bid, and how many cannot be resolved. Every case
+    is listed; one that cannot be resolved is marked UNRESOLVED with the reason. No model call."""
     bid, cases = load(path)
     facts = Ledger(Bid(Layout(Path(store)), bid)).state().visible()
-    lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts)"]
+    good, bad = resolve_each(cases, facts)
+    lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts); {len(bad)} cannot be resolved"]
     for c in cases:
-        x = resolve(c, facts)
+        if c.id in bad:
+            lines.append(f"  {c.id:28} {c.kind:10} UNRESOLVED: {bad[c.id]}")
+            continue
+        x = good[c.id]
         ids = [text(w, "fact_id") for k in ("edits", "deletes", "may_edit") for w in recs(x, k)]
         lines.append(f"  {c.id:28} {c.kind:10} {' '.join(ids)}")
-    return "\n".join(lines)
+    return "\n".join(lines), len(bad)
 
 
 # --- one conversation -----------------------------------------------------------------------------
@@ -519,7 +536,10 @@ async def run(store: str | Path, cases: str | Path, settings: Settings, *, optio
     bid, found = load(cases)
     chosen = [c for c in found if c.id in options.only or c.kind in options.only] if options.only else found
     facts = Ledger(Bid(Layout(store), bid)).state().visible()
-    expects = {c.id: resolve(c, facts) for c in chosen}  # fails here, before any model call, on a wrong cases file
+    expects, bad = resolve_each(chosen, facts)
+    if bad:  # fails here, before any model call, and says every case that cannot be run
+        raise CaseError(f"{len(bad)} of {len(chosen)} cases cannot be resolved on this bid, so nothing was run "
+                        "(`--only` picks others, `--list` shows all):\n" + "\n".join(f"  {k}: {v}" for k, v in bad.items()))
     models = models or live_models(settings)
     if models.planning is None:
         models = replace(models, planning=planning_from(settings))

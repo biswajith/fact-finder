@@ -170,7 +170,7 @@ async def test_run_plays_every_case_on_a_copy_of_the_bid(tmp_path):
     assert (out / "logs" / "fix-date.1").is_dir()
     text = E.report(results)
     assert "  2/2 " in text and "WHAT FAILED" not in text and "fix-date" in text and "mode" not in text
-    assert "2 cases for bid b" in E.listing(store, cases)
+    assert "2 cases for bid b" in E.listing(store, cases)[0]
 
 
 async def test_a_waiting_plan_counts_as_asking_and_an_edit_that_changes_nothing_is_not_an_edit(facts_path):
