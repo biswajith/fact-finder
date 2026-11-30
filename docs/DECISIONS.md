@@ -352,11 +352,11 @@ Per-type reading rules (`playbooks/*.md`):
     - Code lists facts that hold a value the replaced fact had; the pair check (subject test) decides if they are about the same thing.
     - Code flags them as conflicts offering the edit; it never rewrites them.
     - Example: the site visit sharing the date is left alone.
-    - Sources: multi-document-design.html:729; `bid/pairs.py:281`.
-18. **The "depends on changed value" question is new and unmeasured**; relative dates hold no value token. Sources: multi-document-design.html:561; `bid/pairs.py:48`.
+    - Sources: multi-document-design.html:729; `bid/pairs.py:300`.
+18. **The "depends on changed value" question is new and unmeasured**; relative dates hold no value token. Sources: multi-document-design.html:561; `bid/pairs.py:55`.
 19. **Pair check thresholds:** 0.7 confirms; 0.5–0.7 is a review band (`stale = "may conflict"`), which is unmeasured.
     - A failed or keyless check is recorded `skipped` and retried, unlike the workspace check, which just skips.
-    - Sources: `bid/pairs.py:32-34`; `bid/pairs.py:176`; multi-document-design.html:643.
+    - Sources: `bid/pairs.py:39-41`; `bid/pairs.py:195`; multi-document-design.html:643.
 20. **GROUP across the bid.**
     - It replaces per-document groups and includes replaced facts, so a restated rule groups with its replacement.
     - The group shows its highest current member first: not replaced, then lowest level, then latest document.
@@ -416,6 +416,14 @@ Per-type reading rules (`playbooks/*.md`):
    - LABEL writes a fifth field per unit, the names it mentions (people, organisations, teams, systems, modules, workstreams), also ones named only in passing. A name is kept when most passes gave it, under its fullest spelling; a fact names what its main unit and its continuations name. Sources: `extract/label.py` (`mention_rules`, `vote_mentions`); `extract/facts.py` (`fact_mentions`).
    - Code, not a model, joins the spellings of one name across documents ("Kevin", "Kevin Osei", "Osei"): same words, a short name in brackets, or a capitalised single word of exactly one longer name. Source: `domain/names.py:1`.
    - The chat's `about` tool returns every fact that names something, and the facts that state the same keyed values (rule 14). It answers the link questions the deal graph was meant to answer, without building a graph. Not yet measured live: `evals/chat/durham-links.yaml`.
+11. **A pair the keys settle is not asked about** (2026-11-30). **[REWRITE]**
+   - Rule: `pairs()` lists no "related" or "old value" pair when both facts carry the same key and a non-empty value and neither is replaced or deleted (`settled_by_key`). "depends" pairs are all kept: they ask whether a fact rests on a changed value, which a key does not say. A pair with a keyless fact, or with different keys, is kept.
+   - Why: two facts of one key are compared in code (`keys.same`) and ranked by `keys.settle`; a disagreement is already a "key" conflict (buyer against buyer) or an auto-resolved other value. Asking the model about the same two facts costs a call and could raise a second conflict (origin "pair") for the same disagreement.
+   - Nothing is lost for "old value": the replaced fact gives no claim, so the fact that still states its value and the replacement are two claims of one key, and `keys.values` lists the loser as an other value (outranked, open or listed) or raises the key conflict. Tested in `tests/bid/test_pairs.py` (`test_the_old_value_a_key_path_still_shows_is_not_lost_when_its_pair_is_dropped`).
+   - An answer stored for a pair no longer listed is ignored: `settle` walks the listed pairs only, and the stored answer stays in `answers/pairs.json`.
+   - Measured on the two live bids (no model call, `docs/keyed-values-vs-pairs.md`): Durham 15 pairs become 7 (8 dropped, all the same value under `keys.same`, model 0.00 to 0.12); Ulster 7 stay 7. No stored answer is at 0.5 or above in either bid, so no conflict or review mark changes.
+   - Not applied to the add/edit check (`ledger/consistency.py`): an added fact cannot carry a key (`EDITABLE` has no key or value), and an edit changes the text but not the stored value.
+   - Sources: `bid/pairs.py:94`; `bid/pairs.py:144`; `bid/pairs.py:165`; `bid/keys.py:87`; `bid/keys.py:182`; `bid/build.py:133`; `ledger/entries.py:23`.
 
 ## 9. Chat agent: router, planning, tools
 
@@ -547,7 +555,7 @@ Per-type reading rules (`playbooks/*.md`):
    - One Decisions API request, one predicate per pair: "different values or rules for the same thing?"; threshold 0.7.
    - Cost: about 2,300 tokens, about $0.0002.
    - Live: 6 of 6 correct (0.99–1.00 vs ≤0.28).
-   - Sources: `ledger/consistency.py:1`; `ledger/consistency.py:32`; `bid/pairs.py:33`; 395691f.
+   - Sources: `ledger/consistency.py:1`; `ledger/consistency.py:32`; `bid/pairs.py:40`; 395691f.
 2. **The added fact is excluded before ranking**; otherwise it pushes its neighbours under the 25% cut. Source: `chat/search.py:57`; `chat/search.py:191`.
 3. **Outcomes.**
    - Added fact: a conflict with three options: the new fact applies (old flagged replaced), the old stands (new deleted), or both are true.
@@ -555,7 +563,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Screen edit: one conflict per finding.
    - Nothing auto-resolves; a missing key or failed call just skips the check.
    - Sources: `ledger/service.py:360`; `ledger/consistency.py:60`; how-the-chat-works.html:407; ddbd34a.
-4. **Different minimums or limits for the same thing count as a conflict; added detail does not.** Source: `bid/pairs.py:36`.
+4. **Different minimums or limits for the same thing count as a conflict; added detail does not.** Source: `bid/pairs.py:43`.
 
 ## 12. Evaluation and scoring
 

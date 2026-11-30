@@ -5,12 +5,13 @@ import json
 from bidkit import fact, new_bid
 from conftest import ScriptedClient
 
+from fact_extractor.bid import keys as K
 from fact_extractor.bid import pairs as P
 from fact_extractor.bid import process
 from fact_extractor.bid.build import build
 from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.bid.manifest import BidDocument
-from fact_extractor.domain.ids import conflict_id
+from fact_extractor.domain.ids import conflict_id, pair_id
 from fact_extractor.ledger import Ledger
 from fact_extractor.llm import DecisionCall, Predicted
 from fact_extractor.store import write_json
@@ -64,6 +65,22 @@ def test_pairs_list_the_facts_that_hold_the_old_value_and_the_ones_that_may_depe
     }
     assert all(p["new"] == "f_ADD2_p1.4" and p["replaced"] == "f_RFP_p1.1" for p in got)
     assert len({p["id"] for p in got}) == 4 and listed(facts) == got  # stable, each once
+
+
+def keyed(facts, by_id):
+    """`facts` with a key and a value given to some of them: `by_id` maps a fact ID to (key, value)."""
+    for f in facts:
+        if f["fact_id"] in by_id:
+            f["key"], f["value"] = by_id[f["fact_id"]]
+    return facts
+
+
+def keyed_due_date_facts():
+    """The due-date facts as the model's label would key them: the due dates and the sentence that restates one carry
+    one key; the site visit has its own."""
+    due = "proposal.due"
+    return keyed(due_date_facts(), {"f_RFP_p1.1": (due, "June 10"), "f_RFP_p1.2": (due, "June 10"),
+                                    "f_ADD2_p1.4": (due, "June 24"), "f_RFP_p1.5": ("site.visit", "June 10")})
 
 
 async def test_the_due_date_example():
@@ -144,8 +161,9 @@ def test_levels_that_differ_are_a_levels_disagree_conflict():
 # --- the bid ----------------------------------------------------------------------------------------
 
 
-def make_bid(tmp_path):
-    """A bid of an RFP and Addendum 2 whose stored results hold the due-date facts, the addendum replacing the due date."""
+def make_bid(tmp_path, keyed=False):
+    """A bid of an RFP and Addendum 2 whose stored results hold the due-date facts, the addendum replacing the due date.
+    With `keyed`, the due-date facts carry the key and value the model's label would give them."""
     bid = new_bid(tmp_path)
     rows = [(1, "RFP", "rfp", "2026-05-01", None), (2, "ADD2", "change-addendum", "2026-06-01", 2)]
     m = bid.manifest()
@@ -153,7 +171,7 @@ def make_bid(tmp_path):
                                confirmed=True, result="res1", status="extracted") for no, doc, pb, date, n in rows]
     bid.save(m)
     for no, doc, *_ in rows:
-        mine = [dict(f) for f in due_date_facts() if f["doc_id"] == doc]
+        mine = [dict(f) for f in (keyed_due_date_facts() if keyed else due_date_facts()) if f["doc_id"] == doc]
         for f in mine:
             for k in ("doc_no", "level", "flags", "replaced_by", "stale", "relations"):
                 f.pop(k)
@@ -224,3 +242,91 @@ async def test_rejecting_the_replaces_relation_drops_the_old_value_elsewhere_con
     assert ws.state().conflicts == []
     ws.undo(entry["id"])
     assert "replaced" in ws.state().get("f_RFP_p1.1")["flags"] and len(open_elsewhere()) == 1
+
+
+# --- a pair the keys settle is not asked about ----------------------------------------------------------------
+
+
+def old_value_pairs(facts):
+    return {p.old for p in P.pairs(facts) if p.reason == "old value"}
+
+
+def test_two_facts_with_the_same_key_and_a_value_are_settled_by_key():
+    a, b = keyed([fact(1, "RFP", "a", "x"), fact(2, "ADD", "b", "y")], {"f_RFP_a": ("due", "June 10"), "f_ADD_b": ("due", "June 24")})
+    assert P.settled_by_key(a, b)
+    b["key"] = "visit"
+    assert not P.settled_by_key(a, b)  # keys that differ: the model decides
+    b["key"], b["value"] = "due", ""
+    assert not P.settled_by_key(a, b)  # no value to compare
+    b["value"] = "June 24"
+    assert not P.settled_by_key(a, fact(2, "ADD", "c", "z"))  # one side without a key
+    b["flags"] = ["replaced"]
+    assert not P.settled_by_key(a, b)  # a replaced fact gives no claim in `keys.values`
+
+
+def test_an_old_value_pair_between_facts_of_one_key_is_not_listed_and_the_others_are_kept():
+    got = {(p.reason, p.old) for p in P.pairs(keyed_due_date_facts())}
+    assert got == {("old value", "f_RFP_p1.3"), ("old value", "f_RFP_p1.5"), ("depends", "f_RFP_p1.4")}  # p1.2 shares the key
+
+
+def test_a_fact_without_a_key_or_with_another_key_keeps_its_pair():
+    plain = keyed(due_date_facts(), {"f_ADD2_p1.4": ("proposal.due", "June 24")})  # only the replacement carries a key
+    assert len(P.pairs(plain)) == 4
+    other = keyed(due_date_facts(), {"f_ADD2_p1.4": ("proposal.due", "June 24"), "f_RFP_p1.2": ("received.after", "June 10")})
+    assert len(P.pairs(other)) == 4
+
+
+def test_a_depends_pair_is_kept_even_when_both_facts_carry_the_same_key():
+    facts = keyed(due_date_facts(), {"f_ADD2_p1.4": ("proposal.due", "June 24"), "f_RFP_p1.4": ("proposal.due", "ten days before")})
+    assert ("depends", "f_RFP_p1.4") in {(p.reason, p.old) for p in P.pairs(facts)}
+
+
+def test_a_related_pair_between_facts_of_one_key_is_not_listed():
+    def group(f):
+        return {**f, "group_id": "g1", "group_title": "Related statements"}
+
+    a, b = (group(fact(1, "RFP", "a", "Proposals due June 10")), group(fact(2, "ADD", "b", "Proposals due June 24")))
+    assert [p.reason for p in P.pairs([a, b])] == ["related"]
+    keyed([a, b], {"f_RFP_a": ("proposal.due", "June 10"), "f_ADD_b": ("proposal.due", "June 24")})
+    assert P.pairs([a, b]) == []
+
+
+def test_the_old_value_a_key_path_still_shows_is_not_lost_when_its_pair_is_dropped():
+    """The replaced fact gives no claim; the fact still stating its value and the replacement are two claims of one key,
+    and `keys.values` shows the disagreement: a conflict between the buyer's documents, or an other value."""
+    facts = keyed_due_date_facts()
+    assert "f_RFP_p1.2" not in old_value_pairs(facts)
+    [value] = [v for v in K.values(facts) if v["key"] == "proposal.due"]
+    assert value["status"] == "needs_review" and set(value["fact_ids"]) | {i for o in value["other"] for i in o["fact_ids"]} == {
+        "f_RFP_p1.2", "f_ADD2_p1.4"}  # the replaced p1.1 is no claim
+    [c] = K.key_conflicts(K.values(facts))
+    assert set(c.fact_ids) == {"f_RFP_p1.2", "f_ADD2_p1.4"}
+    notes = [{**f, "level": 4} if f["fact_id"] == "f_RFP_p1.2" else f for f in facts]  # a weaker source still holding it
+    [value] = [v for v in K.values(notes) if v["key"] == "proposal.due"]
+    assert value["value"] == "June 24" and value["status"] == "auto_resolved"
+    assert [(o["value"], o["fact_ids"], o["why"]) for o in value["other"]] == [("June 10", ["f_RFP_p1.2"], "outranked")]
+
+
+async def test_a_stored_answer_for_a_pair_no_longer_listed_is_ignored():
+    facts = keyed_due_date_facts()
+    dropped = pair_id("f_RFP_p1.2", "f_ADD2_p1.4", "old value")
+    found = P.pairs(facts)
+    assert dropped not in {p.id for p in found}
+    stored = {dropped: {"probability": 0.95, "at": "x", "skipped": ""}}
+    checker = FakeChecker({"after June 10": 0.95}, facts=facts)
+    answers = await P.check_pairs(found, facts, checker, stored=stored)
+    assert answers[dropped] == stored[dropped] and "f_RFP_p1.2" not in {i for _, ids, _ in checker.calls for i in ids}
+    assert all(c.reason != "old value elsewhere" or c.fact_ids[0] != "f_RFP_p1.2" for c in P.settle(found, answers, standing(facts)))
+
+
+async def test_a_disagreement_of_one_key_gives_one_conflict_in_the_build(tmp_path):
+    bid = make_bid(tmp_path, keyed=True)
+    stale = pair_id("f_RFP_p1.2", "f_ADD2_p1.4", "old value")  # what an earlier build asked, now settled by key
+    write_json(bid.paths.pairs, {stale: {"probability": 0.97, "at": "x", "skipped": ""}})
+    facts = await process.settle(bid, ScriptedClient(lambda r: "END|0"), FakeChecker({"Questions are due": 0.92, "after June 10": 0.97}))
+    conflicts = json.loads(bid.paths.conflicts.read_text())
+    mine = [c for c in conflicts if set(c["fact_ids"]) == {"f_RFP_p1.2", "f_ADD2_p1.4"}]
+    assert [(c["origin"], c["status"]) for c in mine] == [("key", "open")]
+    assert sorted((c["origin"], c["reason"]) for c in conflicts) == [("key", "key proposal.due"), ("pair", "depends on changed value")]
+    assert len(json.loads(bid.paths.pairs.read_text())) == 4  # the stale answer is kept, the three listed pairs are added
+    assert len(facts) == 7 and build(bid) == facts
