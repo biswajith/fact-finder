@@ -19,6 +19,7 @@ import copy
 import dataclasses
 import itertools
 import json
+import re
 import sys
 import tempfile
 from pathlib import Path
@@ -45,7 +46,8 @@ from fact_extractor.ledger import Ledger, entries  # noqa: E402
 from fact_extractor.llm import OpenAIDecisionsClient  # noqa: E402
 from fact_extractor.read import read_bytes  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
-from fact_extractor.extract import Config, Job, classify, extract, speakers  # noqa: E402
+from fact_extractor.extract import VERSION, Config, Job, classify, extract, speakers  # noqa: E402
+from fact_extractor.extract import label  # noqa: E402
 from fact_extractor.domain import ids  # noqa: E402
 from fact_extractor.read import cut_pages, read, tag  # noqa: E402
 from fact_extractor.domain.units import Document, Tagged, Unit  # noqa: E402
@@ -538,12 +540,15 @@ def check(kind: str, produced) -> None:
 # --- what changed on purpose in phase 2 (docs/rewrite/steps/03-extract.md) -------------------------
 
 
-def as_extracted_now(stored: dict) -> dict:
+def as_extracted_now(stored: dict, now: dict) -> dict:
     """The stored `extract` fixture with the allowed differences applied, so that it must equal what the pipeline gives:
     - a fact's `source_call` is now `origin`;
     - there are no GROUP and BRIEF calls (they moved out of the per-document extraction), so the calls of the report,
       its token total and its `summaries`, `groups` and `facts_in_groups` are gone;
-    - the report names the new pipeline version, `x-1`."""
+    - the report names the new pipeline version (`extract.VERSION`);
+    - LABEL asks for the names each unit mentions, and the answers recorded have none. Its task is longer, so the scripted
+      model counts more input tokens for each LABEL call and the cache hit moves: those two are taken from `now` (the bytes of
+      the LABEL task are checked in tests/extract/test_prompt_bytes.py)."""
     out = json.loads(json.dumps(stored))
     for f in out["facts"]:
         f["origin"] = f.pop("source_call")
@@ -552,13 +557,54 @@ def as_extracted_now(stored: dict) -> dict:
     rep["output_tokens"] = sum(c["usage"]["output_tokens"] for c in rep["calls"])
     for key in ("summaries", "groups", "facts_in_groups"):
         del rep[key]
-    rep["pipeline"] = "x-1"
+    rep["pipeline"] = VERSION
+    for c, c_now in zip(rep["calls"], now["report"]["calls"]):
+        if c["kind"] == "label":
+            c["usage"]["input_tokens"] = c_now["usage"]["input_tokens"]
+    rep["cache_hit_calls_2_to_n"] = now["report"]["cache_hit_calls_2_to_n"]
     return out
 
 
+# The intended differences of x-2 (extract/pipeline.py VERSION): a keyed LABEL task asks for the names each unit mentions,
+# and the chat has the `about` tool and rule 14 that says when to call it.
+_LABEL_KEYED = re.compile(r"(Line format: ID\|LABEL\|flags\|key=value)(\\n.*?)(\\nRead each unit with the units around it)")
+
+
+def with_names(dumped: str) -> str:
+    """A JSON text of recorded requests with every keyed LABEL task as it is asked now."""
+    rules = json.dumps(label.mention_rules())[1:-1]
+    return _LABEL_KEYED.sub(lambda m: f"{m[1]}|mentions{m[2]}\\n{rules}{m[3]}", dumped)
+
+
+def _with_about(obj):
+    """Every recorded tool list (of specs, or of names) with `about` after `get_values`, and the read tools a plan's
+    exploring step names with it too."""
+    if isinstance(obj, dict):
+        return {k: _with_about(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        return obj.replace("search, get_fact, get_values, list_conflicts", "search, get_fact, get_values, about, list_conflicts")
+    if not isinstance(obj, list):
+        return obj
+    out = [_with_about(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    if "get_values" in names and "about" not in names:
+        spec = tools.spec_of(tools.BY_NAME["about"]) if isinstance(out[0], dict) else "about"
+        out.insert(names.index("get_values") + 1, spec)
+    return out
+
+
+def with_about(stored: dict) -> dict:
+    """A recorded chat with the `about` tool in its tool lists and rule 14 in its system prompt."""
+    rule = json.dumps(prompt.SYSTEM_PROMPT.split("\n14. ", 1)[1].split("\n", 1)[0])[1:-1]
+    text = json.dumps(_with_about(stored))
+    end13 = "asks for that record to be changed.\\n"
+    assert end13 in text
+    return json.loads(text.replace(end13, f"{end13}14. {rule}\\n"))
+
+
 def as_prompted_now(stored: dict) -> dict:
-    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests."""
-    return {k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}
+    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, and with LABEL asking for names."""
+    return json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))
 
 
 def test_fixtures_exist_and_are_small():
@@ -663,7 +709,7 @@ def as_chatted_now(stored: dict) -> dict:
     text = json.dumps(stored)
     assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
     text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
-    return json.loads(_named_by_label(text))
+    return with_about(json.loads(_named_by_label(text)))
 
 
 def test_bid_build_matches():
@@ -675,7 +721,8 @@ def test_replay_matches():
 
 
 def test_scripted_extraction_matches():
-    assert produce_extract() == as_extracted_now(load.read("extract"))
+    now = produce_extract()
+    assert now == as_extracted_now(load.read("extract"), now)
 
 
 def test_scripted_chat_turn_matches():

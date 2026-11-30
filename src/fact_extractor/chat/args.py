@@ -68,6 +68,10 @@ class GetValuesArgs(Args):
     open: bool | None = None
 
 
+class AboutArgs(Args):
+    name: Annotated[str | None, Field(description="the name to look up; leave it out to list the names")] = None
+
+
 class ListConflictsArgs(Args):
     status: Annotated[str | None, Field(json_schema_extra=choice(("open", "resolved")))] = None
 

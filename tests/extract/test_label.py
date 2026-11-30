@@ -86,3 +86,23 @@ async def test_majority_vote_and_split_marker(doc):
     assert sorted(by_unit["p1.2"]["votes"]) == ["R", "R", "S"]
     assert by_unit["p2.1"]["category"] == "R" and by_unit["p2.1"]["agreement"] == "2/3"
     assert res.report["facts_votes_split"] == 2
+
+
+def test_label_line_gives_the_names_a_unit_mentions():
+    ids = ["p1.1", "p1.2", "p1.3"]
+    text = ("p1.1|D||proposal.due=2024-06-10|Purchasing Office; Jane Roe ; the Purchasing office\n"
+            "p1.2|R|mandatory||\np1.3|C||\nEND|3")
+    assert label.parse_mentions(text, ids) == {"p1.1": ("Purchasing Office", "Jane Roe")}  # one spelling per name
+    assert label.parse_keys(text, ids) == {"p1.1": ("proposal.due", "2024-06-10")}  # the key field is read as before
+    assert "ID|LABEL|flags|key=value|mentions" in label.label_task(["p1.1"], RFP)
+    assert "mentions is empty" not in label.label_task(["p1.1"], RFP, keys=False)
+
+
+def test_names_are_voted_like_the_label():
+    got = [("Jane Roe", "Acme"), ("Jane Roe",), ("Jane Roe", "Acme Inc.")]
+    assert label.vote_mentions(got) == ["Jane Roe"]  # "Acme" twice, but "Acme Inc." is another spelling
+    assert label.vote_mentions([("Acme",), ("acme",), None]) == ["Acme"]
+    passes = [{"p1.1": (("D",), ()), "p1.2": ((label.CONTINUES,), ()), "p1.3": ((label.NOTHING,), ())}] * 3
+    names = [{"p1.1": ("Jane Roe",), "p1.2": ("Acme",), "p1.3": ("Zed",)}] * 3
+    voted = label.vote(passes, ["p1.1", "p1.2", "p1.3"], RFP, keys=[{}] * 3, mentions=names)
+    assert [voted[u].mentions for u in ("p1.1", "p1.2", "p1.3")] == [["Jane Roe"], ["Acme"], []]  # a `-` unit names nothing

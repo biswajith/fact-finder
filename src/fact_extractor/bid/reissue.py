@@ -71,12 +71,12 @@ def _old_voted(rows: Sequence[Rec]) -> dict[str, Voted]:
     for r in rows:
         also = r.get("also")
         out[text(r, "id")] = Voted(text(r, "label"), also if isinstance(also, str) else None, strs(r, "flags"), strs(r, "votes"),
-                                   text(r, "key"), text(r, "value"), strs(r, "key_votes"))
+                                   text(r, "key"), text(r, "value"), strs(r, "key_votes"), strs(r, "mentions"))
     return out
 
 
 def _copy(v: Voted) -> Voted:
-    return Voted(v.label, v.also, list(v.flags), list(v.votes), v.key, v.value, list(v.key_votes))
+    return Voted(v.label, v.also, list(v.flags), list(v.votes), v.key, v.value, list(v.key_votes), list(v.mentions))
 
 
 @dataclass(frozen=True)

@@ -283,7 +283,7 @@ async def test_add_delete_restore_tools(ws, svc):
 
 def test_every_tool_has_a_schema_and_names_match():
     names = [t["function"]["name"] for t in TOOL_SPECS]
-    assert names == ["search", "get_fact", "edit_fact", "get_values", "set_value", "delete_fact", "add_fact", "restore_fact",
+    assert names == ["search", "get_fact", "edit_fact", "get_values", "about", "set_value", "delete_fact", "add_fact", "restore_fact",
                      "list_conflicts", "raise_conflict", "resolve_conflict", "get_summary", "facts_not_in_summary",
                      "generate_summary"]
     json.dumps(TOOL_SPECS)
@@ -677,3 +677,18 @@ async def test_the_last_round_has_no_tools_so_the_model_answers(ws, svc):
     assert len({len(c.tools) for c in model.chat_calls}) == 1 and len(model.chat_calls[0].tools) == len(TOOL_SPECS)
     assert types(events)[-1] == "done" and "error" not in types(events)
     assert events[-1]["message"]["text"] == "Here is what I found."
+
+
+async def test_about_lists_names_and_finds_every_fact_naming_one(tmp_path):
+    facts = [dict(f) for f in MORE]
+    facts[0]["mentions"] = ["Jane Roe"]
+    facts[4]["mentions"] = ["Roe", "Help Desk"]
+    ctx = ctx_of(make_ledger(tmp_path, facts), summaries())
+    about = BY_NAME["about"].run
+    listed = await about(ctx, {})
+    assert [n["name"] for n in listed["names"]] == ["Jane Roe", "Help Desk"]
+    got = await about(ctx, {"name": "jane"})
+    assert [r["fact_id"] for r in got["facts"]] == ["f_b1", "f_r1"]
+    again = await about(ctx, {"name": "Roe"})
+    assert again["facts"][0] == {"fact_id": "f_b1", "sent_before": True}
+    assert "note" in (await about(ctx, {"name": "nobody"}))

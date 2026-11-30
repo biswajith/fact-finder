@@ -36,7 +36,7 @@ def recorded() -> dict:
 
 @pytest.mark.parametrize("kind", EXTRACTION + OTHERS)
 def test_the_request_bodies_of_a_call_kind_are_the_recorded_ones(kind: str) -> None:
-    assert built()[kind] == recorded()[kind]
+    assert built()[kind] == golden.as_prompted_now(recorded())[kind]  # with the intended differences since the recording
 
 
 @pytest.mark.parametrize("kind", ("LABEL", "STATE", "CHECK", "XREF"))

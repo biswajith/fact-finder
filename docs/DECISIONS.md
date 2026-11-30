@@ -412,6 +412,10 @@ Per-type reading rules (`playbooks/*.md`):
    - The lesson kept: one current value per field, settled in code. Keys deliver it without a model-built graph.
    - Sources: `poc/graphchat/*.py` docstrings and `out/*/report.md` at caf54ab; b0103bf.
 9. **Re-keying a stored bid ran only the LABEL calls and kept the stored labels** (`poc/graphchat/keys.py`, deleted). **[REWRITE]** Durham and Ulster are now extracted again under the new pipeline instead: `scripts/rebuild_bid.py:1`. Not run yet; it spends tokens.
+10. **Names a fact mentions come from the same LABEL vote** (pipeline x-2, ported from uncommitted work on main). **[REWRITE]**
+   - LABEL writes a fifth field per unit, the names it mentions (people, organisations, teams, systems, modules, workstreams), also ones named only in passing. A name is kept when most passes gave it, under its fullest spelling; a fact names what its main unit and its continuations name. Sources: `extract/label.py` (`mention_rules`, `vote_mentions`); `extract/facts.py` (`fact_mentions`).
+   - Code, not a model, joins the spellings of one name across documents ("Kevin", "Kevin Osei", "Osei"): same words, a short name in brackets, or a capitalised single word of exactly one longer name. Source: `domain/names.py:1`.
+   - The chat's `about` tool returns every fact that names something, and the facts that state the same keyed values (rule 14). It answers the link questions the deal graph was meant to answer, without building a graph. Not yet measured live: `evals/chat/durham-links.yaml`.
 
 ## 9. Chat agent: router, planning, tools
 

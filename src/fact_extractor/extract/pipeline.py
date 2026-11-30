@@ -29,7 +29,7 @@ from . import xref
 from .calls import CallResult, CallSpec, Executor
 from .check import CHECK_TASK, CheckLine, parse_check
 from .config import Config
-from .label import NO_ANSWER, NOTHING, KeyValue, Label, Voted, label_task, parse_keys, parse_labels, vote
+from .label import NO_ANSWER, NOTHING, KeyValue, Label, Names, Voted, label_task, parse_keys, parse_labels, parse_mentions, vote
 from .label import covered as label_covered
 from .state import covered as state_covered
 from .state import parse_statements, state_task
@@ -38,7 +38,9 @@ from .state import parse_statements, state_task
 # into units change: a result stored under another version is not reused.
 # x-1: the first version of the new pipeline. Its prompts are those of units-9 byte for byte; a result stores its
 #      facts' call as `origin` (it was `source_call`), and holds no per-document groups or summaries.
-VERSION = "x-1"
+# x-2: LABEL also lists the names each unit mentions (people, organisations, teams, systems, workstreams), voted by
+#      majority; a fact stores what its units mention as `mentions` (domain/names.py joins the names of a bid).
+VERSION = "x-2"
 
 
 @dataclass(frozen=True)
@@ -155,6 +157,7 @@ def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
 class _Answers:
     passes: list[dict[str, Label]]
     key_passes: list[dict[str, KeyValue]]
+    mention_passes: list[dict[str, Names]]
     statements: dict[str, str]
     check_lines: list[CheckLine]
     xres: xref.Result
@@ -175,16 +178,18 @@ def _answers(plan: _Plan, results: Sequence[CallResult], doc: Tagged, *, pb: Pla
     n_label, n_state = len(plan.label_parts), len(plan.state_parts)
     passes: list[dict[str, Label]] = [{} for _ in range(job.cfg.votes)]
     key_passes: list[dict[str, KeyValue]] = [{} for _ in range(job.cfg.votes)]
+    mention_passes: list[dict[str, Names]] = [{} for _ in range(job.cfg.votes)]
     for (vote_no, ids), result in zip(plan.label_parts, results[:n_label]):
         passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
         key_passes[vote_no - 1].update(parse_keys(result.text, ids))
+        mention_passes[vote_no - 1].update(parse_mentions(result.text, ids))
     statements: dict[str, str] = {}
     for ids, result in zip(plan.state_parts, results[n_label:n_label + n_state]):
         statements.update(parse_statements(result.text, ids))
     rest = list(results[n_label + n_state:])
     check_lines = parse_check(rest.pop(0).text, doc.anchors) if plan.check else []
     xres = _cross_references(doc, rest.pop(0).text if plan.xref else "", plan.xref)
-    return _Answers(passes, key_passes, statements, check_lines, xres)
+    return _Answers(passes, key_passes, mention_passes, statements, check_lines, xres)
 
 
 # --- the result -----------------------------------------------------------------------------
@@ -203,6 +208,8 @@ def _label_rows(doc: Tagged, voted: Mapping[str, Voted]) -> list[dict[str, Json]
             "flags": [*v.flags], "votes": [*v.votes], "key": v.key, "value": v.value, "key_votes": [*v.key_votes],
             "speaker": u.speaker, "side": u.side,
         })
+        if v.mentions:
+            rows[-1]["mentions"] = [*v.mentions]
     return rows
 
 
@@ -259,7 +266,9 @@ def _cache_key(system: str, doc: Tagged) -> str:
 def _vote_all(doc: Tagged, pb: Playbook, job: Job, *, answers: _Answers) -> dict[str, Voted]:
     units = list(doc.anchors)
     carried = job.carry.voted if job.carry else {}
-    fresh = vote(answers.passes, [u for u in units if u not in carried], pb, keys=answers.key_passes if job.cfg.keys else None)
+    keyed = job.cfg.keys
+    fresh = vote(answers.passes, [u for u in units if u not in carried], pb, keys=answers.key_passes if keyed else None,
+                 mentions=answers.mention_passes if keyed else None)
     return {u: carried[u] if u in carried else fresh[u] for u in units}
 
 
@@ -277,7 +286,7 @@ async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> 
     voted = _vote_all(doc, pb, job, answers=answers)
     groups = _facts.group(voted, list(doc.anchors), pb)
     statements = {**(job.carry.statements if job.carry else {}), **answers.statements}
-    records = _facts.label_records(groups, doc, statements, deal_id=job.deal_id, run_id=run_id, pb=pb)
+    records = _facts.label_records(groups, doc, statements, deal_id=job.deal_id, run_id=run_id, pb=pb, voted=voted)
     records += _facts.q_records(answers.check_lines, answers.xres, doc, deal_id=job.deal_id, run_id=run_id)
     facts = [r.to_json() for r in records]
     _facts.mark_conflicts(facts)

@@ -1,9 +1,10 @@
-"""The tools that only read: search, get_fact, get_values, list_conflicts, get_summary, facts_not_in_summary."""
+"""The tools that only read: search, get_fact, get_values, about, list_conflicts, get_summary, facts_not_in_summary."""
 
 from __future__ import annotations
 
 from collections.abc import Sequence
 
+from ..domain import names as N
 from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, sub, text
 from ..domain.types import Json
@@ -11,13 +12,15 @@ from ..ledger import State
 from ..summaries import BY_KEY, SECTIONS
 from ..text import search_terms
 from . import points
-from .args import GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .args import AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
 from .ctx import Ctx
 from .errors import ToolError
 from .points import Documents
 from .search import Corpus, Query, documents_of, load_corpus, search
 
 MAX_FACTS_PER_GET = 20
+MAX_NAMES = 80
+ABOUT_LIMIT = 40
 MAX_VALUES = 40
 FULL_VALUES = 12  # with more values than this, a row leaves out where each value comes from
 _FACT_FIELDS = ("fact_id", "category", "text", "flags", "note", "status", "problems", "conflicts", "origin", "edited",
@@ -168,6 +171,64 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
         out["more"] = len(rows) - MAX_VALUES
     if not rows:
         out["note"] = "No keyed value matches. A value without a key is in the facts: use search."
+    return out
+
+
+# --- names ----------------------------------------------------------------------------------------------
+
+
+def _name_row(n: N.Name) -> Rec:
+    row: Rec = {"name": n.name}
+    others: list[Json] = [s for s in [x for x in n.spellings if x != n.name][:4]]
+    if others:
+        row["also_written"] = others
+    return row
+
+
+def _listed_names(facts: Sequence[Rec]) -> Rec:
+    listed = N.names(facts)
+    shown: list[Json] = [{**_name_row(n), "facts": len(n.fact_ids)} for n in listed[:MAX_NAMES]]
+    out: Rec = {"names": shown}
+    if len(listed) > MAX_NAMES:
+        out["more"] = len(listed) - MAX_NAMES
+    if not listed:
+        out["note"] = "This bid's facts record no names. Use search."
+    return out
+
+
+def _about_rows(ctx: Ctx, facts: Sequence[Rec], documents: Documents) -> list[Json]:
+    """The facts as search rows; one already sent this turn is its ID with `sent_before`."""
+    out: list[Json] = []
+    for f in facts[:ABOUT_LIMIT]:
+        fid = text(f, "fact_id")
+        if fid in ctx.sent:
+            out.append({"fact_id": fid, "sent_before": True})
+            continue
+        ctx.sent.add(fid)
+        row = points.brief(f, documents)
+        add_value(row, f)
+        if f.get("value"):
+            row["value"] = f["value"]
+        out.append(row)
+    return out
+
+
+async def about_tool(ctx: Ctx, a: AboutArgs) -> Rec:
+    """Every fact that names a person, organisation, team, system or workstream, and the facts that state the same keyed
+    values; with no name, the names the facts mention."""
+    facts = [f for f in ctx.ledger.state().facts if not f.get("deleted")]
+    query = (a.name or "").strip()
+    if not query:
+        return _listed_names(facts)
+    found, named, near = N.about(facts, query)
+    if not found:
+        return {"names": [], "note": "No fact names that. Call about with no name to see the names, or use search."}
+    documents = documents_of(ctx.ledger)
+    shown: list[Json] = [_name_row(n) for n in found[:6]]
+    out: Rec = {"names": shown, "facts": _about_rows(ctx, named, documents), "same_values": _about_rows(ctx, near, documents)}
+    left = max(0, len(named) - ABOUT_LIMIT) + max(0, len(near) - ABOUT_LIMIT)
+    if left:
+        out["more"] = left
     return out
 
 

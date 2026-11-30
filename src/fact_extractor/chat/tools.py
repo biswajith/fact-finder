@@ -24,7 +24,7 @@ from .guards import check_listed, check_phase
 from .schema import schema_of
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
-    facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
+    about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
 from .tools_write import (
     add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
@@ -73,6 +73,8 @@ TOOLS: tuple[Tool, ...] = (
     tool("get_fact", A.GetFactArgs, get_fact_tool, description=T.GET_FACT, label=_get_fact_label),
     tool("edit_fact", A.EditFactArgs, edit_fact_tool, description=T.EDIT_FACT, changes=_FACTS, label="Changed fact {fact_id}"),
     tool("get_values", A.GetValuesArgs, get_values_tool, description=T.GET_VALUES, label="Read current values"),
+    tool("about", A.AboutArgs, about_tool, description=T.ABOUT,
+         label=lambda a: f"Looked up {text(a, 'name')}" if text(a, "name") else "Listed the names"),
     tool("set_value", A.SetValueArgs, set_value_tool, description=T.SET_VALUE, changes=_FACTS,
          label=lambda a: f"Set {text(a, 'key', 'a value')}"),
     tool("delete_fact", A.DeleteFactArgs, delete_fact_tool, description=T.DELETE_FACT, changes=_FACTS, label="Deleted fact {fact_id}"),

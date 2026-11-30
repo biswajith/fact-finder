@@ -37,7 +37,7 @@ async def test_facts_are_units(doc):
     assert len(qs) == 1 and [c["id"] for c in qs[0]["citations"]] == ["p1.3", "p3.2"] and qs[0]["origin"] == "CHECK"
 
     r = res.report
-    assert r["pipeline"] == VERSION == "x-1" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
+    assert r["pipeline"] == VERSION == "x-2" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
     # The cache hit rate counts the calls after the first one, and every call sends the document.
     later = r["calls"][1:]
     hit = sum(c["usage"]["cached_tokens"] for c in later) / sum(c["usage"]["input_tokens"] for c in later)
@@ -61,6 +61,21 @@ async def test_a_fact_carries_the_key_and_value_its_votes_settled_on(doc):
     (f,) = [f for f in res.facts if f["category"] == "D"]
     assert (f["key"], f["value"], f["key_votes"]) == ("proposal.due", "2027-03-03", ["proposal.due"] * 3)
     assert f["playbook"] == "rfp" and f["deal_id"] == "d" and f["doc_id"] == "rfp-001"
+
+
+async def test_a_fact_names_what_its_units_name(doc):
+    def handler(req):
+        if task_name(req) != "LABEL":
+            return "END|0\n"
+        lines = {"p2.t1r1": "p2.t1r1|=|||Acme Inc.", "p2.t1r2": "p2.t1r2|R|||Jane Roe; Help Desk; jane roe",
+                 "p1.1": "p1.1|-|||Nobody"}
+        return "\n".join(lines.get(i, f"{i}|-") for i in ids_of(req)) + "\nEND|1\n"
+
+    res = await run(doc, ScriptedClient(handler))
+    (f,) = [f for f in res.facts if f["category"] == "R"]
+    assert f["mentions"] == ["Jane Roe", "Help Desk"]
+    rows = {r["id"]: r for r in res.labels}
+    assert rows["p2.t1r2"]["mentions"] == ["Jane Roe", "Help Desk"] and "mentions" not in rows["p1.1"]
 
 
 async def test_fact_ids_do_not_depend_on_code_or_wording(doc):

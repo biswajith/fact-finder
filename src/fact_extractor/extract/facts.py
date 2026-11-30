@@ -13,6 +13,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..domain import ids as _ids
+from ..domain.names import mention_key
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged, Unit
 from ..playbooks import Playbook
@@ -98,6 +99,7 @@ class FactRecord:
     problems: list[str] = field(default_factory=list)
     conflicts: list[str] = field(default_factory=list)
     keyed: Voted | None = None  # a coded unit also has the key and value its votes settled on
+    mentions: list[str] = field(default_factory=list)  # the names its units mention (stored only when there are some)
     playbook: str = ""
 
     def to_json(self) -> dict[str, Json]:
@@ -110,6 +112,8 @@ class FactRecord:
         }
         if self.keyed is not None:
             out.update({"key": self.keyed.key, "value": self.keyed.value, "key_votes": _strs(self.keyed.key_votes)})
+        if self.mentions:
+            out["mentions"] = _strs(self.mentions)
         out.update({"origin": self.origin})
         if self.keyed is not None:
             out["playbook"] = self.playbook
@@ -118,9 +122,19 @@ class FactRecord:
         return out
 
 
+def fact_mentions(g: Group, voted: Mapping[str, Voted]) -> list[str]:
+    """What a fact mentions: the names of its main unit and of each unit that continues it, once each."""
+    out: dict[str, str] = {}
+    for u in g.ids:
+        v = g.voted if u == g.main else voted.get(u)
+        for n in v.mentions if v else []:
+            out.setdefault(mention_key(n), n)
+    return list(out.values())
+
+
 def label_records(groups: Sequence[Group], doc: Tagged, statements: Mapping[str, str], *, deal_id: str, run_id: str,
-                  pb: Playbook) -> list[FactRecord]:
-    """The facts of the coded units."""
+                  pb: Playbook, voted: Mapping[str, Voted] | None = None) -> list[FactRecord]:
+    """The facts of the coded units. `voted` (every unit's votes) gives a fact the names its continuations mention."""
     texts = {str(i): u.text for i, u in doc.anchors.items()}
     sections = {str(i): u.section for i, u in doc.anchors.items()}
     out = []
@@ -135,7 +149,7 @@ def label_records(groups: Sequence[Group], doc: Tagged, statements: Mapping[str,
             # From the main unit alone, so the flag does not move when a continuation joins or leaves.
             flags=modal_flags(v.label, doc.anchors[UnitId(g.main)].text) + v.flags,
             votes=list(v.votes), agreement=f"{Counter(v.votes)[v.label]}/{len(v.votes)}",
-            origin="LABEL", keyed=v, playbook=pb.name,
+            origin="LABEL", keyed=v, playbook=pb.name, mentions=fact_mentions(g, voted or {}),
         ))
     return out
 
