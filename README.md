@@ -56,8 +56,6 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `FACT_EXTRACTOR_RUNS` | The runs folder. Default `runs` |
 | `FACT_EXTRACTOR_CHAT_PLANNING` | Gone. Every message gets a plan, and any value but `plan` is refused |
 | `OPENAI_BASE_URL` | A proxy or compatible endpoint, read by the `openai` SDK |
-| `LANGSMITH_API_KEY`, `LANGSMITH_TRACING` | Optional tracing of the goldset builder's LangChain calls |
-| `DEEPEVAL_TELEMETRY_OPT_OUT` | `1` in `.env.example`: turns DeepEval's telemetry off |
 
 ## The command line
 
@@ -82,11 +80,8 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
 | `eval label-review TSV --out SHEET [--result ...] [--show-extractor]` and `eval label-merge TSV SHEET` | Writes the rows a person must decide, and puts the filled sheet back | no |
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
-| `eval golden FILE [--doc-id] [--out DIR] [--codes BCGXDSER] [--cases N] [--config FILE]` | Builds a reference list with goldset (the `evals` extra) | yes, about 1,300 to 1,600 calls for all eight categories |
 
-`goldset run SOURCES PROMPTS --out DIR` and `goldset report DIR` run the golden-dataset builder on any sources and prompts
-(`examples/goldset/`). `uv run python scripts/rebuild_bid.py` makes the Durham and Ulster bids again from `examples/multi-doc`
-(it spends tokens).
+`uv run python scripts/rebuild_bid.py` makes the Durham and Ulster bids again from `examples/multi-doc` (it spends tokens).
 
 Two runs never give the same list: the model's wording and borderline calls change each time. `eval stability` says by how much.
 Read a difference between two configurations against the difference between two runs of one configuration first.
@@ -129,13 +124,12 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `ledger` | The corrections log, replay, undo, conflicts, the consistency check | `bid`, `extract`, `store`, `llm` |
 | `summaries` | The section summaries, their figure check and staleness | `bid`, `ledger`, `store`, `llm` |
 | `chat` | The chat agent: tools, plan, turn, search, session log | `bid`, `ledger`, `summaries`, `store`, `llm` |
-| `eval` | Scoring, bid and chat evals, stability, the reference-list builder, DeepEval metrics | `chat`, `bid`, `ledger`, `summaries`, `store`, `llm`, `goldset` |
+| `eval` | Scoring, bid and chat evals, stability, the unit label set | `chat`, `bid`, `ledger`, `summaries`, `store`, `llm` |
 | `api` | FastAPI: one router for each area, no logic | `chat`, `ledger`, `summaries`, `bid`, `store`, `llm` |
 | `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `store`, `summaries` |
-| `goldset` (`src/goldset`) | The golden-dataset builder, copied from another repo. Imports nothing from `fact_extractor` | none |
 
-Outside the package: `web/` (the React app), `tests/`, `evals/` (DeepEval tests and chat cases), `examples/` (goldset examples
-and the multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
+Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases and the unit label files), `examples/` (the
+multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
 
 ## Gotchas
 
@@ -163,7 +157,7 @@ and the multi-document test files with their key), `poc/` (hand-written referenc
 
 ```bash
 uv run pytest -q                       # no network; about 2,200 tests
-uv run mypy                            # strict, src/fact_extractor and src/goldset
+uv run mypy                            # strict, src/fact_extractor
 npm --prefix web run test              # vitest
 npm --prefix web run build && npm --prefix web run e2e   # Playwright against a scripted server
 ```

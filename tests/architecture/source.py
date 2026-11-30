@@ -7,7 +7,6 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src"
 PKG = SRC / "fact_extractor"
-GOLDSET = SRC / "goldset"
 
 # Imports flow downward only: a module may import its own layer and the ones before it.
 LAYERS = (
@@ -51,11 +50,6 @@ def files(*, new: bool) -> list[Path]:
         if "__pycache__" not in rel.parts and is_new(rel) == new:
             out.append(p)
     return out
-
-
-def goldset_files() -> list[Path]:
-    """The source files of `goldset`, the golden-dataset builder that sits beside the package."""
-    return sorted(p for p in GOLDSET.rglob("*.py") if "__pycache__" not in p.parts)
 
 
 def parse(path: Path) -> ast.Module:

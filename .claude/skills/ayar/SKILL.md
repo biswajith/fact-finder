@@ -50,7 +50,7 @@ These come before any step.
    - `bid run`, `bid add`, `bid create`, `extract`;
    - `bid speakers`: with speakers not confirmed it rewrites the manifest and, with a key, calls the model
      (`src/fact_extractor/cli.py:235-239` `if not doc.speakers_confirmed`). Read the speakers from `bid.json` instead;
-   - `eval chat` without `--list`, `eval golden`;
+   - `eval chat` without `--list`, `eval label-annotate`;
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`

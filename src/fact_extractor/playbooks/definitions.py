@@ -1,7 +1,7 @@
 """The category definitions, their precedence and the flag tests: the words every playbook shares.
 
-DEFINITIONS, PRECEDENCE and FLAG_TESTS are read by the unit-label pipeline and by the golden-dataset
-builder (golden.py), so goldset reads the categories and the flags the same way as the extractor.
+The definitions, PRECEDENCE and FLAG_TESTS are read by the extractor, the unit-label pipeline and the label tools, so
+all of them read the categories and the flags the same way.
 Their bytes are part of the prompts, pinned by tests/foundation/prompt_snapshot.json.
 """
 
@@ -48,12 +48,10 @@ CORE_DEFINITIONS: dict[str, str] = {
     "Q": "Q = contradiction: two parts of the RFP disagree.",
 }
 
-# When a statement fits more than one code, the first of these wins. golden.py uses the
-# same order when one unit is accepted under two codes.
+# When a statement fits more than one code, the first of these wins.
 PRECEDENCE: tuple[str, ...] = ("X", "G", "D", "S", "E", "C", "R", "B")
 
-# The tests for the flags the model decides. units.SYSTEM and the golden-dataset prompts
-# (golden.py) are both built from these, so the reference reads the flags as the extractor does.
+# The tests for the flags the model decides. units.SYSTEM is built from these.
 CORE_FLAG_TESTS: dict[str, str] = {
     "post-award": "post-award: only the winner is bound by it. Test: would a bidder who does not win ever have "
     "to do, hold, or respect this? If not, it is post-award. Whatever the proposal must contain, answer, or "

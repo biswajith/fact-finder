@@ -4,7 +4,7 @@
     fact-extractor extract FILE            read one file as a bid of one document
     fact-extractor bid create|add|speakers|show|run
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|stability|golden
+    fact-extractor eval score|bid|chat|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -560,37 +560,6 @@ def _playbook_codes(args: argparse.Namespace) -> tuple[str, ...]:
     return annotate.codes_of(_playbook(args))
 
 
-def run_eval_golden(args: argparse.Namespace, settings: Settings) -> int:
-    from .eval import golden
-    from .store import safe_name
-
-    if (missing := golden.missing_dependency()) is not None:
-        return _fail(f"The golden-dataset builder needs the evals extra ({missing} is missing): uv sync --extra evals")
-    if not settings.has_api_key:
-        return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
-    codes = str(args.codes).upper()
-    if not codes or any(c not in golden.CODES for c in codes):
-        print(f"--codes takes letters from {golden.CODES}; Q (contradictions) is not supported", file=sys.stderr)
-        return 2
-    doc_id = _doc_id(args)
-    out = Path(str(args.out)) if args.out else settings.runs_dir / safe_name(doc_id) / "golden"
-    r = golden.build(str(args.file), out, codes=codes, cases=int(args.cases), config=str(args.config), doc_id=doc_id,
-                     log=lambda m: print(m, file=sys.stderr))
-    _golden_report(r)
-    return 0
-
-
-def _golden_report(r: Rec) -> None:
-    by_code = r["by_code"] if isinstance(r["by_code"], dict) else {}
-    coverage = r["coverage"] if isinstance(r["coverage"], dict) else {}
-    print(f"{r['accepted']} reference facts in {r['gold']}: " + ", ".join(f"{c} {n}" for c, n in by_code.items()))
-    print("This is a checked sample of the RFP's facts, not every fact: a score against it is recall on the sample.")
-    print("goldset coverage (share of the document's sections a checked case touches): "
-          + ", ".join(f"{c} {float(v):.0%}" for c, v in coverage.items() if isinstance(v, (int, float))))
-    print(f"{r['rejected']} lines refused ({r['rejected_file']}), {r['needs_human']} cases need a human; report: {r['report']}")
-    print(f"Next: fact-extractor eval score {r['gold']} --facts <facts.json>")
-
-
 def _eval_score_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("gold", nargs="+", help="reference files, one CODE|fact|IDs|flags line per fact")
     p.add_argument("--facts", required=True, help="facts JSON of a run")
@@ -667,15 +636,6 @@ def _eval_label_merge_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("sheet", help="the filled review sheet")
 
 
-def _eval_golden_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("file")
-    p.add_argument("--doc-id", default=None, help="defaults to the file name")
-    p.add_argument("--out", default=None, help="folder for the run; defaults to runs/<doc id>/golden")
-    p.add_argument("--codes", default="BCGXDSER", help="categories to build, a subset of BCGXDSER (Q is not supported)")
-    p.add_argument("--cases", type=int, default=30, help="checked cases to aim for per category")
-    p.add_argument("--config", default="goldset.yaml", help="goldset settings; case budgets are raised to fit --cases")
-
-
 # --- the tables ---------------------------------------------------------------------------------
 
 
@@ -710,8 +670,6 @@ EVAL_COMMANDS = (
     Command("labels", "precision and recall of a run's unit labels against a label file (no model call)", _eval_labels_args, run_eval_labels),
     Command("label-review", "write the rows of a label file a person must decide", _eval_label_review_args, run_eval_label_review),
     Command("label-merge", "put a filled review sheet back into the label file", _eval_label_merge_args, run_eval_label_merge),
-    Command("golden", "build a reference fact list with the golden-dataset builder (evals extra, spends API tokens)",
-            _eval_golden_args, run_eval_golden),
 )
 COMMANDS = (
     Command("tag", "print the tagged text sent to the model", _file_args, run_tag),
@@ -721,7 +679,7 @@ COMMANDS = (
     Command("web", "open the chat workspace in a browser (needs the web extra)", _web_args, run_web),
 )
 GROUPS = (("bid", "a bid: several documents about one opportunity, read one by one and listed together", BID_COMMANDS),
-          ("eval", "score runs, bids and chat cases; build reference lists", EVAL_COMMANDS))
+          ("eval", "score runs, bids and chat cases; measure the unit labels", EVAL_COMMANDS))
 
 
 def _add(sub: argparse._SubParsersAction[argparse.ArgumentParser], c: Command) -> None:

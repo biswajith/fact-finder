@@ -576,14 +576,14 @@ Per-type reading rules (`playbooks/*.md`):
    - Repair: nothing measurable.
    - The 3,000-token cap rarely cut a call.
    - Source: 5baf2f5.
-7. **goldset reference lists** (copied in, not a dependency).
+7. **goldset reference lists** (copied in, not a dependency). **[REVERSED → 17.16]**
    - The list is a sample: recall on it must not be set beside hand-list recall.
    - Q is left out: a contradiction cites two places, so its case needs two unit IDs in and one line out, which the prompts do not have. `--codes` takes `BCGXDSER`.
    - Same-model risk: goldset gets only the playbook header and definitions, not its reading rules.
    - Copied in at commit `c172c6c` of the sibling repo `golden-data-set-builder`, with its tests in `tests/goldset_builder/`; its dependencies are the optional `evals` extra, and `eval/golden.py` imports it inside its functions. The two copies drift; the repo is the reference copy now.
    - Never run live. The thresholds are untested starting values: 0.5 for `same_fact`, `--cases 30`, goldset's gate (0.85 accept, 0.25 reject). Cost is an estimate from reading the code: about 160 to 200 calls per category on a 30-page RFP, 1,300 to 1,600 for all eight.
    - Sources: REV:383-441; GOAL.md; `eval/golden.py:1`; `eval/golden.py`.
-8. **DeepEval `ReferenceFound` calls `score.score`**, so the two cannot disagree; no second matcher. Measured: 80 reference facts passed under `deepeval test run`, and `score` reports 80 under the same code (83 found), on the Ulster contract list. Sources: REV:417-427; `eval/deepeval_suite.py:74`.
+8. **DeepEval `ReferenceFound` calls `score.score`** **[REVERSED → 17.16]**, so the two cannot disagree; no second matcher. Measured: 80 reference facts passed under `deepeval test run`, and `score` reports 80 under the same code (83 found), on the Ulster contract list. Sources: REV:417-427; `eval/deepeval_suite.py:74`.
 9. **Precision grading by a model is untrusted** until checked against hand labels. **[REWRITE]** `precision.py` and the model-judged `supported` and `useful` metrics are deleted (decision 3); the hand labels in `poc/ablation/labels/` stay as archived data. Source: REV:437-439.
 10. **Per-type evaluation is built with each feature**, not after it (`eval/bid_eval.py`: relations, groups, sides). Sources: multi-document-design.html:812; `eval/bid_eval.py:1`.
 11. **Chat eval** (`fact-extractor eval chat`).
@@ -769,7 +769,7 @@ for what the chat-mode removal changed. The rewrite's own deletions are in `git 
 - the 0.5 review band
 - the "depends" question
 - XREF recall on the 9 known mistakes
-- goldset and the DeepEval judged metrics live
+- goldset and the DeepEval judged metrics live (removed, 17.16)
 - the 0.7 threshold beyond 6 cases
 - the rewritten pipeline against a live model: no live call was made in the rewrite (section 19)
 - precision: the hand labels grade a pipeline that no longer exists, so a new sample of the new output is needed (GOAL.md)
@@ -830,6 +830,15 @@ evidence were written before the work (PLAN.md, 2026-11-25) and held up.
 15. **[REWRITE] The UI cuts what the server cannot give** (14.2) and the theme switch (14.1): CompareTab, the run picker, the graph
     page and its `cytoscape` dependencies, `useTheme`, the `#/new` alias. The report tab became the Developer page with the chat
     log. `poc/graphchat/` and `poc/unit_trial` are deleted.
+16. **[REWRITE] 2026-11-30: the goldset and DeepEval chain is removed.** `src/goldset`, `eval/golden.py`, `eval/deepeval_suite.py`,
+    `eval golden`, the `goldset` command, `goldset.yaml`, `examples/goldset/`, `tests/goldset_builder/`, `evals/conftest.py`,
+    `evals/test_reference.py` and their dependencies (`deepeval`, `langgraph`, `langchain`, `typer`, `jmespath`) are deleted.
+    Supersedes 12.7 and 12.8.
+    - Why: building the reference lists cost an estimated 1,300 to 1,600 model calls for each RFP. The reference was written by
+      the same model, from the same category definitions, as the extractor it scores. The chain never ran live.
+    - Replaced by: the unit label set, a random sample of units a person checks (`docs/unit-labels.md`; `eval label-sample`,
+      `label-annotate`, `labels`, `label-review`, `label-merge`). `eval score` and the hand-written lists in `poc/` stay.
+    - Sources: `docs/unit-labels.md`; `eval/label_file.py:1`; GOAL.md.
 
 ## 18. Decisions of the rewrite [REWRITE]
 

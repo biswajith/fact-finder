@@ -100,7 +100,7 @@ Personal `settings.local.json` stays ignored.
    - GET routes, jq over `runs/`.
 2. **Ask first, and work on a copy**, before anything that spends tokens or changes a bid:
    - `bid run`, `bid add`, `extract` (it reads a new file);
-   - `eval chat` without `--list`, `eval golden`;
+   - `eval chat` without `--list`, `eval label-annotate`;
    - any POST, PATCH or DELETE route;
    - `scripts/rebuild_bid.py`.
 

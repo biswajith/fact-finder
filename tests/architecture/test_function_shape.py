@@ -1,6 +1,6 @@
 """One job per function (docs/rewrite/steps/09-one-job-per-function.md, "The check").
 
-The limits are enforced on the new packages and on `src/goldset`. The old modules are only reported (run with `-s` to see the
+The limits are enforced on the new packages. The old modules are only reported (run with `-s` to see the
 report): each phase that replaces them splits their offenders.
 """
 
@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 from allowlist import ALLOWED
-from source import PKG, files, goldset_files, parse
+from source import PKG, files, parse
 
 MAX_LINES = 60
 MAX_BRANCHES = 10
@@ -98,7 +98,7 @@ def _walk(node: ast.AST, prefix: str, nested: bool) -> list[tuple[str, ast.Funct
 
 
 def breaches(path: Path) -> list[Breach]:
-    rel = os.path.relpath(path, PKG)  # goldset files read `../goldset/x.py`
+    rel = os.path.relpath(path, PKG)
     found: list[Breach] = []
     for name, fn, nested in _walk(parse(path), "", False):
         lines = _body_lines(fn)
@@ -119,7 +119,7 @@ def breaches(path: Path) -> list[Breach]:
     return found
 
 
-NEW = [*files(new=True), *goldset_files()]
+NEW = files(new=True)
 OLD = files(new=False)
 
 
