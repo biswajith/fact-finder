@@ -238,7 +238,10 @@ async def test_draft_asks_each_step_once_and_the_view_is_built_in_code(drafted):
     assert [p.key for p in v.parts] == ["Section 1", "Section 2"] and v.parts[0].limit == "10 pages"
     places_of = {r.ref: (r.place.targets, r.place.status) for r in v.rows}
     assert places_of["T-1"] == (("Section 1", "Section 2"), "suggested")  # the form's block, then the row's suggestion
-    assert places_of["2. Proposal Format"] == ((WHOLE,), "suggested")  # its unit does not name a place
+    # its block is placed on the whole proposal, so each of its rows is asked where it goes
+    assert places_of["2. Proposal Format"] == (("Section 2",), "suggested")
+    fmt = next(b for b in v.blocks if b.block.label == "2. Proposal Format")
+    assert fmt.place.targets == (WHOLE,) and fmt.place.status == "suggested"  # its unit does not name a place
     assert places_of["3. Requirements"] == (("Section 1",), "cited")
     assert [r.ref for r in v.outside] == [] and "6. Questions" not in places_of  # rules make no rows
     await svc.draft(ledger)

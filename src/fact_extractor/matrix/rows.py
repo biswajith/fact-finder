@@ -154,7 +154,7 @@ def build(blocks: Sequence[Block], facts: Sequence[Rec], buyer: Units) -> list[R
             out += [r for r in acc.form.values() if r.block == b.key]
         elif b.kind in ("return form", "contract"):
             what = f"Complete and return {b.label}" if b.kind == "return form" else f"Accept {b.label}, or list exceptions"
-            out.append(Row(f"{b.key}|{b.kind}", b.key, b.doc_no, b.label, what, (f"d{b.doc_no}:{b.start}",),
+            out.append(Row(f"{b.key}|{b.kind}", b.key, b.doc_no, b.label, what, tuple(f"d{b.doc_no}:{u}" for u in b.units),
                            origin="form" if b.kind == "return form" else "contract", terms=tuple(acc.terms.get(b.key, ())),
                            page=buyer[b.doc_no][b.start].page))
         out += acc.by_block[b.key]

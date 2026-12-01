@@ -14,6 +14,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `src/fact_extractor/ledger/` | The corrections log and what is replayed from it (section 5) |
 | `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log (sections 4 and 6) |
 | `src/fact_extractor/summaries/` | The summaries behind the Overview |
+| `src/fact_extractor/matrix/` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions (ledger `matrix` entries), the buyer's workbook. Design: `compliance-matrix-proposal.md` |
 | `web/src/` | The app: one folder per page (`overview/`, `facts/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel, `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
 | `web/mock/` | The approved mocks, kept as design references (`npm --prefix web run mock`) |
@@ -38,13 +39,14 @@ React Router URLs. The server serves `index.html` for any path that is not under
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
 | `/bids/:bid/overview` | Overview | Four tiles (open conflicts, risks, mandatory, unclear), a Key dates timeline, then a card for each summary section. Key dates, Submission and Go/no-go start open. A view picker (All, Bid, After award) and Update summaries. Each card ends in a link to the facts of its categories |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
+| `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
 | `/bids/:bid/conflicts` | Conflicts | One inbox for every origin |
 | `/bids/:bid/values` | Values | One current value per key |
 | `/bids/:bid/changes` | Changes | The activity feed, with Undo |
 | `/bids/:bid/dev` | Developer | Run report, costs and chat log (folded in the nav) |
 | anything else | | Redirects to `/` |
 
-Source: `web/src/App.tsx`. The nav of a bid lists Overview, Facts, Conflicts, Values and Changes with counts; before the first
+Source: `web/src/App.tsx`. The nav of a bid lists Overview, Facts, Compliance matrix, Conflicts, Values and Changes, most with counts; before the first
 read they are greyed out. Documents stays in the nav after the first read (to add an addendum).
 
 ### Query parameters
@@ -56,6 +58,7 @@ read they are greyed out. Documents stays in the nav after the first read (to ad
 | Conflicts | `id` (focus one conflict), `origin`, `status` |
 | Values | `show` (all, other, conflict, review) |
 | Developer | `tab` (`report`, `costs`, `chat`) |
+| Compliance matrix | `tab` (`rows`, `blocks`, `outline`), `by` (`part`, `block`) |
 
 ### Intake (five steps)
 

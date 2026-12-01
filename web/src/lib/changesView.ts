@@ -53,7 +53,7 @@ export function fieldName(field: string): string {
 
 const OP_LABEL: Record<string, string> = {
   edit: 'Edited a fact', delete: 'Deleted a fact', restore: 'Restored a fact', add: 'Added a fact', raise: 'Found a conflict',
-  resolve: 'Resolved a conflict', reopen: 'Reopened a conflict', undo: 'Undid a change', reject_relation: 'Rejected a link', ungroup: 'Ungrouped statements',
+  resolve: 'Resolved a conflict', reopen: 'Reopened a conflict', undo: 'Undid a change', reject_relation: 'Rejected a link', ungroup: 'Ungrouped statements', matrix: 'Changed the compliance matrix',
   set_value: 'Set a value',
 };
 

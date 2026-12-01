@@ -256,6 +256,35 @@ Answered by the user before the build of steps 3 to 6.
 
 The reference (`evals/matrix/caldera.json`) follows these: 94 rows in the matrix and 13 kept under `outside`.
 
+## Built (2026-12-01)
+
+Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matrix page (`web/src/matrix/`), the scorer
+(`eval/matrix_score.py`, `evals/matrix/score.py`). No model has run on a real bid yet.
+
+- **BLOCKS** (one call a buyer document), **CROSSWALK** (one call a bid) and **PLACE** (batches of 60 rows) ask the
+  model only from the page, after a dialog with the number of calls. Answers are kept in `answers/matrix.json` with
+  what they were asked about; a re-read document is asked again, nothing else is.
+- **Rows the block does not place** get a per-row suggestion: the buyer form's rows (answered in the form and in a
+  narrative part), requirements in background blocks, and rows of a block the model placed on a whole volume, the
+  whole proposal or several parts (5.3's rows each go to their own section).
+- **A fact read from the unit that names a part** (the outline table's row for Section 2) is a row answered in that
+  part, cited by that unit.
+- **Team decisions** are `matrix` ledger entries, undone on the Changes page. One whose block or row is gone is listed.
+
+**The ceiling** (`evals/matrix/oracle.py`): with the reference's own blocks, outline and places in place of the model,
+on Caldera: 92 of 94 requirements in the matrix, 83 of 92 places right, 39 of 39 blocks and 13 of 13 parts. What is
+left is the code's, not the model's:
+
+| Gap | Why |
+| --- | --- |
+| CAL-009, the 90-day parallel run (2.2) | Its fact is C in a background block; only R, G and X there become rows |
+| CAL-002 (1.2 Purpose) | A background row with no place: the oracle cannot place a row that is not a form row |
+| T-1 to T-4 of the price form | A return form is one row; its accept-or-comment terms are not told apart from its price lines |
+| Contract: one row, not the two the user chose | The row covers the whole block (CAL-075 and CAL-076); "contract on Attachment D" is not a row of its own |
+| 13 rows that match nothing | Lead-ins ("must meet the following"), limit rules (p8.12, p8.13), workbook fill-in notes |
+
+The model's own score comes from the first run on `caldera-2`, which needs the user's OK.
+
 ## Build order
 
 1. The prerequisites.

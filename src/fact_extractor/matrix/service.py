@@ -13,7 +13,8 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
-from collections.abc import Callable, Mapping, Sequence
+from collections import Counter
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from ..bid.manifest import Bid, BidDocument
@@ -177,44 +178,39 @@ class MatrixService:
         bid = ledger.bid
         stored = self.stored(bid)
         docs, units, states, blocks, parts, problems = self._read(bid)
+        problems += _step_errors(stored)
         team = team_decisions(ledger)
         block_place = self._block_places(blocks, sub(sub(stored, "crosswalk"), "places"), team)
-        built = rows.build(blocks, ledger.state().facts, units)
-        built += [_added(e, blocks) for e in team.added.values()]
-        by_key = {r.key: r for r in built}
-        for key, e in team.same.items():  # a repeat folds into the row it repeats
-            other = by_key.get(text(sub(e, "fields"), "as"))
-            if key in by_key and other is not None and other.key != key:
-                by_key[other.key] = replace(other, units=tuple(dict.fromkeys([*other.units, *by_key[key].units])),
-                                            fact_ids=(*other.fact_ids, *by_key[key].fact_ids))
-                del by_key[key]
-        suggested = sub(sub(stored, "places"), "rows")
-        in_matrix, outside, unplaced, excluded = [], [], [], []
-        by_block = {b.key: b for b in blocks}
-        for r in by_key.values():
-            r = self._placed(r, by_block.get(r.block), block_place=block_place, suggested=suggested, team=team)
-            if r.key in team.excluded:
-                excluded.append(r)
-            elif not r.place.targets:
-                unplaced.append(r)
-            elif r.place.targets == (NONE,):
-                outside.append(r)
-            else:
-                in_matrix.append(r)
-        counts: dict[str, int] = {}
-        for r in in_matrix:
-            counts[r.block] = counts.get(r.block, 0) + 1
-        block_views = [BlockView(b, block_place.get(b.key, Place((), "")), counts.get(b.key, 0), b.kind in ROW_KINDS)
-                       for b in blocks]
+        by_key = _merged(rows.build(blocks, ledger.state().facts, units) + [_added(e, blocks) for e in team.added.values()],
+                         team)
+        sorted_rows = self._sorted(by_key.values(), blocks=blocks, parts=parts, block_place=block_place,
+                                   suggested=sub(sub(stored, "places"), "rows"), team=team)
+        in_matrix, outside, unplaced, excluded = sorted_rows
+        counts = Counter(r.block for r in in_matrix)
+        block_views = [BlockView(b, block_place.get(b.key, Place((), "")), counts[b.key], b.kind in ROW_KINDS) for b in blocks]
         known = {b.key for b in blocks} | set(by_key) | {text(sub(e, "fields"), "key") for e in team.same.values()}
         lost = [{**sub(e, "fields"), "at": e.get("at"), "id": e.get("id")}
                 for group in (team.block, team.row, team.excluded, team.same, team.answer)
                 for key, e in group.items() if key not in known]
-        plan = self.plan(stored, states, blocks=blocks, parts=parts, all_rows=[*in_matrix, *unplaced, *outside])
-        costs = {k: sub(stored, k).get("cost") for k in ("crosswalk", "places")}
-        costs |= {f"blocks d{k}": sub(v, "cost") for k, v in sub(stored, "docs").items() if isinstance(v, dict)}
-        return View(states, parts, block_views, in_matrix, outside, unplaced, excluded, lost, plan, problems,
-                    {k: v for k, v in costs.items() if v})
+        plan = self.plan(stored, states, blocks=blocks, parts=parts, block_place=block_place,
+                         all_rows=[*in_matrix, *unplaced, *outside])
+        return View(states, parts, block_views, in_matrix, outside, unplaced, excluded, lost, plan, problems, _costs(stored))
+
+    def _sorted(self, found: Iterable[Row], *, blocks: Sequence[Block], parts: Sequence[Part],
+                block_place: Mapping[str, Place], suggested: Rec, team: _Team) -> tuple[list[Row], ...]:
+        """Each row placed, then sorted: in the matrix, outside the proposal, with no place, not a requirement."""
+        out: tuple[list[Row], ...] = ([], [], [], [])
+        by_block = {b.key: b for b in blocks}
+        naming = {f"d{p.doc_no}:{p.cite}": p.key for p in parts}  # a row read from the unit that names a part
+        for r in found:
+            r = self._placed(r, by_block.get(r.block), block_place=block_place, suggested=suggested, team=team)
+            if r.place.status != "confirmed" and r.origin == "fact" and r.units[0] in naming:
+                r = replace(r, place=Place((naming[r.units[0]],), "cited", r.units[0]))
+            if r.key in team.excluded:
+                out[3].append(r)
+            else:
+                out[2 if not r.place.targets else 1 if r.place.targets == (NONE,) else 0].append(r)
+        return out
 
     @staticmethod
     def _block_places(blocks: Sequence[Block], proposed: Rec, team: _Team) -> dict[str, Place]:
@@ -242,22 +238,20 @@ class MatrixService:
             return replace(r, place=Place(tuple(strs(sub(team.added[r.key], "fields"), "targets")), "confirmed"))
         own = block_place.get(r.block, Place((), ""))
         got = sub(suggested, r.key)
-        if needs_row_place(r, block) and got:
-            row_targets = tuple(t for t in strs(got, "targets") if t != NONE)
-            targets = tuple(dict.fromkeys([*own.targets, *row_targets])) if own.targets != (NONE,) else row_targets
-            status = "suggested" if row_targets else own.status
-            return replace(r, place=Place(targets or own.targets, status, own.cite, own.why))
+        if got and needs_row_place(r, block, own):
+            return replace(r, place=_row_place(r, own, tuple(strs(got, "targets"))))
         return replace(r, place=own)
 
     # --- what the model would be asked ---------------------------------------------------------
 
     def plan(self, stored: Rec, states: Sequence[DocState], *, blocks: Sequence[Block], parts: Sequence[Part],
-             all_rows: Sequence[Row]) -> Plan:
+             block_place: Mapping[str, Place], all_rows: Sequence[Row]) -> Plan:
         todo = tuple(s.no for s in states if s.status != "read")
         cross = bool(todo) or text(sub(stored, "crosswalk"), "input") != self._cross_input(blocks, parts)
         asked = sub(sub(stored, "places"), "rows")
         by_block = {b.key: b for b in blocks}
-        need = [r for r in all_rows if needs_row_place(r, by_block.get(r.block)) and r.key not in asked]
+        need = [r for r in all_rows if r.key not in asked
+                and needs_row_place(r, by_block.get(r.block), block_place.get(r.block, Place((), "")))]
         if todo and not blocks:
             need_n = 1  # unknown until the blocks are read; at least one batch when the bid has a buyer form
         else:
@@ -351,9 +345,10 @@ class MatrixService:
         bid = ledger.bid
         v = self.view(ledger)
         by_block = {b.key: b for b in blocks}
+        block_place = {b.block.key: b.place for b in v.blocks}
         asked = sub(sub(self.stored(bid), "places"), "rows")
-        need = [r for r in [*v.rows, *v.unplaced, *v.outside]
-                if needs_row_place(r, by_block.get(r.block)) and r.key not in asked]
+        need = [r for r in [*v.rows, *v.unplaced, *v.outside] if r.key not in asked
+                and needs_row_place(r, by_block.get(r.block), block_place.get(r.block, Place((), "")))]
         if not need:
             return
         ch = crosswalk.choices(parts, [])
@@ -367,6 +362,33 @@ class MatrixService:
             self._save(bid, _places_saver(placed, cost=cost, error=error, problems=problems))
             if error:
                 return
+
+
+def _step_errors(stored: Rec) -> list[str]:
+    out = []
+    for step, what in (("crosswalk", "where each section is answered"), ("places", "where each form row is answered")):
+        error = text(sub(stored, step), "error")
+        if error:
+            out.append(f"The model could not be asked {what}: {error}")
+    return out
+
+
+def _merged(found: Sequence[Row], team: _Team) -> dict[str, Row]:
+    """The rows by key, each repeat the team named folded into the row it repeats."""
+    by_key = {r.key: r for r in found}
+    for key, e in team.same.items():
+        other = by_key.get(text(sub(e, "fields"), "as"))
+        if key in by_key and other is not None and other.key != key:
+            by_key[other.key] = replace(other, units=tuple(dict.fromkeys([*other.units, *by_key[key].units])),
+                                        fact_ids=(*other.fact_ids, *by_key[key].fact_ids))
+            del by_key[key]
+    return by_key
+
+
+def _costs(stored: Rec) -> Rec:
+    costs = {k: sub(stored, k).get("cost") for k in ("crosswalk", "places")}
+    costs |= {f"blocks d{k}": sub(v, "cost") for k, v in sub(stored, "docs").items() if isinstance(v, dict)}
+    return {k: v for k, v in costs.items() if v}
 
 
 def _doc_saver(no: int, got: Rec) -> Callable[[Rec], None]:
@@ -389,9 +411,29 @@ def _places_saver(placed: Mapping[str, Place], *, cost: Rec | None, error: str, 
     return save
 
 
-def needs_row_place(r: Row, block: Block | None) -> bool:
-    """A row its block does not place: a row of the buyer's form, a requirement in a background block."""
-    return r.origin == "form row" or (block is not None and block.kind == "background" and r.origin == "fact")
+def needs_row_place(r: Row, block: Block | None, place: Place) -> bool:
+    """A row its block does not place: a row of the buyer's form, a requirement in a background block, or a row of a
+    block the model placed on the whole proposal, a whole volume or several parts (each row may belong to one). A
+    block a person placed places its rows."""
+    if r.origin == "form row":
+        return True
+    if r.origin != "fact" or block is None:
+        return False
+    broad = len(place.targets) > 1 or any(t == WHOLE or t.startswith(VOLUME) for t in place.targets)
+    return block.kind == "background" or (broad and place.status != "confirmed")
+
+
+def _row_place(r: Row, own: Place, asked: tuple[str, ...]) -> Place:
+    """A row's own suggestion over its block's place. A form row is answered in the form and in the narrative part
+    suggested for it; any other row goes where its suggestion says."""
+    if r.origin != "form row":
+        return Place(asked, "suggested") if asked else own
+    extra = tuple(t for t in asked if t != NONE)
+    if not extra:
+        return own
+    if own.targets in ((), (NONE,)):
+        return Place(extra, "suggested")
+    return Place(tuple(dict.fromkeys([*own.targets, *extra])), "suggested", own.cite, own.why)
 
 
 def _added(e: Rec, blocks: Sequence[Block]) -> Row:

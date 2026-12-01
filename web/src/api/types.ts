@@ -34,3 +34,10 @@ export type ValueBody = S['ValueIn'];
 export type Change = S['ChangeView'];
 export type Overview = S['OverviewView'];
 export type SessionDeleted = S['SessionsDeleted'];
+
+export type MatrixView = S['MatrixView'];
+export type MatrixRow = S['MatrixRowView'];
+export type MatrixBlock = S['MatrixBlockView'];
+export type MatrixPart = S['MatrixPartView'];
+export type MatrixPlace = S['MatrixPlaceView'];
+export type MatrixDecision = S['MatrixDecisionIn'];
