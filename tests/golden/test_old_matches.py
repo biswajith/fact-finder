@@ -615,6 +615,18 @@ _RELATE_NOW = (
      "- Choose targets only among the candidates shown under that unit and the RULES, written exactly as shown, for "
      "example d1:p2.31. Several targets are separated by commas.\n- Check every unit against the RULES: a unit that says "
      "something will be done that a rule forbids DISAGREES with that rule."),
+    # a rule breach is a second BREAKS line under the unit's answer (DECISIONS 7.32)
+    ("- Check every unit against the RULES: a unit that says something will be done that a rule forbids DISAGREES with "
+     "that rule.", relate.SYSTEM.split("\n- Check every unit against every RULE", 1)[1].split("\n", 1)[0].join(
+         ("- Check every unit against every RULE", ""))),
+    (", or says that something will be or was done that the target forbids, without saying", ", without saying"),
+    ("Answer one line per unit, in the order given:\nID|KIND|target IDs separated by commas, or empty\nID is written "
+     "exactly as shown, for example d2:p1.4. After the last line write: END|number of lines",
+     "Answer one line per unit, in the order given, and right under it the unit's BREAKS line when it has one:\n"
+     "ID|KIND|target IDs separated by commas, or empty\nID|BREAKS|rule IDs separated by commas\nID is written exactly "
+     "as shown, for example d2:p1.4. After the last line write: END|number of units"),
+    ("Line format: ID|KIND|target IDs\nAfter the last line write: END|",
+     "Line format: ID|KIND|target IDs, and ID|BREAKS|rule IDs under a unit that breaks a rule\nAfter the last line write: END|"),
 )
 
 

@@ -162,6 +162,32 @@ def test_a_buyer_statement_on_a_call_disagreeing_with_the_rfp_raises_a_conflict_
         assert [c["reason"] for c in got.conflicts] == ["levels disagree"] and all("replaced" not in f["flags"] for f in got.facts)
 
 
+def test_a_unit_that_breaks_a_rule_opens_a_conflict_whatever_its_kind():
+    notes = doc("N", "deal-notes", "2026-07-16", no=2)
+    rule = fact("RFP", "p3.1", "Contact only the procurement officer", cat="X")
+    soc = fact("RFP", "p4.1", "Send a SOC 2 report")
+    plan = fact("N", "n1", "Send their engineer our SOC 2 report", level=4)
+    r = row("n1", "CONFIRMS", ("RFP", "p4.1"))
+    r["breaks"] = [{"doc_id": "RFP", "unit": "p3.1"}]
+    got = run([RFP, notes], {"RFP": [rule, soc], "N": [plan]}, {"N": [r]})
+    [c] = got.conflicts
+    assert c["reason"] == "breaks a rule" and set(c["fact_ids"]) == {rule["fact_id"], plan["fact_id"]}
+    assert c["title"].startswith('N plan "Send their engineer our SOC 2 report" breaks a rule of RFP: Contact only')  # the plan first
+    assert all("replaced" not in f["flags"] for f in got.facts)
+    follow, _no, ask = c["options"]
+    assert [ch["fact_id"] for ch in follow["changes"]] == [plan["fact_id"]] and ask["question"]
+    assert [x["kind"] for x in by_id(got)[rule["fact_id"]]["relations"]] == ["DISAGREES"]
+    # a buyer document breaking its own earlier rule is a conflict too, and a NONE unit still counts
+    add = doc("ADD1", "change-addendum", "2026-08-01", 1, no=3)
+    r2 = row("a1", "NONE")
+    r2["breaks"] = [{"doc_id": "RFP", "unit": "p3.1"}]
+    got = run([RFP, add], {"RFP": [rule], "ADD1": [fact("ADD1", "a1", "Call any engineer")]}, {"ADD1": [r2]})
+    assert [c["reason"] for c in got.conflicts] == ["breaks a rule"] and "replaced" not in by_id(got)[rule["fact_id"]]["flags"]
+    # rejected, it is skipped
+    rid = relation_id(("N", "n1"), "BREAKS", ("RFP", "p3.1"))
+    assert run([RFP, notes], {"RFP": [rule, soc], "N": [plan]}, {"N": [r]}, rejected={rid}).conflicts == []
+
+
 def test_a_later_buyer_document_closes_the_conflict_it_settles():
     call = doc("CALL", "call-transcript", "2026-07-15", no=2)
     add = doc("ADD1", "change-addendum", "2026-08-01", 1, no=3)

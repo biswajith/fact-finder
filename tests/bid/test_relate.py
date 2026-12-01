@@ -385,6 +385,21 @@ def test_the_earlier_rules_are_shown_once_and_any_unit_may_target_them():
     assert got == {"p1.1": ("DISAGREES", [(1, "p1.1")]), "p1.2": ("DISAGREES", [(1, "p1.1")])}
     assert "RULES" not in relate.relate_task(batch())  # no rules, no block
     assert "forbids" in relate.system(playbooks.load("deal-notes").relations)
+    assert "BREAKS" in relate.system(playbooks.load("deal-notes").relations) and "BREAKS" in task
+
+
+def test_a_unit_may_add_a_breaks_line_naming_only_the_rules():
+    rule = Candidate("d1:p1.1", 1, "p1.1", "Contact only the named officer.", False)
+    other = Candidate("d1:p1.2", 1, "p1.2", "Due June 10.", False)
+    rows = [Row("p1.1", "d2:p1.1", "Send our report to their engineer.", (other,), (rule,)),
+            Row("p1.2", "d2:p1.2", "Budget is tight.", (), (rule,))]
+    text = "d2:p1.1|CONFIRMS|d1:p1.2\nd2:p1.1|BREAKS|d1:p1.1, d1:p1.2\nd2:p1.2|NONE|\nd2:p1.2|BREAKS|\nEND|2"
+    assert relate.parse(text, rows, ("CONFIRMS", "NONE")) == {"p1.1": ("CONFIRMS", [(1, "p1.2")]), "p1.2": ("NONE", [])}
+    assert relate.parse_breaks(text, rows) == {"p1.1": [(1, "p1.1")]}  # d1:p1.2 is no rule; an empty line names nothing
+    assert relate.parse_breaks("p1.1|breaks|D1:P1.1", rows) == {"p1.1": [(1, "p1.1")]}  # any case, short ID
+    unit = relate._unit_json(rows[0], ("CONFIRMS", [(1, "p1.2")]), {1: "RFP"}, breaks=[(1, "p1.1")])
+    assert unit["kind"] == "CONFIRMS" and unit["breaks"] == [{"doc_id": "RFP", "unit": "p1.1"}]
+    assert "breaks" not in relate._unit_json(rows[1], ("NONE", []), {1: "RFP"})
 
 
 # --- every type of document against every earlier one ----------------------------------------

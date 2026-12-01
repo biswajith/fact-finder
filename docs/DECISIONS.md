@@ -394,7 +394,8 @@ Per-type reading rules (`playbooks/*.md`):
     - Sources: `bid/process.py:87`; `playbooks/rfp.md:9-11`; `bid/plan.py:56`.
 30. **Every unit is checked against the earlier documents' rules, whatever it is about.** (2026-12-01)
     - The facts coded (or also coded) G or X in the earlier documents, at most 40, are shown once per RELATE call as
-      candidates for every unit. A unit that says something will be done that a rule forbids DISAGREES with it.
+      candidates for every unit. A unit that says something will be done that a rule forbids gets a second line,
+      `ID|BREAKS|rule IDs`, under its usual answer (see 32).
     - Why: candidates by shared words can never find an action that breaks a rule in other words (on Caldera, an action
       to send a buyer's engineer documents directly, against the rule that all contact goes through procurement).
     - DISAGREES no longer covers the same value written another way (another date format, a number in words).
@@ -404,6 +405,15 @@ Per-type reading rules (`playbooks/*.md`):
       changed, so what was said on the call or written in the notes stays in view against the buyer's document and the
       user decides.
     - Source: `bid/ladder.py:46`.
+32. **A rule breach is a second answer, not the unit's kind.** (2026-12-01)
+    - RELATE gives each unit one kind. A unit that both repeats a point and plans to break a rule (on Caldera, "send our
+      SOC 2 report to an engineer", which confirms the SOC 2 request and breaks the single-point-of-contact rule) was
+      answered CONFIRMS, and the breach was lost even with the rule shown. Now every unit may add a BREAKS line naming
+      the earlier rules it breaks; only the RULES may be named.
+    - Stored as `breaks` on the unit in `relations.json`. The ladder always opens a "breaks a rule" conflict for it,
+      whatever the levels, and replaces nothing; the relation is recorded on both facts as DISAGREES.
+    - Cost: no extra call; the rules were already in the prompt.
+    - Sources: `bid/relate.py` `parse_breaks`; `bid/ladder.py` `_breaks`.
 
 ## 8. Keyed values (b0103bf, units-9)
 

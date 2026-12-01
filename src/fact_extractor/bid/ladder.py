@@ -33,7 +33,7 @@ SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document do
 STALE = "section partly replaced"
 REASONS = (
     "user-edited fact replaced", "old value elsewhere", "depends on changed value", "levels disagree", "unfound target",
-    "issued together",
+    "issued together", "breaks a rule",
 )
 
 
@@ -221,7 +221,7 @@ class _Run:
 
     def _row(self, doc_id: str, row: Rec, held: set[str]) -> None:
         kind, unit = text(row, "kind"), text(row, "unit")
-        if kind in ("", "NONE"):
+        if kind in ("", "NONE") and not rec_list(row.get("breaks")):
             return
         mains = self.ix.by_unit.get((doc_id, unit), [])
         fact = mains[0] if mains else None
@@ -232,6 +232,26 @@ class _Run:
             self._unfound(st)
         for t in targets:
             self._target(st, text(t, "doc_id"), text(t, "unit"))
+        for t in rec_list(row.get("breaks")):
+            self._breaks(st, text(t, "doc_id"), text(t, "unit"))
+
+    def _breaks(self, st: _Statement, tdoc: str, tunit: str) -> None:
+        """A unit that would do what an earlier rule forbids: always a conflict, whatever the levels, and nothing is
+        replaced. Recorded on both facts as DISAGREES."""
+        if tdoc not in self.facts:
+            return
+        if _ids.relation_id((st.doc_id, st.unit), "BREAKS", (tdoc, tunit)) in self.rules.rejected:
+            return
+        said = dataclasses.replace(st, kind="DISAGREES")
+        for rule in self._reached(said, _Target(tdoc, tunit, False)):
+            rule_text, sdoc, tname = clip(text(rule, "text")), self.ix.name(st.doc_id), self.ix.name(tdoc)
+            plan = [replace_change(st.fact)] if st.fact else []
+            self._raise(document_conflict(
+                "ladder", "breaks a rule", st.doc_id, fact_ids=self._ids(st, rule), title=f"{sdoc} plan \"{clip(st.text, 80)}\" breaks a rule of {tname}: {clip(text(rule, 'text'), 80)}",
+                description=f"{sdoc} says \"{clip(st.text, 120)}\"; {tname} says \"{clip(text(rule, 'text'), 120)}\".",
+                options=[option("Follow the rule (mark the plan replaced)", rule_text, plan),
+                         option("It does not break the rule", clip(st.text)),
+                         option("Ask the buyer", question=True)]))
 
     def _unfound(self, st: _Statement) -> None:
         fid = text(st.fact or {}, "fact_id")
