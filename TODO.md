@@ -28,7 +28,8 @@ Open after the run:
 
 - [ ] Decide whether a unit that only repeats a fact stated elsewhere is a point, then check the label rows by hand.
 - [ ] Re-point the 14 chat eval cases that no longer find their fact in the re-extracted Durham bid.
-- [ ] Line format: 5 to 9% of LABEL lines carry an extra `|` field, and a name in it is lost (found in item 7, not verified, not fixed).
+- [x] Line format: 5 to 9% of LABEL lines carry an extra `|` field, and a name in it was lost. Verified on the stored answers and fixed in `c75feee` (`extract/label.py`). Stored bids keep their old names until they are extracted again.
+- [ ] Line format, not fixed: about 2% of LABEL lines have four fields with text and no `=` in the key position (`ID|code||some text`). It may be a name or a broken key; the parser reads it as neither.
 - [ ] Playbooks contradict each other on forms: "one S fact per required form" against "form blanks state no point".
 - [ ] Decide whether to remove the two trial modes that lost (`--layers split`, `--output json`).
 - [ ] Decide whether the app's stored Durham bid in `runs/` is replaced by the live one in `runs-live/`.
