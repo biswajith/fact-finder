@@ -1,12 +1,16 @@
-import { Item, Picker } from '@adobe/react-spectrum';
-import { Link, useNavigate } from 'react-router';
+import { ActionButton, Item, Picker, Text } from '@adobe/react-spectrum';
+import Chat from '@spectrum-icons/workflow/Chat';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useBids } from '../api/queries';
 import styles from './Shell.module.css';
 
-/** The brand, and the one bid switcher. */
+/** The brand, the one bid switcher and, inside a bid, the button that opens the assistant (`?chat=1`) on any page. */
 export function Header({ bidId }: { bidId?: string }) {
   const navigate = useNavigate();
   const bids = useBids();
+  const [params, setParams] = useSearchParams();
+  const chatOpen = params.get('chat') === '1';
+  const toggleChat = () => setParams((p) => { const next = new URLSearchParams(p); if (chatOpen) next.delete('chat'); else next.set('chat', '1'); return next; });
   return (
     <header className={styles.header}>
       <Link to="/" className={styles.brand}><span className={styles.mark} aria-hidden>R</span>RFP Facts</Link>
@@ -20,6 +24,11 @@ export function Header({ bidId }: { bidId?: string }) {
       >
         {(b) => <Item key={b.bid_id}>{b.name}</Item>}
       </Picker>
+      {bidId && (
+        <ActionButton UNSAFE_className={styles.assistant} isQuiet={!chatOpen} onPress={toggleChat} aria-pressed={chatOpen}>
+          <Chat /><Text>{chatOpen ? 'Hide assistant' : 'Assistant'}</Text>
+        </ActionButton>
+      )}
     </header>
   );
 }

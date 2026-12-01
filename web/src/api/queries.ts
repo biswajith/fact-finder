@@ -70,6 +70,18 @@ export function useCreateBid() {
   });
 }
 
+/** Deletes a bid with its documents, facts and chat. The server refuses while the bid is being read. */
+export function useDeleteBid() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => writeJson<{ ok: boolean }>('DELETE', `/bids/${id}`),
+    onSuccess: (_, id) => {
+      qc.removeQueries({ queryKey: keys.bid(id) });
+      return qc.invalidateQueries({ queryKey: keys.bids });
+    },
+  });
+}
+
 export function usePatchBid(id: string) {
   const qc = useQueryClient();
   return useMutation({

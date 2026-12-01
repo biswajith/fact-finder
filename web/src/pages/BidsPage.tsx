@@ -1,7 +1,9 @@
 import { useMemo, useState } from 'react';
-import { Cell, Column, ProgressCircle, Row, SearchField, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
+import { ActionButton, AlertDialog, Cell, Column, DialogContainer, ProgressCircle, Row, SearchField, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
+import Delete from '@spectrum-icons/workflow/Delete';
 import { useNavigate } from 'react-router';
-import { useBids } from '../api/queries';
+import type { BidSummary } from '../api/types';
+import { useBids, useDeleteBid } from '../api/queries';
 import { bidStatus, dayLabel, filterBids } from '../lib/bidsView';
 import { Chip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
@@ -16,6 +18,8 @@ export function BidsPage() {
   const navigate = useNavigate();
   const bids = useBids();
   const [q, setQ] = useState('');
+  const [deleting, setDeleting] = useState<BidSummary | null>(null);
+  const remove = useDeleteBid();
   const rows = useMemo(() => filterBids(bids.data ?? [], q), [bids.data, q]);
   return (
     <div className={page.page}>
@@ -26,6 +30,7 @@ export function BidsPage() {
         <div className={styles.tools}>
           <SearchField label="Search" value={q} onChange={setQ} width="size-3600" placeholder="Bid or customer" />
         </div>
+        {remove.isError && <InlineError title="The bid could not be deleted" error={remove.error} />}
         {bids.isError && <InlineError title="The bids could not be loaded" error={bids.error} />}
         {bids.isPending && <div className={page.center}><ProgressCircle isIndeterminate aria-label="Loading the bids" /></div>}
         {bids.data && (
@@ -44,6 +49,7 @@ export function BidsPage() {
               <Column key="facts" align="end" width={90}>Facts</Column>
               <Column key="status" width={130}>Status</Column>
               <Column key="modified" width={130}>Changed</Column>
+              <Column key="actions" width={64} hideHeader>Actions</Column>
             </TableHeader>
             <TableBody items={rows}>
               {(b) => (
@@ -55,12 +61,25 @@ export function BidsPage() {
                   <Cell>{b.facts || ''}</Cell>
                   <Cell>{bidStatus(b) === 'read' ? <Chip tone="ok">Read</Chip> : <Chip tone="warn">Documents</Chip>}</Cell>
                   <Cell>{dayLabel(b.modified)}</Cell>
+                  <Cell>
+                    <ActionButton isQuiet aria-label={`Delete ${b.name}`} onPress={() => setDeleting(b)}><Delete /></ActionButton>
+                  </Cell>
                 </Row>
               )}
             </TableBody>
           </TableView>
         )}
       </div>
+      <DialogContainer onDismiss={() => setDeleting(null)}>
+        {deleting && (
+          <AlertDialog
+            title="Delete this bid?" variant="destructive" primaryActionLabel="Delete" cancelLabel="Keep"
+            onPrimaryAction={() => remove.mutate(deleting.bid_id)}
+          >
+            {deleting.name}, its {deleting.documents === 1 ? 'document' : `${deleting.documents} documents`}, facts, changes and chat will be deleted. This cannot be undone.
+          </AlertDialog>
+        )}
+      </DialogContainer>
     </div>
   );
 }

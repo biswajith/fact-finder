@@ -21,3 +21,6 @@ a.item:hover { background: var(--hover); }
 .main { overflow: auto; min-height: 0; min-width: 0; }
 .mainBare { overflow: hidden; min-height: 0; min-width: 0; position: relative; }
 .mainPlain { overflow: auto; min-height: 0; }
+.stage { display: flex; min-height: 0; min-width: 0; }
+.stage > main { flex: 1; }
+.assistant { margin-left: auto; }
