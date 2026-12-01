@@ -54,6 +54,7 @@ td code { white-space: nowrap; }
 .tag.warn { background: var(--warn-soft); color: var(--warn); }
 .tag.no { background: var(--surface-2); color: var(--muted); }
 .tag.new { background: var(--accent-soft); color: var(--accent); }
+.tag.bad { background: var(--bad-soft); color: var(--bad); }
 figure { margin: 20px 0; }
 figure .pic { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }
 figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
@@ -62,6 +63,7 @@ pre { font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; backg
 pre .add { color: var(--ok); }
 pre .dim { color: var(--muted); }
 pre .undo { color: var(--warn); }
+pre .bad { color: var(--bad); }
 .box { margin: 20px 0; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
 .box > .k { font: 600 0.75rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
 .box p { margin: 6px 0; }
@@ -74,6 +76,12 @@ pre .undo { color: var(--warn); }
 .step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; }
 .step b { font-family: var(--font-head); display: block; margin-bottom: 4px; }
 .step .live { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin: 16px 0; }
+@media (max-width: 700px) { .choice { grid-template-columns: 1fr; } }
+.choice > div { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; font-size: 0.92rem; }
+.choice > div.pick { border-color: var(--accent); box-shadow: inset 0 0 0 1px var(--accent); }
+.choice b { font-family: var(--font-head); display: block; margin-bottom: 6px; }
+.choice p { margin: 6px 0; }
 </style>
 </head>
 <body>
@@ -86,76 +94,82 @@ pre .undo { color: var(--warn); }
     <li><a href="#example">A worked example</a></li>
     <li><a href="#reading">How the state is read back</a></li>
     <li><a href="#edges">Where it is not that simple</a></li>
-    <li><a href="#proposal">What turn-level undo adds</a></li>
+    <li><a href="#proposal">Adding turn-level undo and redo</a></li>
   </ol>
 </nav>
 <main>
 <h1>Undo and redo: what changes in the runs folder</h1>
-<p class="byline">fact-extractor · 30 November 2026 · describes <code>web/workspace.py</code> as it is on <code>main</code>, plus the proposed turn-level undo</p>
-<p class="lede">Every change a user makes, in the chat or in the UI, is one more line in a log. Undo and redo are lines in that same log. Nothing in the runs folder is overwritten or deleted to undo a change.</p>
+<p class="byline">fact-extractor · 30 November 2026 · describes the <code>ledger/</code> package on <code>main</code> after the rewrite, plus a proposed turn-level undo and redo</p>
+<p class="lede">Every change to a bid, from the chat or from the UI, goes through one class, <code>Ledger</code>, and becomes one more line in a log. An undo is a line in that same log. Undo never overwrites or deletes anything the build or the extraction wrote.</p>
 
 <section id="answer">
 <h2>The short answer</h2>
-<div class="big-idea">Undo appends an <code>undo</code> line to <code>workspace/corrections.jsonl</code>. Redo appends an <code>undo</code> of that <code>undo</code>. The facts the extraction produced never change: what the user sees is worked out from the log each time it changes.</div>
-<p>So, for a run folder:</p>
+<div class="big-idea">An undo appends one <code>undo</code> line to <code>_bids/&lt;bid&gt;/ledger/corrections.jsonl</code>. The built facts in <code>build/</code> are never edited: what the user sees is replayed from the build and the log. There is no redo: an undo cannot be undone.</div>
 <ul>
-  <li><b>One file grows:</b> <code>workspace/corrections.jsonl</code>. It is only ever appended to.</li>
-  <li><b>The extraction is untouched:</b> <code>facts.json</code>, <code>units.json</code>, <code>labels.json</code>, <code>report.json</code> stay exactly as the run wrote them.</li>
-  <li><b>No "current state" file exists.</b> The effective facts, conflicts and current values are rebuilt in memory by <code>replay()</code> and cached until the log or the facts file changes on disk.</li>
-  <li><b>One exception writes derived files:</b> in a bid, undoing a rejected relation rebuilds the bid's <code>facts.json</code>, <code>conflicts.json</code> and <code>report.json</code>. See <a href="#edges">below</a>.</li>
+  <li><b>One file grows:</b> <code>ledger/corrections.jsonl</code>. It is only ever appended to, one line at a time, each flushed to disk.</li>
+  <li><b>The build is untouched:</b> <code>build/facts.json</code>, <code>build/conflicts.json</code>, <code>build/report.json</code> and every document result under <code>_docs/</code> stay as they were written.</li>
+  <li><b>No "current state" file exists.</b> The effective facts, conflicts and current values are replayed in memory by <code>ledger/replay.py</code>, and kept until one of the files they come from changes.</li>
+  <li><b>Two things do write files after an undo:</b> undoing a rejected relation rebuilds <code>build/</code>, and any undo can make a summary stale, which rewrites <code>ledger/summaries.json</code> in the background. See <a href="#edges">below</a>.</li>
+  <li><b>No redo, by decision.</b> <code>Ledger.undo()</code> refuses an <code>undo</code> line as its target, and <code>docs/DECISIONS.md</code> lists "Undo of an undo" as not allowed (section 9, rule 2, and the rejected list, item 33).</li>
 </ul>
 </section>
 
 <section id="files">
 <h2>File by file</h2>
-<p>A single-document run lives at <code>runs/&lt;document&gt;/run_&lt;date&gt;_&lt;id&gt;/</code>. A bid lives at <code>runs/_bids/&lt;bid&gt;/</code> and has the same <code>workspace/</code> folder, plus files it derives from its documents' runs.</p>
+<p>After the rewrite there are no single-document runs with a workspace of their own: every change belongs to a bid. The layout is in <code>store/layout.py</code>.</p>
+<pre><span class="dim">runs/</span>
+  _bids/&lt;bid&gt;/
+    bid.json         <span class="dim">the manifest</span>
+    files/           <span class="dim">the uploaded files</span>
+    build/           <span class="dim">facts.json, conflicts.json, report.json: rebuilt from the documents, never edited</span>
+    answers/         <span class="dim">groups.json, pairs.json: the model's answers about the whole bid</span>
+    ledger/          <span class="dim">corrections.jsonl (the changes), summaries.json</span>
+    chat/            <span class="dim">&lt;session&gt;.jsonl per conversation, current.json</span>
+  _docs/&lt;doc&gt;/&lt;result&gt;/   <span class="dim">one document's extraction: units, labels, facts, relations, …</span></pre>
 <div class="scroll"><table>
-<thead><tr><th>File</th><th>Written by</th><th>On undo / redo</th></tr></thead>
+<thead><tr><th>File</th><th>Written by</th><th>On undo</th></tr></thead>
 <tbody>
-<tr><td><code>workspace/corrections.jsonl</code></td><td>Every change: <code>edit</code>, <code>delete</code>, <code>add</code>, <code>set_value</code>, <code>raise</code>, <code>resolve</code>, <code>reject_relation</code>, <code>ungroup</code>, <code>undo</code></td><td><span class="tag ok">appended</span> one <code>undo</code> line per entry undone or redone</td></tr>
-<tr><td><code>facts.json</code> (run)</td><td>The extraction</td><td><span class="tag no">untouched</span></td></tr>
-<tr><td><code>units.json</code>, <code>labels.json</code>, <code>relations.json</code>, <code>report.json</code> (run)</td><td>The extraction</td><td><span class="tag no">untouched</span></td></tr>
-<tr><td><code>workspace/summaries.json</code></td><td>Generating or pinning a summary</td><td><span class="tag warn">untouched, may go stale</span> a summary written from a fact that is then undone still quotes it</td></tr>
-<tr><td><code>workspace/chat.jsonl</code></td><td>Each user and assistant message</td><td><span class="tag no">untouched</span> today; the assistant's message still says what it changed</td></tr>
-<tr><td><code>workspace/chat/&lt;session&gt;/events.jsonl</code></td><td>The turn log: model calls, tool runs, the reply</td><td><span class="tag no">untouched</span> today; an undo from the Changes page is not a chat turn</td></tr>
-<tr><td><code>facts.json</code>, <code>conflicts.json</code>, <code>report.json</code> (bid)</td><td><code>bid.build()</code>, from every document's run</td><td><span class="tag warn">rewritten</span> only when the undone entry is a <code>reject_relation</code></td></tr>
-<tr><td><code>groups.json</code>, <code>pairs.json</code> (bid)</td><td><code>bid.settle()</code>: model answers</td><td><span class="tag no">untouched</span> an <code>ungroup</code> is applied on top of them in <code>replay()</code></td></tr>
+<tr><td><code>ledger/corrections.jsonl</code></td><td><code>Ledger</code>: <code>edit</code>, <code>delete</code>, <code>add</code>, <code>set_value</code>, <code>raise</code>, <code>resolve</code>, <code>reject_relation</code>, <code>ungroup</code>, <code>undo</code></td><td><span class="tag ok">appended</span> one <code>undo</code> line per change undone</td></tr>
+<tr><td><code>build/facts.json</code>, <code>build/conflicts.json</code>, <code>build/report.json</code></td><td><code>bid/build.py</code>, from the documents' results</td><td><span class="tag warn">rewritten</span> only when the undone change is a <code>reject_relation</code>; otherwise untouched</td></tr>
+<tr><td><code>ledger/summaries.json</code></td><td>The summaries service</td><td><span class="tag warn">rewritten later</span> each section whose inputs changed is stale and is written again in the background, by a model call</td></tr>
+<tr><td><code>chat/&lt;session&gt;.jsonl</code></td><td>The chat: messages and the turn log in one file</td><td><span class="tag no">untouched</span> by an undo from the Changes page. A chat <code>restore_fact</code> is a turn like any other</td></tr>
+<tr><td><code>answers/groups.json</code>, <code>answers/pairs.json</code></td><td>The bid-level model calls</td><td><span class="tag no">untouched</span> an <code>ungroup</code> is applied over them at replay</td></tr>
+<tr><td><code>_docs/…</code>, <code>bid.json</code>, <code>files/</code></td><td>Intake and extraction</td><td><span class="tag no">untouched</span></td></tr>
 </tbody>
 </table></div>
+<div class="box note"><div class="k">The runs folder in this checkout</div>
+<p>The bids stored under <code>runs/</code> here were built before the rewrite and still have the old layout (<code>facts.json</code> and <code>workspace/</code> at the bid's top level). <code>scripts/rebuild_bid.py</code> recreates them in the layout above; <code>TODO.md</code> lists whether to replace them as an open decision.</p>
+</div>
 </section>
 
 <section id="example">
 <h2>A worked example</h2>
-<p>The user says in chat: <i>"The submission deadline moved to 14 March."</i> The agent edits two facts and sets the value of a key. Three lines are appended to <code>corrections.jsonl</code>:</p>
-<pre><span class="add">{"id":"c_1a","op":"edit","fact_id":"f_0042","fields":{"text":"Proposals are due 14 March …"},"source":"chat", …}
-{"id":"c_1b","op":"edit","fact_id":"f_0107","fields":{"text":"Questions close 7 days before 14 March …"},"source":"chat", …}
-{"id":"c_1c","op":"set_value","fields":{"key":"submission.deadline","value":"14 March","kind":"update"},"source":"chat", …}</span></pre>
-<p>The user undoes all three (today: three clicks on the Changes page; with turn-level undo, one). Three more lines are appended. The first three stay where they are:</p>
+<p>The user says in chat: <i>"The submission deadline moved to 14 March."</i> The chat edits two facts and sets the value of a key. Three lines are appended to <code>ledger/corrections.jsonl</code>, each built by <code>entries.make()</code>:</p>
+<pre><span class="add">{"id":"c_1a","at":"…","source":"chat","op":"edit","fact_id":"f_0042","fields":{"text":"Proposals are due 14 March …"},"reason":"","conflict_id":null,"target":null}
+{"id":"c_1b","at":"…","source":"chat","op":"edit","fact_id":"f_0107","fields":{"text":"Questions close 7 days before 14 March …"}, …}
+{"id":"c_1c","at":"…","source":"chat","op":"set_value","fact_id":null,"fields":{"key":"submission.deadline","value":"14 March","kind":"update"}, …}</span></pre>
+<p>The user undoes all three on the Changes page, one click each (<code>POST /api/bids/&lt;bid&gt;/changes/&lt;id&gt;/undo</code>). Three more lines are appended. The first three stay where they are:</p>
 <pre><span class="dim">{"id":"c_1a","op":"edit", …}
 {"id":"c_1b","op":"edit", …}
 {"id":"c_1c","op":"set_value", …}</span>
-<span class="undo">{"id":"c_2a","op":"undo","target":"c_1a", …}
-{"id":"c_2b","op":"undo","target":"c_1b", …}
-{"id":"c_2c","op":"undo","target":"c_1c", …}</span></pre>
-<p>Redo undoes those undo lines. Three more lines again:</p>
-<pre><span class="dim">… the six lines above …</span>
-<span class="add">{"id":"c_3a","op":"undo","target":"c_2a", …}
-{"id":"c_3b","op":"undo","target":"c_2b", …}
-{"id":"c_3c","op":"undo","target":"c_2c", …}</span></pre>
+<span class="undo">{"id":"c_2a","source":"ui","op":"undo","target":"c_1a", …}
+{"id":"c_2b","source":"ui","op":"undo","target":"c_1b", …}
+{"id":"c_2c","source":"ui","op":"undo","target":"c_1c", …}</span></pre>
+<p>Asking to undo <code>c_2a</code> fails: <code>Ledger.undo()</code> only looks for a target whose <code>op</code> is not <code>undo</code>, so it answers <span class="tag bad">404 no correction c_2a</span>. Undoing <code>c_1a</code> again fails with <span class="tag bad">409 already undone</span>. The Changes page shows the three changes as "Undone", with no button on them.</p>
 <div class="steps">
   <div class="step"><b>After the change</b>3 lines in the file<div class="live">live: c_1a c_1b c_1c</div></div>
   <div class="step"><b>After undo</b>6 lines in the file<div class="live">live: none</div></div>
-  <div class="step"><b>After redo</b>9 lines in the file<div class="live">live: c_1a c_1b c_1c</div></div>
+  <div class="step"><b>To get it back</b>say it again in chat, or edit by hand: 3 new lines with new IDs<div class="live">live: the new lines</div></div>
 </div>
-<p>The file only grows. The extracted text of <code>f_0042</code> was never lost: it is still in the run's <code>facts.json</code>, and <code>replay()</code> shows it whenever <code>c_1a</code> is not live.</p>
+<p>The text the extraction wrote for <code>f_0042</code> was never lost: it is still in <code>build/facts.json</code>, and replay shows it whenever <code>c_1a</code> is not live.</p>
 </section>
 
 <section id="reading">
 <h2>How the state is read back</h2>
 <figure>
 <div class="pic">
-<svg viewBox="0 0 760 210" role="img" aria-labelledby="fig1t">
-  <title id="fig1t">facts.json and corrections.jsonl are read and combined by live_entries and replay into the state shown in the UI and given to the chat</title>
+<svg viewBox="0 0 760 230" role="img" aria-labelledby="fig1t">
+  <title id="fig1t">build/facts.json and build/conflicts.json and ledger/corrections.jsonl are combined by live_entries and replay into the state the API and the chat read</title>
   <style>
     .bx { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
     .code { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
@@ -165,68 +179,82 @@ pre .undo { color: var(--warn); }
     .ar { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
   </style>
   <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
-  <rect class="bx" x="10" y="20" width="200" height="66" rx="10"/>
-  <text class="m" x="24" y="46">facts.json</text>
-  <text class="s" x="24" y="68">the extraction; read only</text>
-  <rect class="bx" x="10" y="122" width="200" height="66" rx="10"/>
-  <text class="m" x="24" y="148">corrections.jsonl</text>
-  <text class="s" x="24" y="170">append only; undo is a line</text>
-  <rect class="code" x="270" y="122" width="180" height="66" rx="10"/>
-  <text class="m" x="284" y="148">live_entries()</text>
-  <text class="s" x="284" y="170">reads the log from the end</text>
-  <rect class="code" x="500" y="60" width="110" height="80" rx="10"/>
-  <text class="m" x="516" y="96">replay()</text>
-  <text class="s" x="516" y="118">in memory</text>
-  <rect class="bx" x="650" y="60" width="100" height="80" rx="10"/>
-  <text class="t" x="664" y="94">State</text>
-  <text class="s" x="664" y="116">UI and chat</text>
-  <path class="ar" d="M210 53 H470 Q490 53 490 75 V80 H498"/>
-  <path class="ar" d="M210 155 H268"/>
-  <path class="ar" d="M450 155 H470 Q490 155 490 130 V120 H498"/>
-  <path class="ar" d="M610 100 H648"/>
+  <rect class="bx" x="10" y="14" width="220" height="60" rx="10"/>
+  <text class="m" x="24" y="38">build/facts.json</text>
+  <text class="s" x="24" y="60">+ conflicts.json; never edited</text>
+  <rect class="bx" x="10" y="150" width="220" height="60" rx="10"/>
+  <text class="m" x="24" y="174">ledger/corrections.jsonl</text>
+  <text class="s" x="24" y="196">append only; an undo is a line</text>
+  <rect class="code" x="270" y="150" width="190" height="60" rx="10"/>
+  <text class="m" x="284" y="174">live_entries()</text>
+  <text class="s" x="284" y="196">+ map_log for reissues</text>
+  <rect class="code" x="500" y="72" width="120" height="86" rx="10"/>
+  <text class="m" x="516" y="108">replay()</text>
+  <text class="s" x="516" y="130">in memory</text>
+  <rect class="bx" x="650" y="72" width="100" height="86" rx="10"/>
+  <text class="t" x="664" y="108">State</text>
+  <text class="s" x="664" y="130">API and chat</text>
+  <path class="ar" d="M230 44 H480 Q490 44 490 64 V100 H498"/>
+  <path class="ar" d="M230 180 H268"/>
+  <path class="ar" d="M460 180 H480 Q490 180 490 160 V130 H498"/>
+  <path class="ar" d="M620 115 H648"/>
 </svg>
 </div>
-<figcaption>Teal is code. Nothing on the right of the two files is written to disk: <code>Workspace.state()</code> keeps the result in memory until either file's size or modification time changes.</figcaption>
+<figcaption>Teal is code. Nothing to the right of the files is written to disk. <code>Ledger.state()</code> keeps the result until the size or modification time of <code>build/facts.json</code>, <code>ledger/corrections.jsonl</code>, <code>build/conflicts.json</code> or <code>bid.json</code> changes.</figcaption>
 </figure>
-<p><code>live_entries()</code> (<code>workspace.py:141</code>) walks the log from the newest line back. An <code>undo</code> line that is itself still live cancels its target. That one rule gives both undo and redo, and undo of a redo, to any depth.</p>
-<p><code>replay()</code> (<code>workspace.py:419</code>) then starts from the extracted facts and applies the live entries in order. Two more rules sit on top:</p>
-<ul>
-  <li><b>Changes from a conflict choice follow the choice.</b> When a <code>resolve</code> is undone (or the conflict is reopened, which is the same thing), the <code>edit</code> and <code>delete</code> lines that came from that choice stop counting too (<code>_without_orphans</code>). No extra lines are written for them.</li>
-  <li><b>The current value of a key</b> is settled from the facts, then each live <code>set_value</code> is applied over it. Undoing a <code>set_value</code> brings back whatever was current before.</li>
-</ul>
+<ol>
+  <li><b>Which lines count.</b> <code>live_entries()</code> (<code>domain/ledger.py:12</code>) reads the log from the end and drops every line an <code>undo</code> targets. The <code>undo</code> lines themselves never count.</li>
+  <li><b>Reissued RFPs.</b> <code>map_log()</code> (<code>bid/reissue.py:216</code>) sends the fact IDs of an older version through the bid's old-to-new map, so a correction follows the carried fact. This happens while reading: the log file keeps the IDs it was written with.</li>
+  <li><b>Changes that came with a choice.</b> <code>without_orphans()</code> (<code>ledger/replay.py:48</code>) drops the <code>edit</code>, <code>delete</code> and <code>set_value</code> lines a conflict choice wrote once that <code>resolve</code> is undone. Reopening a conflict is exactly that: <code>Ledger.reopen()</code> writes one <code>undo</code> for the resolve, and its changes go with it. No extra lines are written for them.</li>
+  <li><b>Replay.</b> <code>replay()</code> (<code>ledger/replay.py:268</code>) starts from the built facts and applies the live lines in log order. The current value of each key is settled from the facts, then each live <code>set_value</code> is applied over it (<code>ledger/values.py</code>), so undoing a <code>set_value</code> brings back whatever was current before.</li>
+</ol>
 <div class="box note"><div class="k">What this means in practice</div>
-<p>Undo and redo survive a server restart and a crash between turns, because the log is the only state. Copying a run folder copies its full change history. Deleting <code>workspace/corrections.jsonl</code> throws away every change and its undo history at once, and brings the run back to what the extraction produced.</p>
+<p>Undo survives a server restart and a crash between changes, because the log is the only state. Copying a bid folder copies its full change history. Deleting <code>ledger/corrections.jsonl</code> throws every change away at once and brings the bid back to what the build produced.</p>
 </div>
 </section>
 
 <section id="edges">
 <h2>Where it is not that simple</h2>
-<h3>Bids: derived files are rewritten for one kind of undo</h3>
-<p><code>bid.build()</code> reads the bid's own <code>corrections.jsonl</code> to find rejected relations, and derives the bid's <code>facts.json</code>, <code>conflicts.json</code> and <code>report.json</code> again. <code>Workspace.undo()</code> calls it when the undone entry is a <code>reject_relation</code>, so that undo <i>does</i> rewrite three files in <code>runs/_bids/&lt;bid&gt;/</code>. They are derived and can always be built again from the documents' runs, so nothing is lost.</p>
+<h3>Undoing a rejected relation rebuilds the bid</h3>
+<p>The build reads the log for rejected relations, because a rejected relation changes which facts are replaced. <code>Ledger.undo()</code> calls <code>build()</code> again when the undone line is a <code>reject_relation</code>, so that undo <i>does</i> rewrite <code>build/facts.json</code>, <code>build/conflicts.json</code> and <code>build/report.json</code>. They are derived from <code>_docs/</code> and the log, so nothing is lost.</p>
 <div class="box warn"><div class="k">Worth knowing</div>
-<p><code>bid.build()</code> also reads the live user <code>edit</code> lines, to raise a "user-edited fact replaced" conflict when a later document replaces a fact the user edited. Neither an edit nor its undo calls <code>build()</code>, so after undoing an edit, the bid's <code>conflicts.json</code> can still hold that conflict until the next build. This already happens today, with or without turn-level undo.</p>
+<p>The build also reads the live user <code>edit</code> lines (<code>bid/build.py:107</code>), to raise a "user-edited fact replaced" conflict when a later document replaces a fact the user edited. Neither an edit nor its undo calls <code>build()</code>, so after undoing an edit, <code>build/conflicts.json</code> can still hold that conflict until the next build.</p>
 </div>
-<h3>Reissued RFPs: the log is not rewritten</h3>
-<p>When a newer version of an RFP replaces an older one, the user's corrections must follow the carried facts. <code>_follow_reissues()</code> maps the old fact IDs to the new ones while reading. <code>corrections.jsonl</code> keeps the IDs it was written with, so an undo still targets the line it was meant for.</p>
-<h3>Summaries are not in the log</h3>
-<p>A summary is generated text saved in <code>workspace/summaries.json</code>. Undo does not change it. If it was generated after a change that is then undone, it can still state the undone value until it is generated again.</p>
+<h3>Summaries go stale and are rewritten</h3>
+<p>Each summary section stores a fingerprint of the facts and decisions it was written from. After an undo, the API calls <code>notify_change()</code> (<code>summaries/service.py:89</code>): every section whose fingerprint no longer matches is queued and written again in the background. So an undo can lead to a model call, and to a new <code>ledger/summaries.json</code>, a moment later.</p>
+<h3>A change is several lines, written one by one</h3>
+<p><code>Ledger._append()</code> writes each line on its own, flushed to disk. A conflict choice is a <code>resolve</code> line plus one line per change. If the process dies between two of them, the log has the choice with only some of its changes. The reader drops a last line that was cut short, so the log stays readable.</p>
 <h3>The chat history is not in the log</h3>
-<p><code>chat.jsonl</code> and the session's <code>events.jsonl</code> are records of the conversation, not state. Undoing a change does not remove the assistant's message that made it. Clearing the chat deletes <code>chat.jsonl</code>, but leaves <code>corrections.jsonl</code> and so every change in place.</p>
+<p><code>chat/&lt;session&gt;.jsonl</code> records the conversation and the turn log. An undo from the Changes page does not touch it, and the assistant's message that made the change still says what it changed. The model sees the current facts through its tools on the next turn. Clearing the chat ends the session but leaves every change in place. In chat, the user can only take changes back with <code>restore_fact</code>, which writes one <code>undo</code> for each live change of one fact.</p>
 </section>
 
 <section id="proposal">
-<h2>What turn-level undo adds</h2>
-<p>The proposed design (undo and redo a whole chat turn, from a button, Ctrl+Z or by typing "undo") changes the files very little:</p>
+<h2>Adding turn-level undo and redo</h2>
+<p>Today an undo is one line at a time, from the Changes page. A chat turn that changed six facts takes six clicks, and nothing can be redone. Two pieces are missing.</p>
+<h3>1. Know which lines a turn wrote</h3>
+<p>The chat already gives each turn an ID (<code>t_…</code>, in <code>chat/log.py</code>), but <code>entries.make()</code> does not record it. Add a <code>batch</code> field to every line: the turn ID for a chat change, a fresh ID for a single change in the UI. Older lines have no <code>batch</code> and each counts as a batch of its own. Undoing a batch appends one <code>undo</code> per live line in it, tagged with a batch of its own.</p>
+<h3>2. Choose how redo works</h3>
+<div class="choice">
+  <div class="pick"><b>Redo writes the lines again (recommended)</b>
+    <p>Redo appends a fresh copy of each line of the batch, with a new ID and <code>"redo_of"</code> naming the original. The rule that an undo cannot be undone stays. The Changes page keeps showing the originals as "Undone", and the copies as new changes.</p>
+    <p>The state comes out the same as before the undo, as long as redo is only offered for the most recent undo with no new change after it. The copies then land right after the undo lines.</p>
+  </div>
+  <div><b>Redo undoes the undo</b>
+    <p>Redo appends an <code>undo</code> whose target is an <code>undo</code> line. <code>live_entries()</code> would already honour it: a cancelled undo no longer cancels its target. Only <code>Ledger.undo()</code> refuses it.</p>
+    <p>This reverses decision 33 in <code>DECISIONS.md</code>, and the Changes page would have to show changes that are undone, then live again.</p>
+  </div>
+</div>
+<p>Either way, the files change very little:</p>
 <div class="scroll"><table>
 <thead><tr><th>File</th><th>Change</th></tr></thead>
 <tbody>
-<tr><td><code>workspace/corrections.jsonl</code></td><td><span class="tag new">new field</span> every line gets <code>"batch"</code>: the chat turn's ID, or a fresh ID for a single UI change. The undo lines that undo a batch get <code>"batch": "undo:&lt;batch&gt;"</code>, so redo can find them as one group. Lines written before the change have no <code>batch</code> and each counts as a batch of its own.</td></tr>
-<tr><td><code>workspace/chat.jsonl</code></td><td><span class="tag new">one more message</span> a short note such as "Undid the change to the submission deadline: 2 edits, 1 value", so the conversation, and the model reading it next turn, sees what happened.</td></tr>
-<tr><td><code>workspace/chat/&lt;session&gt;/events.jsonl</code></td><td><span class="tag new">one more event</span> an <code>undo</code> or <code>redo</code> event naming the batch, when it was asked for in chat.</td></tr>
-<tr><td>Everything else</td><td><span class="tag no">no change</span></td></tr>
+<tr><td><code>ledger/corrections.jsonl</code></td><td><span class="tag new">new fields</span> <code>batch</code> on every line, and <code>redo_of</code> on a redone copy. Undo and redo of a turn each append one line per change.</td></tr>
+<tr><td><code>chat/&lt;session&gt;.jsonl</code></td><td><span class="tag new">one more message</span> a short note such as "Undid the change to the submission deadline: 2 edits, 1 value", so the conversation, and the model reading it next turn, sees what happened.</td></tr>
+<tr><td>Everything else</td><td><span class="tag no">as today</span> a rebuild only for a <code>reject_relation</code>, and stale summaries rewritten in the background</td></tr>
 </tbody>
 </table></div>
-<p>There is no undo stack or redo stack on disk. Both are worked out from <code>corrections.jsonl</code> when asked for. The undo stack is the batches that still have live lines, newest first. The redo stack is the batches undone since the last new change, so any new change empties it. Because the stacks come from the log, they cannot disagree with it.</p>
+<p>There is no undo or redo list on disk. Both are worked out from <code>corrections.jsonl</code> when asked for. The undo list is the batches that still have live lines, newest first. Redo is offered only for the batch undone last, and only while no new change has been written since. Because the lists come from the log, they cannot disagree with it.</p>
+<p>In chat, a bare "undo" or "redo" can be handled in code before any model call: it is quick, costs nothing, and cannot pick the wrong change. A longer request ("undo what you did to the pricing facts") goes to a tool that shows the model the recent batches and what each changed.</p>
 </section>
 </main>
 </div>
