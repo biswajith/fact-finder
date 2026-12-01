@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { resetChat } from './helpers';
 
 test('the facts are filtered, one is opened, edited and deleted, and the CSV downloads', async ({ page }) => {
   await page.goto('/bids/durham/facts');
@@ -39,7 +40,8 @@ test('the facts are filtered, one is opened, edited and deleted, and the CSV dow
   expect((await download).suggestedFilename()).toBe('durham_bid_facts.csv');
 });
 
-test('the chat answers, shows a plan that waits for a yes, and carries it out when told to', async ({ page }) => {
+test('the chat answers, shows a plan that waits for a yes, and carries it out when told to', async ({ page, request }) => {
+  await resetChat(request, 'durham');
   await page.goto('/bids/durham/facts');
   await page.getByRole('button', { name: 'Ask in chat' }).click();
   const chat = page.getByRole('complementary', { name: 'Chat' });
@@ -75,12 +77,13 @@ test('the chat answers, shows a plan that waits for a yes, and carries it out wh
 
   // the change is in the activity feed, with the chat as its source
   await page.goto('/bids/durham/changes');
-  const edit = page.getByRole('listitem', { name: /Edited a fact/ }).filter({ hasText: 'The chat' });
+  const edit = page.getByRole('listitem', { name: /Edited a fact/ }).filter({ hasText: 'The chat' }).filter({ hasNotText: 'Undone' });
   await expect(edit).toContainText('RFP 24-0031');
   await expect(edit).toContainText('The customer asked for it in full');
 });
 
-test('the assistant opens on a page other than Facts and answers there', async ({ page }) => {
+test('the assistant opens on a page other than Facts and answers there', async ({ page, request }) => {
+  await resetChat(request, 'durham');
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
   await page.goto('/bids/durham/overview');

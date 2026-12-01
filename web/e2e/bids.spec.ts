@@ -1,6 +1,8 @@
 import { expect, test } from '@playwright/test';
+import { removeBid } from './helpers';
 
-test('the bids list shows the bids, finds one, and starts a new one', async ({ page }) => {
+test('the bids list shows the bids, finds one, and starts a new one', async ({ page, request }) => {
+  await removeBid(request, 'transit-hub-cctv');
   await page.goto('/');
   await expect(page.getByRole('heading', { name: 'Bids' })).toBeVisible();
   const durham = page.getByRole('row', { name: /Durham/ });
@@ -19,6 +21,7 @@ test('the bids list shows the bids, finds one, and starts a new one', async ({ p
 });
 
 test('a bid before its first read shows the intake steps, and a read bid opens on its overview', async ({ page, request }) => {
+  await removeBid(request, 'home-check');
   await request.post('/api/bids', { data: { name: 'Home check' } });
   await page.goto('/bids/home-check');
   await expect(page.getByRole('heading', { name: 'Get this bid ready to read' })).toBeVisible();

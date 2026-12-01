@@ -88,10 +88,11 @@ test('a conflict is resolved with an option, shown as resolved, and reopened', a
 test('a change shows in the feed and is undone', async ({ page, request }) => {
   const facts = await (await request.get('/api/bids/durham/facts?limit=1')).json();
   const first = facts.items[0].facts[0];
-  await request.patch(`/api/bids/durham/facts/${first.fact_id}`, { data: { note: 'checked in the smoke test', reason: 'smoke' } });
+  const note = `checked in the smoke test at ${Date.now()}`;  // its own note: a run before this one may have edited the same fact
+  await request.patch(`/api/bids/durham/facts/${first.fact_id}`, { data: { note, reason: 'smoke' } });
   await page.goto('/bids/durham/changes');
-  const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) });
-  await expect(item).toContainText('checked in the smoke test');
+  const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) }).filter({ hasText: note });
+  await expect(item).toContainText(note);
   await item.getByRole('button', { name: /Undo change/ }).click();
   await expect(item).toContainText('Undone');
   await expect(item.getByRole('button', { name: /Undo change/ })).toHaveCount(0);

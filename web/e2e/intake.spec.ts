@@ -1,10 +1,12 @@
 import { expect, test } from '@playwright/test';
+import { removeBid } from './helpers';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 
 const file = (name: string) => fileURLToPath(new URL(`./files/${name}`, import.meta.url));
 
-test('a bid goes from its details to a read fact list', async ({ page }) => {
+test('a bid goes from its details to a read fact list', async ({ page, request }) => {
+  await removeBid(request, 'smoke-intake');
   await page.goto('/');
   await page.getByRole('button', { name: 'New bid' }).click();
   await page.getByRole('textbox', { name: 'Bid name' }).fill('Smoke intake');
@@ -51,6 +53,7 @@ test('a bid goes from its details to a read fact list', async ({ page }) => {
 });
 
 test('the speakers of a call are placed on a side and confirmed', async ({ page, request }) => {
+  await removeBid(request, 'call-check');
   await request.post('/api/bids', { data: { name: 'Call check', customer: 'Ulster County' } });
   await page.goto('/bids/call-check/intake');
   await page.locator('input[type="file"]').first().setInputFiles([file('Kickoff call.json')]);
@@ -71,6 +74,7 @@ test('the speakers of a call are placed on a side and confirmed', async ({ page,
 });
 
 test('with two buyer documents the review step lets the user set which one wins, and clears it', async ({ page, request }) => {
+  await removeBid(request, 'order-check');
   await request.post('/api/bids', { data: { name: 'Order check', customer: 'Ulster County' } });
   const upload = async (name: string, body: Buffer, patch: Record<string, unknown>) => {
     const made = await request.post(`/api/bids/order-check/documents?name=${encodeURIComponent(name)}`, { data: body, headers: { 'content-type': 'application/octet-stream' } });

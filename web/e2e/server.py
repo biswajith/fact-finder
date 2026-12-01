@@ -11,6 +11,7 @@ from __future__ import annotations
 import argparse
 import shutil
 import sys
+from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
@@ -23,6 +24,7 @@ from apikit import ScriptedModels, create_app, make_services, settings_for  # no
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
+from fact_extractor.llm import ChatEvent  # noqa: E402
 
 from fact_extractor.api.services import STATIC, MupdfRenderer  # noqa: E402
 from fact_extractor.bid.build import build  # noqa: E402
@@ -45,25 +47,55 @@ def scratch_runs(root: Path) -> Path:
 GOLIVE = "The City expects go-live in 2026 (see [{fact}]). The call and the RFP agree on the date, so no conflict is open for it."
 
 
-def scripted_chat(runs: Path) -> chatkit.ScriptedChat:
-    """The chat model's three turns, for the tests that use the chat: a plain answer; a plan that waits for a yes; the plan carried out.
-    The turns name facts of the Durham bid, so they are written from its list."""
+NO_SCRIPT = "(no script for this message)"
+
+
+class ChatByMessage(chatkit.ScriptedChat):
+    """A scripted chat model that answers by the customer's message, not by position, so the tests can chat in any order and
+    any number of times. Played in order, one script was used up by the first test that chatted, and a later test then
+    passed on the reply an earlier test had left in the chat.
+
+    The message being answered is the newest customer message: the calls of one turn do not all end with it (with planning
+    on, the first call ends with the planning instruction). Its turns start again when the message changes, or when the
+    same message is sent again after its turns were played out."""
+
+    def __init__(self, script: dict[str, list[Sequence[ChatEvent]]]) -> None:
+        super().__init__()
+        self.script = script
+        self.answering: str | None = None
+
+    async def stream(self, messages, tools, *, cache_key=None, allow_tools=True, effort=None) -> AsyncIterator[ChatEvent]:  # type: ignore[override,no-untyped-def]
+        said = next((str(m["content"] or "") for m in reversed(messages) if m["role"] == "user"), "")
+        if said != self.answering or not self.turns:
+            self.answering = said
+            self.turns = list(next((turns for start, turns in self.script.items() if said.startswith(start)), [[NO_SCRIPT]]))
+        async for event in super().stream(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort):
+            yield event
+
+
+def scripted_chat(runs: Path) -> ChatByMessage:
+    """The chat model's answers to the messages the tests send: a plain answer; a plan that waits for a yes; the plan carried
+    out. The turns name facts of the Durham bid, so they are written from its list."""
     ledger = Ledger(Bid(Layout(runs), "durham"))
     facts = ledger.state().facts
     golive = next(f["fact_id"] for f in facts if "go-live" in str(f["text"]).lower())
     number = next(f["fact_id"] for f in facts if f.get("key") == "solicitation.number" and f.get("doc_no") == 3 and f["status"] == "valid")
     plan = chatkit.call("propose_plan", "b", steps=[f"Change [{number}] to state the RFP number in full", "Answer"], changes=[{"op": "edit", "id": number}],
                         findings=f"[{number}] gives the number in short form.", assumed="You meant the RFP's own solicitation fact.")
-    return chatkit.ScriptedChat(
-        [chatkit.call("search", "a", query="go-live date")],
-        [chatkit.call("propose_plan", "p", steps=["Look up the go-live date", "Answer"], changes=[], findings=f"[{golive}] gives the date.")],
-        [chatkit.call("update_plan", "u", done=[1])],
-        [GOLIVE.format(fact=golive)],
-        [plan],
-        [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),
-         chatkit.call("update_plan", "v", done=[1])],
-        ["Done: the solicitation number is written out in full."],
-    )
+    return ChatByMessage({
+        "When is go-live?": [
+            [chatkit.call("search", "a", query="go-live date")],
+            [chatkit.call("propose_plan", "p", steps=["Look up the go-live date", "Answer"], changes=[], findings=f"[{golive}] gives the date.")],
+            [chatkit.call("update_plan", "u", done=[1])],
+            [GOLIVE.format(fact=golive)],
+        ],
+        "Write the solicitation number out in full": [[plan]],
+        "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
+            [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),
+             chatkit.call("update_plan", "v", done=[1])],
+            ["Done: the solicitation number is written out in full."],
+        ],
+    })
 
 
 def main() -> None:

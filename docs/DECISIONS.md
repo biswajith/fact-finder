@@ -706,6 +706,7 @@ Per-type reading rules (`playbooks/*.md`):
 4. Manifests are written atomically. Sources: multi-document-build-plan.md:112; `store/fs.py:45`.
 5. Run data is not tracked in git. Source: e1495e3.
 6. A failed log or check must not break the chat or the run. Sources: `chat/log.py:83`; `extract/pipeline.py:170`.
+7. The Playwright tests share one server for the whole run, so a test passes whatever ran before it, itself included: a test clears what it names before it makes it (`removeBid`, `resetChat`), and the e2e chat model answers by the customer's message, not by position. A script played in order was used up by the first test that chatted, and a later test passed on the reply an earlier one had left. Checked with `--repeat-each=3` and `--workers=3`. Sources: `web/e2e/helpers.ts:1`; `web/e2e/server.py:53`.
 
 ## 16. Added in phase 0, from code the prune deleted
 
