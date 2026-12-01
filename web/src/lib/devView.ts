@@ -10,11 +10,11 @@ export const tokenTotals = (docs: ReportDoc[]): { input: number; output: number;
   docs.reduce((t, d) => ({ input: t.input + d.input_tokens, output: t.output + d.output_tokens, calls: t.calls + d.calls }), { input: 0, output: 0, calls: 0 });
 
 /** Dollars as "$0.0123": reading a document costs cents, so four places; "unpriced" when the model has no known price. */
-export const dollars = (x: number | null): string => (x === null ? 'unpriced' : `$${x.toFixed(4)}`);
+export const dollars = (x: number | null | undefined): string => (x == null ? 'unpriced' : `$${x.toFixed(4)}`);
 
 /** What reading all the documents cost; null when any of them could not be priced. */
 export const readingCost = (docs: ReportDoc[]): number | null =>
-  docs.reduce<number | null>((t, d) => (t === null || d.cost_usd === null ? null : t + d.cost_usd), 0);
+  docs.reduce<number | null>((t, d) => (t === null || d.cost_usd == null ? null : t + d.cost_usd), 0);
 
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
