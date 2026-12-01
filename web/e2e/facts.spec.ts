@@ -79,3 +79,19 @@ test('the chat answers, shows a plan that waits for a yes, and carries it out wh
   await expect(edit).toContainText('RFP 24-0031');
   await expect(edit).toContainText('The customer asked for it in full');
 });
+
+test('the assistant opens on a page other than Facts and answers there', async ({ page }) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Assistant' }).click();
+  await expect(page).toHaveURL(/chat=1/);
+  const chat = page.getByRole('complementary', { name: 'Chat' });
+  await chat.getByRole('textbox', { name: 'Message' }).fill('When is go-live?');
+  await chat.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.getByText('The City expects go-live in 2026')).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();  // the page is still there
+  expect(errors).toEqual([]);
+  await chat.getByRole('button', { name: 'Close the chat' }).click();
+  await expect(page).not.toHaveURL(/chat=1/);
+});

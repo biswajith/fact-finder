@@ -6,6 +6,7 @@ import { InlineError } from '../ui/InlineError';
 import page from '../ui/Page.module.css';
 import { BidNav } from './BidNav';
 import { Header } from './Header';
+import { CurrentBid } from './useCurrentBid';
 import styles from './Shell.module.css';
 
 /** The assistant docked beside any page but Facts (which docks it itself), while the URL has `?chat=1`. */
@@ -38,9 +39,9 @@ export function BidFrame() {
                 <p><Link to="/">Back to bids</Link></p>
               </div>
             )}
-            {bid.data && <Outlet context={bid.data} />}
+            {bid.data && <CurrentBid.Provider value={bid.data}><Outlet /></CurrentBid.Provider>}
           </main>
-          {bid.data && <PageChat bid={bidId} />}
+          {bid.data && <CurrentBid.Provider value={bid.data}><PageChat bid={bidId} /></CurrentBid.Provider>}
         </div>
       </div>
     </div>
