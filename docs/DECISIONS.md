@@ -539,7 +539,7 @@ Per-type reading rules (`playbooks/*.md`):
 1. **Fixed rows per section, the same shape for every RFP.** Each row cites fact numbers. Text is under 60 words with figures copied; "not stated" if unsupported.
    - Why: the earlier summary screen listed 37 fact lines under submission. A summary should summarise.
    - Sources: REV:360-375; fact-extraction-explained.html:327; `summaries/sections.py:1`.
-2. **Sections.** Extraction writes buyer, submission, gates, scoring and clarifications (Q and unclear). The web adds contract, requirements and key dates.
+2. **Sections.** Extraction writes buyer, submission, gates, scoring and clarifications (Q and unclear). The web adds contract, requirements and key dates; reading a bid writes all of them (see 10).
    - A fact joins a section by its second category (`also`) too.
    - Sources: `summaries/sections.py:26`; `summaries/sections.py:91`.
 3. **A row is `checked` only if it cites facts and every figure is in them.**
@@ -561,7 +561,7 @@ Per-type reading rules (`playbooks/*.md`):
 9. **Key dates** went from code-built (a calendar sorted in code because "dates are not paraphrased") to model-written, one row per event, with date and time checked. **[REVERSED → c0714c7]**
    - Why: the code version showed one event several times.
    - Sources: REV:373; `summaries/sections.py:81`; `summaries/prompt.py:45`.
-10. **[REWRITE] BRIEF runs after the build, once per bid**, not inside extraction, so the clarifications section always has the Q facts and the relations' facts. The first five sections are written as the last step of reading a bid. Sources: `summaries/sections.py:84`; `api/jobs.py:50`.
+10. **[REWRITE] BRIEF runs after the build, once per bid**, not inside extraction, so the clarifications section always has the Q facts and the relations' facts. Every section (the first five, contract, requirements and key dates) is written as the last step of reading a bid, so the Overview never opens on an empty Key dates card; this costs three more SUMMARY calls per read (2026-12-01). Sources: `summaries/sections.py:84`; `api/jobs.py:50`.
 
 ## 11. Consistency checks
 

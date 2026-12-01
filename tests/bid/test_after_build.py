@@ -1,4 +1,4 @@
-"""Reading a bid runs what is written from its built facts (the first five summaries) once the build is done."""
+"""Reading a bid runs what is written from its built facts (every summary section) once the build is done."""
 
 import pytest
 from bidkit import FAST, NOTES, RULES, label_handler, new_bid, put
@@ -9,7 +9,7 @@ from fact_extractor.bid import process
 from fact_extractor.ledger import Ledger
 from fact_extractor.llm import Scripted
 from fact_extractor.store import ResultStore
-from fact_extractor.summaries import FIRST_FIVE, SummaryService, stored
+from fact_extractor.summaries import ON_READ, SummaryService, stored
 
 
 @pytest.fixture
@@ -25,13 +25,13 @@ def reader(bid, svc, steps):
     return process.Reader(bid, ScriptedClient(label_handler(RULES)), ResultStore(bid.layout), opts=opts)
 
 
-async def test_the_first_five_sections_are_written_after_the_build(bid):
+async def test_every_section_is_written_after_the_build(bid):
     steps = []
     model = Scripted(completions=cite_all)
     n, failed = await reader(bid, SummaryService(model), steps).run(None)
     assert n and not failed
     saved = stored.read(bid)["sections"]
-    assert [k for k in FIRST_FIVE if k in saved] and "contract" not in saved and "requirements" not in saved  # those are on request
+    assert set(ON_READ) <= set(saved)  # key dates, contract and requirements too, not only the first five
     assert [(e.step, e.status) for e in steps if e.step == "summaries"] == [("summaries", "running"), ("summaries", "done")]
     assert "summaries" not in bid.paths.report.read_text()  # the report no longer carries them
 

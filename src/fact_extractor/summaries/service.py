@@ -25,7 +25,7 @@ from .check import shown_rows
 from .fingerprint import decisions, input_hash
 from .parse import parse_brief, parse_dates
 from .prompt import system_for, user_message
-from .sections import BY_KEY, FIRST_FIVE, SECTIONS, Section, section_facts
+from .sections import BY_KEY, ON_READ, SECTIONS, Section, section_facts
 
 
 @dataclass
@@ -122,7 +122,7 @@ class SummaryService:
 
     # --- building ------------------------------------------------------------------------
 
-    async def build_missing(self, ledger: Ledger, keys: Sequence[str] = FIRST_FIVE) -> list[str]:
+    async def build_missing(self, ledger: Ledger, keys: Sequence[str] = ON_READ) -> list[str]:
         """Build, one call each and together, the named sections that have no rows yet or are stale: what reading a bid
         does once its facts are built. Returns the keys built. A failure is kept on its section; it never raises."""
         views = {text(s, "key"): s for s in self.sections(ledger)}

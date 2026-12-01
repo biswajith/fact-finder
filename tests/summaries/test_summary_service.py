@@ -309,11 +309,10 @@ async def test_build_missing_builds_only_named_sections_without_rows_or_stale(tm
     assert await svc.build_missing(ledger, ["submission", "buyer"]) == [] and len(m.asked) == 2
 
 
-async def test_build_missing_defaults_to_the_first_five(ledger):
+async def test_build_missing_defaults_to_every_section(ledger):
     svc = S.SummaryService(model())
-    assert await svc.build_missing(ledger) == list(S.FIRST_FIVE)
-    assert all(sec(svc, ledger, k)["generated_at"] for k in S.FIRST_FIVE)
-    assert sec(svc, ledger, "contract")["generated_at"] is None
+    assert await svc.build_missing(ledger) == list(S.ON_READ)
+    assert all(sec(svc, ledger, k)["generated_at"] for k in S.ON_READ)
 
 
 async def test_build_missing_never_raises_and_keeps_the_error_on_the_section(ledger):

@@ -81,7 +81,8 @@ REQUIREMENTS = Section("requirements", "Requirements", ("R",), "what an RFP requ
 DATES = Section("dates", "Key dates", ("D",), "the key dates of an RFP", ())
 SECTIONS: tuple[Section, ...] = (*BRIEF_SECTIONS, CONTRACT, REQUIREMENTS, DATES)
 BY_KEY = {s.key: s for s in SECTIONS}
-FIRST_FIVE = tuple(s.key for s in BRIEF_SECTIONS)  # built as part of reading a bid
+FIRST_FIVE = tuple(s.key for s in BRIEF_SECTIONS)
+ON_READ = tuple(s.key for s in SECTIONS)  # every section is written as part of reading a bid
 
 
 def is_effective(f: Rec) -> bool:
