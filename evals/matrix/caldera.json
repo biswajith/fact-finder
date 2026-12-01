@@ -1,0 +1,3356 @@
+{
+ "rfp": "Caldera CS-2026-014",
+ "bid": "caldera-2",
+ "status": "draft by Claude, 2026-12-01; the user answered the judgement calls on 2026-12-01; rows not yet checked one by one",
+ "documents": {
+  "rfp": "CS-2026-014 RFP - AI-Native Proposal and RFP Response Platform",
+  "workbook": "CS-2026-014 Attachments A-B"
+ },
+ "outline": [
+  {
+   "id": "V1.T1",
+   "label": "Volume 1, Tab 1",
+   "title": "Cover Letter",
+   "limit": "2 pages; not counted in the page total",
+   "criteria": [
+    "Compliance screen"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r1",
+    "quote": "Sec.: Tab 1 | Title: Cover Letter |"
+   }
+  },
+  {
+   "id": "V1.T2",
+   "label": "Volume 1, Tab 2",
+   "title": "Table of Contents",
+   "limit": "Not counted",
+   "criteria": [],
+   "cite": {
+    "at": "rfp:p8.t1r2",
+    "quote": "Sec.: Tab 2 | Title: Table of Contents"
+   }
+  },
+  {
+   "id": "V1.S1",
+   "label": "Volume 1, Section 1",
+   "title": "Executive Summary",
+   "limit": "1,000 words; not counted in the page total (5.1 says two pages)",
+   "criteria": [
+    "A (30)",
+    "B (20)",
+    "D (15)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r3",
+    "quote": "Sec.: 1 | Title: Executive Summary | Required"
+   }
+  },
+  {
+   "id": "V1.S2",
+   "label": "Volume 1, Section 2",
+   "title": "Understanding and Proposed Solution",
+   "limit": "8 pages",
+   "criteria": [
+    "A (30)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r4",
+    "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+   }
+  },
+  {
+   "id": "V1.S3",
+   "label": "Volume 1, Section 3",
+   "title": "AI Approach and Governance",
+   "limit": "4 pages",
+   "criteria": [
+    "B (20)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r5",
+    "quote": "Sec.: 3 | Title: AI Approach and Governance"
+   }
+  },
+  {
+   "id": "V1.S4",
+   "label": "Volume 1, Section 4",
+   "title": "Security and Data Protection",
+   "limit": "3 pages",
+   "criteria": [
+    "C (10)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r6",
+    "quote": "Sec.: 4 | Title: Security and Data Protection"
+   }
+  },
+  {
+   "id": "V1.S5",
+   "label": "Volume 1, Section 5",
+   "title": "Implementation, Migration and Adoption",
+   "limit": "4 pages",
+   "criteria": [
+    "D (15)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r7",
+    "quote": "Sec.: 5 | Title: Implementation, Migration and Adoption"
+   }
+  },
+  {
+   "id": "V1.S6",
+   "label": "Volume 1, Section 6",
+   "title": "Customer Evidence",
+   "limit": "2 pages",
+   "criteria": [
+    "E (5)"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r8",
+    "quote": "Sec.: 6 | Title: Customer Evidence | Required"
+   }
+  },
+  {
+   "id": "V1.S7",
+   "label": "Volume 1, Section 7",
+   "title": "Exceptions and Assumptions",
+   "limit": "No limit",
+   "criteria": [
+    "Compliance screen"
+   ],
+   "cite": {
+    "at": "rfp:p8.t1r9",
+    "quote": "Sec.: 7 | Title: Exceptions and Assumptions |"
+   }
+  },
+  {
+   "id": "V2.B",
+   "label": "Volume 2",
+   "title": "Attachment B, Price Proposal Form (Excel)",
+   "limit": "",
+   "criteria": [
+    "F (20)"
+   ],
+   "cite": {
+    "at": "rfp:p10.t1r2",
+    "quote": "#: 2 | Contents: Volume 2, Attachment B"
+   }
+  },
+  {
+   "id": "V2.A",
+   "label": "Volume 2",
+   "title": "Pricing assumptions (optional)",
+   "limit": "One page",
+   "criteria": [],
+   "cite": {
+    "at": "rfp:p10.t1r3",
+    "quote": "#: 3 | Contents: Volume 2, pricing assumptions"
+   }
+  },
+  {
+   "id": "V3.A",
+   "label": "Volume 3",
+   "title": "Attachment A, Requirements Compliance Matrix (Excel)",
+   "limit": "Comments of 50 words at most",
+   "criteria": [
+    "Compliance screen"
+   ],
+   "cite": {
+    "at": "rfp:p10.t1r4",
+    "quote": "#: 4 | Contents: Volume 3, Attachment A"
+   }
+  },
+  {
+   "id": "V3.F",
+   "label": "Volume 3",
+   "title": "Forms: Attachment C, certificate of insurance, Attachment D redline, in that order",
+   "limit": "",
+   "criteria": [
+    "Compliance screen"
+   ],
+   "cite": {
+    "at": "rfp:p10.t1r5",
+    "quote": "#: 5 | Contents: Volume 3, Attachment C,"
+   }
+  }
+ ],
+ "combined": [
+  {
+   "parts": [
+    "V1.S2",
+    "V1.S3",
+    "V1.S4",
+    "V1.S5",
+    "V1.S6"
+   ],
+   "limit": "20 pages",
+   "cite": {
+    "at": "rfp:p8.12",
+    "quote": "Sections 2 through 6 combined must not exceed"
+   }
+  }
+ ],
+ "limit_rules": [
+  {
+   "at": "rfp:p8.11",
+   "quote": "Graphics and tables count toward page limits."
+  },
+  {
+   "at": "rfp:p8.13",
+   "quote": "Caldera will remove pages beyond any section limit"
+  }
+ ],
+ "blocks": [
+  {
+   "doc": "rfp",
+   "label": "Cover page",
+   "start": [
+    {
+     "at": "rfp:p1.1",
+     "quote": "CALDERA SYSTEMS"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "Confidentiality notice",
+   "start": [
+    {
+     "at": "rfp:p1.6",
+     "quote": "Confidentiality notice."
+    }
+   ],
+   "kind": "rules",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "Contents",
+   "start": [
+    {
+     "at": "rfp:p2.h1",
+     "quote": "Contents"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "1.1 About Caldera Systems",
+   "start": [
+    {
+     "at": "rfp:p3.h1",
+     "quote": "1. Introduction"
+    },
+    {
+     "at": "rfp:p3.h2",
+     "quote": "1.1 About Caldera Systems"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "1.2 Purpose of this RFP",
+   "start": [
+    {
+     "at": "rfp:p3.h3",
+     "quote": "1.2 Purpose of this RFP"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "1.3 Single Point of Contact",
+   "start": [
+    {
+     "at": "rfp:p3.h4",
+     "quote": "1.3 Single Point of Contact"
+    }
+   ],
+   "kind": "rules",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "1.4 Schedule of Events",
+   "start": [
+    {
+     "at": "rfp:p3.h5",
+     "quote": "1.4 Schedule of Events"
+    }
+   ],
+   "kind": "schedule",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "1.5 RFP Documents",
+   "start": [
+    {
+     "at": "rfp:p3.h6",
+     "quote": "1.5 RFP Documents"
+    }
+   ],
+   "kind": "rules",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "2.1 Proposal Operations Today",
+   "start": [
+    {
+     "at": "rfp:p5.h1",
+     "quote": "2. Current State"
+    },
+    {
+     "at": "rfp:p5.h2",
+     "quote": "2.1 Proposal Operations Today"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "2.2 Current Tool and Contract Timing",
+   "start": [
+    {
+     "at": "rfp:p5.h3",
+     "quote": "2.2 Current Tool and Contract Timing"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "3. Business Challenges and Desired Outcomes",
+   "start": [
+    {
+     "at": "rfp:p6.h1",
+     "quote": "3. Business Challenges and Desired Outcomes"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": {
+    "at": "rfp:p6.2",
+    "quote": "Use the challenge IDs as subheadings in Section"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "C-1 More responses without more people",
+   "start": [
+    {
+     "at": "rfp:p6.h2",
+     "quote": "C-1 More responses without more people"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r4",
+    "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "C-2 Content no one fully trusts",
+   "start": [
+    {
+     "at": "rfp:p6.h3",
+     "quote": "C-2 Content no one fully trusts"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r4",
+    "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "C-3 Subject matter experts are our scarcest resource",
+   "start": [
+    {
+     "at": "rfp:p6.h4",
+     "quote": "C-3 Subject matter experts are our scarcest resource"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r4",
+    "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "C-4 AI our Information Security team can approve",
+   "start": [
+    {
+     "at": "rfp:p6.h5",
+     "quote": "C-4 AI our Information Security team can approve"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2",
+    "V1.S3"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r5",
+    "quote": "Sec.: 3 | Title: AI Approach and Governance"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "C-5 Proposals that read like they were written for the buyer",
+   "start": [
+    {
+     "at": "rfp:p6.h6",
+     "quote": "C-5 Proposals that read like they were written"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r4",
+    "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "4.1 Scope",
+   "start": [
+    {
+     "at": "rfp:p7.h1",
+     "quote": "4. Scope and Requirements"
+    },
+    {
+     "at": "rfp:p7.h2",
+     "quote": "4.1 Scope"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.S2"
+   ],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "4.2 Mandatory Requirements",
+   "start": [
+    {
+     "at": "rfp:p7.h3",
+     "quote": "4.2 Mandatory Requirements"
+    }
+   ],
+   "kind": "scope",
+   "target": [
+    "V1.T1",
+    "V3.A"
+   ],
+   "target_cite": {
+    "at": "rfp:p7.4",
+    "quote": "Confirm each one in the cover letter and"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "4.3 Detailed Requirements",
+   "start": [
+    {
+     "at": "rfp:p7.h4",
+     "quote": "4.3 Detailed Requirements"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V3.A"
+   ],
+   "target_cite": {
+    "at": "rfp:p7.11",
+    "quote": "Complete Attachment A as instructed in Section 5.7."
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "5.1 Organization",
+   "start": [
+    {
+     "at": "rfp:p8.h1",
+     "quote": "5. Proposal Format and Content"
+    },
+    {
+     "at": "rfp:p8.h2",
+     "quote": "5.1 Organization"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "whole:V1"
+   ],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "5.2 Formatting Requirements",
+   "start": [
+    {
+     "at": "rfp:p8.h3",
+     "quote": "5.2 Formatting Requirements"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "whole:V1"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.5",
+    "quote": "Volume 1 must:"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "5.3 Volume 1: Technical and Management Proposal",
+   "start": [
+    {
+     "at": "rfp:p8.h4",
+     "quote": "5.3 Volume 1: Technical and Management Proposal"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "whole:V1"
+   ],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "5.4 Content Rules",
+   "start": [
+    {
+     "at": "rfp:p8.h5",
+     "quote": "5.4 Content Rules"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "whole"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.14",
+    "quote": "These rules apply to every volume."
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "5.5 Cover Letter",
+   "start": [
+    {
+     "at": "rfp:p9.h1",
+     "quote": "5.5 Cover Letter"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V1.T1"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r1",
+    "quote": "Sec.: Tab 1 | Title: Cover Letter |"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "5.6 Volume 2: Price Proposal",
+   "start": [
+    {
+     "at": "rfp:p9.h2",
+     "quote": "5.6 Volume 2: Price Proposal"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V2.B"
+   ],
+   "target_cite": {
+    "at": "rfp:p9.10",
+    "quote": "Complete Attachment B in the workbook provided."
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "5.7 Volume 3: Compliance and Forms",
+   "start": [
+    {
+     "at": "rfp:p9.h3",
+     "quote": "5.7 Volume 3: Compliance and Forms"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V3.A",
+    "V3.F"
+   ],
+   "target_cite": {
+    "at": "rfp:p9.16",
+    "quote": "Volume 3 contains:"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "6.1 Due Date",
+   "start": [
+    {
+     "at": "rfp:p10.h1",
+     "quote": "6. Submission and Packaging"
+    },
+    {
+     "at": "rfp:p10.h2",
+     "quote": "6.1 Due Date"
+    }
+   ],
+   "kind": "instructions",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "6.2 Sourcing Portal",
+   "start": [
+    {
+     "at": "rfp:p10.h3",
+     "quote": "6.2 Sourcing Portal"
+    }
+   ],
+   "kind": "instructions",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "6.3 Files and Naming",
+   "start": [
+    {
+     "at": "rfp:p10.h4",
+     "quote": "6.3 Files and Naming"
+    }
+   ],
+   "kind": "instructions",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "6.4 Nonconforming Proposals",
+   "start": [
+    {
+     "at": "rfp:p10.h5",
+     "quote": "6.4 Nonconforming Proposals"
+    }
+   ],
+   "kind": "rules",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "7.1 Process",
+   "start": [
+    {
+     "at": "rfp:p11.h1",
+     "quote": "7. Evaluation and Selection"
+    },
+    {
+     "at": "rfp:p11.h2",
+     "quote": "7.1 Process"
+    }
+   ],
+   "kind": "evaluation",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "7.2 Written Evaluation Criteria",
+   "start": [
+    {
+     "at": "rfp:p11.h3",
+     "quote": "7.2 Written Evaluation Criteria"
+    }
+   ],
+   "kind": "evaluation",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "7.3 Scoring",
+   "start": [
+    {
+     "at": "rfp:p11.h4",
+     "quote": "7.3 Scoring"
+    }
+   ],
+   "kind": "evaluation",
+   "target": [],
+   "target_cite": null
+  },
+  {
+   "doc": "rfp",
+   "label": "8. General Terms",
+   "start": [
+    {
+     "at": "rfp:p12.h1",
+     "quote": "8. General Terms"
+    }
+   ],
+   "kind": "contract",
+   "target": [
+    "V1.S7"
+   ],
+   "target_cite": {
+    "at": "rfp:p8.t1r9",
+    "quote": "Sec.: 7 | Title: Exceptions and Assumptions |"
+   }
+  },
+  {
+   "doc": "rfp",
+   "label": "Attachment C. Proposer Certification Form",
+   "start": [
+    {
+     "at": "rfp:p13.h1",
+     "quote": "Attachment C. Proposer Certification Form"
+    }
+   ],
+   "kind": "return form",
+   "target": [
+    "V3.F"
+   ],
+   "target_cite": {
+    "at": "rfp:p10.t1r5",
+    "quote": "#: 5 | Contents: Volume 3, Attachment C,"
+   }
+  },
+  {
+   "doc": "workbook",
+   "label": "Instructions",
+   "start": [
+    {
+     "at": "workbook:p1.1",
+     "quote": "Caldera Systems | RFP CS-2026-014 | Attachments A"
+    }
+   ],
+   "kind": "instructions",
+   "target": [
+    "V2.B",
+    "V3.A"
+   ],
+   "target_cite": null
+  },
+  {
+   "doc": "workbook",
+   "label": "Attachment A. Requirements Compliance Matrix",
+   "start": [
+    {
+     "at": "workbook:p2.1",
+     "quote": "Attachment A. Requirements Compliance Matrix"
+    }
+   ],
+   "kind": "buyer form",
+   "target": [
+    "V3.A"
+   ],
+   "target_cite": {
+    "at": "rfp:p10.t1r4",
+    "quote": "#: 4 | Contents: Volume 3, Attachment A"
+   }
+  },
+  {
+   "doc": "workbook",
+   "label": "Attachment B. Price Proposal Form",
+   "start": [
+    {
+     "at": "workbook:p4.1",
+     "quote": "Attachment B. Price Proposal Form"
+    }
+   ],
+   "kind": "return form",
+   "target": [
+    "V2.B"
+   ],
+   "target_cite": {
+    "at": "rfp:p10.t1r2",
+    "quote": "#: 2 | Contents: Volume 2, Attachment B"
+   }
+  },
+  {
+   "doc": "workbook",
+   "label": "Baseline",
+   "start": [
+    {
+     "at": "workbook:p5.1",
+     "quote": "Baseline (read only)"
+    }
+   ],
+   "kind": "background",
+   "target": [],
+   "target_cite": null
+  }
+ ],
+ "requirements": [
+  {
+   "id": "CAL-002",
+   "block": "1.2 Purpose of this RFP",
+   "text": "Explain how the solution and team would solve Caldera's specific problems, supported by evidence; general product literature scores poorly.",
+   "cites": [
+    {
+     "at": "rfp:p3.10",
+     "quote": "Tell us how your solution and your team"
+    },
+    {
+     "at": "rfp:p3.11",
+     "quote": "Responses that repeat general product literature will score"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "judgement"
+    }
+   ],
+   "note": "row in background"
+  },
+  {
+   "id": "CAL-009",
+   "block": "2.2 Current Tool and Contract Timing",
+   "text": "Plan for a parallel run of the old and new tools of no more than 90 days.",
+   "cites": [
+    {
+     "at": "rfp:p5.6",
+     "quote": "Caldera will run both tools in parallel for"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    }
+   ],
+   "note": "row in background"
+  },
+  {
+   "id": "CAL-010",
+   "block": "3. Business Challenges and Desired Outcomes",
+   "text": "Use the challenge IDs C-1 to C-5 as subheadings in Section 2 of Volume 1.",
+   "cites": [
+    {
+     "at": "rfp:p6.2",
+     "quote": "Use the challenge IDs as subheadings in Section"
+    },
+    {
+     "at": "rfp:p8.t1r4",
+     "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "rfp:p6.2"
+    }
+   ]
+  },
+  {
+   "id": "CAL-011",
+   "block": "C-1 More responses without more people",
+   "text": "Outcome: first drafts of questionnaires from approved content in hours; the average security questionnaire from 9 business days to 4 or fewer within 12 months of go-live.",
+   "cites": [
+    {
+     "at": "rfp:p6.6",
+     "quote": "Outcome Caldera wants: first drafts of questionnaires produced"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-012",
+   "block": "C-2 Content no one fully trusts",
+   "text": "Outcome: one governed library where every entry has an owner, a review date and an approval status, and stale or conflicting content is flagged before it reaches a response.",
+   "cites": [
+    {
+     "at": "rfp:p6.10",
+     "quote": "Outcome Caldera wants: one governed library in which"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-013",
+   "block": "C-3 Subject matter experts are our scarcest resource",
+   "text": "Outcome: SMEs answer and approve content from Teams and Outlook, get only the questions the library cannot answer, and spend less time per response each quarter; they will not log into another application.",
+   "cites": [
+    {
+     "at": "rfp:p6.16",
+     "quote": "Outcome Caldera wants: SMEs answer and approve content"
+    },
+    {
+     "at": "rfp:p6.14",
+     "quote": "They will not learn or log into another"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-014",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "CAS-AI-02 (a): every AI-generated statement can be traced to an approved source; every AI-generated answer shows its source content.",
+   "cites": [
+    {
+     "at": "rfp:p6.19",
+     "quote": "(a) every AI-generated statement can be traced to"
+    },
+    {
+     "at": "workbook:p2.t5r1",
+     "quote": "Req ID: R-12 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p2.t5r1"
+    }
+   ],
+   "form_id": "R-12",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-015",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "CAS-AI-02 (b): a named person approves AI-generated content before it can be exported, submitted or leave Caldera.",
+   "cites": [
+    {
+     "at": "rfp:p6.20",
+     "quote": "(b) a named person approves AI-generated content before"
+    },
+    {
+     "at": "workbook:p2.t5r2",
+     "quote": "Req ID: R-13 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p2.t5r2"
+    }
+   ],
+   "form_id": "R-13",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-016",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "CAS-AI-02 (d): disclose every AI model provider and where prompts and outputs are processed.",
+   "cites": [
+    {
+     "at": "rfp:p6.22",
+     "quote": "(d) the vendor discloses every model provider and"
+    },
+    {
+     "at": "workbook:p2.t5r4",
+     "quote": "Req ID: R-15 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p2.t5r4"
+    }
+   ],
+   "form_id": "R-15",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-017",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "CAS-AI-02 (e): administrators can restrict or disable AI features by user role and by content collection.",
+   "cites": [
+    {
+     "at": "rfp:p6.23",
+     "quote": "(e) administrators can restrict AI features by role"
+    },
+    {
+     "at": "workbook:p2.t5r3",
+     "quote": "Req ID: R-14 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p2.t5r3"
+    }
+   ],
+   "form_id": "R-14",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-018",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "CAS-AI-02 (f): AI activity (prompt, sources, output, approver) is logged and exportable for audit.",
+   "cites": [
+    {
+     "at": "rfp:p6.24",
+     "quote": "(f) AI activity is logged and available for"
+    },
+    {
+     "at": "workbook:p2.t5r5",
+     "quote": "Req ID: R-16 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p2.t5r5"
+    }
+   ],
+   "form_id": "R-16",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-019",
+   "block": "C-4 AI our Information Security team can approve",
+   "text": "Outcome: a platform that meets CAS-AI-02 at go-live, with evidence Information Security can verify.",
+   "cites": [
+    {
+     "at": "rfp:p6.27",
+     "quote": "Outcome Caldera wants: a platform that meets CAS-AI-02"
+    },
+    {
+     "at": "rfp:p3.7",
+     "quote": "Caldera expects the platform to use generative AI"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    }
+   ]
+  },
+  {
+   "id": "CAL-020",
+   "block": "C-5 Proposals that read like they were written for the buyer",
+   "text": "Outcome: narrative proposals and executive summaries built from each opportunity's context, with win themes applied consistently, and a measurable rise in competitive win rate within 18 months.",
+   "cites": [
+    {
+     "at": "rfp:p6.31",
+     "quote": "Outcome Caldera wants: narrative proposals and executive summaries"
+    },
+    {
+     "at": "rfp:p6.30",
+     "quote": "Caldera wants its proposal team to produce tailored"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-021",
+   "block": "4.1 Scope",
+   "text": "Cover the in-scope work: RFP, RFI and questionnaire response; narrative proposals; content library; SME collaboration; AI drafting; Salesforce and Microsoft 365 integration; implementation, migration, training and support.",
+   "cites": [
+    {
+     "at": "rfp:p7.1",
+     "quote": "In scope: RFP, RFI, security questionnaire, and due"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ]
+  },
+  {
+   "id": "CAL-022",
+   "block": "4.2 Mandatory Requirements",
+   "text": "M-1: the solution is delivered as software-as-a-service hosted in the United States.",
+   "cites": [
+    {
+     "at": "rfp:p7.5",
+     "quote": "M-1 The solution is delivered as software-as-a-service hosted"
+    },
+    {
+     "at": "workbook:p2.t1r1",
+     "quote": "Req ID: M-1 | Category: Hosting | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.t1r6"
+    }
+   ],
+   "form_id": "M-1",
+   "form_priority": "Mandatory"
+  },
+  {
+   "id": "CAL-023",
+   "block": "4.2 Mandatory Requirements",
+   "text": "M-2: a current SOC 2 Type II report covering the proposed solution, with a report period ending within 12 months before the due date.",
+   "cites": [
+    {
+     "at": "rfp:p7.6",
+     "quote": "M-2 The Proposer holds a current SOC 2"
+    },
+    {
+     "at": "workbook:p2.t1r2",
+     "quote": "Req ID: M-2 | Category: Security | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.t1r6"
+    }
+   ],
+   "form_id": "M-2",
+   "form_priority": "Mandatory"
+  },
+  {
+   "id": "CAL-024",
+   "block": "4.2 Mandatory Requirements",
+   "text": "M-3: single sign-on with Microsoft Entra ID using SAML 2.0 or OpenID Connect.",
+   "cites": [
+    {
+     "at": "rfp:p7.7",
+     "quote": "M-3 The solution supports single sign-on with Microsoft"
+    },
+    {
+     "at": "workbook:p2.t1r3",
+     "quote": "Req ID: M-3 | Category: Identity | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V1.S4",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "M-3",
+   "form_priority": "Mandatory"
+  },
+  {
+   "id": "CAL-025",
+   "block": "4.2 Mandatory Requirements",
+   "text": "M-4 and CAS-AI-02 (c): Caldera data, prompts and outputs are not used to train or fine-tune any model used by other customers or model providers.",
+   "cites": [
+    {
+     "at": "rfp:p7.8",
+     "quote": "M-4 Caldera data, prompts, and outputs are not"
+    },
+    {
+     "at": "rfp:p6.21",
+     "quote": "(c) Caldera data, prompts, and outputs are never"
+    },
+    {
+     "at": "workbook:p2.t1r4",
+     "quote": "Req ID: M-4 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    }
+   ],
+   "form_id": "M-4",
+   "form_priority": "Mandatory"
+  },
+  {
+   "id": "CAL-026",
+   "block": "4.2 Mandatory Requirements",
+   "text": "M-5: production go-live by March 31, 2027.",
+   "cites": [
+    {
+     "at": "rfp:p7.9",
+     "quote": "M-5 The Proposer commits to production go-live by"
+    },
+    {
+     "at": "rfp:p5.5",
+     "quote": "The new platform must be in production by"
+    },
+    {
+     "at": "rfp:p3.t1r10",
+     "quote": "Event: Production go-live required | Date: March 31,"
+    },
+    {
+     "at": "workbook:p2.t1r5",
+     "quote": "Req ID: M-5 | Category: Implementation | Requirement:"
+    },
+    {
+     "at": "workbook:p5.t1r13",
+     "quote": "Measure: Required production go-live | Value: March 31,"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    },
+    {
+     "to": "V1.S1",
+     "from": "rfp:p8.t1r3"
+    }
+   ],
+   "form_id": "M-5",
+   "form_priority": "Mandatory",
+   "note": "also stated in background (2.2)"
+  },
+  {
+   "id": "CAL-027",
+   "block": "4.2 Mandatory Requirements",
+   "text": "Confirm each mandatory requirement, M-1 to M-5, in the cover letter and in Attachment A; a proposal that fails one is not evaluated further.",
+   "cites": [
+    {
+     "at": "rfp:p7.4",
+     "quote": "Confirm each one in the cover letter and"
+    },
+    {
+     "at": "rfp:p7.3",
+     "quote": "Caldera will not evaluate a proposal further unless"
+    },
+    {
+     "at": "rfp:p9.6",
+     "quote": "(c) confirm that the Proposer meets mandatory requirements"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "rfp:p7.4"
+    },
+    {
+     "to": "V3.A",
+     "from": "rfp:p7.4"
+    }
+   ]
+  },
+  {
+   "id": "CAL-028",
+   "block": "4.3 Detailed Requirements",
+   "text": "Explain in Volume 1 how the solution meets the requirements that matter most.",
+   "cites": [
+    {
+     "at": "rfp:p7.13",
+     "quote": "Volume 1 is where Caldera expects you to"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "rfp:p7.13"
+    }
+   ]
+  },
+  {
+   "id": "CAL-030",
+   "block": "5.1 Organization",
+   "text": "Begin Volume 1 with a two-page executive summary.",
+   "cites": [
+    {
+     "at": "rfp:p8.2",
+     "quote": "Begin Volume 1 with a two-page executive summary."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S1",
+     "from": "judgement"
+    }
+   ],
+   "note": "conflicts with the 1,000-word limit in 5.3"
+  },
+  {
+   "id": "CAL-031",
+   "block": "5.1 Organization",
+   "text": "Follow the section order and numbering of Section 5.3 exactly; evaluators will not search other sections for missing content.",
+   "cites": [
+    {
+     "at": "rfp:p8.3",
+     "quote": "Follow the section order and numbering in Section"
+    },
+    {
+     "at": "rfp:p8.4",
+     "quote": "Evaluators will score each section under the criteria"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "judgement"
+    }
+   ]
+  },
+  {
+   "id": "CAL-032",
+   "block": "5.2 Formatting Requirements",
+   "text": "US Letter pages with 1-inch margins.",
+   "cites": [
+    {
+     "at": "rfp:p8.6",
+     "quote": "use US Letter pages with 1-inch margins;"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-033",
+   "block": "5.2 Formatting Requirements",
+   "text": "Body text no smaller than 11 point; tables, graphics and captions no smaller than 9 point.",
+   "cites": [
+    {
+     "at": "rfp:p8.7",
+     "quote": "use a font no smaller than 11 point"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-034",
+   "block": "5.2 Formatting Requirements",
+   "text": "Single-spaced.",
+   "cites": [
+    {
+     "at": "rfp:p8.8",
+     "quote": "be single-spaced;"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-035",
+   "block": "5.2 Formatting Requirements",
+   "text": "A footer on every page with the page number and \"Caldera RFP CS-2026-014 | [Proposer Name] | Confidential\".",
+   "cites": [
+    {
+     "at": "rfp:p8.9",
+     "quote": "carry a footer on every page with the"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole:V1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-036",
+   "block": "5.2 Formatting Requirements",
+   "text": "Include a table of contents.",
+   "cites": [
+    {
+     "at": "rfp:p8.10",
+     "quote": "include a table of contents."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T2",
+     "from": "rfp:p8.t1r2"
+    }
+   ]
+  },
+  {
+   "id": "CAL-037",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Executive Summary: why Caldera should select the solution; how it addresses C-1 to C-5; how go-live by March 31, 2027 will be reached.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r3",
+     "quote": "Sec.: 1 | Title: Executive Summary | Required"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S1",
+     "from": "rfp:p8.t1r3"
+    }
+   ]
+  },
+  {
+   "id": "CAL-038",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 2: address C-1 to C-5 in order, each with how the solution and services deliver the outcome and the evidence that they will.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r4",
+     "quote": "Sec.: 2 | Title: Understanding and Proposed Solution"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S2",
+     "from": "rfp:p8.t1r4"
+    }
+   ]
+  },
+  {
+   "id": "CAL-039",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 3: how the AI produces drafts and narrative content; accuracy and grounding; how each CAS-AI-02 control, (a) to (f), is met, in that order. A proposal that does not explain each control will not advance.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r5",
+     "quote": "Sec.: 3 | Title: AI Approach and Governance"
+    },
+    {
+     "at": "rfp:p6.26",
+     "quote": "A proposal that does not explain how the"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S3",
+     "from": "rfp:p8.t1r5"
+    }
+   ]
+  },
+  {
+   "id": "CAL-040",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 4: hosting; certifications and attestations; encryption; access control; audit logging; all subcontractors and sub-processors, including AI model providers.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r6",
+     "quote": "Sec.: 4 | Title: Security and Data Protection"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.t1r6"
+    }
+   ]
+  },
+  {
+   "id": "CAL-041",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 5: plan and timeline to go-live; migration of about 6,800 entries with cleanup; parallel run; roles and Caldera's time commitment; training and SME adoption.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r7",
+     "quote": "Sec.: 5 | Title: Implementation, Migration and Adoption"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    }
+   ]
+  },
+  {
+   "id": "CAL-042",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 6: three customer references, and up to two case studies of no more than 300 words each.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r8",
+     "quote": "Sec.: 6 | Title: Customer Evidence | Required"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S6",
+     "from": "rfp:p8.t1r8"
+    }
+   ]
+  },
+  {
+   "id": "CAL-043",
+   "block": "5.3 Volume 1: Technical and Management Proposal",
+   "text": "Section 7: every exception to the RFP or to Attachment D, and every assumption the proposal depends on; if there are no exceptions, say so.",
+   "cites": [
+    {
+     "at": "rfp:p8.t1r9",
+     "quote": "Sec.: 7 | Title: Exceptions and Assumptions |"
+    },
+    {
+     "at": "rfp:p9.23",
+     "quote": "If you take no exceptions, say so in"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S7",
+     "from": "rfp:p8.t1r9"
+    }
+   ]
+  },
+  {
+   "id": "CAL-044",
+   "block": "5.4 Content Rules",
+   "text": "No pricing, discounts or cost information anywhere except Volume 2.",
+   "cites": [
+    {
+     "at": "rfp:p8.16",
+     "quote": "(a) Do not include pricing, discounts, or cost"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-045",
+   "block": "5.4 Content Rules",
+   "text": "No marketing brochures, data sheets or links in place of an answer; evaluators will not follow hyperlinks.",
+   "cites": [
+    {
+     "at": "rfp:p8.17",
+     "quote": "(b) Do not include marketing brochures, data sheets,"
+    },
+    {
+     "at": "rfp:p8.18",
+     "quote": "Evaluators will not follow hyperlinks."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-046",
+   "block": "5.4 Content Rules",
+   "text": "For each certification, attestation or audit cited, name the standard, its scope, the auditor or body, and the date of the latest report or certificate.",
+   "cites": [
+    {
+     "at": "rfp:p8.19",
+     "quote": "(c) When you cite a certification, attestation, or"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-047",
+   "block": "5.4 Content Rules",
+   "text": "Do not state or imply a certification not currently held.",
+   "cites": [
+    {
+     "at": "rfp:p8.20",
+     "quote": "Do not state or imply a certification you"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-048",
+   "block": "5.4 Content Rules",
+   "text": "Describe a certification in progress as in progress, with a target date.",
+   "cites": [
+    {
+     "at": "rfp:p8.21",
+     "quote": "Describe any certification in progress as in progress,"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-049",
+   "block": "5.4 Content Rules",
+   "text": "State the source and basis of every quantitative claim about results; Caldera may ask for evidence.",
+   "cites": [
+    {
+     "at": "rfp:p8.22",
+     "quote": "(d) State the source and basis of any"
+    },
+    {
+     "at": "rfp:p8.23",
+     "quote": "Caldera may ask for supporting evidence."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-050",
+   "block": "5.4 Content Rules",
+   "text": "Name every subcontractor and sub-processor that would handle Caldera data, including AI model providers, in Section 4.",
+   "cites": [
+    {
+     "at": "rfp:p8.24",
+     "quote": "(e) Name every subcontractor and every sub-processor that"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.24"
+    }
+   ]
+  },
+  {
+   "id": "CAL-051",
+   "block": "5.4 Content Rules",
+   "text": "Customer references must be current customers that have used the proposed solution in production for at least 12 months.",
+   "cites": [
+    {
+     "at": "rfp:p8.25",
+     "quote": "(f) Customer references must be current customers that"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.S6",
+     "from": "judgement"
+    }
+   ]
+  },
+  {
+   "id": "CAL-052",
+   "block": "5.4 Content Rules",
+   "text": "At least one reference should be in energy, utilities or industrial manufacturing.",
+   "cites": [
+    {
+     "at": "rfp:p8.26",
+     "quote": "At least one should be in energy, utilities,"
+    }
+   ],
+   "priority": "desirable",
+   "targets": [
+    {
+     "to": "V1.S6",
+     "from": "judgement"
+    }
+   ],
+   "note": "conflicts with R-27 (at least two)"
+  },
+  {
+   "id": "CAL-053",
+   "block": "5.4 Content Rules",
+   "text": "Write for a mixed panel from Proposal Operations, Sales, IT, Information Security and Finance.",
+   "cites": [
+    {
+     "at": "rfp:p9.1",
+     "quote": "(g) Write for a mixed panel of evaluators"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "whole",
+     "from": "rfp:p8.14"
+    }
+   ]
+  },
+  {
+   "id": "CAL-054",
+   "block": "5.5 Cover Letter",
+   "text": "On the Proposer's letterhead, no longer than two pages, signed by an officer authorized to bind the Proposer.",
+   "cites": [
+    {
+     "at": "rfp:p9.2",
+     "quote": "The cover letter must be on the Proposer's"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-055",
+   "block": "5.5 Cover Letter",
+   "text": "Identify the RFP by number and title.",
+   "cites": [
+    {
+     "at": "rfp:p9.4",
+     "quote": "(a) identify the RFP by number and title;"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-056",
+   "block": "5.5 Cover Letter",
+   "text": "Acknowledge every addendum by number and date.",
+   "cites": [
+    {
+     "at": "rfp:p9.5",
+     "quote": "(b) acknowledge every addendum by number and date;"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-057",
+   "block": "5.5 Cover Letter",
+   "text": "State that the proposal remains valid for 180 days after the due date.",
+   "cites": [
+    {
+     "at": "rfp:p9.7",
+     "quote": "(d) state that the proposal remains valid for"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-058",
+   "block": "5.5 Cover Letter",
+   "text": "Name a single point of contact with title, email address and phone number.",
+   "cites": [
+    {
+     "at": "rfp:p9.8",
+     "quote": "(e) name a single point of contact, with"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-059",
+   "block": "5.5 Cover Letter",
+   "text": "State whether generative AI tools were used to prepare the proposal and, if so, confirm a named person reviewed all content for accuracy.",
+   "cites": [
+    {
+     "at": "rfp:p9.9",
+     "quote": "(f) state whether generative AI tools were used"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V1.T1",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-060",
+   "block": "5.6 Volume 2: Price Proposal",
+   "text": "Complete Attachment B in the workbook provided.",
+   "cites": [
+    {
+     "at": "rfp:p9.10",
+     "quote": "Complete Attachment B in the workbook provided."
+    },
+    {
+     "at": "workbook:p1.5",
+     "quote": "Attachment B, Price Proposal Form (Volume 2). Submit"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-061",
+   "block": "5.6 Volume 2: Price Proposal",
+   "text": "Enter data only in the yellow cells; do not change the workbook's structure, formulas, line items or quantities; price against the Baseline quantities.",
+   "cites": [
+    {
+     "at": "rfp:p9.11",
+     "quote": "Do not change its structure, formulas, or line"
+    },
+    {
+     "at": "workbook:p1.8",
+     "quote": "Enter data only in yellow cells. Do not"
+    },
+    {
+     "at": "workbook:p1.6",
+     "quote": "Baseline, Caldera volumes and user counts (read only)."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "block"
+    },
+    {
+     "to": "V3.A",
+     "from": "workbook:p1.8"
+    }
+   ]
+  },
+  {
+   "id": "CAL-062",
+   "block": "5.6 Volume 2: Price Proposal",
+   "text": "Add costs only in the rows marked for additional costs.",
+   "cites": [
+    {
+     "at": "rfp:p9.12",
+     "quote": "Add costs only in the rows marked for"
+    },
+    {
+     "at": "workbook:p1.10",
+     "quote": "Attachment B: enter unit prices in US dollars."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-063",
+   "block": "5.6 Volume 2: Price Proposal",
+   "text": "Price in US dollars for a three-year term.",
+   "cites": [
+    {
+     "at": "rfp:p9.13",
+     "quote": "Price in US dollars for a three-year term."
+    },
+    {
+     "at": "workbook:p1.10",
+     "quote": "Attachment B: enter unit prices in US dollars."
+    },
+    {
+     "at": "workbook:p4.2",
+     "quote": "RFP CS-2026-014. All prices in US dollars. Three-year"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-064",
+   "block": "5.6 Volume 2: Price Proposal",
+   "text": "A pricing assumptions document of no more than one page may be included.",
+   "cites": [
+    {
+     "at": "rfp:p9.14",
+     "quote": "You may include a pricing assumptions document of"
+    }
+   ],
+   "priority": "desirable",
+   "targets": [
+    {
+     "to": "V2.A",
+     "from": "rfp:p10.t1r3"
+    }
+   ]
+  },
+  {
+   "id": "CAL-065",
+   "block": "5.7 Volume 3: Compliance and Forms",
+   "text": "Complete Attachment A in the workbook provided, as instructed in Section 5.7.",
+   "cites": [
+    {
+     "at": "rfp:p9.17",
+     "quote": "(a) Attachment A, completed in the workbook provided."
+    },
+    {
+     "at": "rfp:p7.11",
+     "quote": "Complete Attachment A as instructed in Section 5.7."
+    },
+    {
+     "at": "workbook:p1.4",
+     "quote": "Attachment A, Requirements Compliance Matrix (Volume 3). Submit"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-066",
+   "block": "5.7 Volume 3: Compliance and Forms",
+   "text": "For each requirement in Attachment A, select a compliance response, enter the Volume 1 section that addresses it, and add a comment of no more than 50 words where needed.",
+   "cites": [
+    {
+     "at": "rfp:p9.18",
+     "quote": "For each requirement, select a compliance response from"
+    },
+    {
+     "at": "workbook:p1.9",
+     "quote": "Attachment A: select a compliance response from the"
+    },
+    {
+     "at": "workbook:p2.2",
+     "quote": "RFP CS-2026-014. Complete the yellow columns. Comments: 50"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-067",
+   "block": "5.7 Volume 3: Compliance and Forms",
+   "text": "A \"Roadmap\" response must include the planned release quarter.",
+   "cites": [
+    {
+     "at": "rfp:p9.19",
+     "quote": "A \"Roadmap\" response must include the planned release"
+    },
+    {
+     "at": "workbook:p1.9",
+     "quote": "Attachment A: select a compliance response from the"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-068",
+   "block": "5.7 Volume 3: Compliance and Forms",
+   "text": "A current certificate of insurance showing technology errors and omissions and cyber liability coverage of at least $5 million each.",
+   "cites": [
+    {
+     "at": "rfp:p9.21",
+     "quote": "(c) A current certificate of insurance showing technology"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.F",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-069",
+   "block": "5.7 Volume 3: Compliance and Forms",
+   "text": "Any exceptions to Attachment D as a redline of Attachment D, with an explanation for each change.",
+   "cites": [
+    {
+     "at": "rfp:p9.22",
+     "quote": "(d) Any exceptions to Attachment D, as a"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.F",
+     "from": "block"
+    },
+    {
+     "to": "V1.S7",
+     "from": "rfp:p8.t1r9"
+    }
+   ]
+  },
+  {
+   "id": "CAL-075",
+   "block": "8. General Terms",
+   "text": "Accept the general terms (costs of the proposal, Caldera's rights, governing law of Colorado; proposal statements become part of the contract), or list exceptions in Section 7.",
+   "cites": [
+    {
+     "at": "rfp:p12.2",
+     "quote": "Proposers bear all costs of preparing and presenting"
+    },
+    {
+     "at": "rfp:p12.4",
+     "quote": "Caldera may reject any or all proposals, issue"
+    },
+    {
+     "at": "rfp:p12.10",
+     "quote": "Statements in the proposal will be incorporated into"
+    },
+    {
+     "at": "rfp:p12.12",
+     "quote": "This RFP and any resulting contract are governed"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S7",
+     "from": "rfp:p8.t1r9"
+    }
+   ]
+  },
+  {
+   "id": "CAL-076",
+   "block": "8. General Terms",
+   "text": "Contract on Caldera's Master SaaS Agreement (Attachment D), subject only to exceptions Caldera accepts.",
+   "cites": [
+    {
+     "at": "rfp:p12.9",
+     "quote": "The successful Proposer will contract on Caldera's Master"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V1.S7",
+     "from": "rfp:p8.t1r9"
+    },
+    {
+     "to": "V3.F",
+     "from": "rfp:p9.22"
+    }
+   ],
+   "note": "Attachment D is not in the bid; it is sent after the intent to bid"
+  },
+  {
+   "id": "CAL-077",
+   "block": "Attachment C. Proposer Certification Form",
+   "text": "Complete and sign Attachment C, listing the addenda received and any disclosures.",
+   "cites": [
+    {
+     "at": "rfp:p13.h1",
+     "quote": "Attachment C. Proposer Certification Form"
+    },
+    {
+     "at": "rfp:p9.20",
+     "quote": "(b) Attachment C, Proposer Certification Form, signed."
+    },
+    {
+     "at": "rfp:p13.6",
+     "quote": "4. the Proposer has received and considered the"
+    },
+    {
+     "at": "rfp:p13.5",
+     "quote": "3. no Caldera employee has a financial interest"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V3.F",
+     "from": "rfp:p10.t1r5"
+    }
+   ]
+  },
+  {
+   "id": "CAL-078",
+   "block": "Attachment B. Price Proposal Form",
+   "text": "Enter one annual increase cap for Years 2 and 3; it also applies to any renewal term.",
+   "cites": [
+    {
+     "at": "workbook:p4.4",
+     "quote": "Annual increase cap, Years 2 and 3 (%):"
+    },
+    {
+     "at": "workbook:p1.10",
+     "quote": "Attachment B: enter unit prices in US dollars."
+    },
+    {
+     "at": "workbook:p4.t4r4",
+     "quote": "Line: T-3 | Item: The annual increase cap"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "block"
+    }
+   ]
+  },
+  {
+   "id": "CAL-079",
+   "block": "Attachment B. Price Proposal Form",
+   "text": "T-1: prices remain valid for 180 days after the due date. Accept or comment.",
+   "cites": [
+    {
+     "at": "workbook:p4.t4r2",
+     "quote": "Line: T-1 | Item: Prices remain valid for"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "workbook:p4.t4r1"
+    }
+   ],
+   "form_id": "T-1"
+  },
+  {
+   "id": "CAL-080",
+   "block": "Attachment B. Price Proposal Form",
+   "text": "T-2: payment terms are net 60 days from receipt of a correct invoice. Accept or comment.",
+   "cites": [
+    {
+     "at": "workbook:p4.t4r3",
+     "quote": "Line: T-2 | Item: Payment terms are net"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "workbook:p4.t4r1"
+    }
+   ],
+   "form_id": "T-2"
+  },
+  {
+   "id": "CAL-081",
+   "block": "Attachment B. Price Proposal Form",
+   "text": "T-3: the annual increase cap also applies to any renewal term. Accept or comment.",
+   "cites": [
+    {
+     "at": "workbook:p4.t4r4",
+     "quote": "Line: T-3 | Item: The annual increase cap"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "workbook:p4.t4r1"
+    }
+   ],
+   "form_id": "T-3"
+  },
+  {
+   "id": "CAL-082",
+   "block": "Attachment B. Price Proposal Form",
+   "text": "T-4: Caldera may reduce SME contributor quantities by up to 20% at each anniversary without penalty. Accept or comment.",
+   "cites": [
+    {
+     "at": "workbook:p4.t4r5",
+     "quote": "Line: T-4 | Item: Caldera may reduce SME"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V2.B",
+     "from": "workbook:p4.t4r1"
+    }
+   ],
+   "form_id": "T-4"
+  },
+  {
+   "id": "CAL-083",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-01: Central content library in which every entry has an owner, a review cycle, an expiration date, and an approval status.",
+   "cites": [
+    {
+     "at": "workbook:p2.t2r1",
+     "quote": "Req ID: R-01 | Category: Content | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-01",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-084",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-02: Automatic detection of duplicate and conflicting answers across the library.",
+   "cites": [
+    {
+     "at": "workbook:p2.t2r2",
+     "quote": "Req ID: R-02 | Category: Content | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-02",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-085",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-03: Bulk import of about 6,800 entries from the current tool and SharePoint, preserving owners, tags, and last-reviewed dates.",
+   "cites": [
+    {
+     "at": "workbook:p2.t2r3",
+     "quote": "Req ID: R-03 | Category: Content | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    }
+   ],
+   "form_id": "R-03",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-086",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-04: Library health reporting: share of entries past review date, by owner and by category.",
+   "cites": [
+    {
+     "at": "workbook:p2.t2r4",
+     "quote": "Req ID: R-04 | Category: Content | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-04",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-087",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-05: Import RFPs and questionnaires in Word, Excel, and PDF formats and from supplier portals, with automatic question detection.",
+   "cites": [
+    {
+     "at": "workbook:p2.t3r1",
+     "quote": "Req ID: R-05 | Category: Automation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-05",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-088",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-06: AI-generated first drafts of questionnaire answers, grounded in approved library content.",
+   "cites": [
+    {
+     "at": "workbook:p2.t3r2",
+     "quote": "Req ID: R-06 | Category: Automation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-06",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-089",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-07: Track status, deadlines, and workload across concurrent projects.",
+   "cites": [
+    {
+     "at": "workbook:p2.t3r3",
+     "quote": "Req ID: R-07 | Category: Automation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-07",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-090",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-08: Export completed responses in the buyer's original format with formatting preserved.",
+   "cites": [
+    {
+     "at": "workbook:p2.t3r4",
+     "quote": "Req ID: R-08 | Category: Automation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-08",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-091",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-09: SMEs can review, answer, and approve assigned questions from Microsoft Teams and Outlook without logging into the platform.",
+   "cites": [
+    {
+     "at": "workbook:p2.t4r1",
+     "quote": "Req ID: R-09 | Category: SME | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-09",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-092",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-10: Automated reminders and escalation for overdue SME assignments.",
+   "cites": [
+    {
+     "at": "workbook:p2.t4r2",
+     "quote": "Req ID: R-10 | Category: SME | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-10",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-093",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-11: Recommend the right SME for a question based on content ownership and past answers.",
+   "cites": [
+    {
+     "at": "workbook:p2.t4r3",
+     "quote": "Req ID: R-11 | Category: SME | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-11",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-094",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-17: Describe the Proposer's AI management system and any certification or alignment with ISO/IEC 42001 or the NIST AI Risk Management Framework.",
+   "cites": [
+    {
+     "at": "workbook:p2.t5r6",
+     "quote": "Req ID: R-17 | Category: AI | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S3",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-17",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-095",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-18: Generate tailored narrative proposals and executive summaries from opportunity context, including the RFP, call notes, and CRM data.",
+   "cites": [
+    {
+     "at": "workbook:p2.t6r1",
+     "quote": "Req ID: R-18 | Category: Narrative | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-18",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-096",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-19: Maintain win themes for an opportunity and apply them consistently across proposal sections.",
+   "cites": [
+    {
+     "at": "workbook:p2.t6r2",
+     "quote": "Req ID: R-19 | Category: Narrative | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-19",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-097",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-20: Apply Caldera's branded Word templates and style rules to generated documents.",
+   "cites": [
+    {
+     "at": "workbook:p2.t6r3",
+     "quote": "Req ID: R-20 | Category: Narrative | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-20",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-098",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-21: Bi-directional Salesforce integration: create projects from opportunities and write project status back to the opportunity.",
+   "cites": [
+    {
+     "at": "workbook:p2.t7r1",
+     "quote": "Req ID: R-21 | Category: Integration | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-21",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-099",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-22: Microsoft 365 integration: SharePoint content sync, Teams, Outlook, and a Word add-in.",
+   "cites": [
+    {
+     "at": "workbook:p2.t7r2",
+     "quote": "Req ID: R-22 | Category: Integration | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-22",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-100",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-23: Documented REST API.",
+   "cites": [
+    {
+     "at": "workbook:p2.t7r3",
+     "quote": "Req ID: R-23 | Category: Integration | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S2",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-23",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-101",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-24: Encryption of data at rest (AES-256) and in transit (TLS 1.2 or higher).",
+   "cites": [
+    {
+     "at": "workbook:p2.t8r1",
+     "quote": "Req ID: R-24 | Category: Security | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.t1r6"
+    }
+   ],
+   "form_id": "R-24",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-102",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-25: Role-based access control and a complete audit trail of content changes.",
+   "cites": [
+    {
+     "at": "workbook:p3.t1r1",
+     "quote": "Req ID: R-25 | Category: Security | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S4",
+     "from": "rfp:p8.t1r6"
+    }
+   ],
+   "form_id": "R-25",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-103",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-26: Annual third-party penetration test, with a summary available under NDA.",
+   "cites": [
+    {
+     "at": "workbook:p3.t1r2",
+     "quote": "Req ID: R-26 | Category: Security | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S4",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-26",
+   "form_priority": "Medium"
+  },
+  {
+   "id": "CAL-104",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-27: Provide at least two (2) customer references in energy, utilities, or industrial manufacturing.",
+   "cites": [
+    {
+     "at": "workbook:p3.t2r1",
+     "quote": "Req ID: R-27 | Category: Implementation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S6",
+     "from": "rfp:p8.t1r8"
+    }
+   ],
+   "form_id": "R-27",
+   "form_priority": "Medium",
+   "note": "conflicts with 5.4(f) (at least one)"
+  },
+  {
+   "id": "CAL-105",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-28: Named implementation lead and customer success manager; role-based training for administrators, writers, and SMEs.",
+   "cites": [
+    {
+     "at": "workbook:p3.t2r2",
+     "quote": "Req ID: R-28 | Category: Implementation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    }
+   ],
+   "form_id": "R-28",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-106",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-29: Migration includes content cleanup: deduplication and flagging of stale entries before go-live.",
+   "cites": [
+    {
+     "at": "workbook:p3.t2r3",
+     "quote": "Req ID: R-29 | Category: Implementation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S5",
+     "from": "rfp:p8.t1r7"
+    }
+   ],
+   "form_id": "R-29",
+   "form_priority": "High"
+  },
+  {
+   "id": "CAL-107",
+   "block": "Attachment A. Requirements Compliance Matrix",
+   "text": "R-30: The solution allows evaluators to score supplier submissions against weighted criteria and export consolidated scoring results.",
+   "cites": [
+    {
+     "at": "workbook:p3.t2r4",
+     "quote": "Req ID: R-30 | Category: Evaluation | Requirement:"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "V3.A",
+     "from": "block"
+    },
+    {
+     "to": "V1.S7",
+     "from": "judgement"
+    }
+   ],
+   "form_id": "R-30",
+   "form_priority": "Medium",
+   "note": "out of scope by 4.1: take an exception in Section 7"
+  }
+ ],
+ "outside": [
+  {
+   "id": "CAL-001",
+   "block": "Confidentiality notice",
+   "text": "Do not copy or share the RFP except with people who need it to prepare the proposal; treat all Caldera information as confidential.",
+   "cites": [
+    {
+     "at": "rfp:p1.8",
+     "quote": "Do not copy or share them except with"
+    },
+    {
+     "at": "rfp:p1.7",
+     "quote": "This RFP and its attachments are confidential and"
+    },
+    {
+     "at": "rfp:p12.6",
+     "quote": "Proposers will treat this RFP and all information"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "acknowledge",
+     "from": "block"
+    }
+   ],
+   "why": "a rule the team must follow; nothing in the proposal answers it"
+  },
+  {
+   "id": "CAL-003",
+   "block": "1.3 Single Point of Contact",
+   "text": "From issue to award, all communication about this RFP goes to the procurement contact, Grace Liu.",
+   "cites": [
+    {
+     "at": "rfp:p3.12",
+     "quote": "From the issue date until a contract is"
+    },
+    {
+     "at": "rfp:p3.14",
+     "quote": "Grace Liu, Senior Sourcing Manager, Strategic Procurement"
+    },
+    {
+     "at": "workbook:p1.13",
+     "quote": "Questions about this workbook go to Grace Liu,"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "acknowledge",
+     "from": "block"
+    }
+   ],
+   "why": "a rule the team must follow; nothing in the proposal answers it"
+  },
+  {
+   "id": "CAL-004",
+   "block": "1.3 Single Point of Contact",
+   "text": "Contacting other Caldera employees about this RFP, including through existing relationships, may result in disqualification.",
+   "cites": [
+    {
+     "at": "rfp:p3.13",
+     "quote": "Contacting other Caldera employees about this RFP, including"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "acknowledge",
+     "from": "block"
+    }
+   ],
+   "why": "a rule the team must follow; nothing in the proposal answers it"
+  },
+  {
+   "id": "CAL-005",
+   "block": "1.4 Schedule of Events",
+   "text": "Submit an intent to bid by October 27, 2026, 5:00 PM MT (needed for portal access and Attachment D).",
+   "cites": [
+    {
+     "at": "rfp:p3.t1r2",
+     "quote": "Event: Intent to bid due | Date: October"
+    },
+    {
+     "at": "rfp:p10.5",
+     "quote": "Caldera will send portal access to each Proposer"
+    },
+    {
+     "at": "rfp:p3.21",
+     "quote": "Attachment D, Caldera Master SaaS Agreement, which Caldera"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "before-submission",
+     "from": "block"
+    }
+   ],
+   "why": "an action before the due date, not part of the proposal"
+  },
+  {
+   "id": "CAL-006",
+   "block": "1.4 Schedule of Events",
+   "text": "Submit written questions by October 29, 2026, 5:00 PM MT.",
+   "cites": [
+    {
+     "at": "rfp:p3.t1r3",
+     "quote": "Event: Written questions due | Date: October 29,"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "before-submission",
+     "from": "block"
+    }
+   ],
+   "why": "an action before the due date, not part of the proposal"
+  },
+  {
+   "id": "CAL-007",
+   "block": "1.4 Schedule of Events",
+   "text": "If shortlisted, give a two-hour scripted demonstration using Caldera content, week of December 14, 2026.",
+   "cites": [
+    {
+     "at": "rfp:p3.t1r7",
+     "quote": "Event: Shortlist demonstrations | Date: Week of December"
+    },
+    {
+     "at": "rfp:p11.6",
+     "quote": "Caldera will invite up to three Proposers with"
+    },
+    {
+     "at": "rfp:p11.7",
+     "quote": "Demonstration scripts will be issued with the shortlist"
+    }
+   ],
+   "priority": "",
+   "targets": [
+    {
+     "to": "acknowledge",
+     "from": "judgement"
+    }
+   ],
+   "why": "a rule the team must follow; nothing in the proposal answers it"
+  },
+  {
+   "id": "CAL-008",
+   "block": "1.5 RFP Documents",
+   "text": "Report any conflict or ambiguity in writing before the question deadline.",
+   "cites": [
+    {
+     "at": "rfp:p4.1",
+     "quote": "Report any conflict or ambiguity in writing before"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "before-submission",
+     "from": "judgement"
+    }
+   ],
+   "why": "an action before the due date, not part of the proposal"
+  },
+  {
+   "id": "CAL-029",
+   "block": "5.1 Organization",
+   "text": "Organize the proposal in three volumes and package it as in Section 6.",
+   "cites": [
+    {
+     "at": "rfp:p8.1",
+     "quote": "Organize the proposal in three volumes as described"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "judgement"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  },
+  {
+   "id": "CAL-070",
+   "block": "6.1 Due Date",
+   "text": "Proposals must be received by 2:00 PM Mountain Time on November 20, 2026; late proposals are not accepted.",
+   "cites": [
+    {
+     "at": "rfp:p10.1",
+     "quote": "Proposals must be received through Caldera's sourcing portal"
+    },
+    {
+     "at": "rfp:p3.t1r5",
+     "quote": "Event: Proposals due | Date: November 20, 2026,"
+    },
+    {
+     "at": "rfp:p1.t1r1",
+     "quote": "Issue date: Proposals due | October 20, 2026:"
+    },
+    {
+     "at": "rfp:p10.3",
+     "quote": "Caldera will not accept late proposals or proposals"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "block"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  },
+  {
+   "id": "CAL-071",
+   "block": "6.2 Sourcing Portal",
+   "text": "Submit through Caldera's sourcing portal, event CS-2026-014, not by email.",
+   "cites": [
+    {
+     "at": "rfp:p10.4",
+     "quote": "Submit through Caldera's sourcing portal, event CS-2026-014."
+    },
+    {
+     "at": "rfp:p10.3",
+     "quote": "Caldera will not accept late proposals or proposals"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "block"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  },
+  {
+   "id": "CAL-072",
+   "block": "6.3 Files and Naming",
+   "text": "Submit exactly the five files listed, in the formats and with the names shown, the company name in place of [Proposer] and no spaces.",
+   "cites": [
+    {
+     "at": "rfp:p10.6",
+     "quote": "Submit exactly the files below, named as shown,"
+    },
+    {
+     "at": "rfp:p10.t1r1",
+     "quote": "#: 1 | Contents: Volume 1, Technical and"
+    },
+    {
+     "at": "rfp:p10.t1r2",
+     "quote": "#: 2 | Contents: Volume 2, Attachment B"
+    },
+    {
+     "at": "rfp:p10.t1r3",
+     "quote": "#: 3 | Contents: Volume 2, pricing assumptions"
+    },
+    {
+     "at": "rfp:p10.t1r4",
+     "quote": "#: 4 | Contents: Volume 3, Attachment A"
+    },
+    {
+     "at": "rfp:p10.t1r5",
+     "quote": "#: 5 | Contents: Volume 3, Attachment C,"
+    },
+    {
+     "at": "workbook:p1.4",
+     "quote": "Attachment A, Requirements Compliance Matrix (Volume 3). Submit"
+    },
+    {
+     "at": "workbook:p1.5",
+     "quote": "Attachment B, Price Proposal Form (Volume 2). Submit"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "block"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  },
+  {
+   "id": "CAL-073",
+   "block": "6.3 Files and Naming",
+   "text": "No compressed (.zip) files, password-protected files or scanned images of text.",
+   "cites": [
+    {
+     "at": "rfp:p10.7",
+     "quote": "Do not submit compressed (.zip) files, password-protected files,"
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "block"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  },
+  {
+   "id": "CAL-074",
+   "block": "6.3 Files and Naming",
+   "text": "No file larger than 25 MB.",
+   "cites": [
+    {
+     "at": "rfp:p10.8",
+     "quote": "No file may exceed 25 MB."
+    }
+   ],
+   "priority": "mandatory",
+   "targets": [
+    {
+     "to": "submission",
+     "from": "block"
+    }
+   ],
+   "why": "met by how the proposal is delivered, not by what it says"
+  }
+ ],
+ "conflicts": [
+  {
+   "what": "Executive summary length: two pages (5.1) or 1,000 words (5.3).",
+   "cites": [
+    {
+     "at": "rfp:p8.2",
+     "quote": "Begin Volume 1 with a two-page executive summary."
+    },
+    {
+     "at": "rfp:p8.t1r3",
+     "quote": "Sec.: 1 | Title: Executive Summary | Required"
+    }
+   ]
+  },
+  {
+   "what": "Energy or utility references: at least one, and \"should\" (5.4 f), or at least two (Attachment A R-27). Both documents are dated October 20, 2026, so the precedence rule (1.5) does not settle it.",
+   "cites": [
+    {
+     "at": "rfp:p8.26",
+     "quote": "At least one should be in energy, utilities,"
+    },
+    {
+     "at": "workbook:p3.t2r1",
+     "quote": "Req ID: R-27 | Category: Implementation | Requirement:"
+    },
+    {
+     "at": "rfp:p3.23",
+     "quote": "If this document and an attachment conflict, the"
+    }
+   ]
+  },
+  {
+   "what": "R-30 asks for scoring supplier submissions, which 4.1 puts out of scope.",
+   "cites": [
+    {
+     "at": "workbook:p3.t2r4",
+     "quote": "Req ID: R-30 | Category: Evaluation | Requirement:"
+    },
+    {
+     "at": "rfp:p7.2",
+     "quote": "Out of scope: buyer-side sourcing, including issuing RFPs"
+    }
+   ]
+  }
+ ],
+ "decisions": [
+  "The matrix is buyer-facing: only requirements answered in the proposal. Delivery, actions before the due date and conduct rules are kept under `outside` (user, 2026-12-01).",
+  "Grain: one row per binding sentence and one per enumerated item, with repeats merged (user, 2026-12-01).",
+  "The desired outcomes of C-1 to C-5 are rows, answered in Section 2, because criterion A scores them (user, 2026-12-01).",
+  "Attachment A's R rows go to a Volume 1 section by topic, Section 2 by default, marked judgement (user, 2026-12-01).",
+  "R-30 is answered in Attachment A and explained in Section 7 (user, 2026-12-01).",
+  "Contract: two rows, accept the general terms or list exceptions, and contract on Attachment D (user, 2026-12-01)."
+ ],
+ "notes": [
+  "A background block can hold a requirement: 2.2 states the go-live date and the 90-day parallel run. Kind sets the default, and a row can override it.",
+  "Some binding sentences are answered by no part of the proposal: delivery (files, names, portal, due time), actions before the due date (intent to bid, questions) and conduct rules (contact, confidentiality). The matrix is buyer-facing, so they are kept under `outside`, not as rows; the scorer counts a matrix row for one of them as a wrong row.",
+  "Most requirements are stated twice: M-1 to M-5 in 4.2 and in Attachment A, the CAS-AI-02 controls in C-4 and as R-12 to R-16, the workbook instructions in 5.6 and 5.7. The matrix must merge them across documents, keyed by form ID where there is one.",
+  "Attachment A asks the bidder for the Volume 1 section of every row. For most R rows the RFP gives only the related challenge, so the section is a judgement (V1.S2 by default, by topic otherwise).",
+  "Attachment B's Section 4 has its own header row (Term | Caldera position | Accept?), which the sheet reader takes as data. T-1 to T-4 are still read, but without their column names.",
+  "Attachment D (the contract) is not in the bid; it is sent after the intent to bid. Contract rows point at it but cannot be shredded yet."
+ ]
+}

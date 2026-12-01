@@ -234,10 +234,33 @@ Caldera's stored reading.
 believed: a federal one with Section L and M, and one with an addendum. With 50 to 250 rows per RFP, report counts
 and list every error, not percentages that cannot tell 95% from 98%.
 
+## Decisions, second round (2026-12-01)
+
+Answered by the user before the build of steps 3 to 6.
+
+1. **The matrix is buyer-facing.** It lists what the proposal must answer and where: the requirement in the buyer's
+   words, its RFP reference, the proposal part that answers it, and the compliance answer. Delivery rules (due time,
+   portal, file names), actions before the due date (intent to bid, questions) and conduct rules (contact,
+   confidentiality) are not rows; no part of the proposal answers them. Dates stay on the Overview. The export has no
+   owners and no internal citations. This replaces "an export meant for the buyer" as one of two versions: it is the
+   only one.
+2. **Targets** are outline parts, the whole of Volume 1, and the whole proposal. There is no "acknowledge only" and no
+   "forms package" beyond the forms the outline names. A block whose rows no part answers yields no rows.
+3. **Grain**: one row per binding sentence and one per enumerated item, repeats merged.
+4. **Desired outcomes** that a criterion scores are rows, even in a block that otherwise yields none.
+5. **A buyer form's rows** go to the form's part, and to a Volume 1 part by topic (a judgement, confirmed by a person).
+6. **An out-of-scope form row** is answered in the form and explained in the exceptions part.
+7. **Contract**: two rows, accept the general terms or list exceptions, and contract on the named agreement.
+8. **Build all of steps 3 to 6 now**, model runs only on request and with the user's OK, each step committed when its
+   tests pass.
+
+The reference (`evals/matrix/caldera.json`) follows these: 94 rows in the matrix and 13 kept under `outside`.
+
 ## Build order
 
 1. The prerequisites.
-2. The reference sets and a scorer that makes no model call.
+2. The reference sets and a scorer that makes no model call. Caldera drafted on 2026-12-01 (`evals/matrix/caldera.json`, readable as `caldera.md`): 107
+   requirements, 39 blocks, 13 outline parts, 3 conflicts; waiting for the user's check. The scorer waits for BLOCKS output.
 3. BLOCKS: blocks, kinds and outline. Then rows from blocks, curation and identity. Score rows first.
 4. The crosswalk, with block confirmation. Score it.
 5. Per-row suggestions for the buyer's form and leftovers. Score them.
