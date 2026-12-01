@@ -10,8 +10,18 @@ from fastapi import APIRouter, Query
 from ..domain.records import items, text
 from ..ledger import BadRequest, listing
 from ..summaries import SECTIONS
+from ..summaries import layout as overview_layout
 from .deps import BidDep, LedgerDep, Svc
-from .wire import CountsView, GenerateIn, OverviewView, SummariesView, TimelineView, blob
+from .wire import (
+    CountsView,
+    GenerateIn,
+    OverviewLayoutIn,
+    OverviewLayoutView,
+    OverviewView,
+    SummariesView,
+    TimelineView,
+    blob,
+)
 
 router = APIRouter()
 MAX_TIMELINE = 12  # facts one timeline block may show
@@ -59,3 +69,20 @@ async def overview(bid: BidDep, ledger: LedgerDep, view: Annotated[Literal["All"
                           risk=flagged["risk"], mandatory=flagged["mandatory"], unclear=flagged["unclear"]),
         by_category=dict(Counter(text(f, "category") for f in facts)),
         has_post_award=any(listing.is_post_award(f) for f in everything), views=list(listing.VIEWS))
+
+
+# How the bid's Overview is laid out. A bid with no layout of its own gets the default (saved is false).
+@router.get("/api/bids/{bid}/overview/layout")
+async def get_layout(bid: BidDep) -> OverviewLayoutView:
+    return OverviewLayoutView.model_validate(overview_layout.read(bid.paths))
+
+
+@router.put("/api/bids/{bid}/overview/layout")
+async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
+    cards = [c.model_dump() for c in body.cards]
+    return OverviewLayoutView.model_validate(overview_layout.save(bid.paths, cards, body.hidden))
+
+
+@router.delete("/api/bids/{bid}/overview/layout")
+async def reset_layout(bid: BidDep) -> OverviewLayoutView:
+    return OverviewLayoutView.model_validate(overview_layout.reset(bid.paths))

@@ -8,6 +8,8 @@ change) names the fields the pages read and lets the rest through: the pipeline 
 
 from __future__ import annotations
 
+from typing import Literal
+
 from pydantic import BaseModel, ConfigDict, model_validator
 
 from ..domain import words
@@ -113,6 +115,24 @@ class ValueIn(Wire):
     kind: str = "update"
     reason: str = ""
     new: bool = False
+
+
+class OverviewCard(Wire):
+    key: str
+    width: Literal["half", "full"]
+
+
+class OverviewLayoutIn(Wire):
+    """The Overview's cards in order, and the cards hidden. Every card is named once in one of the two."""
+
+    cards: list[OverviewCard]
+    hidden: list[str] = []
+
+
+class OverviewLayoutView(Wire):
+    cards: list[OverviewCard]
+    hidden: list[str]
+    saved: bool  # false: the bid has no layout of its own and this is the default
 
 
 class GenerateIn(Wire):

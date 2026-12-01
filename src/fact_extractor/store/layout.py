@@ -36,6 +36,11 @@ class BidPaths:
         return self.folder / "bid.json"
 
     @property
+    def overview(self) -> Path:
+        """How the bid's Overview is laid out: a view preference kept apart from the manifest."""
+        return self.folder / "overview.json"
+
+    @property
     def files(self) -> Path:
         return self.folder / "files"
 

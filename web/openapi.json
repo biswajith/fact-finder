@@ -1632,6 +1632,85 @@
         "title": "OptionView",
         "type": "object"
       },
+      "OverviewCard": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "width": {
+            "enum": [
+              "half",
+              "full"
+            ],
+            "title": "Width",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "width"
+        ],
+        "title": "OverviewCard",
+        "type": "object"
+      },
+      "OverviewLayoutIn": {
+        "additionalProperties": false,
+        "description": "The Overview's cards in order, and the cards hidden. Every card is named once in one of the two.",
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "hidden": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cards"
+        ],
+        "title": "OverviewLayoutIn",
+        "type": "object"
+      },
+      "OverviewLayoutView": {
+        "additionalProperties": false,
+        "properties": {
+          "cards": {
+            "items": {
+              "$ref": "#/components/schemas/OverviewCard"
+            },
+            "title": "Cards",
+            "type": "array"
+          },
+          "hidden": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Hidden",
+            "type": "array"
+          },
+          "saved": {
+            "title": "Saved",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "cards",
+          "hidden",
+          "saved"
+        ],
+        "title": "OverviewLayoutView",
+        "type": "object"
+      },
       "OverviewView": {
         "additionalProperties": false,
         "properties": {
@@ -4321,6 +4400,129 @@
           }
         },
         "summary": "Overview"
+      }
+    },
+    "/api/bids/{bid}/overview/layout": {
+      "delete": {
+        "operationId": "reset_layout_api_bids__bid__overview_layout_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewLayoutView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Layout"
+      },
+      "get": {
+        "operationId": "get_layout_api_bids__bid__overview_layout_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewLayoutView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Layout"
+      },
+      "put": {
+        "operationId": "put_layout_api_bids__bid__overview_layout_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OverviewLayoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OverviewLayoutView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Layout"
       }
     },
     "/api/bids/{bid}/plan": {

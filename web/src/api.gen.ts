@@ -402,6 +402,25 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/overview/layout": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Layout */
+        get: operations["get_layout_api_bids__bid__overview_layout_get"];
+        /** Put Layout */
+        put: operations["put_layout_api_bids__bid__overview_layout_put"];
+        post?: never;
+        /** Reset Layout */
+        delete: operations["reset_layout_api_bids__bid__overview_layout_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/plan": {
         parameters: {
             query?: never;
@@ -1317,6 +1336,38 @@ export interface components {
             text: string;
         } & {
             [key: string]: unknown;
+        };
+        /** OverviewCard */
+        OverviewCard: {
+            /** Key */
+            key: string;
+            /**
+             * Width
+             * @enum {string}
+             */
+            width: "half" | "full";
+        };
+        /**
+         * OverviewLayoutIn
+         * @description The Overview's cards in order, and the cards hidden. Every card is named once in one of the two.
+         */
+        OverviewLayoutIn: {
+            /** Cards */
+            cards: components["schemas"]["OverviewCard"][];
+            /**
+             * Hidden
+             * @default []
+             */
+            hidden: string[];
+        };
+        /** OverviewLayoutView */
+        OverviewLayoutView: {
+            /** Cards */
+            cards: components["schemas"]["OverviewCard"][];
+            /** Hidden */
+            hidden: string[];
+            /** Saved */
+            saved: boolean;
         };
         /** OverviewView */
         OverviewView: {
@@ -2695,6 +2746,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OverviewView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_layout_api_bids__bid__overview_layout_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewLayoutView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_layout_api_bids__bid__overview_layout_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OverviewLayoutIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewLayoutView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_layout_api_bids__bid__overview_layout_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewLayoutView"];
                 };
             };
             /** @description Validation Error */

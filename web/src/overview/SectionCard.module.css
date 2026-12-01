@@ -1,12 +1,17 @@
 .card { display: flex; flex-direction: column; }
+/* The fold's title and panel have padding of their own: the card keeps only a little, so titles line up with the page. */
+section.card { padding: var(--space-1) var(--space-2); }
 .head { display: flex; align-items: center; gap: var(--space-2); }
 .h { margin: 0; font-size: var(--font-lg); }
 .spacer { flex: 1; }
-.rows { margin: var(--space-3) 0 0; display: flex; flex-direction: column; gap: var(--space-3); }
+.rows { margin: var(--space-2) 0 0; display: flex; flex-direction: column; gap: var(--space-3); }
 .rowItem { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: var(--space-3); font-size: var(--font-md); line-height: 1.45; }
 .rowItem dt { color: var(--text-muted); font-weight: 600; }
-.rowItem dd { margin: 0; }
-.page { color: var(--text-faint); font-size: var(--font-sm); white-space: nowrap; }
+.rowItem dd { margin: 0; min-width: 0; }
+.page { display: block; margin-top: 2px; color: var(--text-faint); font-size: var(--font-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.none { color: var(--text-faint); font-style: italic; }
+.rows:empty { display: none; }
+.timeline:empty { display: none; }
 .foot { margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1px solid var(--border-soft); }
 .show { font-weight: 600; font-size: var(--font-md); }
 .timeline { list-style: none; margin: var(--space-3) 0 0; padding: 0; }

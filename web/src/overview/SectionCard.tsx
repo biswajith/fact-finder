@@ -1,16 +1,24 @@
 import { Disclosure, DisclosurePanel, DisclosureTitle } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import type { Section, SummaryRow } from '../api/blobs';
-import { pagesOf, type ViewName } from '../lib/factsView';
-import { OPEN_BY_DEFAULT, datedRows, dayWords, showFactsLink } from '../lib/overviewView';
+import type { ViewName } from '../lib/factsView';
+import { OPEN_BY_DEFAULT, datedRows, dayWords, showFactsLink, sourcesOf } from '../lib/overviewView';
 import { Chip } from '../ui/Chip';
 import page from '../ui/Page.module.css';
 import styles from './SectionCard.module.css';
 
 interface Props { bid: string; s: Section; view: ViewName }
 
+/** Where the row comes from, on its own line under the text; a long list is cut to two with the rest in a tooltip. */
 function Pages({ r }: { r: SummaryRow }) {
-  return <>{pagesOf(r.page) && <span className={styles.page}> p. {pagesOf(r.page)}</span>}</>;
+  const src = sourcesOf(r.page);
+  if (!src.shown) return null;
+  return <span className={styles.page} title={src.all}>{src.shown}{src.more > 0 && <> +{src.more} more</>}</span>;
+}
+
+/** A summary that has not been written yet says so, instead of drawing an empty box. */
+function NotWritten() {
+  return <p className={styles.note}>Not written yet. Update summaries writes it from the facts.</p>;
 }
 
 function Head({ s }: { s: Section }) {
@@ -30,14 +38,17 @@ function Foot({ bid, s, view }: Props) {
 export function SectionCard({ bid, s, view }: Props) {
   return (
     <section className={`${page.card} ${styles.card}`} aria-label={s.title}>
-      <Disclosure defaultExpanded={OPEN_BY_DEFAULT.includes(s.key)}>
+      <Disclosure isQuiet defaultExpanded={OPEN_BY_DEFAULT.includes(s.key)}>
         <DisclosureTitle><Head s={s} /></DisclosureTitle>
         <DisclosurePanel>
+          {s.rows.length === 0 && <NotWritten />}
           <dl className={styles.rows}>
             {s.rows.map((r) => (
               <div key={`${r.row}-${r.text}`} className={styles.rowItem}>
                 <dt>{r.row}</dt>
-                <dd>{r.text}<Pages r={r} />{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}</dd>
+                {r.text
+                  ? <dd>{r.text}{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}<Pages r={r} /></dd>
+                  : <dd className={styles.none}>Not stated in the documents</dd>}
               </div>
             ))}
           </dl>
@@ -53,9 +64,10 @@ export function DatesCard({ bid, s, view }: Props) {
   const dated = datedRows(s.rows);
   return (
     <section className={`${page.card} ${styles.card}`} aria-label={s.title}>
-      <Disclosure defaultExpanded={OPEN_BY_DEFAULT.includes(s.key)}>
+      <Disclosure isQuiet defaultExpanded={OPEN_BY_DEFAULT.includes(s.key)}>
         <DisclosureTitle><Head s={s} /></DisclosureTitle>
         <DisclosurePanel>
+          {s.rows.length === 0 && <NotWritten />}
           <ol className={styles.timeline}>
             {dated.map((r, i) => (
               <li key={`${r.row}-${i}`} className={styles.stop}>

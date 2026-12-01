@@ -66,7 +66,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
 ## T3 "The date (or value) on the Overview is wrong"
 
 The Overview's cards come from the summaries; its counts come from the facts
-(`src/fact_extractor/api/summaries.py:48-50` `The counts the Overview's tiles show`). Key dates is the `dates` section:
+(`src/fact_extractor/api/summaries.py:58-60` `The counts the Overview's tiles show`). Key dates is the `dates` section:
 the model writes one row per event, and code checks its date and time against the cited facts (D 10.9).
 
 1. Find the row in `summaries.json` (`.sections.dates.rows`), its `fact_ids` and `checked`.

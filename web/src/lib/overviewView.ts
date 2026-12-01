@@ -1,15 +1,9 @@
-// What the Overview draws from the summaries: the order of its cards, which start open, the dated rows of the timeline, and the tiles.
+// What the Overview draws from the summaries: which cards start open, the dated rows of the timeline, and the tiles.
 import type { Section, SummaryRow } from '../api/blobs';
-import { factsLink, type ViewName } from './factsView';
-
-/** The cards, in the order a bid manager reads them. Key dates is the timeline above them. */
-export const CARD_ORDER = ['submission', 'gates', 'buyer', 'scoring', 'contract', 'requirements', 'questions'];
+import { factsLink, pagesOf, type ViewName } from './factsView';
 
 /** Key dates, Submission and Go/no-go start open; the rest start folded. */
 export const OPEN_BY_DEFAULT = ['dates', 'submission', 'gates'];
-
-export const cardsOf = (sections: Section[]): Section[] =>
-  CARD_ORDER.map((k) => sections.find((s) => s.key === k)).filter((s): s is Section => s !== undefined);
 
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -37,3 +31,11 @@ export function tilesOf(bid: string, view: ViewName, openConflicts: number, coun
 
 /** The link under a card: the facts of its categories, in the chosen view. */
 export const showFactsLink = (bid: string, s: Pick<Section, 'codes'>, view: ViewName): string => factsLink(bid, { cats: s.codes, view });
+
+export interface Sources { shown: string; more: number; all: string }
+
+/** Where a row comes from, short enough for one line: the first two places (a bare number is a page), then how many more. All of them go in a tooltip. */
+export function sourcesOf(pages: string, keep = 2): Sources {
+  const all = pagesOf(pages).split(';').map((p) => p.trim()).filter(Boolean).map((p) => (/^\d+$/.test(p) ? `p. ${p}` : p));
+  return { shown: all.slice(0, keep).join('; '), more: Math.max(0, all.length - keep), all: all.join('; ') };
+}

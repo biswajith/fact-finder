@@ -1,0 +1,9 @@
+.frame { background: var(--surface); border: 1px dashed var(--accent-line); border-radius: var(--radius); cursor: grab; transition: box-shadow 120ms, opacity 120ms; }
+.frame:hover { box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08); }
+.lifted { opacity: 0.4; }
+.target { box-shadow: -4px 0 0 0 var(--accent), 0 2px 8px rgba(0, 0, 0, 0.08); }
+.bar { display: flex; align-items: center; gap: var(--space-1); padding: var(--space-1) var(--space-2) var(--space-1) var(--space-3); border-bottom: 1px solid var(--border-soft); }
+.grip { display: inline-flex; color: var(--text-faint); }
+.title { flex: 1; min-width: 0; font-weight: 700; font-size: var(--font-md); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.preview { padding: var(--space-3) var(--space-4); color: var(--text-muted); font-size: var(--font-md); }
+@media (prefers-reduced-motion: reduce) { .frame { transition: none; } }

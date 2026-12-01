@@ -20,6 +20,30 @@ test('the overview opens three cards, folds the rest, and links each to its fact
   await expect(page.getByRole('button', { name: 'Submission delivery' })).toHaveAttribute('aria-pressed', 'true');
 });
 
+test('the overview layout is edited per bid: a card hidden stays hidden after a reload, comes back, and resets', async ({ page, request }) => {
+  await request.delete('/api/bids/durham/overview/layout');
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Customize' }).click();
+  const contract = page.getByRole('region', { name: 'Contract' });
+  await contract.getByRole('button', { name: 'Full width' }).click();
+  await expect(contract.getByRole('button', { name: 'Half width' })).toBeVisible();
+  await contract.getByRole('button', { name: 'Hide this card' }).click();
+  await expect(contract).toHaveCount(0);
+  await page.getByRole('button', { name: 'Done' }).click();
+
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Submission' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Contract' })).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('button', { name: 'Add a hidden card back' }).click();
+  await page.getByRole('menuitem', { name: /Contract/ }).click();
+  await expect(page.getByRole('region', { name: 'Contract' })).toBeVisible();
+  await page.getByRole('button', { name: 'Reset to default' }).click();
+  await expect(page.getByRole('button', { name: 'Reset to default' })).toBeDisabled();
+  expect((await (await request.get('/api/bids/durham/overview/layout')).json()).saved).toBe(false);
+});
+
 test('the overview filter changes the view in the URL and the counts', async ({ page }) => {
   await page.goto('/bids/durham/overview');
   await page.getByRole('button', { name: /Which facts/ }).click();

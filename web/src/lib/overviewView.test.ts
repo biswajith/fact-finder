@@ -1,17 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { Section, SummaryRow } from '../api/blobs';
-import { CARD_ORDER, OPEN_BY_DEFAULT, cardsOf, datedRows, dayWords, needsWriting, showFactsLink, tilesOf } from './overviewView';
+import { OPEN_BY_DEFAULT, datedRows, dayWords, needsWriting, showFactsLink, sourcesOf, tilesOf } from './overviewView';
 
 const section = (key: string, over: Partial<Section> = {}): Section => ({ key, title: key, codes: ['D'], rows: [{ row: 'a', text: 't', page: '1', fact_ids: [], checked: true }], source: 'app', generated_at: '', stale: false, updating: false, fact_count: 1, uncovered: [], ...over });
 const row = (day: string): SummaryRow => ({ row: day, text: 'x', page: '1', fact_ids: [], checked: true });
 
 describe('the cards', () => {
-  it('come in reading order, leaving out a section the server does not send and Key dates, which is the timeline', () => {
-    const sections = ['dates', 'buyer', 'submission', 'gates'].map((k) => section(k));
-    expect(cardsOf(sections).map((s) => s.key)).toEqual(['submission', 'gates', 'buyer']);
-    expect(CARD_ORDER).not.toContain('dates');
-  });
-
   it('start open only for Key dates, Submission and Go/no-go', () => {
     expect(OPEN_BY_DEFAULT).toEqual(['dates', 'submission', 'gates']);
   });
@@ -45,5 +39,17 @@ describe('tiles and links', () => {
 
   it("link a card to the facts of its categories", () => {
     expect(showFactsLink('durham', { codes: ['D', 'S'] }, 'After award')).toBe('/bids/durham/facts?cats=D%2CS&view=After+award');
+  });
+});
+
+describe('sources', () => {
+  it('keeps the first two places and counts the rest', () => {
+    expect(sourcesOf('1. Intro; 3. Scope; 5. Format; 0')).toEqual({ shown: '1. Intro; 3. Scope', more: 1, all: '1. Intro; 3. Scope; 5. Format' });
+  });
+  it('marks a bare number as a page', () => {
+    expect(sourcesOf('1; 1. Introduction').shown).toBe('p. 1; 1. Introduction');
+  });
+  it('is empty for a document without pages', () => {
+    expect(sourcesOf('0')).toEqual({ shown: '', more: 0, all: '' });
   });
 });

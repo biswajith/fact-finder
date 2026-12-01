@@ -7,7 +7,14 @@ from ledger_kit import MORE, make_bid
 
 from fact_extractor.ledger import Ledger
 from fact_extractor.llm import Scripted
-from fact_extractor.summaries import BY_KEY, SummaryService, decisions, input_hash, section_facts, stored
+from fact_extractor.summaries import (
+    BY_KEY,
+    SummaryService,
+    decisions,
+    input_hash,
+    section_facts,
+    stored,
+)
 
 BID = "/api/bids/b1"
 KEYS = ["buyer", "submission", "gates", "scoring", "questions", "contract", "requirements", "dates"]
@@ -226,3 +233,30 @@ async def test_every_summaries_route_of_a_bid_that_does_not_exist_is_404(c, bid)
         r = await c.request(method, p + path, **kw)
         ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
         assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
+
+
+# --- the Overview layout ------------------------------------------------------------------------------------------
+
+
+async def test_the_overview_layout_starts_as_the_default_then_saves_and_resets(c):
+    v = (await c.get(f"{BID}/overview/layout")).json()
+    assert v["saved"] is False and v["cards"][0] == {"key": "tiles", "width": "full"} and v["hidden"] == []
+    body = {"cards": [{"key": "gates", "width": "full"}, {"key": "tiles", "width": "full"}], "hidden": ["contract"]}
+    put = await c.put(f"{BID}/overview/layout", json=body)
+    assert put.status_code == 200 and put.json()["saved"] is True and put.json()["hidden"] == ["contract"]
+    got = (await c.get(f"{BID}/overview/layout")).json()
+    assert got["cards"][:2] == body["cards"] and "contract" not in [x["key"] for x in got["cards"]]
+    assert (await c.delete(f"{BID}/overview/layout")).json()["saved"] is False
+    assert (await c.get(f"{BID}/overview/layout")).json()["saved"] is False
+
+
+@pytest.mark.parametrize("body", [
+    {"cards": [{"key": "nope", "width": "half"}]},
+    {"cards": [{"key": "buyer", "width": "half"}], "hidden": ["buyer"]},
+    {"cards": [{"key": "buyer", "width": "wide"}]},
+    {"cards": [], "extra": 1},
+])
+async def test_a_bad_overview_layout_is_refused(c, body):
+    r = await c.put(f"{BID}/overview/layout", json=body)
+    assert r.status_code in (400, 422), r.text
+    assert (await c.get(f"{BID}/overview/layout")).json()["saved"] is False

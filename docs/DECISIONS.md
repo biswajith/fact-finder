@@ -686,6 +686,11 @@ Per-type reading rules (`playbooks/*.md`):
     - Overview opens only key dates, submission and go/no-go.
     - Facts page shows 60 rows.
     - Sources: 1651451; eff89fa; 1891a98; `api/static.py:18`.
+11. **The Overview is laid out per bid.** Customize lets the reader drag the cards (the counts are a card too), set each half or full width, hide one and add it back, or reset to the default.
+    - The layout is a view preference, so it is its own file, `overview.json` in the bid folder, not part of `bid.json`: saving it never rebuilds anything.
+    - A card the app adds later is shown at the end of a saved layout, so nobody loses a new card they never chose to hide; a card the app drops is dropped on read.
+    - Saves go one at a time in the order they were made, so a slow save never lands after a later one.
+    - Sources: `summaries/layout.py`; `web/src/lib/overviewLayout.ts`; `web/src/overview/LayoutEditor.tsx`.
 
 ## 15. Engineering conventions
 
