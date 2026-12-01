@@ -228,6 +228,7 @@ def _part(f: Sequence[str], anchors: Mapping[str, Unit], *, doc_no: int, problem
         return None
     unit = anchors[cite].text
     volume = "" if _empty(volume) else volume
+    label = title if _empty(label) else label  # a part the buyer gives no label is named by its title
     notes: list[str] = []
     if not (_words_in(title, unit) or _words_in(label, unit)):
         notes.append(f"its title is not in {cite}")

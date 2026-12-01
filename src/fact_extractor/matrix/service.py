@@ -311,7 +311,7 @@ class MatrixService:
             return
         raw, cost, error = await self._ask(blocks_step.SYSTEM, blocks_step.user_message(doc.label, tagged.text),
                                            f"MATRIX BLOCKS d{doc.no}")
-        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "cost": cost}
+        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "cost": cost, "raw": raw}
         if error:
             got |= {"error": error}
         else:
@@ -330,7 +330,7 @@ class MatrixService:
         labels = {d.no: d.label for d in docs}
         raw, cost, error = await self._ask(crosswalk.SYSTEM, crosswalk.user_message(ch, parts, evidence, first_words=words, doc_labels=labels),
                                            "MATRIX CROSSWALK")
-        got: Rec = {"at": ledger_entries.now(), "cost": cost, "input": self._cross_input(blocks, parts)}
+        got: Rec = {"at": ledger_entries.now(), "cost": cost, "input": self._cross_input(blocks, parts), "raw": raw}
         if error:
             got |= {"error": error}
         else:

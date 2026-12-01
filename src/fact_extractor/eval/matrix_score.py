@@ -51,14 +51,21 @@ class Score:
 def _part_map(outline: Sequence[Rec], parts: Sequence[Part], docs: Mapping[str, int]) -> dict[str, str]:
     """Reference outline ID to the app's part key: by the unit that names it, else by its title."""
     by_cite = {f"d{p.doc_no}:{p.cite}": p.key for p in parts}
-    by_title = {compact(p.title): p.key for p in parts}
     out: dict[str, str] = {}
     for o in outline:
         cite = next(iter(unit_refs([sub(o, "cite")], docs)), "")
-        key = by_cite.get(cite) or by_title.get(compact(text(o, "title")))
+        key = by_cite.get(cite) or _by_title(text(o, "title"), parts)
         if key:
             out[text(o, "id")] = key
     return out
+
+
+def _by_title(title: str, parts: Sequence[Part]) -> str:
+    """The part whose title is in the reference's title, or holds it ("Requirements Compliance Matrix" in "Attachment
+    A, Requirements Compliance Matrix (Excel)"); the longest wins."""
+    want = compact(title)
+    found = [p for p in parts if compact(p.title) and (compact(p.title) in want or want in compact(p.title))]
+    return max(found, key=lambda p: len(p.title)).key if found else ""
 
 
 def _target(t: str, part_map: Mapping[str, str]) -> str:

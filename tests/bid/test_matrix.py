@@ -275,3 +275,12 @@ async def test_the_workbook_is_for_the_buyer(drafted):
     assert header == ["Ref", "RFP reference", "Requirement", "Priority", "Proposal section", "Compliance", "Comment"]
     refs = [ws.cell(row=i, column=1).value for i in range(4, ws.max_row + 1)]
     assert "T-1" in refs and len(refs) == len(v.rows)
+
+
+def test_a_part_the_buyer_gives_no_label_is_named_by_its_title():
+    anchors = {u.id: u for u in [unit("a", "Volume 3 also holds a certificate of insurance."),
+                                 unit("b", "Volume 3 also holds a redline of the agreement.")]}
+    raw = ("PART | Volume 3 | - | Certificate of insurance | - | a\n"
+           "PART | Volume 3 | - | Agreement redline | - | b\n")
+    got = blocks.parse(raw, anchors, doc_no=2, lineage="rfp")
+    assert [p.key for p in got.parts] == ["Volume 3 / Certificate of insurance", "Volume 3 / Agreement redline"]
