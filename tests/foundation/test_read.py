@@ -114,6 +114,20 @@ def test_csv_and_xlsx_rows_become_table_rows(tmp_path: Path) -> None:
     assert [u.text for u in xlsx_doc.units] == ["Item: Uptime | Need: 99.9%"]
 
 
+def test_a_sheet_header_is_the_first_row_nearly_as_wide_as_the_table() -> None:
+    """A title and a fill-in line above the table are sentences, not the header; a sheet of notes has no header."""
+    form = (b"Supplier Questionnaire,,,\nBidder name:,,,\nDiscount offered (%):,,Enter a whole number,\n,,,\n"
+            b"Ref,Topic,Question,Answer\nGeneral,,,\nQ-1,Support,Is support available at weekends?,\n")
+    units = read_bytes(form, "form.csv").units
+    assert [(u.kind, u.text) for u in units] == [
+        ("sentence", "Supplier Questionnaire"), ("sentence", "Bidder name:"),
+        ("sentence", "Discount offered (%): Enter a whole number"), ("sentence", "General"),
+        ("table_row", "Ref: Q-1 | Topic: Support | Question: Is support available at weekends?"),
+    ]
+    notes = read_bytes(b"Read the guidance first.\nAnswer every question.\n", "notes.csv").units
+    assert [(u.kind, u.text) for u in notes] == [("sentence", "Read the guidance first."), ("sentence", "Answer every question.")]
+
+
 def test_word_headings_lists_and_tables(tmp_path: Path) -> None:
     from docx import Document as W
 

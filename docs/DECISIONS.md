@@ -85,9 +85,10 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Wrapped lines are joined only when the previous line has no closing punctuation and the next starts in lower case, so separate turns and log entries are not merged.
     - Sources: `read/notes.py:21`; `read/notes.py:111`.
 11. **Sheets.**
-    - One sheet is one page; the first non-empty row is the header.
-    - Each row is a table row with blank cells left out. A row with exactly one value is a sentence (an instruction or title).
-    - Source: `read/sheet.py:62`; `read/sheet.py:38`.
+    - One sheet is one page. The header is the first row with two values or more that fills at least three quarters of the widest row.
+    - Rows above the header are sentences: a title or a fill-in line ("Bidder name:"). Below it, each row is a table row with blank cells left out, and a row with exactly one value is a sentence (an instruction or a section title).
+    - Why: the first non-empty row was taken as the header, and a buyer's form usually starts with a title. The title was lost, and every row was labelled with it instead of the column names (Caldera's compliance form: "Attachment A…: M-1 | Column 2: Hosting").
+    - Source: `read/sheet.py:71`; `read/sheet.py:42`.
 12. **An unreadable file is still a document** the user can classify by hand. Source: `read/files.py:80`.
 13. **Call transcripts.**
     - Original: parse Gong JSON plus `[hh:mm:ss] Name:` lines. **[REVERSED → 75ccfe0]**

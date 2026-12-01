@@ -1,0 +1,252 @@
+# Compliance matrix: design
+
+Fourth version, 2026-12-01, revised after an independent review of the third. Accepted on 2026-12-01 with the
+recommended answers (last section). The earlier matrix code is set aside in `git stash` ("compliance matrix v3 code"),
+not committed.
+
+## What a bid manager builds
+
+General practice (Shipley, APMP), from general knowledge:
+
+1. **Shred the RFP**: every statement that binds the bidder becomes a row, in the buyer's words, with its RFP reference.
+2. **Build the proposal outline** from the instructions: volumes, sections, page and word limits, the criteria scored
+   in each.
+3. **Map** each row to where it is answered: one or more sections, the whole proposal, the forms package, or nowhere
+   (acknowledge only).
+4. **Track** a compliance answer (comply, partial, exception, roadmap), a writer and a status, then check before
+   submission. Fill in the buyer's own compliance form if one is supplied.
+
+The value is completeness with traceability. A matrix the team cannot trust to be complete is worse than none.
+
+## What went wrong in the earlier versions
+
+| Version | Idea | Why it fails |
+| --- | --- | --- |
+| 1 | A list of R, G and X facts | No outline and no mapping, so it is not a matrix |
+| 2 | Outline read from facts; a model assigns every row | The outline is mostly in headings, list items and table rows, which are rarely facts. Every row would be guessed where the RFP had already said |
+| 3 | Outline from units; four placement levels; rows from fact categories | Rows were the weakest part, and nothing measured them. Placement spans had end points that code cannot check. Decisions were keyed on IDs that change |
+
+## What the three RFPs show
+
+Read unit by unit. Caldera's data is on `main`; Ulster's and Durham's are in the rewrite worktree, `runs-live/`.
+
+**Where each RFP prescribes the outline**
+
+| RFP | How the outline is given |
+| --- | --- |
+| Caldera | A table in 5.3, one row per section. The Cover Letter is also defined in 5.5. Limits are given in words, as "not counted", and as a combined 20 pages |
+| Ulster | Headings SECTION I to V. SECTION IV has no heading of its own: it is glued into the sentence p9.10, so the stored section of p9.10 to p9.14 wrongly says SECTION III |
+| Durham | A numbered list in 3.17. The Executive Summary is only in its lead-in sentence. A list in 3.15 disagrees with it on attachment letters |
+
+**Candidate rows (buyer facts S, R, G, X, E)**
+
+| RFP | Rows | What is wrong with them |
+| --- | --- | --- |
+| Caldera | 166 | The go-live commitment (p5.5) is labelled D, so it drops out. Scoring-scale table rows (7.3) are not requirements |
+| Ulster | 260 | 65 are fragments of return forms (p35+, "E-MAIL: ____"), where a bid manager wants about one row per form. 40 R facts sit inside contract articles, and 29 C facts sit outside them |
+| Durham | 243 | Context sentences ("Testing … will be critical"). Durham's 3.17 asks for the functional requirements in Excel templates that are not in the bid |
+
+**How much of each RFP the RFP itself places**
+
+The independent review drew the spans by hand. These are estimates:
+
+| RFP | Rows the RFP itself places | Share | What is left |
+| --- | --- | --- | --- |
+| Caldera | 54 | 33% | The 35 form rows, where the buyer asks the bidder to pick the section, and about 60 rows that span the whole proposal |
+| Ulster | 103 | 40% | 63 of these are form fragments. 23 qualification rows have no stated home |
+| Durham | 140 | 58% | Almost all land on three Excel-template items |
+
+No fact in the three bids has `replaced_by` set, so nothing stored tests how an addendum changes a row.
+
+## The lesson
+
+The unit of work is the **RFP block** (a numbered section, a form, a contract article, an evaluation table), not the
+sentence and not the fact. A bid manager reasons in blocks:
+
+- "Section 2.0 Scope of Work is answered in our Section III."
+- "The return forms go in the forms package."
+- "The contract articles are acknowledged, with exceptions in Section 7."
+
+Ulster has about 20 to 45 blocks per RFP and 260 candidate facts; the other two are similar. A person can check 40
+block decisions, but not 260 row decisions.
+
+## Design
+
+### 1. Blocks: cut the RFP into its parts
+
+- One model call, BLOCKS, over the tagged units of a buyer document. It answers one line per block, giving the unit
+  where the block **starts**. A block ends where the next one starts, so there are no end points to check.
+- Code checks that each start unit exists and is in order, and that the block's label is in the start unit's text. This
+  catches the glued "SECTIONIV" and Durham's headings "4." that were labelled "-".
+- Each block gets the buyer's own label ("2.0 Scope of Work", "SECTION III", "Attachment A"). The label is the block's
+  identity, so it survives a re-read and a reissue. A model-made ID would not.
+- Each block gets a **kind**:
+
+  | Kind | What its facts become |
+  | --- | --- |
+  | instructions | Rows, and they define the outline |
+  | scope or requirements | Rows |
+  | evaluation | Criteria and points on proposal sections; scoring scales are not rows |
+  | buyer form | One row per form row, keyed by the form's IDs (M-1, R-07) |
+  | return form | **One row per form**; its fill-in fields are details, not rows |
+  | contract | One "acknowledge, or list exceptions" row, with the risky terms listed under it |
+  | schedule | Dates; a date that commits the bidder (go-live) becomes a row |
+  | background | No rows |
+
+- This fixes what was wrong with the rows: kind comes from where a fact is, not from its label, which flips about 1 in
+  10. The form fragments collapse into one row per form, contract terms are judged by the article they sit in, and the
+  go-live date in a scope block is a row.
+
+### 2. Rows
+
+- A row is a buyer fact in a block that yields rows (with `also`, and without the post-award filter unless the team
+  turns it on), or a form row. It shows the buyer's words and the RFP reference (block label, page).
+- The team can mark a row **not a requirement**, merge two rows as the **same**, or **add** a row the shred missed.
+  Each is a ledger entry: logged and undoable.
+- **Identity**: a row is keyed by (document lineage, block label, form ID or the source text). Document lineage follows
+  `previous` through reissues. A decision that cannot be re-attached after a re-read is listed as lost, never dropped
+  silently.
+
+### 3. The outline
+
+- The same BLOCKS call names the proposal's parts. Each part cites the unit that names it, and code checks its title and
+  limit there. A limit that cannot be checked is dropped from the part; the part itself is kept.
+- Each part has its own limits (pages, words, not counted), any combined limit, and the criteria and points that score it.
+- The parts are keyed by the buyer's labels (Tab 1, Section 3).
+- If the buyer prescribes no outline, the team writes one, or starts from the evaluation criteria with one click.
+
+### 4. The crosswalk: where each block is answered
+
+- Each block that yields rows gets a **target**: one or more proposal parts, the **whole proposal**, the **forms
+  package**, or **acknowledge only**.
+- The target is proposed together with **the unit that says so**, when the RFP says so (Ulster p9.1 for the Scope of
+  Work; Caldera's "Evaluated under" column). Without such a unit it is marked as a suggestion.
+- **Nothing is settled until a person confirms it.** Confirming is one click per block, not per row. A citation makes a
+  proposal easy to check; it does not make it right. The traps found so far:
+  - A Volume 3 instruction that says "Section 7 of Volume 1".
+  - "Section 4" meaning the proposal's part in one place and the RFP's own section in another.
+- Rows take their block's target. The team can override any row.
+- Rows of the buyer's form, and rows the block does not settle, get a per-row suggestion from a second call. This is
+  the only per-row judgement, and it is still confirmed by a person.
+
+### 5. Responses and export
+
+- Each row has a compliance answer: comply, partial, exception or roadmap, or the choices of the buyer's form. It also
+  has an owner and a comment.
+- The Excel export columns: Ref, RFP reference, Requirement (the buyer's words), Kind, Target, Confirmed, Response,
+  Owner, Comment, Source. An export meant for the buyer leaves out internal citations, owners and comments.
+- Writing into the buyer's own form comes after its prerequisites.
+
+### 6. When documents change
+
+- An addendum's new or changed facts are placed by their block, and marked "new" or "changed, check".
+- A reissue's blocks match the old ones by label, so their decisions carry over.
+- None of this has a stored test case yet (no `replaced_by` anywhere). A bid with an addendum is needed before it can
+  be trusted.
+
+## Prerequisites
+
+These change unit IDs, so they come first and the reference set is built after them. Studied on 2026-12-01 against
+Caldera's stored reading.
+
+### 1. Sheet header (done, not committed)
+
+- **Found.** The first non-empty row was the header. Every sheet of Caldera's workbook starts with a title, so:
+  - the title was never a unit;
+  - the real column header became a data row;
+  - every form row was labelled with the title, not the column names. Stored M-1 reads "Attachment A. Requirements
+    Compliance Matrix: M-1 | Column 2: Hosting | …", so the model never saw "Req ID", "Priority" or "Related challenge".
+- **A plain "two values or more" rule is also wrong.** A fill-in line above the table ("Annual increase cap (%): |
+  Enter as a percentage") has two values.
+- **Fixed** (`read/sheet.py`). The header is the first row with two values or more that fills at least three quarters of
+  the widest row. Rows above it are sentences. M-1 now reads "Req ID: M-1 | Category: Hosting | Requirement: … |
+  Priority: Mandatory". Tested with a generic form; `docs/DECISIONS.md` item 11 updated.
+
+### 2. A reference to another buyer document reported as missing
+
+- **Found.**
+  - Caldera's bid has 25 Q facts from the workbook: 21 say "refers to "C-4", which is not in the document", and four
+    name "Volume 1", "RFP Section 1.4" or "Section 2.1".
+  - All but "Volume 1" are headings of the main RFP (document 2). "Volume 1" is the bidder's own volume.
+- **Why.**
+  - XREF checks each document alone.
+  - A reference with no target is held for the bid stage only on a document whose playbook role is not "base"
+    (`bid/process.py:213`): an addendum.
+  - The workbook is a second base document, the RFP's own attachments, so nothing holds its references.
+- **Plan** (no model call):
+  - Hold a section reference with no target on every buyer document that has an earlier buyer document in the bid,
+    not only on addenda.
+  - At the bid stage, code settles a held reference when an earlier buyer document has a heading, list item or table
+    row that **starts with** the reference's identifier ("C-4", "1.4").
+  - What code cannot settle goes to RELATE as now, or becomes the Q fact as before.
+  - On Caldera this settles C-1 to C-5, 1.4 and 2.1, and leaves "Volume 1", which is the cautious result.
+- **To check while building:**
+  - whether a stored reading is reused when only the holding changes;
+  - that a document read before the one it points at keeps its Q fact (nothing earlier to settle it).
+- **Test:** a two-document bid in fixtures, no model.
+
+### 3. The playbook of a buyer form
+
+- **Found.** The model proposed `fill-in-template` for Caldera's workbook. `rfp` was confirmed at intake, so the workbook
+  ran XREF (which caused prerequisite 2) and none of the form reading.
+- **Not a code fix.** The proposal was right. What remains:
+  - `fill-in-template` has no G or X code, while the form's M-1 to M-5 are pass-or-fail gates. In the matrix, a buyer
+    form's rows take their kind from the block, so this matters less there than in the facts.
+  - Re-read the workbook with `fill-in-template` after 1 and 2. That is one document, about 11 model calls (80k tokens
+    in, 17k out last time), and it **needs your OK**.
+  - Compare its rows with the reference set (step 2 of the build), not by eye.
+
+## Measurement, before any prompt is trusted
+
+**The reference.** For each RFP, a person writes:
+
+- the requirements as a bid manager would list them, with the units each comes from (not taken from our facts, so a
+  requirement that never became a fact is still counted);
+- the blocks, with their labels, kinds and targets;
+- the outline.
+
+**The scores.**
+
+| What | How it is reported |
+| --- | --- |
+| Requirement recall | Reference requirements that have a row. Every miss listed |
+| Row precision and granularity | Rows a bid manager would keep; rows per reference requirement |
+| Blocks | Starts found; kind right; target right, with the citing unit |
+| Outline | Parts found; limits right |
+| Stability | Blocks and targets across two runs |
+
+**Sets.** Caldera, Ulster and Durham are the design set. At least one **hold-out RFP** is needed before results are
+believed: a federal one with Section L and M, and one with an addendum. With 50 to 250 rows per RFP, report counts
+and list every error, not percentages that cannot tell 95% from 98%.
+
+## Build order
+
+1. The prerequisites.
+2. The reference sets and a scorer that makes no model call.
+3. BLOCKS: blocks, kinds and outline. Then rows from blocks, curation and identity. Score rows first.
+4. The crosswalk, with block confirmation. Score it.
+5. Per-row suggestions for the buyer's form and leftovers. Score them.
+6. Responses and the Excel export.
+
+## The code built so far
+
+| Code | What happens to it |
+| --- | --- |
+| Row selection by category (`ledger/matrix.py`) | Replaced by rows from blocks |
+| OUTLINE over facts (`matrix/outline.py`) | Replaced by BLOCKS over units |
+| ASSIGN for every row (`matrix/assign.py`) | Kept in form, reduced to step 5 |
+| Ledger entries for outline and assignment, and their undo; the page frame; the API shape | Kept, adapted |
+
+Recommended: revert the uncommitted matrix code now, keep this document, and build from step 1.
+
+## Decisions (accepted 2026-12-01)
+
+1. **Where the matrix lives.** The app produces the draft and the team confirms it here. Owners and status move to Excel.
+   Keeping the whole lifecycle in the app can come later.
+2. **Contract terms.** Judged by the article they sit in: one "acknowledge, or list exceptions" row, with the risky
+   terms under it.
+3. **When the model is asked.** On request from the page, until the scores are known.
+4. **The reference sets.** Drafted for Caldera, Ulster and Durham from the documents themselves, not from our facts,
+   and checked by the user.
+5. **A hold-out RFP.** Still needed: a federal RFP with Section L and M, and one with an addendum.
+6. **The earlier code.** Set aside in `git stash`, not committed. Building starts at step 1.
