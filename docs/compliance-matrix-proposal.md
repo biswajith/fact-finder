@@ -283,7 +283,15 @@ left is the code's, not the model's:
 | Contract: one row, not the two the user chose | The row covers the whole block (CAL-075 and CAL-076); "contract on Attachment D" is not a row of its own |
 | 13 rows that match nothing | Lead-ins ("must meet the following"), limit rules (p8.12, p8.13), workbook fill-in notes |
 
-The model's own score comes from the first run on `caldera-2`, which needs the user's OK.
+**The first model run** (`caldera-2`, 2026-12-01, with the user's OK): 5 calls, 22.6k tokens in, 5.5k out, 34 seconds,
+about half a US cent. 93 of 94 requirements in the matrix; 77 of 93 places right; 38 of 39 blocks (6 of another kind);
+13 of 13 parts, with the criteria and points that score each. What differs:
+
+- Places: M-1 to M-5 are not also placed in the cover letter (Tab 1); R-30 goes to Section 2, not Section 7 as the
+  user decided (PLACE does not see that 4.1 puts it out of scope); the certification rules go to Section 4, not the
+  whole proposal (arguably better).
+- Kinds: 8. General Terms read as rules, 5.5 Cover Letter as a return form, the workbook's instructions as background.
+- Two Volume 3 parts were both labelled "-", so one was dropped; fixed (named by title) for the next run.
 
 ## Build order
 
