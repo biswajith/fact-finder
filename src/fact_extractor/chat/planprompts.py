@@ -15,7 +15,8 @@ REVISE_PROMPT = (
 _PLAN_RULES = (
     "Each step is one short action you will take with your tools (look something up, check, change, raise a "
     "conflict), in words the customer can read, naming the facts it touches by ID: at most {max_ids} in a step, each "
-    "in its own square brackets like [f_0123456789], only IDs a tool returned; when a step covers more, name the "
+    "in its own square brackets like [f_0123456789], only IDs a tool returned (a conflict by its own ID as the tools "
+    "gave it, like [d:0123456789] or [q:f_0123456789]; never rewrite it as a fact ID); when a step covers more, name the "
     "main ones and put the rest in findings. Do not plan again a "
     "lookup whose result you already have. When a change would leave records of what someone said or decided (facts "
     "from a call or from our notes) stating the old value, propose updating them in a step of its own that names "

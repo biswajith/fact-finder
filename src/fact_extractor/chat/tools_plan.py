@@ -68,7 +68,8 @@ def _checked_steps(ctx: Ctx, steps: list[str] | None) -> tuple[list[str], list[s
     if len(steps) > MAX_STEPS:
         raise ToolError(f"use at most {MAX_STEPS} steps")
     steps, moved = trim_step_ids(steps)
-    problems = step_id_problems(steps, {text(f, "fact_id") for f in ctx.ledger.state().visible()})
+    state = ctx.ledger.state()
+    problems = step_id_problems(steps, {text(f, "fact_id") for f in state.visible()}, {text(c, "id") for c in state.conflicts})
     if problems:
         raise ToolError("; ".join(problems))
     return steps, moved

@@ -750,6 +750,10 @@ def as_chatted_now(stored: dict) -> dict:
     text = json.dumps(stored)
     assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
     text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
+    # a plan step may name a conflict by its own ID (DECISIONS 12.20)
+    text = text.replace("only IDs a tool returned; when a step covers more",
+                        "only IDs a tool returned (a conflict by its own ID as the tools gave it, like [d:0123456789] or "
+                        "[q:f_0123456789]; never rewrite it as a fact ID); when a step covers more")
     return with_about(json.loads(_named_by_label(text)))
 
 

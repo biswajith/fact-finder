@@ -375,7 +375,14 @@ def test_step_id_problems():
     assert P.step_id_problems(["Check [f_d1] and [f_d2]", "Answer"], known) == []
     assert "f_zz9, which no tool returned" in P.step_id_problems(["Check [f_zz9]"], known)[0]
     assert "[f_d1, f_d2]" in P.step_id_problems(["Check [f_d1, f_d2]"], known)[0]
-    assert "[q:f_d1]" in P.step_id_problems(["Check [q:f_d1]"], known)[0]
+    # a conflict is named by its own ID; written as a fact ID, the error says which conflict was meant
+    conflicts = {"d:4b8290d677", "q:f_5f0f8cda8e"}
+    assert P.step_id_problems(["Check [d:4b8290d677] and [q:f_5f0f8cda8e] with [f_d1]"], known, conflicts) == []
+    assert P.step_id_problems(["Check [q:f_d1]"], known) == []  # the conflict of a Q fact the tools returned
+    assert "conflict d:zz, which no tool returned" in P.step_id_problems(["Check [d:zz]"], known, conflicts)[0]
+    assert P.step_id_problems(["Check [f_4b8290d677]"], known, conflicts) == [
+        "step 1 names f_4b8290d677 is not a fact, it is conflict d:4b8290d677: write a conflict as the tools gave it, like [d:4b8290d677]"]
+    assert "it is conflict q:f_5f0f8cda8e" in P.step_id_problems(["Check [f_f5f0f8cda8e]"], known, conflicts)[0]
     many = P.step_id_problems(["Read " + " ".join(f"[{i}]" for i in sorted(known))], known)
     assert many == [f"step 1 names 5 facts; name at most {PP.MAX_STEP_IDS} and put the rest in findings"]
 

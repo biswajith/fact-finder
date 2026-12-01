@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import json
 import re
-from collections.abc import Sequence
+from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
@@ -216,6 +216,12 @@ def update_steps(steps: list[Step], done: Sequence[int] | None, revise: Sequence
 
 
 _FACT_ID = re.compile(r"f_[0-9A-Za-z]+")
+_CONFLICT_REF = re.compile(r"\[\s*([a-z]:[0-9A-Za-z_]+)\s*\]")  # a conflict named as the tools give it: [d:0123456789], [q:f_0123456789]
+
+
+def _without_conflicts(step: str) -> str:
+    """The step with its conflict references taken out, so the fact-ID rules do not read [q:f_...] as a fact."""
+    return _CONFLICT_REF.sub(" ", step)
 _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
 _NUMBERED = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 
@@ -229,7 +235,7 @@ def trim_step_ids(steps: Sequence[str]) -> tuple[list[str], list[str]]:
     with fewer IDs, at the cost of a round and a failed step the customer sees."""
     out, moved = [], []
     for step in steps:
-        ids = list(dict.fromkeys(_FACT_ID.findall(step)))
+        ids = list(dict.fromkeys(_FACT_ID.findall(_without_conflicts(step))))
         for i in ids[MAX_STEP_IDS:]:
             cut = re.sub(_EXTRA_ID.format(id=re.escape(i)), "", step)
             if cut != step:
@@ -239,17 +245,31 @@ def trim_step_ids(steps: Sequence[str]) -> tuple[list[str], list[str]]:
     return out, list(dict.fromkeys(moved))
 
 
-def step_id_problems(steps: Sequence[str], known: set[str]) -> list[str]:
-    """What is wrong with the fact IDs the steps name, one line each: an ID no tool returned, IDs not each in their own square
-    brackets, or more than MAX_STEP_IDS facts in one step (left only when `trim_step_ids` could not take them out). [] when
-    nothing is."""
+def _unknown_fact(i: str, conflicts: set[str]) -> str:
+    """Why a fact ID is refused; a conflict written in fact-ID form says which conflict it is, so the next try names it right."""
+    tail = i[2:]
+    meant = next((c for c in sorted(conflicts) if c.split(":", 1)[1].removeprefix("f_") in (tail, tail[1:])), "")
+    if meant:
+        return f"{i} is not a fact, it is conflict {meant}: write a conflict as the tools gave it, like [{meant}]"
+    return f"{i}, which no tool returned; use only IDs from the tools"
+
+
+def step_id_problems(steps: Sequence[str], known: set[str], conflicts: Iterable[str] = ()) -> list[str]:
+    """What is wrong with the IDs the steps name, one line each: a fact or conflict ID no tool returned, fact IDs not each in
+    their own square brackets, or more than MAX_STEP_IDS facts in one step (left only when `trim_step_ids` could not take
+    them out). A step may name conflicts by their IDs (`conflicts`), which do not count as facts. [] when nothing is."""
+    cids = set(conflicts)
     problems = []
     for n, step in enumerate(steps, start=1):
-        ids = list(dict.fromkeys(_FACT_ID.findall(step)))
+        bad_conflicts = [c for c in _CONFLICT_REF.findall(step) if c not in cids and c.split(":", 1)[1] not in known]
+        if bad_conflicts:
+            problems.append(f"step {n} names conflict {bad_conflicts[0]}, which no tool returned; use only IDs from the tools")
+        rest = _without_conflicts(step)
+        ids = list(dict.fromkeys(_FACT_ID.findall(rest)))
         unknown = [i for i in ids if i not in known]
         if unknown:
-            problems.append(f"step {n} names {', '.join(unknown)}, which no tool returned; use only IDs from the tools")
-        odd = [g for g in _BRACKETS.findall(step) if _FACT_ID.search(g) and g.strip() not in known]
+            problems.append(f"step {n} names {'; '.join(_unknown_fact(i, cids) for i in unknown)}")
+        odd = [g for g in _BRACKETS.findall(rest) if _FACT_ID.search(g) and g.strip() not in known]
         if odd and not unknown:
             problems.append(f"step {n} writes [{odd[0]}]; put each fact ID alone in its own square brackets, like [f_0123456789]")
         if len(ids) > MAX_STEP_IDS:

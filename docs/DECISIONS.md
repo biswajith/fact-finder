@@ -520,6 +520,10 @@ Per-type reading rules (`playbooks/*.md`):
     - Steps name at most 4 facts by IDs a tool returned. A step naming more keeps its first 4; the rest go into the
       findings ("Also relevant: …") instead of the plan being refused. Refusing cost a round and showed a failed
       step, and the model only sent the same plan again with fewer IDs (2026-12-01; `chat/plan.py` `trim_step_ids`).
+    - A step may name a conflict by its own ID, like [d:0123456789] or [q:f_0123456789] (2026-12-01). Only fact IDs were
+      allowed, so a model that wanted a step to cover open conflicts rewrote their IDs as fact IDs (d:4b8290d677 as
+      f_4b8290d677) and the plan was refused twice. A fact ID that is really a conflict's is refused with the conflict
+      named, so the next try writes it right.
     - Findings are kept for execution; an ambiguous message gets a question.
     - Why: "a model does not count its rounds".
     - Sources: 28d4779; `chat/explore.py:1`; `chat/explore.py:4`; `chat/planprompts.py:8`.
