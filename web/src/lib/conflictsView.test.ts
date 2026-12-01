@@ -13,6 +13,12 @@ describe('filterConflicts', () => {
     expect(filterConflicts(list, { origin: 'all', status: 'resolved' })).toHaveLength(2);
   });
 
+  it('puts a plan that breaks a rule first and keeps the rest in the server\'s order', () => {
+    const breach = { ...c('ladder', 'open'), id: 'b', reason: 'breaks a rule' } as Conflict;
+    const got = filterConflicts([c('xref', 'open'), c('check', 'open'), breach, c('key', 'open')], { origin: 'all', status: 'open' });
+    expect(got.map((x) => x.origin)).toEqual(['ladder', 'xref', 'check', 'key']);
+  });
+
   it('counts the open ones and the open ones of each origin', () => {
     expect(openCount(list)).toBe(2);
     expect(originCounts(list, 'open')).toEqual({ check: 1, key: 1 });

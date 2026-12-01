@@ -22,8 +22,19 @@ export const isOpen = (c: Pick<Conflict, 'status'>): boolean => c.status !== 're
 
 export const openCount = (list: Pick<Conflict, 'status'>[]): number => list.filter(isOpen).length;
 
+/** Reasons shown before every other conflict: a plan that breaks a rule of the buyer's can disqualify the bid. */
+const FIRST_REASONS = ['breaks a rule'];
+// `reason` is a stored field the API passes through without naming it, so it is read with care.
+const reasonOf = (c: Conflict): string => {
+  const r: unknown = (c as { reason?: unknown }).reason;
+  return typeof r === 'string' ? r : '';
+};
+const rank = (c: Conflict): number => (FIRST_REASONS.includes(reasonOf(c)) ? 0 : 1);
+
+/** The conflicts the filters keep, rule breaches first; otherwise in the order the server gave. */
 export function filterConflicts(list: Conflict[], f: ConflictFilters): Conflict[] {
-  return list.filter((c) => (f.origin === 'all' || c.origin === f.origin) && (f.status === 'all' || (f.status === 'open') === isOpen(c)));
+  const kept = list.filter((c) => (f.origin === 'all' || c.origin === f.origin) && (f.status === 'all' || (f.status === 'open') === isOpen(c)));
+  return kept.map((c, i) => [rank(c), i, c] as const).sort((a, b) => a[0] - b[0] || a[1] - b[1]).map(([, , c]) => c);
 }
 
 /** How many conflicts each origin has, among those with this status. */
