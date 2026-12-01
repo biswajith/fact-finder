@@ -141,27 +141,38 @@ def clean_key(text: str) -> str:
     return ".".join(parts) if len(parts) >= 2 and all(parts) else ""
 
 
+def _tail(line: str, at: int) -> tuple[str, list[str]]:
+    """A line's unit ID and its fields from `at` on. A model sometimes writes one `|` too many, or the END line on the
+    line of the last unit, so the fields are read by what they hold and not only by where they sit."""
+    p = [x.strip() for x in line.split("|")]
+    rest = p[at:]
+    return p[0].strip("[]"), rest[:rest.index("END")] if "END" in rest else rest
+
+
+def _key_value(field_text: str) -> KeyValue | None:
+    name, sep, value = field_text.partition("=")
+    key, value = clean_key(name), " ".join(value.split())
+    return (key, value) if sep and key and value else None
+
+
 def parse_keys(text: str, ids: Sequence[str], *, at: int = 3) -> dict[str, KeyValue]:
-    """(key, value) for the units an answer gave one: the fourth field of a LABEL line (the second of a KEY line), `key=value`."""
+    """(key, value) for the units an answer gave one: the fourth field of a LABEL line (the second of a KEY line),
+    `key=value`, or the first later field that holds one."""
     want = set(ids)
     out: dict[str, KeyValue] = {}
     for line in text.splitlines():
-        p = [x.strip() for x in line.split("|")]
-        uid = p[0].strip("[]")
-        if len(p) <= at or uid not in want:
-            continue
-        name, sep, value = p[at].partition("=")
-        key, value = clean_key(name), " ".join(value.split())
-        if sep and key and value:
-            out[uid] = (key, value)
+        uid, rest = _tail(line, at)
+        found = next((kv for kv in map(_key_value, rest) if kv), None) if uid in want else None
+        if found:
+            out[uid] = found
     return out
 
 
-def _names_of(field_text: str) -> Names:
-    """The names of one `mentions` field, each once (by `mention_key`), as written."""
+def _names_of(fields: Iterable[str]) -> Names:
+    """The names of the `mentions` fields of one line, each once (by `mention_key`), as written."""
     seen: set[str] = set()
     out: list[str] = []
-    for n in field_text.split(";"):
+    for n in (n for f in fields for n in f.split(";")):
         n = " ".join(n.split()).strip(" .,")
         k = mention_key(n)
         if k and k not in seen and len(n) <= 80:
@@ -171,13 +182,13 @@ def _names_of(field_text: str) -> Names:
 
 
 def parse_mentions(text: str, ids: Sequence[str], *, at: int = 4) -> dict[str, Names]:
-    """The names an answer gave each unit: the fifth field of a LABEL line (the second of a MENTIONS line), separated by ;."""
+    """The names an answer gave each unit, separated by ;: the fifth field of a LABEL line (the second of a MENTIONS
+    line) and any field after it, since an extra `|` moves the names one field on. A field that is a `key=value` is not names."""
     want = set(ids)
     out: dict[str, Names] = {}
     for line in text.splitlines():
-        p = [x.strip() for x in line.split("|")]
-        uid = p[0].strip("[]")
-        names = _names_of(p[at]) if len(p) > at and uid in want else ()
+        uid, rest = _tail(line, at)
+        names = _names_of(f for f in rest if not _key_value(f)) if uid in want else ()
         if names:
             out[uid] = names
     return out

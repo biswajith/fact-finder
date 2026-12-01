@@ -165,7 +165,7 @@ def parse_mentions_json(text: str, ids: Sequence[str], *, shape: Shape) -> dict[
     want = set(ids)
     out: dict[str, Names] = {}
     for uid, entry in read_entries(text, shape):
-        names = _names_of(";".join(_strings(entry.get("mentions")))) if uid in want else ()
+        names = _names_of(_strings(entry.get("mentions"))) if uid in want else ()
         if names:
             out[uid] = names
     return out
