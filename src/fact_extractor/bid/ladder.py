@@ -44,17 +44,19 @@ class Applied:
 
 
 def outcome(new_level: int, old_level: int, later: bool, *, precedence_says_old: bool | None = None,
-            together: bool = False) -> str:
+            together: bool = False, disagrees: bool = False) -> str:
     """What a statement that changes or disagrees does to an existing fact.
 
-    - "conflict": the new statement is level 2 to 4. Both are kept; the user decides.
+    - "conflict": the new statement is level 2 to 4; or it is level 1 and only disagrees (`disagrees`, kind DISAGREES)
+      with a lower-level fact, which says nothing changed: what was said on a call or written in the notes stays in
+      view against the buyer's document. Both are kept; the user decides.
     - "q-fact": both are level 1 and were issued together (`together`): a contradiction, no winner.
     - "keep-old": both are level 1 and the order of precedence puts the old one first, or the new one is not the later
       issue; or the new one is level 1 and the old one is not later than it.
     - "replace": both are level 1 and the new one is later or the order of precedence puts it first (`precedence_says_old`
       is False; None means the order says nothing); or a level-1 statement changes a lower-level fact.
     """
-    if new_level >= 2:
+    if new_level >= 2 or (old_level >= 2 and disagrees):
         return "conflict"
     if old_level >= 2:
         return "replace" if later else "keep-old"
@@ -280,7 +282,8 @@ class _Run:
         old_level = number(tf, "level") or 1
         o = outcome(st.level, old_level, self.ix.pos[st.doc_id] > self.ix.pos[t.doc],
                     precedence_says_old=says_old(self.rules.precedence, t.doc, st.doc_id),
-                    together=st.level == 1 and old_level == 1 and self.ix.together(st.doc_id, t.doc))
+                    together=st.level == 1 and old_level == 1 and self.ix.together(st.doc_id, t.doc),
+                    disagrees=st.kind == "DISAGREES")
         if o == "replace":
             self._replace(st, tf, t)
         elif o == "keep-old":

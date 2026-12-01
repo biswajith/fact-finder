@@ -56,10 +56,11 @@ def test_calls_are_cut_at_a_page_once_a_call_holds_enough_units():
 
 def test_a_playbook_lists_its_own_calls_and_votes():
     doc = tagged(5)
-    assert names(plan_rows(doc, None, playbooks.load("rfp"))) == ["LABEL1", "STATE1", "CHECK", "XREF"]
+    assert names(plan_rows(doc, None, playbooks.load("rfp"))) == ["LABEL1", "STATE1", "CHECK", "XREF", "RELATE1"]
+    assert names(plan_rows(doc, None, playbooks.load("rfp"), relates=False)) == ["LABEL1", "STATE1", "CHECK", "XREF"]
     assert names(plan_rows(doc, None, playbooks.load("deal-notes"))) == ["LABEL1", "STATE1", "RELATE1"]
     assert names(plan_rows(doc, None, playbooks.load("call-transcript"))) == ["LABEL1", "STATE1", "RELATE1"]
-    assert names(plan_rows(doc, None, playbooks.load("fill-in-template"))) == ["LABEL1", "STATE1"]
+    assert names(plan_rows(doc, None, playbooks.load("fill-in-template"))) == ["LABEL1", "STATE1", "RELATE1"]
     assert names(plan_rows(doc, None, playbooks.load("change-addendum"))) == ["LABEL1", "STATE1", "CHECK", "XREF", "RELATE1"]
     assert plan_rows(doc, None, playbooks.load("deal-notes"))[0]["times"] == playbooks.load("deal-notes").votes == 3
     assert plan_rows(doc, 1, playbooks.load("deal-notes"))[0]["times"] == 1  # the caller's votes win
@@ -159,22 +160,23 @@ def test_a_plan_has_the_calls_the_cost_and_what_it_leaves_out(bid):
     assert set(got) == {"documents", "skipped", "relate_again", "total_calls", "estimate"}
     [doc] = got["documents"]
     assert (doc["no"], doc["doc_id"], doc["playbook"], doc["units"], doc["total_calls"], doc["stored"], doc["error"]) == (
-        1, "deal", "deal-notes", 5, 3, None, "")
-    assert names(doc["calls"]) == ["LABEL1", "STATE1", "RELATE1"] and got["total_calls"] == 3
-    # NOTES tags to 128 characters: 32 tokens. Each of the 3 calls sends 32 + 3000 = 3032 tokens, the first uncached.
-    # Output: 5 units at 8 (LABEL) + 40 (STATE) + 14 (RELATE) = 310. Dollars: (3032 * 0.10 + 6064 * 0.01 + 310 * 0.50) / 1e6.
-    assert got["estimate"] == {"model": MODEL, "input_tokens": 3 * 3032, "cached_tokens": 2 * 3032, "output_tokens": 310, "dollars": 0.0}
+        1, "deal", "deal-notes", 5, 2, None, "")
+    # Nothing comes before it, so RELATE has nothing to compare with and makes no call.
+    assert names(doc["calls"]) == ["LABEL1", "STATE1"] and got["total_calls"] == 2
+    # NOTES tags to 128 characters: 32 tokens. Each of the 2 calls sends 32 + 3000 = 3032 tokens, the first uncached.
+    # Output: 5 units at 8 (LABEL) + 40 (STATE) = 240. Dollars: (3032 * 0.10 + 3032 * 0.01 + 240 * 0.50) / 1e6.
+    assert got["estimate"] == {"model": MODEL, "input_tokens": 2 * 3032, "cached_tokens": 3032, "output_tokens": 240, "dollars": 0.0}
 
 
 def test_the_votes_of_a_plan_count_in_its_calls_and_tokens(bid):
     make(bid)
     got = plan(bid, ResultStore(bid.layout), 3, model=MODEL)
     [doc] = got["documents"]
-    assert doc["calls"][0] == {"call": "LABEL1", "times": 3, "units": 5, "pages": "1-2"} and doc["total_calls"] == 5
-    assert got["total_calls"] == 5
-    # five calls of 3032 tokens, the first uncached; output 5*8*3 + 5*40 + 5*14
-    assert got["estimate"]["input_tokens"] == 5 * 3032 and got["estimate"]["cached_tokens"] == 4 * 3032
-    assert got["estimate"]["output_tokens"] == 120 + 200 + 70
+    assert doc["calls"][0] == {"call": "LABEL1", "times": 3, "units": 5, "pages": "1-2"} and doc["total_calls"] == 4
+    assert got["total_calls"] == 4
+    # four calls of 3032 tokens, the first uncached; output 5*8*3 + 5*40 (no RELATE: nothing comes before it)
+    assert got["estimate"]["input_tokens"] == 4 * 3032 and got["estimate"]["cached_tokens"] == 3 * 3032
+    assert got["estimate"]["output_tokens"] == 120 + 200
     none = plan(bid, ResultStore(bid.layout), None, model=MODEL)  # none given: the playbook's own three
     assert none["estimate"] == got["estimate"]
 
@@ -183,11 +185,12 @@ def test_the_estimate_adds_up_the_documents_and_is_priced_by_the_models_table(bi
     make(bid)
     make(bid, b"# Another\n\nThe budget is 5 dollars.\n", "second.md")
     one = plan(bid, ResultStore(bid.layout), 1, model=MODEL)
-    assert [d["doc_id"] for d in one["documents"]] == ["deal", "second"] and one["total_calls"] == 6
+    assert [d["doc_id"] for d in one["documents"]] == ["deal", "second"] and one["total_calls"] == 5
     est = one["estimate"]
-    # `deal` is 32 tokens and 5 units, `second` 12 tokens and 2 units (tagged text // 4): each document pays for itself once
-    assert est == {"model": MODEL, "input_tokens": 3 * 3032 + 3 * 3012, "cached_tokens": 2 * 3032 + 2 * 3012,
-                   "output_tokens": 62 * 5 + 62 * 2, "dollars": 0.0}
+    # `deal` is 32 tokens and 5 units, `second` 12 tokens and 2 units (tagged text // 4): each document pays for itself once.
+    # Only `second` has a document before it, so only `second` pays for RELATE.
+    assert est == {"model": MODEL, "input_tokens": 2 * 3032 + 3 * 3012, "cached_tokens": 3032 + 2 * 3012,
+                   "output_tokens": 48 * 5 + 62 * 2, "dollars": 0.0}
     exact = (est["input_tokens"] - est["cached_tokens"]) * 0.10 + est["cached_tokens"] * 0.01 + est["output_tokens"] * 0.50
     assert exact / 1e6 == pytest.approx(estimate(CHAT, MODEL, est["input_tokens"], cached_tokens=est["cached_tokens"],
                                                  output_tokens=est["output_tokens"]))  # 0.00094: under half a cent
@@ -216,7 +219,7 @@ def test_a_document_that_cannot_be_read_is_shown_with_its_reason_and_costs_nothi
     by = {d["doc_id"]: d for d in got["documents"]}
     assert by["bad"]["error"].startswith("could not read this document: ") and by["bad"]["calls"] == [] and by["bad"]["units"] == 0
     assert by["bad"]["total_calls"] == 0 and by["deal"]["error"] == ""
-    assert got["total_calls"] == 3 and got["estimate"]["input_tokens"] == 3 * 3032  # as if only `deal` were there
+    assert got["total_calls"] == 2 and got["estimate"]["input_tokens"] == 2 * 3032  # as if only `deal` were there
     assert good.doc_id == "deal"
 
 

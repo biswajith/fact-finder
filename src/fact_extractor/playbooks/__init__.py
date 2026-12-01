@@ -27,7 +27,7 @@ ROLES = ("base", "change", "context")
 CALLS = ("LABEL", "STATE", "CHECK", "XREF", "RELATE")
 RELATIONS = ("REPLACES", "REMOVES", "ADDS", "CLARIFIES", "CONFIRMS", "DISAGREES", "NONE")
 VISIBILITIES = ("external", "internal")
-RELATE_TO = ("", "buyer documents")
+RELATE_TO = ("", "earlier documents")
 
 _KEYS = {
     "name", "description", "reads", "version", "authority", "role", "codes", "flags", "precedence",

@@ -53,10 +53,10 @@ def call_tokens(model: str, input_tokens: int, cached: int, *, output: int) -> T
     return Tokens(input_tokens, cached, output, dollars or 0.0, dollars is not None)
 
 
-def plan_rows(doc: Tagged, votes: int | None = 3, playbook: playbooks.Playbook | None = None) -> list[Rec]:
+def plan_rows(doc: Tagged, votes: int | None = 3, playbook: playbooks.Playbook | None = None, *, relates: bool = True) -> list[Rec]:
     """The calls of the first round of one extraction: every unit labelled `votes` times and stated once, one contradiction
     check and one cross-reference call. With a `playbook` only its calls are listed (and `votes` None means the playbook's
-    own), and RELATE adds one call per batch of units. The group and summary calls that follow depend on the facts found and
+    own), and RELATE adds one call per batch of units when a document comes before this one (`relates`). The group and summary calls that follow depend on the facts found and
     are not listed."""
     cfg = Config()
     calls = playbook.calls if playbook is not None else ("LABEL", "STATE", "CHECK", "XREF")
@@ -74,7 +74,7 @@ def plan_rows(doc: Tagged, votes: int | None = 3, playbook: playbooks.Playbook |
         out += rows("STATE", cfg.units_per_state_call, 1)
     whole: Rec = {"times": 1, "units": len(doc.anchors), "pages": f"1-{doc.pages}"}
     out += [{"call": c, **whole} for c in ("CHECK", "XREF") if c in calls]
-    if "RELATE" in calls:
+    if "RELATE" in calls and relates:
         out += rows("RELATE", relate.BATCH, 1)
     return out
 
@@ -102,13 +102,13 @@ def _stored(store: ResultStore, d: BidDocument, pb: playbooks.Playbook) -> Rec |
     return {"run": found.result_id, "facts": store.meta(found).get("facts"), "created": found.created}
 
 
-def _row(bid: Bid, store: ResultStore, d: BidDocument, *, votes: int | None, model: str) -> tuple[Rec, Tokens]:
+def _row(bid: Bid, store: ResultStore, d: BidDocument, *, votes: int | None, model: str, relates: bool) -> tuple[Rec, Tokens]:
     pb = playbooks.load(d.playbook)
     row: Rec = {"no": d.no, "doc_id": d.doc_id, "file_name": d.file_name, "playbook": d.playbook,
                 "missing": as_list(intake.ready(d)), "units": 0, "calls": [], "total_calls": 0, "stored": None, "error": ""}
     try:
         tagged = tag(read_bytes(bid.data(d), d.file_name, d.doc_id))
-        rows = plan_rows(tagged, votes, pb)
+        rows = plan_rows(tagged, votes, pb, relates=relates)
         row.update(units=len(tagged.anchors), calls=as_list(rows), total_calls=sum(int(str(r["times"])) for r in rows),
                    stored=_stored(store, d, pb))
         return row, tokens_of(rows, len(tagged.text) // CHARS_PER_TOKEN, model)
@@ -124,13 +124,16 @@ def plan(bid: Bid, store: ResultStore, votes: int | None, *, model: str) -> Rec:
     planned: list[Json] = []
     skipped: list[Json] = []
     total = Tokens()
+    before: set[str] = set()  # documents that will be read before this one (RELATE compares with them)
     for d in issue_order(m):
         if d.result:
+            before.add(d.doc_id)
             continue
         if not d.confirmed:
             skipped.append({"no": d.no, "doc_id": d.doc_id, "why": "type not confirmed"})
             continue
-        row, tokens = _row(bid, store, d, votes=votes, model=model)
+        row, tokens = _row(bid, store, d, votes=votes, model=model, relates=bool(before - {d.previous or ""}))
+        before.add(d.doc_id)
         planned.append(row)
         total = total if row["stored"] else total.plus(tokens)
     return {"documents": planned, "skipped": skipped, "relate_again": as_list(needs_relate(bid, m)),

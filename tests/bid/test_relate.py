@@ -7,7 +7,7 @@ from bidkit import FAST, new_bid, pdf, put, reader, read
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import playbooks
-from fact_extractor.bid import process, relate
+from fact_extractor.bid import intake, process, relate
 from fact_extractor.bid.build import build
 from fact_extractor.bid.relate import Candidate, Earlier, Relating, Row
 from fact_extractor.bid.steps import StepEvent
@@ -198,9 +198,10 @@ async def test_an_addendum_is_related_to_the_rfp_and_a_held_reference_becomes_a_
     assert "calls" not in rel
 
 
-async def test_the_rfp_itself_has_no_relations_and_the_bid_applies_the_stored_ones(tmp_path):
+async def test_the_first_rfp_relates_to_nothing_and_the_bid_applies_the_stored_ones(tmp_path):
     bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
-    assert not stored_of(bid.layout, bid.document(rfp_no)).paths.relations.exists()
+    first = stored_of(bid.layout, bid.document(rfp_no))
+    assert first.relations()["against"] == [] and first.relations()["units"] == [] and first.report()["relate_calls"] == []
     facts = build(bid)
     old = next(f for f in facts if f["doc_no"] == rfp_no and f["category"] == "D")
     new = next(f for f in facts if f["doc_no"] == add_no and f["category"] == "D")
@@ -224,18 +225,18 @@ async def test_a_document_added_before_an_extracted_addendum_makes_its_relations
     bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
     contract = put(bid, pdf("Payment is due in 30 days.", "The vendor must insure.", step=60), "CONTRACT.pdf", issue_date="2026-06-01")
     await read(bid, contract.no, client)  # sorts before the RFP
-    assert process.needs_relate(bid) == [add_no]
+    assert process.needs_relate(bid) == [rfp_no, add_no]  # the RFP is now read against the contract too
     assert len(build(bid)) > 0  # applies what is stored; does not crash
     n = len(client.requests)
     r = reader(bid, client)
     await r.relate_again(add_no)
     assert {task_name(r) for r in client.requests[n:]} == {"RELATE"}  # only RELATE ran
     again = stored_of(bid.layout, bid.document(add_no))
-    assert again.relations()["against"] == ["CONTRACT", "RFP"] and process.needs_relate(bid) == []
+    assert again.relations()["against"] == ["CONTRACT", "RFP"] and process.needs_relate(bid) == [rfp_no]
     assert len([f for f in again.facts() if f.get("from_held")]) == 1  # the Q fact was replaced, not doubled
     assert len(again.report()["relate_calls"]) == 1 and bid.document(add_no).status == "extracted"
-    with pytest.raises(ValueError):
-        await r.relate_again(rfp_no)  # the RFP has no RELATE
+    await r.relate_again(rfp_no)  # an RFP is read against the documents before it too
+    assert stored_of(bid.layout, bid.document(rfp_no)).relations()["against"] == ["CONTRACT"] and process.needs_relate(bid) == []
 
 
 async def test_rejecting_a_relation_makes_the_fact_current_again_and_undo_restores_it(tmp_path):
@@ -362,3 +363,46 @@ async def test_chat_sees_bid_citations_with_their_document(tmp_path):
     assert ids[0] == f"d{f['citations'][0]['doc_no']}:{f['citations'][0]['id']}"
     added = ws.add({"category": "D", "text": "Proposals are due June 24", "citation_ids": ids[:1]})
     assert added["citations"] and not added["unresolved_ids"]
+
+
+# --- rules shown to every unit ----------------------------------------------------------------
+
+
+def test_the_earlier_rules_are_shown_once_and_any_unit_may_target_them():
+    rfp = tagged("RFP", ("p1.1", "sentence", "Talking to staff other than the named officer disqualifies a bidder."),
+                 ("p1.2", "sentence", "Proposals are due June 10, 2026."))
+    facts = [fact("RFP", "p1.1", "Talking to staff other than the named officer disqualifies a bidder.", cat="X"),
+             fact("RFP", "p1.2", "Proposals are due June 10, 2026.")]
+    notes = tagged("NOTES", ("p1.1", "sentence", "Email our audit report straight to their engineer."),
+                   ("p1.2", "sentence", "Budget is tight."))
+    earlier = [Earlier(1, rfp, facts)]
+    assert relate.rules(earlier) == [(1, "p1.1")]
+    rows = relate.build_rows(2, notes, relate.candidates(notes, earlier, ()), earlier=earlier,
+                             unit_ids=["p1.1", "p1.2"], rule_targets=relate.rules(earlier))
+    task = relate.relate_task(rows)
+    assert task.count("[d1:p1.1]") == 1 and task.index("RULES") < task.index("[d2:p1.1]")  # once, before the units
+    got = relate.parse("d2:p1.1|DISAGREES|d1:p1.1\nd2:p1.2|DISAGREES|d1:p1.1", rows, ("DISAGREES", "NONE"))
+    assert got == {"p1.1": ("DISAGREES", [(1, "p1.1")]), "p1.2": ("DISAGREES", [(1, "p1.1")])}
+    assert "RULES" not in relate.relate_task(batch())  # no rules, no block
+    assert "forbids" in relate.system(playbooks.load("deal-notes").relations)
+
+
+# --- every type of document against every earlier one ----------------------------------------
+
+
+async def test_an_rfp_is_read_against_an_earlier_call_and_notes_against_both(tmp_path):
+    from bidkit import add_call
+    bid = new_bid(tmp_path)
+    call = await add_call(bid, b"Pat Buyer: Proposals are due June 10, 2026.\n", issue_date="2026-06-01")
+    intake.update_document(bid, call.no, confirmed=True, speakers_confirmed=True, speakers=[{"name": "Pat Buyer", "side": "buyer"}])
+    rfp = put(bid, RFP_PDF, "RFP.pdf", issue_date="2026-07-01")
+    notes = put(bid, b"# Notes\n\nProposals are due June 10, 2026.\n", "n.md", playbook="deal-notes", issue_date="2026-08-14")
+    client = ScriptedClient(handler)
+    for d in (call, rfp, notes):
+        await read(bid, d.no, client)
+    doc_id = lambda d: bid.document(d.no).doc_id  # noqa: E731
+    got = {d.no: stored_of(bid.layout, bid.document(d.no)).relations()["against"] for d in (call, rfp, notes)}
+    assert got == {call.no: [], rfp.no: [doc_id(call)], notes.no: [doc_id(call), doc_id(rfp)]}
+    rfp_units = stored_of(bid.layout, bid.document(rfp.no)).relations()["units"]
+    assert any(c["doc_id"] == doc_id(call) for u in rfp_units for c in u["candidates"])  # the call was shown to the RFP
+    assert process.needs_relate(bid) == []

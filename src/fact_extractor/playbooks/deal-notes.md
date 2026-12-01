@@ -9,7 +9,7 @@ flags: [risk, unclear, tentative]
 precedence: [ACTION, COMPETITOR, BUDGET, DECIDER, PRIORITY, QUESTION, D, C, S, R, E, B]
 calls: [LABEL, STATE, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
-relate_to: buyer documents
+relate_to: earlier documents
 votes: 3
 level: 4
 visibility: internal

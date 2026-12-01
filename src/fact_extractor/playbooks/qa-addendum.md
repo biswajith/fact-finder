@@ -9,7 +9,7 @@ flags: [post-award, risk, unclear, precedence]
 precedence: [X, G, D, S, E, C, R, B]
 calls: [LABEL, STATE, CHECK, XREF, RELATE]
 relations: [REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES, NONE]
-relate_to: buyer documents
+relate_to: earlier documents
 votes: 3
 level: 1
 visibility: external

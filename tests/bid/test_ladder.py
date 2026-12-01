@@ -56,6 +56,9 @@ def test_outcome_follows_the_ladder():
     assert L.outcome(1, 1, True, together=True) == "q-fact"
     assert L.outcome(2, 1, True) == L.outcome(3, 1, True) == L.outcome(4, 2, True) == "conflict"
     assert L.outcome(1, 2, True) == "replace" and L.outcome(1, 4, False) == "keep-old"
+    # A buyer document that only disagrees with a call or a note keeps both in view, whichever came first.
+    assert L.outcome(1, 2, True, disagrees=True) == L.outcome(1, 4, False, disagrees=True) == "conflict"
+    assert L.outcome(1, 1, True, disagrees=True) == "replace"
 
 
 def test_a_changed_due_date_replaces_the_base_fact_and_is_recorded_on_both_ends():

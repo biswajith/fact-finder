@@ -1,5 +1,5 @@
 """Reading a bid: for each confirmed document, read the file, give each unit of a call its speaker and side, extract (or
-re-extract a reissue against its previous version), RELATE it against the earlier buyer documents, and store the result;
+re-extract a reissue against its previous version), RELATE it against the earlier documents of every type, and store the result;
 then GROUP across the bid, the pair check and the build.
 
 RELATE is asked again every time for the units an earlier answer left unanswered, and for a document whose earlier
@@ -32,7 +32,7 @@ from . import intake, pairs, reissue, relate
 from .build import build
 from .levels import apply_levels, with_voices
 from .manifest import Bid, BidDocument, Manifest
-from .order import authority, issue_order
+from .order import issue_order
 from .steps import Listener, StepEvent
 from .stored import Stored, stored_of
 
@@ -85,16 +85,20 @@ async def suggest_speakers(bid: Bid, no: int, client: LLMClient) -> BidDocument 
 
 
 def earlier_documents(bid: Bid, m: Manifest, doc: BidDocument) -> list[relate.Earlier]:
-    """The documents RELATE reads `doc` against: those before it in issue order that are extracted, whose authority is the
-    buyer's and whose units were stored. Empty for a playbook that relates to nothing."""
-    if playbooks.load(doc.playbook).relate_to != "buyer documents":
+    """The documents RELATE reads `doc` against: every document before it in issue order that is extracted and whose
+    units were stored, whatever its type: the buyer's, a call or the notes. Each pair of documents is so compared once,
+    the later against the earlier. A reissue is not read against the version it replaces. Empty for a playbook that
+    relates to nothing."""
+    if playbooks.load(doc.playbook).relate_to != "earlier documents":
         return []
     out = []
     for e in issue_order(m):
         if e.no == doc.no:
             break
+        if e.doc_id == doc.previous:
+            continue
         s = stored_of(bid.layout, e)
-        tagged = s.tagged() if s is not None and authority(e) == "buyer" else None
+        tagged = s.tagged() if s is not None else None
         if s is not None and tagged is not None:
             out.append(relate.Earlier(e.no, tagged, s.facts()))
     return out
@@ -183,7 +187,7 @@ class Reader:
 
     async def _relate(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged, *, refs: Sequence[str],
                       held: Sequence[Rec], only: Sequence[str] | None = None, stored: Rec | None = None) -> Rec:
-        """RELATE for one document against the earlier buyer documents now in the bid."""
+        """RELATE for one document against the earlier documents now in the bid, of every type."""
         job = relate.Relating(tagged, d.no, pb, earlier_documents(self.bid, self.bid.manifest(), d), refs, held, only, stored)
         return await relate.relate(job, self.client, config_for(pb, self.opts))
 
@@ -206,7 +210,7 @@ class Reader:
         if before is not None:  # a reissued RFP: units that align to the previous version keep its votes
             return await reissue.extract(tagged, before, pb, client=self.client,
                                          job=Job(deal, cfg, log=self.opts.log, model=self.opts.model))
-        job = Job(deal, cfg, known_keys=known_keys(self.bid, d.no), hold_section_refs="RELATE" in pb.calls,
+        job = Job(deal, cfg, known_keys=known_keys(self.bid, d.no), hold_section_refs="RELATE" in pb.calls and pb.role != "base",
                   log=self.opts.log, model=self.opts.model)
         return await extract_facts(tagged, pb, self.client, job=job)
 

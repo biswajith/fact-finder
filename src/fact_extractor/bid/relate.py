@@ -1,6 +1,7 @@
-"""RELATE: what each unit of a later document does to the earlier buyer documents.
+"""RELATE: what each unit of a later document does to the earlier documents of the bid, of every type.
 
-A change document (an addendum), a call or a note is read after the buyer documents that came before it. For every
+Every document is read against all the documents issued before it: an addendum, a call or a note, and the RFP too
+(against a call or a note that came before it), so every pair of documents is compared once. For every
 one of its units the model gives one closed answer, in the same shape as LABEL:
 
     d2:p1.4|REPLACES|d1:p2.31
@@ -48,6 +49,8 @@ MAX_CANDIDATES = 12  # for one unit
 MAX_HEADINGS = 40  # headings ranked for a unit with a section reference
 HEADINGS_SHOWN = 8  # of those, the ones shown (they share the 12 with the facts)
 TOP_FACTS = 8  # earlier facts by word overlap
+RULE_CODES = ("G", "X")  # gates and rules of conduct: shown to every unit, whatever its own category
+MAX_RULES = 40  # rules shown once per call
 UNIT_CHARS, CANDIDATE_CHARS = 500, 300
 
 _KIND_LINES = {
@@ -56,19 +59,20 @@ _KIND_LINES = {
     "ADDS": "the unit adds a point (a requirement, date, form or rule) that no target states; write no target",
     "CLARIFIES": "the unit explains or answers what the target says; both stay in force",
     "CONFIRMS": "the unit states again what the target says, unchanged",
-    "DISAGREES": "the unit gives another value or rule for the same thing as the target, without saying that anything changes",
+    "DISAGREES": "the unit gives another value or rule for the same thing as the target, or says that something will be or was done that the target forbids, without saying that anything changes. The same value written another way (another date format, a number in words) is not another value",
     "NONE": "the unit changes, adds and restates nothing (a heading, courtesy text, \"no change\", \"see the earlier document\", a signature block); write no target",
 }
 
 SYSTEM = """You compare the units of a newer document with the units of earlier documents of the same bid, for a bid manager who must know what is now different.
 
-You are given units of the newer document. Under each one, lines that start with > are candidates: units of the earlier documents that it may be about. Every unit is written [document:unit ID] text. A candidate marked (heading) is a heading: it stands for the units from that heading to the next heading of its document. A section with subsections is named by listing each of its headings.
+You are given units of the newer document. Under each one, lines that start with > are candidates: units of the earlier documents that it may be about. Lines under RULES, when there are any, are the gates and rules of conduct of the earlier documents: they are candidates for every unit. Every unit is written [document:unit ID] text. A candidate marked (heading) is a heading: it stands for the units from that heading to the next heading of its document. A section with subsections is named by listing each of its headings.
 
 For every unit of the newer document, say what it does to the earlier documents:
 {kinds}
 
 Rules:
-- Choose targets only among the candidates shown under that unit, written exactly as shown, for example d1:p2.31. Several targets are separated by commas.
+- Choose targets only among the candidates shown under that unit and the RULES, written exactly as shown, for example d1:p2.31. Several targets are separated by commas.
+- Check every unit against the RULES: a unit that says something will be done that a rule forbids DISAGREES with that rule.
 - If the unit points at a part of an earlier document and no candidate is that part, write the kind and no target.
 - A sentence that carries the change ("Section 3.17 is deleted") is a unit too: answer for it like any other.
 - Judge only what the unit says. Do not judge whether it is right.
@@ -83,7 +87,7 @@ Answers = dict[str, tuple[str, list[Target]]]  # unit ID -> (kind, targets)
 
 
 class Earlier(NamedTuple):
-    """An earlier buyer document the new one is read against."""
+    """An earlier document the new one is read against, of any type."""
 
     no: int
     doc: Tagged
@@ -107,6 +111,7 @@ class Row:
     token: str
     text: str
     candidates: tuple[Candidate, ...]
+    rules: tuple[Candidate, ...] = ()  # the earlier documents' rules, the same for every row; shown once per call
 
 
 @dataclass(frozen=True)
@@ -219,26 +224,45 @@ def candidates(doc: Tagged, earlier: Sequence[Earlier], refs: Iterable[str]) -> 
     return out
 
 
+def rules(earlier: Sequence[Earlier]) -> list[Target]:
+    """The gates and rules of conduct of the earlier documents (facts coded or also coded G or X), in document order, at
+    most 40: candidates for every unit whatever it is about, because a unit can break a rule it shares no word with."""
+    out: list[Target] = []
+    for e in earlier:
+        for f in e.facts:
+            if text(f, "category") not in RULE_CODES and text(f, "also") not in RULE_CODES:
+                continue
+            ids = [i for c in rec_list(f.get("citations")) if (i := text(c, "id")) and UnitId(i) in e.doc.anchors]
+            if ids and (e.no, ids[0]) not in out:
+                out.append((e.no, ids[0]))
+    return out[:MAX_RULES]
+
+
 # --- the prompt and its answer -------------------------------------------------------------
 
 
 def build_rows(doc_no: int, doc: Tagged, cands: Mapping[str, list[Target]], *, earlier: Sequence[Earlier],
-               unit_ids: Sequence[str]) -> list[Row]:
-    """The units to ask about, each with its candidates and their texts."""
+               unit_ids: Sequence[str], rule_targets: Sequence[Target] = ()) -> list[Row]:
+    """The units to ask about, each with its candidates and their texts, and the rules every unit may target."""
     anchors = {e.no: e.doc.anchors for e in earlier}
+
+    def cand(no: int, cid: str) -> Candidate:
+        c = anchors[no][UnitId(cid)]
+        return Candidate(token(no, cid), no, cid, c.text, c.kind == "heading")
+
+    shared = tuple(cand(no, cid) for no, cid in rule_targets)
+    in_rules = {c.token for c in shared}
     rows = []
     for uid in unit_ids:
-        cs = []
-        for no, cid in cands.get(uid, []):
-            c = anchors[no][UnitId(cid)]
-            cs.append(Candidate(token(no, cid), no, cid, c.text, c.kind == "heading"))
-        rows.append(Row(uid, token(doc_no, uid), doc.anchors[UnitId(uid)].text, tuple(cs)))
+        cs = tuple(cand(no, cid) for no, cid in cands.get(uid, []) if token(no, cid) not in in_rules)
+        rows.append(Row(uid, token(doc_no, uid), doc.anchors[UnitId(uid)].text, cs, shared))
     return rows
 
 
 def relate_task(batch: Sequence[Row]) -> str:
     """The task message for a batch of rows (see `build_rows`)."""
-    lines = []
+    shared = batch[0].rules if batch else ()
+    lines = ["RULES", *(f"  > [{c.token}] {clip(c.text, CANDIDATE_CHARS)}" for c in shared), ""] if shared else []
     for r in batch:
         lines.append(f"[{r.token}] {clip(r.text, UNIT_CHARS)}")
         for c in r.candidates:
@@ -254,7 +278,7 @@ def relate_task(batch: Sequence[Row]) -> str:
 
 def _targets(raw: str, row: Row) -> list[Target] | None:
     """The targets a line names, or None when one of them was not a candidate of the unit."""
-    have = {c.token.lower(): c for c in row.candidates}
+    have = {c.token.lower(): c for c in (*row.candidates, *row.rules)}
     out: list[Target] = []
     for t in (x.strip("[] ") for x in raw.split(",") if x.strip("[] ")):
         c = have.get(t.lower())
@@ -308,7 +332,7 @@ async def _ask_rows(run: Executor, rows: Sequence[Row], pb: Playbook, *, cfg: Co
 def _unit_json(row: Row, answer: tuple[str, list[Target]], names: Mapping[int, str]) -> Rec:
     kind, targets = answer
     return {"unit": row.unit, "kind": kind, "targets": [{"doc_id": names[no], "unit": u} for no, u in targets],
-            "candidates": [{"doc_id": names[c.doc_no], "unit": c.unit} for c in row.candidates],
+            "candidates": [{"doc_id": names[c.doc_no], "unit": c.unit} for c in (*row.candidates, *row.rules)],
             "votes": [kind] if kind else []}
 
 
@@ -347,7 +371,8 @@ async def relate(job: Relating, client: LLMClient, cfg: Config | None = None) ->
     cfg = cfg or Config()
     run = Executor(client, cfg, system="", document="")  # every RELATE call has its own system prompt
     cands = candidates(job.doc, job.earlier, job.refs)
-    rows = {r.unit: r for r in build_rows(job.no, job.doc, cands, earlier=job.earlier, unit_ids=[str(u) for u in job.doc.anchors])}
+    rows = {r.unit: r for r in build_rows(job.no, job.doc, cands, earlier=job.earlier, unit_ids=[str(u) for u in job.doc.anchors],
+                                          rule_targets=rules(job.earlier))}
     kept = rec_list(job.stored.get("units")) if job.stored and job.only is not None else []
     keep = {text(u, "unit"): u for u in kept if u.get("kind")}
     asked = [r for r in rows.values() if job.only is None or r.unit in set(job.only)]

@@ -43,7 +43,9 @@ def test_every_playbook_loads():
     assert playbooks.load("rfp").sections == tuple(s.key for s in legacy_brief.BRIEF_SECTIONS)
     assert "PRIORITY = " in playbooks.load("call-transcript").system()
     assert "precedence:" in playbooks.load("change-addendum").system()
-    assert "RELATE" in playbooks.load("qa-addendum").calls and "RELATE" not in playbooks.load("rfp").calls
+    # Every type of document is read against the documents before it; a base document only states, agrees or disagrees.
+    assert all(pb.relate_to == "earlier documents" for pb in playbooks.all())
+    assert "REPLACES" in playbooks.load("qa-addendum").relations and "REPLACES" not in playbooks.load("rfp").relations
 
 
 def test_non_rfp_task_texts_say_the_document():

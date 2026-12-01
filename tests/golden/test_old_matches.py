@@ -602,9 +602,38 @@ def with_about(stored: dict) -> dict:
     return json.loads(text.replace(end13, f"{end13}14. {rule}\\n"))
 
 
+# RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that
+# would do what a rule forbids (and not the same value written another way).
+_RELATE_NOW = (
+    ("the unit gives another value or rule for the same thing as the target, without saying that anything changes",
+     relate._KIND_LINES["DISAGREES"]),
+    ("units of the earlier documents that it may be about.",
+     "units of the earlier documents that it may be about. Lines under RULES, when there are any, are the gates and rules "
+     "of conduct of the earlier documents: they are candidates for every unit."),
+    ("- Choose targets only among the candidates shown under that unit, written exactly as shown, for example d1:p2.31. "
+     "Several targets are separated by commas.",
+     "- Choose targets only among the candidates shown under that unit and the RULES, written exactly as shown, for "
+     "example d1:p2.31. Several targets are separated by commas.\n- Check every unit against the RULES: a unit that says "
+     "something will be done that a rule forbids DISAGREES with that rule."),
+)
+
+
+def _with_rules(obj):
+    """Every recorded RELATE system prompt as it is asked now (see `_RELATE_NOW`)."""
+    if isinstance(obj, dict):
+        return {k: _with_rules(v) for k, v in obj.items()}
+    if isinstance(obj, list):
+        return [_with_rules(v) for v in obj]
+    if isinstance(obj, str):
+        for old, new in _RELATE_NOW:
+            obj = obj.replace(old, new)
+    return obj
+
+
 def as_prompted_now(stored: dict) -> dict:
-    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, and with LABEL asking for names."""
-    return json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))
+    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names and
+    RELATE showing the rules."""
+    return _with_rules(json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))
 
 
 def test_fixtures_exist_and_are_small():

@@ -6,7 +6,9 @@ role: base
 codes: [B, C, G, X, D, S, E, R]
 flags: [post-award, risk, unclear]
 precedence: [X, G, D, S, E, C, R, B]
-calls: [LABEL, STATE, CHECK, XREF]
+calls: [LABEL, STATE, CHECK, XREF, RELATE]
+relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
+relate_to: earlier documents
 votes: 3
 level: 1
 visibility: external

@@ -300,7 +300,8 @@ Per-type reading rules (`playbooks/*.md`):
 1. **"Document type" is three separate properties:**
    - authority (level) decides precedence and visibility;
    - form decides the cutter;
-   - role (base, change, context) decides whether RELATE runs.
+   - role (base, change, context) decides what RELATE may answer: a base document only confirms, clarifies, disagrees or
+     adds; only a change document replaces or removes. (It used to decide whether RELATE runs at all: **[SUPERSEDES] → 7.29**.)
 
    Source: multi-document-design.html:490; `bid/order.py:19`.
 2. **Levels:**
@@ -334,6 +335,7 @@ Per-type reading rules (`playbooks/*.md`):
     - Sources: `bid/relate.py:45`; `bid/relate.py:63`; multi-document-design.html:705.
 11. **Code gathers candidates; it never resolves references by itself** (same lesson as the regex xref, 1 of 9).
     - Candidates: earlier headings for units with a section reference, earlier facts sharing a value, and the top 8 by rare-word overlap.
+    - Plus the earlier documents' rules (7.30), shown once per call.
     - Limits: 12 candidates per unit, 30 units per batch.
     - Sources: `bid/relate.py:46-50`; `bid/relate.py:203`; multi-document-design.html:705.
 12. **A heading target stands for the units up to the next heading.** Headings have no levels, so a section with subsections is named by each heading. (Heading detection reads "1.0 Scope" as a heading but "1. Scope" as a list item, so a section replaced by its heading may reach further than it should in an RFP numbered that way.) Source: multi-document-design.html:713.
@@ -382,6 +384,26 @@ Per-type reading rules (`playbooks/*.md`):
     - Snapshot, extract, compare, update, then a change report as a pure-code diff.
     - Open question: is the fact ID stable across `build()`?
     - Source: ingest-document-design.html:1.
+29. **Conflicts are looked for across every type of document.** (2026-12-01)
+    - Every document is read by RELATE against every document before it in issue order, whatever its type: the RFP
+      against a call that came before it, the notes against the call, an attachment against the RFP issued with it.
+      So every pair of documents is compared once. A reissue is not read against the version it replaces.
+    - Before: only a change document, a call or the notes ran RELATE, and only against earlier buyer documents. On the
+      Caldera bid that left the call compared with nothing and the notes never compared with the call.
+    - Cost: one RELATE call per 30 units of a document that has a document before it. The plan counts it only then.
+    - Sources: `bid/process.py:87`; `playbooks/rfp.md:9-11`; `bid/plan.py:56`.
+30. **Every unit is checked against the earlier documents' rules, whatever it is about.** (2026-12-01)
+    - The facts coded (or also coded) G or X in the earlier documents, at most 40, are shown once per RELATE call as
+      candidates for every unit. A unit that says something will be done that a rule forbids DISAGREES with it.
+    - Why: candidates by shared words can never find an action that breaks a rule in other words (on Caldera, an action
+      to send a buyer's engineer documents directly, against the rule that all contact goes through procurement).
+    - DISAGREES no longer covers the same value written another way (another date format, a number in words).
+    - Sources: `bid/relate.py:52-53`; `bid/relate.py:62`.
+31. **A buyer document that only disagrees with a call or a note opens a conflict; it does not replace it.** (2026-12-01)
+    - A REPLACES or REMOVES from a level-1 document still replaces a lower-level fact (7.3). A DISAGREES says nothing
+      changed, so what was said on the call or written in the notes stays in view against the buyer's document and the
+      user decides.
+    - Source: `bid/ladder.py:46`.
 
 ## 8. Keyed values (b0103bf, units-9)
 
