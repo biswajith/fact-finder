@@ -61,9 +61,9 @@ def change_ids(changes: Sequence[Change] | None) -> set[str] | None:
 
 def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
     """Why a plan with these listed changes waits for the customer under `ask`; "" when it does not. "risky" waits for a change
-    to a record of what someone said, for more than one fact changed, for a conflict resolved, and for any change that rests
-    on something the agent assumed: where a wrong guess rewrites something the customer did not mean. A plan that changes
-    nothing never waits."""
+    to a record of what someone said, for more than one fact changed, for a conflict resolved, and for any plan that rests
+    on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did
+    not mean, and they should confirm the reading first. Any other plan that changes nothing does not wait."""
     if ask == "always":
         return "every plan waits"
     if ask != "risky":
@@ -76,7 +76,7 @@ def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
         reasons.append(f"it changes {len({c.id for c in of_facts})} facts")
     if any(c.op == "resolve" for c in changes):
         reasons.append("it resolves a conflict")
-    if assumed.strip() and changes:
+    if assumed.strip():
         reasons.append("it rests on a guess about what was meant")
     return "; ".join(reasons)
 

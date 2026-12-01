@@ -556,9 +556,21 @@ async def test_resolving_a_conflict_must_be_listed(ws, svc):
     assert ask[-1]["message"]["planning"]["ask_reason"] == "it resolves a conflict"
 
 
+async def test_a_read_that_rests_on_a_guess_waits_for_the_customer_to_confirm_it(ws, svc):
+    propose = call("propose_plan", "p1", steps=["List the requirements in [f_r1]", "Answer"], changes=[],
+                   assumed="All the requirements means the vendor's duties, not the submission rules.")
+    first = await run(ws, svc, Tools([propose]), listed("risky"), "List all the requirements")
+    final = first[-1]["message"]
+    assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
+    assert "I am assuming: All the requirements means the vendor's duties" in final["text"] and final["text"].endswith(PP.ASK_APPROVAL)
+    plain = await run(ws, svc, Tools([call("propose_plan", "p2", steps=["Read [f_d1]", "Answer"], changes=[])], ["March 3."]),
+                      listed("risky"), "When are bids due?")
+    assert plain[-1]["message"]["planning"]["status"] != AWAITING  # no guess, nothing changed: answered at once
+
+
 async def test_a_change_that_rests_on_a_guess_waits_and_says_what_was_assumed(tmp_path, svc):
     assert P.why_ask("risky", [Change("edit", "f_rfp")], "the RFP date is meant") == "it rests on a guess about what was meant"
-    assert P.why_ask("risky", [], "the RFP date is meant") == ""  # nothing changes: answer, do not ask
+    assert P.why_ask("risky", [], "the RFP date is meant") == "it rests on a guess about what was meant"  # confirm even a read
     assert P.why_ask("never", [Change("edit", "f_rfp")], "a guess") == ""
     rws = records_ws(tmp_path)
     propose = call("propose_plan", "p1", steps=["Change the date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}],

@@ -527,7 +527,8 @@ Per-type reading rules (`playbooks/*.md`):
 22. **Plans list their changes, and unlisted changes are refused.** A plan's own text did not stop the model editing more than it said.
     - A running plan may be proposed again when a needed change wasn't listed; the new plan waits if risky.
     - Sources: 60692ab, caf54ab; `chat/guards.py:56`; `chat/plan.py:31`; `chat/rounds.py:109`.
-23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or make a change resting on an `assumed` field. Sources: `chat/plan.py:62`; 2237cc1.
+23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or rest on an `assumed` field. Sources: `chat/plan.py:62`; 2237cc1.
+    - A plan that only reads but rests on an assumption waits too (2026-12-01). It used to answer at once and only say "I am assuming: …"; on Caldera, "all the requirements" was taken to mean Attachment A and proposal content, not every submission, commercial and contract term, and the customer wanted to confirm that reading before the answer, not read it afterwards.
 24. **Chat eval (25 cases × 3 runs).**
     - Plan with no stop: 68 of 75; plan with stop: 67; direct: 65; auto: 60 (worst).
     - Direct rewrote records in 5 of 6 runs and picked a side in 3 of 3.
