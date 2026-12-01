@@ -15,7 +15,7 @@ from .wire import DevReport, blob
 router = APIRouter()
 
 
-def _document_row(d_no: int, doc_id: str, report: Rec, model: str) -> Rec:
+def _document_row(d_no: int, doc_id: str, report: Rec, *, model: str) -> Rec:
     """Calls, tokens and estimated dollars of one document's reading, its RELATE calls included. The report does not
     record the model, so every call is priced at the server's model; None when that model has no known price."""
     reading, relate = recs(report, "calls"), recs(report, "relate_calls")
@@ -47,9 +47,9 @@ def _summary_rows(bid: Bid) -> tuple[list[Rec], float]:
 
 
 @router.get("/api/bids/{bid}/report")
-async def report(bid: BidDep, ledger: LedgerDep, svc: Svc, settings: Config) -> DevReport:
+async def report(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config) -> DevReport:
     docs = [(d, stored_of(svc.layout, d)) for d in bid.manifest().documents]
-    rows = [_document_row(d.no, d.doc_id, s.report(), settings.model) for d, s in docs if s is not None]
+    rows = [_document_row(d.no, d.doc_id, s.report(), model=settings.model) for d, s in docs if s is not None]
     summaries, usd = _summary_rows(bid)
     built = ledger.report()
     return DevReport(build=blob(built) if built is not None else None, documents=[blob(r) for r in rows], summaries=[blob(r) for r in summaries],
