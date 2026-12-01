@@ -1,0 +1,488 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Proposal: a deal graph built from labelled units</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Same palette as the other pages in docs/: cool paper, ink, teal = "the code decides", amber = "a model call". */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --fg: #17202a; --muted: #5b6776; --line: #d9dee6;
+  --accent: #14667f; --accent-soft: #dcecf1; --warn: #9a5b00; --warn-soft: #fbeccd; --ok: #1d6b3f; --ok-soft: #dcf0e3;
+  --bad: #a3322b; --bad-soft: #f8dfdc;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #11161c; --surface: #1a212a; --surface-2: #232c37; --fg: #e8edf3; --muted: #9aa7b6; --line: #2f3a47;
+  --accent: #6cc3dc; --accent-soft: #1c3640; --warn: #f0b861; --warn-soft: #3b2f17; --ok: #7fd3a2; --ok-soft: #1b3326;
+  --bad: #f19a92; --bad-soft: #3d1f1c; color-scheme: dark; } }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--font-body); }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto; padding: 32px 24px 96px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 0; } .toc { display: none; } }
+.toc { position: sticky; top: 24px; align-self: start; font-size: 0.88rem; }
+.toc p { font: 600 0.75rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.toc ol { list-style: none; padding: 0; margin: 0; counter-reset: t; }
+.toc li { counter-increment: t; margin: 0 0 6px; }
+.toc a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
+.toc a:hover, .toc a.on { color: var(--accent); border-left-color: var(--accent); }
+main { max-width: 820px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.2rem; }
+h2 { font-size: 1.55rem; margin-top: 64px; padding-top: 8px; scroll-margin-top: 16px; }
+h3 { font-size: 1.08rem; margin-top: 28px; }
+p, li { max-width: 68ch; }
+p { margin: 12px 0; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+.byline { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+.lede { font-size: 1.15rem; color: var(--muted); }
+.big-idea { margin: 24px 0; padding: 20px 24px; border-radius: 12px; background: var(--accent-soft); border-left: 4px solid var(--accent); font: 600 1.2rem/1.45 var(--font-head); }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+figure { margin: 20px 0; }
+figure .pic { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 620px; height: auto; }
+figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+
+/* callouts */
+.box { margin: 20px 0; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.box > .k { font: 600 0.75rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; display: flex; align-items: center; gap: 8px; }
+.box p { margin: 6px 0; }
+.brain { border-color: var(--warn); background: var(--warn-soft); }
+.brain > .k { color: var(--warn); }
+details.answer { margin-top: 8px; }
+details.answer summary { cursor: pointer; color: var(--warn); font-weight: 500; font-size: 0.92rem; }
+details.answer p { color: var(--fg); }
+.watch { border-color: var(--bad); background: var(--bad-soft); }
+.watch > .k { color: var(--bad); }
+.watch ol { margin: 8px 0 0; padding-left: 22px; }
+.watch li { margin: 10px 0; }
+.quote { margin: 12px 0; padding: 12px 16px; border-left: 3px solid var(--line); background: var(--surface); border-radius: 0 8px 8px 0; font-style: italic; }
+.result { margin: 16px 0; padding: 14px 18px; border-radius: 10px; background: var(--ok-soft); color: var(--fg); border: 1px solid var(--ok); }
+.result b { color: var(--ok); }
+
+/* steps */
+.step { display: grid; grid-template-columns: 44px 1fr; gap: 16px; margin: 28px 0; }
+.step .n { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; font: 600 1.1rem var(--font-head); background: var(--accent-soft); color: var(--accent); }
+.step.model .n { background: var(--warn-soft); color: var(--warn); }
+.step h3 { margin-top: 8px; }
+.who { display: inline-block; font: 500 0.72rem var(--font-mono); padding: 1px 8px; border-radius: 999px; margin-left: 8px; vertical-align: 2px; }
+.who.code { background: var(--accent-soft); color: var(--accent); }
+.who.model { background: var(--warn-soft); color: var(--warn); }
+
+/* Q&A */
+.qa { margin: 18px 0; padding: 0 0 18px; border-bottom: 1px dashed var(--line); }
+.qa:last-child { border-bottom: 0; }
+.qa .q { font-weight: 600; }
+.qa .q::before { content: "Q: "; color: var(--accent); }
+
+/* fireside chat */
+.chat { margin: 20px 0; display: flex; flex-direction: column; gap: 10px; }
+.chat .line { max-width: 82%; padding: 10px 14px; border-radius: 14px; border: 1px solid var(--line); }
+.chat .line b { display: block; font: 600 0.75rem var(--font-body); letter-spacing: 0.05em; text-transform: uppercase; margin-bottom: 2px; }
+.chat .og { align-self: flex-start; background: var(--surface); border-bottom-left-radius: 4px; }
+.chat .og b { color: var(--muted); }
+.chat .fo { align-self: flex-end; background: var(--accent-soft); border-color: transparent; border-bottom-right-radius: 4px; }
+.chat .fo b { color: var(--accent); }
+.stage { color: var(--muted); font-style: italic; }
+
+ul.points { padding-left: 20px; }
+ul.points li { margin: 8px 0; }
+ul.todo { list-style: none; padding: 0; }
+ul.todo li { display: flex; gap: 10px; align-items: baseline; margin: 8px 0; }
+ul.todo input { accent-color: var(--accent); transform: translateY(2px); }
+.sources { font-size: 0.9rem; color: var(--muted); }
+
+/* svg palette */
+svg .t { fill: var(--fg); font: 600 15px var(--font-body); }
+svg .n { fill: var(--fg); font: 600 13px var(--font-body); }
+svg .s { fill: var(--muted); font: 400 11.5px var(--font-body); }
+svg .sf { fill: var(--fg); font: 400 11.5px var(--font-mono); }
+svg .bx { fill: var(--surface); stroke: var(--line); stroke-width: 1.25; }
+svg .model { fill: var(--warn-soft); stroke: var(--warn); stroke-width: 2; }
+svg .code { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.25; }
+svg .ar { fill: none; stroke: var(--muted); stroke-width: 1.25; }
+svg .mk { fill: var(--muted); }
+svg .rule { stroke: var(--line); }
+svg .bar { fill: var(--muted); opacity: 0.7; }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#hook">9 minutes vs seconds</a></li>
+    <li><a href="#picture">The big picture</a></li>
+    <li><a href="#wrong">What went wrong last time</a></li>
+    <li><a href="#pipeline">Meet the pipeline</a></li>
+    <li><a href="#pencil">Sharpen your pencil</a></li>
+    <li><a href="#faq">No dumb questions</a></li>
+    <li><a href="#fireside">Fireside chat</a></li>
+    <li><a href="#watch">Watch it!</a></li>
+    <li><a href="#points">Bullet points</a></li>
+    <li><a href="#build">What to build first</a></li>
+    <li><a href="#measure">How we'll know</a></li>
+    <li><a href="#sources">Sources</a></li>
+  </ol>
+</nav>
+
+<main>
+<h1>Proposal: a deal graph built from labelled units</h1>
+<div class="byline">25 November 2026 · fact-extractor</div>
+
+<!-- ============================================================ 1 -->
+<h2 id="hook">Your graph took 9 minutes. It should take seconds.</h2>
+<p>We built a deal graph for a 20-page bid, and it took <b>5 to 9 minutes</b>. Every minute went into one thing: the model deciding <i>where each fact should go</i> in a graph that kept changing under it.</p>
+<p>Here's the whole proposal in one sentence:</p>
+<div class="big-idea">Decide the shape of the graph before you read the document. Then let every sentence pick its own spot, all at the same time.</div>
+<p>That's it. The model still reads every sentence. It just stops designing the graph. Code builds the graph, and code is fast, cheap and does the same thing every time.</p>
+<p><b>What you get:</b></p>
+<ul class="points">
+  <li><b>Speed.</b> Placing units costs no extra wall-clock time. It happens inside the label vote we already run, and that runs in parallel.</li>
+  <li><b>One answer per question.</b> Each slot ("Proposal due → Date") holds every claim about it, and code picks the current one.</li>
+  <li><b>Cheap updates.</b> A new addendum means labelling only its units. The graph is redrawn in code.</li>
+</ul>
+<p>The rest of this page walks you through it slowly, with pictures, questions and the traps to watch for.</p>
+
+<!-- ============================================================ 2 -->
+<h2 id="picture">The big picture</h2>
+<figure>
+<div class="pic">
+<svg viewBox="0 0 760 494" role="img" aria-label="The model reads each unit once, in parallel. Code builds the graph.">
+  <defs><marker id="a1" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>
+  <text class="t" x="24" y="28">The model reads each unit once, in parallel. Code builds the graph.</text>
+  <g class="ar" marker-end="url(#a1)">
+    <path d="M174 209H214" marker-end="url(#a1)"/><path d="M364 209H404" marker-end="url(#a1)"/>
+    <path d="M570 94V130" marker-end="url(#a1)"/><path d="M570 288V312H115V372" marker-end="url(#a1)"/>
+    <path d="M190 412H214" marker-end="url(#a1)"/><path d="M364 412H388" marker-end="url(#a1)"/><path d="M538 412H562" marker-end="url(#a1)"/>
+  </g>
+  <rect class="bx" x="404" y="58" width="332" height="36" rx="8"/>
+  <text class="n" x="570" y="80" text-anchor="middle">Fixed outline from the playbook</text>
+
+  <rect class="bx" x="24" y="130" width="150" height="158" rx="8"/>
+  <text class="n" x="40" y="154">Documents</text>
+  <text class="s" x="40" y="180">RFP</text><text class="s" x="40" y="198">Addenda</text>
+  <text class="s" x="40" y="216">Call transcripts</text><text class="s" x="40" y="234">Deal notes, CRM</text>
+
+  <rect class="bx" x="214" y="130" width="150" height="158" rx="8"/>
+  <text class="n" x="230" y="154">Units</text>
+  <text class="s" x="230" y="180">a sentence or row</text><text class="s" x="230" y="198">+ section heading</text>
+  <text class="s" x="230" y="216">+ neighbour line</text><text class="s" x="230" y="234">+ table header</text>
+
+  <rect class="model" x="404" y="130" width="332" height="158" rx="8"/>
+  <text class="n" x="420" y="154">Label + slot vote, all units at once</text>
+  <rect class="bx" x="420" y="168" width="300" height="28" rx="6"/><text class="sf" x="432" y="186">unit 17: key_date / Proposal due / date</text>
+  <rect class="bx" x="420" y="204" width="300" height="28" rx="6"/><text class="sf" x="432" y="222">unit 18: requirement_group / 4.2 / list</text>
+  <rect class="bx" x="420" y="240" width="300" height="28" rx="6"/><text class="sf" x="432" y="258">unit 19: person / IT director / stance</text>
+
+  <text class="s" x="342" y="304" text-anchor="middle">every unit's slots and claims</text>
+
+  <rect class="code" x="24" y="330" width="712" height="140" rx="8"/>
+  <text class="n" x="720" y="354" text-anchor="end">Code: seconds, same result every time</text>
+  <rect class="bx" x="40" y="372" width="150" height="80" rx="8"/>
+  <text class="n" x="115" y="396" text-anchor="middle">Merge nodes</text>
+  <text class="s" x="115" y="416" text-anchor="middle">same type + name</text><text class="s" x="115" y="432" text-anchor="middle">+ one call on names</text>
+  <rect class="bx" x="214" y="372" width="150" height="80" rx="8"/>
+  <text class="n" x="289" y="396" text-anchor="middle">Settle values</text>
+  <text class="s" x="289" y="416" text-anchor="middle">best source wins</text><text class="s" x="289" y="432" text-anchor="middle">keyed.py</text>
+  <rect class="bx" x="388" y="372" width="150" height="80" rx="8"/>
+  <text class="n" x="463" y="396" text-anchor="middle">Draw links</text>
+  <text class="s" x="463" y="416" text-anchor="middle">part of, works at,</text><text class="s" x="463" y="432" text-anchor="middle">then, source, about</text>
+  <rect class="bx" x="562" y="372" width="150" height="80" rx="8"/>
+  <text class="n" x="637" y="396" text-anchor="middle">Deal graph</text>
+  <text class="s" x="637" y="416" text-anchor="middle">a view over facts</text><text class="s" x="637" y="432" text-anchor="middle">rebuilt any time</text>
+</svg>
+</div>
+<figcaption>Read it left to right, then down. The amber box is the only model step, and every unit goes through it at the same time. Everything in the teal band is code.</figcaption>
+</figure>
+
+<!-- ============================================================ 3 -->
+<h2 id="wrong">What went wrong last time</h2>
+<figure>
+<div class="pic">
+<svg viewBox="0 0 760 346" role="img" aria-label="Before, each batch waited for the last. Now every unit goes at once.">
+  <defs><marker id="a2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path class="mk" d="M0 0L10 5L0 10z"/></marker></defs>
+  <text class="t" x="24" y="28">Before, each batch waited for the last. Now every unit goes at once.</text>
+  <line class="rule" x1="380" y1="62" x2="380" y2="330"/>
+
+  <text class="n" x="24" y="76">Before: the open graph</text>
+  <text class="s" x="24" y="94">5 to 9 minutes for a 20-page bid</text>
+  <rect class="model" x="24" y="114" width="140" height="32" rx="8"/><text class="n" x="94" y="134" text-anchor="middle">Batch 1</text>
+  <rect class="model" x="24" y="166" width="140" height="32" rx="8"/><text class="n" x="94" y="186" text-anchor="middle">Batch 2</text>
+  <rect class="model" x="24" y="218" width="140" height="32" rx="8"/><text class="n" x="94" y="238" text-anchor="middle">Batch 3</text>
+  <rect class="model" x="24" y="270" width="140" height="32" rx="8"/><text class="n" x="94" y="290" text-anchor="middle">Batch N</text>
+  <g class="rule"><line x1="164" y1="130" x2="184" y2="130"/><line x1="164" y1="182" x2="184" y2="182"/><line x1="164" y1="234" x2="184" y2="234"/><line x1="164" y1="286" x2="184" y2="286"/></g>
+  <rect class="bar" x="184" y="124" width="30" height="12" rx="3"/>
+  <rect class="bar" x="184" y="176" width="70" height="12" rx="3"/>
+  <rect class="bar" x="184" y="228" width="110" height="12" rx="3"/>
+  <rect class="bar" x="184" y="280" width="170" height="12" rx="3"/>
+  <path class="ar" d="M94 146V166" marker-end="url(#a2)"/>
+  <path class="ar" d="M94 198V218" marker-end="url(#a2)"/>
+  <path class="ar" d="M94 250V270" stroke-dasharray="3 3" marker-end="url(#a2)"/>
+  <text class="s" x="24" y="326">one after another</text>
+  <text class="s" x="184" y="326">bar = node index in the prompt</text>
+
+  <text class="n" x="404" y="76">After: a fixed outline</text>
+  <text class="s" x="404" y="94">placement rides in the label vote</text>
+  <rect class="bx" x="404" y="114" width="332" height="32" rx="8"/>
+  <text class="n" x="570" y="134" text-anchor="middle">Fixed outline (playbook)</text>
+  <g class="ar">
+    <path d="M430 146V186" marker-end="url(#a2)"/><path d="M500 146V186" marker-end="url(#a2)"/><path d="M570 146V186" marker-end="url(#a2)"/><path d="M640 146V186" marker-end="url(#a2)"/><path d="M710 146V186" marker-end="url(#a2)"/>
+    <path d="M430 218V258" marker-end="url(#a2)"/><path d="M500 218V258" marker-end="url(#a2)"/><path d="M570 218V258" marker-end="url(#a2)"/><path d="M640 218V258" marker-end="url(#a2)"/><path d="M710 218V258" marker-end="url(#a2)"/>
+  </g>
+  <rect class="model" x="404" y="186" width="52" height="32" rx="8"/><text class="s" x="430" y="206" text-anchor="middle" style="fill:var(--fg)">unit</text>
+  <rect class="model" x="474" y="186" width="52" height="32" rx="8"/><text class="s" x="500" y="206" text-anchor="middle" style="fill:var(--fg)">unit</text>
+  <rect class="model" x="544" y="186" width="52" height="32" rx="8"/><text class="s" x="570" y="206" text-anchor="middle" style="fill:var(--fg)">unit</text>
+  <rect class="model" x="614" y="186" width="52" height="32" rx="8"/><text class="s" x="640" y="206" text-anchor="middle" style="fill:var(--fg)">unit</text>
+  <rect class="model" x="684" y="186" width="52" height="32" rx="8"/><text class="s" x="710" y="206" text-anchor="middle" style="fill:var(--fg)">…</text>
+  <rect class="code" x="404" y="258" width="332" height="44" rx="8"/>
+  <text class="n" x="570" y="284" text-anchor="middle">Code: merge, settle, link (seconds)</text>
+  <text class="s" x="404" y="326">every unit at the same time</text>
+</svg>
+</div>
+<figcaption>Amber boxes are model calls. On the left, each one waits for the last and carries a bigger index. On the right, they don't wait for anything.</figcaption>
+</figure>
+<p>The old builder (<code>poc/graphchat/build.py</code>) sent facts in batches of 40. Each call carried <b>the whole node index so far</b>, so the model could reuse nodes. That one choice caused three problems:</p>
+<ol>
+  <li><b>Nothing could run in parallel.</b> Batch 2 needed batch 1's nodes, so the batches formed one long chain.</li>
+  <li><b>Every call cost more than the one before.</b> The index grew with each batch (the grey bars), and so did the prompt.</li>
+  <li><b>Answers were long.</b> The prompt asked the model to "add links generously", and output words are the slowest part of a call. Then came a judge call and one call per summary section.</li>
+</ol>
+<p>Under all three sits one root cause: <b>the model was inventing the structure.</b> New node or old one? What's the field called? What links to what? Every answer depended on earlier batches. That made it slow, and it also made it drift: duplicate nodes, field names that wandered, links citing facts that don't exist.</p>
+<div class="box brain"><div class="k">Brain power</div>
+  <p>On the right, what does any unit need from any other unit?</p>
+  <details class="answer"><summary>Show the answer</summary><p>Nothing. That's the whole trick.</p></details>
+</div>
+
+<!-- ============================================================ 4 -->
+<h2 id="pipeline">Meet the pipeline, one step at a time</h2>
+<p>Seven steps, numbered 0 to 6. Steps 2 and 3 are one model call, the one we already make. Step 4 adds one small call. Everything else is code.</p>
+
+<div class="step"><div class="n">0</div><div>
+<h3>Draw the outline before reading anything <span class="who code">playbook</span></h3>
+<p>For an RFP bid we already know what the graph must hold. The outline is a fixed list of <b>node types</b>, each with its <b>fields</b> and <b>lists</b>:</p>
+<div class="scroll"><table>
+<thead><tr><th>Node type</th><th>Value fields (one current value)</th><th>Lists (many items)</th></tr></thead>
+<tbody>
+<tr><td>Deal</td><td>stage, estimated value, our price</td><td>decisions</td></tr>
+<tr><td>Organisation</td><td>name, role in the deal</td><td>departments</td></tr>
+<tr><td>Person</td><td>role, employer, influence, stance</td><td>what they said</td></tr>
+<tr><td>Key date</td><td>date</td><td>—</td></tr>
+<tr><td>Submission</td><td>method, address, format, copies</td><td>what to submit</td></tr>
+<tr><td>Gate</td><td>rule</td><td>—</td></tr>
+<tr><td>Evaluation criterion</td><td>weight</td><td>—</td></tr>
+<tr><td>Contract term</td><td>value (term length, notice period…)</td><td>—</td></tr>
+<tr><td>Insurance</td><td>limit</td><td>—</td></tr>
+<tr><td>Requirement group</td><td>—</td><td>requirements</td></tr>
+<tr><td>Risk</td><td>owner, severity</td><td>what it threatens</td></tr>
+</tbody></table></div>
+<p>The outline lives in the playbook, so a different kind of bid can get a different outline.</p>
+<div class="box brain"><div class="k">Brain power</div>
+  <p>Why does fixing the outline <i>first</i> make the build parallel? Hint: what does sentence 300 need to know about sentence 299?</p>
+  <details class="answer"><summary>Show the answer</summary><p>Nothing. Every unit chooses from the same fixed list, so no unit has to wait for another unit's choice.</p></details>
+</div>
+</div></div>
+
+<div class="step"><div class="n">1</div><div>
+<h3>Split the documents into units <span class="who code">code</span></h3>
+<p>This is what we do today. Each unit is a sentence or a table row. It carries its <b>section heading</b> and its <b>neighbour sentence</b>, so "It must arrive by 3pm" still knows what "it" is.</p>
+</div></div>
+
+<div class="step model"><div class="n">2</div><div>
+<h3>Label every unit (today's vote) <span class="who model">model, parallel</span></h3>
+<p>The label vote already runs several passes over each chunk of units and keeps the majority answer. Nothing changes here.</p>
+</div></div>
+
+<div class="step model"><div class="n">3</div><div>
+<h3>The same vote also picks a slot <span class="who model">same call</span></h3>
+<p>In the same call, each unit also says <b>where it goes</b>:</p>
+<ul>
+  <li><b>a slot</b>: node type + node name + field, e.g. <code>key_date / Proposal due / date = 2026-03-12 15:00</code></li>
+  <li><b>or a list</b>: node type + node name + list, e.g. <code>requirement_group / 4.2 Data migration / requirements</code></li>
+  <li><b>optionally an about link</b>: the name of another node it's about, e.g. a risk that threatens <code>contract_term / Price validity</code></li>
+</ul>
+<p>One unit can fill <b>several slots</b> (a date, an address and a subject line in one sentence). The slot is voted on like the label, which is how keys already work (<code>units.py</code>, units-9).</p>
+<div class="box brain"><div class="k">Brain power</div>
+  <p>The unit picks from a <i>closed list</i> of types and fields. What happens to speed and to quality if it could invent new ones?</p>
+  <details class="answer"><summary>Show the answer</summary><p>Quality drops first: "Proposal due" and "Submission deadline" become two nodes. To stop that, you'd show every call the names invented so far, and then the units have to run one after another again. That's the old design.</p></details>
+</div>
+</div></div>
+
+<div class="step"><div class="n">4</div><div>
+<h3>Merge nodes <span class="who code">code</span> <span class="who model">+ 1 small call</span></h3>
+<p>Code merges nodes that are obviously the same: same type and the same cleaned name. For open sets (people, risks, requirement groups) the vote sees the <b>5 most similar names</b> already known, so it reuses "Jane Smith" instead of making "J. Smith". At the end, <b>one small model call over node names only</b> (about 100 short lines) catches the near-duplicates that slipped through.</p>
+</div></div>
+
+<div class="step"><div class="n">5</div><div>
+<h3>Settle each slot <span class="who code">code</span></h3>
+<p>A slot can hold several claims that disagree. <code>keyed.py</code> already decides which one stands:</p>
+<ol>
+  <li>Same value written differently? (<code>95k</code> = <code>95,000</code>) Then it's one value.</li>
+  <li>The stronger source wins: the buyer's document, then the buyer on a call, then our side on a call, then our notes.</li>
+  <li>At the same level, the later document wins.</li>
+  <li>A real date replaces a placeholder ("TBD").</li>
+  <li>Two buyer sources with different figures? <b>A person decides.</b></li>
+</ol>
+<p>No claim is ever thrown away. The slot keeps all of them with their sources.</p>
+</div></div>
+
+<div class="step"><div class="n">6</div><div>
+<h3>Draw the links <span class="who code">code</span></h3>
+<p>Most links come free:</p>
+<ul>
+  <li><b>part of</b>: from the RFP's section nesting</li>
+  <li><b>works at</b>: from the person's <code>employer</code> field</li>
+  <li><b>then</b>: from sorting key dates</li>
+  <li><b>source</b>: from each claim's citation</li>
+  <li><b>about</b>: from step 3's optional field</li>
+</ul>
+<p>The graph is now a <b>view over the facts</b>. Rebuild it any time: it takes seconds.</p>
+</div></div>
+
+<!-- ============================================================ 5 -->
+<h2 id="pencil">Sharpen your pencil: follow one date all the way in</h2>
+<p>Two documents arrive, a week apart. Follow them through the pipeline. Try to fill in each step yourself before reading the answer.</p>
+<p><b>Document 1, the RFP, section 2.3:</b></p>
+<div class="quote">Proposals must be received by 3:00 PM on 12 March 2026 at procurement@buyer.example.</div>
+<p><b>Document 2, Addendum 1:</b></p>
+<div class="quote">The deadline for proposals is extended to 19 March 2026, 3:00 PM.</div>
+<details class="answer box"><summary>Show the walk-through</summary>
+<div class="scroll"><table>
+<thead><tr><th>Step</th><th>The RFP sentence</th><th>The addendum sentence</th></tr></thead>
+<tbody>
+<tr><td>1. Split</td><td>One unit, with heading "2.3 Submission"</td><td>One unit, with heading "Changes to the RFP"</td></tr>
+<tr><td>2. Label</td><td>Deadline</td><td>Deadline</td></tr>
+<tr><td>3. Slot</td><td><code>key_date / Proposal due / date = 12 Mar 2026 15:00</code><br><b>and</b><br><code>submission / Proposal / address = procurement@buyer.example</code></td><td><code>key_date / Proposal due / date = 19 Mar 2026 15:00</code></td></tr>
+<tr><td>4. Merge</td><td colspan="2">Same type, same cleaned name: both land on <b>one</b> node, "Proposal due".</td></tr>
+<tr><td>5. Settle</td><td colspan="2">Both claims come from the buyer's documents (level 1). The addendum is later, so <b>19 March stands</b>. 12 March stays as history.</td></tr>
+<tr><td>6. Links</td><td colspan="2">"Proposal due" gets a <i>then</i> link to the next date in order, and <i>source</i> links to both units.</td></tr>
+</tbody></table></div>
+<div class="result"><b>What the bid manager sees:</b> Proposal due: <b>19 March 2026, 3:00 PM</b> (Addendum 1, replaces 12 March in RFP §2.3).</div>
+</details>
+<div class="box brain"><div class="k">Brain power</div>
+  <p>Now a sales call transcript says, <i>"They told us it'll probably slip to the end of March."</i> Which slot does it go in, and does it win?</p>
+  <details class="answer"><summary>Show the answer</summary><p>The same slot. It's the buyer on a call (level 2) against a buyer document (level 1), and the figures differ. So a person decides, and the addendum's date stands until they do.</p></details>
+</div>
+
+<!-- ============================================================ 6 -->
+<h2 id="faq">There are no dumb questions</h2>
+<div class="qa"><p class="q">Isn't this a solved problem? Why not just use GraphRAG?</p>
+<p>The field did settle on this pattern: extract from each chunk in parallel, then merge entities afterwards. Nobody serious places facts into "the graph so far" one at a time. But Microsoft GraphRAG uses an open schema, and that gives noisy, duplicated nodes. It also <b>blends</b> disagreeing facts into one summary text, so "due 12 March" and "due 19 March" both end up in the description. A bid needs one current value, with a rule for which source wins.</p></div>
+<div class="qa"><p class="q">Then what do we borrow from other tools?</p>
+<p>Two ideas:</p>
+<ul>
+  <li><b>A fixed list of types and relations.</b> LlamaIndex's schema extractor and Neo4j's LLM Graph Builder both let the model choose only from closed lists.</li>
+  <li><b>Merging against a few candidates.</b> Graphiti (Zep) shows each new fact only the few most similar existing nodes, never the whole graph. Its edges also carry <i>valid from / valid to</i> times, which is the same idea as <code>keyed.py</code> deciding the current value.</li>
+</ul></div>
+<div class="qa"><p class="q">What happens when a document changes?</p>
+<p>Only the changed units are labelled again.</p>
+<ul>
+  <li><b>A new document</b> (addendum, buyer Q&amp;A, call notes): label its units, add the claims, settle again, redraw. No model call is needed for the graph itself.</li>
+  <li><b>An edited document:</b> hash each unit and label only the units whose text changed. Facts from deleted units drop out, because each fact points back to its unit.</li>
+</ul>
+<p>GraphRAG's <code>update</code> command, by contrast, merges new documents and then recalculates its communities, which can mean recomputing much of the index.</p></div>
+<div class="qa"><p class="q">A sentence like "The vendor shall describe its approach to data migration" isn't a value. Where does it go?</p>
+<p>In a <b>list</b>, not a field. Most of an RFP is requirements, so the outline needs both kinds of slot: <i>value fields</i> (one current value) and <i>lists</i> (many items). Build only value fields and most of the RFP has nowhere to go.</p></div>
+<div class="qa"><p class="q">Do we even need links?</p>
+<p>For the chat, mostly not. The chat improved because each value sits in <b>one place</b>, not because of links (Durham: 20 of 24 answers right, 9 of 9 follow-ups). Links matter for people browsing the graph in the web UI. That's why the plan gets most links free from code and asks the model only for the <i>about</i> link.</p></div>
+<div class="qa"><p class="q">Isn't the closed outline too rigid?</p>
+<p>The outline is fixed per <i>playbook</i>, not forever. Inside a type, names are open: any person, any risk, any requirement group. If units keep landing in no slot, that's the signal to add a type to the playbook.</p></div>
+
+<!-- ============================================================ 7 -->
+<h2 id="fireside">Fireside chat: Open Graph vs Fixed Outline</h2>
+<p class="stage">Tonight's talk: two ways to build a deal graph sit down to settle which one should run on the next bid.</p>
+<div class="chat">
+  <div class="line og"><b>Open Graph</b>I'm flexible. Hand me facts and I'll invent whatever nodes the document needs. No outline, no limits.</div>
+  <div class="line fo"><b>Fixed Outline</b>And then you invent them again in the next batch. Last time you made "Proposal due" <i>and</i> "Submission deadline", and they were the same date.</div>
+  <div class="line og"><b>Open Graph</b>That's why I show the model the whole index on every batch, so it can reuse nodes.</div>
+  <div class="line fo"><b>Fixed Outline</b>Which is why you're slow. Batch 2 waits for batch 1. Batch 7 waits for batch 6. And your index gets longer every batch, so every call costs more than the last. Five to nine minutes for 20 pages.</div>
+  <div class="line og"><b>Open Graph</b>At least I write links. Lots of links.</div>
+  <div class="line fo"><b>Fixed Outline</b>You write them out word by word, and output words are the slowest thing a model makes. I get <i>part of</i> from the section numbers, <i>works at</i> from a field, <i>then</i> from sorting dates. For free.</div>
+  <div class="line og"><b>Open Graph</b>And when the documents disagree?</div>
+  <div class="line fo"><b>Fixed Outline</b>Then a slot holds both claims, and code picks one by source and date. Every time, the same way. You let the model decide, and sometimes it doesn't.</div>
+  <div class="line og"><b>Open Graph</b>You can't handle anything surprising.</div>
+  <div class="line fo"><b>Fixed Outline</b>Fair. If a document talks about something my playbook has no type for, I have nowhere to put it. So I watch for units that fit no slot, and when they pile up, someone adds a type.</div>
+  <div class="line og"><b>Open Graph</b>…Fine. But I still look better in a demo.</div>
+  <div class="line fo"><b>Fixed Outline</b>You do. Right up until someone asks what the deadline is.</div>
+</div>
+
+<!-- ============================================================ 8 -->
+<h2 id="watch">Watch it! Seven traps</h2>
+<div class="box watch"><div class="k">Watch it!</div>
+<ol>
+  <li><b>Placing a unit against "the graph so far".</b> That's the old design coming back in. If a step needs another unit's result, it can't run in parallel. Each unit sees only the fixed outline plus a short list of candidate names.</li>
+  <li><b>Sentences without a subject.</b> "It must be signed by an officer": signed what? Make sure the section heading and the neighbour sentence reach the slot prompt, not just the label prompt.</li>
+  <li><b>Tables.</b> A row like "| Cyber | $2,000,000 |" means nothing without its header. Table rows must carry their header into the vote.</li>
+  <li><b>One sentence, several values.</b> A date, an address and a subject line in one sentence are three slots. A design that allows one slot per unit will drop two of them.</li>
+  <li><b>Wrong placement fails silently.</b> A date filed under the wrong node <i>looks</i> fine. Without a test you won't notice. Put placement into the goldset and score it like the labels.</li>
+  <li><b>Unstable unit IDs.</b> If a re-uploaded document with one changed comma gets all-new unit IDs, every edit costs a full re-label. Check that units are keyed by a hash of their text.</li>
+  <li><b>Settling rules nobody agreed.</b> Two of today's rules in <code>keyed.py</code> were proposed by Claude and haven't been confirmed yet: <i>a stated date replaces a placeholder</i>, and <i>a buyer call against the RFP goes to a person</i>. Confirm them before the graph shows them as truth.</li>
+</ol>
+</div>
+
+<!-- ============================================================ 9 -->
+<h2 id="points">Bullet points</h2>
+<ul class="points">
+  <li>The old graph was slow because the model <b>designed the graph</b> while reading, one batch after another.</li>
+  <li>Fix the <b>outline first</b> (types, fields, lists, from the playbook). Then each unit picks its slot <b>on its own, in parallel</b>.</li>
+  <li>Picking the slot rides along in the <b>label vote we already run</b>, the way keys do today.</li>
+  <li><b>Code</b> merges nodes, settles values (<code>keyed.py</code>), and draws most links.</li>
+  <li>The graph is a <b>view over facts</b>, so it's rebuilt in seconds whenever a document arrives or changes.</li>
+  <li>The rest of the field (LlamaIndex, Neo4j, Graphiti) uses the same split: extract per chunk, then merge. We add bid-specific rules for which source wins.</li>
+</ul>
+
+<h2 id="build">What to build first</h2>
+<ul class="todo">
+  <li><input type="checkbox" aria-label="done"> Write the RFP outline (types, fields, lists) into the playbook</li>
+  <li><input type="checkbox" aria-label="done"> Extend the key in the label vote from <code>thing.attribute</code> to <i>type / name / field</i> or <i>type / name / list</i>, allowing several per unit</li>
+  <li><input type="checkbox" aria-label="done"> Pass the section heading, neighbour sentence and table header into the vote</li>
+  <li><input type="checkbox" aria-label="done"> Show the vote the 5 most similar known names for open types</li>
+  <li><input type="checkbox" aria-label="done"> Add the one call over node names that merges near-duplicates</li>
+  <li><input type="checkbox" aria-label="done"> Draw the graph in code from Durham's stored runs, then show it in the web UI</li>
+  <li><input type="checkbox" aria-label="done"> Confirm the two unconfirmed settling rules</li>
+</ul>
+
+<h2 id="measure">How we'll know it works</h2>
+<div class="scroll"><table>
+<thead><tr><th>Measure</th><th>Target</th><th>Today</th></tr></thead>
+<tbody>
+<tr><td>Graph build time for a 20-page bid, after labelling</td><td>under 30 seconds</td><td>5 to 9 minutes</td></tr>
+<tr><td>Extra model calls to build the graph</td><td>1 (merging names)</td><td>one per 40-fact batch, plus one per summary section</td></tr>
+<tr><td>Placement accuracy on the Durham goldset</td><td>to set once scored</td><td>not measured</td></tr>
+<tr><td>Duplicate nodes (same thing, two nodes)</td><td>0 on Durham key dates and people</td><td>not measured</td></tr>
+<tr><td>Chat answers on Durham</td><td>at least 20 of 24, 9 of 9 follow-ups</td><td>20 of 24, 9 of 9 (keyed values)</td></tr>
+<tr><td>Re-labelled units after a one-paragraph edit</td><td>only the changed units</td><td>not measured</td></tr>
+</tbody></table></div>
+<p class="sources">The targets are proposals, not measurements.</p>
+
+<h2 id="sources">Sources</h2>
+<ul class="sources">
+  <li><a href="https://www.microsoft.com/en-us/research/blog/moving-to-graphrag-1-0-streamlining-ergonomics-for-developers-and-users/">Moving to GraphRAG 1.0</a>, Microsoft Research: the <code>update</code> command and recomputing communities</li>
+  <li><a href="https://www.mintlify.com/microsoft/graphrag/cli/update">GraphRAG CLI: update</a></li>
+  <li>LlamaIndex, Neo4j LLM Graph Builder and Graphiti are described from general knowledge as of mid-2026. Check their current docs before relying on details.</li>
+  <li>Old builder: <code>poc/graphchat/build.py</code> (removed in commit 5fb3800). Settling rules: <code>src/fact_extractor/keyed.py</code>.</li>
+</ul>
+</main>
+</div>
+<script>
+// Highlight the contents entry for the section on screen.
+const links = [...document.querySelectorAll('.toc a')];
+const byId = Object.fromEntries(links.map(a => [a.getAttribute('href').slice(1), a]));
+const obs = new IntersectionObserver(entries => {
+  for (const e of entries) if (e.isIntersecting) { links.forEach(a => a.classList.remove('on')); byId[e.target.id]?.classList.add('on'); }
+}, { rootMargin: '0px 0px -70% 0px' });
+document.querySelectorAll('main h2[id]').forEach(h => obs.observe(h));
+</script>
+</body>
+</html>

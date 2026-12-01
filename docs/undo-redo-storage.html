@@ -1,0 +1,234 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Undo and redo: what changes in the runs folder</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap">
+<style>
+/* Same palette as the other pages in docs/: cool paper, ink, teal = "the code decides", amber = "a model call". */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --fg: #17202a; --muted: #5b6776; --line: #d9dee6;
+  --accent: #14667f; --accent-soft: #dcecf1; --warn: #9a5b00; --warn-soft: #fbeccd; --ok: #1d6b3f; --ok-soft: #dcf0e3;
+  --bad: #a3322b; --bad-soft: #f8dfdc;
+  --font-body: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-head: "Space Grotesk", "Inter", system-ui, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #11161c; --surface: #1a212a; --surface-2: #232c37; --fg: #e8edf3; --muted: #9aa7b6; --line: #2f3a47;
+  --accent: #6cc3dc; --accent-soft: #1c3640; --warn: #f0b861; --warn-soft: #3b2f17; --ok: #7fd3a2; --ok-soft: #1b3326;
+  --bad: #f19a92; --bad-soft: #3d1f1c; color-scheme: dark; } }
+
+* { box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--font-body); }
+.layout { display: grid; grid-template-columns: 220px minmax(0, 1fr); gap: 48px; max-width: 1180px; margin: 0 auto; padding: 32px 24px 96px; }
+@media (max-width: 900px) { .layout { grid-template-columns: 1fr; gap: 0; } .toc { display: none; } }
+.toc { position: sticky; top: 24px; align-self: start; font-size: 0.88rem; }
+.toc p { font: 600 0.75rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); margin: 0 0 10px; }
+.toc ol { list-style: none; padding: 0; margin: 0; }
+.toc li { margin: 0 0 6px; }
+.toc a { color: var(--muted); text-decoration: none; display: block; padding: 3px 0 3px 10px; border-left: 2px solid var(--line); }
+.toc a:hover { color: var(--accent); border-left-color: var(--accent); }
+main { max-width: 820px; }
+h1, h2, h3 { font-family: var(--font-head); font-weight: 600; line-height: 1.2; text-wrap: balance; margin: 0; }
+h1 { font-size: 2.2rem; }
+h2 { font-size: 1.55rem; margin-top: 64px; padding-top: 8px; scroll-margin-top: 16px; }
+h3 { font-size: 1.08rem; margin-top: 28px; }
+p, li { max-width: 68ch; }
+p { margin: 12px 0; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+.byline { color: var(--muted); font-size: 0.9rem; margin-top: 8px; }
+.lede { font-size: 1.15rem; color: var(--muted); }
+.big-idea { margin: 24px 0; padding: 20px 24px; border-radius: 12px; background: var(--accent-soft); border-left: 4px solid var(--accent); font: 600 1.2rem/1.45 var(--font-head); }
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 10px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
+th { font-weight: 600; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+tr:last-child td { border-bottom: 0; }
+td code { white-space: nowrap; }
+.tag { display: inline-block; font: 600 0.72rem var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; padding: 2px 8px; border-radius: 999px; white-space: nowrap; }
+.tag.ok { background: var(--ok-soft); color: var(--ok); }
+.tag.warn { background: var(--warn-soft); color: var(--warn); }
+.tag.no { background: var(--surface-2); color: var(--muted); }
+.tag.new { background: var(--accent-soft); color: var(--accent); }
+figure { margin: 20px 0; }
+figure .pic { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px; overflow-x: auto; }
+figure svg { display: block; width: 100%; min-width: 640px; height: auto; }
+figcaption { font-size: 0.88rem; color: var(--muted); margin-top: 8px; }
+pre { font-family: var(--font-mono); font-size: 0.8rem; line-height: 1.55; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 14px 16px; overflow-x: auto; margin: 12px 0; }
+pre .add { color: var(--ok); }
+pre .dim { color: var(--muted); }
+pre .undo { color: var(--warn); }
+.box { margin: 20px 0; padding: 16px 20px; border-radius: 12px; border: 1px solid var(--line); background: var(--surface); }
+.box > .k { font: 600 0.75rem var(--font-body); letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 6px; }
+.box p { margin: 6px 0; }
+.box.warn { border-left: 4px solid var(--warn); }
+.box.warn > .k { color: var(--warn); }
+.box.note { border-left: 4px solid var(--accent); }
+.box.note > .k { color: var(--accent); }
+.steps { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin: 16px 0; }
+@media (max-width: 700px) { .steps { grid-template-columns: 1fr; } }
+.step { background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; font-size: 0.9rem; }
+.step b { font-family: var(--font-head); display: block; margin-bottom: 4px; }
+.step .live { font-family: var(--font-mono); font-size: 0.8rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="layout">
+<nav class="toc" aria-label="Contents">
+  <p>Contents</p>
+  <ol>
+    <li><a href="#answer">The short answer</a></li>
+    <li><a href="#files">File by file</a></li>
+    <li><a href="#example">A worked example</a></li>
+    <li><a href="#reading">How the state is read back</a></li>
+    <li><a href="#edges">Where it is not that simple</a></li>
+    <li><a href="#proposal">What turn-level undo adds</a></li>
+  </ol>
+</nav>
+<main>
+<h1>Undo and redo: what changes in the runs folder</h1>
+<p class="byline">fact-extractor · 30 November 2026 · describes <code>web/workspace.py</code> as it is on <code>main</code>, plus the proposed turn-level undo</p>
+<p class="lede">Every change a user makes, in the chat or in the UI, is one more line in a log. Undo and redo are lines in that same log. Nothing in the runs folder is overwritten or deleted to undo a change.</p>
+
+<section id="answer">
+<h2>The short answer</h2>
+<div class="big-idea">Undo appends an <code>undo</code> line to <code>workspace/corrections.jsonl</code>. Redo appends an <code>undo</code> of that <code>undo</code>. The facts the extraction produced never change: what the user sees is worked out from the log each time it changes.</div>
+<p>So, for a run folder:</p>
+<ul>
+  <li><b>One file grows:</b> <code>workspace/corrections.jsonl</code>. It is only ever appended to.</li>
+  <li><b>The extraction is untouched:</b> <code>facts.json</code>, <code>units.json</code>, <code>labels.json</code>, <code>report.json</code> stay exactly as the run wrote them.</li>
+  <li><b>No "current state" file exists.</b> The effective facts, conflicts and current values are rebuilt in memory by <code>replay()</code> and cached until the log or the facts file changes on disk.</li>
+  <li><b>One exception writes derived files:</b> in a bid, undoing a rejected relation rebuilds the bid's <code>facts.json</code>, <code>conflicts.json</code> and <code>report.json</code>. See <a href="#edges">below</a>.</li>
+</ul>
+</section>
+
+<section id="files">
+<h2>File by file</h2>
+<p>A single-document run lives at <code>runs/&lt;document&gt;/run_&lt;date&gt;_&lt;id&gt;/</code>. A bid lives at <code>runs/_bids/&lt;bid&gt;/</code> and has the same <code>workspace/</code> folder, plus files it derives from its documents' runs.</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>Written by</th><th>On undo / redo</th></tr></thead>
+<tbody>
+<tr><td><code>workspace/corrections.jsonl</code></td><td>Every change: <code>edit</code>, <code>delete</code>, <code>add</code>, <code>set_value</code>, <code>raise</code>, <code>resolve</code>, <code>reject_relation</code>, <code>ungroup</code>, <code>undo</code></td><td><span class="tag ok">appended</span> one <code>undo</code> line per entry undone or redone</td></tr>
+<tr><td><code>facts.json</code> (run)</td><td>The extraction</td><td><span class="tag no">untouched</span></td></tr>
+<tr><td><code>units.json</code>, <code>labels.json</code>, <code>relations.json</code>, <code>report.json</code> (run)</td><td>The extraction</td><td><span class="tag no">untouched</span></td></tr>
+<tr><td><code>workspace/summaries.json</code></td><td>Generating or pinning a summary</td><td><span class="tag warn">untouched, may go stale</span> a summary written from a fact that is then undone still quotes it</td></tr>
+<tr><td><code>workspace/chat.jsonl</code></td><td>Each user and assistant message</td><td><span class="tag no">untouched</span> today; the assistant's message still says what it changed</td></tr>
+<tr><td><code>workspace/chat/&lt;session&gt;/events.jsonl</code></td><td>The turn log: model calls, tool runs, the reply</td><td><span class="tag no">untouched</span> today; an undo from the Changes page is not a chat turn</td></tr>
+<tr><td><code>facts.json</code>, <code>conflicts.json</code>, <code>report.json</code> (bid)</td><td><code>bid.build()</code>, from every document's run</td><td><span class="tag warn">rewritten</span> only when the undone entry is a <code>reject_relation</code></td></tr>
+<tr><td><code>groups.json</code>, <code>pairs.json</code> (bid)</td><td><code>bid.settle()</code>: model answers</td><td><span class="tag no">untouched</span> an <code>ungroup</code> is applied on top of them in <code>replay()</code></td></tr>
+</tbody>
+</table></div>
+</section>
+
+<section id="example">
+<h2>A worked example</h2>
+<p>The user says in chat: <i>"The submission deadline moved to 14 March."</i> The agent edits two facts and sets the value of a key. Three lines are appended to <code>corrections.jsonl</code>:</p>
+<pre><span class="add">{"id":"c_1a","op":"edit","fact_id":"f_0042","fields":{"text":"Proposals are due 14 March …"},"source":"chat", …}
+{"id":"c_1b","op":"edit","fact_id":"f_0107","fields":{"text":"Questions close 7 days before 14 March …"},"source":"chat", …}
+{"id":"c_1c","op":"set_value","fields":{"key":"submission.deadline","value":"14 March","kind":"update"},"source":"chat", …}</span></pre>
+<p>The user undoes all three (today: three clicks on the Changes page; with turn-level undo, one). Three more lines are appended. The first three stay where they are:</p>
+<pre><span class="dim">{"id":"c_1a","op":"edit", …}
+{"id":"c_1b","op":"edit", …}
+{"id":"c_1c","op":"set_value", …}</span>
+<span class="undo">{"id":"c_2a","op":"undo","target":"c_1a", …}
+{"id":"c_2b","op":"undo","target":"c_1b", …}
+{"id":"c_2c","op":"undo","target":"c_1c", …}</span></pre>
+<p>Redo undoes those undo lines. Three more lines again:</p>
+<pre><span class="dim">… the six lines above …</span>
+<span class="add">{"id":"c_3a","op":"undo","target":"c_2a", …}
+{"id":"c_3b","op":"undo","target":"c_2b", …}
+{"id":"c_3c","op":"undo","target":"c_2c", …}</span></pre>
+<div class="steps">
+  <div class="step"><b>After the change</b>3 lines in the file<div class="live">live: c_1a c_1b c_1c</div></div>
+  <div class="step"><b>After undo</b>6 lines in the file<div class="live">live: none</div></div>
+  <div class="step"><b>After redo</b>9 lines in the file<div class="live">live: c_1a c_1b c_1c</div></div>
+</div>
+<p>The file only grows. The extracted text of <code>f_0042</code> was never lost: it is still in the run's <code>facts.json</code>, and <code>replay()</code> shows it whenever <code>c_1a</code> is not live.</p>
+</section>
+
+<section id="reading">
+<h2>How the state is read back</h2>
+<figure>
+<div class="pic">
+<svg viewBox="0 0 760 210" role="img" aria-labelledby="fig1t">
+  <title id="fig1t">facts.json and corrections.jsonl are read and combined by live_entries and replay into the state shown in the UI and given to the chat</title>
+  <style>
+    .bx { fill: var(--surface-2); stroke: var(--line); stroke-width: 1.5; }
+    .code { fill: var(--accent-soft); stroke: var(--accent); stroke-width: 1.5; }
+    .t { fill: var(--fg); font: 600 14px var(--font-body); }
+    .s { fill: var(--muted); font: 400 12px var(--font-body); }
+    .m { fill: var(--fg); font: 500 12px var(--font-mono); }
+    .ar { stroke: var(--muted); stroke-width: 1.5; fill: none; marker-end: url(#ah); }
+  </style>
+  <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0,0 L10,5 L0,10 z" fill="var(--muted)"/></marker></defs>
+  <rect class="bx" x="10" y="20" width="200" height="66" rx="10"/>
+  <text class="m" x="24" y="46">facts.json</text>
+  <text class="s" x="24" y="68">the extraction; read only</text>
+  <rect class="bx" x="10" y="122" width="200" height="66" rx="10"/>
+  <text class="m" x="24" y="148">corrections.jsonl</text>
+  <text class="s" x="24" y="170">append only; undo is a line</text>
+  <rect class="code" x="270" y="122" width="180" height="66" rx="10"/>
+  <text class="m" x="284" y="148">live_entries()</text>
+  <text class="s" x="284" y="170">reads the log from the end</text>
+  <rect class="code" x="500" y="60" width="110" height="80" rx="10"/>
+  <text class="m" x="516" y="96">replay()</text>
+  <text class="s" x="516" y="118">in memory</text>
+  <rect class="bx" x="650" y="60" width="100" height="80" rx="10"/>
+  <text class="t" x="664" y="94">State</text>
+  <text class="s" x="664" y="116">UI and chat</text>
+  <path class="ar" d="M210 53 H470 Q490 53 490 75 V80 H498"/>
+  <path class="ar" d="M210 155 H268"/>
+  <path class="ar" d="M450 155 H470 Q490 155 490 130 V120 H498"/>
+  <path class="ar" d="M610 100 H648"/>
+</svg>
+</div>
+<figcaption>Teal is code. Nothing on the right of the two files is written to disk: <code>Workspace.state()</code> keeps the result in memory until either file's size or modification time changes.</figcaption>
+</figure>
+<p><code>live_entries()</code> (<code>workspace.py:141</code>) walks the log from the newest line back. An <code>undo</code> line that is itself still live cancels its target. That one rule gives both undo and redo, and undo of a redo, to any depth.</p>
+<p><code>replay()</code> (<code>workspace.py:419</code>) then starts from the extracted facts and applies the live entries in order. Two more rules sit on top:</p>
+<ul>
+  <li><b>Changes from a conflict choice follow the choice.</b> When a <code>resolve</code> is undone (or the conflict is reopened, which is the same thing), the <code>edit</code> and <code>delete</code> lines that came from that choice stop counting too (<code>_without_orphans</code>). No extra lines are written for them.</li>
+  <li><b>The current value of a key</b> is settled from the facts, then each live <code>set_value</code> is applied over it. Undoing a <code>set_value</code> brings back whatever was current before.</li>
+</ul>
+<div class="box note"><div class="k">What this means in practice</div>
+<p>Undo and redo survive a server restart and a crash between turns, because the log is the only state. Copying a run folder copies its full change history. Deleting <code>workspace/corrections.jsonl</code> throws away every change and its undo history at once, and brings the run back to what the extraction produced.</p>
+</div>
+</section>
+
+<section id="edges">
+<h2>Where it is not that simple</h2>
+<h3>Bids: derived files are rewritten for one kind of undo</h3>
+<p><code>bid.build()</code> reads the bid's own <code>corrections.jsonl</code> to find rejected relations, and derives the bid's <code>facts.json</code>, <code>conflicts.json</code> and <code>report.json</code> again. <code>Workspace.undo()</code> calls it when the undone entry is a <code>reject_relation</code>, so that undo <i>does</i> rewrite three files in <code>runs/_bids/&lt;bid&gt;/</code>. They are derived and can always be built again from the documents' runs, so nothing is lost.</p>
+<div class="box warn"><div class="k">Worth knowing</div>
+<p><code>bid.build()</code> also reads the live user <code>edit</code> lines, to raise a "user-edited fact replaced" conflict when a later document replaces a fact the user edited. Neither an edit nor its undo calls <code>build()</code>, so after undoing an edit, the bid's <code>conflicts.json</code> can still hold that conflict until the next build. This already happens today, with or without turn-level undo.</p>
+</div>
+<h3>Reissued RFPs: the log is not rewritten</h3>
+<p>When a newer version of an RFP replaces an older one, the user's corrections must follow the carried facts. <code>_follow_reissues()</code> maps the old fact IDs to the new ones while reading. <code>corrections.jsonl</code> keeps the IDs it was written with, so an undo still targets the line it was meant for.</p>
+<h3>Summaries are not in the log</h3>
+<p>A summary is generated text saved in <code>workspace/summaries.json</code>. Undo does not change it. If it was generated after a change that is then undone, it can still state the undone value until it is generated again.</p>
+<h3>The chat history is not in the log</h3>
+<p><code>chat.jsonl</code> and the session's <code>events.jsonl</code> are records of the conversation, not state. Undoing a change does not remove the assistant's message that made it. Clearing the chat deletes <code>chat.jsonl</code>, but leaves <code>corrections.jsonl</code> and so every change in place.</p>
+</section>
+
+<section id="proposal">
+<h2>What turn-level undo adds</h2>
+<p>The proposed design (undo and redo a whole chat turn, from a button, Ctrl+Z or by typing "undo") changes the files very little:</p>
+<div class="scroll"><table>
+<thead><tr><th>File</th><th>Change</th></tr></thead>
+<tbody>
+<tr><td><code>workspace/corrections.jsonl</code></td><td><span class="tag new">new field</span> every line gets <code>"batch"</code>: the chat turn's ID, or a fresh ID for a single UI change. The undo lines that undo a batch get <code>"batch": "undo:&lt;batch&gt;"</code>, so redo can find them as one group. Lines written before the change have no <code>batch</code> and each counts as a batch of its own.</td></tr>
+<tr><td><code>workspace/chat.jsonl</code></td><td><span class="tag new">one more message</span> a short note such as "Undid the change to the submission deadline: 2 edits, 1 value", so the conversation, and the model reading it next turn, sees what happened.</td></tr>
+<tr><td><code>workspace/chat/&lt;session&gt;/events.jsonl</code></td><td><span class="tag new">one more event</span> an <code>undo</code> or <code>redo</code> event naming the batch, when it was asked for in chat.</td></tr>
+<tr><td>Everything else</td><td><span class="tag no">no change</span></td></tr>
+</tbody>
+</table></div>
+<p>There is no undo stack or redo stack on disk. Both are worked out from <code>corrections.jsonl</code> when asked for. The undo stack is the batches that still have live lines, newest first. The redo stack is the batches undone since the last new change, so any new change empties it. Because the stacks come from the log, they cannot disagree with it.</p>
+</section>
+</main>
+</div>
+</body>
+</html>
