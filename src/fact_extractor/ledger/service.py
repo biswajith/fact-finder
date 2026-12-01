@@ -197,6 +197,15 @@ class Ledger:
             raise BadRequest("key must be thing.attribute")
         return clean
 
+    # --- the compliance matrix -----------------------------------------------------------------
+
+    def decide_matrix(self, fields: Mapping[str, Json], *, source: str = "ui", reason: str = "") -> Rec:
+        """One team decision about the matrix (`entries.MATRIX_DECISIONS`). It changes no fact; undone like any entry."""
+        with self.lock:
+            entry = entries.make("matrix", source, fields=entries.clean_matrix(fields), reason=reason)
+            self._append([entry])
+            return entry
+
     # --- relations and groups -----------------------------------------------------------------
 
     def _live(self, op: str, key: str, value: str) -> Rec | None:
@@ -351,7 +360,7 @@ class Ledger:
             row["conflict_title"] = c["title"] if c else (text(sub(e, "fields"), "title") if e.get("op") == "raise" else None)
             if e.get("op") == "resolve":
                 row["choice"] = _choice(c, sub(e, "fields"))
-        if e.get("op") in ("reject_relation", "ungroup", "set_value"):
+        if e.get("op") in ("reject_relation", "ungroup", "set_value", "matrix"):
             row["description"] = _describe(e)
         return row
 
@@ -385,6 +394,10 @@ def _describe(e: Rec) -> str:
     f = sub(e, "fields")
     if e.get("op") == "set_value":
         return f"Set {text(f, 'key')} to {text(f, 'value')}"
+    if e.get("op") == "matrix":
+        what = entries.MATRIX_DECISIONS.get(text(f, "what"), "Changed the matrix")
+        name = text(f, "label") or text(f, "key").rsplit("|", 1)[-1]
+        return f"Compliance matrix: {what.lower()}: {name}"
     if e.get("op") == "reject_relation":
         return f"Rejected the relation {text(f, 'kind')}: {text(f, 'from')} to {text(f, 'to')}".replace("  ", " ")
     n = f.get("facts")

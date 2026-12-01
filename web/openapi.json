@@ -1582,6 +1582,555 @@
         "title": "LinesView",
         "type": "object"
       },
+      "MatrixBlockView": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "place": {
+            "$ref": "#/components/schemas/MatrixPlaceView"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "units": {
+            "title": "Units",
+            "type": "integer"
+          },
+          "yields": {
+            "title": "Yields",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "key",
+          "doc_no",
+          "label",
+          "kind",
+          "start",
+          "units",
+          "problems",
+          "place",
+          "rows",
+          "yields"
+        ],
+        "title": "MatrixBlockView",
+        "type": "object"
+      },
+      "MatrixDecisionIn": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "enum": [
+                  "comply",
+                  "partial",
+                  "exception",
+                  "roadmap",
+                  ""
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "as_": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "As"
+          },
+          "block": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Block"
+          },
+          "comment": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment"
+          },
+          "key": {
+            "default": "",
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Label"
+          },
+          "targets": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Targets"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          },
+          "what": {
+            "enum": [
+              "block",
+              "row",
+              "exclude",
+              "include",
+              "same",
+              "add",
+              "answer"
+            ],
+            "title": "What",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what"
+        ],
+        "title": "MatrixDecisionIn",
+        "type": "object"
+      },
+      "MatrixDocView": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "no": {
+            "title": "No",
+            "type": "integer"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "no",
+          "label",
+          "status",
+          "error",
+          "problems"
+        ],
+        "title": "MatrixDocView",
+        "type": "object"
+      },
+      "MatrixDraftIn": {
+        "additionalProperties": false,
+        "properties": {
+          "fresh": {
+            "default": false,
+            "title": "Fresh",
+            "type": "boolean"
+          }
+        },
+        "title": "MatrixDraftIn",
+        "type": "object"
+      },
+      "MatrixPartView": {
+        "additionalProperties": false,
+        "properties": {
+          "cite": {
+            "title": "Cite",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "volume": {
+            "title": "Volume",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "volume",
+          "label",
+          "title",
+          "limit",
+          "doc_no",
+          "cite",
+          "criteria",
+          "problems"
+        ],
+        "title": "MatrixPartView",
+        "type": "object"
+      },
+      "MatrixPlaceView": {
+        "additionalProperties": false,
+        "properties": {
+          "cite": {
+            "default": "",
+            "title": "Cite",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "targets": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Targets",
+            "type": "array"
+          },
+          "why": {
+            "default": "",
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "targets",
+          "status"
+        ],
+        "title": "MatrixPlaceView",
+        "type": "object"
+      },
+      "MatrixPlanView": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "crosswalk": {
+            "title": "Crosswalk",
+            "type": "boolean"
+          },
+          "places": {
+            "title": "Places",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "blocks",
+          "crosswalk",
+          "places",
+          "calls"
+        ],
+        "title": "MatrixPlanView",
+        "type": "object"
+      },
+      "MatrixRowView": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "block": {
+            "title": "Block",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "origin": {
+            "title": "Origin",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "place": {
+            "$ref": "#/components/schemas/MatrixPlaceView"
+          },
+          "priority": {
+            "title": "Priority",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "terms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "units": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "key",
+          "block",
+          "doc_no",
+          "ref",
+          "text",
+          "source",
+          "units",
+          "fact_ids",
+          "priority",
+          "origin",
+          "terms",
+          "page",
+          "place",
+          "answer",
+          "comment"
+        ],
+        "title": "MatrixRowView",
+        "type": "object"
+      },
+      "MatrixView": {
+        "additionalProperties": false,
+        "properties": {
+          "blocks": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixBlockView"
+            },
+            "title": "Blocks",
+            "type": "array"
+          },
+          "costs": {
+            "additionalProperties": true,
+            "title": "Costs",
+            "type": "object"
+          },
+          "docs": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixDocView"
+            },
+            "title": "Docs",
+            "type": "array"
+          },
+          "documents": {
+            "items": {
+              "$ref": "#/components/schemas/FactDocument"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "excluded": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixRowView"
+            },
+            "title": "Excluded",
+            "type": "array"
+          },
+          "lost": {
+            "items": {
+              "additionalProperties": true,
+              "type": "object"
+            },
+            "title": "Lost",
+            "type": "array"
+          },
+          "outside": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixRowView"
+            },
+            "title": "Outside",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixPartView"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "places": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "object"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/MatrixPlanView"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixRowView"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "unplaced": {
+            "items": {
+              "$ref": "#/components/schemas/MatrixRowView"
+            },
+            "title": "Unplaced",
+            "type": "array"
+          }
+        },
+        "required": [
+          "docs",
+          "parts",
+          "places",
+          "blocks",
+          "rows",
+          "outside",
+          "unplaced",
+          "excluded",
+          "lost",
+          "plan",
+          "problems",
+          "costs",
+          "documents"
+        ],
+        "title": "MatrixView",
+        "type": "object"
+      },
       "Ok": {
         "additionalProperties": false,
         "properties": {
@@ -4346,6 +4895,190 @@
           }
         },
         "summary": "Ungroup"
+      }
+    },
+    "/api/bids/{bid}/matrix": {
+      "get": {
+        "operationId": "get_matrix_api_bids__bid__matrix_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Matrix"
+      }
+    },
+    "/api/bids/{bid}/matrix.xlsx": {
+      "get": {
+        "description": "The workbook for the buyer: the rows the proposal answers, where, and the team's answers.",
+        "operationId": "matrix_xlsx_api_bids__bid__matrix_xlsx_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Matrix Xlsx"
+      }
+    },
+    "/api/bids/{bid}/matrix/decide": {
+      "post": {
+        "description": "One team decision: place a block or a row, mark a row not a requirement (or a requirement again), merge a repeat,\nadd a row, or answer a row. One change on the Changes page, undone there.",
+        "operationId": "decide_api_bids__bid__matrix_decide_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MatrixDecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide"
+      }
+    },
+    "/api/bids/{bid}/matrix/draft": {
+      "post": {
+        "description": "Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each\nform row is answered. `fresh` asks every step again. Spends tokens; `plan.calls` in the view says how many calls.",
+        "operationId": "draft_matrix_api_bids__bid__matrix_draft_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "anyOf": [
+                  {
+                    "$ref": "#/components/schemas/MatrixDraftIn"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "title": "Body"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MatrixView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Draft Matrix"
       }
     },
     "/api/bids/{bid}/overview": {

@@ -5,7 +5,8 @@ An entry is one line of the append-only log:
     {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
 
 `op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
-`set_value`, `reject_relation`, `ungroup`. Entries are never changed or removed, and the log is never re-sorted: its order
+`set_value`, `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says
+which, `fields.key` names the block or row). Entries are never changed or removed, and the log is never re-sorted: its order
 carries meaning (a resolve comes before the edits its choice made).
 """
 
@@ -83,6 +84,39 @@ def clean_fields(fields: Mapping[str, Json], require_text: bool = False) -> Rec:
             raise BadRequest(f"cannot change '{key}'; allowed: {', '.join(EDITABLE)}")
     if require_text and "text" not in out:
         raise BadRequest("text must not be empty")
+    return out
+
+
+MATRIX_DECISIONS = {
+    "block": "Placed a block",  # fields.targets: where the block is answered (confirms or moves the proposal)
+    "row": "Placed a row",  # fields.targets: where one row is answered
+    "exclude": "Marked not a requirement",
+    "include": "Marked a requirement again",
+    "same": "Merged two rows",  # fields.as: the row it repeats
+    "add": "Added a row",  # fields.text, fields.block, fields.targets
+    "answer": "Answered a row",  # fields.answer, fields.comment
+}
+
+
+def clean_matrix(fields: Mapping[str, Json]) -> Rec:
+    """A matrix decision, checked for shape; what it names is checked by the matrix service."""
+    what, key = text(fields, "what"), text(fields, "key").strip()
+    if what not in MATRIX_DECISIONS:
+        raise BadRequest(f"what must be one of {', '.join(MATRIX_DECISIONS)}")
+    if not key:
+        raise BadRequest("key must name a block or a row")
+    out: Rec = {"what": what, "key": key}
+    for name in ("as", "text", "block", "answer", "comment", "label"):
+        value = fields.get(name)
+        if isinstance(value, str):
+            out[name] = value.strip()
+    targets = fields.get("targets")
+    if targets is not None:
+        if not isinstance(targets, list) or not all(isinstance(t, str) and t.strip() for t in targets):
+            raise BadRequest("targets must be a list of places")
+        out["targets"] = list(dict.fromkeys(t.strip() for t in targets if isinstance(t, str)))
+    if what == "add" and not text(out, "text"):
+        raise BadRequest("an added row needs its text")
     return out
 
 

@@ -385,6 +385,85 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/matrix": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Matrix */
+        get: operations["get_matrix_api_bids__bid__matrix_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/matrix.xlsx": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Matrix Xlsx
+         * @description The workbook for the buyer: the rows the proposal answers, where, and the team's answers.
+         */
+        get: operations["matrix_xlsx_api_bids__bid__matrix_xlsx_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/matrix/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Decide
+         * @description One team decision: place a block or a row, mark a row not a requirement (or a requirement again), merge a repeat,
+         *     add a row, or answer a row. One change on the Changes page, undone there.
+         */
+        post: operations["decide_api_bids__bid__matrix_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/matrix/draft": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Draft Matrix
+         * @description Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each
+         *     form row is answered. `fresh` asks every step again. Spends tokens; `plan.calls` in the view says how many calls.
+         */
+        post: operations["draft_matrix_api_bids__bid__matrix_draft_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/overview": {
         parameters: {
             query?: never;
@@ -1299,6 +1378,191 @@ export interface components {
             lines: components["schemas"]["LineView"][];
             /** Total */
             total: number;
+        };
+        /** MatrixBlockView */
+        MatrixBlockView: {
+            /** Doc No */
+            doc_no: number;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Label */
+            label: string;
+            place: components["schemas"]["MatrixPlaceView"];
+            /** Problems */
+            problems: string[];
+            /** Rows */
+            rows: number;
+            /** Start */
+            start: string;
+            /** Units */
+            units: number;
+            /** Yields */
+            yields: boolean;
+        };
+        /** MatrixDecisionIn */
+        MatrixDecisionIn: {
+            /** Answer */
+            answer?: ("comply" | "partial" | "exception" | "roadmap" | "") | null;
+            /** As */
+            as_?: string | null;
+            /** Block */
+            block?: string | null;
+            /** Comment */
+            comment?: string | null;
+            /**
+             * Key
+             * @default
+             */
+            key: string;
+            /** Label */
+            label?: string | null;
+            /** Targets */
+            targets?: string[] | null;
+            /** Text */
+            text?: string | null;
+            /**
+             * What
+             * @enum {string}
+             */
+            what: "block" | "row" | "exclude" | "include" | "same" | "add" | "answer";
+        };
+        /** MatrixDocView */
+        MatrixDocView: {
+            /** Error */
+            error: string;
+            /** Label */
+            label: string;
+            /** No */
+            no: number;
+            /** Problems */
+            problems: string[];
+            /** Status */
+            status: string;
+        };
+        /** MatrixDraftIn */
+        MatrixDraftIn: {
+            /**
+             * Fresh
+             * @default false
+             */
+            fresh: boolean;
+        };
+        /** MatrixPartView */
+        MatrixPartView: {
+            /** Cite */
+            cite: string;
+            /** Criteria */
+            criteria: string[];
+            /** Doc No */
+            doc_no: number;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            /** Limit */
+            limit: string;
+            /** Problems */
+            problems: string[];
+            /** Title */
+            title: string;
+            /** Volume */
+            volume: string;
+        };
+        /** MatrixPlaceView */
+        MatrixPlaceView: {
+            /**
+             * Cite
+             * @default
+             */
+            cite: string;
+            /** Status */
+            status: string;
+            /** Targets */
+            targets: string[];
+            /**
+             * Why
+             * @default
+             */
+            why: string;
+        };
+        /** MatrixPlanView */
+        MatrixPlanView: {
+            /** Blocks */
+            blocks: number[];
+            /** Calls */
+            calls: number;
+            /** Crosswalk */
+            crosswalk: boolean;
+            /** Places */
+            places: number;
+        };
+        /** MatrixRowView */
+        MatrixRowView: {
+            /** Answer */
+            answer: string;
+            /** Block */
+            block: string;
+            /** Comment */
+            comment: string;
+            /** Doc No */
+            doc_no: number;
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Key */
+            key: string;
+            /** Origin */
+            origin: string;
+            /** Page */
+            page: number;
+            place: components["schemas"]["MatrixPlaceView"];
+            /** Priority */
+            priority: string;
+            /** Ref */
+            ref: string;
+            /** Source */
+            source: string;
+            /** Terms */
+            terms: string[];
+            /** Text */
+            text: string;
+            /** Units */
+            units: string[];
+        };
+        /** MatrixView */
+        MatrixView: {
+            /** Blocks */
+            blocks: components["schemas"]["MatrixBlockView"][];
+            /** Costs */
+            costs: {
+                [key: string]: unknown;
+            };
+            /** Docs */
+            docs: components["schemas"]["MatrixDocView"][];
+            /** Documents */
+            documents: components["schemas"]["FactDocument"][];
+            /** Excluded */
+            excluded: components["schemas"]["MatrixRowView"][];
+            /** Lost */
+            lost: {
+                [key: string]: unknown;
+            }[];
+            /** Outside */
+            outside: components["schemas"]["MatrixRowView"][];
+            /** Parts */
+            parts: components["schemas"]["MatrixPartView"][];
+            /** Places */
+            places: {
+                [key: string]: string;
+            };
+            plan: components["schemas"]["MatrixPlanView"];
+            /** Problems */
+            problems: string[];
+            /** Rows */
+            rows: components["schemas"]["MatrixRowView"][];
+            /** Unplaced */
+            unplaced: components["schemas"]["MatrixRowView"][];
         };
         /** Ok */
         Ok: {
@@ -2713,6 +2977,138 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RelationDone"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_matrix_api_bids__bid__matrix_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    matrix_xlsx_api_bids__bid__matrix_xlsx_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_api_bids__bid__matrix_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MatrixDecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    draft_matrix_api_bids__bid__matrix_draft_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: {
+            content: {
+                "application/json": components["schemas"]["MatrixDraftIn"] | null;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MatrixView"];
                 };
             };
             /** @description Validation Error */

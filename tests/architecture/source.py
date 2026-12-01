@@ -12,7 +12,7 @@ GOLDSET = SRC / "goldset"
 # Imports flow downward only: a module may import its own layer and the ones before it.
 LAYERS = (
     "domain", "text", "read", "playbooks", "llm", "store",
-    "extract", "bid", "ledger", "summaries", "chat", "eval", "api", "cli",
+    "extract", "bid", "ledger", "summaries", "matrix", "chat", "eval", "api", "cli",
 )
 # Modules every layer may import (they import no layer themselves).
 LEAVES = ("settings", "models")  # `models` holds the names the harness imports (decision 8)

@@ -5,7 +5,7 @@
         bid.json            the manifest: documents, speakers, order
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
-        answers/            groups.json, pairs.json: the model's answers about the whole bid
+        answers/            groups.json, pairs.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
         chat/               one <session>.jsonl a conversation
       _docs/
@@ -75,6 +75,10 @@ class BidPaths:
     @property
     def pairs(self) -> Path:
         return self.answers / "pairs.json"
+
+    @property
+    def matrix(self) -> Path:
+        return self.answers / "matrix.json"
 
     @property
     def ledger(self) -> Path:

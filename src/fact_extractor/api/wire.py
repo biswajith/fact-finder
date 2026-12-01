@@ -483,3 +483,112 @@ class DevReport(Wire):
     summaries: list[Blob]
     summaries_cost_usd: float
     model: str  # the model each document's calls are priced at
+
+
+# --- the compliance matrix --------------------------------------------------------------------------
+
+
+class MatrixDraftIn(Wire):
+    fresh: bool = False  # ask every step again, dropping the stored answers
+
+
+class MatrixDecisionIn(Wire):
+    what: Literal["block", "row", "exclude", "include", "same", "add", "answer"]
+    key: str = ""  # the block or row; empty for `add` (the server makes one)
+    targets: list[str] | None = None
+    as_: str | None = None  # `same`: the row this one repeats
+    text: str | None = None
+    block: str | None = None
+    answer: Literal["comply", "partial", "exception", "roadmap", ""] | None = None
+    comment: str | None = None
+    label: str | None = None
+    model_config = ConfigDict(extra="forbid", populate_by_name=True)
+
+    @model_validator(mode="before")
+    @classmethod
+    def _as(cls, raw: object) -> object:
+        if isinstance(raw, dict) and "as" in raw:
+            raw = {**raw, "as_": raw["as"]}
+            del raw["as"]
+        return raw
+
+
+class MatrixPlaceView(Wire):
+    targets: list[str]
+    status: str  # confirmed, cited, suggested, or "" (none yet)
+    cite: str = ""  # "d<no>:<unit>"
+    why: str = ""
+
+
+class MatrixPartView(Wire):
+    key: str
+    volume: str
+    label: str
+    title: str
+    limit: str
+    doc_no: int
+    cite: str
+    criteria: list[str]
+    problems: list[str]
+
+
+class MatrixBlockView(Wire):
+    key: str
+    doc_no: int
+    label: str
+    kind: str
+    start: str
+    units: int
+    problems: list[str]
+    place: MatrixPlaceView
+    rows: int
+    yields: bool
+
+
+class MatrixRowView(Wire):
+    key: str
+    block: str
+    doc_no: int
+    ref: str
+    text: str
+    source: str  # the buyer's words: the unit the row comes from
+    units: list[str]
+    fact_ids: list[str]
+    priority: str
+    origin: str
+    terms: list[str]
+    page: int
+    place: MatrixPlaceView
+    answer: str
+    comment: str
+
+
+class MatrixDocView(Wire):
+    no: int
+    label: str
+    status: str
+    error: str
+    problems: list[str]
+
+
+class MatrixPlanView(Wire):
+    blocks: list[int]
+    crosswalk: bool
+    places: int
+    calls: int
+
+
+class MatrixView(Wire):
+    docs: list[MatrixDocView]
+    parts: list[MatrixPartView]
+    places: dict[str, str]  # every place a row can go, in words
+    blocks: list[MatrixBlockView]
+    rows: list[MatrixRowView]
+    outside: list[MatrixRowView]
+    unplaced: list[MatrixRowView]
+    excluded: list[MatrixRowView]
+    lost: list[Blob]
+    plan: MatrixPlanView
+    problems: list[str]
+    costs: Blob
+    documents: list[FactDocument]
