@@ -517,7 +517,9 @@ Per-type reading rules (`playbooks/*.md`):
 19. **Plan output as JSON.** The light mode wrote its plan as JSON, not one run-on line (b715ab1); light is gone, and the JSON survives as the fallback when a plan is not proposed through the tool: `chat/planprompts.py:57`; `chat/explore.py:70`.
 20. **Heavy mode looks before it plans.**
     - Up to 4 read-only rounds, then a round where only `propose_plan` runs.
-    - Steps name at most 4 facts by IDs a tool returned.
+    - Steps name at most 4 facts by IDs a tool returned. A step naming more keeps its first 4; the rest go into the
+      findings ("Also relevant: …") instead of the plan being refused. Refusing cost a round and showed a failed
+      step, and the model only sent the same plan again with fewer IDs (2026-12-01; `chat/plan.py` `trim_step_ids`).
     - Findings are kept for execution; an ambiguous message gets a question.
     - Why: "a model does not count its rounds".
     - Sources: 28d4779; `chat/explore.py:1`; `chat/explore.py:4`; `chat/planprompts.py:8`.

@@ -220,9 +220,29 @@ _BRACKETS = re.compile(r"\[([^\[\]]*)\]")
 _NUMBERED = re.compile(r"^\s*(?:[-*•]|\d+[.)])\s*")
 
 
+_EXTRA_ID = r"(?:\s*(?:,|;|\band\b)\s*)?\[{id}\]"
+
+
+def trim_step_ids(steps: Sequence[str]) -> tuple[list[str], list[str]]:
+    """The steps with at most MAX_STEP_IDS fact IDs each, and the IDs taken out (in order, once each), which belong in the
+    findings. A step naming one fact too many is not worth refusing the plan for: the model sends the same plan again
+    with fewer IDs, at the cost of a round and a failed step the customer sees."""
+    out, moved = [], []
+    for step in steps:
+        ids = list(dict.fromkeys(_FACT_ID.findall(step)))
+        for i in ids[MAX_STEP_IDS:]:
+            cut = re.sub(_EXTRA_ID.format(id=re.escape(i)), "", step)
+            if cut != step:
+                step = cut
+                moved.append(i)
+        out.append(re.sub(r"\s+([.,;])", r"\1", " ".join(step.split())))
+    return out, list(dict.fromkeys(moved))
+
+
 def step_id_problems(steps: Sequence[str], known: set[str]) -> list[str]:
     """What is wrong with the fact IDs the steps name, one line each: an ID no tool returned, IDs not each in their own square
-    brackets, or more than MAX_STEP_IDS facts in one step. [] when nothing is."""
+    brackets, or more than MAX_STEP_IDS facts in one step (left only when `trim_step_ids` could not take them out). [] when
+    nothing is."""
     problems = []
     for n, step in enumerate(steps, start=1):
         ids = list(dict.fromkeys(_FACT_ID.findall(step)))

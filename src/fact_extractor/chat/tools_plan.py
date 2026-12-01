@@ -12,7 +12,7 @@ from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
-from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, numbered, step_id_problems, update_steps
+from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEPS
 
 NO_CHANGES = ("give changes: the facts the plan will edit or delete and the conflicts it will resolve, each as {op, id}; an "
@@ -60,16 +60,18 @@ def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
     return out
 
 
-def _checked_steps(ctx: Ctx, steps: list[str] | None) -> list[str]:
-    """The steps of a proposed plan, once they are known to be well formed and to name only IDs the tools returned."""
+def _checked_steps(ctx: Ctx, steps: list[str] | None) -> tuple[list[str], list[str]]:
+    """The steps of a proposed plan, once they are known to be well formed and to name only IDs the tools returned, and
+    the fact IDs taken out of steps that named too many (for the findings)."""
     if not steps or not all(s.strip() for s in steps):
         raise ToolError("give steps (a list of step texts), or a question instead of steps")
     if len(steps) > MAX_STEPS:
         raise ToolError(f"use at most {MAX_STEPS} steps")
+    steps, moved = trim_step_ids(steps)
     problems = step_id_problems(steps, {text(f, "fact_id") for f in ctx.ledger.state().visible()})
     if problems:
         raise ToolError("; ".join(problems))
-    return steps
+    return steps, moved
 
 
 async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
@@ -80,12 +82,16 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if a.question and a.question.strip() and not a.steps:
         ctx.proposed = Proposal(question=" ".join(a.question.split()))
         return {"ok": True, "asked": True}
-    steps = _checked_steps(ctx, a.steps)
+    steps, moved = _checked_steps(ctx, a.steps)
+    findings = (a.findings or "").strip()
+    extra = [i for i in moved if i not in findings]
+    if extra:
+        findings = f"{findings}\nAlso relevant: {', '.join(f'[{i}]' for i in extra)}".strip()
     listed: Json = None if a.changes is None else [{"op": c.op, "id": c.id} for c in a.changes]
     changes = plan_changes(ctx, listed)
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
-    ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=(a.findings or "").strip()[:2000],
+    ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:2000],
                             changes=changes, assumed=" ".join((a.assumed or "").split())[:400])
     return {"ok": True, "plan": numbered([Step(s) for s in ctx.proposed.steps])}
 

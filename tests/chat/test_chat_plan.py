@@ -380,6 +380,28 @@ def test_step_id_problems():
     assert many == [f"step 1 names 5 facts; name at most {PP.MAX_STEP_IDS} and put the rest in findings"]
 
 
+def test_a_step_naming_too_many_facts_keeps_the_first_ones_and_hands_back_the_rest():
+    steps, moved = P.trim_step_ids([
+        "Explain it from [f_a1] and its controls [f_a2], [f_a3], [f_a4], [f_a5] and [f_a6].",
+        "Answer with [f_a1]",
+    ])
+    assert steps == ["Explain it from [f_a1] and its controls [f_a2], [f_a3], [f_a4].", "Answer with [f_a1]"]
+    assert moved == ["f_a5", "f_a6"]
+    assert P.trim_step_ids(["Check [f_a1] and [f_a2]"]) == (["Check [f_a1] and [f_a2]"], [])
+    assert P.step_id_problems(steps, {"f_a1", "f_a2", "f_a3", "f_a4"}) == []
+
+
+async def test_a_plan_with_a_step_naming_five_facts_is_taken_at_once(ws, svc):
+    five = call("propose_plan", "p1", steps=["Read [f_b1], [f_d1], [f_d2], [f_r1] and [f_s1]", "Answer"], changes=[],
+                findings="The bid's basics.")
+    events = await run(ws, svc, Tools([five]), planning("always"), "Sum up the bid")
+    tools = [e for e in events if e["type"] == "tool"]
+    assert [e["ok"] for e in tools] == [True]  # no failed step, no second round
+    planning_ = events[-1]["message"]["planning"]
+    assert planning_["steps"][0]["step"] == "Read [f_b1], [f_d1], [f_d2], [f_r1]"
+    assert "Also relevant: [f_s1]" in json.dumps(events)  # the fact taken out is kept in the findings
+
+
 async def test_propose_plan_with_bad_ids_goes_back_to_the_model(ws, svc):
     bad = call("propose_plan", "p1", steps=["Check [f_nope] and [f_d1, f_d2]", "Answer"], changes=[])
     model = Tools([bad], [PROPOSE])
