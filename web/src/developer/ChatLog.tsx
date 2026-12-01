@@ -1,20 +1,24 @@
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Button, Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
 import { useDeleteSessions, useSession, useSessions } from '../api/devQueries';
-import { defaultSession, eventName, eventWords, secondsWords, sessionStart } from '../lib/devView';
+import { defaultSession, secondsWords, sessionStart, turnsOf } from '../lib/devView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import styles from './DeveloperPage.module.css';
+import { SessionStrip, TurnCards } from './ChatTurns';
 
-function Events({ bid, id }: { bid: string; id: string }) {
+/** A session: its totals, then each question with what answering it took and the steps that did. */
+function Session({ bid, id }: { bid: string; id: string }) {
   const q = useSession(bid, id);
+  const events = useMemo(() => q.data ?? [], [q.data]);
+  const turns = useMemo(() => turnsOf(events), [events]);
   if (q.isError) return <InlineError title="The session could not be loaded" error={q.error} />;
+  if (q.data && turns.length === 0) return <p className={styles.note}>No question was asked in this session.</p>;
   return (
-    <ol className={styles.events} aria-label="Events of the session">
-      {(q.data ?? []).map((e) => (
-        <li key={e.seq} className={styles.event}><span className={styles.kind}>{eventName(e)}</span><span className={styles.what}>{eventWords(e)}</span></li>
-      ))}
-    </ol>
+    <>
+      <SessionStrip turns={turns} />
+      <TurnCards turns={turns} events={events} />
+    </>
   );
 }
 
@@ -34,7 +38,7 @@ export function ChatLog() {
         onSelectionChange={(k) => setPicked(k === 'all' ? '' : String([...k][0] ?? ''))}>
         <TableHeader>
           <Column key="started" width="2fr">Started</Column>
-          <Column key="turns" align="end">Turns</Column>
+          <Column key="turns" align="end">Answered</Column>
           <Column key="llm" align="end">Model calls</Column>
           <Column key="tools" align="end">Tool calls</Column>
           <Column key="secs" align="end">Time</Column>
@@ -48,8 +52,7 @@ export function ChatLog() {
         <Button variant="negative" style="outline" isDisabled={remove.isPending} onPress={() => remove.mutate(undefined)}>Delete all sessions</Button>
       </div>
       {remove.isError && <InlineError title="Could not delete" error={remove.error} />}
-      <h3 className={styles.h}>Events of the session</h3>
-      {id && <Events bid={bid} id={id} />}
+      {id && <Session key={id} bid={bid} id={id} />}
     </>
   );
 }

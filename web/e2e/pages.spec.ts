@@ -81,7 +81,7 @@ test('the developer page has the run report, the costs and the chat log', async 
   await expect(page).toHaveURL(/tab=costs/);
   await expect(page.getByText('writing the summaries')).toBeVisible();
   await page.getByRole('tab', { name: 'Chat log' }).click();
-  await expect(page.getByText(/The chat has not been used yet|Events of the session/)).toBeVisible();
+  await expect(page.getByText(/The chat has not been used yet|Failed steps|No question was asked/).first()).toBeVisible();
 });
 
 test('the nav counts the open conflicts, the values and the changes', async ({ page }) => {
