@@ -292,7 +292,12 @@ Per-type reading rules (`playbooks/*.md`):
 9. **Merging with CHECK.** A verified problem merges with a CHECK line when they overlap on units or the CHECK wording names its subject, giving one Q fact with source `CHECK,XREF` and the CHECK wording. Source: `extract/facts.py:154`.
 10. **XREF never fails the run**; a bug in verification must not cost the run. Source: `extract/pipeline.py:163`.
 11. **XREF output cap is 12000 tokens.** Reasoning counts against it, and 8000 was cut once. Source: `extract/config.py:25`.
-12. **On a change document, a section reference with no target is held back for RELATE**; otherwise every "Section 3.15 of the RFP" is a false Q fact. It becomes a Q fact only if RELATE finds no target. Sources: multi-document-design.html:335; `extract/xref.py:661`; `bid/relate.py:361`; `bid/relate.py:368`.
+12. **A section reference with no target is held back for the bid stage** on a change document, and on any buyer document issued after another; otherwise every "Section 3.15 of the RFP" is a false Q fact.
+    - Why the second: an RFP's attachments sent as their own file point at the RFP. Caldera's workbook made 24 Q facts such as "refers to "C-4", which is not in the document" (2026-12-01).
+    - Decided by the manifest, not by what is read yet; a reference held before its target is read is settled when RELATE runs again.
+    - Code settles a held reference first, with no model: an earlier buyer document has a heading, list item or table row (its first cell) that starts with the reference's identifier ("C-4", "1.4", or the identifier after a kind word, as in "Section L"). A reference with no identifier ("Volume 1") is left to RELATE. On Caldera this settled 23 of the 24, all to the right heading.
+    - It becomes a Q fact only if neither code nor RELATE finds a target.
+    - Sources: multi-document-design.html:335; `extract/xref.py:661`; `bid/process.py:107`; `bid/relate.py:447`; `bid/relate.py:461`.
 13. **Not measured:** how many of the 9 known mistakes the new XREF finds. Source: REV:149-150.
 14. **The report keeps what the check did:** `xref` has a status (ok, failed, unparseable, off), the references found, dropped, external, checked and verified, and the problems. A failed call leaves the run intact with no XREF facts. `--no-xref` skips the call. Sources: REV:134-147; `extract/pipeline.py:286`; `cli.py` `--no-xref`.
 

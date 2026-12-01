@@ -162,7 +162,7 @@ Caldera's stored reading.
   the widest row. Rows above it are sentences. M-1 now reads "Req ID: M-1 | Category: Hosting | Requirement: … |
   Priority: Mandatory". Tested with a generic form; `docs/DECISIONS.md` item 11 updated.
 
-### 2. A reference to another buyer document reported as missing
+### 2. A reference to another buyer document reported as missing (done)
 
 - **Found.**
   - Caldera's bid has 25 Q facts from the workbook: 21 say "refers to "C-4", which is not in the document", and four
@@ -171,19 +171,18 @@ Caldera's stored reading.
 - **Why.**
   - XREF checks each document alone.
   - A reference with no target is held for the bid stage only on a document whose playbook role is not "base"
-    (`bid/process.py:213`): an addendum.
+    (before this fix): an addendum.
   - The workbook is a second base document, the RFP's own attachments, so nothing holds its references.
-- **Plan** (no model call):
-  - Hold a section reference with no target on every buyer document that has an earlier buyer document in the bid,
-    not only on addenda.
-  - At the bid stage, code settles a held reference when an earlier buyer document has a heading, list item or table
-    row that **starts with** the reference's identifier ("C-4", "1.4").
-  - What code cannot settle goes to RELATE as now, or becomes the Q fact as before.
-  - On Caldera this settles C-1 to C-5, 1.4 and 2.1, and leaves "Volume 1", which is the cautious result.
-- **To check while building:**
-  - whether a stored reading is reused when only the holding changes;
-  - that a document read before the one it points at keeps its Q fact (nothing earlier to settle it).
-- **Test:** a two-document bid in fixtures, no model.
+- **Fixed** (`bid/process.py`, `bid/relate.py`; `docs/DECISIONS.md` section on change documents, item 12):
+  - A section reference with no target is held on every buyer document issued after another, not only on addenda.
+    This is decided by the manifest, so a reference held before its target is read is settled when RELATE runs again.
+  - Code settles a held reference, with no model, when an earlier buyer document has a heading, list item or table row
+    that starts with the reference's identifier ("C-4", "1.4", "Section L"). What code cannot settle goes to RELATE as
+    before, then becomes a Q fact.
+  - Checked offline on Caldera's stored data: 23 of the 24 settle on the right heading (C-1 to C-5, 1.4, 2.1).
+    "Volume 1" stays a Q fact, which is the cautious result.
+  - Stored readings are not changed. The fix applies when a document is read again.
+  - Tests: the matching rule, and a two-document bid with no model.
 
 ### 3. The playbook of a buyer form
 

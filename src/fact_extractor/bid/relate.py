@@ -416,11 +416,54 @@ async def relate(job: Relating, client: LLMClient, cfg: Config | None = None) ->
 # --- references held back for RELATE ---------------------------------------------------------
 
 
+_REF_ID = r"[a-z]{1,4}-\d+(?:\.\d+)*|\d+(?:\.\d+)*"
+_AFTER_KIND = re.compile(rf"\b(?:{xref.KIND_WORDS})s?\s+({_REF_ID}|[a-z])(?![\w-])")
+_BARE = re.compile(rf"({_REF_ID})")
+SETTLE_KINDS = ("heading", "list_item", "table_row")  # the units that can begin a part: a sentence only mentions one
+
+
+def _starts_with_ref(ref_text: str) -> re.Pattern[str] | None:
+    """What a unit that begins the part `ref_text` names starts with: the identifier after a kind word ("Section 2.1"),
+    or the whole reference when it is an identifier ("C-4", "1.4"). A letter alone counts only after its kind word
+    ("Section L"). None when the reference names no identifier ("Volume 1" is not a part of a buyer document)."""
+    t = xref.norm(ref_text)
+    after = _AFTER_KIND.search(t)
+    bare = _BARE.fullmatch(t)
+    ident = after.group(1) if after else bare.group(1) if bare else ""
+    if not ident:
+        return None
+    kind = rf"(?:(?:{xref.KIND_WORDS})s?\s+)" + ("" if len(ident) == 1 else "?")
+    return re.compile(rf"\W*{kind}{re.escape(ident)}(?![\w-]|\.\d)")
+
+
+def _lead(kind: str, unit_text: str) -> str:
+    """The text a part begins with: a table row's first cell, without its column name."""
+    if kind != "table_row":
+        return unit_text
+    first = unit_text.split(" | ", 1)[0]
+    return first.partition(": ")[2] or first
+
+
+def settle_held(held: Sequence[Rec], earlier: Sequence[Earlier]) -> list[Rec]:
+    """The held references, each with `settled` set to the first unit of the earlier buyer documents (`earlier`) that
+    begins the part it names, when one does. Code shows the part is in the bid, so no Q fact is made for it; the rest
+    are left to RELATE."""
+    out = []
+    for h in held:
+        ref = {k: v for k, v in h.items() if k != "settled"}
+        pattern = _starts_with_ref(text(h, "text"))
+        hit = next((token(e.no, str(u.id)) for e in earlier for u in e.doc.anchors.values()
+                    if pattern and u.kind in SETTLE_KINDS and pattern.match(xref.norm(_lead(u.kind, u.text)))), "")
+        out.append({**ref, "settled": hit} if hit else ref)
+    return out
+
+
 def unresolved_refs(rel: Mapping[str, Json]) -> list[Rec]:
-    """The held references whose unit RELATE gave no target (kind NONE, or a kind with nothing to point at): the
-    ones to show as Q facts."""
+    """The held references that code did not settle and whose unit RELATE gave no target (kind NONE, or a kind with
+    nothing to point at): the ones to show as Q facts."""
     rows = {text(r, "unit"): r for r in rec_list(rel.get("units"))}
-    return [h for h in rec_list(rel.get("held_refs")) if not rec_list(rows.get(text(h, "unit"), {}).get("targets"))]
+    return [h for h in rec_list(rel.get("held_refs"))
+            if not text(h, "settled") and not rec_list(rows.get(text(h, "unit"), {}).get("targets"))]
 
 
 def q_records(rel: Mapping[str, Json], doc: Tagged, *, deal_id: str, run_id: str) -> list[Rec]:

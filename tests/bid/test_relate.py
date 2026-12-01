@@ -421,3 +421,51 @@ async def test_an_rfp_is_read_against_an_earlier_call_and_notes_against_both(tmp
     rfp_units = stored_of(bid.layout, bid.document(rfp.no)).relations()["units"]
     assert any(c["doc_id"] == doc_id(call) for u in rfp_units for c in u["candidates"])  # the call was shown to the RFP
     assert process.needs_relate(bid) == []
+
+
+# --- references to another buyer document, settled in code ---------------------------------
+
+
+def test_a_held_reference_is_settled_by_a_part_that_starts_with_its_identifier():
+    rfp = tagged("RFP", ("p1.h1", "heading", "3.15 Support"), ("p1.h2", "heading", "SECTION L – INSTRUCTIONS"),
+                 ("p1.t1r1", "table_row", "ID: K-2 | Need: Faster answers"), ("p1.h3", "heading", "4.1.2 Hosting"),
+                 ("p1.1", "sentence", "4.1 is covered in Volume 2."))
+    refs = ["Section 3.15", "K-2", "Section L", "Volume 1", "4.1", "Section 9", "L"]
+    held = relate.settle_held([{"unit": f"p2.{n}", "text": t, "rule": "absent"} for n, t in enumerate(refs)], [Earlier(1, rfp, [])])
+    assert [h.get("settled", "") for h in held] == ["d1:p1.h1", "d1:p1.t1r1", "d1:p1.h2", "", "", "", ""]
+    # 4.1 is only in a sentence and inside 4.1.2; a letter alone needs its kind word; Volume 1 names no identifier
+    again = relate.settle_held([{**held[0], "settled": "d9:x"}], [])
+    assert "settled" not in again[0]  # settled afresh each time, never carried over
+
+
+def attachments_handler(req):
+    """XREF finds two section references in the attachments; RELATE answers NONE for every unit."""
+    kind = task_name(req)
+    if kind == "XREF":
+        out = [f"REF|{ln[1:].partition('] ')[0]}|{ref}|none|section|" for ln in req.document.splitlines()
+               for ref in ("Section 3.15", "Section 9") if ref in ln]
+        return "\n".join(out) + f"\nEND|{len(out)}\n"
+    if kind == "RELATE":
+        tokens = [ln[1:].partition("] ")[0] for ln in req.task.splitlines() if ln.startswith("[d")]
+        return "".join(f"{t}|NONE|\n" for t in tokens) + f"END|{len(tokens)}\n"
+    return "END|0\n"
+
+
+async def test_a_second_buyer_document_holds_its_references_and_the_rfp_settles_them(tmp_path):
+    bid = new_bid(tmp_path)
+    rfp = put(bid, b"# 3.15 Support\n\nThe vendor must provide support at all hours.\n", "RFP.md", playbook="rfp",
+              issue_date="2026-07-01")
+    att = put(bid, b"# Pricing form\n\nPrice the support terms in Section 3.15.\n\nInsurance is set out in Section 9.\n",
+              "Attachments.md", playbook="rfp", issue_date="2026-07-01")
+    client = ScriptedClient(attachments_handler)
+    first = await read(bid, rfp.no, client)
+    assert first.relations()["held_refs"] == []  # the first buyer document has nothing to point at
+    saved = await read(bid, att.no, client)
+    held = {h["text"]: h for h in saved.relations()["held_refs"]}
+    heading = next(u for u in first.tagged().anchors.values() if u.text.startswith("3.15"))
+    assert held["Section 3.15"]["settled"] == f"d{rfp.no}:{heading.id}" and "settled" not in held["Section 9"]
+    [q] = [f for f in saved.facts() if f["category"] == "Q"]
+    assert "Section 9" in q["text"] and q["from_held"] is True and saved.report()["xref_conflicts"] == 0
+    m = bid.manifest()
+    assert not process.holds_section_refs(m, bid.document(rfp.no), playbooks.load("rfp"))
+    assert process.holds_section_refs(m, bid.document(att.no), playbooks.load("rfp"))

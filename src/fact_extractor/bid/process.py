@@ -32,7 +32,7 @@ from . import intake, pairs, reissue, relate
 from .build import build
 from .levels import apply_levels, with_voices
 from .manifest import Bid, BidDocument, Manifest
-from .order import issue_order
+from .order import authority, issue_order
 from .steps import Listener, StepEvent
 from .stored import Stored, stored_of
 
@@ -102,6 +102,23 @@ def earlier_documents(bid: Bid, m: Manifest, doc: BidDocument) -> list[relate.Ea
         if s is not None and tagged is not None:
             out.append(relate.Earlier(e.no, tagged, s.facts()))
     return out
+
+
+def holds_section_refs(m: Manifest, doc: BidDocument, pb: playbooks.Playbook) -> bool:
+    """Whether a reference to a section that `doc` does not have is held for the bid stage instead of made a Q fact: on
+    an addendum, and on any buyer document issued after another (an RFP's attachments sent as their own file point at
+    the RFP). Decided by the manifest, not by what is read yet: a reference held before its target is read is settled
+    when RELATE runs again."""
+    if "RELATE" not in pb.calls or pb.relate_to != "earlier documents":
+        return False
+    if pb.role != "base":
+        return True
+    before = []
+    for e in issue_order(m):
+        if e.no == doc.no:
+            break
+        before.append(e)
+    return any(authority(e) == "buyer" and e.doc_id != doc.previous for e in before)
 
 
 def known_keys(bid: Bid, no: int) -> dict[str, str]:
@@ -188,7 +205,11 @@ class Reader:
     async def _relate(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged, *, refs: Sequence[str],
                       held: Sequence[Rec], only: Sequence[str] | None = None, stored: Rec | None = None) -> Rec:
         """RELATE for one document against the earlier documents now in the bid, of every type."""
-        job = relate.Relating(tagged, d.no, pb, earlier_documents(self.bid, self.bid.manifest(), d), refs, held, only, stored)
+        m = self.bid.manifest()
+        earlier = earlier_documents(self.bid, m, d)
+        buyer = {e.no for e in m.documents if authority(e) == "buyer"}
+        settled = relate.settle_held(held, [e for e in earlier if e.no in buyer])
+        job = relate.Relating(tagged, d.no, pb, earlier, refs, settled, only, stored)
         return await relate.relate(job, self.client, config_for(pb, self.opts))
 
     def _previous(self, d: BidDocument, pb: playbooks.Playbook) -> Stored | None:
@@ -210,7 +231,7 @@ class Reader:
         if before is not None:  # a reissued RFP: units that align to the previous version keep its votes
             return await reissue.extract(tagged, before, pb, client=self.client,
                                          job=Job(deal, cfg, log=self.opts.log, model=self.opts.model))
-        job = Job(deal, cfg, known_keys=known_keys(self.bid, d.no), hold_section_refs="RELATE" in pb.calls and pb.role != "base",
+        job = Job(deal, cfg, known_keys=known_keys(self.bid, d.no), hold_section_refs=holds_section_refs(self.bid.manifest(), d, pb),
                   log=self.opts.log, model=self.opts.model)
         return await extract_facts(tagged, pb, self.client, job=job)
 
@@ -387,5 +408,5 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     return facts
 
 
-__all__ = ["Options", "Reader", "config_for", "earlier_documents", "incomplete_relations", "known_keys", "needs_relate",
+__all__ = ["Options", "Reader", "config_for", "earlier_documents", "holds_section_refs", "incomplete_relations", "known_keys", "needs_relate",
            "read_voices", "settle", "suggest_speakers"]
