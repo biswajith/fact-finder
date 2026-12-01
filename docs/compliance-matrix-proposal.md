@@ -195,6 +195,22 @@ Caldera's stored reading.
     in, 17k out last time), and it **needs your OK**.
   - Compare its rows with the reference set (step 2 of the build), not by eye.
 
+- **Re-read on 2026-12-01** in a copy of the bid, `caldera-2`, so `caldera` is unchanged. 14 model calls (9 to
+  read, 5 RELATE), about 115k tokens in and 16k out.
+  - The workbook's Q facts: 25 → 0. This is because `fill-in-template` runs no XREF, so fix 2 was not exercised here.
+  - M-1 to M-5 are all R, flagged mandatory, including the go-live commitment (M-5). It had dropped out as D.
+  - The form rows carry their column names: "Req ID: M-1 | Category: Hosting | Requirement: … | Priority: Mandatory".
+  - The price lines are labelled C (24 facts such as "Provide a unit price for 18 full user licenses"). The playbook
+    says a row to fill in is S or R. Note it for the prompt, as a principle; it matters less for the matrix, where the
+    price form is one row.
+  - The deal notes' 10 links into the workbook were made against the old unit IDs, and 8 pointed at another row or at
+    nothing. RELATE was run again for the notes (3 calls). Their links now land on the right rows (SOC 2 on M-2 and
+    R-26, the references note on R-27).
+  - One RELATE batch of the workbook kept failing, even after a retry (2 calls), leaving 14 units unanswered. The cause
+    was in our parser, not the model. The prompt says "write the kind and no target"; the model wrote the words "no
+    target", which the parser read as a target ID and dropped the line. Fixed in `bid/relate.py`: a field that names
+    no target ID is no target. A field naming an ID that was not a candidate is still dropped.
+
 ## Measurement, before any prompt is trusted
 
 **The reference.** For each RFP, a person writes:

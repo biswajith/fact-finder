@@ -280,10 +280,16 @@ def relate_task(batch: Sequence[Row]) -> str:
     )
 
 
+_TARGET_ID = re.compile(r"\[?d\d+:", re.I)
+
+
 def _targets(raw: str, row: Row) -> list[Target] | None:
-    """The targets a line names, or None when one of them was not a candidate of the unit."""
+    """The targets a line names, or None when one of them was not a candidate of the unit. A field that names no target
+    ID at all ("no target", "none", "-") is no target: the prompt asks for none, and models write it out in words."""
     have = {c.token.lower(): c for c in (*row.candidates, *row.rules)}
     out: list[Target] = []
+    if not _TARGET_ID.search(raw):
+        return out
     for t in (x.strip("[] ") for x in raw.split(",") if x.strip("[] ")):
         c = have.get(t.lower())
         if c is None:

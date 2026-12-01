@@ -54,6 +54,9 @@ def test_parse_keeps_good_lines_and_drops_bad_ones():
     assert relate.parse("d2:p1.1|REPLACES|d1:p2.31", batch(), ("ADDS", "NONE")) == {}  # a kind the playbook does not offer
     assert relate.parse("p1.1|replaces|D1:P2.31\nd2:p1.1|NONE|", batch(), kinds) == {"p1.1": ("REPLACES", [(1, "p2.31")])}
     assert relate.parse("d2:p1.1|CONFIRMS|d1:p2.31", batch(), playbooks.load("call-transcript").relations)["p1.1"][0] == "CONFIRMS"
+    # "no target" in words is no target; a field naming an ID that was not a candidate is still dropped
+    assert relate.parse("d2:p1.1|ADDS|no target\nd2:p1.2|NONE|-", batch(), kinds) == {"p1.1": ("ADDS", []), "p1.2": ("NONE", [])}
+    assert relate.parse("d2:p1.1|ADDS|no target, d1:p7.7", batch(), kinds) == {}
 
 
 def test_the_prompt_shows_units_candidates_and_only_the_kinds_of_the_playbook():
