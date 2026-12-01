@@ -7,7 +7,8 @@ export interface Wizard { step: StepKey; votes: number; jobId: string | null }
 export type WizardAction =
   | { type: 'go'; step: StepKey }
   | { type: 'votes'; votes: number }
-  | { type: 'started'; jobId: string };
+  | { type: 'started'; jobId: string }
+  | { type: 'lost'; step: StepKey };
 
 export const startWizard = (step: StepKey, jobId: string | null): Wizard => ({ step, votes: 3, jobId });
 
@@ -16,6 +17,7 @@ export function wizardReducer(w: Wizard, a: WizardAction): Wizard {
     case 'go': return { ...w, step: a.step };
     case 'votes': return { ...w, votes: a.votes };
     case 'started': return { ...w, step: 'run', jobId: a.jobId };
+    case 'lost': return { ...w, step: a.step, jobId: null };
   }
 }
 

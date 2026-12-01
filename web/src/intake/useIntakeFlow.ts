@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import { useJob, useStart } from '../api/queries';
+import { isGone, useJob, useStart } from '../api/queries';
 import type { Bid } from '../api/types';
 import { firstStep, nextStep, type StepKey, type WizardInput } from '../lib/intakeView';
 import { rememberJob, rememberedJob, startWizard, wizardReducer } from '../lib/wizard';
@@ -14,6 +14,10 @@ export function useIntakeFlow(bid: Bid) {
   const job = useJob(w.jobId);
   const start = useStart(bid.bid_id);
   useEffect(() => rememberJob(bid.bid_id, w.jobId), [bid.bid_id, w.jobId]);
+  const gone = isGone(job.error);
+  useEffect(() => {
+    if (gone) dispatch({ type: 'lost', step: firstStep(bid, null) }); // the server no longer knows the job: forget it
+  }, [gone, bid]);
 
   const input: WizardInput = {
     step: w.step, bid, name: form.values.name, customer: form.values.customer, uploads: uploads.items,

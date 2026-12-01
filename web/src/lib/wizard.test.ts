@@ -13,6 +13,11 @@ describe('the wizard', () => {
     const w = wizardReducer(startWizard('review', null), { type: 'started', jobId: 'j1' });
     expect(w).toMatchObject({ step: 'run', jobId: 'j1' });
   });
+
+  it('forgets a job the server no longer knows and goes back to the bid\'s step', () => {
+    const w = wizardReducer(startWizard('run', 'j1'), { type: 'lost', step: 'review' });
+    expect(w).toEqual({ step: 'review', votes: 3, jobId: null });
+  });
 });
 
 describe('the remembered job', () => {

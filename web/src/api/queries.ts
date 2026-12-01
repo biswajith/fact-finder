@@ -1,7 +1,8 @@
 // Server state: one query for each thing a page reads, one mutation for each write. A write invalidates the queries it
 // touches, so an edit costs its own request and the refetches of what changed.
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
-import { getJson, uploadFile, writeJson } from './http';
+import { rememberJob } from '../lib/wizard';
+import { ApiError, getJson, uploadFile, writeJson } from './http';
 import type { Bid, BidDocument, BidPatch, BidSummary, DocumentPatch, Job, Lines, Plan, Status } from './types';
 
 export const keys = {
@@ -44,14 +45,19 @@ export function useLines(id: string, no: number, enabled: boolean) {
   return useQuery({ queryKey: keys.lines(id, no), enabled, queryFn: () => getJson<Lines>(`/bids/${id}/documents/${no}/lines?limit=400`) });
 }
 
-/** A job, asked again every second while it runs. */
+/** A job, asked again every second while it runs. The server keeps jobs in memory, so after a restart it no longer
+ * knows one (404): that is not asked again. */
 export function useJob(jobId: string | null) {
   return useQuery({
     queryKey: keys.job(jobId ?? ''), enabled: jobId !== null,
     queryFn: () => getJson<Job>(`/jobs/${jobId}`),
-    refetchInterval: (q) => (q.state.data?.status === 'done' || q.state.data?.status === 'failed' ? false : 1000),
+    retry: (n, e) => !isGone(e) && n < 3,
+    refetchInterval: (q) => (q.state.error || q.state.data?.status === 'done' || q.state.data?.status === 'failed' ? false : 1000),
   });
 }
+
+/** The server does not know the job (it was restarted, or the bid was made again under the same name). */
+export const isGone = (e: unknown): boolean => e instanceof ApiError && e.status === 404;
 
 /** What a change to a bid's documents or details touches: the bid, its estimate and the list of bids. */
 function touched(qc: QueryClient, id: string): Promise<unknown> {
@@ -76,6 +82,7 @@ export function useDeleteBid() {
   return useMutation({
     mutationFn: (id: string) => writeJson<{ ok: boolean }>('DELETE', `/bids/${id}`),
     onSuccess: (_, id) => {
+      rememberJob(id, null); // a bid made again under this name must not find this one's reading
       qc.removeQueries({ queryKey: keys.bid(id) });
       return qc.invalidateQueries({ queryKey: keys.bids });
     },
