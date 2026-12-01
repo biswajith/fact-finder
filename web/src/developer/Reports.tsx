@@ -2,7 +2,7 @@ import { Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/rea
 import { useReport } from '../api/devQueries';
 import type { Report } from '../api/blobs';
 import { docLabels, labelOf } from '../lib/factsView';
-import { num, secondsWords, tokenTotals } from '../lib/devView';
+import { dollars, num, readingCost, secondsWords, tokenTotals } from '../lib/devView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import styles from './DeveloperPage.module.css';
@@ -69,22 +69,24 @@ export function Costs() {
   return (
     <>
       <div className={styles.stats}>
+        <Stat v={dollars(readingCost(r.documents))} l="reading the documents" />
+        <Stat v={dollars(r.summaries_cost_usd)} l="writing the summaries" />
         <Stat v={num(t.input)} l="input tokens" />
         <Stat v={num(t.output)} l="output tokens" />
-        <Stat v={`$${r.summaries_cost_usd.toFixed(2)}`} l="writing the summaries" />
       </div>
-      <TableView aria-label="Tokens per document" height={height(r.documents.length, 320)} marginTop="size-200">
+      <TableView aria-label="Cost per document" height={height(r.documents.length, 320)} marginTop="size-200">
         <TableHeader>
           <Column key="doc" width="3fr">Document</Column>
           <Column key="in" align="end">Input tokens</Column>
           <Column key="out" align="end">Output tokens</Column>
           <Column key="calls" align="end">Calls</Column>
+          <Column key="usd" align="end">Cost</Column>
         </TableHeader>
         <TableBody items={r.documents}>
-          {(d) => <Row key={d.no}><Cell>{labelOf(labels, d.no)}</Cell><Cell>{num(d.input_tokens)}</Cell><Cell>{num(d.output_tokens)}</Cell><Cell>{d.calls}</Cell></Row>}
+          {(d) => <Row key={d.no}><Cell>{labelOf(labels, d.no)}</Cell><Cell>{num(d.input_tokens)}</Cell><Cell>{num(d.output_tokens)}</Cell><Cell>{d.calls}</Cell><Cell>{dollars(d.cost_usd)}</Cell></Row>}
         </TableBody>
       </TableView>
-      <p className={styles.note}>The server reports tokens per document, not dollars. A dollar figure appears only in the estimate before a read.</p>
+      <p className={styles.note}>Estimated dollars at the list price of {r.model}, cached input at its cached rate. Each document's calls include its RELATE calls.</p>
     </>
   );
 }

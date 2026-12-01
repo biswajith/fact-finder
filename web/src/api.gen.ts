@@ -949,6 +949,8 @@ export interface components {
             documents: {
                 [key: string]: unknown;
             }[];
+            /** Model */
+            model: string;
             /** Summaries */
             summaries: {
                 [key: string]: unknown;

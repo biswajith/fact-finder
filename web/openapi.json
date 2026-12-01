@@ -705,6 +705,10 @@
             "title": "Documents",
             "type": "array"
           },
+          "model": {
+            "title": "Model",
+            "type": "string"
+          },
           "summaries": {
             "items": {
               "additionalProperties": true,
@@ -722,7 +726,8 @@
           "build",
           "documents",
           "summaries",
-          "summaries_cost_usd"
+          "summaries_cost_usd",
+          "model"
         ],
         "title": "DevReport",
         "type": "object"

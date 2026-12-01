@@ -462,3 +462,4 @@ class DevReport(Wire):
     documents: list[Blob]
     summaries: list[Blob]
     summaries_cost_usd: float
+    model: str  # the model each document's calls are priced at

@@ -37,7 +37,7 @@ async def test_report_of_a_bid_with_no_documents(tmp_path):
     async with client(app) as c:
         r = await c.get(f"{BID}/report")
         assert r.status_code == 200
-        assert r.json() == {"build": None, "documents": [], "summaries": [], "summaries_cost_usd": 0.0}
+        assert r.json() == {"build": None, "documents": [], "summaries": [], "summaries_cost_usd": 0.0, "model": "gpt-6-luna"}
 
 
 async def test_report_shape_and_the_build(tmp_path):
@@ -45,7 +45,7 @@ async def test_report_shape_and_the_build(tmp_path):
     write_json(bid.paths.report, BUILD_REPORT)
     async with client(app) as c:
         r = (await c.get(f"{BID}/report")).json()
-        assert set(r) == {"build", "documents", "summaries", "summaries_cost_usd"}
+        assert set(r) == {"build", "documents", "summaries", "summaries_cost_usd", "model"}
         assert r["build"] == BUILD_REPORT and r["documents"] == [] and r["summaries"] == []
 
 
@@ -61,10 +61,23 @@ async def test_report_has_a_row_for_each_extracted_document(tmp_path):
         rows = (await c.get(f"{BID}/report")).json()["documents"]
         assert [(r["no"], r["doc_id"]) for r in rows] == [(1, "doc"), (2, "addendum")]  # only a document that was read has a row
         first, empty = rows
-        assert set(first) == {"no", "doc_id", "calls", "input_tokens", "output_tokens", "report"}
+        assert set(first) == {"no", "doc_id", "calls", "input_tokens", "output_tokens", "cost_usd", "report"}
         assert first["calls"] == 3 and first["input_tokens"] == 3500 and first["output_tokens"] == 120  # the call without usage adds none
+        assert first["cost_usd"] == pytest.approx((3500 * 0.10 + 120 * 0.50) / 1e6)  # gpt-6-luna prices
         assert first["report"] == DOC_REPORT  # the stored report as it is
-        assert (empty["calls"], empty["input_tokens"], empty["output_tokens"], empty["report"]) == (0, 0, 0, {})
+        assert (empty["calls"], empty["input_tokens"], empty["output_tokens"], empty["cost_usd"], empty["report"]) == (0, 0, 0, 0.0, {})
+
+
+async def test_report_counts_and_prices_the_relate_calls_of_a_document(tmp_path):
+    _, root, app = app_over(tmp_path, [PDF_DOCUMENT])
+    relate = {"name": "RELATE1", "kind": "relate", "status": "ok",
+              "usage": {"input_tokens": 10_000, "cached_tokens": 4_000, "output_tokens": 200}}
+    add_result(root, "doc", "r1", {**DOC_REPORT, "relate_calls": [relate]})
+    async with client(app) as c:
+        [row] = (await c.get(f"{BID}/report")).json()["documents"]
+        assert (row["calls"], row["input_tokens"], row["output_tokens"]) == (4, 13_500, 320)
+        reading = 3500 * 0.10 + 120 * 0.50
+        assert row["cost_usd"] == pytest.approx((reading + 6_000 * 0.10 + 4_000 * 0.01 + 200 * 0.50) / 1e6)
 
 
 async def test_report_of_a_document_with_facts_but_no_report_file(tmp_path):

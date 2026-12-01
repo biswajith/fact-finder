@@ -19,13 +19,14 @@ export interface SessionRow { session_id: string; started: string; run: string; 
 export interface LogEvent { seq: number; event: string; at: string; turn_id?: string; [k: string]: unknown }
 
 export interface ReportDoc {
-  no: number; doc_id: string; calls: number; input_tokens: number; output_tokens: number;
+  no: number; doc_id: string; calls: number; input_tokens: number; output_tokens: number; cost_usd: number | null;
   report: { pages: number; facts: number; votes: number; seconds: { total: number }; facts_votes_agreed: number; facts_votes_split: number };
 }
 export interface Report {
   build: { documents: { doc_no: number; doc_id: string; playbook: string; facts: number }[]; facts: number; pages: number } | null;
   documents: ReportDoc[];
   summaries_cost_usd: number;
+  model: string;
 }
 
 export const asSummaries = (v: S['SummariesView']): Summaries => v as unknown as Summaries;
