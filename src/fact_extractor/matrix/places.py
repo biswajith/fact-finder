@@ -25,12 +25,23 @@ Choose the narrative part whose subject and evaluation criteria the requirement 
 proposer fills in is also answered where the narrative covers that topic; name that part, not the form. Name more than
 one part only when the requirement is clearly answered in both. NONE only when no part of the proposal answers it.
 
+OUT OF SCOPE, when given, is what the buyer's documents leave out of the work. A row that asks for something out of
+scope is an exception the proposer must explain: name the part for exceptions or assumptions, if there is one.
+
 Write one line for every row, and nothing else."""
 
 _LINE = re.compile(r"^\s*R(\d+)\s*\|\s*([^|]*)", re.I)
 
 
-def user_message(ch: Choices, parts: Mapping[str, Part], rows: Sequence[Row]) -> str:
+_EXCLUDES = re.compile(r"\b(exclud\w*|out of scope|not in scope|outside the scope|not (?:be )?part of)\b", re.I)
+
+
+def out_of_scope(units: Sequence[str]) -> list[str]:
+    """The sentences of the buyer's scope that say what the work leaves out."""
+    return [u for u in units if _EXCLUDES.search(u)]
+
+
+def user_message(ch: Choices, parts: Mapping[str, Part], rows: Sequence[Row], *, excluded: Sequence[str] = ()) -> str:
     lines = ["PLACES"]
     for code, target in ch.codes.items():
         p = parts.get(target)
@@ -39,6 +50,8 @@ def user_message(ch: Choices, parts: Mapping[str, Part], rows: Sequence[Row]) ->
             lines.append(f"{code}: {p.key}: {p.title}{crit}")
         else:
             lines.append(f"{code}: {target}")
+    if excluded:
+        lines += ["", "OUT OF SCOPE"] + [f"- {u}" for u in excluded]
     lines += ["", "ROWS"] + [f"R{i}: {r.ref}: {r.text}" for i, r in enumerate(rows, 1)]
     return "\n".join(lines)
 

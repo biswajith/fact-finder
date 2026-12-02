@@ -284,3 +284,47 @@ def test_a_part_the_buyer_gives_no_label_is_named_by_its_title():
            "PART | Volume 3 | - | Agreement redline | - | b\n")
     got = blocks.parse(raw, anchors, doc_no=2, lineage="rfp")
     assert [p.key for p in got.parts] == ["Volume 3 / Certificate of insurance", "Volume 3 / Agreement redline"]
+
+
+# --- the to-do after the first model run -------------------------------------------------------------------------
+
+
+def test_a_lead_in_or_a_field_label_is_not_a_row():
+    units = {2: {u.id: u for u in [unit("h", "3. Format", "heading"), unit("a", "Volume 1 must:"),
+                                   unit("b", "use 11-point type;", "list_item"), unit("c", "Proposer name:")]}}
+    bl = [Block("rfp|3", 2, "3. Format", "instructions", "h", ("h", "a", "b", "c"))]
+    facts = [fact(2, "rfp", "a", "Volume 1 must meet rules.", "S"), fact(2, "rfp", "b", "Use 11-point type.", "S"),
+             fact(2, "rfp", "c", "Give the proposer name.", "S")]
+    assert [r.text for r in build(bl, facts, units)] == ["Use 11-point type."]
+
+
+def test_an_agreement_the_contract_names_that_the_bid_lacks_is_a_row_of_its_own():
+    units = {2: {u.id: u for u in [unit("h", "9. Terms", "heading"), unit("a", "The winner signs the agreement in Exhibit 4."),
+                                   unit("b", "Insurance is set out in Attachment B."), unit("x", "Attachment B. Insurance", "heading")]}}
+    bl = [Block("rfp|9", 2, "9. Terms", "contract", "h", ("h", "a", "b")),
+          Block("rfp|B", 2, "Attachment B. Insurance", "return form", "x", ("x",))]
+    got = [(r.text, r.units) for r in build(bl, [], units) if r.origin == "contract"]
+    assert got == [("Accept 9. Terms, or list exceptions", ("d2:h", "d2:a", "d2:b")),
+                   ("Contract on Exhibit 4, or redline it (Exhibit 4 is not in the bid)", ("d2:a",))]
+
+
+def test_a_row_that_names_form_rows_adds_its_place_to_them():
+    from fact_extractor.matrix import Place, Row
+    from fact_extractor.matrix.service import named_ids, named_places
+
+    assert named_ids("Confirm M-1 through M-5 and R-07.", {"M-1", "M-2", "M-3", "M-4", "M-5", "R-07"}) == [
+        "M-1", "M-2", "M-3", "M-4", "M-5", "R-07"]
+    assert named_ids("See R-01 to R-03.", {"R-01", "R-02", "R-03", "R-04"}) == ["R-01", "R-02", "R-03"]
+    form = [Row(f"k{i}", "f", 2, f"M-{i}", "x", (), origin="form row", place=Place(("Form A",), "suggested")) for i in (1, 2)]
+    letter = Row("c", "b", 2, "5.5", "Confirm M-1 and M-2 in the letter.", (), place=Place(("Tab 1",), "cited"))
+    broad = Row("w", "b", 2, "5.2", "M-1 applies everywhere.", (), place=Place(("whole",), "suggested"))
+    got = {r.key: r.place.targets for r in named_places([*form, letter, broad], confirmed={"k2"})}
+    assert got["k1"] == ("Form A", "Tab 1") and got["k2"] == ("Form A",)  # a row a person placed is left alone
+
+
+def test_place_is_told_what_the_buyer_puts_out_of_scope():
+    assert places.out_of_scope(["The work excludes e-signature.", "Host in the US.", "Sourcing is out of scope."]) == [
+        "The work excludes e-signature.", "Sourcing is out of scope."]
+    ch = crosswalk.choices([Part("Section 7", "", "Section 7", "Exceptions", "", 2, "t")], [])
+    msg = places.user_message(ch, {}, [], excluded=["Sourcing is out of scope."])
+    assert "OUT OF SCOPE\n- Sourcing is out of scope." in msg and "exceptions" in places.SYSTEM

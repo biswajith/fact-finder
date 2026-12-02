@@ -132,7 +132,7 @@ def _place_facts(acc: _Rows, blocks: Sequence[Block], facts: Sequence[Rec], *, b
     form_unit = {r.units[0]: fid for fid, r in acc.form.items()}
     for f in live_facts(facts):
         refs = _units_of(f, buyer)
-        if not refs or refs[0] not in where:
+        if not refs or refs[0] not in where or _lead_in(buyer, refs[0]):
             continue
         block, code = where[refs[0]], text(f, "category")
         fid = form_unit.get(refs[0]) or _leading_id(buyer, refs[0], acc.form)
@@ -157,8 +157,35 @@ def build(blocks: Sequence[Block], facts: Sequence[Rec], buyer: Units) -> list[R
             out.append(Row(f"{b.key}|{b.kind}", b.key, b.doc_no, b.label, what, tuple(f"d{b.doc_no}:{u}" for u in b.units),
                            origin="form" if b.kind == "return form" else "contract", terms=tuple(acc.terms.get(b.key, ())),
                            page=buyer[b.doc_no][b.start].page))
+        if b.kind == "contract":
+            out += agreements(b, blocks, buyer)
         out += acc.by_block[b.key]
     return out
+
+
+_AGREEMENT = re.compile(r"\b(?:Attachment|Exhibit|Appendix|Annex|Schedule)\s+(?:[A-Z]|\d+)\b")
+
+
+def agreements(block: Block, blocks: Sequence[Block], buyer: Units) -> list[Row]:
+    """A row for each document a contract block names that is not in the bid ("the contract will be on Attachment
+    D"): the proposer must accept it or redline it, and the team cannot see its terms."""
+    held = [compact(b.label) for b in blocks]
+    found: dict[str, list[str]] = {}
+    for uid in block.units:
+        for name in _AGREEMENT.findall(buyer[block.doc_no][uid].text):
+            if not any(label.startswith(compact(name)) for label in held):
+                found.setdefault(name, []).append(f"d{block.doc_no}:{uid}")
+    first = buyer[block.doc_no][block.start].page
+    return [Row(f"{block.key}|agreement|{name}", block.key, block.doc_no, block.label,
+                f"Contract on {name}, or redline it ({name} is not in the bid)", tuple(units), origin="contract",
+                page=first) for name, units in found.items()]
+
+
+def _lead_in(buyer: Units, ref: str) -> bool:
+    """A unit that ends in a colon binds nothing of its own: it leads into a list (whose items are the rows) or is the
+    label of a field to fill in."""
+    doc, uid = ref[1:].split(":", 1)
+    return buyer[int(doc)][uid].text.rstrip().endswith(":")
 
 
 def _leading_id(buyer: Units, ref: str, form_rows: Mapping[str, Row]) -> str:

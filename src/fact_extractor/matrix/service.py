@@ -13,8 +13,9 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from ..bid.manifest import Bid, BidDocument
@@ -202,10 +203,13 @@ class MatrixService:
         out: tuple[list[Row], ...] = ([], [], [], [])
         by_block = {b.key: b for b in blocks}
         naming = {f"d{p.doc_no}:{p.cite}": p.key for p in parts}  # a row read from the unit that names a part
+        placed = []
         for r in found:
             r = self._placed(r, by_block.get(r.block), block_place=block_place, suggested=suggested, team=team)
             if r.place.status != "confirmed" and r.origin == "fact" and r.units[0] in naming:
                 r = replace(r, place=Place((naming[r.units[0]],), "cited", r.units[0]))
+            placed.append(r)
+        for r in named_places(placed, {k for k, e in team.row.items()}):
             if r.key in team.excluded:
                 out[3].append(r)
             else:
@@ -281,7 +285,7 @@ class MatrixService:
         if fresh or text(sub(stored, "crosswalk"), "input") != self._cross_input(blocks, parts) or sub(stored, "crosswalk").get("error"):
             if not await self._crosswalk(bid, docs, units=units, blocks=blocks, parts=parts):
                 return
-        await self._places(ledger, blocks=blocks, parts=parts)
+        await self._places(ledger, units=units, blocks=blocks, parts=parts)
 
     def _cost(self, purpose: str, since: int) -> Rec | None:
         found = [e for e in self.log.entries[since:] if e.purpose == purpose]
@@ -341,7 +345,8 @@ class MatrixService:
         self._save(bid, lambda st: st.__setitem__("crosswalk", got))
         return not error
 
-    async def _places(self, ledger: Ledger, *, blocks: Sequence[Block], parts: Sequence[Part]) -> None:
+    async def _places(self, ledger: Ledger, *, units: Mapping[int, Mapping[str, Unit]], blocks: Sequence[Block],
+                      parts: Sequence[Part]) -> None:
         bid = ledger.bid
         v = self.view(ledger)
         by_block = {b.key: b for b in blocks}
@@ -353,15 +358,51 @@ class MatrixService:
             return
         ch = crosswalk.choices(parts, [])
         by_key = {p.key: p for p in parts}
+        excluded = places.out_of_scope([units[b.doc_no][u].text for b in blocks if b.kind == "scope" for u in b.units])
         for i in range(0, len(need), places.BATCH):
             batch = need[i:i + places.BATCH]
-            raw, cost, error = await self._ask(places.SYSTEM, places.user_message(ch, by_key, batch),
+            raw, cost, error = await self._ask(places.SYSTEM, places.user_message(ch, by_key, batch, excluded=excluded),
                                                f"MATRIX PLACE {i // places.BATCH + 1}")
             placed, problems = places.parse(raw, ch, batch) if not error else ({}, [])
 
             self._save(bid, _places_saver(placed, cost=cost, error=error, problems=problems))
             if error:
                 return
+
+
+_RANGE = re.compile(r"\b([A-Z]{1,4})-(\d{1,3})\s*(?:to|through|thru|–|-)\s*(?:\1-)?(\d{1,3})\b")
+_ID = re.compile(r"\b[A-Z]{1,4}-\d{1,3}\b")
+
+
+def named_ids(words: str, known: Collection[str]) -> list[str]:
+    """The form IDs a text names, one by one or as a range ("M-1 through M-5"), that are rows of a form."""
+    found = set(_ID.findall(words))
+    for prefix, start, end in _RANGE.findall(words):
+        width = len(start)
+        found |= {f"{prefix}-{n:0{width}d}" for n in range(int(start), int(end) + 1)}
+        found |= {f"{prefix}-{n}" for n in range(int(start), int(end) + 1)}
+    return sorted(i for i in found if i in known)
+
+
+def named_places(placed: Sequence[Row], confirmed: Collection[str]) -> list[Row]:
+    """A row that names form rows ("confirm M-1 through M-5 in the cover letter") adds the parts it is answered in to
+    those rows: they are answered there too. Only a narrow place is added, never the whole proposal or a volume, and
+    never to a row a person placed."""
+    forms = {r.ref: r for r in placed if r.origin == "form row"}
+    extra: dict[str, list[str]] = {}
+    for r in placed:
+        if r.origin == "form row" or not r.place.targets:
+            continue
+        narrow = [t for t in r.place.targets if t not in (NONE, WHOLE) and not t.startswith(VOLUME)]
+        for fid in named_ids(r.extra.get("source", r.text), forms) if narrow else []:
+            extra.setdefault(forms[fid].key, []).extend(narrow)
+    out = []
+    for r in placed:
+        add = [t for t in extra.get(r.key, []) if t not in r.place.targets]
+        if add and r.key not in confirmed and r.place.targets != (NONE,):
+            r = replace(r, place=replace(r.place, targets=tuple(dict.fromkeys([*r.place.targets, *add]))))
+        out.append(r)
+    return out
 
 
 def _step_errors(stored: Rec) -> list[str]:

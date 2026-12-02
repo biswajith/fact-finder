@@ -7,32 +7,34 @@ user's OK.
 
 ## Places
 
-- [ ] **R-30 goes to Section 2, not Section 7.** The user decided that an out-of-scope form row is answered in the form
-      and explained in the exceptions part. PLACE does not see that 4.1 puts it out of scope. Give PLACE the scope
-      exclusions, or place a row that conflicts with a scope block in the exceptions part in code.
-- [ ] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** 5.5 asks the cover letter to confirm them. A
-      block that names other rows ("confirm M-1 to M-5") should add its own place to those rows.
-- [ ] **Rows of a block the person confirmed** follow the block, with no per-row suggestion. Check this is what the
-      team wants when a section is placed on a whole volume.
+- [x] **R-30 goes to Section 2, not Section 7.** PLACE now gets the buyer's out-of-scope sentences and is told to place
+      a row that asks for something out of scope in the exceptions part. *Waits for a model run to check.*
+- [x] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** A row that names form rows, one by one or as a
+      range ("M-1 through M-5"), adds its narrow place to them (`service.named_places`). On Caldera this also needs
+      5.5 read as instructions (see Blocks).
+- [ ] **Rows of a block a person confirmed** follow the block, with no per-row suggestion. *A decision for the user:*
+      is that what the team wants when a section is placed on a whole volume?
 
 ## Rows
 
-- [ ] **CAL-009 is missed: the 90-day parallel run (2.2).** Its fact is C in a background block, and only R, G and X
-      become rows there. Decide whether a binding C in background is a row, or fix its label.
-- [ ] **T-1 to T-4 of the price form are missed.** A form to return is one row. Tell its accept-or-comment terms apart
-      from its price lines (B-1 to O-3).
-- [ ] **The contract is one row, not the two the user chose.** "Contract on Attachment D" should be a row of its own.
-- [ ] **14 rows match nothing:** lead-ins ("must meet the following"), limit rules (p8.12, p8.13), workbook fill-in notes
-      ("Enter proposer input in yellow cells", "Proposer name:"). Decide which are noise in the shred and which the
-      team marks Not a requirement.
+- [ ] **CAL-009 is missed: the 90-day parallel run (2.2).** Its fact is C in a background block, where only R, G and X
+      become rows. 2.2 also holds C and D facts that are only background ("will not renew"), so taking every C or D
+      there would add noise. *Left open: it needs a better label, not a broader rule.*
+- [x] **T-1 to T-4 of the price form are missed.** The BLOCKS prompt now says a table inside a form that the proposer
+      answers row by row (accept, comment) is a buyer form block of its own. *Waits for a model run.*
+- [x] **The contract is one row, not the two the user chose.** A document a contract block names that is not in the bid
+      is a row of its own: "Contract on Attachment D, or redline it" (`rows.agreements`).
+- [x] **14 rows match nothing.** A unit that ends in a colon (a lead-in, or a field label such as "Proposer name:") is
+      not a row. 12 are left on the stored draft: limit rules and notes the team marks Not a requirement.
 
 ## Blocks
 
-- [ ] **Kinds:** 8. General Terms read as rules (should be contract), 5.5 Cover Letter as a return form (instructions),
-      the workbook's instructions as background. Fix the principle in the BLOCKS prompt, with no example from the test
-      RFPs.
-- [ ] **The confidentiality notice** is not cut as a block of its own.
-- [ ] **Two Volume 3 parts labelled "-":** fixed in the parser (3d4ad8a); check it on the next draft.
+- [x] **Kinds.** The BLOCKS prompt now judges kind by what most of the block is for, not its heading; contract covers
+      terms that bind the proposer whatever the heading; a part the proposer writes from a description is
+      instructions; how to fill in a form is instructions. *Waits for a model run.*
+- [x] **The confidentiality notice** is not cut as a block. The prompt now says a notice set apart is a block of its
+      own. *Waits for a model run.*
+- [ ] **Two Volume 3 parts labelled "-"**: fixed in the parser (3d4ad8a); check it on the next draft.
 
 ## Measurement
 
