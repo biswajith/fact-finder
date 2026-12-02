@@ -3,7 +3,7 @@
 Ranked by impact, highest first. The `rewrite` branch this list was written against is merged into `main` (PR #2 and
 3656f78, 2026-11-30 to 2026-12-01); every path below is on `main`. Checked against `main` on 2026-12-01.
 
-Work since then that this list does not cover: picture support (DECISIONS 1.15 to 1.18) and the compliance matrix
+Work since then that this list does not cover: picture support (DECISIONS 1.15 to 1.18; one open item at the end) and the compliance matrix
 (`docs/compliance-matrix-proposal.md`).
 
 Each item says whether it can be done now or needs something first.
@@ -151,3 +151,19 @@ Needs item 1. Untested: long structured arrays may drop units more often.
 - [x] `main`: look at the untracked `assistant-resize-handle.jpg` in the repo root and move or delete it.
 
 Done. The jpg was only ever untracked in another worktree.
+
+## Pictures: show one only when it adds something (added 2026-12-02)
+
+Today a picture is shown under a chat answer, an Overview row or a write-up section whenever a fact it cites was
+read from that picture (DECISIONS 1.17, 1.18). That is crude: a one-line answer about one box gets a whole architecture
+diagram, and a table drawn as an image is shown even when its lines already say everything.
+
+- [ ] **Per answer, in code (start here).** Show the picture only when the answer leans on what the picture adds: it
+      cites a connection line ("A sends X to B") or at least two of the picture's facts. Code only, no new reading,
+      testable offline. Example: "How do card payments flow?" (two connection lines) shows the diagram; "Is HCM in
+      scope?" (one box) shows only the fact.
+- [ ] **Per picture, when it is read.** Add a closed question to the PICTURE call: what the picture shows that its lines
+      cannot (`connections`, `layout`, `trend`, `nothing`). No extra call; pictures already read are read again under a
+      new reading version. A picture answering `nothing` (a box list, a table drawn as an image) is never shown.
+- [ ] **Measure it.** A small set of real questions on bids with pictures; someone who writes bids marks each answer's
+      picture as helped, noise or missing. Score the rule against it, as with the unit labels.
