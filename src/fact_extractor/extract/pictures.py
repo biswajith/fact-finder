@@ -21,7 +21,11 @@ from ..read.pictures import picture_image
 from ..store.fs import read_json_or, write_json
 from ..store.layout import Layout
 
-READ_VERSION = "pic-1"  # change it when the prompt or the schema changes: a reading stored under another is not reused
+# Change it when the prompt or the schema changes: a reading stored under another is not reused.
+# pic-2: items set apart by space are separate items; no lines that only say where something sits.
+# pic-3: a group keeps its items on its line, separated by semicolons (pic-2 listed every item alone and lost the
+#        groups); a PDF picture is rendered at least 1600 px wide, so small print stays legible.
+READ_VERSION = "pic-3"
 PICTURE_EFFORT = "medium"
 MAX_LINES = 80
 CONTEXT_CHARS = 400
@@ -41,6 +45,9 @@ them in:
 only as "about" a number read off the axis, and only when it matters.
 - A diagram: one line per element with what it contains, and one per connection ("A sends X to B").
 - A plan, a map or a screenshot: one line per labelled part and what the labels say.
+Keep a group's items on the group's line, separated by semicolons. Items set apart by space, a line or a box are \
+separate items, even on one row: never join two into one name. Write no line that only says where something sits \
+or what shape it has ("left side", "top bar", "label"): say what it is and what it contains or connects.
 Copy names, numbers, dates and units exactly as the picture writes them. Write nothing the picture does not show: \
 the surrounding text is there to help you understand the picture, not to be repeated. Text you cannot read is \
 "illegible", never a guess."""

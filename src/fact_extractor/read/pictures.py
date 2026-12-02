@@ -11,6 +11,8 @@ from ..domain.units import Unit
 from .files import form_of
 
 MAX_PICTURE_BYTES = 15_000_000  # a larger image is left unread
+MIN_RENDER_PIXELS = 1600  # a PDF picture is rendered at least this wide, so its small print stays legible
+MAX_ZOOM = 4.0
 _TAKEN = {".png": "image/png", ".jpg": "image/jpeg", ".jpeg": "image/jpeg", ".gif": "image/gif", ".webp": "image/webp"}
 
 
@@ -40,7 +42,9 @@ def picture_image(data: bytes, name: str, unit: Unit) -> tuple[bytes, str] | Non
     elif form == "pdf" and unit.bbox is not None:
         from . import mupdf
 
-        got = mupdf.render_box(data, unit.page, unit.bbox), "image/png"
+        width = max(unit.bbox[2] - unit.bbox[0], 1.0)
+        zoom = min(MAX_ZOOM, max(2.0, MIN_RENDER_PIXELS / width))
+        got = mupdf.render_box(data, unit.page, unit.bbox, zoom=zoom), "image/png"
     else:
         got = None
     return got if got is not None and len(got[0]) <= MAX_PICTURE_BYTES else None
