@@ -61,7 +61,7 @@ from fact_extractor.summaries import stored as summaries_stored  # noqa: E402
 KINDS = ("tagging", "prompts", "prompts_summaries", "ids", "bid_build", "replay", "extract", "chat_turn")
 
 # Wall-clock fields: they differ on every run and say nothing about the output.
-VOLATILE = {"seconds", "queue_seconds", "ttft_seconds", "model_seconds", "at", "generated_at", "created"}
+VOLATILE = {"seconds", "queue_seconds", "ttft_seconds", "model_seconds", "at", "undone_at", "generated_at", "created"}
 
 
 # --- helpers ------------------------------------------------------------------------------------
@@ -834,7 +834,33 @@ def as_replayed_now(stored: dict) -> dict:
     shown = {**KEY_CONFLICT, "note": "", "acknowledged": ""}
     at = sum(c["status"] == "open" for c in out["conflicts"])
     out["conflicts"].insert(at, shown)
+    with_feed_words(out)
     return out
+
+
+def with_feed_words(out: dict) -> None:
+    """The changes feed as it reads now: a change on a fact names the fact's first page; an undone change who undid it (the
+    newest undo that targets it; when is a wall-clock field, scrubbed); a set value names the value and the value it
+    replaced; a choice lists what it changed."""
+    facts = {f["fact_id"]: f for f in out["facts"]}
+    undos = {e["target"]: e for e in out["ledger"] if e["op"] == "undo"}
+    for c in out["changes"]:
+        f = facts.get(c["fact_id"]) if c["fact_id"] else None
+        if f is not None:
+            cite = (f["citations"] or [{}])[0]
+            c["fact_page"] = cite.get("page_label") or (str(cite["page"]) if "page" in cite else "")
+        if c["undone"]:
+            c["undone_source"] = undos[c["id"]]["source"]
+        if c["op"] == "set_value":
+            c["before"] = {"value": "62 users"}
+            c["description"] = "Set Acquire to dispose: Users from 62 users to a custom value"
+        if c["op"] == "resolve":  # option 0 deleted one fact (the entry logged right after the choice); option 1 changed none
+            ids = [e["id"] for e in out["ledger"]]
+            if c["fields"]["option"] == 0:
+                gone = facts[out["ledger"][ids.index(c["id"]) + 1]["fact_id"]]
+                c["effects"] = [f"Deleted \u201c{gone['text']}\u201d"]
+            else:
+                c["effects"] = ["Closes the conflict. Both facts stay as they are."]
 
 
 def as_chatted_now(stored: dict) -> dict:

@@ -3,7 +3,7 @@
 `replay(base, log, ...)` starts from the facts the build wrote and applies the live entries of the log in order, one handler
 for each op. An edit or delete that came from resolving a raised conflict only counts while that resolve entry is live, so
 reopening a conflict takes its changes back with it. The log is never re-sorted. `before` holds, for every edit entry (undone
-ones too), the values it replaced at that point.
+ones too), the values it replaced at that point, and for every live set_value entry the value it replaced.
 """
 
 from __future__ import annotations
@@ -29,7 +29,7 @@ class State:
     facts: list[Rec]  # effective facts in document order, deleted ones included
     conflicts: list[Rec]  # open first
     live: list[Rec] = field(default_factory=list)
-    before: dict[str, Rec] = field(default_factory=dict)  # edit entry ID -> the edited fields' values just before it
+    before: dict[str, Rec] = field(default_factory=dict)  # edit or live set_value entry ID -> the values just before it
     values: list[Rec] = field(default_factory=list)  # the current value of every key, set values applied
 
     def value(self, key: str) -> Rec | None:
@@ -171,7 +171,7 @@ class _Replay:
                 c["title"] = self.facts[strs(c, "fact_ids")[0]]["text"]
             _settle(c)
         ordered = document_order(list(self.facts.values()))
-        values = current_values(ordered, self.live, self.issued)
+        values = current_values(ordered, self.live, self.issued, before=self.before)
         for c in self.conflicts.values():
             _settle_key(c, values)
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}

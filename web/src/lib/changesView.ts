@@ -73,8 +73,23 @@ export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undon
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
-/** What a change's record says beyond the fields the schema names: the fields before it, a conflict's title and choice, a value's words. */
-export function detailsOf(c: Record<string, unknown>): { before: Record<string, unknown>; conflictTitle: string; choice: string; description: string } {
+export interface ChangeDetails {
+  before: Record<string, unknown>; conflictTitle: string; choice: string; description: string;
+  /** The page of the fact's first citation; empty when the change is not on a fact or the fact has no citation. */
+  page: string;
+  /** Who undid the change and when; empty while it stands. */
+  undoneBy: string; undoneAt: string;
+  /** What a choice changed, one line each, naming the fact or value. */
+  effects: string[];
+}
+
+/** What a change's record says beyond the fields the schema names: the fields before it, a conflict's title and choice, a
+ * value's words, the fact's page, who undid it and when, and what a choice changed. */
+export function detailsOf(c: Record<string, unknown>): ChangeDetails {
   const before = c.before && typeof c.before === 'object' && !Array.isArray(c.before) ? (c.before as Record<string, unknown>) : {};
-  return { before, conflictTitle: str(c.conflict_title), choice: str(c.choice), description: str(c.description) };
+  return {
+    before, conflictTitle: str(c.conflict_title), choice: str(c.choice), description: str(c.description), page: str(c.fact_page),
+    undoneBy: c.undone_source ? whoMade(str(c.undone_source)) : '', undoneAt: str(c.undone_at),
+    effects: Array.isArray(c.effects) ? c.effects.filter((x): x is string => typeof x === 'string') : [],
+  };
 }

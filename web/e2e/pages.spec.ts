@@ -98,6 +98,71 @@ test('a change shows in the feed and is undone', async ({ page, request }) => {
   await expect(item.getByRole('button', { name: /Undo change/ })).toHaveCount(0);
 });
 
+test('an undone change says who undid it and when', async ({ page, request }) => {
+  const facts = await (await request.get('/api/bids/durham/facts?limit=1')).json();
+  const first = facts.items[0].facts[0];
+  const note = `undone in the smoke test at ${Date.now()}`;  // its own note: a run before this one may have edited the same fact
+  expect((await request.patch(`/api/bids/durham/facts/${first.fact_id}`, { data: { note, reason: 'undo who' } })).ok()).toBeTruthy();
+  await page.goto('/bids/durham/changes');
+  const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) }).filter({ hasText: note });
+  await expect(item).not.toContainText('Undone by');
+  await item.getByRole('button', { name: /Undo change/ }).click();
+  await expect(item).toContainText(/Undone by you · \d+ \w+, \d\d:\d\d/);
+});
+
+test('a value set by hand says which value it replaced', async ({ page, request }) => {
+  const { values } = (await (await request.get('/api/bids/durham/values')).json()) as { values: { key: string; value: string; thing: string; attribute: string }[] };
+  const v = values.find((x) => x.value)!;
+  const now = `${Date.now() % 1000} users`;  // differs from whatever an earlier run left
+  expect((await request.put(`/api/bids/durham/values/${encodeURIComponent(v.key)}`, { data: { value: now, reason: 'smoke' } })).ok()).toBeTruthy();
+  await page.goto('/bids/durham/changes');
+  const item = page.getByRole('listitem', { name: /^Set a value/ }).filter({ hasText: `to ${now}` });
+  await expect(item).toContainText(`Set ${v.thing}: ${v.attribute} from ${v.value} to ${now}`);
+  await item.getByRole('button', { name: /Undo change/ }).click();  // Durham keeps the value it had
+  await expect(item).toContainText('Undone by you');
+});
+
+test('a choice on a conflict says what it changed', async ({ page, request }) => {
+  type Conflict = { id: string; title: string; status: string; options: { changes: unknown[] }[] };
+  type Row = { op: string; conflict_id: string | null; undone: boolean };
+  const conflicts = (await (await request.get('/api/bids/durham/conflicts')).json()) as Conflict[];
+  const c = conflicts.find((x) => x.status === 'open' && x.options.some((o) => o.changes.length))!;
+  const option = c.options.findIndex((o) => o.changes.length);
+  const undoneBefore = ((await (await request.get('/api/bids/durham/changes')).json()) as Row[])
+    .filter((r) => r.op === 'resolve' && r.conflict_id === c.id && r.undone).length;  // earlier runs chose it too
+  expect((await request.post(`/api/bids/durham/conflicts/${encodeURIComponent(c.id)}/resolve`, { data: { option } })).ok()).toBeTruthy();
+
+  await page.goto('/bids/durham/changes');
+  const choices = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: c.title });
+  const standing = choices.filter({ has: page.getByRole('button', { name: /Undo change/ }) });
+  await expect(standing.getByRole('list', { name: 'What it changed' })).toContainText(/Marked “.+” as replaced|Deleted “.+”|Edited “.+”/);
+  await standing.getByRole('button', { name: /Undo change/ }).click();  // the conflict is open again, its changes taken back
+  await expect(choices.filter({ hasText: 'Undone by you' })).toHaveCount(undoneBefore + 1);
+  await expect(standing).toHaveCount(0);
+});
+
+test('an added fact shows its category and the page it cites, and is undone', async ({ page, request }) => {
+  const mark = 'Added in the smoke test at';
+  const before = (await (await request.get('/api/bids/durham/changes')).json()) as { id: string; op: string; undone: boolean; fields: { text?: string } }[];
+  for (const c of before.filter((x) => x.op === 'add' && !x.undone && x.fields.text?.startsWith(mark))) {  // a failed run's fact
+    expect((await request.post(`/api/bids/durham/changes/${c.id}/undo`)).ok()).toBeTruthy();
+  }
+  const facts = await (await request.get('/api/bids/durham/facts?limit=1')).json();
+  const cite = facts.items[0].facts[0].citations[0];
+  const text = `${mark} ${Date.now()}`;
+  const res = await request.post('/api/bids/durham/facts', { data: { category: 'D', text, citation_ids: [`d${cite.doc_no}:${cite.id}`] } });
+  expect(res.ok(), await res.text()).toBeTruthy();
+  const added = await res.json();
+
+  await page.goto('/bids/durham/changes');
+  const item = page.getByRole('listitem', { name: new RegExp(`Added a fact ${added.fact_id}`) });
+  await expect(item).toContainText(text);
+  await expect(item.getByText('Date', { exact: true })).toBeVisible();
+  await expect(item.getByText(`Page ${cite.page_label || cite.page}`, { exact: true })).toBeVisible();
+  await item.getByRole('button', { name: /Undo change/ }).click();  // Durham is left as it was
+  await expect(item).toContainText('Undone by you');
+});
+
 test('the developer page has the run report, the costs and the chat log', async ({ page }) => {
   await page.goto('/bids/durham/dev');
   await expect(page.getByRole('heading', { name: 'Developer', level: 1 })).toBeVisible();

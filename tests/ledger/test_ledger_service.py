@@ -320,7 +320,7 @@ def test_set_value_is_one_change_that_every_fact_shows_and_undo_takes_back(tmp_p
         w.set_value("contract term", "5 years")
     assert w.set_value("contract.start", "2025-01-01", new=True)["fact_ids"] == []
     entry = next(c for c in w.corrections() if c["fields"].get("key") == "contract.term")
-    assert entry["description"] == "Set contract.term to 5 years"
+    assert entry["description"] == "Set Contract: Term from 3 years to 5 years"
     w.undo(entry["id"])
     assert w.state().value("contract.term")["value"] == "3 years" and w.state().facts[0]["value_now"] is None
 
@@ -333,3 +333,36 @@ def test_a_user_fact_gets_an_id_of_u_and_ten_hex_characters_that_replay_keeps(ws
     assert all(re.fullmatch(r"u_[0-9a-f]{10}", i) for i in ids) and ids[0] != ids[1]
     assert [f["fact_id"] for f in ws.state().facts if f["origin"] == "user"] == ids
     assert [f["fact_id"] for f in ws.state().facts if f["origin"] == "user"] == ids  # a second replay gives the same IDs
+
+
+def test_corrections_say_who_undid_a_change_and_when_and_the_fact_page(ws):
+    ws.edit_fact("f_b1", {"text": "one"})
+    edit_id = ws.log()[0]["id"]
+    ws.undo(edit_id, source="chat")
+    undo = ws.log()[-1]
+    ws.delete("f_r1")
+    deleted, edited = ws.corrections()
+    assert edited["undone_source"] == "chat" and edited["undone_at"] == undo["at"]
+    assert "undone_at" not in deleted and "undone_source" not in deleted
+    page = ws.state().get("f_b1")["citations"][0]
+    assert edited["fact_page"] == (page.get("page_label") or str(page["page"]))
+
+
+def test_a_choice_in_the_feed_names_what_it_changed(ws):
+    c = raise_it(ws)
+    gone = ws.state().get("f_d2")["text"]
+    ws.resolve(c["id"], option=1)
+    row = next(r for r in ws.corrections() if r["op"] == "resolve")
+    assert row["effects"] == [f"Deleted “{gone}”"]
+    ws.reopen(c["id"])
+    ws.resolve(c["id"], answer="Ask again in March")
+    assert ws.corrections()[0]["effects"] == ["No fact changed: the conflict is closed with your answer."]
+
+
+def test_a_set_value_in_the_feed_names_the_value_it_replaced(tmp_path):
+    w = make_ledger(tmp_path, [keyed("f_1", "contract.term", "3 years")])
+    w.set_value("contract.term", "4 years")
+    w.set_value("contract.term", "5 years")
+    assert [r["description"] for r in w.corrections()] == ["Set Contract: Term from 4 years to 5 years", "Set Contract: Term from 3 years to 4 years"]
+    w.undo(w.log()[-1]["id"])
+    assert w.corrections()[0]["description"] == "Set Contract: Term to 5 years"  # undone: it replaced nothing now

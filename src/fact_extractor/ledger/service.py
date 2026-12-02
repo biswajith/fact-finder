@@ -20,6 +20,7 @@ from ..bid.build import build
 from ..bid.conflicts import CUSTOM_LABEL
 from ..bid.manifest import Bid
 from ..bid.reissue import bid_map, map_log
+from ..domain import words
 from ..domain.categories import CATEGORIES
 from ..domain.ledger import live_entries, undone_ids
 from ..domain.records import Rec, as_list, items, rec_list, strs, sub, text
@@ -343,24 +344,30 @@ class Ledger:
     # --- the changes feed ---------------------------------------------------------------------
 
     def corrections(self) -> list[Rec]:
-        """The log without undo entries, newest first, each with `undone` and the fact's current text."""
+        """The log without undo entries, newest first, each with `undone`, the fact's current text and first page, and
+        for an undone entry who undid it and when (`undone_source`, `undone_at`: the newest undo that targets it)."""
         with self.lock:
             log = self.log()
             gone = undone_ids(log)
+            undos = {text(e, "target"): e for e in log if e.get("op") == "undo"}
             state = self.state()
-            return [self._row(e, state, text(e, "id") in gone) for e in reversed(log) if e.get("op") != "undo"]
+            return [self._row(e, state, undos[text(e, "id")] if text(e, "id") in gone else None)
+                    for e in reversed(log) if e.get("op") != "undo"]
 
-    def _row(self, e: Rec, state: State, undone: bool) -> Rec:
+    def _row(self, e: Rec, state: State, undo: Rec | None) -> Rec:
         f = state.get(text(e, "fact_id")) if e.get("fact_id") else None
-        row: Rec = {**e, "undone": undone, "fact_text": f["text"] if f else None}
+        row: Rec = {**e, "undone": undo is not None, "fact_text": f["text"] if f else None}
+        if f is not None:
+            row["fact_page"] = _first_page(f)
+        if undo is not None:
+            row["undone_at"], row["undone_source"] = text(undo, "at"), text(undo, "source")
         if e["id"] in state.before:
             row["before"] = state.before[e["id"]]
         if e.get("conflict_id"):
-            c = state.conflict(text(e, "conflict_id"))
-            row["conflict_title"] = c["title"] if c else (text(sub(e, "fields"), "title") if e.get("op") == "raise" else None)
-            if e.get("op") == "resolve":
-                row["choice"] = _choice(c, sub(e, "fields"))
-        if e.get("op") in ("reject_relation", "ungroup", "set_value", "matrix"):
+            row.update(_conflict_words(e, state))
+        if e.get("op") == "set_value":
+            row["description"] = _set_line(e, state)
+        elif e.get("op") in ("reject_relation", "ungroup", "matrix"):
             row["description"] = _describe(e)
         return row
 
@@ -392,8 +399,6 @@ class Ledger:
 def _describe(e: Rec) -> str:
     """A line for the corrections list about an entry that has no fact of its own."""
     f = sub(e, "fields")
-    if e.get("op") == "set_value":
-        return f"Set {text(f, 'key')} to {text(f, 'value')}"
     if e.get("op") == "matrix":
         what = entries.MATRIX_DECISIONS.get(text(f, "what"), "Changed the matrix")
         name = text(f, "label") or text(f, "key").rsplit("|", 1)[-1]
@@ -403,6 +408,61 @@ def _describe(e: Rec) -> str:
     n = f.get("facts")
     what = text(f, "title") or (f"{n} facts" if n else text(f, "group_id"))
     return f"Ungrouped: {what}"
+
+
+def _conflict_words(e: Rec, state: State) -> Rec:
+    """A change on a conflict in words: the conflict's title, and for a choice what was chosen and what that changed."""
+    c = state.conflict(text(e, "conflict_id"))
+    out: Rec = {"conflict_title": c["title"] if c else (text(sub(e, "fields"), "title") if e.get("op") == "raise" else None)}
+    if e.get("op") == "resolve":
+        out["choice"] = _choice(c, sub(e, "fields"))
+        out["effects"] = as_list(_effects(c, sub(e, "fields"), state))
+    return out
+
+
+def _set_line(e: Rec, state: State) -> str:
+    """A set value in words, by the value's name, with the value it replaced when it is still in effect."""
+    f = sub(e, "fields")
+    v = state.value(text(f, "key"))
+    name = f"{v['thing']}: {v['attribute']}" if v and v.get("thing") else text(f, "key")
+    old = text(state.before.get(text(e, "id"), {}), "value")
+    return f"Set {name} from {old} to {text(f, 'value')}" if old else f"Set {name} to {text(f, 'value')}"
+
+
+def _effects(c: Rec | None, fields: Rec, state: State) -> list[str]:
+    """What a choice changed, one line per change, naming the fact or the value it touched."""
+    option = fields.get("option")
+    opts = rec_list(c.get("options")) if c is not None else []
+    if not isinstance(option, int) or not 0 <= option < len(opts):
+        return ["No fact changed: the conflict is closed with your answer."] if option is None else []
+    chosen = opts[option]
+    if chosen.get("question"):
+        return [words.ASK_EFFECT]
+    made = rec_list(chosen.get("changes"))
+    return [_effect(ch, state) for ch in made] or [words.option_effect(chosen)]
+
+
+def _effect(ch: Rec, state: State) -> str:
+    """One change of a chosen option in words."""
+    op = text(ch, "op")
+    if op == "set_value":
+        return f"Set {text(ch, 'key')} to {text(ch, 'value')}"
+    f = state.get(text(ch, "fact_id"))
+    quoted = f"\u201c{text(f, 'text')}\u201d" if f else "a fact no longer listed"
+    if op == "delete":
+        return f"Deleted {quoted}"
+    if ch.get("add_flag"):
+        return f"Marked {quoted} as {text(ch, 'add_flag')}"
+    return f"Edited {quoted}"
+
+
+def _first_page(f: Rec) -> str:
+    """The page of a fact's first citation, as the document numbers it; empty for a fact with no citation."""
+    cites = rec_list(f.get("citations"))
+    if not cites:
+        return ""
+    page = cites[0].get("page")
+    return text(cites[0], "page_label") or (str(page) if isinstance(page, int) else "")
 
 
 def _choice(c: Rec | None, fields: Rec) -> str | None:

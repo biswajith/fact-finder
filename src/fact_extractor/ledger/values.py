@@ -18,26 +18,29 @@ def _blank(key: str) -> Rec:
             "fact_ids": [], "other": [], "earlier": [], "entry_id": None}
 
 
-def _set(values: dict[str, Rec], e: Rec) -> None:
-    """One live `set_value` entry applied to the values."""
+def _set(values: dict[str, Rec], e: Rec, before: dict[str, Rec]) -> None:
+    """One live `set_value` entry applied to the values; the value it replaced goes in `before` under the entry's ID."""
     f = sub(e, "fields")
     key = text(f, "key")
     v = values.get(key)
     if v is None:
         v = values[key] = _blank(key)
+    before[text(e, "id")] = {"value": v["value"]}
     if v["value"]:
         v["earlier"] = [*items(v, "earlier"), {"value": v["value"], "replaced_at": e.get("at"), "status": text(v, "status") or "from the documents"}]
     reason = REASONS.get(text(f, "kind"), "Set by the bid team") + (f": {e['reason']}" if e.get("reason") else ".")
     v.update(value=text(f, "value"), status="decided", entry_id=e["id"], reason=reason)
 
 
-def current_values(facts: Sequence[Rec], live: Sequence[Rec], issued: Mapping[str, str] | None = None) -> list[Rec]:
+def current_values(facts: Sequence[Rec], live: Sequence[Rec], issued: Mapping[str, str] | None = None, *,
+                   before: dict[str, Rec] | None = None) -> list[Rec]:
     """The current value of every key. Each fact that states a key gets `value_now` when its own value is no longer the
-    current one, so a reader of the fact is told."""
+    current one, so a reader of the fact is told. `before` gets, for each live `set_value` entry, the value it replaced."""
+    before = {} if before is None else before
     values = {text(v, "key"): {**v, "earlier": [], "entry_id": None} for v in keys.values(facts, issued)}
     for e in live:
         if e.get("op") == "set_value":
-            _set(values, e)
+            _set(values, e, before)
     for fact in facts:
         v = values.get(text(fact, "key"))
         fact["value_now"] = None

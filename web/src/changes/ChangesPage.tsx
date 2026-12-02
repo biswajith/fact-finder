@@ -2,7 +2,7 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useChanges, useUndo } from '../api/changeQueries';
 import type { Change } from '../api/types';
-import { canUndo, opLabel, whenMade, whoMade } from '../lib/changesView';
+import { canUndo, detailsOf, opLabel, whenMade, whoMade } from '../lib/changesView';
 import { activeChanges } from '../lib/navView';
 import { factsLink } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -12,6 +12,12 @@ import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
 import { ChangeBody } from './ChangeBody';
 import styles from './ChangesPage.module.css';
+
+/** Who undid a change and when, under it; nothing while it stands. */
+function UndoneBy({ c }: { c: Change }) {
+  const d = detailsOf(c);
+  return d.undoneAt ? <p className={styles.reason}>Undone by {d.undoneBy.toLowerCase()} · {whenMade(d.undoneAt)}</p> : null;
+}
 
 function ChangeItem({ bid, c }: { bid: string; c: Change }) {
   const undo = useUndo(bid);
@@ -27,6 +33,7 @@ function ChangeItem({ bid, c }: { bid: string; c: Change }) {
       </div>
       <ChangeBody c={c} />
       {c.reason && <p className={styles.reason}>Why: {c.reason}</p>}
+      <UndoneBy c={c} />
       {undo.isError && <InlineError title="The change could not be undone" error={undo.error} />}
     </li>
   );

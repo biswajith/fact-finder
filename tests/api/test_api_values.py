@@ -61,7 +61,7 @@ async def test_setting_a_value_settles_it_and_undo_takes_it_back(dc):
     assert (got["value"], got["status"]) == ("50", "decided") and got["sources"] and got["entry_id"]
     assert got["conflict"]["status"] == "resolved" and got["conflict"]["resolution"]["label"] == "The value was set"
     feed = (await dc.get(f"{BASE}/changes")).json()
-    assert feed[0]["op"] == "set_value" and feed[0]["description"] == f"Set {KEY} to 50"
+    assert feed[0]["op"] == "set_value" and feed[0]["description"] == "Set Meter to cash module: Users from 40 to 50"
     assert (await dc.post(f"{BASE}/changes/{got['entry_id']}/undo")).json() == {"ok": True}
     back = await value(dc)
     assert (back["value"], back["status"], back["conflict"]["status"]) == ("40", "needs_review", "open")
