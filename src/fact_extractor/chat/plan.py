@@ -30,7 +30,7 @@ VERDICTS = ("approve", "revise", "cancel", "new_request")
 AWAITING = "awaiting_approval"
 MAX_REPLANS = 2  # times a running plan that lists its changes may be proposed again in one turn
 ASKS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
-CHANGE_OPS = ("edit", "delete", "resolve")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
+CHANGE_OPS = ("edit", "delete", "resolve", "matrix")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
 
 
 @dataclass
@@ -46,8 +46,8 @@ class Step:
 class Change:
     """One change a plan lists. `record` marks a fact that records what someone said or decided."""
 
-    op: str  # edit, delete or resolve
-    id: str  # the fact ID, or the conflict ID for resolve
+    op: str  # edit, delete, resolve or matrix
+    id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix
     record: bool = False
 
     def to_json(self) -> Rec:
@@ -61,7 +61,7 @@ def change_ids(changes: Sequence[Change] | None) -> set[str] | None:
 
 def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
     """Why a plan with these listed changes waits for the customer under `ask`; "" when it does not. "risky" waits for a change
-    to a record of what someone said, for more than one fact changed, for a conflict resolved, and for any plan that rests
+    to a record of what someone said, for more than one fact or matrix row changed, for a conflict resolved, and for any plan that rests
     on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did
     not mean, and they should confirm the reading first. Any other plan that changes nothing does not wait."""
     if ask == "always":
@@ -76,6 +76,9 @@ def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
         reasons.append(f"it changes {len({c.id for c in of_facts})} facts")
     if any(c.op == "resolve" for c in changes):
         reasons.append("it resolves a conflict")
+    rows = len({c.id for c in changes if c.op == "matrix"})
+    if rows > 1:
+        reasons.append(f"it changes {rows} matrix rows")
     if assumed.strip():
         reasons.append("it rests on a guess about what was meant")
     return "; ".join(reasons)

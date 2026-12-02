@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import asyncio
+import json
 import sys
 from collections.abc import AsyncIterator
 from types import SimpleNamespace
@@ -310,7 +311,10 @@ async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer(
     got = await client.choice(inputs, P.FEEDBACK_INSTRUCTIONS, P.FEEDBACK_CHOICES)
     assert (got.choice, got.confidence) == ("approve", 0.9)
     assert got.probabilities["approve"] == 0.9 and got.call.input_tokens == 10 and got.call.response is not None
-    assert [r for r in rec.requests] == _golden("prompts")["FEEDBACK"]["requests"]
+    # the judge's setting names the compliance matrix's tools since the recording
+    recorded = json.dumps(_golden("prompts")["FEEDBACK"]["requests"]).replace(
+        "read or rebuild summaries.", "read or rebuild summaries, read the compliance matrix and place, answer or exclude its rows.")
+    assert [r for r in rec.requests] == json.loads(recorded)
 
 
 async def test_choice_refuses_an_answer_that_is_not_one_of_the_choices() -> None:

@@ -308,6 +308,14 @@ beyond the reference's on 32 requirements. Most of those are the model placing t
 too (5.3 asks for it; the reference lists only Section 2), and requirements matched by more than one row, whose places
 are added together.
 
+**In the chat** (2026-12-02): `get_matrix` reads the rows (by place, by words, or the rows no person confirmed,
+outside, unplaced or excluded), and `place_matrix_rows`, `answer_matrix_rows` and `exclude_matrix_rows` make the
+team's decisions (`chat/tools_matrix.py`). Places are named by the codes the drafting steps use (P1, W1, ALL, NONE).
+The page and the chat go through one check, `matrix/decide.py`: a call with one wrong row or place writes nothing.
+A plan lists every row it changes (`{op: matrix, id: row ID}`), only those can change while it runs, and a plan that
+changes more than one row waits for a yes. Drafting is not a chat tool: it asks the model, and runs from the page's
+button. The tool descriptions are not measured yet (`fact-extractor eval chat` asks the model).
+
 ## Build order
 
 1. The prerequisites.

@@ -35,6 +35,14 @@ FACTS_NOT_IN_SUMMARY = "List the facts that no summary row cites."
 
 GENERATE_SUMMARY = "Start rewriting summary sections (all when none are named). It answers at once; the interface shows progress."
 
+GET_MATRIX = "Read the compliance matrix: the buyer's requirements the proposal must answer, one row each, and where in the proposal each is answered. It gives the places (codes such as P1 for a part of the proposal, W1 for a whole volume, ALL for the whole proposal, NONE for answered nowhere in it), the counts, and the rows: id, ref (the buyer's ID or the RFP section), text, from (RFP section and page), places (codes), status (confirmed by a person; cited, the model pointed to the RFP's words; suggested), and the team's answer and comment. show picks the rows: matrix (the default), unchecked (places no person confirmed), outside, unplaced, excluded (marked not a requirement); query keeps the rows with all its words, place the rows placed there. When it says the matrix is not drafted, tell the customer to draft it on the Compliance matrix page."
+
+PLACE_MATRIX_ROWS = "Say where in the proposal matrix rows are answered: places are codes from get_matrix, the rows' current places to confirm them, or NONE for answered nowhere in the proposal. Every row given gets the same places."
+
+ANSWER_MATRIX_ROWS = "Set the team's answer to the buyer for matrix rows: comply, partial, exception, roadmap, or empty to clear it, with an optional comment for the buyer (left out, each row keeps its own). Only an answer the customer gave."
+
+EXCLUDE_MATRIX_ROWS = "Mark matrix rows as not requirements, so they leave the matrix the buyer gets; include: true makes rows marked so requirements again."
+
 UPDATE_PLAN = "Update this turn's plan: mark steps done by number, and/or replace every step not yet done with new ones."
 
 PROPOSE_PLAN = "Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps."

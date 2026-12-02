@@ -11,11 +11,10 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 
 from ..bid.manifest import Bid
-from ..ledger import BadRequest
-from ..matrix import NONE, MatrixService, Place, Row, View
+from ..matrix import MatrixService, Place, Row, View
+from ..matrix.decide import decide as decide_matrix
 from ..matrix.model import place_list
 from ..matrix.export import workbook
-from ..domain.types import Json
 from ..store import safe_name
 from .deps import BidDep, LedgerDep, Svc
 from .views import fact_documents
@@ -78,51 +77,12 @@ async def draft_matrix(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: Matrix
     return _wire(bid, _service(svc).view(ledger))
 
 
-def _check_targets(targets: list[str] | None, v: View) -> None:
-    if targets is None:
-        return
-    known = places_of(v)
-    bad = [t for t in targets if t not in known]
-    if bad:
-        raise BadRequest(f"no place {', '.join(bad)}; places: {', '.join(known)}")
-    if NONE in targets and len(targets) > 1:
-        raise BadRequest("a row answered nowhere in the proposal has no other place")
-
-
-def _check_key(body: MatrixDecisionIn, v: View) -> None:
-    blocks = {b.block.key for b in v.blocks}
-    rows = {r.key for r in [*v.rows, *v.outside, *v.unplaced, *v.excluded]}
-    if body.what == "block" and body.key not in blocks:
-        raise BadRequest(f"no block {body.key}")
-    if body.what != "block" and body.key not in rows:
-        raise BadRequest(f"no row {body.key}")
-    if body.what in ("block", "row") and not body.targets:
-        raise BadRequest("placing needs targets: the places, or [\"none\"] for none")
-
-
-def _label(body: MatrixDecisionIn, v: View) -> str:
-    """A name for the Changes page: the block's label, or the row's reference and the start of its text."""
-    for b in v.blocks:
-        if b.block.key == body.key:
-            return b.block.label
-    for r in [*v.rows, *v.outside, *v.unplaced, *v.excluded]:
-        if r.key == body.key:
-            return f"{r.ref}: {r.text[:60]}"
-    return ""
-
-
 @router.post("/api/bids/{bid}/matrix/decide")
 async def decide(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: MatrixDecisionIn) -> MatrixView:
     """One team decision: place a block or a row, mark a row not a requirement (or a requirement again), or answer a
     row. One change on the Changes page, undone there."""
     service = _service(svc)
-    v = service.view(ledger)
-    _check_targets(body.targets, v)
-    _check_key(body, v)
-    fields: dict[str, Json] = {k: val for k, val in body.model_dump(exclude_none=True).items()}
-    fields["label"] = _label(body, v)
-    ledger.decide_matrix(fields, source="ui")
-    return _wire(bid, service.view(ledger))
+    return _wire(bid, decide_matrix(service, ledger, [body.model_dump(exclude_none=True)], source="ui"))
 
 
 @router.get("/api/bids/{bid}/matrix.xlsx")

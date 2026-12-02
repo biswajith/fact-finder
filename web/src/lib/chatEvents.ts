@@ -29,7 +29,7 @@ export interface ChatMessage {
   planning?: Planning | null;
 }
 
-export type ChangedWhat = 'facts' | 'conflicts' | 'summaries';
+export type ChangedWhat = 'facts' | 'conflicts' | 'summaries' | 'matrix';
 
 export type ChatEvent =
   | { type: 'text'; delta: string }

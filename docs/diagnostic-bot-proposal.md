@@ -269,7 +269,7 @@ the `dates` section, written by the model with one row per event, its date and t
      record (call or notes) fact, more than one fact, a conflict resolve, or an `assumed` guess (`chat/plan.py:62-80`,
      D 9.23). A single edit of one RFP fact runs without asking. **BY DESIGN**, adjustable with
      `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always`.
-   - The change is **not** in `changes`: the guards refuse unlisted changes (`chat/guards.py:1-10`, `:56`). If the
+   - The change is **not** in `changes`: the guards refuse unlisted changes (`chat/guards.py:1-10`, `:57`). If the
      ledger shows one anyway, **APP: guard bypass**, high priority.
    - One value changed in one place but not another: a known weakness, 1 in 5 runs (D 9.27). A keyed value should go
      through `set_value` (D 9.3 rule 13). **APP: known, measured.**
@@ -382,8 +382,8 @@ EXPECTED.md holds these. Ayar quotes the entry and its source, then says what th
 | E17 | Corrections never change `facts.json`; the build files stay as extracted | Append-only ledger, replayed | D 9.1; `ledger/service.py:1-12` |
 | E18 | An undo can't be undone; reopening a conflict takes its edits back | Ledger rules | D 9.2 |
 | E19 | The chat asks "Shall I go ahead?" for some changes and not others | `risky`: records, more than one fact, a resolve, or a guess | D 9.23; `chat/plan.py:62-80` |
-| E20 | The chat refuses to edit a fact in an open conflict, once | It must resolve the conflict instead | D 9.15; `chat/guards.py:39` |
-| E21 | The chat refuses an edit that drops figures | Unless the correction says it removes them | D 9.13; `chat/guards.py:72` |
+| E20 | The chat refuses to edit a fact in an open conflict, once | It must resolve the conflict instead | D 9.15; `chat/guards.py:40` |
+| E21 | The chat refuses an edit that drops figures | Unless the correction says it removes them | D 9.13; `chat/guards.py:85` |
 | E22 | A follow-up question makes the chat search again | History holds only question and answer text | D 9.29 |
 | E23 | A summary row shows facts marked "Not verified" | The row's figure was not in its cited facts | D 10.3; `summaries/check.py:3-4` |
 | E24 | Contract and requirements have no summary until asked | Written only on request | D 10.2 |

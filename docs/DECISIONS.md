@@ -509,9 +509,9 @@ Per-type reading rules (`playbooks/*.md`):
     - Why: the model must never answer from one row of eight, or one side of a disagreement.
     - Sources: 7e5e10b; `chat/points.py:29`; `chat/search.py:254`.
 12. **`get_fact` takes up to 20 IDs**; empty fields are omitted. Sources: 521e118; `chat/tools_read.py:20`.
-13. **`edit_fact` refuses an edit that drops more figures than it adds**, unless `values_removed` says the correction removes them. Amounts are compared by value. Source: `chat/guards.py:72`; `chat/tools_write.py:39`.
+13. **`edit_fact` refuses an edit that drops more figures than it adds**, unless `values_removed` says the correction removes them. Amounts are compared by value. Source: `chat/guards.py:85`; `chat/tools_write.py:39`.
 14. **`raise_conflict`:** each option's changes must do everything its text promises (an option promising a note carried no change). Sources: c7c22e6; `ledger/service.py:252`.
-15. **A fact in an open conflict.** An edit to it is sent back once, pointing to `resolve_conflict`. Why: the agent edited and left the conflict open. Source: `chat/guards.py:39`.
+15. **A fact in an open conflict.** An edit to it is sent back once, pointing to `resolve_conflict`. Why: the agent edited and left the conflict open. Source: `chat/guards.py:40`.
 16. **`[[source:ID]]` and `[[timeline:IDs]]` markers** are drawn from stored data.
     - Unknown IDs are dropped; a timeline needs 2 to 12 IDs; a marker inside a sentence is moved to its own line.
     - Sources: `chat/blocks.py:13`; `chat/blocks.py:31`.
@@ -536,7 +536,7 @@ Per-type reading rules (`playbooks/*.md`):
 21. **An approved plan can't be reworded** until a tool result shows a step is wrong. An empty revise list means "no revision" (it must not drop the steps). Sources: `chat/tools_plan.py:98`; `chat/plan.py:199`.
 22. **Plans list their changes, and unlisted changes are refused.** A plan's own text did not stop the model editing more than it said.
     - A running plan may be proposed again when a needed change wasn't listed; the new plan waits if risky.
-    - Sources: 60692ab, caf54ab; `chat/guards.py:56`; `chat/plan.py:31`; `chat/rounds.py:109`.
+    - Sources: 60692ab, caf54ab; `chat/guards.py:57`; `chat/plan.py:31`; `chat/rounds.py:109`.
 23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or rest on an `assumed` field. Sources: `chat/plan.py:62`; 2237cc1.
     - A plan that only reads but rests on an assumption waits too (2026-12-01). It used to answer at once and only say "I am assuming: …"; on Caldera, "all the requirements" was taken to mean Attachment A and proposal content, not every submission, commercial and contract term, and the customer wanted to confirm that reading before the answer, not read it afterwards.
 24. **Chat eval (25 cases × 3 runs).**
