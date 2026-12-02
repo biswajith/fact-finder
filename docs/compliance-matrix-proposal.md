@@ -330,7 +330,15 @@ its comment, the exclusion and the answer that is not a fact passed every time. 
 with several IDs ("M-1 M-2 M-3 M-4 M-5") matched no row, since a row had to hold every word, and "tracking" did not
 match "Track". The query now names rows by the buyer's IDs when it holds any, and otherwise by word stems. The fifth:
 "the SharePoint requirement" fits R-03 and R-22, and the chat changed R-03 without asking; rule 15 now says to ask when
-more than one row fits. Not run again yet.
+more than one row fits.
+
+Second run (2026-12-02, $0.08): 21 of 27. The search fix worked (M-1 to M-5: 3 of 3, from 1 of 3). Left:
+- matrix-move, 1 of 3: twice the chat kept Section 2 although the customer said "not in Section 2"; it read
+  place_matrix_rows as adding places. The tool description does not say the places replace the row's own.
+- matrix-confirm, 2 of 3: once, after the customer approved the plan, the chat said the four rows were confirmed and
+  never called place_matrix_rows. A reply that claims a change no tool made.
+- matrix-ambiguous-sharepoint, 0 of 3: the chat chose R-22 (SharePoint sync) every time without asking, though the
+  new rule says to ask. R-22 is arguably the natural reading, so the case may not be ambiguous enough to test asking.
 
 ## Build order
 
