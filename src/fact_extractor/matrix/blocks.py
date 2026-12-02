@@ -94,24 +94,6 @@ def label_in(label: str, unit_text: str) -> bool:
     return bool(words) and all(compact(w) in compact(unit_text) for w in words)
 
 
-def names_block(label: str, unit_text: str) -> bool:
-    """Whether a unit anywhere in the documents names a block: its whole label, or its identifier as a reference
-    ("Section 3", "Attachment A", "4.2", "C-4"). A bare number names nothing on its own."""
-    if compact(label) and compact(label) in compact(unit_text):
-        return True
-    m = _IDENT.match(label)
-    if m is None:
-        return False
-    word, ident = m.group(1), m.group(2).rstrip(".")
-    if word:
-        pattern = rf"\b{re.escape(word)}\s*{re.escape(ident)}\b"
-    elif "." in ident or "-" in ident:
-        pattern = rf"(?<![\w.]){re.escape(ident)}(?![\w-]|\.\d)"
-    else:
-        pattern = rf"\b(?:section|article|part|clause)\s+{re.escape(ident)}(?![\w-]|\.\d)"
-    return re.search(pattern, unit_text, re.I) is not None
-
-
 def _words_in(phrase: str, unit_text: str) -> bool:
     body = compact(unit_text)
     if compact(phrase) and compact(phrase) in body:

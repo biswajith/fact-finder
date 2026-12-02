@@ -23,7 +23,7 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec, number, recs, strs, text
 from ..domain.units import Unit
-from .model import BACKGROUND_CODES, ROW_CODES, Block, Row, compact
+from .model import BACKGROUND_CODES, FACT_ROW_KINDS, ROW_CODES, Block, Row, compact, split_ref, unit_ref
 
 FORM_ID = re.compile(r"^[A-Z]{1,4}[-.]?\d{1,3}[a-z]?(?:\.\d+)*$")
 _TEXT_COLUMNS = ("requirement", "description", "specification", "item", "question", "criterion", "term")
@@ -71,7 +71,7 @@ def _units_of(fact: Rec, buyer: Mapping[int, Mapping[str, Unit]]) -> list[str]:
     for c in recs(fact, "citations"):
         no = number(c, "doc_no")
         if no in buyer and text(c, "id") in buyer[no]:
-            out.append(f"d{no}:{text(c, 'id')}")
+            out.append(unit_ref(no, text(c, "id")))
     return list(dict.fromkeys(out))
 
 
@@ -96,7 +96,7 @@ def _form_rows(blocks: Sequence[Block], buyer: Units) -> dict[str, Row]:
             fid = form_id(unit)
             if fid and fid not in out:
                 body, prio = _form_text(unit)
-                out[fid] = Row(f"{b.key.split('|', 1)[0]}|{fid}", b.key, b.doc_no, fid, body, (f"d{b.doc_no}:{uid}",),
+                out[fid] = Row(f"{b.key.split('|', 1)[0]}|{fid}", b.key, b.doc_no, fid, body, (unit_ref(b.doc_no, uid),),
                                priority=priority_of(prio), origin="form row", page=unit.page, extra={"source": unit.text})
     return out
 
@@ -105,7 +105,7 @@ def _yields(block: Block, code: str) -> bool:
     """Whether a fact of this category in this block is a row of its own."""
     if block.kind == "background":
         return code in BACKGROUND_CODES
-    return block.kind in ("instructions", "scope", "buyer form") and code in ROW_CODES
+    return block.kind in FACT_ROW_KINDS and code in ROW_CODES
 
 
 @dataclass
@@ -116,8 +116,8 @@ class _Rows:
     seen: dict[str, int] = field(default_factory=dict)  # facts from one unit so far
 
     def fact_row(self, block: Block, fact: Rec, *, refs: Sequence[str], buyer: Units) -> None:
-        doc, uid = refs[0][1:].split(":", 1)
-        unit = buyer[int(doc)][uid]
+        doc, uid = split_ref(refs[0])
+        unit = buyer[doc][uid]
         n = self.seen.get(refs[0], 0)
         self.seen[refs[0]] = n + 1
         self.by_block[block.key].append(Row(
@@ -128,7 +128,7 @@ class _Rows:
 
 def _place_facts(acc: _Rows, blocks: Sequence[Block], facts: Sequence[Rec], *, buyer: Units) -> None:
     """Each binding fact into its form row (a repeat), its contract's terms, or a row of its block."""
-    where = {f"d{b.doc_no}:{u}": b for b in blocks for u in b.units}
+    where = {unit_ref(b.doc_no, u): b for b in blocks for u in b.units}
     form_unit = {r.units[0]: fid for fid, r in acc.form.items()}
     for f in live_facts(facts):
         refs = _units_of(f, buyer)
@@ -154,7 +154,7 @@ def build(blocks: Sequence[Block], facts: Sequence[Rec], buyer: Units) -> list[R
             out += [r for r in acc.form.values() if r.block == b.key]
         elif b.kind in ("return form", "contract"):
             what = f"Complete and return {b.label}" if b.kind == "return form" else f"Accept {b.label}, or list exceptions"
-            out.append(Row(f"{b.key}|{b.kind}", b.key, b.doc_no, b.label, what, tuple(f"d{b.doc_no}:{u}" for u in b.units),
+            out.append(Row(f"{b.key}|{b.kind}", b.key, b.doc_no, b.label, what, tuple(unit_ref(b.doc_no, u) for u in b.units),
                            origin="form" if b.kind == "return form" else "contract", terms=tuple(acc.terms.get(b.key, ())),
                            page=buyer[b.doc_no][b.start].page))
         if b.kind == "contract":
@@ -174,7 +174,7 @@ def agreements(block: Block, blocks: Sequence[Block], buyer: Units) -> list[Row]
     for uid in block.units:
         for name in _AGREEMENT.findall(buyer[block.doc_no][uid].text):
             if not any(label.startswith(compact(name)) for label in held):
-                found.setdefault(name, []).append(f"d{block.doc_no}:{uid}")
+                found.setdefault(name, []).append(unit_ref(block.doc_no, uid))
     first = buyer[block.doc_no][block.start].page
     return [Row(f"{block.key}|agreement|{name}", block.key, block.doc_no, block.label,
                 f"Contract on {name}, or redline it ({name} is not in the bid)", tuple(units), origin="contract",
@@ -184,14 +184,14 @@ def agreements(block: Block, blocks: Sequence[Block], buyer: Units) -> list[Row]
 def _lead_in(buyer: Units, ref: str) -> bool:
     """A unit that ends in a colon binds nothing of its own: it leads into a list (whose items are the rows) or is the
     label of a field to fill in."""
-    doc, uid = ref[1:].split(":", 1)
-    return buyer[int(doc)][uid].text.rstrip().endswith(":")
+    doc, uid = split_ref(ref)
+    return buyer[doc][uid].text.rstrip().endswith(":")
 
 
 def _leading_id(buyer: Units, ref: str, form_rows: Mapping[str, Row]) -> str:
     """The form ID a unit starts with ("M-1: Hosting in ..."), when that ID is a row of a buyer form."""
-    doc, uid = ref[1:].split(":", 1)
-    words = re.split(r"[\s:|.)]+", buyer[int(doc)][uid].text.strip(), maxsplit=1)
+    doc, uid = split_ref(ref)
+    words = re.split(r"[\s:|.)]+", buyer[doc][uid].text.strip(), maxsplit=1)
     lead = words[0] if words else ""
     return lead if lead in form_rows else ""
 

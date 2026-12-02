@@ -9,7 +9,7 @@ const TONE: Record<string, Tone> = { confirmed: 'ok', cited: 'info', suggested: 
 /** Where something is answered: its places, how sure we are, and the unit that says so. */
 export function PlaceChips({ view, place }: { view: MatrixView; place: MatrixPlace }) {
   if (!place.targets.length) return <Chip tone="bad">No place yet</Chip>;
-  const why = place.cite ? `Says so: ${place.cite}` : place.why || undefined;
+  const why = place.cite ? `The model points to ${place.cite}` : undefined;
   return (
     <span className={styles.chips}>
       {place.targets.map((t) => <span key={t} className={styles.place}>{placeLabel(view, t)}</span>)}

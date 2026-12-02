@@ -9,11 +9,10 @@ user's OK.
 
 - [x] **R-30 goes to Section 2, not Section 7.** PLACE now gets the buyer's out-of-scope sentences and is told to place
       a row that asks for something out of scope in the exceptions part. *Waits for a model run to check.*
-- [x] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** A row that names form rows, one by one or as a
-      range ("M-1 through M-5"), adds its narrow place to them (`service.named_places`). On Caldera this also needs
-      5.5 read as instructions (see Blocks).
-- [ ] **Rows of a block a person confirmed** follow the block, with no per-row suggestion. *A decision for the user:*
-      is that what the team wants when a section is placed on a whole volume?
+- [ ] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** A rule for it (`named_places`) was built and
+      removed after review: it moved no score. Revisit after the next model run, once 5.5 is read as instructions.
+- [x] **Rows of a block a person confirmed** follow the block. Per-row suggestions for broadly placed blocks were
+      removed (review, 2026-12-02), so this is now the rule everywhere except form rows.
 
 ## Rows
 
@@ -49,3 +48,18 @@ user's OK.
 - [ ] **Addenda:** blocks and rows of a change document; mark rows "new" or "changed, check".
 - [ ] **Writing into the buyer's own form** (Attachment A) from the team's answers.
 - [ ] **Editing the outline** on the page, for an RFP that prescribes none.
+
+## Review (2026-12-02)
+
+An independent review found parts of the matrix code over-built. Done:
+
+- One `place_of` with a written precedence, in place of five functions.
+- Removed: per-row PLACE for broadly placed blocks, `named_places`, the "same" and "add" decisions, the citation
+  wording check (`names_block`), the plan fields and the cost bookkeeping in the view.
+- Fixed: only the last PLACE batch's cost was kept; a block a person confirmed could still get added places.
+- One list of places for both prompts and the page (the PLACE prompt showed raw codes such as `none`).
+- The oracle writes the answers from the reference directly, with the scorer's mapping, so a prompt edit cannot move
+  the ceiling.
+- Shared helpers for unit references and the kinds that make rows.
+
+Left as they are: `rows.agreements` (the user's two-row contract decision; unmeasured), `lineage`, `lost`.

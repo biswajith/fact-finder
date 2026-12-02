@@ -10,12 +10,11 @@ block.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Collection, Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.units import Unit
-from .blocks import names_block
-from .model import NONE, VOLUME, WHOLE, Block, Part, Place, compact
+from .model import NONE, Block, Part, Place, place_list
 
 SYSTEM = """You are a bid manager mapping a request for proposals onto the proposal that answers it.
 
@@ -48,76 +47,46 @@ _UNIT = re.compile(r"\[?(d\d+:[\w.]+)\]?", re.I)
 @dataclass(frozen=True)
 class Choices:
     codes: dict[str, str]  # code -> target (a part key, `volume:<v>`, `whole`, `none`)
+    words: dict[str, str]  # code -> the place in words, as the model reads it
     blocks: dict[str, Block]  # B<n> -> block
 
 
 def choices(parts: Sequence[Part], blocks: Sequence[Block]) -> Choices:
-    codes: dict[str, str] = {f"P{i}": p.key for i, p in enumerate(parts, 1)}
-    volumes = list(dict.fromkeys(p.volume for p in parts if p.volume))
-    codes |= {f"W{i}": VOLUME + v for i, v in enumerate(volumes, 1)}
-    codes |= {"ALL": WHOLE, "NONE": NONE}
-    return Choices(codes, {f"B{i}": b for i, b in enumerate(blocks, 1)})
-
-
-def user_message(ch: Choices, parts: Sequence[Part], evidence: Sequence[tuple[str, Unit]], *, first_words: Mapping[str, str],
-                 doc_labels: Mapping[int, str]) -> str:
+    listed = place_list(parts)
     by_key = {p.key: p for p in parts}
-    lines = ["PLACES"]
-    for code, target in ch.codes.items():
+    words = {}
+    for code, target, said in listed:
         p = by_key.get(target)
-        if p is not None:
-            limit = f" ({p.limit})" if p.limit else ""
-            crit = f"; scored under {', '.join(p.criteria)}" if p.criteria else ""
-            lines.append(f"{code}: {p.key}: {p.title}{limit}{crit}")
-        elif target.startswith(VOLUME):
-            lines.append(f"{code}: the whole of {target.removeprefix(VOLUME)}")
-        elif target == WHOLE:
-            lines.append(f"{code}: the whole proposal")
-        else:
-            lines.append(f"{code}: no part of the proposal")
-    lines += ["", "BLOCKS"]
+        limit = f" ({p.limit})" if p and p.limit else ""
+        crit = f"; scored under {', '.join(p.criteria)}" if p and p.criteria else ""
+        words[code] = said + limit + crit
+    return Choices({c: t for c, t, _ in listed}, words, {f"B{i}": b for i, b in enumerate(blocks, 1)})
+
+
+def place_lines(ch: Choices) -> list[str]:
+    """The PLACES section both CROSSWALK and PLACE send."""
+    return ["PLACES"] + [f"{code}: {said}" for code, said in ch.words.items()]
+
+
+def targets_of(field: str, ch: Choices) -> tuple[list[str], bool]:
+    """The places a field of codes names (`P1; W2`), and whether every code was known. NONE stands alone."""
+    codes = [c.strip().upper() for c in re.split(r"[;,]", field) if c.strip()]
+    targets = [ch.codes[c] for c in codes if c in ch.codes]
+    return ([NONE] if NONE in targets else targets), len(targets) == len(codes)
+
+
+def user_message(ch: Choices, evidence: Sequence[tuple[str, Unit]], *, first_words: Mapping[str, str],
+                 doc_labels: Mapping[int, str]) -> str:
+    lines = [*place_lines(ch), "", "BLOCKS"]
     for code, b in ch.blocks.items():
         lines.append(f"{code}: {doc_labels.get(b.doc_no, b.doc_no)} | {b.label} ({b.kind}): {first_words.get(b.key, '')}")
     lines += ["", "TEXT"] + [f"[{uid}] {u.text}" for uid, u in evidence]
     return "\n".join(lines)
 
 
-def cites_place(unit_text: str, block: Block, targets: Sequence[str], *, parts: Mapping[str, Part]) -> bool:
-    """Whether a unit names the block, or one of the parts it is placed in."""
-    if names_block(block.label, unit_text):
-        return True
-    body = compact(unit_text)
-    for t in targets:
-        p = parts.get(t)
-        if p is not None and (compact(p.title) in body or compact(p.label) in body):
-            return True
-        if t.startswith(VOLUME) and compact(t.removeprefix(VOLUME)) in body:
-            return True
-    return False
-
-
-def _place(m: re.Match[str], ch: Choices, *, parts: Mapping[str, Part], evidence: Mapping[str, Unit],
-           problems: list[str]) -> tuple[Block, Place] | None:
-    """One answer line: its block and place, or None (written to problems) when it names no block or no known place."""
-    block = ch.blocks.get(f"B{m.group(1)}")
-    codes = [c.strip().upper() for c in re.split(r"[;,]", m.group(2)) if c.strip()]
-    targets = [ch.codes[c] for c in codes if c in ch.codes]
-    if len(targets) < len(codes) or block is None:
-        problems.append(f"unknown code: {m.group(0).strip()}")
-    if block is None or not targets:
-        return None
-    if NONE in targets:
-        targets = [NONE]
-    found = _UNIT.search(m.group(3))
-    cite = found.group(1).lower() if found else ""
-    if cite and cite in evidence and cites_place(evidence[cite].text, block, targets, parts=parts):
-        return block, Place(tuple(targets), "cited", cite)
-    return block, Place(tuple(targets), "suggested", "", f"{cite} does not say so" if cite else "")
-
-
-def parse(raw: str, ch: Choices, *, parts: Sequence[Part], evidence: Mapping[str, Unit]) -> tuple[dict[str, Place], list[str]]:
-    """Each block's proposed place, keyed by block key, and the lines that could not be used."""
-    by_key = {p.key: p for p in parts}
+def parse(raw: str, ch: Choices, *, evidence: Collection[str]) -> tuple[dict[str, Place], list[str]]:
+    """Each block's proposed place, keyed by block key, and the lines that could not be used. A place is "cited" when
+    the model points to a unit of the TEXT it was shown; whether that unit says so is for the person who confirms it."""
     out: dict[str, Place] = {}
     problems: list[str] = []
     for line in (raw or "").splitlines():
@@ -126,7 +95,13 @@ def parse(raw: str, ch: Choices, *, parts: Sequence[Part], evidence: Mapping[str
             if line.strip():
                 problems.append(f"unreadable: {line.strip()}")
             continue
-        got = _place(m, ch, parts=by_key, evidence=evidence, problems=problems)
-        if got is not None:
-            out[got[0].key] = got[1]
+        block = ch.blocks.get(f"B{m.group(1)}")
+        targets, known = targets_of(m.group(2), ch)
+        if block is None or not known:
+            problems.append(f"unknown block or code: {line.strip()}")
+        if block is None or not targets:
+            continue
+        found = _UNIT.search(m.group(3))
+        cite = found.group(1).lower() if found else ""
+        out[block.key] = Place(tuple(targets), "cited", cite) if cite in evidence else Place(tuple(targets), "suggested")
     return out, problems

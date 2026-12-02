@@ -264,15 +264,21 @@ Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matri
 - **BLOCKS** (one call a buyer document), **CROSSWALK** (one call a bid) and **PLACE** (batches of 60 rows) ask the
   model only from the page, after a dialog with the number of calls. Answers are kept in `answers/matrix.json` with
   what they were asked about; a re-read document is asked again, nothing else is.
-- **Rows the block does not place** get a per-row suggestion: the buyer form's rows (answered in the form and in a
-  narrative part), requirements in background blocks, and rows of a block the model placed on a whole volume, the
-  whole proposal or several parts (5.3's rows each go to their own section).
-- **A fact read from the unit that names a part** (the outline table's row for Section 2) is a row answered in that
-  part, cited by that unit.
-- **Team decisions** are `matrix` ledger entries, undone on the Changes page. One whose block or row is gone is listed.
+- **Where a row is answered** is one function, `service.place_of`, first match wins: the team placed the row; a person
+  placed its block (not a form row); the row was read from the unit that names a part (that part, cited); PLACE's
+  suggestion for a row its block does not place (a form row: the form's place and the suggested part; a requirement in
+  a background block); its block's place.
+- **PLACE asks only about** the buyer form's rows and requirements in background blocks. Asking also about rows of a
+  block placed broadly was tried and removed (2026-12-02): 65 of 105 answers for one place more, and every such row
+  became a per-row confirmation.
+- **"Cited"** means the model pointed to a unit of the instructions or evaluation text it was shown. Whether that unit
+  says so is for the person who confirms the block.
+- **Team decisions** are `matrix` ledger entries (place a block or a row, exclude, include, answer), undone on the
+  Changes page. One whose block or row is gone is listed. Merging two rows and adding a row were built and removed
+  (2026-12-02): nothing used them.
 
-**The ceiling** (`evals/matrix/oracle.py`): with the reference's own blocks, outline and places in place of the model,
-on Caldera: 92 of 94 requirements in the matrix, 83 of 92 places right, 39 of 39 blocks and 13 of 13 parts. What is
+**The ceiling** (`evals/matrix/oracle.py`, which writes the answers from the reference directly): on Caldera, 93 of 94
+requirements in the matrix, 84 of 93 places right, 39 of 39 blocks and 13 of 13 parts (2026-12-02). What is
 left is the code's, not the model's:
 
 | Gap | Why |

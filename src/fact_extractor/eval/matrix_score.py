@@ -48,7 +48,7 @@ class Score:
     limit_wrong: list[tuple[str, str, str]] = field(default_factory=list)
 
 
-def _part_map(outline: Sequence[Rec], parts: Sequence[Part], docs: Mapping[str, int]) -> dict[str, str]:
+def part_map(outline: Sequence[Rec], parts: Sequence[Part], docs: Mapping[str, int]) -> dict[str, str]:
     """Reference outline ID to the app's part key: by the unit that names it, else by its title."""
     by_cite = {f"d{p.doc_no}:{p.cite}": p.key for p in parts}
     out: dict[str, str] = {}
@@ -68,14 +68,21 @@ def _by_title(title: str, parts: Sequence[Part]) -> str:
     return max(found, key=lambda p: len(p.title)).key if found else ""
 
 
-def _target(t: str, part_map: Mapping[str, str]) -> str:
-    if t in part_map:
-        return part_map[t]
+def _target(t: str, mapping: Mapping[str, str]) -> str:
+    if t in mapping:
+        return mapping[t]
     if t == "whole":
         return WHOLE
     if t.startswith("whole:"):
         return VOLUME + t.removeprefix("whole:")
     return t
+
+
+def resolve(t: str, mapping: Mapping[str, str], parts: Sequence[Part]) -> str:
+    """A reference target as the app writes it: an outline ID to its part key, `whole:V1` to the app's volume."""
+    got = _target(t, mapping)
+    volumes = {VOLUME + p.volume for p in parts if p.volume}
+    return next((v for v in sorted(volumes) if _same_volume(got, v)), got)
 
 
 def _same_volume(ref_t: str, app_t: str) -> bool:
@@ -96,7 +103,7 @@ def score(view: View, ref: Rec, docs: Mapping[str, int]) -> Score:
 
 
 def _score_rows(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> None:
-    part_map = _part_map(recs(ref, "outline"), view.parts, docs)
+    mapping = part_map(recs(ref, "outline"), view.parts, docs)
     elsewhere = [*view.outside, *view.unplaced, *view.excluded]
     reqs = recs(ref, "requirements")
     s.requirements = len(reqs)
@@ -109,7 +116,7 @@ def _score_rows(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> N
         if mine:
             s.found.append(rid)
             s.rows_per_requirement[rid] = len(mine)
-            _score_place(s, r, mine, part_map=part_map)
+            _score_place(s, r, mine, mapping=mapping)
         elif any(units & set(row.units) for row in elsewhere):
             s.not_in_matrix.append(rid)
         else:
@@ -123,9 +130,9 @@ def _score_rows(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> N
     s.extra = [row for row in view.rows if row.key not in matched]
 
 
-def _score_place(s: Score, r: Rec, mine: Sequence[Row], *, part_map: Mapping[str, str]) -> None:
+def _score_place(s: Score, r: Rec, mine: Sequence[Row], *, mapping: Mapping[str, str]) -> None:
     rid = text(r, "id")
-    want = [_target(text(t, "to"), part_map) for t in recs(r, "targets")]
+    want = [_target(text(t, "to"), mapping) for t in recs(r, "targets")]
     got = list(dict.fromkeys(t for row in mine for t in row.place.targets))
     ok = all(w in got or any(_same_volume(w, g) for g in got) for w in want) and NONE not in got
     if ok:
@@ -148,18 +155,18 @@ def _score_blocks(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) ->
 
 
 def _score_outline(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> None:
-    part_map = _part_map(recs(ref, "outline"), view.parts, docs)
+    mapping = part_map(recs(ref, "outline"), view.parts, docs)
     parts = {p.key: p for p in view.parts}
     for o in recs(ref, "outline"):
         oid = text(o, "id")
-        if oid not in part_map:
+        if oid not in mapping:
             s.parts_missed.append(f"{oid} {text(o, 'title')}")
             continue
         s.parts_found.append(oid)
         want = _NUMBER.findall(text(o, "limit").split(";")[0])
-        got = _NUMBER.findall(parts[part_map[oid]].limit)
+        got = _NUMBER.findall(parts[mapping[oid]].limit)
         if want and want[:1] != got[:1]:
-            s.limit_wrong.append((oid, text(o, "limit"), parts[part_map[oid]].limit))
+            s.limit_wrong.append((oid, text(o, "limit"), parts[mapping[oid]].limit))
 
 
 def report(s: Score, ref: Rec) -> str:
@@ -193,4 +200,4 @@ def documents_of(ref: Rec, numbers: Mapping[str, int]) -> dict[str, int]:
     return {k: numbers[text(docs, k)] for k in docs if text(docs, k) in numbers}
 
 
-__all__ = ["Score", "documents_of", "report", "score", "unit_refs"]
+__all__ = ["Score", "documents_of", "part_map", "report", "resolve", "score", "unit_refs"]

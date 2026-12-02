@@ -19,22 +19,22 @@ async def test_the_routes_draft_decide_undo_and_export(tmp_path):
     url = f"/api/bids/{bid.bid_id}/matrix"
     async with client(app) as c:
         before = (await c.get(url)).json()
-        assert before["plan"]["calls"] == 3 and before["rows"] == [] and model.asked == []
+        assert before["calls"] == 3 and before["rows"] == [] and model.asked == []
         got = (await c.post(f"{url}/draft")).json()
-        assert len(model.asked) == 3 and got["plan"]["calls"] == 0
+        assert len(model.asked) == 3 and got["calls"] == 0
         assert list(got["places"]) == ["Section 1", "Section 2", "whole", "none"]
         terms = next(b for b in got["blocks"] if b["label"] == "5. Terms")
         got = (await c.post(f"{url}/decide", json={"what": "block", "key": terms["key"], "targets": ["none"]})).json()
         assert [r["ref"] for r in got["outside"]] == ["5. Terms"]
         bad = await c.post(f"{url}/decide", json={"what": "block", "key": terms["key"], "targets": ["Section 9"]})
         assert bad.status_code == 400
-        req = next(b for b in got["blocks"] if b["label"] == "3. Requirements")
-        got = (await c.post(f"{url}/decide", json={"what": "add", "block": req["key"], "text": "Train ten drivers.",
-                                                   "targets": ["Section 1"]})).json()
-        added = next(r for r in got["rows"] if r["origin"] == "team")
-        assert added["place"] == {"targets": ["Section 1"], "status": "confirmed", "cite": "", "why": ""}
-        got = (await c.post(f"{url}/decide", json={"what": "answer", "key": added["key"], "answer": "comply"})).json()
-        assert next(r for r in got["rows"] if r["key"] == added["key"])["answer"] == "comply"
+        row = next(r for r in got["rows"] if r["ref"] == "3. Requirements")
+        got = (await c.post(f"{url}/decide", json={"what": "row", "key": row["key"], "targets": ["Section 2"]})).json()
+        got = (await c.post(f"{url}/decide", json={"what": "answer", "key": row["key"], "answer": "comply"})).json()
+        row = next(r for r in got["rows"] if r["key"] == row["key"])
+        assert row["place"] == {"targets": ["Section 2"], "status": "confirmed", "cite": ""} and row["answer"] == "comply"
+        bad = await c.post(f"{url}/decide", json={"what": "add", "key": row["key"]})
+        assert bad.status_code == 400  # only placing, excluding and answering are decisions
         changes = (await c.get(f"/api/bids/{bid.bid_id}/changes")).json()
         first = next(ch for ch in changes if ch["op"] == "matrix" and ch["fields"]["what"] == "block")
         assert first["description"] == "Compliance matrix: placed a block: 5. Terms"

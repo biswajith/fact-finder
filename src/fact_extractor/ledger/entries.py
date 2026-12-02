@@ -92,8 +92,6 @@ MATRIX_DECISIONS = {
     "row": "Placed a row",  # fields.targets: where one row is answered
     "exclude": "Marked not a requirement",
     "include": "Marked a requirement again",
-    "same": "Merged two rows",  # fields.as: the row it repeats
-    "add": "Added a row",  # fields.text, fields.block, fields.targets
     "answer": "Answered a row",  # fields.answer, fields.comment
 }
 
@@ -106,7 +104,7 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
     if not key:
         raise BadRequest("key must name a block or a row")
     out: Rec = {"what": what, "key": key}
-    for name in ("as", "text", "block", "answer", "comment", "label"):
+    for name in ("answer", "comment", "label"):
         value = fields.get(name)
         if isinstance(value, str):
             out[name] = value.strip()
@@ -115,8 +113,6 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
         if not isinstance(targets, list) or not all(isinstance(t, str) and t.strip() for t in targets):
             raise BadRequest("targets must be a list of places")
         out["targets"] = list(dict.fromkeys(t.strip() for t in targets if isinstance(t, str)))
-    if what == "add" and not text(out, "text"):
-        raise BadRequest("an added row needs its text")
     return out
 
 

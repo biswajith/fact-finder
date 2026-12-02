@@ -13,7 +13,7 @@ export function groupOf(raw: string | null): GroupBy {
 
 export const STATUS_LABEL: Record<string, string> = {
   confirmed: 'Confirmed',
-  cited: 'The RFP says so',
+  cited: 'Cites the RFP',
   suggested: 'Suggested',
 };
 
@@ -68,15 +68,6 @@ export function matches(r: MatrixRow, q: string): boolean {
   return !needle || [r.ref, r.text, r.source].some((s) => s.toLowerCase().includes(needle));
 }
 
-/** What drafting will ask the model, in words. */
-export function planText(plan: MatrixView['plan']): string {
-  const parts: string[] = [];
-  if (plan.blocks.length) parts.push(`cut ${plan.blocks.length} document${plan.blocks.length === 1 ? '' : 's'} into sections`);
-  if (plan.crosswalk) parts.push('say where each section is answered');
-  if (plan.places) parts.push(`suggest a place for each row its section does not place (${plan.places} call${plan.places === 1 ? '' : 's'})`);
-  return parts.join(', then ');
-}
-
 /** The counts the page head shows. */
 export function counts(view: MatrixView): { rows: number; open: number; answered: number } {
   return {
@@ -86,18 +77,18 @@ export function counts(view: MatrixView): { rows: number; open: number; answered
   };
 }
 
-/** The draft button and its dialog, in words: what the model will be asked and how many calls that is. */
-export function draftCopy(view: Pick<MatrixView, 'plan' | 'docs'>): { button: string; title: string; action: string; body: string; again: boolean } {
-  const again = view.plan.calls === 0;
-  const n = again ? view.docs.length + 2 : view.plan.calls;
-  const calls = `${n} model call${n === 1 ? '' : 's'}`;
-  const what = again ? 'read every document again and redo every step' : planText(view.plan);
+/** The draft button and its dialog, in words: what the model is asked and at most how many calls that is. */
+export function draftCopy(view: Pick<MatrixView, 'calls' | 'redo_calls'>): { button: string; title: string; action: string; body: string; again: boolean } {
+  const again = view.calls === 0;
+  const n = again ? view.redo_calls : view.calls;
+  const calls = `up to ${n} model call${n === 1 ? '' : 's'}`;
+  const what = again ? 'draft every step again' : 'cut the buyer\u2019s documents into sections, say where each is answered, and place the rows that need it';
   const after = again ? 'The drafted places are replaced; your own decisions are kept.' : 'Nothing is settled until you confirm it.';
   return {
     again,
     button: again ? 'Draft again' : `Draft the matrix (${calls})`,
     title: again ? 'Draft the matrix again?' : 'Draft the matrix?',
-    action: `Ask the model (${again ? 'about ' : ''}${calls})`,
+    action: `Ask the model (${calls})`,
     body: `The model will ${what}. It costs tokens. ${after}`,
   };
 }

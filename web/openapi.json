@@ -1664,28 +1664,6 @@
             ],
             "title": "Answer"
           },
-          "as_": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "As"
-          },
-          "block": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Block"
-          },
           "comment": {
             "anyOf": [
               {
@@ -1698,20 +1676,8 @@
             "title": "Comment"
           },
           "key": {
-            "default": "",
             "title": "Key",
             "type": "string"
-          },
-          "label": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Label"
           },
           "targets": {
             "anyOf": [
@@ -1727,25 +1693,12 @@
             ],
             "title": "Targets"
           },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text"
-          },
           "what": {
             "enum": [
               "block",
               "row",
               "exclude",
               "include",
-              "same",
-              "add",
               "answer"
             ],
             "title": "What",
@@ -1753,7 +1706,8 @@
           }
         },
         "required": [
-          "what"
+          "what",
+          "key"
         ],
         "title": "MatrixDecisionIn",
         "type": "object"
@@ -1885,11 +1839,6 @@
             },
             "title": "Targets",
             "type": "array"
-          },
-          "why": {
-            "default": "",
-            "title": "Why",
-            "type": "string"
           }
         },
         "required": [
@@ -1897,38 +1846,6 @@
           "status"
         ],
         "title": "MatrixPlaceView",
-        "type": "object"
-      },
-      "MatrixPlanView": {
-        "additionalProperties": false,
-        "properties": {
-          "blocks": {
-            "items": {
-              "type": "integer"
-            },
-            "title": "Blocks",
-            "type": "array"
-          },
-          "calls": {
-            "title": "Calls",
-            "type": "integer"
-          },
-          "crosswalk": {
-            "title": "Crosswalk",
-            "type": "boolean"
-          },
-          "places": {
-            "title": "Places",
-            "type": "integer"
-          }
-        },
-        "required": [
-          "blocks",
-          "crosswalk",
-          "places",
-          "calls"
-        ],
-        "title": "MatrixPlanView",
         "type": "object"
       },
       "MatrixRowView": {
@@ -2033,10 +1950,9 @@
             "title": "Blocks",
             "type": "array"
           },
-          "costs": {
-            "additionalProperties": true,
-            "title": "Costs",
-            "type": "object"
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
           },
           "docs": {
             "items": {
@@ -2088,15 +2004,16 @@
             "title": "Places",
             "type": "object"
           },
-          "plan": {
-            "$ref": "#/components/schemas/MatrixPlanView"
-          },
           "problems": {
             "items": {
               "type": "string"
             },
             "title": "Problems",
             "type": "array"
+          },
+          "redo_calls": {
+            "title": "Redo Calls",
+            "type": "integer"
           },
           "rows": {
             "items": {
@@ -2123,9 +2040,9 @@
           "unplaced",
           "excluded",
           "lost",
-          "plan",
+          "calls",
+          "redo_calls",
           "problems",
-          "costs",
           "documents"
         ],
         "title": "MatrixView",
@@ -4976,7 +4893,7 @@
     },
     "/api/bids/{bid}/matrix/decide": {
       "post": {
-        "description": "One team decision: place a block or a row, mark a row not a requirement (or a requirement again), merge a repeat,\nadd a row, or answer a row. One change on the Changes page, undone there.",
+        "description": "One team decision: place a block or a row, mark a row not a requirement (or a requirement again), or answer a\nrow. One change on the Changes page, undone there.",
         "operationId": "decide_api_bids__bid__matrix_decide_post",
         "parameters": [
           {
@@ -5026,7 +4943,7 @@
     },
     "/api/bids/{bid}/matrix/draft": {
       "post": {
-        "description": "Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each\nform row is answered. `fresh` asks every step again. Spends tokens; `plan.calls` in the view says how many calls.",
+        "description": "Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each\nform row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most how many.",
         "operationId": "draft_matrix_api_bids__bid__matrix_draft_post",
         "parameters": [
           {
