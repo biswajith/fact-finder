@@ -318,7 +318,12 @@ button. Measured on 2026-12-02 with `fact-extractor eval chat evals/chat/durham.
 matrix drafted, on a copy of the full three-document bid): 89 of 102 passed against 85 of 102 for the commit before
 (919ec07), $0.40 against $0.45. The chat read the matrix in one case only (which mandatory requirements are at risk),
 got "not drafted" and still passed. ambiguous-user-count fell from 3 of 3 to 1 of 3 with no matrix tool called: the
-chat set one user count without asking; at three runs a case that may be noise. No case tests a matrix change yet.
+chat set one user count without asking; at three runs a case that may be noise.
+
+The matrix cases are `evals/chat/caldera-matrix.yaml` (on `caldera-2`): two that only read, two that place, two that
+answer, one that excludes, one where two rows fit and the agent must ask, and one where the answer must go in the matrix
+and not in a fact. A case names a row by the buyer's ID or a piece of its text, and says how it must end
+(`eval/chat_matrix.py`); every case, the Durham ones included, fails when a row changes that it does not name.
 
 ## Build order
 
