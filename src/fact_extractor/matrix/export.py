@@ -23,7 +23,7 @@ def _reference(r: Row, block_labels: Mapping[str, str], doc_labels: Mapping[int,
 
 def requirement_text(r: Row) -> str:
     """The buyer's words where one unit holds one requirement; else the row's own text."""
-    source = r.extra.get("source", "")
+    source = r.source
     return source if r.origin == "fact" and source and len(source) <= 400 else r.text
 
 

@@ -5,7 +5,7 @@ import { counts, draftCopy, groupOf, groupRows, matches, needsConfirm } from './
 const place = (targets: string[], status = 'suggested') => ({ targets, status, cite: '' });
 
 function row(key: string, block: string, targets: string[], status = 'suggested', answer = ''): MatrixRow {
-  return { key, block, doc_no: 1, ref: key, text: `text ${key}`, source: `words ${key}`, units: [], fact_ids: [], priority: '',
+  return { key, block, doc_no: 1, ref: key, text: `text ${key}`, source: `words ${key}`, units: [], priority: '',
     origin: 'fact', terms: [], page: 1, place: place(targets, status), answer, comment: '' };
 }
 

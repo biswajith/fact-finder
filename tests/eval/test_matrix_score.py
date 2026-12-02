@@ -37,6 +37,7 @@ def test_the_score_lists_every_kind_of_miss():
     assert (s.found, s.not_in_matrix, [r["id"] for r in s.missed]) == (["A", "B"], ["C"], ["D"])
     assert s.outside_in_matrix == ["E"] and [r.key for r in s.extra] == ["x"]
     assert s.place_right == ["A"] and s.place_wrong == [("B", ["Section 1"], ["whole"])]
+    assert s.place_extra == {"B": ["whole"]}  # a place beyond the reference's is counted, not hidden
     assert (s.blocks_found, s.blocks_missed, s.kind_wrong) == (1, ["4. Terms"], [("3. Scope", "scope", "background")])
     assert s.parts_found == ["V1.S1"] and s.limit_wrong == []
     assert "2 of 4 have a row in the matrix" in report(s, REF)

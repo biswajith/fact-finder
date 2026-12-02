@@ -26,6 +26,7 @@ from ..domain.units import Unit
 from .model import BACKGROUND_CODES, FACT_ROW_KINDS, ROW_CODES, Block, Row, compact, split_ref, unit_ref
 
 FORM_ID = re.compile(r"^[A-Z]{1,4}[-.]?\d{1,3}[a-z]?(?:\.\d+)*$")
+_LEAD = re.compile(r"([A-Z]{1,4}[-.]?\d{1,3}[a-z]?(?:\.\d+)*)(?![\w-]|\.\d)")  # a form ID at the start of a unit
 _TEXT_COLUMNS = ("requirement", "description", "specification", "item", "question", "criterion", "term")
 _PRIORITY_COLUMNS = ("priority", "type", "mandatory", "status")
 
@@ -75,9 +76,10 @@ def _units_of(fact: Rec, buyer: Mapping[int, Mapping[str, Unit]]) -> list[str]:
     return list(dict.fromkeys(out))
 
 
-def _key(block: Block, unit_text: str, n: int) -> str:
-    digest = hashlib.sha1(compact(unit_text).encode()).hexdigest()[:10]
-    return f"{block.key}|{digest}" + (f"#{n}" if n else "")
+def _key(block: Block, unit_text: str) -> str:
+    """A row's key from its block and the buyer's words, not the model's: it survives a re-read. Two rows with the same
+    words in one block are told apart by their order (`#1`)."""
+    return f"{block.key}|{hashlib.sha1(compact(unit_text).encode()).hexdigest()[:10]}"
 
 
 def live_facts(facts: Sequence[Rec]) -> list[Rec]:
@@ -97,7 +99,7 @@ def _form_rows(blocks: Sequence[Block], buyer: Units) -> dict[str, Row]:
             if fid and fid not in out:
                 body, prio = _form_text(unit)
                 out[fid] = Row(f"{b.key.split('|', 1)[0]}|{fid}", b.key, b.doc_no, fid, body, (unit_ref(b.doc_no, uid),),
-                               priority=priority_of(prio), origin="form row", page=unit.page, extra={"source": unit.text})
+                               priority=priority_of(prio), origin="form row", page=unit.page, source=unit.text)
     return out
 
 
@@ -113,17 +115,18 @@ class _Rows:
     form: dict[str, Row]
     by_block: dict[str, list[Row]]
     terms: dict[str, list[str]] = field(default_factory=dict)
-    seen: dict[str, int] = field(default_factory=dict)  # facts from one unit so far
+    seen: dict[str, int] = field(default_factory=dict)  # rows so far with the same block and words
 
     def fact_row(self, block: Block, fact: Rec, *, refs: Sequence[str], buyer: Units) -> None:
         doc, uid = split_ref(refs[0])
         unit = buyer[doc][uid]
-        n = self.seen.get(refs[0], 0)
-        self.seen[refs[0]] = n + 1
+        base = _key(block, unit.text)
+        n = self.seen.get(base, 0)
+        self.seen[base] = n + 1
         self.by_block[block.key].append(Row(
-            _key(block, unit.text, n), block.key, block.doc_no, block.label, text(fact, "text"), tuple(refs),
+            base + (f"#{n}" if n else ""), block.key, block.doc_no, block.label, text(fact, "text"), tuple(refs),
             (text(fact, "fact_id"),), priority_of(text(fact, "text"), strs(fact, "flags")), "fact", page=unit.page,
-            extra={"source": unit.text, "category": text(fact, "category")}))
+            source=unit.text))
 
 
 def _place_facts(acc: _Rows, blocks: Sequence[Block], facts: Sequence[Rec], *, buyer: Units) -> None:
@@ -169,11 +172,11 @@ _AGREEMENT = re.compile(r"\b(?:Attachment|Exhibit|Appendix|Annex|Schedule)\s+(?:
 def agreements(block: Block, blocks: Sequence[Block], buyer: Units) -> list[Row]:
     """A row for each document a contract block names that is not in the bid ("the contract will be on Attachment
     D"): the proposer must accept it or redline it, and the team cannot see its terms."""
-    held = [compact(b.label) for b in blocks]
+    held = [b.label for b in blocks]
     found: dict[str, list[str]] = {}
     for uid in block.units:
         for name in _AGREEMENT.findall(buyer[block.doc_no][uid].text):
-            if not any(label.startswith(compact(name)) for label in held):
+            if not any(re.match(rf"{re.escape(name)}(?![\w])", label, re.I) for label in held):
                 found.setdefault(name, []).append(unit_ref(block.doc_no, uid))
     first = buyer[block.doc_no][block.start].page
     return [Row(f"{block.key}|agreement|{name}", block.key, block.doc_no, block.label,
@@ -191,16 +194,15 @@ def _lead_in(buyer: Units, ref: str) -> bool:
 def _leading_id(buyer: Units, ref: str, form_rows: Mapping[str, Row]) -> str:
     """The form ID a unit starts with ("M-1: Hosting in ..."), when that ID is a row of a buyer form."""
     doc, uid = split_ref(ref)
-    words = re.split(r"[\s:|.)]+", buyer[doc][uid].text.strip(), maxsplit=1)
-    lead = words[0] if words else ""
-    return lead if lead in form_rows else ""
+    m = _LEAD.match(buyer[doc][uid].text.strip())
+    return m.group(1) if m and m.group(1) in form_rows else ""
 
 
 def _merge(row: Row, fact: Rec, *, refs: Sequence[str]) -> Row:
     units = tuple(dict.fromkeys([*row.units, *refs]))
     prio = row.priority or priority_of(text(fact, "text"), strs(fact, "flags"))
     return Row(row.key, row.block, row.doc_no, row.ref, row.text, units, (*row.fact_ids, text(fact, "fact_id")), prio,
-               row.origin, row.terms, row.page, row.place, row.answer, row.comment, row.extra)
+               row.origin, row.terms, row.page, row.place, row.answer, row.comment, row.source)
 
 
 def first_words(block: Block, units: Mapping[str, Unit], n: int = 30) -> str:

@@ -42,8 +42,8 @@ def _place(p: Place) -> MatrixPlaceView:
 
 
 def _row(r: Row) -> MatrixRowView:
-    return MatrixRowView(key=r.key, block=r.block, doc_no=r.doc_no, ref=r.ref, text=r.text, source=r.extra.get("source", ""),
-                         units=[*r.units], fact_ids=[*r.fact_ids], priority=r.priority, origin=r.origin, terms=[*r.terms],
+    return MatrixRowView(key=r.key, block=r.block, doc_no=r.doc_no, ref=r.ref, text=r.text, source=r.source,
+                         units=[*r.units], priority=r.priority, origin=r.origin, terms=[*r.terms],
                          page=r.page, place=_place(r.place), answer=r.answer, comment=r.comment)
 
 
@@ -96,6 +96,8 @@ def _check_key(body: MatrixDecisionIn, v: View) -> None:
         raise BadRequest(f"no block {body.key}")
     if body.what != "block" and body.key not in rows:
         raise BadRequest(f"no row {body.key}")
+    if body.what in ("block", "row") and not body.targets:
+        raise BadRequest("placing needs targets: the places, or [\"none\"] for none")
 
 
 def _label(body: MatrixDecisionIn, v: View) -> str:

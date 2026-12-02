@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass
 
 from ..domain.records import Rec, number, strs, text
 
@@ -123,10 +123,10 @@ class Row:
     units: tuple[str, ...]  # "<doc_no>:<unit>" it comes from, the first one first
     fact_ids: tuple[str, ...] = ()
     priority: str = ""  # "mandatory", "desirable" or ""
-    origin: str = "fact"  # "fact", "form row", "form", "contract", "team"
+    origin: str = "fact"  # "fact", "form row", "form", "contract"
     terms: tuple[str, ...] = ()  # a contract row's terms worth reading
     page: int = 0
     place: Place = NOWHERE
     answer: str = ""
     comment: str = ""
-    extra: dict[str, str] = field(default_factory=dict)
+    source: str = ""  # the buyer's words: the unit the row comes from

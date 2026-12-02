@@ -539,7 +539,6 @@ class MatrixRowView(Wire):
     text: str
     source: str  # the buyer's words: the unit the row comes from
     units: list[str]
-    fact_ids: list[str]
     priority: str
     origin: str
     terms: list[str]

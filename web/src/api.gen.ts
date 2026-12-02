@@ -1481,8 +1481,6 @@ export interface components {
             comment: string;
             /** Doc No */
             doc_no: number;
-            /** Fact Ids */
-            fact_ids: string[];
             /** Key */
             key: string;
             /** Origin */

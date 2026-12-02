@@ -14,7 +14,7 @@ import asyncio
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Callable, Iterable, Mapping, Sequence
+from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from ..bid.manifest import Bid, BidDocument
@@ -165,20 +165,23 @@ class MatrixService:
         team = team_decisions(ledger)
         block_place = _block_places(blocks, sub(sub(stored, "crosswalk"), "places"), team)
         found = {r.key: r for r in rows.build(blocks, ledger.state().facts, units)}
+        known_places = {t for _, t, _ in place_list(parts)}
         ctx = _Placing({b.key: b for b in blocks}, block_place, sub(sub(stored, "places"), "rows"), team,
-                       {unit_ref(p.doc_no, p.cite): p.key for p in parts})
+                       {unit_ref(p.doc_no, p.cite): p.key for p in parts},
+                       {unit_ref(b.doc_no, u): b.key for b in blocks for u in b.units}, known_places)
         in_matrix, outside, unplaced, excluded = _sorted(found.values(), ctx)
         counts = Counter(r.block for r in in_matrix)
-        block_views = [BlockView(b, block_place.get(b.key, Place((), "")), counts[b.key], b.kind in ROW_KINDS) for b in blocks]
+        block_views = [BlockView(b, ctx.place_of_block(b.key), counts[b.key], b.kind in ROW_KINDS) for b in blocks]
         known = {b.key for b in blocks} | set(found)
         lost = [{**sub(e, "fields"), "at": e.get("at"), "id": e.get("id")}
-                for group in (team.block, team.row, team.excluded, team.answer) for key, e in group.items() if key not in known]
+                for group in (team.block, team.row, team.excluded, team.answer) for key, e in group.items()
+                if key not in known or not set(strs(sub(e, "fields"), "targets")) <= known_places]
         asked = sub(sub(stored, "places"), "rows")
-        need = [r for r in found.values() if r.key not in asked and needs_row_place(r, ctx.blocks.get(r.block))]
+        placeable = [r for r in found.values() if needs_row_place(r, ctx.blocks.get(r.block))]
         todo = sum(s.status != "read" for s in states)
         cross = todo > 0 or text(sub(stored, "crosswalk"), "input") != self._cross_input(blocks, parts)
-        calls = todo + int(cross) + (_batches(len(need)) if blocks else int(todo > 0))
-        redo = len(docs) + 1 + max(1, _batches(len([r for r in found.values() if needs_row_place(r, ctx.blocks.get(r.block))])))
+        calls = todo + int(cross) + (_batches(len([r for r in placeable if r.key not in asked])) if blocks else int(todo > 0))
+        redo = len(docs) + 1 + max(1, _batches(len(placeable)))
         return View(states, parts, block_views, in_matrix, outside, unplaced, excluded, lost, calls, redo, problems)
 
     @staticmethod
@@ -191,8 +194,6 @@ class MatrixService:
         """Ask what is missing or stale (everything with `fresh`): BLOCKS, then CROSSWALK, then PLACE. A failed call is
         recorded on its step and stops the steps after it; it never raises."""
         bid = ledger.bid
-        if fresh:
-            write_json(bid.paths.matrix, {})
         docs, units, states, _, _, _ = self._read(bid)
         todo = [d for d in docs if fresh or next(s for s in states if s.no == d.no).status != "read"]
         await asyncio.gather(*(self._blocks(bid, d, units=units[d.no], line=lineage({x.doc_id: x for x in bid.manifest().documents}, d))
@@ -204,39 +205,30 @@ class MatrixService:
         if fresh or text(sub(stored, "crosswalk"), "input") != self._cross_input(blocks, parts) or sub(stored, "crosswalk").get("error"):
             if not await self._crosswalk(bid, docs, units=units, blocks=blocks, parts=parts):
                 return
-        await self._places(ledger, units=units, blocks=blocks, parts=parts)
-
-    def _cost(self, purpose: str, since: int) -> Rec | None:
-        found = [e for e in self.log.entries[since:] if e.purpose == purpose]
-        if not found:
-            return None
-        e = found[-1]
-        return {"input_tokens": e.usage.input_tokens, "output_tokens": e.usage.output_tokens, "seconds": e.seconds,
-                "cost_usd": e.cost_usd}
+        await self._places(ledger, units=units, blocks=blocks, parts=parts, fresh=fresh)
 
     def _save(self, bid: Bid, fn: Callable[[Rec], object]) -> None:
         stored = self.stored(bid)
         fn(stored)
         write_json(bid.paths.matrix, stored)
 
-    async def _ask(self, system: str, user: str, purpose: str) -> tuple[str, Rec | None, str]:
-        since = len(self.log.entries)
+    async def _ask(self, system: str, user: str, purpose: str) -> tuple[str, str]:
+        """The answer and "", or "" and the error. Every call is logged by the client (`CallLog`)."""
         try:
-            raw = await self.model.ask(system, user, purpose)
-            return raw, self._cost(purpose, since), ""
+            return await self.model.ask(system, user, purpose), ""
         except Exception as e:  # recorded on its step, shown on the page
-            return "", self._cost(purpose, since), str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"
+            return "", str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"
 
     async def _blocks(self, bid: Bid, doc: BidDocument, *, units: Mapping[str, Unit], line: str) -> None:
         s = stored_of(bid.layout, doc)
         tagged = s.tagged() if s else None
         if tagged is None:
             return
-        raw, cost, error = await self._ask(blocks_step.SYSTEM, blocks_step.user_message(doc.label, tagged.text),
-                                           f"MATRIX BLOCKS d{doc.no}")
-        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "cost": cost, "raw": raw}
-        if error:
-            got |= {"error": error}
+        raw, error = await self._ask(blocks_step.SYSTEM, blocks_step.user_message(doc.label, tagged.text),
+                                     f"MATRIX BLOCKS d{doc.no}")
+        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": raw}
+        if error:  # keep what the last good answer gave; the error shows on the page
+            got = {**sub(sub(self.stored(bid), "docs"), str(doc.no)), "error": error}
         else:
             ans = blocks_step.parse(raw, units, doc_no=doc.no, lineage=line)
             got |= {"result": doc.result, "blocks": [b.to_json() for b in ans.blocks],
@@ -251,11 +243,11 @@ class MatrixService:
                     for u in b.units]
         words = {b.key: rows.first_words(b, units[b.doc_no]) for b in asked}
         labels = {d.no: d.label for d in docs}
-        raw, cost, error = await self._ask(crosswalk.SYSTEM, crosswalk.user_message(ch, evidence, first_words=words, doc_labels=labels),
-                                           "MATRIX CROSSWALK")
-        got: Rec = {"at": ledger_entries.now(), "cost": cost, "input": self._cross_input(blocks, parts), "raw": raw}
-        if error:
-            got |= {"error": error}
+        raw, error = await self._ask(crosswalk.SYSTEM, crosswalk.user_message(ch, evidence, first_words=words, doc_labels=labels),
+                                     "MATRIX CROSSWALK")
+        got: Rec = {"at": ledger_entries.now(), "input": self._cross_input(blocks, parts), "raw": raw}
+        if error:  # keep the last good places
+            got = {**sub(self.stored(bid), "crosswalk"), "error": error}
         else:
             placed, problems = crosswalk.parse(raw, ch, evidence={ref for ref, _ in evidence})
             found: list[Json] = [*problems]
@@ -265,11 +257,11 @@ class MatrixService:
         return not error
 
     async def _places(self, ledger: Ledger, *, units: Mapping[int, Mapping[str, Unit]], blocks: Sequence[Block],
-                      parts: Sequence[Part]) -> None:
+                      parts: Sequence[Part], fresh: bool = False) -> None:
         bid = ledger.bid
         v = self.view(ledger)
         by_block = {b.key: b for b in blocks}
-        asked = sub(sub(self.stored(bid), "places"), "rows")
+        asked = {} if fresh else sub(sub(self.stored(bid), "places"), "rows")
         need = [r for r in [*v.rows, *v.unplaced, *v.outside, *v.excluded] if r.key not in asked
                 and needs_row_place(r, by_block.get(r.block))]
         if not need:
@@ -278,11 +270,10 @@ class MatrixService:
         excluded = places.out_of_scope([units[b.doc_no][u].text for b in blocks if b.kind == "scope" for u in b.units])
         for i in range(0, len(need), places.BATCH):
             batch = need[i:i + places.BATCH]
-            raw, cost, error = await self._ask(places.SYSTEM, places.user_message(ch, batch, excluded=excluded),
-                                               f"MATRIX PLACE {i // places.BATCH + 1}")
+            raw, error = await self._ask(places.SYSTEM, places.user_message(ch, batch, excluded=excluded),
+                                         f"MATRIX PLACE {i // places.BATCH + 1}")
             placed, problems = places.parse(raw, ch, batch) if not error else ({}, [])
-
-            self._save(bid, _places_saver(placed, cost=cost, error=error, problems=problems))
+            self._save(bid, _places_saver(placed, error=error, problems=problems))
             if error:
                 return
 
@@ -304,27 +295,14 @@ def _doc_saver(no: int, got: Rec) -> Callable[[Rec], None]:
     return save
 
 
-def _sum_costs(before: Rec, more: Rec | None) -> Rec:
-    """The cost of every PLACE batch, added up."""
-    if not more:
-        return before
-    out: Rec = dict(more)
-    for k, v in before.items():
-        w = more.get(k)
-        if isinstance(v, (int, float)) and isinstance(w, (int, float)):
-            out[k] = v + w
-    return out
-
-
-def _places_saver(placed: Mapping[str, Place], *, cost: Rec | None, error: str, problems: list[str]) -> Callable[[Rec], None]:
+def _places_saver(placed: Mapping[str, Place], *, error: str, problems: list[str]) -> Callable[[Rec], None]:
     def save(st: Rec) -> None:
         got = st.setdefault("places", {})
         assert isinstance(got, dict)
         rows_got = got.setdefault("rows", {})
         assert isinstance(rows_got, dict)
         rows_got.update({k: {"targets": [*p.targets]} for k, p in placed.items()})
-        got |= {"at": ledger_entries.now(), "error": error or None, "problems": [*strs(got, "problems"), *problems],
-                "cost": _sum_costs(sub(got, "cost"), cost)}
+        got |= {"at": ledger_entries.now(), "error": error or None, "problems": [*strs(got, "problems"), *problems]}
     return save
 
 
@@ -360,30 +338,61 @@ class _Placing:
     suggested: Rec  # PLACE's answers by row key
     team: _Team
     naming: Mapping[str, str]  # the unit that names a part -> the part
+    unit_block: Mapping[str, str]  # a unit -> the block it is in
+    known: Collection[str]  # every place there is now
+
+    def place_of_block(self, key: str) -> Place:
+        return _known(self.block_place.get(key, Place((), "")), self.known)
+
+
+def _known(p: Place, known: Collection[str]) -> Place:
+    """A place without targets that are no longer places (a part renamed or gone)."""
+    kept = tuple(t for t in p.targets if t in known)
+    return p if kept == p.targets else replace(p, targets=kept)
+
+
+def _union(first: Place, *more: Place) -> Place:
+    targets = tuple(dict.fromkeys(t for p in (first, *more) for t in p.targets if t != NONE))
+    return replace(first, targets=targets) if targets else first
 
 
 def place_of(r: Row, ctx: _Placing) -> Place:
     """Where a row is answered. The first that applies wins:
     1. the team placed the row;
-    2. a person placed its block, and it is not a form row: the row follows;
+    2. a person placed its block: on nothing (every row of it is outside the proposal), or, for a row that is not a
+       form row, where the block is;
     3. the row was read from the unit that names a part (the outline table's row for Section 2): that part, cited;
-    4. PLACE's suggestion, for a row its block does not place: a form row is answered in the form's place and the
-       suggested part; a requirement in a background block where suggested;
-    5. its block's place."""
+    4. a form row: the form's place, the places of the other blocks that state it (M-1 listed again in a section placed
+       in the cover letter), and PLACE's suggestion;
+    5. a requirement in a background block: PLACE's suggestion (`none`: outside the proposal);
+    6. its block's place.
+    A place that is no longer a part of the outline is dropped."""
+    return _known(_place(r, ctx), ctx.known)
+
+
+def _place(r: Row, ctx: _Placing) -> Place:
     mine = ctx.team.row.get(r.key)
     if mine is not None:
         return Place(tuple(strs(sub(mine, "fields"), "targets")) or (NONE,), "confirmed")
-    own = ctx.block_place.get(r.block, Place((), ""))
-    if own.status == "confirmed" and r.origin != "form row":
+    own = ctx.place_of_block(r.block)
+    if own.status == "confirmed" and (own.targets == (NONE,) or r.origin != "form row"):
         return own
     if r.origin == "fact" and r.units and r.units[0] in ctx.naming:
         return Place((ctx.naming[r.units[0]],), "cited", r.units[0])
-    asked = tuple(t for t in strs(sub(ctx.suggested, r.key), "targets") if t != NONE)
-    if not asked or not needs_row_place(r, ctx.blocks.get(r.block)):
-        return own
-    if r.origin == "form row" and own.targets not in ((), (NONE,)):
-        return Place(tuple(dict.fromkeys([*own.targets, *asked])), "suggested", own.cite)
-    return Place(asked, "suggested")
+    answered = tuple(strs(sub(ctx.suggested, r.key), "targets"))
+    if r.origin == "form row":
+        return _form_place(r, own, answered, ctx=ctx)
+    if answered and needs_row_place(r, ctx.blocks.get(r.block)):
+        return Place(answered, "suggested")
+    return own
+
+
+def _form_place(r: Row, own: Place, answered: tuple[str, ...], *, ctx: _Placing) -> Place:
+    """A form row is answered in the form's place, in the places of the other blocks that state it, and where PLACE
+    suggests."""
+    others = [ctx.place_of_block(ctx.unit_block[u]) for u in r.units[1:] if u in ctx.unit_block]
+    got = _union(own, *others, Place(answered, "suggested"))
+    return replace(got, status="suggested") if (answered or others) and got.targets else got
 
 
 def _sorted(found: Iterable[Row], ctx: _Placing) -> tuple[list[Row], ...]:

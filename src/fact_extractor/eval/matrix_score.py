@@ -39,6 +39,7 @@ class Score:
     rows_per_requirement: dict[str, int] = field(default_factory=dict)
     place_right: list[str] = field(default_factory=list)
     place_wrong: list[tuple[str, list[str], list[str]]] = field(default_factory=list)  # id, reference, app
+    place_extra: dict[str, list[str]] = field(default_factory=dict)  # id -> places the app adds beyond the reference
     blocks_found: int = 0
     blocks: int = 0
     blocks_missed: list[str] = field(default_factory=list)
@@ -83,6 +84,10 @@ def resolve(t: str, mapping: Mapping[str, str], parts: Sequence[Part]) -> str:
     got = _target(t, mapping)
     volumes = {VOLUME + p.volume for p in parts if p.volume}
     return next((v for v in sorted(volumes) if _same_volume(got, v)), got)
+
+
+def _is(want: str, got: str) -> bool:
+    return want == got or _same_volume(want, got)
 
 
 def _same_volume(ref_t: str, app_t: str) -> bool:
@@ -131,14 +136,18 @@ def _score_rows(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> N
 
 
 def _score_place(s: Score, r: Rec, mine: Sequence[Row], *, mapping: Mapping[str, str]) -> None:
+    """Right when every place the reference gives is there; the places beyond those are counted apart, so a row put
+    everywhere does not score as right and nothing else."""
     rid = text(r, "id")
     want = [_target(text(t, "to"), mapping) for t in recs(r, "targets")]
     got = list(dict.fromkeys(t for row in mine for t in row.place.targets))
-    ok = all(w in got or any(_same_volume(w, g) for g in got) for w in want) and NONE not in got
-    if ok:
+    if all(any(_is(w, g) for g in got) for w in want) and NONE not in got:
         s.place_right.append(rid)
     else:
         s.place_wrong.append((rid, want, got))
+    extra = [g for g in got if g != NONE and not any(_is(w, g) for w in want)]
+    if extra:
+        s.place_extra[rid] = extra
 
 
 def _score_blocks(s: Score, view: View, ref: Rec, *, docs: Mapping[str, int]) -> None:
@@ -178,7 +187,8 @@ def report(s: Score, ref: Rec) -> str:
         f"Rows: {len(s.extra)} matrix rows match no reference requirement; {len(s.outside_in_matrix)} are rules the "
         "reference keeps outside the proposal.",
         f"Grain: {sum(s.rows_per_requirement.values())} rows for {len(s.rows_per_requirement)} requirements found.",
-        f"Places: {len(s.place_right)} right, {len(s.place_wrong)} not.",
+        f"Places: {len(s.place_right)} right, {len(s.place_wrong)} not; {sum(map(len, s.place_extra.values()))} places "
+        f"beyond the reference's, on {len(s.place_extra)} requirements.",
         f"Blocks: {s.blocks_found} of {s.blocks} starts found; {len(s.kind_wrong)} of those with another kind.",
         f"Outline: {len(s.parts_found)} of {len(s.parts_found) + len(s.parts_missed)} parts; {len(s.limit_wrong)} limits differ.",
     ]
@@ -187,6 +197,7 @@ def report(s: Score, ref: Rec) -> str:
     lines += ["", "Rules outside the proposal that are matrix rows:"] + [f"  {i} {text(by_id[i], 'text')}" for i in s.outside_in_matrix]
     lines += ["", "Matrix rows that match nothing:"] + [f"  {r.ref}: {r.text} ({', '.join(r.units[:2])})" for r in s.extra]
     lines += ["", "Places that differ (reference / app):"] + [f"  {i}: {w} / {g}" for i, w, g in s.place_wrong]
+    lines += ["", "Places beyond the reference's:"] + [f"  {i}: {', '.join(g)}" for i, g in s.place_extra.items()]
     lines += ["", "Blocks missed:"] + [f"  {b}" for b in s.blocks_missed]
     lines += ["", "Kinds that differ (reference / app):"] + [f"  {b}: {w} / {g}" for b, w, g in s.kind_wrong]
     lines += ["", "Parts missed:"] + [f"  {p}" for p in s.parts_missed]

@@ -35,6 +35,8 @@ async def test_the_routes_draft_decide_undo_and_export(tmp_path):
         assert row["place"] == {"targets": ["Section 2"], "status": "confirmed", "cite": ""} and row["answer"] == "comply"
         bad = await c.post(f"{url}/decide", json={"what": "add", "key": row["key"]})
         assert bad.status_code == 400  # only placing, excluding and answering are decisions
+        bad = await c.post(f"{url}/decide", json={"what": "row", "key": row["key"]})
+        assert bad.status_code == 400  # placing needs its places
         changes = (await c.get(f"/api/bids/{bid.bid_id}/changes")).json()
         first = next(ch for ch in changes if ch["op"] == "matrix" and ch["fields"]["what"] == "block")
         assert first["description"] == "Compliance matrix: placed a block: 5. Terms"

@@ -9,8 +9,9 @@ user's OK.
 
 - [x] **R-30 goes to Section 2, not Section 7.** PLACE now gets the buyer's out-of-scope sentences and is told to place
       a row that asks for something out of scope in the exceptions part. *Waits for a model run to check.*
-- [ ] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** A rule for it (`named_places`) was built and
-      removed after review: it moved no score. Revisit after the next model run, once 5.5 is read as instructions.
+- [x] **M-1 to M-5 are not also placed in the cover letter (Tab 1).** The repeat in 4.2 merged into the form row and
+      lost 4.2's place. A form row now keeps the places of every block that restates it (places 76 to 80 on the
+      stored draft).
 - [x] **Rows of a block a person confirmed** follow the block. Per-row suggestions for broadly placed blocks were
       removed (review, 2026-12-02), so this is now the rule everywhere except form rows.
 
@@ -63,3 +64,17 @@ An independent review found parts of the matrix code over-built. Done:
 - Shared helpers for unit references and the kinds that make rows.
 
 Left as they are: `rows.agreements` (the user's two-row contract decision; unmeasured), `lineage`, `lost`.
+
+## Second review (2026-12-02)
+
+Fixed: a form row keeps the places of the blocks that restate it; a form block placed nowhere takes its rows out; a
+place no longer in the outline is dropped and its team decision listed as lost; a background row placed `none` is
+outside; drafting again keeps the last draft when a call fails; two rows with the same words get their own keys;
+"R-1.2:" is not read as R-1; "Attachment 1" is not held by "Attachment 10"; placing needs its targets; the scorer counts
+places beyond the reference's.
+
+Removed: cost bookkeeping (nothing read it), the "team" row origin, `Row.extra` (only `source` was read), `fact_ids` on
+the wire (the page never used it), a stale crosswalk docstring, unused imports.
+
+Open: a row's key ends in `#n` when two rows share words; if the first goes, the second takes its key and its team
+decision. Needs a decision.

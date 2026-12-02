@@ -265,9 +265,11 @@ Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matri
   model only from the page, after a dialog with the number of calls. Answers are kept in `answers/matrix.json` with
   what they were asked about; a re-read document is asked again, nothing else is.
 - **Where a row is answered** is one function, `service.place_of`, first match wins: the team placed the row; a person
-  placed its block (not a form row); the row was read from the unit that names a part (that part, cited); PLACE's
-  suggestion for a row its block does not place (a form row: the form's place and the suggested part; a requirement in
-  a background block); its block's place.
+  placed its block (nowhere: all its rows are out; elsewhere: every row but a form row follows); the row was read from
+  the unit that names a part (that part, cited); a form row: the form's place, the places of the blocks that restate
+  it, and PLACE's suggestion; a requirement in a background block: PLACE's suggestion (`none` is outside); its block's
+  place. A place that is no longer a part of the outline is dropped, and a team decision naming one is listed as lost.
+- **Drafting again** replaces each step's answer only when the step succeeds; a failed call keeps the last draft.
 - **PLACE asks only about** the buyer form's rows and requirements in background blocks. Asking also about rows of a
   block placed broadly was tried and removed (2026-12-02): 65 of 105 answers for one place more, and every such row
   became a per-row confirmation.
@@ -278,7 +280,9 @@ Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matri
   (2026-12-02): nothing used them.
 
 **The ceiling** (`evals/matrix/oracle.py`, which writes the answers from the reference directly): on Caldera, 93 of 94
-requirements in the matrix, 84 of 93 places right, 39 of 39 blocks and 13 of 13 parts (2026-12-02). What is
+requirements in the matrix, 84 of 93 places right (30 places beyond the reference's), 39 of 39 blocks and 13 of 13
+parts (2026-12-02). The scorer counts places beyond the reference's apart from "right", since a row put everywhere
+would otherwise score right. What is
 left is the code's, not the model's:
 
 | Gap | Why |
@@ -298,6 +302,11 @@ about half a US cent. 93 of 94 requirements in the matrix; 77 of 93 places right
   whole proposal (arguably better).
 - Kinds: 8. General Terms read as rules, 5.5 Cover Letter as a return form, the workbook's instructions as background.
 - Two Volume 3 parts were both labelled "-", so one was dropped; fixed (named by title) for the next run.
+
+Scored again on 2026-12-02 after two reviews, with no new model call: 93 of 94 found; 80 of 93 places right; 57 places
+beyond the reference's on 32 requirements. Most of those are the model placing the challenges in the Executive Summary
+too (5.3 asks for it; the reference lists only Section 2), and requirements matched by more than one row, whose places
+are added together.
 
 ## Build order
 

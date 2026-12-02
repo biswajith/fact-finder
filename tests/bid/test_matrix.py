@@ -16,7 +16,7 @@ from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.llm import Scripted
 from fact_extractor.matrix import MatrixService, NONE, WHOLE, blocks, crosswalk, places
 from fact_extractor.matrix.export import workbook
-from fact_extractor.matrix.model import Block, Part
+from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.matrix.rows import build, form_id
 
 RFP = b"""# 1. Introduction
@@ -308,3 +308,75 @@ def test_place_is_told_what_the_buyer_puts_out_of_scope():
     ch = crosswalk.choices([Part("Section 7", "", "Section 7", "Exceptions", "", 2, "t")], [])
     msg = places.user_message(ch, [], excluded=["Sourcing is out of scope."])
     assert "OUT OF SCOPE\n- Sourcing is out of scope." in msg and "exceptions" in places.SYSTEM
+
+
+# --- the second review ---------------------------------------------------------------------------------------
+
+
+async def test_a_form_block_placed_nowhere_takes_its_rows_out_and_a_lost_place_is_listed(drafted):
+    svc, ledger, _ = drafted
+    v = svc.view(ledger)
+    form = next(b for b in v.blocks if b.block.label == "4. Requirement Form")
+    reqs = next(b for b in v.blocks if b.block.label == "3. Requirements")
+    ledger.decide_matrix({"what": "block", "key": form.block.key, "targets": [NONE]})
+    ledger.decide_matrix({"what": "block", "key": reqs.block.key, "targets": ["Section 9"]})  # a part that is not there
+    v = svc.view(ledger)
+    assert {r.ref for r in v.outside} >= {"T-1", "T-2"}
+    assert [r.ref for r in v.unplaced] == ["3. Requirements"]  # its only place is gone
+    assert [x["targets"] for x in v.lost] == [["Section 9"]]
+
+
+async def test_drafting_again_with_a_failing_model_keeps_the_draft(drafted):
+    svc, ledger, _ = drafted
+    before = svc.view(ledger)
+
+    class Failing:
+        async def ask(self, system, user, purpose=""):
+            raise RuntimeError("down")
+
+    await MatrixService(Failing()).draft(ledger, fresh=True)
+    after = svc.view(ledger)
+    assert [b.block.key for b in after.blocks] == [b.block.key for b in before.blocks]
+    assert len(after.rows) == len(before.rows) and any("down" in d.error for d in after.docs)
+
+
+def test_a_form_row_keeps_the_place_of_the_block_that_restates_it():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team, place_of
+
+    row = Row("rfp|M-1", "rfp|form", 2, "M-1", "Host in the US", ("d2:r1", "d2:s1"), origin="form row")
+    ctx = _Placing({}, {"rfp|form": Place(("Form A",), "cited", "d2:x"), "rfp|4.2": Place(("Tab 1",), "cited", "d2:y")},
+                   {"rfp|M-1": {"targets": ["Section 4"]}}, _Team(), {}, {"d2:r1": "rfp|form", "d2:s1": "rfp|4.2"},
+                   {"Form A", "Tab 1", "Section 4", NONE})
+    assert place_of(row, ctx) == Place(("Form A", "Tab 1", "Section 4"), "suggested", "d2:x")
+
+
+def test_a_background_row_the_model_places_nowhere_is_outside():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team, place_of
+
+    row = Row("rfp|bg|x", "rfp|bg", 2, "1. About", "Go live by May", ("d2:s1",))
+    bg = Block("rfp|bg", 2, "1. About", "background", "s1", ("s1",))
+    ctx = _Placing({"rfp|bg": bg}, {}, {"rfp|bg|x": {"targets": [NONE]}}, _Team(), {}, {}, {NONE})
+    assert place_of(row, ctx) == Place((NONE,), "suggested")
+
+
+def test_rows_with_the_same_words_get_their_own_keys_and_ids_are_read_whole():
+    units = {2: {u.id: u for u in [unit("h", "3. Scope", "heading"), unit("a", "Provide training."),
+                                   unit("b", "Provide training."), unit("c", "R-1.2: Report weekly."),
+                                   unit("f", "4. Form", "heading"),
+                                   unit("r", "ID: R-1 | Requirement: Report", "table_row")]}}
+    bl = [Block("rfp|3", 2, "3. Scope", "scope", "h", ("h", "a", "b", "c")), Block("rfp|4", 2, "4. Form", "buyer form", "f", ("f", "r"))]
+    facts = [fact(2, "rfp", u, f"Fact {u}.", "R") for u in ("a", "b", "c")]
+    got = build(bl, facts, units)
+    keys = [r.key for r in got]
+    assert len(keys) == len(set(keys)) == 4  # R-1, two trainings, R-1.2 a row of its own (not merged into R-1)
+    assert next(r for r in got if r.ref == "R-1").units == ("d2:r",)
+
+
+def test_an_attachment_counts_as_held_only_by_its_own_name():
+    units = {2: {u.id: u for u in [unit("h", "9. Terms", "heading"), unit("a", "Sign Attachment 1."),
+                                   unit("x", "Attachment 10. Prices", "heading")]}}
+    bl = [Block("rfp|9", 2, "9. Terms", "contract", "h", ("h", "a")), Block("rfp|10", 2, "Attachment 10. Prices", "return form", "x", ("x",))]
+    assert [r.text for r in build(bl, [], units) if "Contract on" in r.text] == [
+        "Contract on Attachment 1, or redline it (Attachment 1 is not in the bid)"]

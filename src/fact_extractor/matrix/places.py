@@ -6,10 +6,10 @@ one call each. Every answer is a suggestion; a person confirms it.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
 from .crosswalk import Choices, place_lines, targets_of
-from .model import NONE, Part, Place, Row
+from .model import Place, Row
 
 BATCH = 60
 

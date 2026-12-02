@@ -1867,13 +1867,6 @@
             "title": "Doc No",
             "type": "integer"
           },
-          "fact_ids": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Fact Ids",
-            "type": "array"
-          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -1928,7 +1921,6 @@
           "text",
           "source",
           "units",
-          "fact_ids",
           "priority",
           "origin",
           "terms",

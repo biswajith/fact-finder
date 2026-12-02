@@ -1,10 +1,9 @@
 """CROSSWALK: one model call for the bid. For each block whose facts become rows, the parts of the proposal that answer
 it, and the unit that says so when the documents say so.
 
-The choices are given as short codes (P1, W1, ALL, NONE), so the answer names nothing that is not on the list. Code
-keeps a citation only when the unit is one the model was shown and it names the block or the part ("Attachment A goes
-in Volume 3"); otherwise the place is kept as the model's suggestion. Nothing here is settled: a person confirms each
-block.
+The choices are given as short codes (P1, W1, ALL, NONE), so the answer names nothing that is not on the list. A place
+is "cited" when the model points to a unit of the text it was shown, else "suggested". Nothing here is settled: a person
+confirms each block.
 """
 
 from __future__ import annotations
