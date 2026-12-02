@@ -11,6 +11,7 @@ from __future__ import annotations
 import asyncio
 import hashlib
 import json
+import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
@@ -110,6 +111,15 @@ def picture_label(u: Unit, r: Reading) -> str:
     """The text of a read picture unit: its kind and title, `(picture, diagram: Scope of work)`."""
     what = r.kind.replace("_", " ")
     return f"(picture, {what}: {r.title})" if r.title else f"(picture, {what})"
+
+
+_LABEL = re.compile(r"^\(picture, ([a-z ]+?)(?:: (.*))?\)$", re.S)
+
+
+def label_parts(text: str) -> tuple[str, str] | None:
+    """The kind and title of a read picture unit's text (`picture_label` turned back); None for one not read."""
+    m = _LABEL.match(text)
+    return (m.group(1).replace(" ", "_"), m.group(2) or "") if m else None
 
 
 def reading_units(u: Unit, r: Reading) -> list[Unit]:

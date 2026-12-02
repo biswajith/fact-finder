@@ -54,7 +54,8 @@ async def test_generate_and_background_rebuild(c, app):
     await app.state.services.summaries.wait_idle()
     sub = section((await get()).json(), "submission")
     assert sub["source"] == "app" and sub["generated_at"] and not sub["stale"] and len(sub["rows"]) == 6 and not sub["updating"]
-    assert set(sub["rows"][0]) == {"row", "text", "page", "fact_ids", "checked"}
+    assert set(sub["rows"][0]) == {"row", "text", "page", "fact_ids", "checked", "exhibits"}  # exhibits: DECISIONS 1.17
+    assert sub["rows"][0]["exhibits"] == []  # these facts cite no picture and no table
     assert (await get()).json()["updating"] is False
     await c.patch(f"{BID}/facts/f_d1", json={"text": "Bids due March 9"})  # a write starts the rebuild
     await app.state.services.summaries.wait_idle()

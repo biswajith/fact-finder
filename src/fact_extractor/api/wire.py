@@ -262,6 +262,45 @@ class CitationView(Open):
     bbox: list[float] | None = None
     level: int = 0
     visibility: str = "external"
+    kind: str = ""  # from the unit ID: sentence, heading, table_row, picture, reading ("" for an unknown shape)
+    picture: str = ""  # a picture or reading unit's picture (`p4.f1`); "" for any other
+
+
+class PictureLineView(Wire):
+    id: str
+    text: str
+
+
+class PictureView(Wire):
+    """One picture of a document and what the model read off it (DECISIONS 1.16)."""
+
+    id: str
+    page: int
+    page_label: str
+    section: str
+    state: Literal["read", "set_aside", "not_read"]
+    kind: str = ""  # diagram, chart, table, ...; "" when not read
+    title: str = ""
+    lines: list[PictureLineView] = []
+
+
+class PicturesView(Wire):
+    pictures: list[PictureView]
+
+
+class TableRowView(Wire):
+    id: str
+    page: int
+    cells: list[str]
+
+
+class TableView(Wire):
+    """A whole table, joined over the page breaks it runs across: the document's own cells."""
+
+    caption: str
+    header: list[str]
+    rows: list[TableRowView]
+    pages: list[int]
 
 
 class FactView(Open):

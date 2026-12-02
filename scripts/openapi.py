@@ -29,6 +29,9 @@ class FakeModels:
     def small(self) -> LLMClient | None:
         return None
 
+    def pictures(self, model: str | None, log: CallLog) -> None:
+        return None
+
     def writer(self, log: CallLog) -> SummaryService:
         return SummaryService(Scripted())
 

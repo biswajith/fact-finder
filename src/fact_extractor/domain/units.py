@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
@@ -12,6 +13,30 @@ BBox = tuple[float, float, float, float]
 # The text of a picture unit: the model reads that a picture is there (and its alt text when the file gives one).
 # What the picture shows is not read in this version (DECISIONS 1.15).
 PICTURE_TEXT = "(picture)"
+
+
+_ID_SHAPE = re.compile(r"^p\d+\.(?:(h)\d+|(t)\d+r\d+|(f\d+)(\.\d+)?|\d+)$")
+
+
+def kind_of_id(uid: str) -> str:
+    """What a unit is, from its ID alone: heading, table_row, picture, reading, or sentence (a list item looks like one);
+    "" for an ID of no known shape. Works on stored citations, which carry no kind."""
+    m = _ID_SHAPE.match(uid)
+    if m is None:
+        return ""
+    if m.group(1):
+        return "heading"
+    if m.group(2):
+        return "table_row"
+    if m.group(3):
+        return "reading" if m.group(4) else "picture"
+    return "sentence"
+
+
+def picture_of(uid: str) -> str:
+    """The picture a picture or reading unit belongs to (`p4.f1.3` and `p4.f1` give `p4.f1`); "" for any other unit."""
+    m = _ID_SHAPE.match(uid)
+    return uid.split(".")[0] + "." + m.group(3) if m is not None and m.group(3) else ""
 
 
 def picture_text(alt: str = "") -> str:

@@ -114,6 +114,13 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Sources: `extract/pictures.py`; `read/pictures.py`; `llm/picture.py`; `bid/process.py` `_read_pictures`; `store/layout.py` `picture_reading`.
     - pic-2 (2026-12-02): the first live reading of Durham's scope diagram joined two items of a spaced row ("IT" and "Disaster Recovery") into one, and a third of its lines only said where things sit ("Left-side element: Suppliers"). The prompt now says that items set apart by space, a line or a box are separate, and that a line must say what something is, not where it sits.
     - pic-3 (2026-12-02): pic-2 dropped the layout lines but listed all 26 items alone, losing which group each belongs to, and still joined the two items. Zoomed in, the gap between them is as wide as any other: the print was too small at 2x. A group now keeps its items on its line, separated by semicolons, and a PDF picture is rendered at least 1600 px wide (2x to 4x).
+17. **What the pages show besides text** (phase 3, 2026-12-02; mocks approved in `docs/mocks/pictures/`). Worked out from the stored units and the facts' citations, with no model call and nothing stored:
+    - A citation says what its unit is (`kind`: sentence, heading, table_row, picture, reading) and, for a picture or a reading, its picture (`picture`), from the unit ID alone, so facts stored before x-4 have them too (`domain/units.py` `kind_of_id`).
+    - `GET …/documents/{no}/pictures/{unit}.png`: the picture taken again from the uploaded file; a reading's ID gives its picture. Cached with the page images.
+    - `GET …/documents/{no}/pictures`: each picture with its reading and state: read, set aside (read, carries no information), not read.
+    - `GET …/documents/{no}/tables/{unit}`: the whole table a row is in, rebuilt from the rows' "Header: value" text. A table continued on the next page is joined when its first row comes right after the last row and starts with the same column; the caption is a "Table …" line just before it.
+    - An Overview row lists its `exhibits`: the pictures its facts were read from, then each table two or more of its cited rows are in. Logos never appear, since no fact comes from them.
+    - Sources: `api/exhibits.py`; `api/views.py` `fact_view`; `api/summaries.py` `get_summaries`.
 
 ## 2. Unit labelling and voting
 

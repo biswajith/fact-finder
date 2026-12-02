@@ -7,11 +7,12 @@ from typing import Annotated, Literal
 
 from fastapi import APIRouter, Query
 
-from ..domain.records import items, text
+from ..domain.records import as_list, items, recs, strs, text
 from ..ledger import BadRequest, listing
 from ..summaries import SECTIONS
 from ..summaries import layout as overview_layout
 from .deps import BidDep, LedgerDep, Svc
+from .exhibits import row_exhibits, units_by_no
 from .wire import (
     CountsView,
     GenerateIn,
@@ -29,7 +30,14 @@ MAX_TIMELINE = 12  # facts one timeline block may show
 
 @router.get("/api/bids/{bid}/summaries")
 async def get_summaries(bid: BidDep, ledger: LedgerDep, svc: Svc) -> SummariesView:
-    return SummariesView.model_validate(svc.summaries.view(ledger))
+    """The bid's summaries; each row also lists the pictures and tables its facts come from (`exhibits`)."""
+    view = svc.summaries.view(ledger)
+    state, units = ledger.state(), units_by_no(svc, bid)
+    for section in recs(view, "sections"):
+        for row in recs(section, "rows"):
+            facts = [f for fid in strs(row, "fact_ids") if (f := state.get(fid)) is not None]
+            row["exhibits"] = as_list(row_exhibits(facts, units))
+    return SummariesView.model_validate(view)
 
 
 @router.post("/api/bids/{bid}/summaries/generate")

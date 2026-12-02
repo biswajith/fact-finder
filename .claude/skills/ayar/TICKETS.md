@@ -66,7 +66,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
 ## T3 "The date (or value) on the Overview is wrong"
 
 The Overview's cards come from the summaries; its counts come from the facts
-(`src/fact_extractor/api/summaries.py:58-60` `The counts the Overview's tiles show`). Key dates is the `dates` section:
+(`src/fact_extractor/api/summaries.py:66-68` `The counts the Overview's tiles show`). Key dates is the `dates` section:
 the model writes one row per event, and code checks its date and time against the cited facts (D 10.9).
 
 1. Find the row in `summaries.json` (`.sections.dates.rows`), its `fact_ids` and `checked`.
@@ -322,7 +322,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored
    upload is not a PDF file on disk (`src/fact_extractor/api/pages.py:36-38` `this document has no page images`;
-   `src/fact_extractor/api/views.py:43-46` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
+   `src/fact_extractor/api/views.py:48-51` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
    - The file is missing: **NOT APP: data / deployment** (the runs folder was copied without it). An operator copies
      the PDF back under the stored name (`file` in `bid.json`, not the name it was uploaded as); check its `sha256sum` against the manifest. The facts are intact: they come
      from the stored result.

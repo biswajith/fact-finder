@@ -533,6 +533,11 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          },
           "level": {
             "default": 0,
             "title": "Level",
@@ -552,6 +557,11 @@
           "page_label": {
             "default": "",
             "title": "Page Label",
+            "type": "string"
+          },
+          "picture": {
+            "default": "",
+            "title": "Picture",
             "type": "string"
           },
           "section": {
@@ -2300,6 +2310,100 @@
         "title": "OverviewView",
         "type": "object"
       },
+      "PictureLineView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text"
+        ],
+        "title": "PictureLineView",
+        "type": "object"
+      },
+      "PictureView": {
+        "additionalProperties": false,
+        "description": "One picture of a document and what the model read off it (DECISIONS 1.16).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "",
+            "title": "Kind",
+            "type": "string"
+          },
+          "lines": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/PictureLineView"
+            },
+            "title": "Lines",
+            "type": "array"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          },
+          "page_label": {
+            "title": "Page Label",
+            "type": "string"
+          },
+          "section": {
+            "title": "Section",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "read",
+              "set_aside",
+              "not_read"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "default": "",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "page",
+          "page_label",
+          "section",
+          "state"
+        ],
+        "title": "PictureView",
+        "type": "object"
+      },
+      "PicturesView": {
+        "additionalProperties": false,
+        "properties": {
+          "pictures": {
+            "items": {
+              "$ref": "#/components/schemas/PictureView"
+            },
+            "title": "Pictures",
+            "type": "array"
+          }
+        },
+        "required": [
+          "pictures"
+        ],
+        "title": "PicturesView",
+        "type": "object"
+      },
       "PlanIn": {
         "additionalProperties": false,
         "properties": {
@@ -2866,6 +2970,72 @@
           "updating"
         ],
         "title": "SummariesView",
+        "type": "object"
+      },
+      "TableRowView": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "page",
+          "cells"
+        ],
+        "title": "TableRowView",
+        "type": "object"
+      },
+      "TableView": {
+        "additionalProperties": false,
+        "description": "A whole table, joined over the page breaks it runs across: the document's own cells.",
+        "properties": {
+          "caption": {
+            "title": "Caption",
+            "type": "string"
+          },
+          "header": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Header",
+            "type": "array"
+          },
+          "pages": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Pages",
+            "type": "array"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/TableRowView"
+            },
+            "title": "Rows",
+            "type": "array"
+          }
+        },
+        "required": [
+          "caption",
+          "header",
+          "rows",
+          "pages"
+        ],
+        "title": "TableView",
         "type": "object"
       },
       "TeamMember": {
@@ -4133,6 +4303,111 @@
         "summary": "Page Image"
       }
     },
+    "/api/bids/{bid}/documents/{no}/pictures": {
+      "get": {
+        "description": "The document's pictures and what the model read off each.",
+        "operationId": "pictures_api_bids__bid__documents__no__pictures_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "title": "No",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PicturesView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pictures"
+      }
+    },
+    "/api/bids/{bid}/documents/{no}/pictures/{picture_file}": {
+      "get": {
+        "description": "A picture of the document (`p4.f1.png`; a reading's ID gives its picture), taken from the uploaded file.",
+        "operationId": "picture_api_bids__bid__documents__no__pictures__picture_file__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "title": "No",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "picture_file",
+            "required": true,
+            "schema": {
+              "title": "Picture File",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Picture"
+      }
+    },
     "/api/bids/{bid}/documents/{no}/speakers/suggest": {
       "post": {
         "operationId": "suggest_speakers_api_bids__bid__documents__no__speakers_suggest_post",
@@ -4179,6 +4454,64 @@
           }
         },
         "summary": "Suggest Speakers"
+      }
+    },
+    "/api/bids/{bid}/documents/{no}/tables/{unit}": {
+      "get": {
+        "description": "The whole table a row of the document is in, joined over page breaks: the document's own cells.",
+        "operationId": "table_api_bids__bid__documents__no__tables__unit__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "no",
+            "required": true,
+            "schema": {
+              "title": "No",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "path",
+            "name": "unit",
+            "required": true,
+            "schema": {
+              "title": "Unit",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Table"
       }
     },
     "/api/bids/{bid}/facts": {
@@ -5471,6 +5804,7 @@
     },
     "/api/bids/{bid}/summaries": {
       "get": {
+        "description": "The bid's summaries; each row also lists the pictures and tables its facts come from (`exhibits`).",
         "operationId": "get_summaries_api_bids__bid__summaries_get",
         "parameters": [
           {

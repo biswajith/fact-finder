@@ -5,12 +5,12 @@ from __future__ import annotations
 from fastapi import APIRouter, FastAPI
 
 from ..settings import Settings
-from . import bids, changes, chat, conflicts, dev, documents, errors, facts, jobs, matrix, pages, relations, static, summaries, values
+from . import bids, changes, chat, conflicts, dev, documents, errors, exhibits, facts, jobs, matrix, pages, relations, static, summaries, values
 from .services import Services
 
 ROUTERS: tuple[APIRouter, ...] = (
     bids.router, documents.router, jobs.router, facts.router, matrix.router, conflicts.router, values.router, changes.router,
-    relations.router, summaries.router, pages.router, chat.router, dev.router,
+    relations.router, summaries.router, pages.router, exhibits.router, chat.router, dev.router,
     static.router,  # last: its catch-all must not win over an API route
 )
 

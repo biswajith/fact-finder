@@ -11,6 +11,7 @@ from ..bid.labels import name_of
 from ..bid.manifest import Bid, BidDocument
 from ..bid.order import issue_order
 from ..domain.records import Rec
+from ..domain.units import kind_of_id, picture_of
 from ..ledger import listing
 from .wire import BidView, DocumentView, FactDocument, FactView
 
@@ -33,7 +34,11 @@ def bid_view(bid: Bid) -> BidView:
 
 
 def fact_view(rec: Rec) -> FactView:
-    return FactView.model_validate(listing.with_computed(rec))
+    """A fact for the pages; each citation says what its unit is (and a picture's or reading's picture), from its ID."""
+    view = FactView.model_validate(listing.with_computed(rec))
+    for c in view.citations:
+        c.kind, c.picture = kind_of_id(c.id), picture_of(c.id)
+    return view
 
 
 def fact_views(recs: Sequence[Rec]) -> list[FactView]:
