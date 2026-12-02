@@ -72,8 +72,8 @@ def test_the_joined_prompt_is_the_one_it_was():
 
 
 def test_the_mode_is_part_of_the_stored_version_of_a_split_result_only():
-    assert version_for(Config()) == VERSION == "x-4"
-    assert version_for(SPLIT) == "x-4+split" != VERSION
+    assert version_for(Config()) == VERSION == "x-5"
+    assert version_for(SPLIT) == "x-5+split" != VERSION
 
 
 async def test_the_default_sends_the_calls_it_always_sent(doc):

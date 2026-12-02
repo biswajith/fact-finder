@@ -11,7 +11,7 @@ import pymupdf
 from docx.shared import Cm
 
 from fact_extractor.extract.check import UNIT_ID
-from fact_extractor.extract.pictures import PictureReader, parse_reading
+from fact_extractor.extract.pictures import PictureReader, parse_reading, telling
 from fact_extractor.ledger.records import id_position
 from fact_extractor.llm import CallFailed, Scripted
 from fact_extractor.read import read_bytes, tag
@@ -117,3 +117,10 @@ def test_picture_and_reading_ids_are_understood_and_sorted_in_place() -> None:
     assert all(UNIT_ID.match(i) for i in ("p4.f1", "p4.f1.12", "p4.3", "p4.t1r2", "p4.h1"))
     ids = ["p4.f1.2", "p4.2", "p4.f1", "p4.1", "p4.f1.1", "p3.f2"]
     assert sorted(ids, key=id_position) == ["p3.f2", "p4.1", "p4.f1", "p4.f1.1", "p4.f1.2", "p4.2"]
+
+
+def test_a_line_whose_words_stand_inside_another_line_is_not_a_unit() -> None:
+    lines = ["Suppliers", "Inputs", "Suppliers send Inputs to Billing", "Billing: 40 users", "billing: 40 users",
+             "40", "Supplier", "Billing"]
+    assert telling(lines) == ["Suppliers send Inputs to Billing", "Billing: 40 users", "Supplier"]  # a word, not part of one
+    assert telling(["Record to Report", "Hire to Retire"]) == ["Record to Report", "Hire to Retire"]

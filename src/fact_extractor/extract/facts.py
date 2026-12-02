@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 from ..domain import ids as _ids
 from ..domain.names import mention_key
 from ..domain.types import Json, UnitId
-from ..domain.units import Tagged, Unit
+from ..domain.units import Tagged, Unit, kind_of_id
 from ..playbooks import Playbook
 from ..text import modal_flags
 from . import xref
@@ -37,12 +37,16 @@ class Group:
 
 def group(voted: Mapping[str, Voted], units: Sequence[str], pb: Playbook) -> list[Group]:
     """The facts of a document: every coded unit, with the run of continuations after it (a run of
-    continuations stays attached; one more than `CONTINUATION_REACH` units after the last attached unit does not)."""
+    continuations stays attached; one more than `CONTINUATION_REACH` units after the last attached unit does not).
+    A picture unit is never a fact: it only names the picture, and what the picture shows is in its reading units.
+    Nothing after it continues the fact before it."""
     out: list[Group] = []
     at = -CONTINUATION_REACH - 1
     for n, u in enumerate(units):
         v = voted[u]
-        if v.label in pb.codes:
+        if kind_of_id(u) == "picture":
+            at = -CONTINUATION_REACH - 1
+        elif v.label in pb.codes:
             out.append(Group(u, [u], v))
             at = n
         elif v.label == CONTINUES and out and n - at <= CONTINUATION_REACH:

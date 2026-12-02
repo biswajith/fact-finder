@@ -48,7 +48,9 @@ from .state import parse_statements, state_task
 #      the text around it do not change (DECISIONS 1.15). The prompts are those of x-2.
 # x-4: a picture is read (PICTURE, extract/pictures.py): its unit says what it is, `(picture, diagram: <title>)`, and
 #      each line of its reading is a `reading` unit after it (`p3.f1.1`), labelled like any unit (DECISIONS 1.16).
-VERSION = "x-4"
+# x-5: a picture unit is never a fact, and a reading line whose words all stand inside another line of the same
+#      reading is not a unit (DECISIONS 1.16). The prompts are those of x-4.
+VERSION = "x-5"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 

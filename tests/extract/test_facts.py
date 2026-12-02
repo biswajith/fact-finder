@@ -37,7 +37,7 @@ async def test_facts_are_units(doc):
     assert len(qs) == 1 and [c["id"] for c in qs[0]["citations"]] == ["p1.3", "p3.2"] and qs[0]["origin"] == "CHECK"
 
     r = res.report
-    assert r["pipeline"] == VERSION == "x-4" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
+    assert r["pipeline"] == VERSION == "x-5" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
     # The cache hit rate counts the calls after the first one, and every call sends the document.
     later = r["calls"][1:]
     hit = sum(c["usage"]["cached_tokens"] for c in later) / sum(c["usage"]["input_tokens"] for c in later)
@@ -110,8 +110,8 @@ def voted(label):
     return Voted(label, None, [], [label] * 3)
 
 
-def group_of(*labels):
-    units = [f"u{n}" for n in range(len(labels))]
+def group_of(*labels, units=None):
+    units = units or [f"u{n}" for n in range(len(labels))]
     got = facts.group({u: voted(label) for u, label in zip(units, labels)}, units, RFP)
     return [(g.main, g.ids) for g in got]
 
@@ -124,6 +124,11 @@ def test_a_continuation_attaches_to_the_coded_unit_at_most_three_units_back():
     assert group_of("=", "R", "=") == [("u1", ["u1", "u2"])]  # a continuation with nothing before it is no fact
     assert group_of("R", "=", "-", "-", "-", "=") == [("u0", ["u0", "u1"])]  # a continuation four units after the last attached one does not
     assert group_of("R", "-", "=", "-", "=") == [("u0", ["u0", "u2", "u4"])]  # each attached unit moves the reach on
+
+
+def test_a_picture_unit_is_never_a_fact_and_nothing_after_it_continues_the_fact_before_it():
+    units = ["p4.1", "p4.f1", "p4.f1.1", "p4.f1.2"]
+    assert group_of("R", "R", "=", "R", units=units) == [("p4.1", ["p4.1"]), ("p4.f1.2", ["p4.f1.2"])]
 
 
 def test_a_unit_nobody_answered_is_not_a_fact():

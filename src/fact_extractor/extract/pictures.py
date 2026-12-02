@@ -122,10 +122,24 @@ def label_parts(text: str) -> tuple[str, str] | None:
     return (m.group(1).replace(" ", "_"), m.group(2) or "") if m else None
 
 
+def _words(text: str) -> str:
+    return " " + " ".join(re.findall(r"\w+", text.lower())) + " "
+
+
+def telling(lines: Sequence[str]) -> list[str]:
+    """The lines that say something of their own. A line whose words all stand, in order, inside another line of the
+    reading (a diagram's box, `Suppliers`, beside `Suppliers send inputs to ...`) adds nothing and would become a fact
+    of one word; of two lines with the same words, the first is kept."""
+    words = [_words(x) for x in lines]
+    return [x for i, x in enumerate(lines)
+            if not any(j != i and words[i] in w and (words[i] != w or j < i) for j, w in enumerate(words))]
+
+
 def reading_units(u: Unit, r: Reading) -> list[Unit]:
-    """The picture unit with its new text, then one `reading` unit a line, under the picture's ID."""
+    """The picture unit with its new text, then one `reading` unit for each line that tells something, under the
+    picture's ID. The stored reading keeps every line: which ones tell something is decided here, in code."""
     lines = [Unit(UnitId(f"{u.id}.{n}"), "reading", line, u.page, u.page_label, u.section, u.bbox)
-             for n, line in enumerate(r.lines, start=1)]
+             for n, line in enumerate(telling(r.lines), start=1)]
     return [replace(u, text=picture_label(u, r)), *lines]
 
 
