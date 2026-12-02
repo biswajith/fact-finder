@@ -325,6 +325,13 @@ answer, one that excludes, one where two rows fit and the agent must ask, and on
 and not in a fact. A case names a row by the buyer's ID or a piece of its text, and says how it must end
 (`eval/chat_matrix.py`); every case, the Durham ones included, fails when a row changes that it does not name.
 
+First run of the matrix cases (2026-12-02, three times each, $0.09): 22 of 27. Both read cases, the exception with
+its comment, the exclusion and the answer that is not a fact passed every time. Four failures were the search: a query
+with several IDs ("M-1 M-2 M-3 M-4 M-5") matched no row, since a row had to hold every word, and "tracking" did not
+match "Track". The query now names rows by the buyer's IDs when it holds any, and otherwise by word stems. The fifth:
+"the SharePoint requirement" fits R-03 and R-22, and the chat changed R-03 without asking; rule 15 now says to ask when
+more than one row fits. Not run again yet.
+
 ## Build order
 
 1. The prerequisites.

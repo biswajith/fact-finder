@@ -11,6 +11,7 @@ from ..domain.types import Json
 from ..matrix import MatrixService, Row, View
 from ..matrix.decide import all_rows, decide
 from ..matrix.model import place_list
+from ..text import stems
 from .args import AnswerMatrixRowsArgs, ExcludeMatrixRowsArgs, GetMatrixArgs, PlaceMatrixRowsArgs
 from .ctx import Ctx
 from .errors import ToolError
@@ -47,9 +48,13 @@ def _listed(v: View, show: str) -> list[Row]:
 
 
 def _found(rows: Sequence[Row], query: str, target: str) -> list[Row]:
-    words = query.lower().split()
+    """The rows placed at `target` (any place when "") that the query names: by the buyer's IDs when it holds any (several
+    in one query: M-1 M-2 M-3), else by its words, every one of which the row must hold in some form (track, tracking)."""
+    words = [w.strip(",;") for w in query.lower().split()]
+    ids = set(words) & {r.ref.lower() for r in rows}
+    want = stems(query)
     return [r for r in rows if (not target or target in r.place.targets)
-            and all(w in f"{r.ref} {r.text} {r.source}".lower() for w in words)]
+            and (r.ref.lower() in ids if ids else want <= stems(f"{r.ref} {r.text} {r.source}"))]
 
 
 async def get_matrix_tool(ctx: Ctx, a: GetMatrixArgs) -> Rec:

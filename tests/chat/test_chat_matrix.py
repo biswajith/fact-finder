@@ -92,3 +92,18 @@ async def test_a_plan_lists_the_rows_it_changes_and_waits_for_several(ctx):
         check_listed(ctx, "answer_matrix_rows", {"row_ids": [rows[0]["id"], rows[1]["id"]]})
     assert why_ask("risky", listed) == ""
     assert why_ask("risky", [Change("matrix", "a"), Change("matrix", "b")]) == "it changes 2 matrix rows"
+
+
+def test_a_query_names_rows_by_the_buyers_ids_or_else_by_their_words():
+    from fact_extractor.chat.tools_matrix import _found
+    from fact_extractor.matrix import Row
+
+    def row(ref, words):
+        return Row(key=ref, block="b", doc_no=1, ref=ref, text=words, units=())
+
+    rows = [row("M-1", "Hosted in the United States."), row("M-2", "A current SOC 2 report."),
+            row("R-07", "Track status, deadlines, and workload across projects.")]
+    assert [r.ref for r in _found(rows, "M-1 M-2", "")] == ["M-1", "M-2"]  # several IDs in one query
+    assert [r.ref for r in _found(rows, "r-07 tracking deadlines", "")] == ["R-07"]  # the ID wins over the words
+    assert [r.ref for r in _found(rows, "tracking deadlines", "")] == ["R-07"]  # every word, in some form
+    assert _found(rows, "tracking invoices", "") == []
