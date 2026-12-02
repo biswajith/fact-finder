@@ -81,6 +81,8 @@ export interface ChangeDetails {
   undoneBy: string; undoneAt: string;
   /** What a choice changed, one line each, naming the fact or value. */
   effects: string[];
+  /** The name of the value a set value sets ("Contract: Term"); empty for any other change. */
+  valueName: string;
 }
 
 /** What a change's record says beyond the fields the schema names: the fields before it, a conflict's title and choice, a
@@ -91,5 +93,6 @@ export function detailsOf(c: Record<string, unknown>): ChangeDetails {
     before, conflictTitle: str(c.conflict_title), choice: str(c.choice), description: str(c.description), page: str(c.fact_page),
     undoneBy: c.undone_source ? whoMade(str(c.undone_source)) : '', undoneAt: str(c.undone_at),
     effects: Array.isArray(c.effects) ? c.effects.filter((x): x is string => typeof x === 'string') : [],
+    valueName: str(c.value_name),
   };
 }

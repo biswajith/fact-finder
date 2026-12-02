@@ -352,9 +352,12 @@ def test_a_choice_in_the_feed_names_what_it_changed(ws):
     c = raise_it(ws)
     gone = ws.state().get("f_d2")["text"]
     ws.resolve(c["id"], option=1)
-    row = next(r for r in ws.corrections() if r["op"] == "resolve")
+    rows = ws.corrections()
+    row = next(r for r in rows if r["op"] == "resolve")
     assert row["effects"] == [f"Deleted “{gone}”"]
+    assert [r["op"] for r in rows] == ["resolve", "raise"]  # the delete the choice made is not a row of its own
     ws.reopen(c["id"])
+    assert not ws.state().get("f_d2")["deleted"]  # taking the choice back takes its delete back
     ws.resolve(c["id"], answer="Ask again in March")
     assert ws.corrections()[0]["effects"] == ["No fact changed: the conflict is closed with your answer."]
 
@@ -363,6 +366,8 @@ def test_a_set_value_in_the_feed_names_the_value_it_replaced(tmp_path):
     w = make_ledger(tmp_path, [keyed("f_1", "contract.term", "3 years")])
     w.set_value("contract.term", "4 years")
     w.set_value("contract.term", "5 years")
-    assert [r["description"] for r in w.corrections()] == ["Set Contract: Term from 4 years to 5 years", "Set Contract: Term from 3 years to 4 years"]
+    rows = w.corrections()
+    assert [r["description"] for r in rows] == ["Set Contract: Term from 4 years to 5 years", "Set Contract: Term from 3 years to 4 years"]
+    assert rows[0]["value_name"] == "Contract: Term" and rows[0]["before"] == {"value": "4 years"}
     w.undo(w.log()[-1]["id"])
     assert w.corrections()[0]["description"] == "Set Contract: Term to 5 years"  # undone: it replaced nothing now

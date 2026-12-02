@@ -113,11 +113,13 @@ test('an undone change says who undid it and when', async ({ page, request }) =>
 test('a value set by hand says which value it replaced', async ({ page, request }) => {
   const { values } = (await (await request.get('/api/bids/durham/values')).json()) as { values: { key: string; value: string; thing: string; attribute: string }[] };
   const v = values.find((x) => x.value)!;
-  const now = `${Date.now() % 1000} users`;  // differs from whatever an earlier run left
+  const now = `${Date.now()} users`;  // its own: an earlier run set and undid a value on the same key
   expect((await request.put(`/api/bids/durham/values/${encodeURIComponent(v.key)}`, { data: { value: now, reason: 'smoke' } })).ok()).toBeTruthy();
   await page.goto('/bids/durham/changes');
-  const item = page.getByRole('listitem', { name: /^Set a value/ }).filter({ hasText: `to ${now}` });
-  await expect(item).toContainText(`Set ${v.thing}: ${v.attribute} from ${v.value} to ${now}`);
+  const item = page.getByRole('listitem', { name: /^Set a value/ }).filter({ has: page.getByRole('insertion').filter({ hasText: now }) });
+  await expect(item).toContainText(`${v.thing}: ${v.attribute}`);
+  await expect(item.getByRole('deletion')).toHaveText(v.value);  // the value it replaced, struck out
+  await expect(item.getByRole('insertion')).toHaveText(now);
   await item.getByRole('button', { name: /Undo change/ }).click();  // Durham keeps the value it had
   await expect(item).toContainText('Undone by you');
 });
@@ -135,7 +137,9 @@ test('a choice on a conflict says what it changed', async ({ page, request }) =>
   await page.goto('/bids/durham/changes');
   const choices = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: c.title });
   const standing = choices.filter({ has: page.getByRole('button', { name: /Undo change/ }) });
-  await expect(standing.getByRole('list', { name: 'What it changed' })).toContainText(/Marked “.+” as replaced|Deleted “.+”|Edited “.+”/);
+  await expect(standing.getByRole('region', { name: 'What it changed' })).toContainText(/Marked “.+” as replaced|Deleted “.+”|Edited “.+”/);
+  // the edit the choice made is listed under it, not as a row of its own (its reason is the conflict's title)
+  await expect(page.getByRole('listitem', { name: /^Edited a fact|^Deleted a fact/ }).filter({ hasText: c.title })).toHaveCount(0);
   await standing.getByRole('button', { name: /Undo change/ }).click();  // the conflict is open again, its changes taken back
   await expect(choices.filter({ hasText: 'Undone by you' })).toHaveCount(undoneBefore + 1);
   await expect(standing).toHaveCount(0);

@@ -45,19 +45,26 @@ class State:
         return next((c for c in self.conflicts if c["id"] == conflict_id), None)
 
 
-def without_orphans(log: Sequence[Rec], live: Sequence[Rec]) -> list[Rec]:
-    """Drop the edits and deletes that came from choosing an option of a conflict when the choice itself (the `resolve`
-    entry logged just before them) is no longer live. A conflict can be resolved, reopened and resolved again; each change
-    belongs to the resolve before it."""
-    live_ids = {text(e, "id") for e in live}
-    owner: dict[str, str] = {}
+def choice_owners(log: Sequence[Rec]) -> dict[str, str]:
+    """The edits, deletes and set values that came from choosing an option of a conflict, each with the `resolve` entry
+    that made it: the one logged before it for the same conflict. A conflict can be resolved, reopened and resolved again;
+    each change belongs to the resolve before it."""
+    latest: dict[str, str] = {}
+    owners: dict[str, str] = {}
     for e in log:
         cid = text(e, "conflict_id")
         if e.get("op") == "resolve":
-            owner[cid] = text(e, "id")
-        elif e.get("op") in ("edit", "delete", "set_value") and cid and owner.get(cid) not in live_ids:
-            live_ids.discard(text(e, "id"))
-    return [e for e in live if text(e, "id") in live_ids]
+            latest[cid] = text(e, "id")
+        elif e.get("op") in ("edit", "delete", "set_value") and cid:
+            owners[text(e, "id")] = latest.get(cid, "")
+    return owners
+
+
+def without_orphans(log: Sequence[Rec], live: Sequence[Rec]) -> list[Rec]:
+    """Drop the changes that came from choosing an option of a conflict when the choice itself is no longer live."""
+    live_ids = {text(e, "id") for e in live}
+    orphans = {change for change, choice in choice_owners(log).items() if choice not in live_ids}
+    return [e for e in live if text(e, "id") not in orphans]
 
 
 def _blank(rec: Rec) -> Rec:

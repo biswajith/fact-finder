@@ -32,7 +32,7 @@ from .cite import BidCiter
 from .consistency import CheckResult, Checker, MAX_RELATED, Ranker, conflict_text, options_for
 from .errors import BadRequest, Conflict, NotFound
 from .records import normalize
-from .replay import State, replay
+from .replay import State, choice_owners, replay
 
 Stamp = tuple[int, int] | None
 
@@ -345,14 +345,17 @@ class Ledger:
 
     def corrections(self) -> list[Rec]:
         """The log without undo entries, newest first, each with `undone`, the fact's current text and first page, and
-        for an undone entry who undid it and when (`undone_source`, `undone_at`: the newest undo that targets it)."""
+        for an undone entry who undid it and when (`undone_source`, `undone_at`: the newest undo that targets it). The
+        changes a choice on a conflict made are not their own rows: the choice lists them (`effects`), and undoing the
+        choice takes them back."""
         with self.lock:
             log = self.log()
             gone = undone_ids(log)
             undos = {text(e, "target"): e for e in log if e.get("op") == "undo"}
+            owned = choice_owners(log)
             state = self.state()
             return [self._row(e, state, undos[text(e, "id")] if text(e, "id") in gone else None)
-                    for e in reversed(log) if e.get("op") != "undo"]
+                    for e in reversed(log) if e.get("op") != "undo" and text(e, "id") not in owned]
 
     def _row(self, e: Rec, state: State, undo: Rec | None) -> Rec:
         f = state.get(text(e, "fact_id")) if e.get("fact_id") else None
@@ -366,6 +369,7 @@ class Ledger:
         if e.get("conflict_id"):
             row.update(_conflict_words(e, state))
         if e.get("op") == "set_value":
+            row["value_name"] = _value_name(e, state)
             row["description"] = _set_line(e, state)
         elif e.get("op") in ("reject_relation", "ungroup", "matrix"):
             row["description"] = _describe(e)
@@ -420,11 +424,17 @@ def _conflict_words(e: Rec, state: State) -> Rec:
     return out
 
 
+def _value_name(e: Rec, state: State) -> str:
+    """The name of the value a set_value entry sets, as the Values page shows it ("Contract: Term"); its key otherwise."""
+    key = text(sub(e, "fields"), "key")
+    v = state.value(key)
+    return f"{v['thing']}: {v['attribute']}" if v and v.get("thing") else key
+
+
 def _set_line(e: Rec, state: State) -> str:
     """A set value in words, by the value's name, with the value it replaced when it is still in effect."""
     f = sub(e, "fields")
-    v = state.value(text(f, "key"))
-    name = f"{v['thing']}: {v['attribute']}" if v and v.get("thing") else text(f, "key")
+    name = _value_name(e, state)
     old = text(state.before.get(text(e, "id"), {}), "value")
     return f"Set {name} from {old} to {text(f, 'value')}" if old else f"Set {name} to {text(f, 'value')}"
 

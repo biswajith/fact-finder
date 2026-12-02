@@ -754,8 +754,10 @@ Per-type reading rules (`playbooks/*.md`):
     - 2026-12-02: an audit trail for the bid team means what a value was before, what a choice changed, and who undid
       what, not the raw record. A raw-record "Audit view" was tried and dropped: it traded the words for IDs and an option
       number. The feed says instead: a set value's previous value (`State.before`), a choice's effects naming each fact,
-      and who undid a change and when (`undone_source`, `undone_at`; an undo is not its own row). Sources:
-      `ledger/service.py` `corrections`; `ledger/values.py` `_set`; `web/src/changes/ChangeBody.tsx`.
+      and who undid a change and when (`undone_source`, `undone_at`; an undo is not its own row). The edits, deletes and
+      set values a choice made are not rows of their own (`replay.choice_owners`): they showed as a second, cryptic row
+      ("FLAGS none to replaced"), and only undoing the choice takes them back anyway. Sources: `ledger/service.py`
+      `corrections`; `ledger/values.py` `_set`; `web/src/changes/ChangeBody.tsx`.
 9. **Progress** = finished steps over expected steps (4 per document plus 3 bid steps), shown as a checklist that respects reduced motion. Sources: docs/archive/intake-build-plan.md:48; 157076f; `web/src/lib/runView.ts`.
 10. **Small rules:**
     - `index.html` is served with no-cache.

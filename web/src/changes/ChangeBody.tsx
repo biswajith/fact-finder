@@ -10,7 +10,23 @@ function Field({ field, before, after }: { field: string; before: unknown; after
       <span className={styles.field}>{fieldName(field)}</span>
       {text
         ? wordDiff(before, after).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>)
-        : <>{fieldValue(field, before)} to {fieldValue(field, after)}</>}
+        : <OldNew before={fieldValue(field, before)} after={fieldValue(field, after)} />}
+    </p>
+  );
+}
+
+/** A value before and after a change: the old one struck out, the new one marked. */
+function OldNew({ before, after }: { before: string; after: string }) {
+  return <>{before && <><del className={styles.del}>{before}</del>{'\u2192 '}</>}<ins className={styles.ins}>{after}</ins></>;
+}
+
+/** A set value: its name, the value it replaced and the new one. */
+function SetValue({ c, d }: { c: Change; d: ChangeDetails }) {
+  const before = typeof d.before.value === 'string' ? d.before.value : '';
+  return (
+    <p className={styles.diff}>
+      <span className={styles.field}>{d.valueName}</span>
+      <OldNew before={before} after={typeof c.fields.value === 'string' ? c.fields.value : ''} />
     </p>
   );
 }
@@ -32,11 +48,15 @@ function Added({ c, page }: { c: Change; page: string }) {
 /** A choice on a conflict: the conflict, what was chosen, and what that changed. */
 function Choice({ d }: { d: ChangeDetails }) {
   return (
-    <div className={styles.diff}>
-      {d.conflictTitle}
-      {d.choice && <><br /><strong>Chosen: {d.choice}</strong></>}
-      {d.effects.length > 0 && <ul className={styles.effects} aria-label="What it changed">{d.effects.map((x, i) => <li key={i}>{x}</li>)}</ul>}
-    </div>
+    <>
+      <p className={styles.diff}>{d.conflictTitle}{d.choice && <><br /><strong>Chosen: {d.choice}</strong></>}</p>
+      {d.effects.length > 0 && (
+        <section className={styles.effects} aria-label="What it changed">
+          <h3 className={styles.effectsHead}>What it changed</h3>
+          <ul>{d.effects.map((x, i) => <li key={i}>{x}</li>)}</ul>
+        </section>
+      )}
+    </>
   );
 }
 
@@ -49,6 +69,7 @@ export function ChangeBody({ c }: { c: Change }) {
     case 'delete': return <p className={`${styles.diff} ${styles.removed}`}>{c.fact_text}</p>;
     case 'raise': return <p className={styles.diff}>{d.conflictTitle}</p>;
     case 'resolve': return <Choice d={d} />;
+    case 'set_value': return d.valueName ? <SetValue c={c} d={d} /> : <p className={styles.diff}>{d.description}</p>;
     default: return d.description ? <p className={styles.diff}>{d.description}</p> : null;
   }
 }

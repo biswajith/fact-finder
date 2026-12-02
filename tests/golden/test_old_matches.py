@@ -841,9 +841,11 @@ def as_replayed_now(stored: dict) -> dict:
 def with_feed_words(out: dict) -> None:
     """The changes feed as it reads now: a change on a fact names the fact's first page; an undone change who undid it (the
     newest undo that targets it; when is a wall-clock field, scrubbed); a set value names the value and the value it
-    replaced; a choice lists what it changed."""
+    replaced; a choice lists what it changed, and the changes it made are not rows of their own."""
     facts = {f["fact_id"]: f for f in out["facts"]}
     undos = {e["target"]: e for e in out["ledger"] if e["op"] == "undo"}
+    made = {e["id"] for e in out["ledger"] if e["op"] in ("edit", "delete", "set_value") and e.get("conflict_id")}
+    out["changes"] = [c for c in out["changes"] if c["id"] not in made]
     for c in out["changes"]:
         f = facts.get(c["fact_id"]) if c["fact_id"] else None
         if f is not None:
@@ -854,6 +856,7 @@ def with_feed_words(out: dict) -> None:
         if c["op"] == "set_value":
             c["before"] = {"value": "62 users"}
             c["description"] = "Set Acquire to dispose: Users from 62 users to a custom value"
+            c["value_name"] = "Acquire to dispose: Users"
         if c["op"] == "resolve":  # option 0 deleted one fact (the entry logged right after the choice); option 1 changed none
             ids = [e["id"] for e in out["ledger"]]
             if c["fields"]["option"] == 0:

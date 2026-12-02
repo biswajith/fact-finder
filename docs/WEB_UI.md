@@ -109,9 +109,10 @@ value and an optional reason, and is one change that the Changes page can undo.
 
 Every change on top of what the documents said, newest first, in words, with the removed and added words marked inside an edited
 fact, who made it (the team on screen, or the chat) and when, the reason, a link to the fact and Undo. An added fact shows its
-category and the page it cites. A set value says which value it replaced ("Set Contract: Term from 3 years to 5 years"). A choice
-on a conflict lists what it changed, naming each fact it deleted, edited or marked replaced. An undone change stays in the list,
-marked, with who undid it and when.
+category and the page it cites. A set value shows its name with the value it replaced struck out and the new one marked. A choice
+on a conflict lists what it changed under "What it changed", naming each fact it deleted, edited or marked replaced; those
+changes are not rows of their own, and undoing the choice takes them back. An undone change stays in the list, marked, with who
+undid it and when.
 
 ### Developer
 
