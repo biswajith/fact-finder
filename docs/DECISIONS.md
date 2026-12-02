@@ -744,8 +744,12 @@ Per-type reading rules (`playbooks/*.md`):
 6. **Post-award View switch.** "Bid" hides post-award facts unless they are risky or have an amount; "After award" shows them. Source: REV:181-184.
 7. **Chat panel.**
    - Resizable from 340 to 960 px, always leaving 320 px for the page.
-   - Plan card with numbered steps, plus "Yes, proceed" and "No, change the plan" buttons.
-   - Sources: b93e6f3, 21edb0c, d84b219; `web/src/lib/chatWidth.ts`; `web/src/chat/PlanCard.tsx`.
+   - The plan is shown once (2026-12-02). An answer's plan and tools fold into one line above it ("Worked through 3 steps",
+     "you approved" when it waited for a yes). A plan that waits sits in a tray above the message box with "Yes, proceed"
+     and "No, change the plan", and leaves the transcript; once its answer is there, the proposal is hidden. Why: the
+     answer to an approved plan carries the same steps, so the plan card was drawn twice, and every answer opened with a
+     card. Only the display changed: what waits for a yes (§9.23) and the stored text the model sees are unchanged.
+   - Sources: b93e6f3, 21edb0c, d84b219; `web/src/lib/chatWidth.ts`; `web/src/chat/PlanCard.tsx`; `web/src/lib/planView.ts`.
 8. **Changes page is an activity feed** with word-level diffs and Undo; no raw field dumps. Source: b5f4e04.
 9. **Progress** = finished steps over expected steps (4 per document plus 3 bid steps), shown as a checklist that respects reduced motion. Sources: docs/archive/intake-build-plan.md:48; 157076f; `web/src/lib/runView.ts`.
 10. **Small rules:**

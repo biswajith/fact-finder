@@ -6,16 +6,7 @@ import { docLabels } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import styles from './Chat.module.css';
 import { ChatMarkdown } from './Markdown';
-import { PlanCard } from './PlanCard';
-
-export function Tools({ tools }: { tools: ToolStep[] }) {
-  if (tools.length === 0) return null;
-  return (
-    <ul className={styles.tools}>
-      {tools.map((t, i) => <li key={i} className={t.ok ? undefined : styles.toolBad}>{t.ok ? '✓' : '✕'} {t.label}{t.ok ? '' : ' (failed)'}</li>)}
-    </ul>
-  );
-}
+import { Tools, WorkLine } from './PlanCard';
 
 /** The conflicts the assistant raised or showed, as the same cards the Conflicts page has, each with a link into it. */
 export function ConflictRefs({ ids }: { ids: string[] }) {
@@ -34,15 +25,16 @@ export function ConflictRefs({ ids }: { ids: string[] }) {
 
 interface Shown { role: 'user' | 'assistant'; text: string; tools: ToolStep[]; conflictIds: string[]; planning: ChatMessage['planning']; streaming?: boolean }
 
-/** One message of the chat, or the answer that is still arriving. */
-export function Message({ bid, m }: { bid: string; m: Shown }) {
+/** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. */
+export function Message({ bid, m, waiting }: { bid: string; m: Shown; waiting?: boolean }) {
   if (m.role === 'user') return <div className={`${styles.msg} ${styles.user}`}>{m.text}</div>;
   const plan = planOf(m.text, m.planning);
   const words = plan ? plan.body : m.text;
   return (
     <div className={`${styles.msg} ${styles.bot}`}>
-      <Tools tools={m.tools} />
-      {plan && <PlanCard bid={bid} plan={plan} />}
+      {!plan && <Tools tools={m.tools} />}
+      {plan && !waiting && <WorkLine bid={bid} plan={plan} tools={m.tools} streaming={m.streaming} />}
+      {waiting && <div className={styles.small}>Waiting for your go-ahead on the plan below.</div>}
       {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} />}
       {m.conflictIds.length > 0 && <ConflictRefs ids={m.conflictIds} />}
     </div>

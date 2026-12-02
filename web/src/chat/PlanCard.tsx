@@ -1,10 +1,10 @@
 import { useState } from 'react';
-import { Button, TextArea } from '@adobe/react-spectrum';
+import { Button, Disclosure, DisclosurePanel, DisclosureTitle, TextArea } from '@adobe/react-spectrum';
 import { planLines } from '../lib/chatBlocks';
 import { splitFactTokens } from '../lib/factTokens';
+import { workLabel, type PlanShown } from '../lib/planView';
 import { CiteChip } from './CiteChip';
-import type { Planning } from '../lib/chatEvents';
-import type { PlanShown } from '../lib/planView';
+import type { Planning, ToolStep } from '../lib/chatEvents';
 import styles from './Chat.module.css';
 
 /** A step's words, with each fact it names as a chip. */
@@ -12,17 +12,12 @@ function StepText({ bid, text }: { bid: string; text: string }) {
   return <>{splitFactTokens(text).map((seg, i) => (seg.kind === 'text' ? <span key={i}>{seg.text}</span> : <CiteChip key={i} bid={bid} id={seg.factId} />))}</>;
 }
 
-/** A plan the assistant shows before it works: numbered steps, a long list of topics as tags, what it assumed, and what it would change. */
-export function PlanCard({ bid, plan }: { bid: string; plan: PlanShown }) {
-  const { steps } = plan;
+/** The numbered steps of a plan, a long list of topics as tags, and what it assumed. */
+function Steps({ bid, plan }: { bid: string; plan: PlanShown }) {
   return (
-    <div className={styles.plan}>
-      <div className={styles.planHead}>
-        <span className={styles.planTitle}>Plan</span>
-        <span>{steps.length} {steps.length === 1 ? 'step' : 'steps'}{plan.awaiting ? ' · waiting for your answer' : ''}</span>
-      </div>
+    <>
       <ol className={styles.steps}>
-        {steps.map((s, i) => (
+        {plan.steps.map((s, i) => (
           <li key={i} className={s.done ? styles.done : undefined}>
             <StepText bid={bid} text={s.text} />
             {s.items.length > 0 && <ul className={styles.items} aria-label="Including">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>}
@@ -30,13 +25,34 @@ export function PlanCard({ bid, plan }: { bid: string; plan: PlanShown }) {
         ))}
       </ol>
       {plan.assumed && <p className={styles.assumed}>I am assuming: {plan.assumed}</p>}
-      {plan.changes > 0 && <p className={styles.small}>It would change {plan.changes} {plan.changes === 1 ? 'record' : 'records'}.</p>}
-    </div>
+    </>
   );
 }
 
-/** Under a plan that waits for a yes: proceed, or say no and change the plan (or drop it). */
-export function PlanReply({ planning, disabled, onSend }: { planning: Planning; disabled: boolean; onSend: (text: string) => void }) {
+export function Tools({ tools }: { tools: ToolStep[] }) {
+  if (tools.length === 0) return null;
+  return (
+    <ul className={styles.tools}>
+      {tools.map((t, i) => <li key={i} className={t.ok ? undefined : styles.toolBad}>{t.ok ? '✓' : '✕'} {t.label}{t.ok ? '' : ' (failed)'}</li>)}
+    </ul>
+  );
+}
+
+/** The plan and the tools a message used, folded into one line above its answer. */
+export function WorkLine({ bid, plan, tools, streaming }: { bid: string; plan: PlanShown; tools: ToolStep[]; streaming?: boolean }) {
+  return (
+    <Disclosure isQuiet UNSAFE_className={styles.work}>
+      <DisclosureTitle>{workLabel(plan, tools, streaming)}</DisclosureTitle>
+      <DisclosurePanel>
+        <Steps bid={bid} plan={plan} />
+        <Tools tools={tools} />
+      </DisclosurePanel>
+    </Disclosure>
+  );
+}
+
+/** Proceed, or say no and change the plan (or drop it). */
+function PlanReply({ planning, disabled, onSend }: { planning: Planning; disabled: boolean; onSend: (text: string) => void }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState(() => planLines(planning));
   if (!editing) {
@@ -56,5 +72,17 @@ export function PlanReply({ planning, disabled, onSend }: { planning: Planning; 
         <Button variant="secondary" isQuiet onPress={() => setEditing(false)}>Back</Button>
       </div>
     </div>
+  );
+}
+
+/** Above the message box: the plan the assistant waits on, what it would change, and the answer to it. */
+export function PlanTray({ bid, plan, planning, disabled, onSend }: { bid: string; plan: PlanShown; planning: Planning; disabled: boolean; onSend: (text: string) => void }) {
+  return (
+    <section className={styles.tray} aria-label="Plan waiting for your answer">
+      <div className={styles.trayHead}>Plan · {plan.steps.length} {plan.steps.length === 1 ? 'step' : 'steps'}</div>
+      <Steps bid={bid} plan={plan} />
+      {plan.changes > 0 && <p className={styles.small}>It would change {plan.changes} {plan.changes === 1 ? 'record' : 'records'}.</p>}
+      <PlanReply planning={planning} disabled={disabled} onSend={onSend} />
+    </section>
   );
 }

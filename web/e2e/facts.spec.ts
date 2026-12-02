@@ -64,16 +64,20 @@ test('the chat answers, shows a plan that waits for a yes, and carries it out wh
   await chat.getByRole('textbox', { name: 'Message' }).fill('When is go-live?');
   await chat.getByRole('button', { name: 'Send' }).click();
   await expect(chat.getByText('The City expects go-live in 2026')).toBeVisible();
+  // the plan is folded into one line above the answer, and opens to show its steps
+  await chat.getByRole('button', { name: /Worked through 2 steps/ }).click();
   await expect(chat.getByText('Look up the go-live date')).toBeVisible();
 
   // a plan that changes a fact on a guess waits for a yes
   await chat.getByRole('textbox', { name: 'Message' }).fill('Write the solicitation number out in full');
   await chat.getByRole('button', { name: 'Send' }).click();
-  await expect(chat.getByText(/I am assuming: You meant the RFP/)).toBeVisible();
+  const tray = chat.getByRole('region', { name: 'Plan waiting for your answer' });
+  await expect(tray.getByText(/I am assuming: You meant the RFP/)).toBeVisible();
+  await expect(chat.getByText('Shall I go ahead?')).toHaveCount(0);
   await expect(chat.getByRole('button', { name: 'No, change the plan' })).toBeVisible();
   await chat.getByRole('button', { name: 'Yes, proceed' }).click();
   await expect(chat.getByText('Done: the solicitation number is written out in full.')).toBeVisible();
-  await expect(chat.getByRole('button', { name: 'Yes, proceed' })).toHaveCount(0);
+  await expect(tray).toHaveCount(0);
 
   // the change is in the activity feed, with the chat as its source
   await page.goto('/bids/durham/changes');

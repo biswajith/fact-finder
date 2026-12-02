@@ -2,12 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { ActionButton, Button, Content, Heading, InlineAlert, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import { useChat, useClearChat } from '../api/chatQueries';
-import type { ChatMessage } from '../lib/chatEvents';
+import type { ChatMessage, Planning } from '../lib/chatEvents';
 import { useStatus } from '../api/queries';
 import { InlineError } from '../ui/InlineError';
 import styles from './Chat.module.css';
-import { ConflictRefs, Message, Tools, shownOf } from './Message';
-import { PlanReply } from './PlanCard';
+import { ConflictRefs, Message, shownOf } from './Message';
+import { PlanTray, Tools } from './PlanCard';
+import { carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
 import { useChatStream } from './useChatStream';
 
 const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?', 'Do any conflicts need my choice?', 'List the facts I have changed.'];
@@ -44,10 +45,12 @@ function Starters({ disabled, onSend }: { disabled: boolean; onSend: (t: string)
   );
 }
 
-/** The last message when it is a plan the assistant waits on. */
-function waitingPlan(messages: ChatMessage[]): ChatMessage | null {
-  const last = messages[messages.length - 1];
-  return last?.role === 'assistant' && last.planning?.status === 'awaiting_approval' ? last : null;
+/** The last message when it is a plan the assistant waits on, with the plan as the tray shows it. */
+function waitingPlan(messages: ChatMessage[] | undefined, pending: unknown): { m: ChatMessage; plan: PlanShown; planning: Planning } | null {
+  const last = messages?.[messages.length - 1];
+  if (pending || last?.role !== 'assistant' || last.planning?.status !== 'awaiting_approval') return null;
+  const plan = planOf(last.text, last.planning);
+  return plan ? { m: last, plan, planning: last.planning } : null;
 }
 
 /** A loaded chat with nothing in it and no answer on its way. */
@@ -58,19 +61,18 @@ function Failure({ error, onDismiss }: { error: string; onDismiss: () => void })
   return <div role="alert"><InlineError title="The assistant could not answer" error={error} /><Button variant="secondary" isQuiet onPress={onDismiss}>Dismiss</Button></div>;
 }
 
-/** The conversation: stored messages, a plan waiting for a yes, the answer arriving, and what went wrong. */
-function Transcript({ bid, chat, noKey }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean }) {
+/** The conversation: stored messages, the answer arriving, and what went wrong. A plan waiting for a yes is in the tray, not here. */
+function Transcript({ bid, chat, noKey, waiting }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null }) {
   const history = useChat(bid);
-  const { pending, error, send, sending, dismiss } = chat;
+  const { pending, error, send, dismiss } = chat;
   const log = useRef<HTMLDivElement>(null);
   const messages = history.data ?? [];
-  const waiting = pending ? null : waitingPlan(messages);
+  const carried = carriedOutPlans(messages);
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages.length, pending]);
   return (
     <div className={styles.log} role="log" aria-live="polite" ref={log}>
       {history.isError && <InlineError title="The chat could not be loaded" error={history.error} />}
-      {messages.map((m) => <Message key={m.id} bid={bid} m={shownOf(m)} />)}
-      {waiting?.planning && <PlanReply key={waiting.id} planning={waiting.planning} disabled={sending || noKey} onSend={(t) => void send(t)} />}
+      {messages.filter((m) => !carried.has(m.id)).map((m) => <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} />)}
       {pending && <PendingAnswer bid={bid} p={pending} />}
       <Failure error={error} onDismiss={dismiss} />
       {isEmpty(history.data, pending) && <Starters disabled={noKey} onSend={(t) => void send(t)} />}
@@ -85,6 +87,7 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
   const clear = useClearChat(bid);
   const chat = useChatStream(bid);
   const noKey = status.data !== undefined && !status.data.has_key;
+  const waiting = waitingPlan(history.data, chat.pending);
   return (
     <aside className={styles.root} aria-label="Chat">
       <header className={styles.head}>
@@ -94,7 +97,8 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
           <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>
         </div>
       </header>
-      <Transcript bid={bid} chat={chat} noKey={noKey} />
+      <Transcript bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} />
+      {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
       <Composer key={draft} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
     </aside>
   );
