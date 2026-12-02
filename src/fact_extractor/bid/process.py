@@ -20,7 +20,7 @@ from .. import playbooks
 from ..domain.records import Rec, as_list, items, strs, sub, text
 from ..domain.types import Json
 from ..domain.units import Tagged
-from ..extract import VERSION as EXTRACT_VERSION
+from ..extract import JsonShape, Layers, Output, version_for
 from ..extract import Config, Job, Result, speakers
 from ..extract import extract as extract_facts
 from ..extract import facts as _facts
@@ -42,17 +42,25 @@ class Options:
 
     votes: int | None = None
     cfg: Config | None = None
+    layers: Layers | None = None  # "split": the key and the names are asked in calls of their own (extract/config.py)
+    output: Output | None = None  # "json": the LABEL answer is schema-constrained JSON (docs/structured-output.md)
+    json_shape: JsonShape | None = None
     on_step: Listener | None = None
     log: CallLog | None = None
     model: str = ""
     after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
+
+    def __post_init__(self) -> None:
+        if self.output == "json" and self.layers == "split":
+            raise ValueError("--output json works with the joined layers only: use --layers joined")
 
 
 def config_for(pb: playbooks.Playbook, opts: Options) -> Config:
     """The extraction settings of one document: the caller's (or the defaults) with the votes the caller asked for, else
     the playbook's."""
     base = opts.cfg or Config(votes=pb.votes)
-    return dataclasses.replace(base, votes=opts.votes or (opts.cfg.votes if opts.cfg else pb.votes))
+    return dataclasses.replace(base, votes=opts.votes or (opts.cfg.votes if opts.cfg else pb.votes), layers=opts.layers or base.layers,
+                               output=opts.output or base.output, json_shape=opts.json_shape or base.json_shape)
 
 
 # --- the voices and sides of a call ---------------------------------------------------------
@@ -244,7 +252,7 @@ class Reader:
             documents["alignment"] = result.alignment
         meta: dict[str, Json] = {"deal_id": text(result.report, "deal_id"), "run_id": result.run_id, "facts": len(result.facts),
                                  "pages": tagged.pages, "playbook": pb.key}
-        key = ResultKey(d.doc_id, d.sha256, version_of(EXTRACT_VERSION, pb.key))
+        key = ResultKey(d.doc_id, d.sha256, version_of(version_for(config_for(pb, self.opts)), pb.key))
         return self.store.save(key, meta=meta, documents=documents, source=(d.file_name, self.bid.data(d)))
 
     async def extract(self, no: int, *, fresh: bool = False) -> StoredResult:
@@ -257,7 +265,7 @@ class Reader:
         if missing:
             raise ValueError(f"document {no} is not ready: {', '.join(missing)}")
         try:
-            key = ResultKey(d.doc_id, d.sha256, version_of(EXTRACT_VERSION, pb.key))
+            key = ResultKey(d.doc_id, d.sha256, version_of(version_for(config_for(pb, self.opts)), pb.key))
             found = None if fresh else self.store.find(key)
             if found is None:
                 found = await self._fresh(d, pb)

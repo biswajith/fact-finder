@@ -360,11 +360,11 @@ Per-type reading rules (`playbooks/*.md`):
     - Code lists facts that hold a value the replaced fact had; the pair check (subject test) decides if they are about the same thing.
     - Code flags them as conflicts offering the edit; it never rewrites them.
     - Example: the site visit sharing the date is left alone.
-    - Sources: multi-document-design.html:729; `bid/pairs.py:281`.
-18. **The "depends on changed value" question is new and unmeasured**; relative dates hold no value token. Sources: multi-document-design.html:561; `bid/pairs.py:48`.
+    - Sources: multi-document-design.html:729; `bid/pairs.py:300`.
+18. **The "depends on changed value" question is new and unmeasured**; relative dates hold no value token. Sources: multi-document-design.html:561; `bid/pairs.py:55`.
 19. **Pair check thresholds:** 0.7 confirms; 0.5–0.7 is a review band (`stale = "may conflict"`), which is unmeasured.
     - A failed or keyless check is recorded `skipped` and retried, unlike the workspace check, which just skips.
-    - Sources: `bid/pairs.py:32-34`; `bid/pairs.py:176`; multi-document-design.html:643.
+    - Sources: `bid/pairs.py:39-41`; `bid/pairs.py:195`; multi-document-design.html:643.
 20. **GROUP across the bid.**
     - It replaces per-document groups and includes replaced facts, so a restated rule groups with its replacement.
     - The group shows its highest current member first: not replaced, then lowest level, then latest document.
@@ -454,6 +454,23 @@ Per-type reading rules (`playbooks/*.md`):
    - LABEL writes a fifth field per unit, the names it mentions (people, organisations, teams, systems, modules, workstreams), also ones named only in passing. A name is kept when most passes gave it, under its fullest spelling; a fact names what its main unit and its continuations name. Sources: `extract/label.py` (`mention_rules`, `vote_mentions`); `extract/facts.py` (`fact_mentions`).
    - Code, not a model, joins the spellings of one name across documents ("Kevin", "Kevin Osei", "Osei"): same words, a short name in brackets, or a capitalised single word of exactly one longer name. Source: `domain/names.py:1`.
    - The chat's `about` tool returns every fact that names something, and the facts that state the same keyed values (rule 14). It answers the link questions the deal graph was meant to answer, without building a graph. Not yet measured live: `evals/chat/durham-links.yaml`.
+11. **A pair the keys settle is not asked about** (2026-11-30). **[REWRITE]**
+   - Rule: `pairs()` lists no "related" or "old value" pair when both facts carry the same key and a non-empty value and neither is replaced or deleted (`settled_by_key`). "depends" pairs are all kept: they ask whether a fact rests on a changed value, which a key does not say. A pair with a keyless fact, or with different keys, is kept.
+   - Why: two facts of one key are compared in code (`keys.same`) and ranked by `keys.settle`; a disagreement is already a "key" conflict (buyer against buyer) or an auto-resolved other value. Asking the model about the same two facts costs a call and could raise a second conflict (origin "pair") for the same disagreement.
+   - Nothing is lost for "old value": the replaced fact gives no claim, so the fact that still states its value and the replacement are two claims of one key, and `keys.values` lists the loser as an other value (outranked, open or listed) or raises the key conflict. Tested in `tests/bid/test_pairs.py` (`test_the_old_value_a_key_path_still_shows_is_not_lost_when_its_pair_is_dropped`).
+   - An answer stored for a pair no longer listed is ignored: `settle` walks the listed pairs only, and the stored answer stays in `answers/pairs.json`.
+   - Measured on the two live bids (no model call, `docs/keyed-values-vs-pairs.md`): Durham 15 pairs become 7 (8 dropped, all the same value under `keys.same`, model 0.00 to 0.12); Ulster 7 stay 7. No stored answer is at 0.5 or above in either bid, so no conflict or review mark changes.
+   - Not applied to the add/edit check (`ledger/consistency.py`): an added fact cannot carry a key (`EDITABLE` has no key or value), and an edit changes the text but not the stored value.
+   - Sources: `bid/pairs.py:94`; `bid/pairs.py:144`; `bid/pairs.py:165`; `bid/keys.py:87`; `bid/keys.py:182`; `bid/build.py:133`; `ledger/entries.py:23`.
+12. **LABEL can run split: label, key and names in three calls** (2026-11-30). **[REWRITE]**
+   - Rule: `Config(layers="split")` asks LABEL (`ID|LABEL|flags`), KEY (`ID|key=value`) and MENTIONS (`ID|mentions`) as separate calls over the same units, in the one round on the one cached prefix. The key and the names of a `-` or `=` unit are dropped in code after the vote. The default is `joined`, which sends what it always sent; a split result is stored under the version `x-2+split`.
+   - Why: a change to the key or the names no longer has to change the label prompt; that one line grew in x-1 and x-2, and each growth made every stored result stale.
+   - Measured once on the two RFPs (`docs/split-layers.md`): 1.9 times the cost of the cold joined run, same wall time, keys and values about as stable as joined against joined, names much looser, recall by ID 1 to 2 points lower. Not adopted: no per-layer version in the cache key, no re-run of one layer, no stored bid extracted in split mode.
+   - Sources: `extract/config.py:25`; `extract/label.py:42`; `extract/pipeline.py:108`; `docs/split-layers.md:1`.
+13. **LABEL can answer as schema-constrained JSON** (2026-11-30). **[REWRITE]**
+   - Rule: `Config(output="json", json_shape="array"|"object")` sends the LABEL call with a strict JSON schema (`Request.schema`, Chat Completions `response_format`) instead of asking for pipe-delimited lines; the answer is read back into the same `Label`, `KeyValue` and `Names` values, so the vote is unchanged. The default is `lines`, which sends what it always sent, byte for byte; a JSON result is stored under `x-2+json-array` or `x-2+json-object`; JSON with `layers="split"` is refused. Nothing was removed: the line parsers, the END handling, the re-ask and the ` | ` replacement all stay.
+   - Why: to find out whether JSON would make that machinery unnecessary. Measured once on the two RFPs (`docs/structured-output.md`): no unit dropped in either shape (lines: 1 of 8,526), LABEL output tokens about 1.8 to 2.0 times, cost about 9 to 15% more with a cold cache, labels within noise to 3 points below, names much looser in Ulster, same-code recall 1 to 2.5 points lower. STATE, CHECK and XREF were not tried. Not adopted.
+   - Sources: `extract/config.py:25`; `extract/label_json.py:1`; `extract/pipeline.py:47`; `llm/openai_client.py:1`; `docs/structured-output.md:1`.
 
 ## 9. Chat agent: router, planning, tools
 
@@ -592,7 +609,7 @@ Per-type reading rules (`playbooks/*.md`):
    - One Decisions API request, one predicate per pair: "different values or rules for the same thing?"; threshold 0.7.
    - Cost: about 2,300 tokens, about $0.0002.
    - Live: 6 of 6 correct (0.99–1.00 vs ≤0.28).
-   - Sources: `ledger/consistency.py:1`; `ledger/consistency.py:32`; `bid/pairs.py:33`; 395691f.
+   - Sources: `ledger/consistency.py:1`; `ledger/consistency.py:32`; `bid/pairs.py:40`; 395691f.
 2. **The added fact is excluded before ranking**; otherwise it pushes its neighbours under the 25% cut. Source: `chat/search.py:57`; `chat/search.py:191`.
 3. **Outcomes.**
    - Added fact: a conflict with three options: the new fact applies (old flagged replaced), the old stands (new deleted), or both are true.
@@ -600,7 +617,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Screen edit: one conflict per finding.
    - Nothing auto-resolves; a missing key or failed call just skips the check.
    - Sources: `ledger/service.py:360`; `ledger/consistency.py:60`; how-the-chat-works.html:407; ddbd34a.
-4. **Different minimums or limits for the same thing count as a conflict; added detail does not.** Source: `bid/pairs.py:36`.
+4. **Different minimums or limits for the same thing count as a conflict; added detail does not.** Source: `bid/pairs.py:43`.
 
 ## 12. Evaluation and scoring
 
@@ -621,14 +638,14 @@ Per-type reading rules (`playbooks/*.md`):
    - Repair: nothing measurable.
    - The 3,000-token cap rarely cut a call.
    - Source: 5baf2f5.
-7. **goldset reference lists** (copied in, not a dependency).
+7. **goldset reference lists** (copied in, not a dependency). **[REVERSED → 17.16]**
    - The list is a sample: recall on it must not be set beside hand-list recall.
    - Q is left out: a contradiction cites two places, so its case needs two unit IDs in and one line out, which the prompts do not have. `--codes` takes `BCGXDSER`.
    - Same-model risk: goldset gets only the playbook header and definitions, not its reading rules.
    - Copied in at commit `c172c6c` of the sibling repo `golden-data-set-builder`, with its tests in `tests/goldset_builder/`; its dependencies are the optional `evals` extra, and `eval/golden.py` imports it inside its functions. The two copies drift; the repo is the reference copy now.
    - Never run live. The thresholds are untested starting values: 0.5 for `same_fact`, `--cases 30`, goldset's gate (0.85 accept, 0.25 reject). Cost is an estimate from reading the code: about 160 to 200 calls per category on a 30-page RFP, 1,300 to 1,600 for all eight.
    - Sources: REV:383-441; GOAL.md; `eval/golden.py:1`; `eval/golden.py`.
-8. **DeepEval `ReferenceFound` calls `score.score`**, so the two cannot disagree; no second matcher. Measured: 80 reference facts passed under `deepeval test run`, and `score` reports 80 under the same code (83 found), on the Ulster contract list. Sources: REV:417-427; `eval/deepeval_suite.py:74`.
+8. **DeepEval `ReferenceFound` calls `score.score`** **[REVERSED → 17.16]**, so the two cannot disagree; no second matcher. Measured: 80 reference facts passed under `deepeval test run`, and `score` reports 80 under the same code (83 found), on the Ulster contract list. Sources: REV:417-427; `eval/deepeval_suite.py:74`.
 9. **Precision grading by a model is untrusted** until checked against hand labels. **[REWRITE]** `precision.py` and the model-judged `supported` and `useful` metrics are deleted (decision 3); the hand labels in `poc/ablation/labels/` stay as archived data. Source: REV:437-439.
 10. **Per-type evaluation is built with each feature**, not after it (`eval/bid_eval.py`: relations, groups, sides). Sources: multi-document-design.html:812; `eval/bid_eval.py:1`.
 11. **Chat eval** (`fact-extractor eval chat`).
@@ -820,7 +837,7 @@ for what the chat-mode removal changed. The rewrite's own deletions are in `git 
 - the 0.5 review band
 - the "depends" question
 - XREF recall on the 9 known mistakes
-- goldset and the DeepEval judged metrics live
+- goldset and the DeepEval judged metrics live (removed, 17.16)
 - the 0.7 threshold beyond 6 cases
 - the rewritten pipeline against a live model: no live call was made in the rewrite (section 19)
 - precision: the hand labels grade a pipeline that no longer exists, so a new sample of the new output is needed (GOAL.md)
@@ -881,6 +898,15 @@ evidence were written before the work (PLAN.md, 2026-11-25) and held up.
 15. **[REWRITE] The UI cuts what the server cannot give** (14.2) and the theme switch (14.1): CompareTab, the run picker, the graph
     page and its `cytoscape` dependencies, `useTheme`, the `#/new` alias. The report tab became the Developer page with the chat
     log. `poc/graphchat/` and `poc/unit_trial` are deleted.
+16. **[REWRITE] 2026-11-30: the goldset and DeepEval chain is removed.** `src/goldset`, `eval/golden.py`, `eval/deepeval_suite.py`,
+    `eval golden`, the `goldset` command, `goldset.yaml`, `examples/goldset/`, `tests/goldset_builder/`, `evals/conftest.py`,
+    `evals/test_reference.py` and their dependencies (`deepeval`, `langgraph`, `langchain`, `typer`, `jmespath`) are deleted.
+    Supersedes 12.7 and 12.8.
+    - Why: building the reference lists cost an estimated 1,300 to 1,600 model calls for each RFP. The reference was written by
+      the same model, from the same category definitions, as the extractor it scores. The chain never ran live.
+    - Replaced by: the unit label set, a random sample of units a person checks (`docs/unit-labels.md`; `eval label-sample`,
+      `label-annotate`, `labels`, `label-review`, `label-merge`). `eval score` and the hand-written lists in `poc/` stay.
+    - Sources: `docs/unit-labels.md`; `eval/label_file.py:1`; GOAL.md.
 
 ## 18. Decisions of the rewrite [REWRITE]
 

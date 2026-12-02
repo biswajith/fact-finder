@@ -30,6 +30,9 @@ class Price:
 CHAT: dict[str, Price] = {
     # Prompts over 272K input tokens: 2x input and cache rates, 1.5x output, for the full request.
     "gpt-6-luna": Price(0.10, 0.01, 0.50, long_context_over=272_000, long_input_factor=2.0, long_output_factor=1.5),
+    # Read on 2026-11-30 from https://developers.openai.com/api/docs/models/gpt-6.2-sol (standard tier). The page names no
+    # long-context surcharge, so none is applied here.
+    "gpt-6.2-sol": Price(2.00, 0.10, 10.00),
 }
 
 # The Decisions API bills input tokens only; there are no output-token charges.

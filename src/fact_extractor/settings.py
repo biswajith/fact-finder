@@ -22,6 +22,7 @@ DEFAULT_RUNS_DIR = "runs"
 
 ENV_MODEL = "FACT_EXTRACTOR_MODEL"
 ENV_DECISIONS_MODEL = "FACT_EXTRACTOR_DECISIONS_MODEL"
+ENV_ANNOTATOR_MODEL = "FACT_EXTRACTOR_ANNOTATOR_MODEL"  # the second annotator of the unit label set; empty: the extraction model
 ENV_COMPOSE_EFFORT = "FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT"
 ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
 ENV_PLANNING = "FACT_EXTRACTOR_CHAT_PLANNING"  # no longer read; any value but `plan` is refused
@@ -36,6 +37,7 @@ class Settings:
 
     model: str = DEFAULT_MODEL
     decisions_model: str = DEFAULT_DECISIONS_MODEL
+    annotator_model: str = ""  # the second annotator of eval/annotate.py; "" means the extraction model
     compose_effort: str | None = DEFAULT_COMPOSE_EFFORT  # None: the chat has no compose step
     planning_approval: str = DEFAULT_APPROVAL
     parallel: int = DEFAULT_PARALLEL
@@ -57,6 +59,7 @@ class Settings:
         return cls(
             model=env.get(ENV_MODEL) or DEFAULT_MODEL,
             decisions_model=env.get(ENV_DECISIONS_MODEL) or DEFAULT_DECISIONS_MODEL,
+            annotator_model=(env.get(ENV_ANNOTATOR_MODEL) or "").strip(),
             compose_effort=_compose_effort(env.get(ENV_COMPOSE_EFFORT)),
             planning_approval=_approval(env.get(ENV_APPROVAL)),
             parallel=_parallel(env.get(ENV_PARALLEL)),

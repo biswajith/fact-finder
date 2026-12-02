@@ -19,6 +19,7 @@ class Request:
     effort: str = "low"
     max_output_tokens: int = 3000
     cache_key: str | None = None  # same for every call on one document: routes them to one cache
+    schema: dict[str, object] | None = None  # a strict JSON schema the answer must follow (structured output); None: free text
 
 
 @dataclass

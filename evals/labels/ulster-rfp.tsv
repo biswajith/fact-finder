@@ -1,0 +1,161 @@
+# source: RFP-UC26-039 ACTUARIAL SERVICES FOR ULSTER COUNTY SELF INSURANCE PLAN.pdf
+# sha256: 0f96058b594bba0891dc578ad7dec40a77f14db5de9aa8b48bd6bda21e3d5532
+# playbook: rfp
+# units_in_document: 849
+# sample: 150
+# seed: 1
+# sampling: random over all units, fixed seed, not chosen by any model
+# annotator: gpt-6.2-sol
+# annotator_effort: high
+# annotator_cost_usd: 0.2887
+unit_id	page	text	reference	second	unsure	human	note
+p1.h5	1	SELF-INSURANCE PLAN		=			cited in the reference only as support of a B fact
+p1.h6	1	ULSTER COUNTY DEPARTMENT OF GENERAL SERVICES		B			cited in the reference only as support of a B fact
+p2.h2	2	PLEASE COMPLETE AND RETURN THIS CONFIRMATION FORM WITHIN 5 WORKING DAYS	D/R	D			
+p2.3	2	Failure to return this form may result in no further communication or addenda regarding this Bid.		S	1		cited in the reference only as support of a D/S fact
+p2.6	2	Signature: __________________________________________________________________		S			cited in the reference only as support of a S fact
+p2.7	2	Title: ______________________________________________________________________ If a bidders meeting has been arranged for this Bid, please indicate if you plan to attend: Yes / No	R	R			
+p3.3	3	SUBMISSION DATE August 28, 2026 by 4:00 P.M.		D			cited in the reference only as support of a D/R fact
+p3.6	3	PROPOSALS MUST BE SUBMITTED IN A SEALED ENVELOPE OR PACKAGE.	S/R	S			
+p4.7	4	The Actuarial Services for the Ulster County Self-Insurance Plan includes Plan Participants listed in Attachment A. The Employers’ Liability Report 2026 for the year ending 2025 is shown in Attachment B. Open and closed claims reports for 2023, 2024, 2025 and 2026 (through June 30, 2026) are included as Attachments C, D, E, and F, respectively.	B	B			
+p4.12	4	Workers’ Compensation Actuarial Services will consist of an independent actuarial analysis of the loss reserve (incurred but not reported) related to the Workers’ Compensation Coverage.	R/B	R			
+p4.15	4	•Estimate of the expected losses for the upcoming calendar year by agency.	R	R			
+p5.12	5	3. Indicate whether your firm has been the subject of any professional disciplinary action by federal, state government or by a professional association.	R	R			
+p5.15	5	5. Describe your firm’s professional development programs and any continuing professional education requirements imposed by your firm on professional actuarial consulting services personnel.	R	R			
+p5.18	5	Identify the partner or other individual in charge of that office.	R	R			
+p5.19	5	Indicate the total number of professional staff personnel currently assigned to that office.	R	R			
+p5.20	5	If that office is not in the Kingston area describe how your firm’s personnel assigned to the County’s engagement would be available throughout the year for consultation or meetings.	R	R			
+p5.21	5	7. Identify the larger actuarial service clients handled by that office, including commercial and industrial companies, non-profit organizations, and government units (current within the past five years).	R	R			
+p5.26	5	Indicate their participation in professional	R	R			
+p6.2	6	Resumes may be included.	R	S	1		
+p6.h2	6	3.1 RETURN CONFIRMATION FORM		-			
+p6.10	6	Failure to file this form with Ulster County General Services may result in no further communications regarding this RFP.		S	1		cited in the reference only as support of a D/S fact
+p6.17	6	Ulster County Department of General Services Edward Jordan, Director of General Services		S			cited in the reference only as support of a S/R/B fact
+p6.h4	6	100 Development Court		=			cited in the reference only as support of a S/B fact
+p7.12	7	The responder’s proposal must include all data and information requested by the RFP and must be submitted in accordance with these instructions.	R	R/S	1		
+p7.13	7	The proposal shall be compliant with the requirements as stated in the General Specifications specified in this RFP.	R	R	1		
+p7.15	7	The proposal shall be clear, concise and shall include sufficient detail for effective evaluation and for substantiating the validity of stated claims.	R	R			
+p7.21	7	The County Department of General Services will retain one copy of all unsuccessful proposals and will destroy extra copies of such unsuccessful proposals.		-	1		
+p7.22	7	No oral interpretations as to the meaning of the RFP or revisions to the RFP will be made for any responder.		-	1		
+p8.3	8	Transmittal of questions via facsimile is acceptable.		=			cited in the reference only as support of a S fact
+p8.8	8	Failure to follow this format may be cause for rejection of the proposal because adherence to this format is critical for the County’s evaluation process:	X	X			
+p8.9	8	Title Page: ShowingRFP number, closing date and time, responder’s name, address, telephone and fax number of the company.	S/R	S			
+p8.14	8	contract compliance;	R	R			
+p8.17	8	ability to recruit and retain staff;	R	R			
+p9.5	9	Attach samples of all reports to be used.	R	S	1		
+p9.h3	9	5.0 EVALUATION CRITERIA		-			
+p10.h1	10	FEE/PRICING PROPOSAL (30 Points)	E	E			
+p10.h2	10	QUALIFICATIONS AND EXPERIENCE (20 Points)	E	E			
+p10.8	10	•Responder’s business history and viability		E			cited in the reference only as support of a E fact
+p10.13	10	•Vendors located within New York State will receive one point.	E	E			
+p10.h5	10	6.0 QUALIFICATION OF RESPONDENT		-			
+p10.h6	10	7.0 PRE-PROPOSAL MEETING (VENDOR’S CONFERENCE)		-			
+p11.h4	11	12.0 COMPLIANCE WITH LAWS, LICENSES AND PERMITS		-			
+p11.14	11	Vendor must submit construction documents, stamped plans, and/or specifications where required and in accordance with Title 19 NYCRR Part 1203 to the Authority Having Jurisdiction (Ulster County Safety Office).	R	C	1		
+p11.16	11	All personnel must carry on their person photo identification (e.g. employee identification badge, valid	R	R	1		
+p12.3	12	The successful responder shall, at their own expense, maintain in effect at all times during the performance of the work under this contract, if any, resulting from this RFP, at least the insurance coverage specified in Schedule C “Insurance Requirements” that is part of the sample Contract Agreement for Professional Services which is included in this RFP.	G/C/R	C			
+p13.2	13	The County reserves the right to refuse to issue an award to a responder that fails to comply with any prequalification regulations of the County, if any such regulations or requirements are cited, or otherwise included in the Request for Proposal.	X	X			
+p13.h2	13	17.0 PAYMENT		-			
+p13.14	13	If the Responder fails or neglects to take such action within said period, Ulster County will release portions of the proposal deemed subject to disclosure.		C			cited in the reference only as support of a C fact
+p14.6	14	The successful Responder is required to pay the Prevailing Wage Rates and the Prevailing Hourly Supplements pursuant to Section 220-A of the NYS Labor Lawif applicable.	G/C/R	C			
+p14.9	14	The Ulster County Living Wage Act can be accessed electronically at any time by going to: https://legislature.ulstercountyny.gov/wpcontent/uploads/2025/06/Local-Law-No.-6-of-2021-Living-Wage_0.pdf		=	1		
+p15.1	15	Products and services which are not specifically requested in this RFP, but which are necessary to provide a complete program/project as described herein, shall be included in the submitted proposal.	C/R	R			
+p15.h2	15	25.0 SUSTAINABILITY REQUIREMENTS		-			
+p15.4	15	Ulster County has qualified to achieve certification as a New York State Green Purchasing Community.		B			cited in the reference only as support of a B fact
+p15.5	15	The County’s sustainability initiative is designed to apply across a broad range of products and services.		=	1		
+p15.h3	15	26.0 ATTACHMENTS		-			
+p15.7	15	The following documents are provided as attachments to this RFP:		-			
+p15.t1r1	15	Tuesday, August 18, 2026: Tuesday, August 18, 2026 | Last day to submit written inquiries: Last day to submit written inquiries	D	D			
+p15.t1r2	15	Tuesday, August 18, 2026: Friday, August 28, 2026 | Last day to submit written inquiries: Due Date for Proposals		D			cited in the reference only as support of a D/R fact
+p17.2	17	The County shall be invoiced and make payments as described in Schedule B, “Fees, Expenses, and Submissions for Payment.”		C			cited in the reference only as support of a C fact
+p17.h1	17	ARTICLE 4 - EXECUTORY CLAUSE		-			
+p17.6	17	The Firm understands and agrees that the dollar amounts identified in this Agreement are based upon funding allocations from the State of New York and/or the Federal Government, which are the basis for any payments made by the County hereunder.		C			cited in the reference only as support of a C fact
+p17.16	17	The Firm represents and warrants that neither it, nor any of its directors, officers, members, partners, or employees, have any interest, nor will they acquire any interest, directly or indirectly, which would or may conflict in any manner or degree with the performance or rendering of the Services to be provided pursuant to this Agreement.	G/R	C			
+p17.17	17	The Firm further represents and warrants that in the performance of this Agreement, no person having such interest or possible interest will be employed by it, and that no elected official or other officer or employee of the County, nor any person whose salary is payable, in whole or in part, by the County, or any corporation, partnership, or association in which such official, officer, or employee is directly or indirectly interested, will have any such interest, direct or indirect, in this Agreement, or in the proceeds thereof, unless such person (i) is required by the Ulster County Ethics Law, as amended from time to time, to submit a disclosure form to the County’s Board of Ethics, and amends such disclosure form to include their interest in this Agreement, or (ii) if not required to complete and submit such a disclosure form, either voluntarily completes and submits said disclosure form, disclosing their interest in this Agreement, or seeks a formal opinion from the County’s Board of Ethics, as to whether or not a conflict of interest exists.		C			cited in the reference only as support of a G/C fact
+p17.18	17	The law and disclosure form may be accessed electronically at https://ulstercountyny.gov/board-of-ethics.		=	1		
+p17.19	17	Alternatively, a hard copy of the law and disclosure form will be provided upon the Firm’s request.		=			
+p18.h1	18	ARTICLE 7 – REPRESENTATIONS BY THE FIRM		-			
+p18.3	18	The Firm represents that it is fully licensed (to the extent required by law), experienced, and properly qualified to perform the Services to be provided under this Agreement, and that it is properly permitted, equipped, organized, and financed to perform such Services.	R	C	1		
+p18.6	18	The Firm shall be responsible for such penalties resulting from false information submitted to the County by the Firm.	C/R	C			
+p18.9	18	Any misrepresentation or false statement related to the Firm’s status in this regard, or any failure by the Firm to immediately notify the County Attorney of any change in such status will result in immediate termination of this Agreement, in addition to such other remedies as may be provided by law, in equity, or pursuant to this Agreement.	C	C			
+p18.13	18	If the Firm requires an extension to remain current with its Form 990 filing requirement, it shall file such extension prior to or on the applicable deadline.		D	1		cited in the reference only as support of a R fact
+p18.h2	18	ARTICLE 8 – CORPORATE COMPLIANCE		-			
+p18.18	18	The Plan can be viewed at https://ulstercountyny.gov/ulster-county-compliance-plan.		=	1		
+p18.20	18	The Plan relates to the County’s compliance with relevant federal and state fraud and abuse laws.		=	1		
+p19.5	19	The hotline for reporting violations of the Standards is (877) 569-8777.		B	1		
+p19.8	19	B. Unless otherwise required by law, the prices that have been quoted in this Agreement and on the proposal or quote submitted by the Firm have not been knowingly disclosed by the Firm prior to the communication of such quote to the County, or prior to the proposal opening, directly or indirectly, to any other bidder, proposer, or to any competitor;		C			cited in the reference only as support of a R fact
+p19.12	19	In performing the Services and incurring expenses under this Agreement, the Firm shall operate as and have the status of an independent contractor and shall not act as agent for or on behalf of the County, nor will the Firm represent the County, or bind the County in any manner.	R	C			
+p19.16	19	The Firm shall not assign any of its rights, interests, or obligations under this Agreement, or assign any of the Services to be performed by it under this Agreement, without the prior express written consent of the Executive or the Director of General Services, upon review by the Ulster County Attorney’s Office.	C/R	C			
+p19.18	19	Any assignment properly consented to by the Executive or the Director of General Services will be subject to all of the terms and conditions of this Agreement.		=	1		
+p20.t1r1	20	COUNTY OF ULSTER – DEPARTMENT OF GENERAL SERVICES 100 DEVELOPMENT COURT, KINGSTON, NY 12401 PHONE: 845-340-3400 / FAX: 845-340-3434 / WEB: www.ulstercountyny.gov/Departments/General-Services: RFP NAME: ACTUARIAL SERVICES FOR ULSTER COUNTY SELF-INSURANCE PLAN RFP-UC26-039 - 20 -		-			
+p20.2	20	The provisions of this clause shall not hinder, prevent, or affect any assignment by the Firm for the benefit of its creditors made pursuant to Article 2 of Chapter 12 of the New York Debtor and Creditor Law, except where the Federal Supremacy Clause requires otherwise.		=	1		
+p20.17	20	The Firm shall at all times comply with all applicable federal, New York State, and local laws, ordinances, statutes, rules, and regulations.		-	1		cited in the reference only as support of a R fact
+p21.2	21	A. The term “Confidential Information” as used herein, means all material and information, whether written or oral, received by the Firm from or through the County or any other person connected with the County, or developed, produced, or obtained by the Firm in connection with its performance of Services under this Agreement.		C	1		cited in the reference only as support of a C fact
+p21.4	21	B. The term “Firm” as used herein includes all officers, directors, employees, agents, subcontractors, assignees, or representatives of the Firm.		C	1		cited in the reference only as support of a C fact
+p21.8	21	The Firm shall hold Confidential Information in trust and confidence, and shall not disclose Confidential Information, or any portion thereof, to anyone other than the County without the prior written consent of the Executive or the Director of General Services, and shall not use Confidential Information, or any portion thereof, for any purpose whatsoever except in connection with its performance of the Services under this Agreement.	C/R	C			
+p21.12	21	In the event that such protective order or other remedy is not obtained, or the County waives compliance with this Article 15, or determines that such disclosure is legally required, the Firm shall disclose only such portions of Confidential Information that, in the opinion of the County, the Firm is legally required to disclose, and the Firm shall use its best efforts to obtain from the party to whom Confidential Information is disclosed, written assurance that confidential treatment will be given to any such Confidential Information disclosed, to the extent permitted by law.	R	C			
+p22.h2	22	ARTICLE 20 – AUDITING AND REPORTS		-			
+p22.6	22	All forms or invoices presented for payment to be made hereunder, and the books, records, and accounts upon which said forms or invoices are based, are subject to audit by the County.	C	C			
+p22.7	22	The Firm shall submit any and all documentation and justification in support of expenditures or fees under this Agreement as may be required by the County so that it may evaluate the reasonableness of the charges, and the Firm shall make its records available to the County upon request.	R	C			
+p22.8	22	All books, forms, records, reports, cancelled checks, and any and all similar material may be subject to periodic inspection, review, and audit by the County, the State of New York, the Federal Government and/or other persons duly authorized by the County.		C			cited in the reference only as support of a C fact
+p22.10	22	The Firm will not be entitled to any interim or final payment under this Agreement if any audit requirements and/or requests have not been satisfactorily met.	C	C			
+p22.h3	22	ARTICLE 21 – NO DISCRIMINATION		-			
+p23.7	23	The current Living Wage can be found on the Ulster County Department of General Services website at https://ulstercountyny.gov/living-wage-act.		=	1		
+p23.9	23	Alternatively, a hard copy of the Ulster County Living Wage Act will be provided upon the Firm’s request.		=			
+p23.12	23	Such policies are to be in the broadest form available on usual commercial terms and must be written by insurers who have been fully informed as to the nature of Services to be performed by the Firm pursuant to this Agreement.	R	C			
+p23.14	23	The County shall be named as an additional insured on all commercial general liability policies with the understanding that any obligations imposed upon the insured (including, without limitation, the obligation to pay premiums) will be the sole obligation of the Firm and not those of the County.	C/R	C			
+p24.4	24	In the event that any claim is made or any action is brought against the County arising out of the negligence, fault, act, or omission of the Firm or an employee, representative, subcontractor, assignee, or agent of the Firm, either within or without the scope of the respective employment, representation, subcontract, assignment, or agency, or arising out of the Firm’s negligence, fault, act, or omission, then the County will have the right to withhold further payments hereunder for the purpose of set-off in sufficient sums to cover said claim or action.	C	C			
+p25.t1r1	25	COUNTY OF ULSTER – DEPARTMENT OF GENERAL SERVICES 100 DEVELOPMENT COURT, KINGSTON, NY 12401 PHONE: 845-340-3400 / FAX: 845-340-3434 / WEB: www.ulstercountyny.gov/Departments/General-Services: RFP NAME: ACTUARIAL SERVICES FOR ULSTER COUNTY SELF-INSURANCE PLAN RFP-UC26-039 - 25 -		-			
+p25.1	25	In the event that any such County property is lost or damaged, except for normal wear and tear, then the County will have the right to withhold further payments hereunder for the purposes of set-off in sufficient sums to cover such loss or damage.		C			cited in the reference only as support of a C fact
+p25.8	25	In no event will the County be liable to the Firm, its subcontractors, agents, assignees, or any other person or entity, for damages arising out of or resulting from any such delays.		C			cited in the reference only as support of a C fact
+p25.18	25	The rights and remedies of the County provided herein will not be exclusive and are in addition to any other rights and remedies provided by law, in equity, or pursuant to this Agreement.		=	1		
+p25.h3	25	ARTICLE 31 - SET-OFF RIGHTS		-			
+p26.h3	26	ARTICLE 34 - GOVERNING LAW		-			
+p27.t1r1	27	PHONE: 845-340-3400 / FAX: 845-340-3434 / WEB: www.ulstercountyny.gov/Departments/General-Services: RFP NAME: ACTUARIAL SERVICES FOR ULSTER COUNTY SELF-INSURANCE PLAN RFP-UC26-039 - 27		-			
+p27.3	27	Except as expressly provided otherwise in this Agreement, all notices given to any of the Parties pursuant to or in connection with this Agreement will be in writing, will be delivered by hand, by certified or registered mail, return receipt requested, or by Federal Express, Express Mail, or other nationally recognized overnight carrier.	C	C			
+p27.10	27	No changes, amendments, or modifications of any of the terms and/or conditions of this Agreement shall be valid unless reduced to writing and signed by the Parties to this Agreement, and no payment will be due in connection therewith, unless prior to the performance of any such Services, the Executive or the Director of General Services, after consultation with the Department Head, executes an Addendum, Amendment, or Change Order to this Agreement.		C			cited in the reference only as support of a C fact
+p28.12	28	In no event will the County be liable to the Firm or to its subcontractors, agents, assignees, or any other person or entity for damages arising out of, or resulting from, any such delays.		C			cited in the reference only as support of a C fact
+p28.h2	28	ARTICLE 44 – COUNTERPARTS		-			
+p29.2	29	(Example: The Firm shall perform engineering design Services for the County’s Department of Public Works.)		-	1		
+p29.3	29	2. Provide a detailed description of WHAT Services the Firm shall perform for the County.		C	1		
+p29.7	29	6. Provide a detailed description of WHAT outcomes/products/deliverables are expected upon completion of the Services.		C	1		
+p30.6	30	A. Reporting of wages and salaries paid to employees of Firm and subcontractors providing services to the County which may be accessed electronically at https://ulstercountyny.gov/purchasing/reporting-of-wages-and-salaries (a hard copy will be provided upon the Firm’s request); and		C			cited in the reference only as support of a C/R fact
+p31.h2	31	PROPER COVERAGE AND LIMITS ARE IN PLACE. FAILURE TO PROVIDE CERTIFICATE(S) OF INSURANCE		C	1		
+p31.13	31	Box 1800, Kingston, New York 12402-1800.		=			cited in the reference only as support of a G/C fact
+p31.18	31	(DB) Insurance, for all of its employees employed at the site of the project, and shall provide Certificates of Insurance evidencing this coverage to the County’s Department of Risk Management.		C			cited in the reference only as support of a G/R fact
+p31.19	31	If the Vendor is not required to carry such insurance, the Vendor must submit form CE-200 attesting to the fact that it is exempt from providing WC and/or DB Insurance coverage for all of its employees.		C			cited in the reference only as support of a G fact
+p31.23	31	• Form C-105.2 – “Certificate of NYS Workers’ Compensation Insurance” or		C			cited in the reference only as support of a G/C fact
+p32.12	32	This form and the instructions for completing it are available at http://www.wcb.ny.gov		=			
+p32.16	32	Other Conditions of Commercial General Liability Insurance:		-			
+p32.19	32	Box 1800, Kingston, New York, 12402-1800”, shown on the Commercial General Liability policy, further stating that this insurance shall be primary and non-contributory with any other valid and collectable insurance.	R	C			
+p33.h1	33	VIII. AUTOMOBILE LIABILITY INSURANCE		-			
+p33.5	33	Automobile Bodily Injury Liability and Property Damage Liability Insurance shall be provided by the Vendor, with a minimum Combined Single Limit (CSL) of ONE MILLION AND 00/100 ($1,000,000.00) DOLLARS.	G/C/R	C			
+p33.7	33	a. All owned vehicles		C			cited in the reference only as support of a G/R fact
+p33.8	33	b. Any hired automobile		C			cited in the reference only as support of a G/R fact
+p33.h2	33	INSURANCE)		=	1		
+p34.1	34	ALL QUESTIONS PERTAINING TO THIS RFP MUST BE SUBMITTED IN WRITING 10 DAYS PRIOR TO SUBMITTAL RETURN DATE.		D			cited in the reference only as support of a D/R fact
+p34.4	34	We will respond as soon as possible.		-	1		
+p35.h1	35	THE FOLLOWING SHEETS MUST BE		S	1		cited in the reference only as support of a S fact
+p35.h5	35	VENDOR NAME: _______________________________________________________________________		R	1		cited in the reference only as support of a S fact
+p35.1	35	E-MAIL: _________________________________________________________________________ _____		R	1		cited in the reference only as support of a S fact
+p36.4	36	THIS CHECKLIST MUST BE COMPLETED & SUBMITTED AS PART OF YOUR PROPOSAL. _____ RESPONSE CHECKLIST _____ ONE (1) ORIGINAL AND ONE (1) PHOTOCOPY OF TECHNICAL PROPOSAL _____ ONE (1) FEE/COST PROPOSAL ORIGINAL AND (1) PHOTOCOPY _____ ONE (1) ELECTRONIC COPY TO INCLUDE TECHNICAL PROPOSAL, FEE PROPOSAL IN WORD AND PDF FORMAT _____ ASSUMED NAME CERTIFICATION _____ ORGANIZATION INFORMATION FORM _____ DISCLOSURE OF OWNERSHIP INTEREST CERTIFICATION FORM _____ LIVING WAGE ACKNOWLEDGEMENT AND ACCEPTANCE DECLARATION _____ AFFIDAVIT OF NON-COLLUSION _____ IRANIAN DIVESTMENT CERTIFICATE (NOTARIZED) _____ MACBRIDE FAIR EMPLOYMENT PRINCIPLES _____ INSURANCE REQUIREMENTS _____ ADDENDUM(S) ACKNOWLEDGED (IF APPLICABLE)	S/R	S			
+p37.h3	37	INSURANCE STATEMENT	S	-	1		
+p37.h4	37	FAILURE TO PROVIDE SPECIFIED INSURANCE SHALL DISQUALIFY RESPONDER	X/C	X			
+p38.4	38	******************************************************************************************		-			
+p39.t1r1	39	______________________________________: ______________________________________ | _______________________________________: _______________________________________		-			
+p39.4	39	___________________________________________________________________________________________________		-			
+p39.7	39	___________________________________________________________________________________________________		-			
+p40.1	40	INITIALS: _________________		S	1		cited in the reference only as support of a S fact
+p40.h1	40	ACKNOWLEDGMENT AND ACCEPTANCE DECLARATION	S	-	1		
+p40.3	40	(To be completed by each respondent to a bid/proposal solicitation when that solicitation has included Living Wage Advertisement/Solicitation Language.)		S			cited in the reference only as support of a R fact
+p40.h2	40	CONTRACTING AGENCY:		R	1		
+p40.h8	40	VENDOR MAILING ADDRESS: ______________________________________________		R	1		
+p41.16	41	____________________________________________________________________ Company Name		R	1		
+p41.19	41	Number		=			
+p42.3	42	During the term of the Contract, should the County receive information that a Bidder/Contractor is in violation of the above-referenced certification, the County will offer the person or entity an opportunity to respond.		C	1		
+p42.4	42	If the person or entity fails to demonstrate that he/she/it has ceased engagement in the investment which is in violation of the Act within 90 days after the determination of such violation, then the County shall take such action as may be appropriate including, but not limited to, imposing sanctions, seeking compliance, recovering damages or declaring the Bidder/Contractor in default.	D	D			
+p42.8	42	SWORN to before me this		S	1		cited in the reference only as support of a S fact
+p43.h1	43	RESPONDER’S NAME: ___________________________________		R	1		
+p44.t2r4	44	BIDDER NAME: _______________________________________, if a successful bidder, agrees to provide an: business days or as specified in the notice of award or the award may be rescinded.		X			cited in the reference only as support of a X/D fact
+p45.4	45	Addendum No._______________________, dated_______________________		=			
+p45.h3	45	AGENCY/COMPANY NAME		R	1		

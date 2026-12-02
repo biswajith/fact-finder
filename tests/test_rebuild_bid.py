@@ -1,5 +1,6 @@
 """scripts/rebuild_bid.py on a scripted model: a bid is made from files, its call's speakers confirmed, and every document read."""
 
+import asyncio
 import importlib.util
 import sys
 from pathlib import Path
@@ -19,29 +20,60 @@ def load():
     return mod
 
 
-async def test_a_bid_is_rebuilt_from_its_files(tmp_path):
-    rb = load()
+def write_files(tmp_path):
     (tmp_path / "rfp.md").write_text("# RFP\n\nProposals are due June 10, 2026.\n")
     (tmp_path / "call.txt").write_text(
         "Meeting: Kickoff\nDate: 2026-08-12\n[00:00:04] Dana Pike: The budget is fixed at 90,000 dollars.\n"
         "[00:00:20] Tom Okafor: We plan a discount on the budget.\n")
     (tmp_path / "notes.md").write_text("# Deal notes\n\nExported 2026-08-14.\n\nChase the reference.\n")
-    spec = rb.BidSpec("test", "Test", (rb.Doc("rfp.md", "rfp", "2026-05-01"), rb.Doc("call.txt", "call-transcript", "2026-08-12"),
-                                       rb.Doc("notes.md", "deal-notes", "2026-08-14")))
 
-    def model(req):
-        kind = task_name(req)
-        if kind == "WHO":
-            return who_answer(req)
-        if kind not in ("LABEL", "STATE"):
-            return "END|0\n"
-        ids = [i.strip() for i in req.task.splitlines()[2].split(",")]
-        lines = {ln[1:].partition("] ")[0]: ln.partition("] ")[2] for ln in req.document.splitlines() if ln.startswith("[")}
-        out = [f"{i}|{'R' if 'due' in lines[i] or 'budget' in lines[i] else '-'}" for i in ids]
-        return "\n".join(out) + f"\nEND|{len(ids)}\n"
 
+def spec_named(rb, bid_id):
+    return rb.BidSpec(bid_id, bid_id.title(), (rb.Doc("rfp.md", "rfp", "2026-05-01"), rb.Doc("call.txt", "call-transcript", "2026-08-12"),
+                                               rb.Doc("notes.md", "deal-notes", "2026-08-14")))
+
+
+def model(req):
+    kind = task_name(req)
+    if kind == "WHO":
+        return who_answer(req)
+    if kind not in ("LABEL", "STATE"):
+        return "END|0\n"
+    ids = [i.strip() for i in req.task.splitlines()[2].split(",")]
+    lines = {ln[1:].partition("] ")[0]: ln.partition("] ")[2] for ln in req.document.splitlines() if ln.startswith("[")}
+    out = [f"{i}|{'R' if 'due' in lines[i] or 'budget' in lines[i] else '-'}" for i in ids]
+    return "\n".join(out) + f"\nEND|{len(ids)}\n"
+
+
+async def test_a_bid_is_rebuilt_from_its_files(tmp_path):
+    rb = load()
+    write_files(tmp_path)
     client = ScriptedClient(model)
-    bid, n = await rb.rebuild(spec, tmp_path / "runs", client, Scripted(probability=0.05), base=tmp_path)
+    bid, n = await rb.rebuild(spec_named(rb, "test"), tmp_path / "runs", client, Scripted(probability=0.05), base=tmp_path)
     m = bid.manifest()
     assert n > 0 and all(d.status == "extracted" and d.result for d in m.documents)
     assert m.documents[1].speakers_confirmed and bid.paths.facts.is_file() and bid.paths.pairs.is_file()
+
+
+def test_two_bids_in_one_run_share_one_event_loop(tmp_path, monkeypatch):
+    """One client is used for every bid, so every call must come from the same loop (the live run failed on the second bid)."""
+    rb = load()
+    write_files(tmp_path)
+    loops: set[int] = set()
+
+    def spying(req):
+        loops.add(id(asyncio.get_running_loop()))
+        return model(req)
+
+    printed: list[str] = []
+    specs = [spec_named(rb, "first"), spec_named(rb, "second")]
+    runs = tmp_path / "runs"
+    original = rb.rebuild
+
+    async def rebuild_here(spec, root, client, decisions, **kw):
+        return await original(spec, root, client, decisions, base=tmp_path, **kw)
+
+    monkeypatch.setattr(rb, "rebuild", rebuild_here)
+    asyncio.run(rb.rebuild_all(specs, runs, ScriptedClient(spying), Scripted(probability=0.05), out=printed.append))
+    assert len(printed) == 2 and printed[0].startswith("first: ") and printed[1].startswith("second: ")
+    assert len(loops) == 1

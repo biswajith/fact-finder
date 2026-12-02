@@ -3,6 +3,11 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
+from typing import Literal
+
+Layers = Literal["joined", "split"]
+Output = Literal["lines", "json"]
+JsonShape = Literal["array", "object"]
 
 
 @dataclass(frozen=True)
@@ -19,7 +24,16 @@ class Config:
     rate_limit_retries: int = 5
     backoff_base: float = 1.0
     keys: bool = True  # LABEL also gives a unit that states a value its key and value
+    layers: Layers = "joined"  # "split": the key and the names come from calls of their own (docs/split-layers.md)
+    key_votes: int = 3  # split only: passes of the KEY layer
+    mention_votes: int = 3  # split only: passes of the MENTIONS layer
+    output: Output = "lines"  # "json": the LABEL answer is schema-constrained JSON, not lines (docs/structured-output.md)
+    json_shape: JsonShape = "array"  # json only: one entry per unit in an array, or one required property per unit ID
     statements: bool = True
     check: bool = True
     xref: bool = True  # the cross-reference call; its facts are checked in code
     xref_max_output_tokens: int = 12000  # reasoning counts against it; 8000 was cut once on a long document
+
+    def __post_init__(self) -> None:
+        if self.output == "json" and self.layers == "split":
+            raise ValueError("--output json works with the joined layers only: use --layers joined (the JSON trial does not cover split mode)")

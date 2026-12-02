@@ -1,0 +1,161 @@
+# source: RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf
+# sha256: 47abf33f82f0eff777d401e450c30dc808793e10c9f69df3d3273268db17f41c
+# playbook: rfp
+# units_in_document: 572
+# sample: 150
+# seed: 1
+# sampling: random over all units, fixed seed, not chosen by any model
+# annotator: gpt-6.2-sol
+# annotator_effort: high
+# annotator_cost_usd: 0.2191
+unit_id	page	text	reference	second	unsure	human	note
+p1.3	1	Date of Issue: May 10, 2024 Due Date: June 10, 2024	D	D			
+p2.t1r2	2	STATEMENT OF WORK ..................................................................................................................... 4: 1.2. ERP PROJECT OVERVIEW .............................................................................................................. 4		-			
+p2.t1r8	2	STATEMENT OF WORK ..................................................................................................................... 4: 2.2. ABOUT CITY OF DURHAM .............................................................................................................. 6		-			
+p2.t1r10	2	STATEMENT OF WORK ..................................................................................................................... 4: 2.4. EXISTING TECHNOLOGY ENVIRONMENT ........................................................................................ 7		-			
+p2.t1r12	2	STATEMENT OF WORK ..................................................................................................................... 4: 2.6. SCHEDULE OF EVENTS ................................................................................................................... 8		-			
+p2.t1r18	2	STATEMENT OF WORK ..................................................................................................................... 4: 3.5. RESPONDENT’S PROPOSAL ............................................................................................................. 9		-			
+p2.t1r22	2	STATEMENT OF WORK ..................................................................................................................... 4: 3.9. WORKFORCE DIVERSITY QUESTIONNAIRE ................................................................................... 11		-			
+p2.t1r32	2	STATEMENT OF WORK ..................................................................................................................... 4: 3.19. METHOD OF AWARD .................................................................................................................... 15		-			
+p2.t1r36	2	STATEMENT OF WORK ..................................................................................................................... 4: 4.1. SOLUTION BILL OF MATERIAL ..................................................................................................... 17		-			
+p2.t1r37	2	STATEMENT OF WORK ..................................................................................................................... 4: 4.2. PROJECT OBJECTIVE..................................................................................................................... 18		-			
+p2.t1r38	2	1.: 5. | STATEMENT OF WORK ..................................................................................................................... 4: SUPPORT SERVICES ......................................................................................................................... 20		-			
+p2.t1r45	2	STATEMENT OF WORK ..................................................................................................................... 4: 2		-			
+p3.t1r3	3	BUDGET & ESTIMATED PRICING ................................................................................................. 22: 7.3. HOURLY RESOURCE RATES .......................................................................................................... 23		-			
+p3.t1r5	3	BUDGET & ESTIMATED PRICING ................................................................................................. 22: 7.5. OTHER PRICING CONSIDERATIONS ............................................................................................... 23		-			
+p4.h1	4	1.1. Purpose		-			
+p4.3	4	This RFP outlines the City’s specific requirements regarding the implementation, customization, and operational integration of the Oracle solution.		=	1		cited in the reference only as support of a B fact
+p4.4	4	The City requires a partner with proven expertise in effectively implementing Oracle's solutions, particularly in areas critical to local government operations such as utility billing (including customer accounts management, meter reading, and customer billing processes).	G/R	G	1		
+p4.7	4	The first phase involved the selection of Oracle as the Enterprise software solution.		B			cited in the reference only as support of a B fact
+p4.8	4	This RFP focuses exclusively on seeking a partner for the implementation phase.		=			cited in the reference only as support of a B fact
+p4.9	4	It is important to note that any proponent involved in the initial software solution phase, including VARs / Resellers of Oracle licenses, will neither be given preferential treatment nor be excluded from this implementation RFP process.	B	E			
+p4.12	4	It plays a crucial role in defining the boundaries and scope of the system, as well as determining which mega-processes (represented by the grey bars in the middle) will receive implementation support.		B	1		
+p5.4	5	Factors to be considered include State/City Implementation Experience, Oracle ERP Solution Implementation experience, Collaboration, Communication & Support, Implementation Methodology, Proponent viability, Proponent capability, customer references, willingness to work cooperatively, and overall price.		E			cited in the reference only as support of a E fact
+p5.7	5	The Proponent's willingness to adhere to the selection process set forth in this document will be viewed by the City as an indicator of the nature of the future relationship.		E	1		cited in the reference only as support of a E fact
+p5.13	5	In the event of any material change to the requirement or details contained herein, the City will endeavor to provide enough time to participating proponents to make the necessary adjustments to their proposals.		-	1		
+p5.14	5	Issuance of this RFP and receipt of proposals does not commit City of Durham to award a contract.	C	C	1		
+p5.h2	5	1.4. Definitions		-			
+p5.18	5	That is, “contractor” generally refers to a successful proponent that has obtained a fully executed contract with the City, while “proponent” is generally reserved to the stage before a contract has been signed. (f) The word “should” is used to tell proponents what the City thinks it wants and/or what the project manager thinks is best.		=	1		
+p5.h3	5	1.5. Contract		-			
+p5.21	5	RFP.		=			
+p5.22	5	It is the City’s intention to use the contract that is appended as RFP #24-0031– -Appendix A- Model Services Contract, modified and filled in to reflect the RFP and the proposal.	C	C			
+p6.11	6	Textile and electric power industries also played an important role.		-	1		
+p6.14	6	Duke and its Duke University Health System are the largest employers in the city.		-	1		
+p6.h3	6	2.3. Major drivers for Enterprise Resource Planning		-			
+p6.19	6	In addition, some strategic processes are poorly supported by the existing technologies.		B	1		
+p6.20	6	The existing ecosystem of applications (and supporting environment of manual tools) are not sufficient to support the needed business capabilities.		=			cited in the reference only as support of a B fact
+p6.22	6	Multiple systems of record, along with other departments’ local solutions, create an operating environment rampant with inefficiency and manual activity that can inhibit process effectiveness.		B	1		cited in the reference only as support of a B fact
+p6.24	6	To support the City’s strategic direction, a solution must have the ability to produce efficient and timely reports to internal and external stakeholders, to integrate business processes, and to provide consistent corporate data across various users in multiple departments including the Finance Department, Budget & Management Services Department, The Customer Billing Services Division within the Department of Water Management, and Human Resources.	B	R			
+p6.29	6	• The inability to make data-driven business decisions due to the absence of aggregate data from a single integrated, reliable set of information.		B			
+p7.3	7	With IT increasingly expected to effectively partner with the business to support organizational objectives, an integrated ERP solution is needed to address both today’s support model and tomorrow’s needs.		B	1		
+p7.4	7	Unaddressed, the City risks not realizing the efficiencies, costs savings, and innovation opportunities needed to support the organization’s strategy and objectives today and in the future.		B	1		
+p7.5	7	Table 1 provides the relevant technology environment in operation at the City.		-			
+p7.t1r8	7	Current Financial Solution: Current Workforce (Time& attendance, etc) | Tyler Munis: Kronos, Tyler Munis	B	B			
+p7.t1r10	7	Current Financial Solution: Current Budget | Tyler Munis: Tyler Munis, SharePoint, Excel	B	B			
+p7.7	7	Tables 2 & 3 provide a breakdown of expected users by module & employee count.		-			
+p7.t2r5	7	Module/Function: HR – Talent Mgmt (Recruiting, onboarding, perform, L&D) | Users: 3000 | Limited users: 120	B	B			
+p8.t1r1	8	Module/Function: Plan to Perform (Budget & forecast Mgmt) | Users: 164 | Limited users: 105	B	B			
+p8.t1r2	8	Module/Function: Meter to Cash (Utility Billing / CIS) | Users: 40 | Limited users: 50	B	B			
+p8.1	8	Table 3: Employee Count		-			
+p8.t2r1	8	Employee: Full Time | Count: 2,459	B	B			
+p8.5	8	Table 4: Schedule of Events		-			
+p8.h2	8	3.1. Proponent’s Understanding of the RFP		-			
+p9.h1	9	3.3. Good Faith Statement		-			
+p9.1	9	All information provided by the City in this RFP is offered in good faith.	C	-			
+p9.2	9	Individual items are subject to change at any time.		C	1		cited in the reference only as support of a C fact
+p9.7	9	3.6.		-			
+p9.9	9	As a general rule, all submissions to the City are available to any member of the public.	C	C			
+p9.11	9	Definitions.		-			
+p9.15	9	b. Is the subject of efforts that are reasonable under the circumstances to maintain its secrecy.		=	1		
+p9.16	9	The existence of a trade secret shall not be negated merely because the information comprising the trade secret has also been developed, used, or owned independently by more than one person or licensed to other persons.		=	1		
+p9.29	9	(1) decline the request for access,		=	1		
+p10.2	10	Before declining the request, the City may require the proponent to give further assurances so that the City can be certain that the proponent will comply with subsection (c) below.		C			
+p10.6	10	The legal counsel shall be limited to attorneys reasonably acceptable to the City Attorney.		C	1		cited in the reference only as support of a C fact
+p10.11	10	If the proponent fails to provide that proof in a timely manner, the City shall not be required to keep confidential the records whose non-disclosure gives rise to the potential monetary obligation.		C			cited in the reference only as support of a C fact
+p10.h1	10	3.7. Governing Law		-			
+p10.16	10	Once a proposal has been received by the City, that proposal is generally considered to be public data.		C			cited in the reference only as support of a C fact
+p10.19	10	Commercial General Liability – Combined single limit of no less than $1,000,000 each occurrence and $2,000,000 aggregate.	C	C			
+p10.28	10	Worker’s Compensation & Employers Liability – Contractor agrees to maintain Worker’s Compensation Insurance in accordance with North Carolina General Statute Chapter 97 and with Employer Liability limits of no less than $1,000,000 for each accident, each employee, and policy limit.	C	C			
+p10.30	10	Additional Insured – The contractor agrees to endorse the City as an Additional Insured on the Commercial General Liability.	C	C			
+p11.4	11	Attn: Technology Solutions Department, City of Durham 101 City Hall Plaza Durham, NC 27701 All primary insurance carriers must be authorized to do business in North Carolina	C	C	1		
+p11.h1	11	3.9. Workforce Diversity Questionnaire		-			
+p11.6	11	For printable copy, please email purchmailbox@durhamnc.gov.	B	B			
+p11.9	11	This form is not included as part of any submittal page maximum.		S			cited in the reference only as support of a S fact
+p11.h2	11	3.10. UBE Participation		-			
+p11.11	11	The form is included in attachment A. For help, call the City’s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180.	B	B			
+p11.18	11	147 86.58 as a company engaging in investment activities in Iran, and (2) it has no reason to expect that its name will appear on either of those lists.		C	1		cited in the reference only as support of a G fact
+p11.22	11	A person with a disability may receive an auxiliary aid or service to effectively participate in city government activities by contacting the ADA Coordinator, voice (919) 560-4197, fax 560-4196, TTY (919) 560-1200, or ADA@durhamnc.gov, as soon as possible but no later than 48 hours before the event or deadline date.	B	D/B			
+p11.23	11	Aviso bajo el Acto de Americanos Discapacitados – Una persona con una discapacidad puede recibir asistencia o servicio auxiliar para participar efectivamente en actividades del gobierno de la ciudad con ponerse en contacto con el Coordinador de ADA, buzón de voz (919) 560-4197, fax (919) 560-4196, TTY (919) 560-1200, o ADA@durhamnc.gov, lo más antes posible pero no menos de 48 horas antes del evento o fecha indicada.		=			cited in the reference only as support of a B fact
+p12.5	12	4. Include this Statement of City EEO Policy in every purchase order for goods to be used in performing City contracts and in every subcontract related to City contracts.	C	C	1		
+p12.8	12	The livable wage rate is $17.60 per hour through June 30, 2023.		C	1		cited in the reference only as support of a C fact
+p12.h1	12	3.14. Communication		-			
+p12.10	12	Verbal communication shall not be effective unless formally confirmed in writing by a specified official in charge of managing this RFP process.		C	1		
+p12.14	12	Inquiries, questions, and requests for clarification related to this RFP shall be directed via email to the specified City of Durham contact.	S	S	1		
+p12.18	12	Addenda questions and answers will be posted to the City website on the Purchasing Division’s webpage.		=	1		cited in the reference only as support of a S fact
+p12.20	12	Proposals must be delivered electronically via email to the designated City of Durham contact: Name: Underutilized Business Compliance Division Email:ubcfinance@durhamnc.gov Subject: RFP #24-0031 – Proposal Submission - [proponent name] Copying: Name: Ahmed Ebrahim Email: aebrahim@infotech.com on or prior toJune 10, 2024 @ 2:00 pm ET.	S	D/S	1		
+p12.22	12	Proponents are required to submit proposals electronically via email, including the following:		=			cited in the reference only as support of a S fact
+p12.23	12	1. proposal response in PDF or Microsoft Word format	S	S			
+p12.24	12	2. completed RFP #24-0031 Proponent Response Template using Microsoft Excel	S	S			
+p13.10	13	To be considered, the proposal must respond to all requirements in the RFP.	X	X			
+p13.11	13	The contents of this RFP and your proposal shall become part of any contract(s) entered as a result of this RFP.	C	C			
+p13.12	13	The City reserves the right to request additional information which, in the City's opinion, is necessary to assure that the proposer's competence, business organization, and financial resources are adequate to perform in accordance with this RFP and any resultant contract.	R	E			
+p13.15	13	When asked, proposers shall also include their answers to the questions listed in this RFP using the same answering sequence as put forth in the RFP.	S	S			
+p13.20	13	A. The City of Durham reserves the right to (i) reject any, any part of, or all proposals, or (ii) accept that proposal which the City deems to be in its best interest, whether or not it is the lowest dollar proposal.	X/E	X/E	1		
+p13.21	13	B. NOTWITHSTANDING anything to the contrary in this document or in any addendums to this document, unless the contrary provision refers specifically to this provision, the City reserves the right (i) to negotiate changes of any nature with any proponent with respect to any term, condition, or provision in this document and/or in any proposals, whether or not something is stated to be mandatory and whether or not it is said that a proposal will be rejected if certain information or documentation is not submitted with it, and (ii) to enter into an agreement for some or all of the work with one or more persons, firms, or corporations that do not submit proposals.	C	E	1		
+p13.h1	13	3.17. Proposal Format		-			
+p14.4	14	State the full, exact legal name of the proponent.	S/R	R			
+p14.5	14	State whether the proponent is an individual, corporation, limited partnership, general partnership, limited liability company, professional corporation, professional association, etc. If it is anything other than an individual or a general partnership, specify the State under which the entity is organized.	S/R	R			
+p14.6	14	If the State under which the entity is organized is not North Carolina, specify whether the proponent has received a certificate of authority from the N. C. Secretary of State to transact business in North Carolina.	S/R	R			
+p14.7	14	State whether the entity is in existence at the time the proposal is submitted, and if not, whether and when the proponent intends to officially form the entity.	S/R	R			
+p14.13	14	6. Proponent Qualifications and References: Proponents are required to submit an electronic copy of the Proponent Response Template (in Microsoft Excel), representing the proponent requirements as outlined in Section 6.		S	1		cited in the reference only as support of a S fact
+p14.16	14	8. Conflict of Interest: If the proponent has any grounds to believe there could be a conflict of interest, such as that a City employee who is involved in awarding the contract has a connection with the proponent, that potential conflict should be explained.	S/R	R			
+p14.20	14	Where multiple organizations are providing a proposal as a partnership, a single primary proponent must represent the partnership.		=	1		cited in the reference only as support of a G fact
+p14.21	14	• Proponents must disclose any and all partnerships/subcontractor’s included in the execution of the obligations under this RFP.	R	R			
+p14.23	14	Each proposal must include a comprehensive overview of the roles and responsibilities of the proponent and its partners. o Primary Proponent Responsibilities: Outline the core functions and services that will be directly managed and executed by the primary Proponent. o Partner Contributions: Describe the specific contributions, services, or resources each partner will provide.	R	R			
+p15.h1	15	3.19. Method of Award		-			
+p15.2	15	The purpose of this RFP is to identify those proponents that have the interest, capability, and financial strength to supply the Citywith Oracle’s implementation as identified in the Scope of Work.		B	1		cited in the reference only as support of a E fact
+p15.6	15	The City reserves the right to change the criteria and to otherwise vary from this procedure as it determines to be in the City’s interest.		E			cited in the reference only as support of a E fact
+p16.t1r1	16	Evaluation Criteria: Experience & Qualifications | Description: Proponent’s strength, viability, strategic direction, qualifications, and experience with Oracle ERP solution, including: A. Details of similar scope of work undertaken within public and/or City experience. B. General breadth and extent of experience, as indicated by the number of projects and the duration of individual involvement in each. C. Experience implementing Oracle ERP for municipalities, specifically for a city equivalent to the size of the City of Durham or municipalities in the USA, preferably NC. D. Experience implementing with at least two municipalities of 100k – 500k population. E. Number of successful implementations in the last 3 years. F. Input from provided references during the short-list Proponent phase will also be included in these considerations. G. Feedback from references about the proponent’s performance. H. Knowledge and experience of the implementation team, emphasizing the relevance of their skills to the project requirements and the roles they will play.	E	E			
+p16.h1	16	3.21. Mandatory Requirements		-			
+p16.2	16	The following are those mandatory requirements.		-			
+p17.3	17	The City will provide the agenda and details to the short-listed Proponents as per the schedule outlined below.		E	1		cited in the reference only as support of a E fact
+p17.5	17	At this point, the proposal considered most valuable to the City will be selected.		E			cited in the reference only as support of a E fact
+p17.6	17	Following the Proponent presentations, selected Proponent(s) will be moved into the negotiation phase of this process.		E	1		cited in the reference only as support of a E fact
+p17.10	17	The City has gone through extensive due diligence to select Oracle ERP as the chosen Enterprise Resource Planning (ERP), Human Capital Management (HCM) and Utility Billing solution.	B	B			
+p17.14	17	The first part of this engagement with Info-Tech was focused on building a clear vision and strategy for ERP, HCM and Utility Billing System; and the second part was to evaluate and select the ERP, HCM and Utility Billing solution, and subsequently a competent implementation partner.		B			cited in the reference only as support of a B fact
+p17.t1r1	17	No.: 1 | Module’s Name: Oracle Fusion Human Capital Management Base Cloud Service	B	R			
+p17.t1r5	17	No.: 3 | Module’s Name: Oracle Fusion Recruiting Cloud Service		R			cited in the reference only as support of a B fact
+p18.t1r3	18	10: 13 | Oracle Additional Test Environment for Oracle Fusion Cloud Service: Oracle Fusion Procurement Cloud Service		R			cited in the reference only as support of a B fact
+p18.t1r4	18	10: 14 | Oracle Additional Test Environment for Oracle Fusion Cloud Service: Oracle Fusion Supply Chain Execution Cloud Service		R			cited in the reference only as support of a B fact
+p18.t1r5	18	10: 15 | Oracle Additional Test Environment for Oracle Fusion Cloud Service: Oracle Fusion Risk Management Cloud Service		R			cited in the reference only as support of a B fact
+p18.t1r6	18	10: 16 | Oracle Additional Test Environment for Oracle Fusion Cloud Service: Oracle HIPAA Advanced Security for Fusion SaaS in the Oracle Public Cloud	B	R			
+p18.t1r7	18	10: 17 | Oracle Additional Test Environment for Oracle Fusion Cloud Service: Oracle Database Vault and Break Glass for Fusion Cloud Service		R			cited in the reference only as support of a B fact
+p18.4	18	Services should be provided by experienced Oracle ERP solution experts who have successfully implemented this solution at comparable projects with similar requirements for the solution modules/components in scope (section 4.1).	R	R			
+p18.7	18	Other factors that may contribute to the selection process include, but are not limited to, the following:	E	-	1		
+p19.8	19	1. Project Team: Proponent shall include Bios of lead resources, along with the organizational structure of the project team, defining roles and responsibilities clearly to ensure effective collaboration and accountability.	R	R			
+p19.10	19	Emphasize the critical path and any dependencies among tasks.	R	R	1		
+p19.11	19	Include a risk management plan that outlines potential risks and mitigation strategies.	R	R			
+p19.12	19	3. Project Management: Identify implementation approach (Phased or Big Bang), risks mitigation, and prevention of delays.	R	R	1		
+p19.16	19	5. Communication Plan: It should detail communication techniques, planned frequency, format, and key points of contact, as well as a description of how communication will be carried out and any materials used.	R	R			
+p20.3	20	The proponent should identify existing experience and/or pre-built connectors for any of the listed software.	R	R			
+p20.4	20	Refer to Appendix B for a list of applications and expected disposition.		=	1		cited in the reference only as support of a B fact
+p20.h2	20	4.2.3. Project Testing & Acceptance		-			
+p20.12	20	It is also beneficial for the Proponent to elaborate on how discrepancies, defects, or deviations from the expected outcomes will be documented, addressed, and resolved, ensuring that the final solution is robust, reliable, and meets the City’s requirements.	R	R			
+p20.14	20	Moreover, it is advisable for the Proponent to describe any training, support, and documentation that will be provided to the City’s resources to ensure a smooth transition and effective knowledge transfer throughout the testing phases.	R	R			
+p21.3	21	• Provide information on other services/offerings that you feel would benefit the City. o Include any additional services such as performance tuning, optimization, consulting services, and/or system auditing. o Detail any proactive monitoring, alerting services, or preventative maintenance offerings.	R	R			
+p21.5	21	• Specify your preferred training patterns (e.g., train super users who then train remaining users, large training sessions with all users, ad-hoc trainings as needed by users on specific topics, etc.)	R	R			
+p21.h2	21	6.1. Proponent Profile		-			
+p21.14	21	• Full legal name, year established, head office location, and other contact addresses.		R			cited in the reference only as support of a S fact
+p21.20	21	• Company's core competencies and differentiators.	R	R			
+p22.3	22	Proponents are expected to provide customer case studies and references indicating previous experience with the Oracle ERP solution as well as relevant local government experience.	R	R			
+p22.h2	22	7.1. Implementation Pricing		-			
+p22.8	22	The City considers this to be indicative pricing and understands that it may change during discovery/negotiation with the selected proponent.		C			cited in the reference only as support of a C fact
+p22.10	22	Implementation Charges: List out all the one-time costs associated with the initial setup and implementation of the solution.		C			cited in the reference only as support of a R fact
+p22.11	22	For each sub-item (like Installation, Integration, Customization, etc.), provide an estimated cost.		=	1		cited in the reference only as support of a R fact
+p22.14	22	The template will sum the sections / rows.		-	1		
+p22.16	22	It could include costs for interface/integration tools or any other miscellaneous expenses.		=			cited in the reference only as support of a R fact
+p22.30	22	It is proposed that if a contract is entered into because of this RFP, it shall be a fixed price contract, unless otherwise stated.	C	C			
+p22.h3	22	7.2. Comparable Project Cost Reference		-			
+p23.5	23	Include an example of any standard reports and/or invoice details provided as part of the time & materials billing process.		R	1		cited in the reference only as support of a R fact
+p23.h2	23	7.4. Standard Costs		-			
+p23.7	23	The Proponent shall provide any other relevant costing information applicable to the City, such as other related pricing structures, fees, discounts, etc. so that the City has all necessary information to understand any pricing variables that should be considered for the completion of the project or beyond.	R	C			

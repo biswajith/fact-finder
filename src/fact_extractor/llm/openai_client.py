@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Callable
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, TypedDict
 
 from ..domain.usage import Usage
 from ..settings import Settings
@@ -12,6 +12,7 @@ from .types import Request, Response
 
 if TYPE_CHECKING:  # the SDK is imported when a client is built, so importing fact_extractor.llm stays light
     from openai.types.shared import ReasoningEffort
+    from openai.types.shared_params import ResponseFormatJSONSchema
 
 EFFORTS: dict[str, ReasoningEffort] = {
     "none": "none", "minimal": "minimal", "low": "low", "medium": "medium", "high": "high", "xhigh": "xhigh", "max": "max",
@@ -24,6 +25,18 @@ def effort_param(effort: str) -> ReasoningEffort:
         return EFFORTS[effort]
     except KeyError:
         raise ValueError(f"unknown reasoning effort {effort!r}; known: {', '.join(EFFORTS)}") from None
+
+
+class _Structured(TypedDict, total=False):
+    response_format: ResponseFormatJSONSchema
+
+
+def _structured(request: Request) -> _Structured:
+    """Chat Completions' structured output when the request has a schema (the answer follows it exactly, strict mode,
+    streamed like any other); no field at all otherwise, so a request without a schema is sent as it always was."""
+    if request.schema is None:
+        return {}
+    return {"response_format": {"type": "json_schema", "json_schema": {"name": "answer", "schema": request.schema, "strict": True}}}
 
 
 class OpenAIClient:
@@ -55,6 +68,7 @@ class OpenAIClient:
                 stream=True,
                 stream_options={"include_usage": True},
                 prompt_cache_key=request.cache_key or openai.omit,
+                **_structured(request),
             )
             async for chunk in stream:
                 if chunk.usage:

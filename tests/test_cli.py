@@ -40,7 +40,7 @@ def test_load_env(tmp_path, monkeypatch):
     (["bid", "run", "b", "--votes", "3"], cli.run_bid_run),
     (["eval", "score", "g.txt", "--facts", "f.json"], cli.run_eval_score), (["eval", "bid", "b", "key.json"], cli.run_eval_bid),
     (["eval", "chat", "cases.yaml", "--list", "--only", "a,b"], cli.run_eval_chat),
-    (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability), (["eval", "golden", "f.pdf", "--codes", "BC"], cli.run_eval_golden),
+    (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability),
 ])
 def test_each_subcommand_parses_to_its_function(argv, command):
     assert cli.build_parser().parse_args(argv).run is command
@@ -175,54 +175,24 @@ def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypa
     assert run("eval", "chat", tmp_path / "none.yaml", "--list", *store) == 2
 
 
-def test_eval_golden_needs_a_key(tmp_path, capsys, monkeypatch):
+def test_eval_chat_list_shows_every_case_and_fails_when_some_cannot_be_resolved(tmp_path, capsys, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
-    assert run("eval", "golden", tmp_path / "f.pdf") == 1
-    err = capsys.readouterr().err
-    assert "OPENAI_API_KEY" in err or "evals extra" in err
-
-
-@pytest.fixture
-def golden_ready(monkeypatch, tmp_path):
-    """`eval golden` past its two checks (the evals extra, a key), in an empty folder."""
-    from fact_extractor.eval import golden
-
-    monkeypatch.setattr(golden, "missing_dependency", lambda: None)
-    monkeypatch.setattr(cli, "load_env", lambda: None)
-    monkeypatch.chdir(tmp_path)
-    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
-    return golden
-
-
-def test_eval_golden_without_the_evals_extra_says_how_to_install_it(monkeypatch, capsys):
-    from fact_extractor.eval import golden
-
-    monkeypatch.setattr(golden, "missing_dependency", lambda: "langgraph")
-    assert run("eval", "golden", "rfp.pdf") == 1
-    err = capsys.readouterr().err
-    assert "uv sync --extra evals" in err and "langgraph" in err
-
-
-def test_eval_golden_prints_the_counts_and_the_next_command_and_passes_its_options(golden_ready, monkeypatch, capsys):
-    seen = {}
-
-    def fake_build(pdf, out, **kw):
-        seen.update(pdf=pdf, out=str(out), **kw)
-        return {"accepted": 5, "by_code": {"C": 2, "R": 3}, "rejected": 1, "needs_human": 2, "coverage": {"C": 1.0, "R": 0.5},
-                "gold": f"{out}/gold.txt", "rejected_file": f"{out}/rejected.jsonl", "report": f"{out}/build/report.md"}
-
-    monkeypatch.setattr(golden_ready, "build", fake_build)
-    assert run("eval", "golden", "docs/My RFP.pdf", "--codes", "cr", "--cases", "12") == 0
-    assert (seen["pdf"], seen["codes"], seen["cases"], seen["doc_id"], seen["config"]) == ("docs/My RFP.pdf", "CR", 12, "My RFP", "goldset.yaml")
-    assert seen["out"].endswith("My_RFP/golden")
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b1\ncases:\n"
+                     "  - {id: gone-one, kind: change, say: x, expect: {edits: [{doc: 1, text: no such words}]}}\n"
+                     "  - {id: fine, kind: lookup, say: 'Who?', expect: {answer: [County]}}\n"
+                     "  - {id: gone-two, kind: change, say: y, expect: {deletes: [{doc: 9, text: also none}]}}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "chat", cases, "--list", *store) == 2
     out = capsys.readouterr().out
-    assert "5 reference facts" in out and "C 2, R 3" in out and "checked sample" in out and "not every fact" in out
-    assert "C 100%, R 50%" in out and "1 lines refused" in out and "eval score" in out and "--facts <facts.json>" in out
-
-
-def test_eval_golden_refuses_q_and_unknown_codes_with_exit_2(golden_ready, capsys):
-    assert run("eval", "golden", "rfp.pdf", "--codes", "RQ") == 2
-    assert "Q" in capsys.readouterr().err
+    assert "2 cannot be resolved" in out and "fine" in out
+    assert "gone-one" in out and "gone-two" in out and out.count("UNRESOLVED") == 2 and "0 facts of document 1" in out
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    assert run("eval", "chat", cases, *store) == 2  # refuses before any model call, naming every case it cannot run
+    err = capsys.readouterr().err
+    assert "2 of 3 cases cannot be resolved" in err and "gone-one" in err and "gone-two" in err
 
 
 def test_web_serves_on_this_machine_with_the_chosen_folder(tmp_path, monkeypatch, capsys):

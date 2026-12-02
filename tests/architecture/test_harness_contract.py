@@ -52,9 +52,9 @@ def test_llm_names_import_with_their_fields() -> None:
 
     assert issubclass(CallFailed, Exception) and issubclass(RateLimited, Exception)
     assert not issubclass(CallFailed, RateLimited) and not issubclass(RateLimited, CallFailed)
-    assert [n for n, _ in _fields(llm.Request)] == ["system", "document", "task", "effort", "max_output_tokens", "cache_key"]
+    assert [n for n, _ in _fields(llm.Request)] == ["system", "document", "task", "effort", "max_output_tokens", "cache_key", "schema"]
     request = llm.Request("s", "d", "t")
-    assert (request.effort, request.max_output_tokens, request.cache_key) == ("low", 3000, None)
+    assert (request.effort, request.max_output_tokens, request.cache_key, request.schema) == ("low", 3000, None, None)
     assert [n for n, _ in _fields(llm.Response)] == ["text", "truncated", "usage"]
     assert list(inspect.signature(LLMClient.complete).parameters) == ["self", "request", "on_text"]
     assert inspect.iscoroutinefunction(LLMClient.complete)

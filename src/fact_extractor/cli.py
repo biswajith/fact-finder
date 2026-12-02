@@ -4,7 +4,8 @@
     fact-extractor extract FILE            read one file as a bid of one document
     fact-extractor bid create|add|speakers|show|run
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|stability|golden
+    fact-extractor eval score|bid|chat|stability
+    fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
 from __future__ import annotations
@@ -27,8 +28,11 @@ from .bid.steps import StepEvent
 from .domain.records import Rec, items, rec_list, strs
 from .domain.units import Tagged
 from .eval.chat_eval import Result
+from .eval.label_score import Prediction
 from .extract import Config
 from .llm import LLMClient, OpenAIClient
+from .playbooks import Playbook
+from .playbooks import load as load_playbook
 from .read import read, tag
 from .settings import Settings, apply_dotenv, export_runs_dir
 
@@ -104,7 +108,12 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
-    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
+    try:
+        cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
+                     layers=args.layers, key_votes=int(args.key_votes or args.votes), mention_votes=int(args.mention_votes or args.votes),
+                     output=args.output, json_shape=args.json_shape)
+    except ValueError as e:
+        raise SystemExit(f"error: {e}") from None
     return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
 
@@ -121,21 +130,21 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     """Read one file as a bid of one document, store the result, and build the bid's fact list; or show the stored result."""
     from .bid import process
     from .eval.stability import diff
-    from .extract import VERSION
+    from .extract import version_for
     from .store import Layout, ResultKey, ResultStore, version_of
 
     root = _store(args, settings)
     bid, d = _one_document_bid(args, root)
     store = ResultStore(Layout(root))
     previous = store.latest(d.doc_id, d.sha256)
-    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(VERSION, "rfp@1")))
+    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(version_for(_extract_config(args)), "rfp@1")))
     if found is not None and not args.refresh:
         facts, report = rec_list(store.document(found, "facts")), store.document(found, "report")
         _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
         print(f"stored result {found.paths.folder} from {found.created}: {len(facts)} facts. No model call. "
               "Use --refresh to extract again.", file=sys.stderr)
         return 0
-    opts = process.Options(cfg=_extract_config(args))
+    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model)  # the report prices each layer's calls at it
     saved = asyncio.run(process.Reader(bid, OpenAIClient(args.model), store, opts=opts).extract(d.no, fresh=True))
     facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
     build(bid)
@@ -149,12 +158,24 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def _output_args(p: argparse.ArgumentParser, *, default: str | None) -> None:
+    p.add_argument("--output", choices=("lines", "json"), default=default,
+                   help="lines (default): the LABEL answer is pipe-delimited lines; json: schema-constrained JSON (joined layers only)")
+    p.add_argument("--json-shape", choices=("array", "object"), default=None if default is None else "array",
+                   help="json only: array (one entry per unit) or object (one required property per unit ID)")
+
+
 def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("file")
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
     p.add_argument("--deal-id", required=True)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
+    p.add_argument("--layers", choices=("joined", "split"), default="joined",
+                   help="joined (default): one LABEL call gives the label, key and names; split: calls of their own for each")
+    _output_args(p, default="lines")
+    p.add_argument("--key-votes", type=int, default=None, help="split only: KEY passes per unit (default: --votes)")
+    p.add_argument("--mention-votes", type=int, default=None, help="split only: MENTIONS passes per unit (default: --votes)")
     p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
     p.add_argument("--refresh", action="store_true", help="extract again even when this file already has a stored result")
     p.add_argument("--no-statements", action="store_true", help="show every fact in the document's own words")
@@ -289,7 +310,11 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     async def summarise() -> None:
         await summaries.build_missing(ledger)
 
-    opts = process.Options(votes=args.votes, on_step=say, after_build=summarise)
+    try:
+        opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
+                               model=args.model or settings.model, on_step=say, after_build=summarise)
+    except ValueError as e:
+        return _fail(str(e))
     reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)
     n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_api_key else None))
     for message in failed:
@@ -333,6 +358,8 @@ def _bid_show_args(p: argparse.ArgumentParser) -> None:
 def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("bid")
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
+    p.add_argument("--layers", choices=("joined", "split"), default=None, help="split: the key and the names in calls of their own (default: joined)")
+    _output_args(p, default=None)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
     _store_arg(p)
 
@@ -427,8 +454,9 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
     store = _store(args, settings)
     try:
         if args.list:
-            print(chat_eval.listing(store, str(args.cases)))
-            return 0
+            lines, unresolved = chat_eval.listing(store, str(args.cases))
+            print(lines)
+            return 2 if unresolved else 0
         if not settings.has_api_key:
             return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
         out = Path(str(args.out)) if args.out else store / "_chateval" / time.strftime("%Y-%m-%d_%H%M%S")
@@ -447,35 +475,112 @@ def _chat_progress(r: Result) -> None:
     print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.messages} messages, {r.seconds}s", file=sys.stderr)
 
 
-def run_eval_golden(args: argparse.Namespace, settings: Settings) -> int:
-    from .eval import golden
-    from .store import safe_name
+# --- eval: the unit label set -------------------------------------------------------------------
 
-    if (missing := golden.missing_dependency()) is not None:
-        return _fail(f"The golden-dataset builder needs the evals extra ({missing} is missing): uv sync --extra evals")
-    if not settings.has_api_key:
-        return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
-    codes = str(args.codes).upper()
-    if not codes or any(c not in golden.CODES for c in codes):
-        print(f"--codes takes letters from {golden.CODES}; Q (contradictions) is not supported", file=sys.stderr)
-        return 2
-    doc_id = _doc_id(args)
-    out = Path(str(args.out)) if args.out else settings.runs_dir / safe_name(doc_id) / "golden"
-    r = golden.build(str(args.file), out, codes=codes, cases=int(args.cases), config=str(args.config), doc_id=doc_id,
-                     log=lambda m: print(m, file=sys.stderr))
-    _golden_report(r)
+
+def _label_error(e: Exception) -> int:
+    return _fail(f"labels: {e}")
+
+
+def _playbook(args: argparse.Namespace) -> Playbook:
+    return load_playbook(str(args.playbook))
+
+
+def run_eval_label_sample(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import label_file, label_run, score as sc
+
+    out = Path(str(args.out))
+    if out.exists() and not args.force:
+        return _fail(f"{out} exists and may hold a person's labels; pass --force to replace it")
+    items = [item for path in args.gold for item in sc.read_lines(path)]
+    source = Path(str(args.file))
+    file = label_run.sample_file(_tagged(args), items, source=source, playbook=str(args.playbook), n=int(args.n), seed=int(args.seed))
+    label_file.write(out, file)
+    given = sum(bool(r.reference) for r in file.rows)
+    print(f"{len(file.rows)} units of {file.meta['units_in_document']} written to {out}; {given} have a reference label")
     return 0
 
 
-def _golden_report(r: Rec) -> None:
-    by_code = r["by_code"] if isinstance(r["by_code"], dict) else {}
-    coverage = r["coverage"] if isinstance(r["coverage"], dict) else {}
-    print(f"{r['accepted']} reference facts in {r['gold']}: " + ", ".join(f"{c} {n}" for c, n in by_code.items()))
-    print("This is a checked sample of the RFP's facts, not every fact: a score against it is recall on the sample.")
-    print("goldset coverage (share of the document's sections a checked case touches): "
-          + ", ".join(f"{c} {float(v):.0%}" for c, v in coverage.items() if isinstance(v, (int, float))))
-    print(f"{r['rejected']} lines refused ({r['rejected_file']}), {r['needs_human']} cases need a human; report: {r['report']}")
-    print(f"Next: fact-extractor eval score {r['gold']} --facts <facts.json>")
+def run_eval_label_annotate(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import annotate, label_file, label_run
+    from .llm import CallLog, Logged, purpose_of
+
+    if not settings.has_api_key:
+        return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+    model = str(args.model or settings.annotator_model or settings.model)
+    path, source, pb = Path(str(args.labels)), Path(str(args.file)), _playbook(args)
+    try:
+        file, doc = label_file.read(path), _tagged(args)
+        label_run.check_source(file, doc, source)
+        log = CallLog()
+        client = Logged(OpenAIClient(model), log, model=model, purpose=purpose_of)
+        done, left = asyncio.run(label_run.annotate_file(file, annotate.Annotator(doc, pb, client)))
+    except (label_file.LabelFileError, OSError) as e:
+        return _label_error(e)
+    done.meta.update({"annotator": model, "annotator_effort": annotate.EFFORT, "annotator_cost_usd": f"{log.total_cost():.4f}"})
+    label_file.write(path, done)
+    print(f"{len(done.rows) - left} of {len(done.rows)} units labelled by {model} (effort {annotate.EFFORT}); "
+          f"{sum(bool(r.unsure) for r in done.rows)} unsure; about ${log.total_cost():.4f}")
+    return 0
+
+
+def _predictions(args: argparse.Namespace) -> list[dict[str, Prediction]]:
+    from .eval import label_run
+
+    return [label_run.load_predictions(p, _playbook(args)) for p in args.result or []]
+
+
+def run_eval_labels(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import label_file, label_score
+
+    try:
+        rows = label_file.read(str(args.labels)).rows
+        runs = _predictions(args)
+    except (label_file.LabelFileError, OSError) as e:
+        return _label_error(e)
+    for path, preds in zip(args.result, runs):
+        scored = label_score.score(rows, preds)
+        print(f"== {path}\n{label_score.report(scored)}\n")
+        if args.json:
+            Path(f"{args.json}.{Path(path).parent.name}.json" if len(runs) > 1 else str(args.json)).write_text(
+                json.dumps(label_score.as_json(scored), indent=2), encoding="utf-8")
+    return 0
+
+
+def run_eval_label_review(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import label_file, label_review
+
+    try:
+        file = label_file.read(str(args.labels))
+        runs = _predictions(args)
+    except (label_file.LabelFileError, OSError) as e:
+        return _label_error(e)
+    rows = label_review.sheet_rows(file, runs)
+    shown = runs[0] if args.show_extractor and runs else None
+    Path(str(args.out)).write_text(label_review.write_sheet(rows, file.meta, shown), encoding="utf-8")
+    print(f"{len(rows)} of {len(file.rows)} units need a person; fill the `human` column of {args.out} "
+          f"(a code, - for no point, = for a continuation), then: fact-extractor eval label-merge {args.labels} {args.out}")
+    return 0
+
+
+def run_eval_label_merge(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import label_file, label_review
+
+    try:
+        file = label_file.read(str(args.labels))
+        sheet = label_review.read_sheet(Path(str(args.sheet)).read_text(encoding="utf-8"))
+        merged, n = label_file.merge(file, sheet, _playbook_codes(args))
+    except (label_file.LabelFileError, OSError) as e:
+        return _label_error(e)
+    label_file.write(str(args.labels), merged)
+    print(f"{n} rows got a human label; {sum(not r.human for r in merged.rows)} of {len(merged.rows)} are still unreviewed")
+    return 0
+
+
+def _playbook_codes(args: argparse.Namespace) -> tuple[str, ...]:
+    from .eval import annotate
+
+    return annotate.codes_of(_playbook(args))
 
 
 def _eval_score_args(p: argparse.ArgumentParser) -> None:
@@ -508,13 +613,50 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
 
 
-def _eval_golden_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("file")
+def _labels_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("labels", help="the label file, TSV (evals/labels/NAME.tsv)")
+    p.add_argument("--playbook", default="rfp", help="the playbook whose categories apply (default rfp)")
+
+
+def _result_arg(p: argparse.ArgumentParser, *, required: bool) -> None:
+    p.add_argument("--result", action="append", required=required, metavar="PATH",
+                   help="a stored result's labels.json, or its folder; repeat for several runs")
+
+
+def _eval_label_sample_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("file", help="the document the units are drawn from")
+    p.add_argument("--gold", nargs="+", required=True, help="reference lists whose codes fill `reference`")
+    p.add_argument("--out", required=True, help="the label file to write")
+    p.add_argument("--n", type=int, default=150, help="units to draw (default 150)")
+    p.add_argument("--seed", type=int, default=1)
+    p.add_argument("--playbook", default="rfp")
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
-    p.add_argument("--out", default=None, help="folder for the run; defaults to runs/<doc id>/golden")
-    p.add_argument("--codes", default="BCGXDSER", help="categories to build, a subset of BCGXDSER (Q is not supported)")
-    p.add_argument("--cases", type=int, default=30, help="checked cases to aim for per category")
-    p.add_argument("--config", default="goldset.yaml", help="goldset settings; case budgets are raised to fit --cases")
+    p.add_argument("--force", action="store_true", help="replace an existing label file")
+
+
+def _eval_label_annotate_args(p: argparse.ArgumentParser) -> None:
+    _labels_arg(p)
+    p.add_argument("file", help="the document the label file was drawn from")
+    p.add_argument("--model", default=None, help="the annotator; default $FACT_EXTRACTOR_ANNOTATOR_MODEL, else the extraction model")
+    p.add_argument("--doc-id", default=None, help="defaults to the file name")
+
+
+def _eval_labels_args(p: argparse.ArgumentParser) -> None:
+    _labels_arg(p)
+    _result_arg(p, required=True)
+    p.add_argument("--json", default=None, help="write the figures here (one file per run when there are several)")
+
+
+def _eval_label_review_args(p: argparse.ArgumentParser) -> None:
+    _labels_arg(p)
+    _result_arg(p, required=False)
+    p.add_argument("--out", required=True, help="the review sheet to write")
+    p.add_argument("--show-extractor", action="store_true", help="show the first run's label in the sheet (it pulls a reviewer towards it)")
+
+
+def _eval_label_merge_args(p: argparse.ArgumentParser) -> None:
+    _labels_arg(p)
+    p.add_argument("sheet", help="the filled review sheet")
 
 
 # --- the tables ---------------------------------------------------------------------------------
@@ -545,8 +687,12 @@ EVAL_COMMANDS = (
     Command("bid", "score a built bid against a key of relations, sides and groups (no model call)", _eval_bid_args, run_eval_bid),
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
-    Command("golden", "build a reference fact list with the golden-dataset builder (evals extra, spends API tokens)",
-            _eval_golden_args, run_eval_golden),
+    Command("label-sample", "draw the units to label, at random over all units, and fill `reference` (no model call)",
+            _eval_label_sample_args, run_eval_label_sample),
+    Command("label-annotate", "a second model labels the sampled units (spends API tokens)", _eval_label_annotate_args, run_eval_label_annotate),
+    Command("labels", "precision and recall of a run's unit labels against a label file (no model call)", _eval_labels_args, run_eval_labels),
+    Command("label-review", "write the rows of a label file a person must decide", _eval_label_review_args, run_eval_label_review),
+    Command("label-merge", "put a filled review sheet back into the label file", _eval_label_merge_args, run_eval_label_merge),
 )
 COMMANDS = (
     Command("tag", "print the tagged text sent to the model", _file_args, run_tag),
@@ -556,7 +702,7 @@ COMMANDS = (
     Command("web", "open the chat workspace in a browser (needs the web extra)", _web_args, run_web),
 )
 GROUPS = (("bid", "a bid: several documents about one opportunity, read one by one and listed together", BID_COMMANDS),
-          ("eval", "score runs, bids and chat cases; build reference lists", EVAL_COMMANDS))
+          ("eval", "score runs, bids and chat cases; measure the unit labels", EVAL_COMMANDS))
 
 
 def _add(sub: argparse._SubParsersAction[argparse.ArgumentParser], c: Command) -> None:

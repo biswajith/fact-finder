@@ -100,7 +100,7 @@ Personal `settings.local.json` stays ignored.
    - GET routes, jq over `runs/`.
 2. **Ask first, and work on a copy**, before anything that spends tokens or changes a bid:
    - `bid run`, `bid add`, `extract` (it reads a new file);
-   - `eval chat` without `--list`, `eval golden`;
+   - `eval chat` without `--list`, `eval label-annotate`;
    - any POST, PATCH or DELETE route;
    - `scripts/rebuild_bid.py`.
 
@@ -245,7 +245,7 @@ the `dates` section, written by the model with one row per event, its date and t
    - **check / xref**: the Q fact's `origin`, and `xref` in `report.json`. External references and attachments missing
      from the PDF are never errors (D 6.7).
    - **pair**: `answers/pairs.json` probability ≥ 0.7. The 0.5 to 0.7 band only marks the fact `stale = "may conflict"`
-     (`bid/pairs.py:8`, `:32-33`), and those thresholds are unmeasured.
+     (`bid/pairs.py:14`, `:39-40`), and those thresholds are unmeasured.
    - **consistency**: raised when a fact was added or edited, at probability ≥ 0.7 over the top 8 related facts
      (`ledger/consistency.py:32`, D 11).
    - **raised**: the chat or the user raised it. Go to T5.

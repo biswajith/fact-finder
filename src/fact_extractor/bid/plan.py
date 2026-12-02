@@ -13,7 +13,7 @@ from .. import playbooks
 from ..domain.records import Rec, as_list
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged
-from ..extract import VERSION as EXTRACT_VERSION
+from ..extract import VERSION as EXTRACT_VERSION  # the plan prices the default (joined) mode
 from ..extract import Config, chunks
 from ..llm.cost import CHAT, estimate
 from ..read import read_bytes, tag

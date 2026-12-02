@@ -18,7 +18,7 @@ Use an entry only when the evidence matches it. An entry explains a BY DESIGN ve
 | E11 | A call can't be extracted until its speakers are confirmed | The readiness gate: a wrong side creates false conflicts | D 7.8; D 7.23; `src/fact_extractor/bid/intake.py:309-317` `def _missing_speakers` | Confirm every speaker's side in the Documents step |
 | E12 | An adviser hired by the buyer counts as the buyer | An "other" who acts for the buyer is level 2 | D 7.23; `src/fact_extractor/bid/levels.py:19-20` `the buyer's adviser too` | Change the speaker's side before the read |
 | E13 | The same person is listed twice ("Lauren", "Lauren from Budget and Management Services") | A name is kept only as the document writes it | D 1.13 | Put both on the same side |
-| E14 | A scanned PDF gives no facts, or fails with "the document has no text" | Text PDFs only | `src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`; `src/fact_extractor/bid/process.py:278-279` `the document has no text` | Upload an OCR'd file |
+| E14 | A scanned PDF gives no facts, or fails with "the document has no text" | Text PDFs only | `src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`; `src/fact_extractor/bid/process.py:286-287` `the document has no text` | Upload an OCR'd file |
 | E15 | A law cited, or an attachment missing from the PDF, is not flagged as an error | Attachments are often supplied separately | D 6.7 | Nothing: list it as a file to obtain |
 | E16 | Repeated points show as one card; list items sit under one title | Groups change how facts are shown, never which facts exist | D 3.9; D 3.10 | Ungroup |
 | E17 | A correction never changes `build/facts.json` | Changes go to an append-only ledger and are replayed on top | D 9.1; `src/fact_extractor/ledger/service.py:3-5` `are never touched` | Nothing: this is what makes undo exact |
@@ -32,7 +32,7 @@ Use an entry only when the evidence matches it. An entry explains a BY DESIGN ve
 | E25 | A summary stays stale after a restart | The rebuild queue is in memory; a restart loses it | D 10.6 | Press Generate |
 | E26 | The first call of a reading shows 0 cached tokens | It warms the cache for the others | D 13.2 | Nothing |
 | E27 | Two documents dropped together: the second waits | One job at a time per bid | D 7.27; `src/fact_extractor/bid/jobs.py:1-2` `run one at a time` | Wait |
-| E28 | `FACT_EXTRACTOR_CHAT_PLANNING=heavy` stops the server from starting | A setting from a removed mode fails loudly instead of running another mode | D 16.4; `src/fact_extractor/settings.py:81-87` `that mode is gone` | Unset it |
+| E28 | `FACT_EXTRACTOR_CHAT_PLANNING=heavy` stops the server from starting | A setting from a removed mode fails loudly instead of running another mode | D 16.4; `src/fact_extractor/settings.py:84-90` `that mode is gone` | Unset it |
 | E29 | "Export CSV for sharing" lacks some facts | Facts that cite only internal documents are left out, and internal citations are dropped | D 4.5; `src/fact_extractor/ledger/listing.py:229-231` `def external_view` | Use the team export inside the team |
 | E30 | RELATE, the 0.5 to 0.7 review band, the 0.7 threshold and the "depends" question give a wrong answer | They were never measured on real data | D 7.18; D 7.19; D 7.26; "Never measured" in `docs/DECISIONS.md` | See below |
 

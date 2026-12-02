@@ -2,9 +2,6 @@
 
 They apply to the new packages. The old modules are exempt until the phase that deletes them;
 `source.OLD_MODULES` lists them and only shrinks.
-
-`goldset` (src/goldset) is a package of its own: it imports nothing from `fact_extractor`, and only the
-`eval` layer imports it. It follows the same shape, typing and print rules.
 """
 
 from __future__ import annotations
@@ -13,8 +10,7 @@ import ast
 from pathlib import Path
 
 import pytest
-from source import GOLDSET as GOLDSET_DIR
-from source import LAYERS, LEAVES, NOT_YET_NEW, OLD_MODULES, PKG, files, goldset_files, is_new, layer_of, parse
+from source import LAYERS, LEAVES, NOT_YET_NEW, OLD_MODULES, PKG, files, is_new, layer_of, parse
 
 NEW = files(new=True)
 ID = [str(p.relative_to(PKG)) for p in NEW]
@@ -22,8 +18,6 @@ ID = [str(p.relative_to(PKG)) for p in NEW]
 
 def _module_of(path: Path) -> list[str]:
     """The dotted package a file sits in, as parts: `read/pdf.py` -> [fact_extractor, read]."""
-    if GOLDSET_DIR in path.parents:
-        return ["goldset", *path.relative_to(GOLDSET_DIR).parts[:-1]]
     rel = path.relative_to(PKG)
     return ["fact_extractor", *rel.parts[:-1]]
 
@@ -124,43 +118,6 @@ def _banned_typing(path: Path) -> list[str]:
 @pytest.mark.parametrize("path", NEW, ids=ID)
 def test_no_any_cast_or_type_ignore(path: Path) -> None:
     bad = _banned_typing(path)
-    assert not bad, "\n".join(bad)
-
-
-GOLDSET = goldset_files()
-GOLDSET_ID = [p.name for p in GOLDSET]
-
-
-@pytest.mark.parametrize("path", GOLDSET, ids=GOLDSET_ID)
-def test_goldset_imports_nothing_from_fact_extractor(path: Path) -> None:
-    bad = [f"{path.name}:{line} imports {name}" for name, line in _imports(path) if name.split(".")[0] == "fact_extractor"]
-    assert not bad, "\n".join(bad)
-
-
-@pytest.mark.parametrize("path", GOLDSET, ids=GOLDSET_ID)
-def test_goldset_has_no_any_cast_or_type_ignore(path: Path) -> None:
-    bad = _banned_typing(path)
-    assert not bad, "\n".join(bad)
-
-
-@pytest.mark.parametrize("path", GOLDSET, ids=GOLDSET_ID)
-def test_goldset_reads_the_environment_and_prints_only_in_its_cli(path: Path) -> None:
-    if path.name == "cli.py":
-        return
-    bad = []
-    for node in ast.walk(parse(path)):
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "os":
-            bad.append(f"{path.name}:{node.lineno} uses os.{node.attr}")
-        if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "print":
-            bad.append(f"{path.name}:{node.lineno} print()")
-    assert not bad, "\n".join(bad)
-
-
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_only_the_eval_layer_imports_goldset(path: Path) -> None:
-    if layer_of(path.relative_to(PKG)) == "eval":
-        return
-    bad = [f"{path.name}:{line} imports {name}" for name, line in _imports(path) if name.split(".")[0] == "goldset"]
     assert not bad, "\n".join(bad)
 
 
