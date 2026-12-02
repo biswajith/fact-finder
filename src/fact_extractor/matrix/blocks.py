@@ -94,6 +94,14 @@ def label_in(label: str, unit_text: str) -> bool:
     return bool(words) and all(compact(w) in compact(unit_text) for w in words)
 
 
+def part_identity(volume: str, label: str) -> str:
+    """What makes two parts the same part though documents word them differently: the volume and the label's
+    identifier ("Attachment A", "Section 3"), else the whole label."""
+    m = _IDENT.match(label)
+    ident = compact((m.group(1) or "") + m.group(2)) if m else compact(label)
+    return f"{compact(volume)}|{ident}"
+
+
 def _words_in(phrase: str, unit_text: str) -> bool:
     body = compact(unit_text)
     if compact(phrase) and compact(phrase) in body:

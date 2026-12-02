@@ -280,7 +280,7 @@ Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matri
   (2026-12-02): nothing used them.
 
 **The ceiling** (`evals/matrix/oracle.py`, which writes the answers from the reference directly): on Caldera, 93 of 94
-requirements in the matrix, 84 of 93 places right (30 places beyond the reference's), 39 of 39 blocks and 13 of 13
+requirements in the matrix, 83 of 93 places right (29 places beyond the reference's), 39 of 39 blocks and 13 of 13
 parts (2026-12-02). The scorer counts places beyond the reference's apart from "right", since a row put everywhere
 would otherwise score right. What is
 left is the code's, not the model's:
@@ -340,3 +340,26 @@ Recommended: revert the uncommitted matrix code now, keep this document, and bui
    and checked by the user.
 5. **A hold-out RFP.** Still needed: a federal RFP with Section L and M, and one with an addendum.
 6. **The earlier code.** Set aside in `git stash`, not committed. Building starts at step 1.
+
+### The second model run (2026-12-02)
+
+`caldera-2` drafted again from scratch with the revised prompts, with the user's OK: 4 calls, 20.4k tokens in, 4.1k out,
+26 seconds, $0.004. Scored with the code at the end of that day:
+
+| | First run | Second run |
+| --- | --- | --- |
+| Requirements in the matrix | 93 of 94 | 93 of 94 |
+| Blocks found | 38 of 39 | 39 of 39 (the confidentiality notice) |
+| Kinds that differ from the reference | 6 | 3 (General Terms is contract, 5.5 is instructions) |
+| Places right | 80 of 93 | 76 of 93 |
+| Places beyond the reference's | 57 | 57 |
+| Outline parts | 13 of 13 | 12 of 13 (Volume 3's forms are named one by one, not as one part) |
+
+- R-30 now goes to Section 7 (the out-of-scope sentence reaches PLACE), and M-1 to M-5 to the cover letter.
+- Two code fixes came out of this run, with no further model call. The RFP and the workbook both named Attachments A
+  and B, worded differently, so each was two parts and every form row got both; a later document's part now joins the
+  earlier one with the same volume and identifier. The model placed 5.1 on every part one by one; every part of a
+  volume is now that volume, and every volume the whole proposal.
+- That second fix explains the fall from 80 or 81 to 76: five places counted as right only because they covered every
+  part (T-1 to T-4 on both Volume 2 parts; CAL-030 on all of them). They now read "All of Volume 2" and "Whole
+  proposal", and the scorer marks them wrong.

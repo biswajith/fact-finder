@@ -14,7 +14,7 @@ import asyncio
 import hashlib
 import json
 from collections import Counter
-from collections.abc import Callable, Collection, Iterable, Mapping, Sequence
+from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field, replace
 
 from ..bid.manifest import Bid, BidDocument
@@ -30,7 +30,7 @@ from ..llm import CallLog, CompletionClient, ModelUnavailable
 from ..store import read_json_or, write_json
 from . import blocks as blocks_step
 from . import crosswalk, places, rows
-from .model import NONE, ROW_KINDS, Block, Part, Place, Row, place_list, unit_ref
+from .model import NONE, ROW_KINDS, VOLUME, WHOLE, Block, Part, Place, Row, place_list, unit_ref
 
 @dataclass(frozen=True)
 class DocState:
@@ -135,7 +135,7 @@ class MatrixService:
         units = {d.no: self._units(bid, d) for d in docs}
         states: list[DocState] = []
         found: list[Block] = []
-        parts: dict[str, Part] = {}
+        parts: dict[str, Part] = {}  # by identity: the first document to name a part names it
         problems: list[str] = []
         for d in docs:
             got = sub(saved, str(d.no))
@@ -151,8 +151,7 @@ class MatrixService:
                 else:
                     problems.append(f"{d.label}: block {b.label} names units the document no longer has")
             for raw in rec_list(got.get("parts")):
-                p = Part.from_json(raw)
-                parts.setdefault(p.key, p)
+                _add_part(parts, Part.from_json(raw))
         return docs, units, states, found, [*parts.values()], problems
 
     # --- the view -----------------------------------------------------------------------------
@@ -165,17 +164,18 @@ class MatrixService:
         team = team_decisions(ledger)
         block_place = _block_places(blocks, sub(sub(stored, "crosswalk"), "places"), team)
         found = {r.key: r for r in rows.build(blocks, ledger.state().facts, units)}
-        known_places = {t for _, t, _ in place_list(parts)}
+        known_places = {t: t for _, t, _ in place_list(parts)} | {a: p.key for p in parts for a in p.also}
         ctx = _Placing({b.key: b for b in blocks}, block_place, sub(sub(stored, "places"), "rows"), team,
                        {unit_ref(p.doc_no, p.cite): p.key for p in parts},
-                       {unit_ref(b.doc_no, u): b.key for b in blocks for u in b.units}, known_places)
+                       {unit_ref(b.doc_no, u): b.key for b in blocks for u in b.units}, known_places,
+                       {VOLUME + v: frozenset(p.key for p in parts if p.volume == v) for v in {p.volume for p in parts if p.volume}})
         in_matrix, outside, unplaced, excluded = _sorted(found.values(), ctx)
         counts = Counter(r.block for r in in_matrix)
         block_views = [BlockView(b, ctx.place_of_block(b.key), counts[b.key], b.kind in ROW_KINDS) for b in blocks]
         known = {b.key for b in blocks} | set(found)
         lost = [{**sub(e, "fields"), "at": e.get("at"), "id": e.get("id")}
                 for group in (team.block, team.row, team.excluded, team.answer) for key, e in group.items()
-                if key not in known or not set(strs(sub(e, "fields"), "targets")) <= known_places]
+                if key not in known or not set(strs(sub(e, "fields"), "targets")) <= set(known_places)]
         asked = sub(sub(stored, "places"), "rows")
         placeable = [r for r in found.values() if needs_row_place(r, ctx.blocks.get(r.block))]
         todo = sum(s.status != "read" for s in states)
@@ -278,6 +278,14 @@ class MatrixService:
                 return
 
 
+def _add_part(parts: dict[str, Part], p: Part) -> None:
+    """A part named by a later document joins the same part an earlier one named, as another name for it."""
+    ident = blocks_step.part_identity(p.volume, p.label)
+    same = parts.setdefault(ident, p)
+    if same.key != p.key and p.key not in same.also:
+        parts[ident] = replace(same, also=(*same.also, p.key))
+
+
 def _step_errors(stored: Rec) -> list[str]:
     out = []
     for step, what in (("crosswalk", "where each section is answered"), ("places", "where each form row is answered")):
@@ -339,15 +347,28 @@ class _Placing:
     team: _Team
     naming: Mapping[str, str]  # the unit that names a part -> the part
     unit_block: Mapping[str, str]  # a unit -> the block it is in
-    known: Collection[str]  # every place there is now
+    known: Mapping[str, str]  # every place there is now, and each other name of a part, to the place
+    volumes: Mapping[str, frozenset[str]]  # `volume:<v>` -> the parts in it
 
     def place_of_block(self, key: str) -> Place:
-        return _known(self.block_place.get(key, Place((), "")), self.known)
+        return self.tidy(self.block_place.get(key, Place((), "")))
+
+    def tidy(self, p: Place) -> Place:
+        """A place in the outline's own names, without places that are gone, and every part of a volume as the volume
+        (every volume as the whole proposal)."""
+        p = _known(p, self.known)
+        targets = list(p.targets)
+        for volume, keys in self.volumes.items():
+            if keys and keys <= set(targets) | {volume}:
+                targets = [volume, *(t for t in targets if t not in keys and t != volume)]
+        if len(self.volumes) > 1 and set(self.volumes) <= set(targets):
+            targets = [WHOLE, *(t for t in targets if t not in self.volumes)]
+        return p if tuple(targets) == p.targets else replace(p, targets=tuple(dict.fromkeys(targets)))
 
 
-def _known(p: Place, known: Collection[str]) -> Place:
-    """A place without targets that are no longer places (a part renamed or gone)."""
-    kept = tuple(t for t in p.targets if t in known)
+def _known(p: Place, known: Mapping[str, str]) -> Place:
+    """A place in the outline's own names, without targets that are no longer places (a part renamed or gone)."""
+    kept = tuple(dict.fromkeys(known[t] for t in p.targets if t in known))
     return p if kept == p.targets else replace(p, targets=kept)
 
 
@@ -367,7 +388,7 @@ def place_of(r: Row, ctx: _Placing) -> Place:
     5. a requirement in a background block: PLACE's suggestion (`none`: outside the proposal);
     6. its block's place.
     A place that is no longer a part of the outline is dropped."""
-    return _known(_place(r, ctx), ctx.known)
+    return ctx.tidy(_place(r, ctx))
 
 
 def _place(r: Row, ctx: _Placing) -> Place:

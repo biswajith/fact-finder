@@ -65,6 +65,7 @@ class Part:
     cite: str  # the unit that names it
     criteria: tuple[str, ...] = ()
     problems: tuple[str, ...] = ()
+    also: tuple[str, ...] = ()  # keys of the same part as another document names it; not stored, set when read
 
     def to_json(self) -> Rec:
         return {"key": self.key, "volume": self.volume, "label": self.label, "title": self.title, "limit": self.limit,

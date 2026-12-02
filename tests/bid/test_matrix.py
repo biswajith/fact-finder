@@ -347,7 +347,7 @@ def test_a_form_row_keeps_the_place_of_the_block_that_restates_it():
     row = Row("rfp|M-1", "rfp|form", 2, "M-1", "Host in the US", ("d2:r1", "d2:s1"), origin="form row")
     ctx = _Placing({}, {"rfp|form": Place(("Form A",), "cited", "d2:x"), "rfp|4.2": Place(("Tab 1",), "cited", "d2:y")},
                    {"rfp|M-1": {"targets": ["Section 4"]}}, _Team(), {}, {"d2:r1": "rfp|form", "d2:s1": "rfp|4.2"},
-                   {"Form A", "Tab 1", "Section 4", NONE})
+                   {t: t for t in ("Form A", "Tab 1", "Section 4", NONE)}, {})
     assert place_of(row, ctx) == Place(("Form A", "Tab 1", "Section 4"), "suggested", "d2:x")
 
 
@@ -357,7 +357,7 @@ def test_a_background_row_the_model_places_nowhere_is_outside():
 
     row = Row("rfp|bg|x", "rfp|bg", 2, "1. About", "Go live by May", ("d2:s1",))
     bg = Block("rfp|bg", 2, "1. About", "background", "s1", ("s1",))
-    ctx = _Placing({"rfp|bg": bg}, {}, {"rfp|bg|x": {"targets": [NONE]}}, _Team(), {}, {}, {NONE})
+    ctx = _Placing({"rfp|bg": bg}, {}, {"rfp|bg|x": {"targets": [NONE]}}, _Team(), {}, {}, {NONE: NONE}, {})
     assert place_of(row, ctx) == Place((NONE,), "suggested")
 
 
@@ -380,3 +380,22 @@ def test_an_attachment_counts_as_held_only_by_its_own_name():
     bl = [Block("rfp|9", 2, "9. Terms", "contract", "h", ("h", "a")), Block("rfp|10", 2, "Attachment 10. Prices", "return form", "x", ("x",))]
     assert [r.text for r in build(bl, [], units) if "Contract on" in r.text] == [
         "Contract on Attachment 1, or redline it (Attachment 1 is not in the bid)"]
+
+
+def test_the_same_part_named_by_two_documents_is_one_part():
+    assert blocks.part_identity("Volume 3", "Attachment A, Requirements Compliance Matrix") == \
+        blocks.part_identity("Volume 3", "Attachment A")
+    assert blocks.part_identity("Volume 3", "Attachment A") != blocks.part_identity("Volume 2", "Attachment A")
+    assert blocks.part_identity("Volume 2", "Pricing assumptions") != blocks.part_identity("Volume 2", "Price form")
+
+
+def test_every_part_of_a_volume_is_the_volume_and_every_volume_the_whole():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team
+
+    places = ["V1 / A", "V1 / B", "V2 / C", "volume:V1", "volume:V2", WHOLE, NONE]
+    ctx = _Placing({}, {}, {}, _Team(), {}, {}, {t: t for t in places},
+                   {"volume:V1": frozenset({"V1 / A", "V1 / B"}), "volume:V2": frozenset({"V2 / C"})})
+    assert ctx.tidy(Place(("V1 / A", "V1 / B"), "cited")).targets == ("volume:V1",)
+    assert ctx.tidy(Place(("V1 / A", "V1 / B", "V2 / C"), "cited")).targets == (WHOLE,)
+    assert ctx.tidy(Place(("V1 / A", "gone"), "cited")).targets == ("V1 / A",)
