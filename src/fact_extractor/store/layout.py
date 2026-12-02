@@ -12,6 +12,8 @@
         index.json          result key -> result folder
         <doc>/<result>/     meta.json, units.json, labels.json, facts.json, report.json, relations.json,
                             alignment.json, source.<ext>
+      _pictures/
+        <version>/<hash>.json   the model's reading of one picture, by the hash of its image: read once, reused
 
 Every name that comes from outside is checked: one that would leave its folder raises `UnsafePath`.
 """
@@ -25,6 +27,7 @@ from .fs import check_name, safe_join, safe_name
 
 BIDS = "_bids"
 DOCS = "_docs"
+PICTURES = "_pictures"
 
 
 @dataclass(frozen=True)
@@ -163,6 +166,10 @@ class Layout:
     @property
     def index(self) -> Path:
         return self.docs / "index.json"
+
+    def picture_reading(self, version: str, image_hash: str) -> Path:
+        """Where the reading of one picture is kept, by the reading version and the hash of the image."""
+        return safe_join(self.root / PICTURES, check_name(version), check_name(f"{image_hash}.json"))
 
     def doc_folder(self, doc_id: str) -> Path:
         """The folder of a document's results; the name is made safe, the index keeps the true document ID."""

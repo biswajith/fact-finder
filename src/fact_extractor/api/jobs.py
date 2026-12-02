@@ -13,6 +13,7 @@ from ..bid.jobs import JobFailed, Outcome
 from ..bid.manifest import Bid
 from ..bid.plan import plan
 from ..bid.steps import Listener
+from ..extract.pictures import PictureReader
 from ..ledger import BadRequest, NotFound
 from ..llm import CallLog
 from ..store import ResultStore
@@ -47,7 +48,9 @@ class ReadingJob:
         async def summarise() -> None:
             await writer.build_missing(ledger)
 
-        opts = BP.Options(votes=self.votes, on_step=say, log=log, after_build=summarise)
+        client = self.svc.models.pictures(self.model, log)
+        pictures = PictureReader(client, self.svc.layout) if client is not None else None
+        opts = BP.Options(votes=self.votes, on_step=say, log=log, after_build=summarise, pictures=pictures)
         reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
         return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)
 

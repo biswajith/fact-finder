@@ -103,6 +103,15 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - PDF: each raster image placement; one under half an inch on a side, one 90% of the page's height or more (a scan, a background), and one on 40% of the pages and at least 3 (a logo) are left out, the same share as running headers. The page and box are where it is. Vector drawings are not read.
     - The prompts did not change; `SourceUnit` (the harness's facade) did not change either: a Word picture's place travels by key (`number_units(refs=…)`).
     - Sources: `read/word.py` `pictures_of`; `read/pdf.py` `_pictures`; `read/cut.py` `picture`; `read/source.py` `next_id`; `store/documents.py`.
+16. **A picture is read by the model, once** (x-4, 2026-12-01). One PICTURE call per picture unit, with the image (a Word picture from its part in the stored file, a PDF picture rendered from its box at 2x), the section, the alt text and the text just before and after it.
+    - Closed where it can be: the kind (diagram, chart, table, plan or map, screenshot, photo, logo or decoration, signature, other) and whether it carries information. Then one line per piece of information: a table row, a labelled chart value, a diagram element or connection. Values copied as the picture writes them; an unlabelled chart value only as "about"; unreadable text is "illegible".
+    - The picture unit's text becomes `(picture, diagram: <title>)`; each line is a `reading` unit after it (`p3.f1.1`, `p3.f1.2`), with the picture's page, section and box. LABEL labels them like any unit, so a fact can come from a picture. A picture that carries no information (a logo, a seal) gets no lines.
+    - **This departs from 1.1 on purpose:** a reading line is the model's words, not the document's, and it exists only after a model call. It is kept stable by being stored and reused: `runs/_pictures/<READ_VERSION>/<sha256 of the image>.json`, read once for every document and bid that has the same image (0.6). Its kind is `reading`, never `sentence`, so the app can always tell it apart; a figure check against a reading checks the reading, never the source.
+    - Its own client (`llm/picture.py`, structured output, effort medium), like the chat and the Decisions calls: `Request`, the harness's facade, stays text only.
+    - A picture that cannot be taken from the file (an EMF or WMF, a part that is gone, over 15 MB), or whose call fails or answers badly, stays an unread `(picture)` unit; the document is still read. The result's report has `pictures`: read, reused, unreadable, failed, tokens.
+    - The API and the CLI always pass a picture reader; only tests read without one (pictures stay unread under the same version).
+    - Unit IDs of pictures and their readings are understood by the CHECK parser and sorted in place (`extract/check.py` UNIT_ID, `ledger/records.py` id_position).
+    - Sources: `extract/pictures.py`; `read/pictures.py`; `llm/picture.py`; `bid/process.py` `_read_pictures`; `store/layout.py` `picture_reading`.
 
 ## 2. Unit labelling and voting
 

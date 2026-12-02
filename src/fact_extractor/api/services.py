@@ -16,7 +16,7 @@ from ..chat import Planning
 from ..chat.judge import planning_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
-from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, OpenAIClient
+from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, OpenAIClient, OpenAIPicture, PictureClient
 from ..read import mupdf
 from ..settings import Settings
 from ..store import Layout
@@ -30,6 +30,10 @@ class Models(Protocol):
     new file, who is on which side)."""
 
     def reader(self, model: str | None) -> LLMClient: ...
+
+    def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
+        """The client a job reads pictures with (DECISIONS 1.16); None leaves them unread."""
+        ...
 
     def small(self) -> LLMClient | None: ...
 
@@ -58,6 +62,9 @@ class OpenAIModels:
         if not self.settings.has_api_key:
             raise ModelUnavailable("OPENAI_API_KEY is not set")
         return OpenAIClient(model or self.settings.model)
+
+    def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
+        return OpenAIPicture(model or self.settings.model, log=log) if self.settings.has_api_key else None
 
     def writer(self, log: CallLog) -> SummaryService:
         return SummaryService(log=log)

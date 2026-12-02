@@ -30,6 +30,7 @@ from .domain.units import Tagged
 from .eval.chat_eval import Result
 from .eval.label_score import Prediction
 from .extract import Config
+from .extract.pictures import PictureReader
 from .llm import LLMClient, OpenAIClient
 from .playbooks import Playbook
 from .playbooks import load as load_playbook
@@ -107,6 +108,14 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
     return bid, intake.update_document(bid, d.no, doc_id=doc_id, playbook="rfp", confirmed=True)
 
 
+def _pictures(args: argparse.Namespace, settings: Settings) -> PictureReader:
+    """The reader of a document's pictures (DECISIONS 1.16), keeping its readings in the runs folder."""
+    from .llm import OpenAIPicture
+    from .store import Layout
+
+    return PictureReader(OpenAIPicture(args.model or settings.model), Layout(_store(args, settings)))
+
+
 def _extract_config(args: argparse.Namespace) -> Config:
     try:
         cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
@@ -144,7 +153,8 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
         print(f"stored result {found.paths.folder} from {found.created}: {len(facts)} facts. No model call. "
               "Use --refresh to extract again.", file=sys.stderr)
         return 0
-    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model)  # the report prices each layer's calls at it
+    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model,  # the report prices each layer's calls at it
+                           pictures=_pictures(args, settings))
     saved = asyncio.run(process.Reader(bid, OpenAIClient(args.model), store, opts=opts).extract(d.no, fresh=True))
     facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
     build(bid)
@@ -312,7 +322,8 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
 
     try:
         opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
-                               model=args.model or settings.model, on_step=say, after_build=summarise)
+                               model=args.model or settings.model, on_step=say, after_build=summarise,
+                               pictures=_pictures(args, settings))
     except ValueError as e:
         return _fail(str(e))
     reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)

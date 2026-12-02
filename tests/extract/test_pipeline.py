@@ -16,7 +16,7 @@ def test_the_defaults_are_the_measured_ones():
     assert (cfg.votes, cfg.units_per_label_call, cfg.units_per_state_call, cfg.max_parallel) == (3, 60, 40, 48)
     assert (cfg.call_timeout, cfg.warmup_timeout, cfg.rate_limit_retries) == (120.0, 10.0, 5)
     assert cfg.xref_max_output_tokens == 12000 and cfg.keys and cfg.statements and cfg.check and cfg.xref
-    assert VERSION == "x-3"
+    assert VERSION == "x-4"
 
 
 def big(pages: int, per_page: int):

@@ -1,6 +1,6 @@
 """The one fake model for every test: no network, every call recorded, replies chosen by what the call is for.
 
-`Scripted` stands in for all four clients:
+`Scripted` stands in for all five clients:
 
 - extraction (`complete`): the reply is looked up by the call's purpose (`LABEL`, `STATE`, `CHECK`, ...), or
   comes from `default`; it streams to `on_text` in small pieces like the real client;
@@ -8,7 +8,8 @@
   recorded request holds the schema, so a test can read it;
 - plain completion (`ask`): replies are taken from a list in order, or from a function of the two messages;
 - chat (`stream`): each call plays the next scripted turn (text pieces, tool calls, usage);
-- decisions (`choice`, `predicates`): a fixed answer.
+- decisions (`choice`, `predicates`): a fixed answer;
+- pictures (`read`): replies are taken from a list in order, or from a function of the call; every call is recorded.
 """
 
 from __future__ import annotations
@@ -20,6 +21,7 @@ from dataclasses import dataclass, field
 from ..domain.usage import Usage
 from .chat import ChatEvent, ChatMessage, ToolSpec
 from .decisions import Chosen, DecisionCall, Predicted
+from .picture import PictureCall
 from .types import Request, Response, purpose_of
 
 Reply = str | Exception | Callable[[Request], str | Exception]
@@ -50,6 +52,7 @@ class Scripted:
     chunk: int = 7  # characters per streamed piece
     truncate_at: int | None = None  # cut every reply here and report it truncated
     completions: Sequence[str] | Callable[[str, str], str] = ()
+    readings: Sequence[str | Exception] | Callable[[PictureCall], str | Exception] = ()
     chat_turns: Sequence[Sequence[ChatEvent]] = ()
     chosen: str | None = None  # the label `choice` picks; the first label when None
     probability: float = 0.9  # what `predicates` answers for every question
@@ -57,6 +60,7 @@ class Scripted:
     asked: list[tuple[str, str]] = field(default_factory=list)
     chat_calls: list[ChatCall] = field(default_factory=list)
     decisions: list[DecisionAsked] = field(default_factory=list)
+    pictures: list[PictureCall] = field(default_factory=list)
     _seen_prefixes: set[tuple[str, str]] = field(default_factory=set)
 
     # --- extraction ---------------------------------------------------------------------
@@ -94,6 +98,20 @@ class Scripted:
         if len(self.asked) > len(self.completions):
             raise AssertionError("no scripted completion left")
         return self.completions[len(self.asked) - 1]
+
+    # --- pictures -----------------------------------------------------------------------
+
+    async def read(self, call: PictureCall) -> tuple[str, Usage]:
+        self.pictures.append(call)
+        if callable(self.readings):
+            reply = self.readings(call)
+        elif len(self.pictures) > len(self.readings):
+            raise AssertionError("no scripted picture reading left")
+        else:
+            reply = self.readings[len(self.pictures) - 1]
+        if isinstance(reply, Exception):
+            raise reply
+        return reply, Usage(input_tokens=800, output_tokens=len(reply) // 4)
 
     # --- chat ---------------------------------------------------------------------------
 

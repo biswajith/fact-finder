@@ -118,3 +118,21 @@ def render_page(pdf: Path, page: int, boxes: Sequence[Box | None], *, zoom: floa
             r = pymupdf.Rect(r.x0 - 1.5, r.y0 - 1.5, r.x1 + 1.5, r.y1 + 1.5)
             p.draw_rect(r, color=(0.85, 0.45, 0.0), fill=(1.0, 0.85, 0.0), fill_opacity=0.35, width=0.8)
         return bytes(p.get_pixmap(matrix=pymupdf.Matrix(zoom, zoom)).tobytes("png"))
+
+
+def render_box(data: bytes, page: int, box: Box, *, zoom: float = 2.0) -> bytes:
+    """PNG of one box ([x0, y0, x1, y1], PDF points) of the 1-based `page` of a PDF's bytes: a picture as it is printed.
+    A page that does not exist raises IndexError."""
+    with pymupdf.open(stream=data, filetype="pdf") as doc:
+        if not 1 <= page <= doc.page_count:
+            raise IndexError(f"no page {page}")
+        pix = doc[page - 1].get_pixmap(clip=pymupdf.Rect(box), matrix=pymupdf.Matrix(zoom, zoom))
+        return bytes(pix.tobytes("png"))
+
+
+def to_png(data: bytes) -> bytes | None:
+    """An image in a format a model does not take (BMP, TIFF) as PNG; None when it cannot be decoded (EMF, WMF)."""
+    try:
+        return bytes(pymupdf.Pixmap(data).tobytes("png"))
+    except Exception:  # a format the library cannot open is left unread
+        return None

@@ -33,7 +33,7 @@ Q|side 1 vs side 2, in under 30 words|ID of side 1,ID of side 2|
 Do not report differences in wording that mean the same thing.
 After the last line write: END|number of lines. If there is none, write only: END|0"""
 
-UNIT_ID = re.compile(r"^p\d+\.(?:h\d+|t\d+r\d+|\d+)$")
+UNIT_ID = re.compile(r"^p\d+\.(?:h\d+|t\d+r\d+|f\d+(?:\.\d+)?|\d+)$")
 
 
 @dataclass(frozen=True)

@@ -19,11 +19,12 @@ from dataclasses import dataclass
 from .. import playbooks
 from ..domain.records import Rec, as_list, items, strs, sub, text
 from ..domain.types import Json
-from ..domain.units import Tagged
+from ..domain.units import Document, Tagged
 from ..extract import JsonShape, Layers, Output, version_for
 from ..extract import Config, Job, Result, speakers
 from ..extract import extract as extract_facts
 from ..extract import facts as _facts
+from ..extract.pictures import PictureReader, PictureReport
 from ..llm import CallLog, DecisionsClient, LLMClient
 from ..read import read_bytes, tag
 from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
@@ -47,6 +48,7 @@ class Options:
     json_shape: JsonShape | None = None
     on_step: Listener | None = None
     log: CallLog | None = None
+    pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.16); None (tests) leaves them unread
     model: str = ""
     after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
 
@@ -198,6 +200,7 @@ class Reader:
 
     def __init__(self, bid: Bid, client: LLMClient, store: ResultStore, *, opts: Options | None = None) -> None:
         self.bid, self.client, self.store, self.opts = bid, client, store, opts or Options()
+        self._picture_reports: dict[int, PictureReport] = {}
 
     def _say(self, no: int, step: str, status: str, *, detail: str = "") -> None:
         if self.opts.on_step:
@@ -229,9 +232,21 @@ class Reader:
         return stored_of(self.bid.layout, old) if old is not None else None
 
     async def _read(self, d: BidDocument, pb: playbooks.Playbook) -> Tagged:
-        document = await asyncio.to_thread(read_bytes, self.bid.data(d), d.file_name, d.doc_id)
+        data = self.bid.data(d)
+        document = await asyncio.to_thread(read_bytes, data, d.file_name, d.doc_id)
+        document = await self._read_pictures(d, document, data)
         tagged = tag(document)
         return with_voices(tagged, d.voices, d.speakers) if pb.spoken else tagged
+
+    async def _read_pictures(self, d: BidDocument, document: Document, data: bytes) -> Document:
+        """The document with its pictures read, when there is a reader and a picture; as it is otherwise."""
+        reader = self.opts.pictures
+        if reader is None or not any(u.kind == "picture" for u in document.units):
+            return document
+        self._say(d.no, "cut", "running", detail="reading the pictures")
+        document, report = await reader.read(document, data, d.file_name)
+        self._picture_reports[d.no] = report
+        return document
 
     async def _extract(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged) -> Result:
         deal, cfg = self.bid.manifest().deal_id, config_for(pb, self.opts)
@@ -285,9 +300,13 @@ class Reader:
         tagged = await self._read(d, pb)
         if not tagged.anchors:
             raise ValueError("the document has no text")
-        self._say(no, "cut", "done", detail=f"{len(tagged.anchors)} units")
+        pictures = self._picture_reports.pop(no, None)
+        seen = f", {pictures.pictures} pictures ({pictures.read} read, {pictures.reused} reused)" if pictures else ""
+        self._say(no, "cut", "done", detail=f"{len(tagged.anchors)} units{seen}")
         self._say(no, "extract", "running")
         result = await self._extract(d, pb, tagged)
+        if pictures is not None:
+            result.report["pictures"] = dataclasses.asdict(pictures)
         for r in result.facts:
             apply_levels(r, pb)
         self._say(no, "extract", "done", detail=f"{len(result.facts)} facts")

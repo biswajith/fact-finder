@@ -55,8 +55,8 @@ def model(shape: str, *, short_once: bool = False, cut_once: bool = False) -> Sc
 
 
 def test_the_stored_version_names_the_mode_and_the_default_is_unchanged():
-    assert version_for(Config()) == VERSION == "x-3"
-    assert version_for(ARRAY) == "x-3+json-array" and version_for(OBJECT) == "x-3+json-object"
+    assert version_for(Config()) == VERSION == "x-4"
+    assert version_for(ARRAY) == "x-4+json-array" and version_for(OBJECT) == "x-4+json-object"
 
 
 def test_json_with_split_layers_is_refused():

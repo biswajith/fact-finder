@@ -10,7 +10,7 @@ from ..read.tag import tag
 from .fs import read_json_or
 from .layout import ResultPaths
 
-_KINDS: tuple[Kind, ...] = ("sentence", "heading", "table_row", "list_item", "picture")
+_KINDS: tuple[Kind, ...] = ("sentence", "heading", "table_row", "list_item", "picture", "reading")
 
 
 def unit_rows(doc: Tagged) -> list[Json]:

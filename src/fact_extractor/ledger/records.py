@@ -8,7 +8,7 @@ from collections.abc import Sequence
 from ..domain.records import Rec, as_list, items, number, rec_list, recs, text
 from ..domain.types import Json
 
-_ID = re.compile(r"^p(\d+)\.(?:(\d+)|h(\d+)|t(\d+)r(\d+))$")
+_ID = re.compile(r"^p(\d+)\.(?:(\d+)|h(\d+)|t(\d+)r(\d+)|f(\d+)(?:\.(\d+))?)$")
 _FAR = 10**9
 
 
@@ -69,8 +69,8 @@ def normalize(records: Sequence[Rec]) -> list[Rec]:
 
 
 def id_position(cid: str) -> tuple[int, int, int, int, str]:
-    """Sort key of a source ID: page, number, then plain sentences before headings and table rows of the same number.
-    Unknown shapes sort last."""
+    """Sort key of a source ID: page, number, then plain sentences before headings, table rows and pictures (a picture's
+    reading lines after it) of the same number. Unknown shapes sort last."""
     m = _ID.match(cid)
     if not m:
         return (_FAR, _FAR, 9, 0, cid)
@@ -79,6 +79,8 @@ def id_position(cid: str) -> tuple[int, int, int, int, str]:
         return (page, int(m.group(2)), 0, 0, "")
     if m.group(3):
         return (page, int(m.group(3)), 1, 0, "")
+    if m.group(6):
+        return (page, int(m.group(6)), 3, int(m.group(7) or 0), "")
     return (page, int(m.group(4)), 2, int(m.group(5)), "")
 
 

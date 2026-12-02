@@ -46,7 +46,9 @@ from .state import parse_statements, state_task
 #      majority; a fact stores what its units mention as `mentions` (domain/names.py joins the names of a bid).
 # x-3: a picture in a Word or PDF file is a unit (`p3.f1`, text `(picture)` or `(picture: <alt text>)`); the IDs of
 #      the text around it do not change (DECISIONS 1.15). The prompts are those of x-2.
-VERSION = "x-3"
+# x-4: a picture is read (PICTURE, extract/pictures.py): its unit says what it is, `(picture, diagram: <title>)`, and
+#      each line of its reading is a `reading` unit after it (`p3.f1.1`), labelled like any unit (DECISIONS 1.16).
+VERSION = "x-4"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 

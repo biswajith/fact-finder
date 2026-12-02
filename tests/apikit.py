@@ -57,6 +57,9 @@ class ScriptedModels:
         self.reader_client, self.small_client = reader_client, small_client
         self.summaries = summaries or SummaryService(summary_model())
 
+    def pictures(self, model: str | None, log: CallLog) -> None:
+        return None  # API tests leave pictures unread; tests/extract/test_picture_reading.py reads them
+
     def reader(self, model: str | None) -> LLMClient:
         from fact_extractor.llm import ModelUnavailable
 

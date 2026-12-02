@@ -59,7 +59,7 @@ async def test_a_split_result_is_stored_under_its_own_version_and_is_not_taken_f
     assert again.requests and split.paths.folder != joined.paths.folder
     store = ResultStore(bid.layout)
     versions = {s.key.version for s in store.results(d.doc_id)}
-    assert versions == {"x-3/deal-notes@1", "x-3+split/deal-notes@1"}
+    assert versions == {"x-4/deal-notes@1", "x-4+split/deal-notes@1"}
     reused = ScriptedClient(lambda r: pytest.fail("a model call"))
     assert (await read(bid, d.no, reused, layers="split")).paths.folder == split.paths.folder
 
@@ -119,3 +119,35 @@ async def test_another_party_gives_level_3_without_unclear_and_its_units_name_it
     phone = next(f for f in saved.facts() if "Maybe the budget grows." in f["source_text"])
     assert phone["level"] == 3 and "unclear" not in phone["flags"] and phone["citations"][0]["speaker"] == "+1 845-555-0142"
     assert stored_of(bid.layout, bid.document(d.no)) is not None
+
+
+async def test_a_bid_reads_its_pictures_before_labelling_and_reports_them(bid, tmp_path):
+    import io
+
+    import docx
+    import pymupdf
+    from docx.shared import Cm
+
+    from fact_extractor.extract.pictures import PictureReader
+    from fact_extractor.llm import Scripted
+
+    pix = pymupdf.Pixmap(pymupdf.csRGB, pymupdf.IRect(0, 0, 300, 150), False)
+    pix.set_rect(pix.irect, (20, 100, 160))
+    word = docx.Document()
+    word.add_paragraph("Their budget is 90,000 dollars.")
+    word.add_picture(io.BytesIO(bytes(pix.tobytes("png"))), width=Cm(8))
+    data = io.BytesIO()
+    word.save(data)
+    d = put(bid, data.getvalue(), "deal.docx", playbook="deal-notes", issue_date="2026-08-14")
+    reading = json.dumps({"kind": "chart", "carries_information": True, "title": "Spend by year",
+                          "lines": ["2025: 40,000 dollars", "2026: 50,000 dollars"]})
+    client, pictures = ScriptedClient(label_handler(RULES)), Scripted(readings=[reading])
+    steps = []
+    saved = await read(bid, d.no, client, pictures=PictureReader(pictures, bid.layout), on_step=steps.append)
+    label_docs = {r.document for r in client.requests if task_name(r) == "LABEL"}
+    assert all("[p1.f1] (picture, chart: Spend by year)\n[p1.f1.1] 2025: 40,000 dollars\n" in doc for doc in label_docs)
+    tagged = saved.tagged()
+    assert tagged is not None and tagged.anchors["p1.f1.2"].kind == "reading"
+    report = json.loads(saved.paths.report.read_text())
+    assert report["pictures"]["read"] == 1 and report["pictures"]["failed"] == []
+    assert any(e.step == "cut" and e.status == "done" and "1 pictures (1 read, 0 reused)" in e.detail for e in steps)
