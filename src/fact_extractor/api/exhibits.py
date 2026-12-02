@@ -15,7 +15,7 @@ from typing import Literal
 from fastapi import APIRouter
 from fastapi.responses import Response
 
-from ..bid.manifest import Bid, BidDocument
+from ..bid.manifest import BidDocument
 from ..bid.stored import stored_of
 from ..domain.records import Rec, number, recs, text
 from ..domain import tables
@@ -157,17 +157,3 @@ def row_exhibits(facts: Sequence[Rec], units: Callable[[int], Sequence[Unit]]) -
     """The pictures an Overview row's facts were read from, then the tables two or more of their rows are in."""
     cites = [c for f in facts for c in recs(f, "citations")]
     return [*_pictures_of(cites), *_tables_of(cites, units)]
-
-
-def units_by_no(svc: Services, bid: Bid) -> Callable[[int], Sequence[Unit]]:
-    """The units of each document by its number, read once per request; none for a document that is gone or unread."""
-    seen: dict[int, Sequence[Unit]] = {}
-
-    def get(no: int) -> Sequence[Unit]:
-        if no not in seen:
-            try:
-                seen[no] = units_of(svc, bid.document(no))
-            except (KeyError, NotFound):
-                seen[no] = []
-        return seen[no]
-    return get
