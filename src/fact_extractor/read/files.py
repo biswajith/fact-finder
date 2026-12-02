@@ -51,8 +51,14 @@ def source_units(data: bytes, name: str) -> list[SourceUnit]:
 def read_bytes(data: bytes, name: str, doc_id: str | None = None) -> Document:
     """The document of a file's bytes. `name` gives the format; `doc_id` defaults to the name without its suffix."""
     doc_id = Path(name).stem if doc_id is None else doc_id
-    if form_of(name, data) == "pdf":
+    form = form_of(name, data)
+    if form == "pdf":
         doc = cut_pages(doc_id, read_pdf(data), name)
+    elif form == "word":
+        from .word import read_word_pictures
+
+        units, refs = read_word_pictures(data)
+        doc = number_units(doc_id, units, name, refs=refs)[0]
     else:
         doc = number_units(doc_id, source_units(data, name), name)[0]
     if len(doc.units) > MAX_UNITS:
@@ -76,7 +82,7 @@ def plain_text(data: bytes, name: str, *, words: int | None = None, pages: int |
 
             lines = mupdf.plain_pdf_text(data, pages)
         else:
-            lines = [u.text for u in source_units(data, name)]
+            lines = [u.text for u in source_units(data, name) if u.kind != "picture"]
     except Exception:  # an unreadable file is still a document the user can classify by hand
         return ""
     return _first_words(lines, words)

@@ -655,8 +655,30 @@ def test_fixtures_exist_and_are_small():
         load.path(kind)
 
 
+# The intended differences of x-3 (DECISIONS 1.15): a picture is a unit, and a unit has a `ref` (empty but for a Word
+# picture). Taking the picture units out of what the readers give now must give back the stored tagging, so no other
+# unit, ID or line moved; the pictures themselves are pinned below.
+_PICTURE_LINE = re.compile(r"^\[p\d+\.f\d+\] .*\n", re.M)
+PICTURES = {  # a scope diagram (Durham p4) and three seals or logos, each on one page only
+    "RFP-UC26-039 ACTUARIAL SERVICES FOR ULSTER COUNTY SELF INSURANCE PLAN.pdf": ["p1.f1", "p16.f1"],
+    "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf": ["p1.f1", "p4.f1"],
+}
+
+
+def without_pictures(tagging: dict) -> dict:
+    return {name: {**doc, "tag": _PICTURE_LINE.sub("", doc["tag"]),
+                   "anchors": [a for a in doc["anchors"] if a["kind"] != "picture"]} for name, doc in tagging.items()}
+
+
+def with_refs(stored: dict) -> dict:
+    return {name: {**doc, "anchors": [{**a, "ref": ""} for a in doc["anchors"]]} for name, doc in stored.items()}
+
+
 def test_tagging_matches():
-    check("tagging", produce_tagging())
+    produced = produce_tagging()
+    assert without_pictures(produced) == with_refs(load.read("tagging")), "the code no longer reproduces golden fixture 'tagging'"
+    pictures = {name: [a["id"] for a in doc["anchors"] if a["kind"] == "picture"] for name, doc in produced.items()}
+    assert {name: ids for name, ids in pictures.items() if ids} == PICTURES
 
 
 def test_prompts_match():

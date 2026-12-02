@@ -47,8 +47,17 @@ class RawTable:
 
 
 @dataclass(frozen=True)
+class RawImage:
+    """One placement of a raster image on a page."""
+
+    bbox: Box
+    digest: str  # the same image placed again (a logo on every page) has the same digest
+
+
+@dataclass(frozen=True)
 class RawPage:
     label: str  # the page's own label, "" when it has none
     height: float
     pieces: tuple[Piece, ...]  # text lines outside tables
     tables: tuple[RawTable, ...]
+    images: tuple[RawImage, ...] = ()

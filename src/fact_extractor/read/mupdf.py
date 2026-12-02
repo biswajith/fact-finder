@@ -12,7 +12,7 @@ from pathlib import Path
 
 import pymupdf
 
-from .raw import Box, Piece, RawPage, RawSpan, RawTable, Row, Word
+from .raw import Box, Piece, RawImage, RawPage, RawSpan, RawTable, Row, Word
 
 def _box(values: tuple[float, ...] | list[float]) -> Box:
     return (float(values[0]), float(values[1]), float(values[2]), float(values[3]))
@@ -60,10 +60,24 @@ def _found_tables(page: pymupdf.Page) -> list[pymupdf.table.Table]:
         return []
 
 
+def _images(page: pymupdf.Page) -> tuple[RawImage, ...]:
+    """Every placement of a raster image on the page. Vector drawings are not images and are not read."""
+    try:
+        infos = page.get_image_info(hashes=True)
+    except Exception:  # an image the library cannot describe is left out
+        return ()
+    out = []
+    for info in infos:
+        digest = info.get("digest")
+        out.append(RawImage(_box(info["bbox"]), digest.hex() if isinstance(digest, bytes) else str(info.get("number", ""))))
+    return tuple(out)
+
+
 def _page(page: pymupdf.Page) -> RawPage:
     tables = _found_tables(page)
     pieces = _pieces(page, [pymupdf.Rect(t.bbox) for t in tables])
-    return RawPage(str(page.get_label() or ""), float(page.rect.height), pieces, tuple(_table(page, t) for t in tables))
+    return RawPage(str(page.get_label() or ""), float(page.rect.height), pieces, tuple(_table(page, t) for t in tables),
+                   _images(page))
 
 
 def load_pdf(source: Path | str | bytes) -> list[RawPage]:

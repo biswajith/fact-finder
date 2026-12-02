@@ -1,10 +1,10 @@
-"""Cutting pages of blocks into units (spec 4.1): headings, sentences, list items and table rows get their IDs."""
+"""Cutting pages of blocks into units (spec 4.1): headings, sentences, list items, table rows and pictures get their IDs."""
 
 from __future__ import annotations
 
 from ..domain.types import DocId, Kind, UnitId
-from ..domain.units import BBox, Document, Unit
-from .blocks import Heading, Page, Paragraph, Span, Table
+from ..domain.units import PICTURE_TEXT, BBox, Document, Unit
+from .blocks import Block, Heading, Page, Paragraph, Picture, Span, Table
 from .split import split_long, split_sentences, table_row_text
 
 
@@ -52,11 +52,11 @@ class _Cutter:
         self.section = ""
         self.prev_header: list[str] | None = None
         self.page: Page | None = None
-        self.n_sent = self.n_head = self.n_table = 0
+        self.n_sent = self.n_head = self.n_table = self.n_picture = 0
 
     def start_page(self, page: Page) -> None:
         self.page = page
-        self.n_sent = self.n_head = self.n_table = 0
+        self.n_sent = self.n_head = self.n_table = self.n_picture = 0
 
     def add(self, uid: str, text: str, *, bbox: BBox | None, kind: Kind) -> None:
         page = self.page
@@ -96,11 +96,19 @@ class _Cutter:
             bbox = block.row_bboxes[r - 1] if r - 1 < len(block.row_bboxes) else None
             self.add(f"p{self.page.number}.t{self.n_table}r{r}", table_row_text(header, row), bbox=bbox, kind="table_row")
 
-    def block(self, index: int, block: Heading | Paragraph | Table) -> None:
+    def picture(self, block: Picture) -> None:
+        """A picture has its own counter, so it never moves the IDs of the text around it."""
+        assert self.page is not None
+        self.n_picture += 1
+        self.add(f"p{self.page.number}.f{self.n_picture}", PICTURE_TEXT, bbox=block.bbox, kind="picture")
+
+    def block(self, index: int, block: Block) -> None:
         if isinstance(block, Heading):
             self.heading(block)
         elif isinstance(block, Paragraph):
             self.paragraph(block)
+        elif isinstance(block, Picture):
+            self.picture(block)
         else:
             self.table(block, index == 0)
 
@@ -111,6 +119,8 @@ def cut_pages(doc_id: str, pages: list[Page], source_name: str = "") -> Document
     cutter = _Cutter(DocId(doc_id))
     for page in pages:
         cutter.start_page(page)
-        for index, block in enumerate(page.blocks):
+        index = 0  # a picture does not count: a table under a picture is still the first text on its page
+        for block in page.blocks:
             cutter.block(index, block)
+            index += not isinstance(block, Picture)
     return Document(DocId(doc_id), tuple(cutter.units), len(pages), source_name)

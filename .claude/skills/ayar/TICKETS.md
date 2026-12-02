@@ -179,7 +179,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:47` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
+   (`src/fact_extractor/extract/pipeline.py:49` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -244,7 +244,7 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "the file is larger than 100 MB" (413) | `src/fact_extractor/api/documents.py:21-23` `MAX_UPLOAD` | **BY DESIGN** |
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
-| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:58-59` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
+| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:64-65` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:72-77` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:78-79` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:84-85` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |

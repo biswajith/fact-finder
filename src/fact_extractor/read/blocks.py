@@ -1,4 +1,4 @@
-"""The blocks a reader finds on a page, before they are cut into units: headings, paragraphs and tables."""
+"""The blocks a reader finds on a page, before they are cut into units: headings, paragraphs, tables and pictures."""
 
 from __future__ import annotations
 
@@ -38,7 +38,14 @@ class Table:
     row_bboxes: list[BBox | None] = field(default_factory=list)
 
 
-Block = Heading | Paragraph | Table
+@dataclass(frozen=True)
+class Picture:
+    """A picture on the page; its page and box are where it is."""
+
+    bbox: BBox
+
+
+Block = Heading | Paragraph | Table | Picture
 
 
 @dataclass(frozen=True)

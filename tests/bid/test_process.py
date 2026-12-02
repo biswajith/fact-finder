@@ -59,7 +59,7 @@ async def test_a_split_result_is_stored_under_its_own_version_and_is_not_taken_f
     assert again.requests and split.paths.folder != joined.paths.folder
     store = ResultStore(bid.layout)
     versions = {s.key.version for s in store.results(d.doc_id)}
-    assert versions == {"x-2/deal-notes@1", "x-2+split/deal-notes@1"}
+    assert versions == {"x-3/deal-notes@1", "x-3+split/deal-notes@1"}
     reused = ScriptedClient(lambda r: pytest.fail("a model call"))
     assert (await read(bid, d.no, reused, layers="split")).paths.folder == split.paths.folder
 

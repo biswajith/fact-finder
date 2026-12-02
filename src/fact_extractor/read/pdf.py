@@ -1,8 +1,9 @@
 """Read a text PDF into blocks: headings by font size or bold short lines, tables from the words on the page.
 
 Page labels and running headers/footers are removed from the body text. Scanned pages (no text layer)
-are out of scope (spec section 14). PyMuPDF is used only in `mupdf.py`; everything here works on the
-plain values it returns.
+are out of scope (spec section 14). A raster image that is content is a picture block; a small one, one as
+tall as the page, and one repeated on many pages (a logo) are not. Vector drawings are not read.
+PyMuPDF is used only in `mupdf.py`; everything here works on the plain values it returns.
 """
 
 from __future__ import annotations
@@ -14,13 +15,15 @@ from pathlib import Path
 
 from ..domain.units import BBox
 from .raw import Box, Piece, RawPage, RawTable, Word
-from .blocks import Block, Heading, Page, Paragraph, Span, Table
+from .blocks import Block, Heading, Page, Paragraph, Picture, Span, Table
 
 _LABEL = re.compile(r"^[-–\s]*(?:page\s+)?([ivxlcdm]+|\d+|[A-Z]-\d+)(?:\s+of\s+\d+)?[-–\s]*$", re.I)
 _BULLET = re.compile(r"^(?:[•●▪]\s*|[–\-*]\s+|\(?[a-z0-9]{1,3}[.)]\s+)", re.I)
 _NUMBERED_HEADING = re.compile(r"^(?:section\s+|article\s+|part\s+)?\d+(?:\.\d+)*\.?\s+\S", re.I)
 EDGE = 0.2  # top/bottom share of the page where running headers and footers live
 REPEAT_SHARE = 0.4  # a line on this share of pages (at least 3) is a running header
+MIN_PICTURE_POINTS = 36.0  # half an inch: a smaller image is a bullet, an icon or a rule
+PAGE_SIZED = 0.9  # an image this share of the page's height or more is a scan or a background, not a picture
 
 
 @dataclass(frozen=True)
@@ -38,7 +41,8 @@ def read_pdf(source: Path | str | bytes) -> list[Page]:
     raw = loader.load_pdf(source)
     lines = [group_lines(p.pieces) for p in raw]
     running = running_lines(raw, lines)
-    return [_read_page(p, i + 1, lines=ls, running=running) for i, (p, ls) in enumerate(zip(raw, lines))]
+    logos = running_images(raw)
+    return [_read_page(p, i + 1, lines=ls, running=running, logos=logos) for i, (p, ls) in enumerate(zip(raw, lines))]
 
 
 # --- running headers and footers ------------------------------------------------------------
@@ -171,6 +175,31 @@ def _text_items(raw: RawPage, lines: list[Line], running: set[str]) -> tuple[lis
     return flow.items, label
 
 
+# --- pictures -------------------------------------------------------------------------------
+
+
+def running_images(raw: list[RawPage]) -> set[str]:
+    """The digests of images placed on REPEAT_SHARE of the pages (and at least 3): logos and running decoration."""
+    seen = Counter(d for p in raw for d in {im.digest for im in p.images})
+    floor = max(3, REPEAT_SHARE * len(raw))
+    return {d for d, n in seen.items() if n >= floor}
+
+
+def _pictures(raw: RawPage, logos: set[str]) -> list[tuple[float, Block]]:
+    """The images of a page that are content, as picture blocks at their top edge; the same image in the same
+    place twice is one picture."""
+    out: dict[Box, tuple[float, Block]] = {}
+    for im in raw.images:
+        x0, y0, x1, y1 = im.bbox
+        small = min(x1 - x0, y1 - y0) < MIN_PICTURE_POINTS
+        page_sized = raw.height > 0 and (y1 - y0) >= PAGE_SIZED * raw.height
+        if small or page_sized or im.digest in logos:
+            continue
+        box = (round(x0, 1), round(y0, 1), round(x1, 1), round(y1, 1))
+        out.setdefault(box, (y0, Picture(box)))
+    return list(out.values())
+
+
 # --- tables ---------------------------------------------------------------------------------
 
 
@@ -242,8 +271,9 @@ def _table_block(t: RawTable) -> tuple[float, Table] | None:
     return t.bbox[1], Table(header, rows, boxes)
 
 
-def _read_page(raw: RawPage, number: int, *, lines: list[Line], running: set[str]) -> Page:
+def _read_page(raw: RawPage, number: int, *, lines: list[Line], running: set[str], logos: set[str] | None = None) -> Page:
     items, label = _text_items(raw, lines, running)
+    items.extend(_pictures(raw, logos or set()))
     for t in raw.tables:
         block = _table_block(t)
         if block is not None:

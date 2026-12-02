@@ -10,7 +10,7 @@ from ..read.tag import tag
 from .fs import read_json_or
 from .layout import ResultPaths
 
-_KINDS: tuple[Kind, ...] = ("sentence", "heading", "table_row", "list_item")
+_KINDS: tuple[Kind, ...] = ("sentence", "heading", "table_row", "list_item", "picture")
 
 
 def unit_rows(doc: Tagged) -> list[Json]:
@@ -18,8 +18,11 @@ def unit_rows(doc: Tagged) -> list[Json]:
     rows: list[Json] = []
     for u in doc.anchors.values():
         bbox: Json = [float(x) for x in u.bbox] if u.bbox else None
-        rows.append({"id": u.id, "kind": u.kind, "text": u.text, "page": u.page, "page_label": u.page_label,
-                     "section": u.section, "bbox": bbox, "speaker": u.speaker, "side": u.side})
+        row: dict[str, Json] = {"id": u.id, "kind": u.kind, "text": u.text, "page": u.page, "page_label": u.page_label,
+                                "section": u.section, "bbox": bbox, "speaker": u.speaker, "side": u.side}
+        if u.ref:  # only a Word picture has one: older files and text units stay as they were
+            row["ref"] = u.ref
+        rows.append(row)
     return rows
 
 
@@ -37,7 +40,7 @@ def _unit(row: Rec) -> Unit | None:
     if kind is None or not uid:
         return None
     return Unit(UnitId(uid), kind, text(row, "text"), number(row, "page"), text(row, "page_label"), text(row, "section"),
-                _bbox(row), text(row, "speaker"), text(row, "side"))
+                _bbox(row), text(row, "speaker"), text(row, "side"), text(row, "ref"))
 
 
 def tagged_from_rows(rows: Json, doc_id: str, pages: int = 0) -> Tagged | None:

@@ -50,7 +50,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
 
 ## 1. Document reading and cutting
 
-1. **Code cuts units** (sentence, heading, list item, table row) the same way every time, before any model call.
+1. **Code cuts units** (sentence, heading, list item, table row, picture) the same way every time, before any model call.
    - IDs: `p12.4`, `p12.h1`, `p12.t1r3`. A sentence over 60 words is split.
    - Why: the set of candidate facts and each fact's identity must not depend on the model.
    - Sources: fact-extraction-explained.html:216; `read/cut.py:1`; `read/split.py:7`.
@@ -96,6 +96,13 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Code keeps a name only if the document writes it.
     - Sources: `extract/speakers.py:24`; `extract/speakers.py:189`; multi-document-build-plan.md:5.
 14. **Store `units.json` with every result.** The workspace used to rebuild units from the PDF, which fails for non-PDF forms. Sources: multi-document-build-plan.md:100-102; `store/layout.py:13`.
+15. **A picture is a unit** (x-3, 2026-12-01). Before, a reader dropped every picture, so nothing a diagram, chart or table drawn as an image said could become a fact or be shown.
+    - IDs: `p3.f1`, from their own counter, so a picture never moves the ID of the text around it and no fact ID changes.
+    - Text: `(picture)`, or `(picture: <alt text>)` when Word gives alt text. What the picture shows is not read yet: that is a model call per picture (the next step), and its reading will be the model's words, not the buyer's.
+    - Word: each picture in a body paragraph, after the paragraph's text; one shown smaller than 48 px on a side is left out. `Unit.ref` is its part in the file (`word/media/image3.png`), so the picture is taken from the stored original when it is shown, not copied.
+    - PDF: each raster image placement; one under half an inch on a side, one 90% of the page's height or more (a scan, a background), and one on 40% of the pages and at least 3 (a logo) are left out, the same share as running headers. The page and box are where it is. Vector drawings are not read.
+    - The prompts did not change; `SourceUnit` (the harness's facade) did not change either: a Word picture's place travels by key (`number_units(refs=…)`).
+    - Sources: `read/word.py` `pictures_of`; `read/pdf.py` `_pictures`; `read/cut.py` `picture`; `read/source.py` `next_id`; `store/documents.py`.
 
 ## 2. Unit labelling and voting
 

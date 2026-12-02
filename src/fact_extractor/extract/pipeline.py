@@ -44,7 +44,9 @@ from .state import parse_statements, state_task
 #      facts' call as `origin` (it was `source_call`), and holds no per-document groups or summaries.
 # x-2: LABEL also lists the names each unit mentions (people, organisations, teams, systems, workstreams), voted by
 #      majority; a fact stores what its units mention as `mentions` (domain/names.py joins the names of a bid).
-VERSION = "x-2"
+# x-3: a picture in a Word or PDF file is a unit (`p3.f1`, text `(picture)` or `(picture: <alt text>)`); the IDs of
+#      the text around it do not change (DECISIONS 1.15). The prompts are those of x-2.
+VERSION = "x-3"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 

@@ -1,8 +1,8 @@
-"""Giving a caller's own units their short IDs: `p3.7`, `p3.h1`, `p3.t1r2`."""
+"""Giving a caller's own units their short IDs: `p3.7`, `p3.h1`, `p3.t1r2`, `p3.f1`."""
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Mapping, Sequence
 
 from ..domain.types import DocId, UnitId
 from ..domain.units import Document, SourceUnit, Unit
@@ -19,7 +19,7 @@ class _Numbering:
         self.page_no = 0
         self.run_page: int | None = None
         self.in_page = 0
-        self.sentences = self.headings = self.tables = self.rows = 0
+        self.sentences = self.headings = self.tables = self.rows = self.pictures = 0
         self.prev_was_row = False
 
     def place(self, unit: SourceUnit) -> None:
@@ -28,7 +28,7 @@ class _Numbering:
             self.page_no += 1
             self.run_page = unit.page
             self.in_page = 0
-            self.sentences = self.headings = self.tables = self.rows = 0
+            self.sentences = self.headings = self.tables = self.rows = self.pictures = 0
             self.prev_was_row = False
         self.in_page += 1
 
@@ -37,6 +37,10 @@ class _Numbering:
             self.headings += 1
             self.prev_was_row = False
             return f"p{self.page_no}.h{self.headings}"
+        if kind == "picture":  # its own counter: a picture never moves the IDs of the text around it
+            self.pictures += 1
+            self.prev_was_row = False
+            return f"p{self.page_no}.f{self.pictures}"
         if kind == "table_row":
             if not self.prev_was_row:
                 self.tables += 1
@@ -49,13 +53,15 @@ class _Numbering:
         return f"p{self.page_no}.{self.sentences}"
 
 
-def number_units(doc_id: str, source: Sequence[SourceUnit], source_name: str = "") -> tuple[Document, dict[UnitId, str]]:
+def number_units(doc_id: str, source: Sequence[SourceUnit], source_name: str = "", *,
+                 refs: Mapping[str, str] | None = None) -> tuple[Document, dict[UnitId, str]]:
     """The document of `source`, and the map from each short ID to the caller's key.
 
     One unit is one anchor: the text is never split or merged. Units with no text are skipped; a duplicate
     key raises ValueError. Units are taken in the order given; each run of units on the same `page` is one
     page, and a long run is cut into pages of MAX_UNITS_PER_PAGE. The anchor's `page` is that page number,
-    its `page_label` and `section` the caller's (a heading with no section is its own).
+    its `page_label` and `section` the caller's (a heading with no section is its own). `refs` gives a picture
+    unit, by its key, its place in the file (`Unit.ref`).
     """
     numbering = _Numbering()
     units: list[Unit] = []
@@ -73,6 +79,7 @@ def number_units(doc_id: str, source: Sequence[SourceUnit], source_name: str = "
         section = " ".join(u.section.split())
         if u.kind == "heading" and not section:
             section = " ".join(text.split())
-        units.append(Unit(uid, u.kind, text, numbering.page_no, u.page_label, section, None, u.speaker, u.side))
+        ref = (refs or {}).get(u.key, "")
+        units.append(Unit(uid, u.kind, text, numbering.page_no, u.page_label, section, None, u.speaker, u.side, ref))
         id_to_key[uid] = u.key
     return Document(DocId(doc_id), tuple(units), numbering.page_no, source_name), id_to_key
