@@ -345,6 +345,12 @@ SharePoint case is replaced by one where two rows fit equally (5.4 asks for at l
 for at least two). The reply that claimed a change no tool made is a gap of the chat as a whole, left for its own
 change.
 
+Third run (2026-12-02, at 23072fe, $0.08): 25 of 27. matrix-move 3 of 3 (from 1 of 3); the new ambiguous case 2 of 3
+(once the chat chose R-27 without asking). matrix-confirm 2 of 3: once the plan listed only T-1 and T-2 among its
+changes and put the other two row IDs in its findings, so the guard refused the four-row call; the chat then said
+plainly that nothing was confirmed and asked again. No change was claimed that was not made. A plan's steps may name
+at most a few fact IDs, and the model seems to apply that limit to the changes list as well.
+
 ## Build order
 
 1. The prerequisites.
