@@ -44,5 +44,5 @@ first (the "Would need API" list), then the pages, then the chat summary.
 - `GET /api/bids/{bid}/documents/{no}/pictures`: a document's pictures with their kind, title, lines and state.
 - On an Overview row: the pictures and tables of its cited facts (worked out in code).
 - A chat tool that writes a summary from the bid's facts (all, one document's, or a topic's): sections with lead-ins
-  and the picture or table each shows, then the same checks as the POC's split mode (`poc/picsummary`): every figure in
+  and the picture or table each shows, then the same checks as the POC's split mode (the picture POC, since deleted): every figure in
   the cited facts, each recorded comparison recomputed from its table.

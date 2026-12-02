@@ -1,6 +1,6 @@
 """A write-up: a summary in sections the chat writes when the customer asks for one (DECISIONS 1.18).
 
-It is written from the bid's facts, never from a document, in three steps (the split mode of poc/picsummary):
+It is written from the bid's facts, never from a document, in three steps (the split mode of the picture POC, deleted 2026-12-02):
 1. PLAN (one model call): sections, each with the pictures and tables to show under it, the takeaway, and claims, each
    claim citing the facts it rests on and recording any comparison it makes from a table.
 2. CHECK (code): a claim keeps only facts the plan was shown and must hold every figure of its statement in them, or it is
@@ -34,7 +34,7 @@ from .compare import KINDS, Comparison, recompute
 from .prompt import from_picture
 
 MAX_FACTS = 400
-EFFORT = "medium"  # at low, the writer turned a correct claim into a wrong one (poc/picsummary, 2026-12-02)
+EFFORT = "medium"  # at low, the writer turned a correct claim into a wrong one (the picture POC, 2026-12-02)
 Units = Callable[[int], Sequence[Unit]]
 
 
