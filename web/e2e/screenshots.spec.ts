@@ -1,9 +1,9 @@
-// Writes the screenshots of the built pages to docs/rewrite/mocks/built (1440 x 900). Not part of the smoke run:
+// Writes the screenshots of the built pages to e2e/.scratch/screenshots (1440 x 900, not kept in git). Not part of the smoke run:
 //   SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
 
-const OUT = fileURLToPath(new URL('../../docs/rewrite/mocks/built/', import.meta.url));
+const OUT = fileURLToPath(new URL('./.scratch/screenshots/', import.meta.url));
 const file = (name: string) => fileURLToPath(new URL(`./files/${name}`, import.meta.url));
 
 test.skip(!process.env.SCREENSHOTS, 'screenshots are written on request');

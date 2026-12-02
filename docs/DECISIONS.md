@@ -990,7 +990,7 @@ All offline: no live model call was made in the rewrite.
 
 **Test audit.** An independent comparison of every ported test with the old one: 853 assertion groups; the 42 gap entries were
 restored (32), fixed and restored (1), or justified (9). The precedence editor, lost in the UI rebuild, is back. Source:
-`docs/rewrite/test-audit.md` (kept until the merge, then in git history only).
+`docs/rewrite/test-audit.md`, deleted after the merge: `git show 25f8f7c:docs/rewrite/test-audit.md`.
 
 **Shrink: target not met, and dropped.** After phase 5 `src/fact_extractor` has 15,184 code lines (non-blank, non-comment)
 against 12,871 on `main` before the rewrite (13,316 without docstrings). In code tokens (comments and docstrings excluded) it

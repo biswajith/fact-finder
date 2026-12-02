@@ -1,4 +1,4 @@
-"""The per-document extraction pipeline (docs/rewrite/steps/03-extract.md).
+"""The per-document extraction pipeline (25f8f7c:docs/rewrite/steps/03-extract.md).
 
 `pipeline.extract` reads one document through one playbook and returns its facts. The other modules are its
 parts: `calls` (the executor), `label`, `state`, `check`, `xref`, `facts`, and the two small calls about a

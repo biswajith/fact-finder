@@ -1,5 +1,5 @@
 """The one conflict model: every origin builds a `domain.Conflict` here, with its ID rule and options that carry
-their changes (docs/rewrite/steps/04-bid-ledger.md).
+their changes (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 
 | origin      | made by                                                      | ID                         |
 | check       | the CHECK call in extraction (a Q fact)                      | `q:<fact id>`              |

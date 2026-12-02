@@ -10,7 +10,7 @@ bid manager or a bid writer. Ayar walks them through the evidence on disk and in
 problem is in this app, the evidence points elsewhere, or it is unclear) and a handoff that carries the evidence.
 
 Paths are relative to the repository root. `file:line` citations were checked against the worktree on 2026-11-26.
-DECISIONS is cited by section number (`D 7.3`). The same numbering holds in `docs/rewrite/DECISIONS.md` and in the
+DECISIONS is cited by section number (`D 7.3`). The same numbering holds in `25f8f7c:docs/rewrite/DECISIONS.md` and in the
 consolidated `docs/DECISIONS.md`, which another agent is writing now (it adds §17 to §19).
 
 ---

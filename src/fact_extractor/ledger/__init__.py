@@ -1,4 +1,4 @@
-"""The ledger: the customer's changes on top of a built bid (docs/rewrite/steps/04-bid-ledger.md).
+"""The ledger: the customer's changes on top of a built bid (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 
 `entries` is the log's line format and its validation; `replay` is the pure engine from the build and the log to the
 effective facts, conflicts and values; `service.Ledger` is the one write API; `consistency` checks an added or edited fact

@@ -1,7 +1,7 @@
 """Test-only loaders for the golden fixtures (never imported from `src/`).
 
 The fixtures were captured from the old code (phase 0 of the rewrite, see
-docs/rewrite/steps/00-baselines.md). Small ones are plain `<kind>.json`; large ones are
+25f8f7c:docs/rewrite/steps/00-baselines.md). Small ones are plain `<kind>.json`; large ones are
 `<kind>.json.gz`. `runs/` holds the Durham bid and the three runs it uses, in the layout the
 old code reads (`runs/_bids/durham`, `runs/<doc>/<run>`), without page images or PDFs.
 

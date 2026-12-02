@@ -1,4 +1,5 @@
-"""Every call the new extraction code makes sends the bytes the old code sent (docs/rewrite/steps/03-extract.md, gate).
+"""Every call the new extraction code makes sends the bytes the old code sent
+(25f8f7c:docs/rewrite/steps/03-extract.md, gate).
 
 `tests/fixtures/golden/prompts.json.gz` holds the exact request bodies (system, document, task, effort, token cap and
 cache key) of each call kind with the input that produced it, recorded from the code before the rewrite. The producer

@@ -1,4 +1,4 @@
-"""The names the harness (`unit_facts` skill) imports keep their meaning (docs/rewrite/PLAN.md, decision 8).
+"""The names the harness (`unit_facts` skill) imports keep their meaning (25f8f7c:docs/rewrite/PLAN.md, decision 8).
 
 If one of these tests has to change, the harness has to change with it: say so in the commit.
 """

@@ -1,5 +1,5 @@
-"""Names the harness's `unit_facts` skill imports (docs/rewrite/PLAN.md, decision 8): `CATEGORIES`, `FLAGS`, `Usage`, and the
-`Anchor` and `TaggedDocument` that `api.document_from_units` returns. Nothing else lives here; the pipeline's own types are in
+"""Names the harness's `unit_facts` skill imports (25f8f7c:docs/rewrite/PLAN.md, decision 8): `CATEGORIES`, `FLAGS`,
+`Usage`, and the `Anchor` and `TaggedDocument` that `api.document_from_units` returns. Nothing else lives here; the pipeline's own types are in
 `domain/`."""
 
 from __future__ import annotations

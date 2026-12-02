@@ -1,4 +1,4 @@
-"""One job per function (docs/rewrite/steps/09-one-job-per-function.md, "The check").
+"""One job per function (25f8f7c:docs/rewrite/steps/09-one-job-per-function.md, "The check").
 
 The limits are enforced on the new packages. The old modules are only reported (run with `-s` to see the
 report): each phase that replaces them splits their offenders.

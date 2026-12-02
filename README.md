@@ -197,6 +197,5 @@ the key unset.
 | [docs/keyed-values-vs-pairs.md](docs/keyed-values-vs-pairs.md), [split-votes.md](docs/split-votes.md), [split-layers.md](docs/split-layers.md), [structured-output.md](docs/structured-output.md) | Trials and analyses from the design review |
 | [docs/xref-measurement.md](docs/xref-measurement.md) | How the cross-reference check was measured |
 | [docs/mocks/pictures/](docs/mocks/pictures/) | The approved mocks of pictures and tables in the app |
-| [docs/rewrite/](docs/rewrite/) | The rewrite's plan, steps and test audit. Done; kept for history |
 | [docs/archive/](docs/archive/) | Design notes from before the rewrite. They describe old code |
 | [examples/multi-doc/KEY.md](examples/multi-doc/KEY.md) | The made-up call and notes for Ulster and Durham, and what they plant |

@@ -1,4 +1,4 @@
-"""The layer rules (docs/rewrite/steps/02-foundation.md, "Tooling first").
+"""The layer rules (25f8f7c:docs/rewrite/steps/02-foundation.md, "Tooling first").
 
 They apply to the new packages. The old modules are exempt until the phase that deletes them;
 `source.OLD_MODULES` lists them and only shrinks.

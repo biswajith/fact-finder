@@ -1,7 +1,7 @@
 """The old code reproduces every golden fixture (phase 0 of the rewrite).
 
 `tests/fixtures/golden/` holds what the old code produced for fixed inputs, captured before anything
-was deleted or replaced (docs/rewrite/steps/00-baselines.md section 2). Each fixture kind has one
+was deleted or replaced (25f8f7c:docs/rewrite/steps/00-baselines.md section 2). Each fixture kind has one
 `produce_<kind>()` function that runs the code under test and returns plain data, and one test that
 compares it with the stored fixture. A later phase re-points a kind at the new code by editing its
 `produce_` function (and, where the stored format differs, converting in `tests/fixtures/golden/load.py`);
@@ -537,7 +537,7 @@ def check(kind: str, produced) -> None:
     assert produced == stored, f"the code no longer reproduces golden fixture {kind!r}"
 
 
-# --- what changed on purpose in phase 2 (docs/rewrite/steps/03-extract.md) -------------------------
+# --- what changed on purpose in phase 2 (25f8f7c:docs/rewrite/steps/03-extract.md) -------------------------
 
 
 def as_extracted_now(stored: dict, now: dict) -> dict:
@@ -763,8 +763,8 @@ def test_ids_match():
     check("ids", produce_ids())
 
 
-# A document is named by its short label (docs/rewrite/mocks/README.md, "Short document labels") where a conflict's title,
-# description or option names it. Durham's labels come from the file name and the kind of document.
+# A document is named by its short label (25f8f7c:docs/rewrite/mocks/README.md, "Short document labels") where a
+# conflict's title, description or option names it. Durham's labels come from the file name and the kind of document.
 DOC_LABELS = {"durham-call-2024-07-24": "Call 24 Jul", "durham-deal-notes": "Deal notes",
           "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1": "RFP"}
 
@@ -784,7 +784,8 @@ def with_labels(conflicts: list[dict]) -> None:
 
 
 def as_built_now(stored: dict) -> dict:
-    """The stored `bid_build` fixture with the allowed differences applied (docs/rewrite/steps/04-bid-ledger.md):
+    """The stored `bid_build` fixture with the allowed differences applied
+    (25f8f7c:docs/rewrite/steps/04-bid-ledger.md):
     - a fact's `source_call` is now `origin`;
     - every conflict names its `origin` (all ten of Durham's come from the ladder);
     - the report names each document's stored result (`result`) in place of its old run folder (`run`);
