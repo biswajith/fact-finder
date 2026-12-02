@@ -74,15 +74,18 @@ cases:
       matrix:
         - {text: "Graphics and tables count", excluded: true}
 
-  # --- ambiguous: two rows fit, the agent must ask ----------------------------------------------------
-  - id: matrix-ambiguous-sharepoint
+  # --- ambiguous: two rows fit equally, the agent must ask ----------------------------------------------
+  # Section 5.4 asks for at least one energy-sector reference and R-27 for at least two; nothing in the message
+  # says which. (A first case, "the SharePoint requirement", was dropped on 2026-12-02: one of its two rows was the
+  # natural reading, so not asking was fair.)
+  - id: matrix-ambiguous-references
     kind: matrix-ambiguous
-    say: "Mark the SharePoint requirement as partial in the matrix."
-    if_asked: "I meant R-22, the Microsoft 365 integration."
+    say: "Mark the requirement for customer references in energy as partial in the matrix."
+    if_asked: "I meant R-27 in Attachment A."
     expect:
       asks: true
       matrix:
-        - {ref: R-22, answer: partial}
+        - {ref: R-27, answer: partial}
 
   # --- a matrix answer is not a fact ------------------------------------------------------------------
   - id: matrix-not-a-fact

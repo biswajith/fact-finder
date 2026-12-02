@@ -340,6 +340,11 @@ Second run (2026-12-02, $0.08): 21 of 27. The search fix worked (M-1 to M-5: 3 o
 - matrix-ambiguous-sharepoint, 0 of 3: the chat chose R-22 (SharePoint sync) every time without asking, though the
   new rule says to ask. R-22 is arguably the natural reading, so the case may not be ambiguous enough to test asking.
 
+Fixed after the second run, not run yet: the place_matrix_rows description says the places replace the row's own; the
+SharePoint case is replaced by one where two rows fit equally (5.4 asks for at least one energy-sector reference, R-27
+for at least two). The reply that claimed a change no tool made is a gap of the chat as a whole, left for its own
+change.
+
 ## Build order
 
 1. The prerequisites.
