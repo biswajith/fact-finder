@@ -54,6 +54,9 @@ web/dist/
 web/e2e/.scratch/
 web/test-results/
 web/playwright-report/
+# the Playwright MCP's snapshots and logs, and the scratch copy of the server Claude explores on (CLAUDE.md)
+.playwright-mcp/
+web/e2e/.scratch-mcp/
 
 # Live results of the first live run (docs/live-run-2026-11-30.md); kept on disk, not in git.
 runs-live/
