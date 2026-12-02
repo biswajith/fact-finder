@@ -1,7 +1,9 @@
 import { Disclosure, DisclosurePanel, DisclosureTitle } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
-import type { Section, SummaryRow } from '../api/blobs';
-import type { ViewName } from '../lib/factsView';
+import type { Exhibit, Section, SummaryRow } from '../api/blobs';
+import { docLabels, labelOf, type ViewName } from '../lib/factsView';
+import { useCurrentBid } from '../shell/useCurrentBid';
+import { PictureCard, TableFigure } from '../ui/Exhibits';
 import { OPEN_BY_DEFAULT, datedRows, dayWords, showFactsLink, sourcesOf } from '../lib/overviewView';
 import { Chip } from '../ui/Chip';
 import page from '../ui/Page.module.css';
@@ -14,6 +16,20 @@ function Pages({ r }: { r: SummaryRow }) {
   const src = sourcesOf(r.page);
   if (!src.shown) return null;
   return <span className={styles.page} title={src.all}>{src.shown}{src.more > 0 && <> +{src.more} more</>}</span>;
+}
+
+/** The pictures a row's facts were read from, then the tables it cites rows of: the first open, the others folded. */
+function Exhibits({ bid, exhibits }: { bid: string; exhibits: Exhibit[] }) {
+  const labels = docLabels(useCurrentBid().documents);
+  if (exhibits.length === 0) return null;
+  let tables = 0;
+  return (
+    <div className={styles.exhibits}>
+      {exhibits.map((e) => e.kind === 'picture'
+        ? <PictureCard key={`p${e.doc_no}:${e.picture}`} bid={bid} docNo={e.doc_no} picture={e.picture} where={`${labelOf(labels, e.doc_no)}, page ${e.page_label}`} />
+        : <TableFigure key={`t${e.doc_no}:${e.row}`} bid={bid} docNo={e.doc_no} row={e.row} marked={[]} where={labelOf(labels, e.doc_no)} ids={false} startOpen={tables++ === 0} />)}
+    </div>
+  );
 }
 
 /** A summary that has not been written yet says so, instead of drawing an empty box. */
@@ -47,7 +63,7 @@ export function SectionCard({ bid, s, view }: Props) {
               <div key={`${r.row}-${r.text}`} className={styles.rowItem}>
                 <dt>{r.row}</dt>
                 {r.text
-                  ? <dd>{r.text}{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}<Pages r={r} /></dd>
+                  ? <dd>{r.text}{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}<Pages r={r} /><Exhibits bid={bid} exhibits={r.exhibits ?? []} /></dd>
                   : <dd className={styles.none}>Not stated in the documents</dd>}
               </div>
             ))}

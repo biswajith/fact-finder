@@ -272,6 +272,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/documents/{no}/pictures": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Pictures
+         * @description The document's pictures and what the model read off each.
+         */
+        get: operations["pictures_api_bids__bid__documents__no__pictures_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/documents/{no}/pictures/{picture_file}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Picture
+         * @description A picture of the document (`p4.f1.png`; a reading's ID gives its picture), taken from the uploaded file.
+         */
+        get: operations["picture_api_bids__bid__documents__no__pictures__picture_file__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/documents/{no}/speakers/suggest": {
         parameters: {
             query?: never;
@@ -283,6 +323,26 @@ export interface paths {
         put?: never;
         /** Suggest Speakers */
         post: operations["suggest_speakers_api_bids__bid__documents__no__speakers_suggest_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/documents/{no}/tables/{unit}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Table
+         * @description The whole table a row of the document is in, joined over page breaks: the document's own cells.
+         */
+        get: operations["table_api_bids__bid__documents__no__tables__unit__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -581,7 +641,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Summaries */
+        /**
+         * Get Summaries
+         * @description The bid's summaries; each row also lists the pictures and tables its facts come from (`exhibits`).
+         */
         get: operations["get_summaries_api_bids__bid__summaries_get"];
         put?: never;
         post?: never;
@@ -962,6 +1025,11 @@ export interface components {
             /** Id */
             id: string;
             /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
              * Level
              * @default 0
              */
@@ -973,6 +1041,11 @@ export interface components {
              * @default
              */
             page_label: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
             /**
              * Section
              * @default
@@ -1649,6 +1722,52 @@ export interface components {
             /** Views */
             views: string[];
         };
+        /** PictureLineView */
+        PictureLineView: {
+            /** Id */
+            id: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * PictureView
+         * @description One picture of a document and what the model read off it (DECISIONS 1.16).
+         */
+        PictureView: {
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @default
+             */
+            kind: string;
+            /**
+             * Lines
+             * @default []
+             */
+            lines: components["schemas"]["PictureLineView"][];
+            /** Page */
+            page: number;
+            /** Page Label */
+            page_label: string;
+            /** Section */
+            section: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "read" | "set_aside" | "not_read";
+            /**
+             * Title
+             * @default
+             */
+            title: string;
+        };
+        /** PicturesView */
+        PicturesView: {
+            /** Pictures */
+            pictures: components["schemas"]["PictureView"][];
+        };
         /** PlanIn */
         PlanIn: {
             /** Model */
@@ -1849,6 +1968,29 @@ export interface components {
             }[];
             /** Updating */
             updating: boolean;
+        };
+        /** TableRowView */
+        TableRowView: {
+            /** Cells */
+            cells: string[];
+            /** Id */
+            id: string;
+            /** Page */
+            page: number;
+        };
+        /**
+         * TableView
+         * @description A whole table, joined over the page breaks it runs across: the document's own cells.
+         */
+        TableView: {
+            /** Caption */
+            caption: string;
+            /** Header */
+            header: string[];
+            /** Pages */
+            pages: number[];
+            /** Rows */
+            rows: components["schemas"]["TableRowView"][];
         };
         /** TeamMember */
         TeamMember: {
@@ -2660,6 +2802,71 @@ export interface operations {
             };
         };
     };
+    pictures_api_bids__bid__documents__no__pictures_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                no: number;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PicturesView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    picture_api_bids__bid__documents__no__pictures__picture_file__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                no: number;
+                picture_file: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     suggest_speakers_api_bids__bid__documents__no__speakers_suggest_post: {
         parameters: {
             query?: never;
@@ -2679,6 +2886,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DocumentView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    table_api_bids__bid__documents__no__tables__unit__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                no: number;
+                unit: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TableView"];
                 };
             };
             /** @description Validation Error */

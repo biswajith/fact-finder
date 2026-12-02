@@ -9,6 +9,7 @@ The scratch folder is made new each time the server starts. Never use the port o
 from __future__ import annotations
 
 import argparse
+import json
 import shutil
 import sys
 from collections.abc import AsyncIterator, Sequence
@@ -24,7 +25,7 @@ from apikit import ScriptedModels, create_app, make_services, settings_for  # no
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
-from fact_extractor.llm import ChatEvent  # noqa: E402
+from fact_extractor.llm import ChatEvent, Scripted  # noqa: E402
 
 from fact_extractor.api.services import STATIC, MupdfRenderer  # noqa: E402
 from fact_extractor.bid.build import build  # noqa: E402
@@ -32,6 +33,11 @@ from fact_extractor.bid.manifest import Bid  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
 
 FORBIDDEN_PORT = 8765
+
+# What the scripted picture model reads off every picture: a diagram whose first line states a requirement ("must"), so
+# the scripted labeller makes a fact of it (pictures.spec.ts).
+SCOPE_READING = json.dumps({"kind": "diagram", "carries_information": True, "title": "Repairs service",
+                            "lines": ["The repairs desk must log every call", "Engineers attend from the depot"]})
 
 
 def scratch_runs(root: Path) -> Path:
@@ -106,7 +112,7 @@ def main() -> None:
     if args.port == FORBIDDEN_PORT:
         raise SystemExit("port 8765 is for a real server")
     runs = scratch_runs(args.root.resolve())
-    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model))
+    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), picture_client=Scripted(readings=lambda _call: SCOPE_READING))
     services = make_services(runs, chat=scripted_chat(runs), planning=chatkit.planning("risky", "approve"), models=models, checker=fake_checker(),
                              static=STATIC, renderer=MupdfRenderer())
     settings = settings_for(runs, has_api_key=True, compose_effort=None)  # a key is claimed so the chat is on; no model is called

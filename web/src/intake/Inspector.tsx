@@ -6,6 +6,7 @@ import Delete from '@spectrum-icons/workflow/Delete';
 import type { Bid, BidDocument, DocumentPatch } from '../api/types';
 import { FORMAT_LABEL, formatOf, gapsOf, isCall, levelWords, isInternal, phaseOf, playbookOf, typeLabel } from '../lib/intakeView';
 import { FileBadge } from './FileBadge';
+import { DocumentPictures } from './DocumentPictures';
 import styles from './Inspector.module.css';
 
 interface Props {
@@ -119,6 +120,7 @@ export function Inspector({ bid, doc, onChange, onClose, onRemove }: Props) {
             <img className={styles.page} src={`/api/bids/${bid.bid_id}/documents/${doc.no}/pages/1.png`} alt={`Page 1 of ${doc.file_name}`} />
           </div>
         )}
+        <DocumentPictures bid={bid.bid_id} no={doc.no} read={phase === 'read'} />
         <Flex gap="size-100" justifyContent="end">
           <ActionButton isQuiet isDisabled={phase === 'read'} onPress={onRemove}><Delete /><Text>Remove</Text></ActionButton>
           <div className={styles.grow} />

@@ -18,7 +18,7 @@ from fact_extractor.bid.manifest import Bid
 from fact_extractor.chat import Planning
 from fact_extractor.domain.units import BBox
 from fact_extractor.ledger import Checker
-from fact_extractor.llm import CallLog, ChatClient, LLMClient
+from fact_extractor.llm import CallLog, ChatClient, LLMClient, PictureClient
 from fact_extractor.settings import Settings
 from fact_extractor.store import Layout
 from fact_extractor.summaries import SummaryService
@@ -53,12 +53,12 @@ class ScriptedModels:
     """The bid's own models, scripted: `reader_client` reads documents, `small_client` answers the short calls (None: no key)."""
 
     def __init__(self, reader_client: LLMClient | None = None, small_client: LLMClient | None = None,
-                 summaries: SummaryService | None = None) -> None:
-        self.reader_client, self.small_client = reader_client, small_client
+                 summaries: SummaryService | None = None, picture_client: PictureClient | None = None) -> None:
+        self.reader_client, self.small_client, self.picture_client = reader_client, small_client, picture_client
         self.summaries = summaries or SummaryService(summary_model())
 
-    def pictures(self, model: str | None, log: CallLog) -> None:
-        return None  # API tests leave pictures unread; tests/extract/test_picture_reading.py reads them
+    def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
+        return self.picture_client  # None: pictures stay unread (tests/extract/test_picture_reading.py reads them)
 
     def reader(self, model: str | None) -> LLMClient:
         from fact_extractor.llm import ModelUnavailable

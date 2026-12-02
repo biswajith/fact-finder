@@ -9,6 +9,8 @@ import { internalOnly, staleOf } from '../lib/factExtras';
 import { Chip } from '../ui/Chip';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { docLabels } from '../lib/factsView';
+import { picturesOf, tablesOf } from '../lib/exhibitsView';
+import { PictureCard, TableFigure } from '../ui/Exhibits';
 import styles from './Markdown.module.css';
 
 /** Why the quoted wording may not be the last word: replaced by a later document, or out of date. */
@@ -38,6 +40,8 @@ export function SourceSnippet({ bid, factId }: { bid: string; factId: string }) 
         <Link to={hrefFor(factId)} aria-label={`Open fact ${factId}`}>Open the fact</Link>
       </figcaption>
       <div className={styles.sourceBody}><Quotes f={f} /></div>
+      {picturesOf(f.citations).map((p) => <PictureCard key={`${p.docNo}:${p.picture}`} bid={bid} docNo={p.docNo} picture={p.picture} where={where} />)}
+      {tablesOf(f.citations).map((t) => <TableFigure key={`${t.docNo}:${t.row}`} bid={bid} docNo={t.docNo} row={t.row} marked={t.rows} where={labelOf(labels, t.docNo)} ids={false} startOpen={false} />)}
       {open ? <div className={styles.warn}>Open conflict on this fact. <Link to={`/bids/${bid}/conflicts`}>See conflicts</Link></div> : <div className={styles.warn}>{warningOf(f)}</div>}
     </figure>
   );

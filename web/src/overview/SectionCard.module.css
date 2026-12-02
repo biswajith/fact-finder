@@ -23,3 +23,4 @@ section.card { padding: var(--space-1) var(--space-2); }
 .stop:first-child::before { top: 14px; }
 .stop:last-child::before { bottom: calc(100% - 14px); }
 .note { margin: var(--space-3) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
+.exhibits { margin-top: var(--space-2); max-width: 760px; }

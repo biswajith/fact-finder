@@ -7,8 +7,16 @@ import { labelOf } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import { CitationLine } from '../ui/CitationLine';
 import { InlineError } from '../ui/InlineError';
+import { PictureWithReading, TableFigure } from '../ui/Exhibits';
+import { picturesOf, tablesOf } from '../lib/exhibitsView';
 import styles from './FactDetail.module.css';
 import { PageImage, pageChoices } from './PageImage';
+
+/** "page 4" for the page a fact's citation of this picture is on. */
+const pageOfUnit = (fact: Fact, picture: string): string => {
+  const c = fact.citations.find((x) => x.picture === picture);
+  return c ? `page ${c.page_label || c.page}` : '';
+};
 
 interface Ctx { bid: string; fact: Fact; labels: Map<number, string>; pdfs: Set<number>; hrefFor: (id: string) => string }
 
@@ -20,6 +28,13 @@ export function Sources({ bid, fact, labels, pdfs }: Omit<Ctx, 'hrefFor'>) {
     <>
       <h3 className={styles.h}>Where it comes from</h3>
       {fact.citations.length ? fact.citations.map((c) => <CitationLine key={`${c.doc_no}:${c.id}`} c={c} label={labelOf(labels, c.doc_no)} />) : <p className={styles.muted}>No citation.</p>}
+      {picturesOf(fact.citations).map((p) => (
+        <PictureWithReading key={`${p.docNo}:${p.picture}`} bid={bid} docNo={p.docNo} picture={p.picture} marked={p.lines}
+          where={`${labelOf(labels, p.docNo)}, ${pageOfUnit(fact, p.picture)}`} />
+      ))}
+      {tablesOf(fact.citations).map((t) => (
+        <TableFigure key={`${t.docNo}:${t.row}`} bid={bid} docNo={t.docNo} row={t.row} marked={t.rows} where={labelOf(labels, t.docNo)} />
+      ))}
       <p className={styles.muted}>Read from {labelOf(labels, fact.doc_no)}{playbook && ` (${playbook})`}.</p>
       {choices.length > 0 && <PageImage key={`${fact.fact_id}:${choices[0].key}`} bid={bid} factId={fact.fact_id} choices={choices} />}
     </>

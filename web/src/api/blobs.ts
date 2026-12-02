@@ -5,7 +5,11 @@ import type { ChatMessage } from '../lib/chatEvents';
 
 type S = components['schemas'];
 
-export interface SummaryRow { row: string; text: string; page: string; fact_ids: string[]; checked: boolean; time?: string }
+/** A picture or table an Overview row's facts come from (DECISIONS 1.17). */
+export type Exhibit =
+  | { kind: 'picture'; doc_no: number; picture: string; page_label: string }
+  | { kind: 'table'; doc_no: number; row: string; rows_cited: number };
+export interface SummaryRow { row: string; text: string; page: string; fact_ids: string[]; checked: boolean; time?: string; exhibits?: Exhibit[] }
 export interface Section {
   key: string; title: string; codes: string[]; rows: SummaryRow[]; source: string; generated_at: string; stale: boolean;
   updating: boolean; fact_count: number; uncovered: string[];
