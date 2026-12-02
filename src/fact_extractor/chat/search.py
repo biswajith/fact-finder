@@ -22,6 +22,7 @@ from dataclasses import dataclass
 
 from ..domain.records import Rec, recs, rec_list, strs, sub, text
 from ..domain.types import Json
+from ..summaries import from_picture
 from ..ledger import Ledger, Ranker
 from ..ledger.consistency import MAX_RELATED
 from ..store import read_json_or
@@ -124,6 +125,8 @@ def fact_row(u: Rec | None, f: Rec, documents: Documents) -> Rec:
         row["replaced"] = True
     if f.get("stale"):
         row["stale"] = f["stale"]
+    if from_picture(f):
+        row["from_picture"] = True
     _add_value(row, f)
     return row
 

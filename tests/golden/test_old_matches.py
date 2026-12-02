@@ -617,6 +617,9 @@ def with_about(stored: dict) -> dict:
     end13 = "asks for that record to be changed.\\n"
     assert end13 in text
     text = text.replace(end13, f"{end13}14. {rules[14]}\\n15. {rules[15]}\\n")
+    source_rule = "Do not copy source text yourself."  # and since pictures: a source marker on a picture fact shows it
+    shown = json.dumps(prompt.SYSTEM_PROMPT.split(source_rule, 1)[1].split("\n", 1)[0])[1:-1]
+    text = text.replace(source_rule + "\\n", source_rule + shown + "\\n")
     return json.loads(text)
 
 
@@ -704,7 +707,14 @@ def test_prompts_match():
 
 
 def test_summary_prompts_match():
-    check("prompts_summaries", produce_prompts_summaries())
+    """Changed on purpose since the recording: a section with fixed rows is told to cite the facts read off a picture
+    (DECISIONS 1.17). Durham's recorded facts have none, so the facts sent are unchanged."""
+    stored = load.read("prompts_summaries")
+    for key, section in stored.items():
+        if key != "dates":
+            for call in section["calls"]:
+                call["system"] += "\n" + summaries.prompt.SHOWN_PICTURES
+    assert produce_prompts_summaries() == stored
 
 
 def test_ids_match():

@@ -8,8 +8,14 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..domain.records import Rec, text
+from ..domain.records import Rec, recs, text
+from ..domain.units import kind_of_id
 from .sections import Section
+
+FROM_PICTURE = " (from a picture)"
+SHOWN_PICTURES = ("A fact ending in (from a picture) was read off a diagram, chart or image in the RFP, and the screen shows "
+                  "that picture under every row that cites it. When such a fact belongs in a row, cite it there with the "
+                  "other facts, even when a text fact says much the same: the picture shows the reader what the words cannot.")
 
 KEEP_FIGURES = ("When a row cannot hold every item in under 60 words, keep the figures (amounts, limits, dates, "
                 "durations, counts, percentages) and shorten the words around them; never replace a figure with a "
@@ -39,7 +45,7 @@ After the last row write: END|{len(sec.rows)}"""
 
 def system_for(spec: Section) -> str:
     """The system prompt of a section: the fixed-rows prompt and the rule on figures, or the key-dates prompt."""
-    return DATES_SYSTEM if spec.key == "dates" else brief_system(spec) + "\n" + KEEP_FIGURES
+    return DATES_SYSTEM if spec.key == "dates" else brief_system(spec) + "\n" + KEEP_FIGURES + "\n" + SHOWN_PICTURES
 
 
 DATES_SYSTEM = """You list the key dates of an RFP for a bid manager planning a bid.
@@ -71,8 +77,14 @@ only the facts that give it, and say in the event that the sources disagree.
 After the last line write: END|<number of lines>"""
 
 
+def from_picture(f: Rec) -> bool:
+    """Whether the fact was read off a picture: one of its citations is a reading unit (`p4.f1.3`)."""
+    return any(kind_of_id(text(c, "id")) == "reading" for c in recs(f, "citations"))
+
+
 def brief_task(facts: Sequence[Rec]) -> str:
-    lines = "\n".join(f"{n}|{text(f, 'text').replace('|', '/')}" for n, f in enumerate(facts, start=1))
+    lines = "\n".join(f"{n}|{text(f, 'text').replace('|', '/')}{FROM_PICTURE if from_picture(f) else ''}"
+                      for n, f in enumerate(facts, start=1))
     return f"TASK BRIEF\n\n{lines}"
 
 

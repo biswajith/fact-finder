@@ -112,3 +112,27 @@ def test_a_comparison_is_recomputed_from_the_cells_ties_and_units_included() -> 
     assert check("lowest", "Users", ["Record to Report"]).status == "confirmed"
     assert check("higher", "Limited", ["Meter to Cash"], than="HR Talent").fixed == "For Limited, Meter to Cash (50) is lower than HR Talent (120)."
     assert check("highest", "Price", ["x"]).status == "unchecked"  # no such column
+
+
+def test_named_facts_bring_the_picture_facts_on_their_page_and_section() -> None:
+    from fact_extractor.summaries.writeup import select
+
+    def f(fid, unit, page="4", section="Purpose"):
+        return {"fact_id": fid, "doc_no": 1, "citations": [{"id": unit, "doc_no": 1, "page_label": page, "section": section}]}
+
+    visible = [f("intro", "p4.12"), f("box1", "p4.f1.1"), f("box2", "p4.f1.2"), f("other", "p4.13"),
+               f("far", "p9.f1.1", page="9"), f("elsewhere", "p4.f2.1", section="Users")]
+    assert [x["fact_id"] for x in select(visible, fact_ids=["intro"])] == ["intro", "box1", "box2"]
+    assert [x["fact_id"] for x in select(visible, fact_ids=["other"])] == ["box1", "box2", "other"]
+
+
+def test_the_chat_is_told_which_facts_were_read_off_a_picture() -> None:
+    from fact_extractor.chat.search import fact_row
+    from fact_extractor.chat.tools_read import fact_full
+
+    def f(unit):
+        return {"fact_id": "f1", "category": "R", "text": "x", "flags": [], "status": "valid", "edited": False,
+                "citations": [{"id": unit, "page_label": "4", "section": "", "text": "x"}]}
+
+    assert fact_row(None, f("p4.f1.3"), {})["from_picture"] is True and "from_picture" not in fact_row(None, f("p4.3"), {})
+    assert fact_full(f("p4.f1.3"))["from_picture"] is True

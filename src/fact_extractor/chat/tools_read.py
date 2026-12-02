@@ -9,7 +9,7 @@ from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, sub, text
 from ..domain.types import Json
 from ..ledger import State
-from ..summaries import BY_KEY, SECTIONS
+from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
 from .args import AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
@@ -48,6 +48,8 @@ def fact_full(f: Rec, state: State | None = None, documents: Documents | None = 
             cite["id"] = f"d{c['doc_no']}:{c['id']}"
         cites.append(cite)
     out["citations"] = cites
+    if from_picture(f):
+        out["from_picture"] = True
     if state is not None:
         documents = documents or {}
         source = points.source_label(f, documents)

@@ -31,6 +31,7 @@ from ..store import read_json_or, write_json
 from ..store.layout import BidPaths
 from .check import passes
 from .compare import KINDS, Comparison, recompute
+from .prompt import from_picture
 
 MAX_FACTS = 400
 EFFORT = "medium"  # at low, the writer turned a correct claim into a wrong one (poc/picsummary, 2026-12-02)
@@ -259,11 +260,19 @@ def _sections_json(written: Rec, planned: Sequence[Section], *, by_id: dict[str,
     return out
 
 
+def _place(c: Rec) -> tuple[object, str, str]:
+    return c.get("doc_no"), text(c, "page_label"), text(c, "section")
+
+
 def select(visible: Sequence[Rec], *, doc_no: int | None = None, fact_ids: Sequence[str] = ()) -> list[Rec]:
-    """The facts a write-up is made from: the ones named, else one document's, else the bid's (at most MAX_FACTS)."""
+    """The facts a write-up is made from: the ones named, else one document's, else the bid's (at most MAX_FACTS).
+    Named facts bring the facts read off a picture on the same page of the same section: the text that introduces a
+    picture rarely uses the words of what the picture shows, and the picture is what a summary should show."""
     if fact_ids:
         wanted = set(fact_ids)
-        return [f for f in visible if text(f, "fact_id") in wanted][:MAX_FACTS]
+        places = {_place(c) for f in visible if text(f, "fact_id") in wanted for c in recs(f, "citations")}
+        return [f for f in visible if text(f, "fact_id") in wanted
+                or (from_picture(f) and any(_place(c) in places for c in recs(f, "citations")))][:MAX_FACTS]
     if doc_no is not None:
         return [f for f in visible if f.get("doc_no") == doc_no][:MAX_FACTS]
     return list(visible[:MAX_FACTS])

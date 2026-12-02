@@ -49,6 +49,14 @@ def test_summary_prompt_keeps_figures():
     assert "keep the figures" in system and "specified" in system
 
 
+def test_a_fact_read_off_a_picture_is_marked_and_the_prompt_says_to_cite_it():
+    fact = lambda i, unit: {"fact_id": i, "text": "Scope includes Meter to Cash.", "citations": [{"id": unit}]}
+    task = S.brief_task([fact("a", "p4.f1.7"), fact("b", "p4.12"), fact("c", "p4.f1")])
+    assert task.splitlines()[2:] == ["1|Scope includes Meter to Cash. (from a picture)", "2|Scope includes Meter to Cash.",
+                                     "3|Scope includes Meter to Cash."]  # only a reading unit is read off the picture
+    assert "(from a picture)" in S.system_for(S.REQUIREMENTS) and "cite it there" in S.system_for(S.REQUIREMENTS)
+
+
 def test_key_dates_have_their_own_prompt():
     from fact_extractor.summaries.prompt import DATES_SYSTEM
 
