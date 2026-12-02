@@ -39,3 +39,5 @@ class Ctx:
     conflict_warned: set[str] = field(default_factory=set)  # facts in an open conflict the agent was told about once
     replans: int = 0  # times the running plan was proposed again this turn
     replanned: bool = False  # propose_plan just replaced the running plan: the loop decides whether it waits
+    log_start: int = 0  # entries in the correction log when the turn began: the ones after it are this turn's changes
+    unmade_sent: bool = False  # the model was sent back once for an answer that left listed changes unmade

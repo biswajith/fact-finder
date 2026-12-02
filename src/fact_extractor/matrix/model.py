@@ -7,7 +7,8 @@ survives a re-read and a reissue; a model-made ID would not.
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass, field
+from collections.abc import Sequence
+from dataclasses import dataclass
 
 from ..domain.records import Rec, number, strs, text
 
@@ -15,6 +16,7 @@ KINDS = ("instructions", "scope", "evaluation", "buyer form", "return form", "co
 # The kinds whose facts become rows. A background block's requirements are rows too (a go-live date in "Current
 # situation"), but nothing about the block says where they are answered.
 ROW_KINDS = ("instructions", "scope", "buyer form", "return form", "contract")
+FACT_ROW_KINDS = ("instructions", "scope", "buyer form")  # kinds where each binding fact is a row of its own
 ROW_CODES = ("R", "S", "G", "X", "C")  # the buyer facts that bind the proposer
 BACKGROUND_CODES = ("R", "G", "X")
 
@@ -63,6 +65,7 @@ class Part:
     cite: str  # the unit that names it
     criteria: tuple[str, ...] = ()
     problems: tuple[str, ...] = ()
+    also: tuple[str, ...] = ()  # keys of the same part as another document names it; not stored, set when read
 
     def to_json(self) -> Rec:
         return {"key": self.key, "volume": self.volume, "label": self.label, "title": self.title, "limit": self.limit,
@@ -78,14 +81,34 @@ def part_key(volume: str, label: str) -> str:
     return f"{volume} / {label}" if volume else label
 
 
+def unit_ref(doc_no: int, uid: str) -> str:
+    """A unit across the bid's documents: `d2:p8.5`."""
+    return f"d{doc_no}:{uid}"
+
+
+def split_ref(ref: str) -> tuple[int, str]:
+    """`d2:p8.5` to (2, "p8.5")."""
+    doc, uid = ref[1:].split(":", 1)
+    return int(doc), uid
+
+
+def place_list(parts: Sequence[Part]) -> list[tuple[str, str, str]]:
+    """Every place a row can be answered in, in outline order: (code, target, words). The codes are what the model
+    names a place by (P1, W1, ALL, NONE); the words are what a person reads."""
+    out = [(f"P{i}", p.key, f"{p.key}: {p.title}" if p.title and p.title not in p.key else p.key)
+           for i, p in enumerate(parts, 1)]
+    volumes = list(dict.fromkeys(p.volume for p in parts if p.volume))
+    out += [(f"W{i}", VOLUME + v, f"All of {v}") for i, v in enumerate(volumes, 1)]
+    return out + [("ALL", WHOLE, "Whole proposal"), ("NONE", NONE, "Not in the proposal")]
+
+
 @dataclass(frozen=True)
 class Place:
     """Where something is answered, and why we think so."""
 
     targets: tuple[str, ...]  # part keys, `whole`, `volume:<volume>`, or (`none`,)
-    status: str  # "confirmed" (a person), "cited" (the RFP says so), "suggested" (a model's judgement), "" (unknown)
-    cite: str = ""  # "<doc_no>:<unit>" that says so
-    why: str = ""
+    status: str  # "confirmed" (a person), "cited" (a unit of the RFP the model points to), "suggested", "" (unknown)
+    cite: str = ""  # "d<no>:<unit>" the model points to
 
 
 NOWHERE = Place((), "")
@@ -101,10 +124,10 @@ class Row:
     units: tuple[str, ...]  # "<doc_no>:<unit>" it comes from, the first one first
     fact_ids: tuple[str, ...] = ()
     priority: str = ""  # "mandatory", "desirable" or ""
-    origin: str = "fact"  # "fact", "form row", "form", "contract", "team"
+    origin: str = "fact"  # "fact", "form row", "form", "contract"
     terms: tuple[str, ...] = ()  # a contract row's terms worth reading
     page: int = 0
     place: Place = NOWHERE
     answer: str = ""
     comment: str = ""
-    extra: dict[str, str] = field(default_factory=dict)
+    source: str = ""  # the buyer's words: the unit the row comes from

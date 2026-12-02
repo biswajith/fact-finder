@@ -1,11 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import type { MatrixRow, MatrixView } from '../api/types';
-import { counts, groupOf, groupRows, matches, needsConfirm, planText } from './matrixView';
+import { counts, draftCopy, groupOf, groupRows, matches, needsConfirm } from './matrixView';
 
-const place = (targets: string[], status = 'suggested') => ({ targets, status, cite: '', why: '' });
+const place = (targets: string[], status = 'suggested') => ({ targets, status, cite: '' });
 
 function row(key: string, block: string, targets: string[], status = 'suggested', answer = ''): MatrixRow {
-  return { key, block, doc_no: 1, ref: key, text: `text ${key}`, source: `words ${key}`, units: [], fact_ids: [], priority: '',
+  return { key, block, doc_no: 1, ref: key, text: `text ${key}`, source: `words ${key}`, units: [], priority: '',
     origin: 'fact', terms: [], page: 1, place: place(targets, status), answer, comment: '' };
 }
 
@@ -35,8 +35,8 @@ describe('the matrix page', () => {
   });
 
   it('says what drafting will ask', () => {
-    expect(planText({ blocks: [2, 3], crosswalk: true, places: 1, calls: 4 })).toBe(
-      "cut 2 documents into sections, then say where each section is answered, then suggest a place for each row its section does not place (1 call)");
+    expect(draftCopy({ calls: 4, redo_calls: 4 }).button).toBe('Draft the matrix (up to 4 model calls)');
+    expect(draftCopy({ calls: 0, redo_calls: 5 })).toMatchObject({ again: true, action: 'Ask the model (up to 5 model calls)' });
     expect(groupOf('block')).toBe('block');
     expect(groupOf('x')).toBe('part');
   });

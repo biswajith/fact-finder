@@ -152,7 +152,7 @@ the model writes one row per event, and code checks its date and time against th
      **BY DESIGN** (E19). `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
    - The change (an `edit`, `delete` or `resolve`) is **not** in the plan's `changes`, yet a `tool` event shows it ran
      with `ok: true`. The guard refuses a change the plan does not list
-     (`src/fact_extractor/chat/guards.py:56-58` `def check_listed`; D 9.22). **APP: guard bypass**, high priority. Owner: `chat`.
+     (`src/fact_extractor/chat/guards.py:57-59` `def check_listed`; D 9.22). **APP: guard bypass**, high priority. Owner: `chat`.
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:33` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"

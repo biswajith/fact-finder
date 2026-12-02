@@ -569,31 +569,17 @@ class MatrixDraftIn(Wire):
 
 
 class MatrixDecisionIn(Wire):
-    what: Literal["block", "row", "exclude", "include", "same", "add", "answer"]
-    key: str = ""  # the block or row; empty for `add` (the server makes one)
+    what: Literal["block", "row", "exclude", "include", "answer"]
+    key: str  # the block or row
     targets: list[str] | None = None
-    as_: str | None = None  # `same`: the row this one repeats
-    text: str | None = None
-    block: str | None = None
     answer: Literal["comply", "partial", "exception", "roadmap", ""] | None = None
     comment: str | None = None
-    label: str | None = None
-    model_config = ConfigDict(extra="forbid", populate_by_name=True)
-
-    @model_validator(mode="before")
-    @classmethod
-    def _as(cls, raw: object) -> object:
-        if isinstance(raw, dict) and "as" in raw:
-            raw = {**raw, "as_": raw["as"]}
-            del raw["as"]
-        return raw
 
 
 class MatrixPlaceView(Wire):
     targets: list[str]
     status: str  # confirmed, cited, suggested, or "" (none yet)
     cite: str = ""  # "d<no>:<unit>"
-    why: str = ""
 
 
 class MatrixPartView(Wire):
@@ -629,7 +615,6 @@ class MatrixRowView(Wire):
     text: str
     source: str  # the buyer's words: the unit the row comes from
     units: list[str]
-    fact_ids: list[str]
     priority: str
     origin: str
     terms: list[str]
@@ -647,13 +632,6 @@ class MatrixDocView(Wire):
     problems: list[str]
 
 
-class MatrixPlanView(Wire):
-    blocks: list[int]
-    crosswalk: bool
-    places: int
-    calls: int
-
-
 class MatrixView(Wire):
     docs: list[MatrixDocView]
     parts: list[MatrixPartView]
@@ -664,7 +642,7 @@ class MatrixView(Wire):
     unplaced: list[MatrixRowView]
     excluded: list[MatrixRowView]
     lost: list[Blob]
-    plan: MatrixPlanView
+    calls: int  # at most this many model calls to draft what is missing (0: nothing)
+    redo_calls: int  # at most this many to draft everything again
     problems: list[str]
-    costs: Blob
     documents: list[FactDocument]

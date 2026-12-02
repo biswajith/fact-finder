@@ -166,6 +166,43 @@ class GenerateSummaryArgs(Args):
     sections: list[SectionKey] | None = None
 
 
+# --- the compliance matrix -----------------------------------------------------------------------------
+
+RowIds = Annotated[list[str], Field(description="row IDs exactly as get_matrix gives them")]
+LISTS = ("matrix", "unchecked", "outside", "unplaced", "excluded")
+
+
+class GetMatrixArgs(Args):
+    query: Annotated[str | None, Field(description="words of the rows to find, in the buyer's reference or text")] = None
+    place: Annotated[str | None, Field(description="a place code (P1, W1, ALL): only the rows placed there")] = None
+    show: Annotated[str | None, Field(json_schema_extra=choice(LISTS), description=(
+        "matrix: the rows the proposal answers (the default); unchecked: of those, the places no person confirmed; "
+        "outside: answered nowhere in the proposal; unplaced: no place yet; excluded: marked not a requirement"))] = None
+    limit: int | None = None
+
+
+class PlaceMatrixRowsArgs(Args):
+    model_config = soft_required("reason")
+    row_ids: RowIds
+    places: Annotated[list[str], Field(description=(
+        "place codes from get_matrix (P1, W1, ALL), or [\"NONE\"] for answered nowhere in the proposal; the rows' "
+        "own places to confirm them"))]
+    reason: Annotated[str, Field(description="what the customer said")] = ""
+
+
+class AnswerMatrixRowsArgs(Args):
+    row_ids: RowIds
+    answer: Annotated[str, Field(json_schema_extra=choice(("comply", "partial", "exception", "roadmap", "")))]
+    comment: Annotated[str | None, Field(description="the comment for the buyer; leave it out to keep each row's own")] = None
+
+
+class ExcludeMatrixRowsArgs(Args):
+    model_config = soft_required("reason")
+    row_ids: RowIds
+    include: Annotated[bool | None, Field(description="true to make rows marked not a requirement requirements again")] = None
+    reason: Annotated[str, Field(description="what the customer said")] = ""
+
+
 # --- the plan ------------------------------------------------------------------------------------------
 
 
@@ -176,8 +213,8 @@ class UpdatePlanArgs(Args):
 
 
 class PlanChange(Args):
-    op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve")))]
-    id: Annotated[str, Field(description="the fact ID, or the conflict ID for resolve")]
+    op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve", "matrix")))]
+    id: Annotated[str, Field(description="the fact ID, the conflict ID for resolve, or the matrix row ID for matrix")]
 
 
 class ProposePlanArgs(Args):
@@ -185,8 +222,8 @@ class ProposePlanArgs(Args):
     findings: Annotated[str | None, Field(description="a few lines on what you found that the steps rely on, with fact IDs")] = None
     question: Annotated[str | None, Field(description="instead of steps: what to ask the customer, in plain words")] = None
     changes: Annotated[list[PlanChange] | None, Field(
-        description="every fact the plan will edit or delete and every conflict it will resolve; empty when it changes "
-                    "nothing. Only these can be changed while the plan runs")] = None
+        description="every fact the plan will edit or delete, every conflict it will resolve and every matrix row it "
+                    "will place, answer or exclude; empty when it changes nothing. Only these can be changed while the plan runs")] = None
     assumed: Annotated[str | None, Field(
         description="one sentence on what the plan takes for granted that the customer did not say (which fact, document "
                     "or value they meant); empty when nothing is assumed")] = None

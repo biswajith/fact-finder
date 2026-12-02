@@ -4,7 +4,8 @@ import json
 
 import pytest
 from chatkit import (
-    JSON_PLAN, SHOWN, FakeDecisions, ScriptedChat, call, ctx_of, decisions_client, make_ledger, planning, run_chat, summaries, types,
+    JSON_PLAN, SHOWN, FakeDecisions, ScriptedChat, call, ctx_of, decisions_client, events_of, make_ledger, planning, run_chat, summaries,
+    types,
     verdict,
 )
 from ledger_kit import MORE
@@ -13,7 +14,7 @@ from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
 from fact_extractor.chat import plan as P
 from fact_extractor.chat import planprompts as PP
 from fact_extractor.chat.explore import EXPLORE_ROUNDS
-from fact_extractor.chat.guards import is_record, open_conflict
+from fact_extractor.chat.guards import is_record, made_ids, open_conflict, unmade
 from fact_extractor.chat.plan import VERDICTS, Change, Step
 from fact_extractor.chat.rounds import PLAN_ROUNDS
 from fact_extractor.chat.prompt import SYSTEM_PROMPT
@@ -621,3 +622,59 @@ async def test_a_plan_proposed_again_runs_on_when_it_need_not_wait(tmp_path, svc
     events = await run(rws, svc, model, listed("risky"), "The RFP due date is June 17")
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, False, True, True]
     assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and "status" not in events[-1]["message"]["planning"]
+
+
+# --- a plan's answer must not claim changes no tool made (matrix-confirm, 2026-12-02) ------------------------------------------
+
+DUE = "The RFP due date is June 17"
+EDIT_RFP = call("propose_plan", "p1", steps=["Change the due date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
+
+
+async def test_an_answer_that_skips_a_listed_change_is_sent_back_once(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_rfp")], ["Done."])
+    events = await run(rws, svc, model, listed("risky"), DUE)
+    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)"
+    sent = model.seen[2]
+    assert sent[-2] == {"role": "assistant", "content": "It is changed."}
+    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_rfp")
+    assert "Not changed" not in events[-1]["message"]["text"]
+
+
+async def test_a_change_still_not_made_after_the_send_back_is_said_in_the_reply(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([EDIT_RFP], ["It is changed."], ["It is changed, I promise."], ["(never asked)"])
+    events = await run(rws, svc, model, listed("risky"), DUE)
+    assert len(model.chat_calls) == 3  # sent back once only
+    assert events[-1]["message"]["text"].endswith("It is changed, I promise." + PP.NOT_MADE_NOTE.format(ids="[f_rfp]"))
+    assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
+
+
+async def test_with_a_compose_step_the_false_answer_is_never_shown(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_rfp")], ["draft"], ["Composed: due June 17."])
+    events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
+    text = events[-1]["message"]["text"]
+    assert "It is changed." not in text and text.endswith("Composed: due June 17.")
+
+
+async def test_a_plan_that_changes_nothing_or_a_turn_with_no_plan_is_never_sent_back(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])], ["It is June 10."], ["(never asked)"])
+    await run(rws, svc, model, listed("risky"), "When is it due?")
+    assert len(model.chat_calls) == 2
+    plain = Tools(["It is June 10."], ["(never asked)"])
+    await run(rws, svc, plain, None, "When is it due?")
+    assert len(plain.chat_calls) == 1
+
+
+def test_a_restore_or_a_resolve_counts_as_the_change_it_makes(ws, svc):
+    ws.edit_fact("f_d1", {"text": "before this turn"}, source="ui")
+    ctx = ctx_of(ws, svc)
+    ctx.log_start = len(ws.log())
+    cid = open_conflict(ctx, "f_d1")["id"]
+    ctx.plan, ctx.plan_changes = [Step("Restore and resolve")], {"f_d1", cid, "f_other"}
+    assert unmade(ctx) == sorted({"f_d1", cid, "f_other"})
+    ws.restore("f_d1", source="chat")
+    ws.resolve(cid, 0, source="chat")
+    assert {"f_d1", cid} <= made_ids(ctx) and unmade(ctx) == ["f_other"]

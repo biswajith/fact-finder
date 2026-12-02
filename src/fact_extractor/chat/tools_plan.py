@@ -14,20 +14,31 @@ from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEPS
+from .tools_matrix import rows_of
 
-NO_CHANGES = ("give changes: the facts the plan will edit or delete and the conflicts it will resolve, each as {op, id}; an "
-              "empty list when the plan changes nothing")
+NO_CHANGES = ("give changes: the facts the plan will edit or delete, the conflicts it will resolve and the matrix rows it "
+              "will change, each as {op, id}; an empty list when the plan changes nothing")
 
 
-def _change_of(ctx: Ctx, raw: Json, *, strict: bool) -> Change:
-    """One listed change, checked: the fact or conflict must exist. An edit of a fact in an open conflict is sent back once."""
+def _row_change(cid: str, rows: set[str]) -> Change:
+    if cid not in rows:
+        raise ToolError(f"no matrix row {cid}; use the row IDs get_matrix gives")
+    return Change("matrix", cid)
+
+
+def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
+    """One listed change, checked: the fact, conflict or matrix row (one of `rows`) must exist. An edit of a fact in an
+    open conflict is sent back once."""
     state = ctx.ledger.state()
     c = rec_of(raw)
     op = text(c, "op")
     cid = str(c.get("id") or c.get("fact_id") or c.get("conflict_id") or "")
     op = "edit" if op == "restore" else op
     if op not in CHANGE_OPS or not cid:
-        raise ToolError("each change is {op: edit, delete or resolve, id: the fact ID or the conflict ID}")
+        raise ToolError("each change is {op: edit, delete, resolve or matrix, id: the fact ID, the conflict ID or the "
+                        "matrix row ID}")
+    if op == "matrix":
+        return _row_change(cid, rows)
     if op == "resolve":
         if state.conflict(cid) is None:
             raise ToolError(f"no conflict {cid}; use a conflict ID a tool returned")
@@ -48,9 +59,10 @@ def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
             raise ToolError(NO_CHANGES)
         return []
     out: list[Change] = []
+    rows = set(rows_of(ctx)) if any(rec_of(c).get("op") == "matrix" for c in raw) else set()
     for c in raw:
         try:
-            entry = _change_of(ctx, c, strict=strict)
+            entry = _change_of(ctx, c, strict=strict, rows=rows)
         except ToolError:
             if strict:
                 raise

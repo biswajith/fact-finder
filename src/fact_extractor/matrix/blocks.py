@@ -24,23 +24,29 @@ The document comes one unit a line: `[unit id] text`. A unit is a heading, a sen
 
 BLOCKS
 A block is a part of the document a bid manager treats as one thing: a numbered section or subsection, a form or a
-table that stands on its own, an attachment, a contract article, an evaluation table, a cover page. Cut at the lowest
-numbered level that has its own heading or number. Never cut inside a list or a table. Every unit belongs to the block
-that starts at or before it, so the first block starts at the first unit.
+table that stands on its own, an attachment, a contract article, an evaluation table, a cover page. A notice set apart
+from the numbered sections (confidentiality, a disclaimer) is a block of its own. Cut at the lowest numbered level that
+has its own heading or number. Never cut inside a list or a table; a table with a title or header row of its own,
+inside a form, may start a block. Every unit belongs to the block that starts at or before it, so the first block
+starts at the first unit.
 
 Write one line for each block, in document order:
 BLOCK | <unit id where it starts> | <its label as the buyer writes it: number and title> | <kind>
 
-Kinds, judged by what the block is for, not by single sentences in it:
-- instructions: what the proposer must submit, how to organise or format it, what to put in it.
+Kinds, judged by what most of the block is for, not by its heading or by single sentences in it:
+- instructions: what the proposer must submit, how to organise or format it, what a part of the proposal must say (a
+  cover letter, a summary), how to fill in a form.
 - scope: what the buyer needs: requirements, specifications, the statement of work, mandatory requirements, the
   problems the solution must solve and the outcomes the buyer wants.
 - evaluation: how proposals are scored or chosen.
-- buyer form: a table the buyer wrote with one requirement a row, usually an ID a row, that the proposer answers row by
-  row.
-- return form: a form, certificate or price sheet the proposer fills in and returns.
-- contract: terms and conditions, contract articles, the agreement.
-- rules: the procurement's rules: contact, conduct, confidentiality, the buyer's rights, protests.
+- buyer form: a table the buyer wrote with one requirement or term a row, usually an ID a row, that the proposer
+  answers row by row (comply, accept, comment). Such a table inside a form to return is a buyer form of its own.
+- return form: a form, certificate or price sheet the buyer supplies, that the proposer fills in and returns. A part
+  the proposer writes from a description is instructions, not a return form.
+- contract: what the contract will say or be: terms and conditions, contract articles, the agreement the winner signs,
+  terms that bind the proposer (costs of proposing, governing law, what becomes part of the contract), whatever the
+  heading calls them.
+- rules: how the procurement is run: contact, conduct, confidentiality, protests, the order documents take precedence.
 - schedule: the timeline of the procurement.
 - background: about the buyer, the current situation, the purpose, definitions, a table of contents, a cover page.
 
@@ -88,22 +94,12 @@ def label_in(label: str, unit_text: str) -> bool:
     return bool(words) and all(compact(w) in compact(unit_text) for w in words)
 
 
-def names_block(label: str, unit_text: str) -> bool:
-    """Whether a unit anywhere in the documents names a block: its whole label, or its identifier as a reference
-    ("Section 3", "Attachment A", "4.2", "C-4"). A bare number names nothing on its own."""
-    if compact(label) and compact(label) in compact(unit_text):
-        return True
+def part_identity(volume: str, label: str) -> str:
+    """What makes two parts the same part though documents word them differently: the volume and the label's
+    identifier ("Attachment A", "Section 3"), else the whole label."""
     m = _IDENT.match(label)
-    if m is None:
-        return False
-    word, ident = m.group(1), m.group(2).rstrip(".")
-    if word:
-        pattern = rf"\b{re.escape(word)}\s*{re.escape(ident)}\b"
-    elif "." in ident or "-" in ident:
-        pattern = rf"(?<![\w.]){re.escape(ident)}(?![\w-]|\.\d)"
-    else:
-        pattern = rf"\b(?:section|article|part|clause)\s+{re.escape(ident)}(?![\w-]|\.\d)"
-    return re.search(pattern, unit_text, re.I) is not None
+    ident = compact((m.group(1) or "") + m.group(2)) if m else compact(label)
+    return f"{compact(volume)}|{ident}"
 
 
 def _words_in(phrase: str, unit_text: str) -> bool:

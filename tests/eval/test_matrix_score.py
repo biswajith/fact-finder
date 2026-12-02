@@ -3,7 +3,7 @@ rows that match nothing, places, blocks and the outline."""
 
 from fact_extractor.eval.matrix_score import documents_of, report, score
 from fact_extractor.matrix import NONE, Block, Part, Place, Row, View
-from fact_extractor.matrix.service import BlockView, Plan
+from fact_extractor.matrix.service import BlockView
 
 
 def row(key, units, targets, block="b"):
@@ -30,13 +30,14 @@ def test_the_score_lists_every_kind_of_miss():
         blocks=[BlockView(Block("k3", 2, "3. Scope", "background", "h3", ("h3",)), Place((), ""), 0, False)],
         rows=[row("a", ["d2:s1"], ["Section 1"]), row("b", ["d2:s2"], ["whole"]), row("e", ["d2:s5"], ["Section 1"]),
               row("x", ["d2:s9"], ["Section 1"])],
-        outside=[row("c", ["d2:s3"], [NONE])], unplaced=[], excluded=[], lost=[], plan=Plan((), False, 0), problems=[])
+        outside=[row("c", ["d2:s3"], [NONE])], unplaced=[], excluded=[], lost=[], calls=0, redo_calls=0, problems=[])
     docs = documents_of(REF, {"RFP": 2})
     s = score(view, REF, docs)
     assert docs == {"rfp": 2}
     assert (s.found, s.not_in_matrix, [r["id"] for r in s.missed]) == (["A", "B"], ["C"], ["D"])
     assert s.outside_in_matrix == ["E"] and [r.key for r in s.extra] == ["x"]
     assert s.place_right == ["A"] and s.place_wrong == [("B", ["Section 1"], ["whole"])]
+    assert s.place_extra == {"B": ["whole"]}  # a place beyond the reference's is counted, not hidden
     assert (s.blocks_found, s.blocks_missed, s.kind_wrong) == (1, ["4. Terms"], [("3. Scope", "scope", "background")])
     assert s.parts_found == ["V1.S1"] and s.limit_wrong == []
     assert "2 of 4 have a row in the matrix" in report(s, REF)

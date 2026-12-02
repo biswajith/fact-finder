@@ -513,8 +513,8 @@ export interface paths {
         put?: never;
         /**
          * Decide
-         * @description One team decision: place a block or a row, mark a row not a requirement (or a requirement again), merge a repeat,
-         *     add a row, or answer a row. One change on the Changes page, undone there.
+         * @description One team decision: place a block or a row, mark a row not a requirement (or a requirement again), or answer a
+         *     row. One change on the Changes page, undone there.
          */
         post: operations["decide_api_bids__bid__matrix_decide_post"];
         delete?: never;
@@ -535,7 +535,7 @@ export interface paths {
         /**
          * Draft Matrix
          * @description Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each
-         *     form row is answered. `fresh` asks every step again. Spends tokens; `plan.calls` in the view says how many calls.
+         *     form row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most how many.
          */
         post: operations["draft_matrix_api_bids__bid__matrix_draft_post"];
         delete?: never;
@@ -1498,28 +1498,17 @@ export interface components {
         MatrixDecisionIn: {
             /** Answer */
             answer?: ("comply" | "partial" | "exception" | "roadmap" | "") | null;
-            /** As */
-            as_?: string | null;
-            /** Block */
-            block?: string | null;
             /** Comment */
             comment?: string | null;
-            /**
-             * Key
-             * @default
-             */
+            /** Key */
             key: string;
-            /** Label */
-            label?: string | null;
             /** Targets */
             targets?: string[] | null;
-            /** Text */
-            text?: string | null;
             /**
              * What
              * @enum {string}
              */
-            what: "block" | "row" | "exclude" | "include" | "same" | "add" | "answer";
+            what: "block" | "row" | "exclude" | "include" | "answer";
         };
         /** MatrixDocView */
         MatrixDocView: {
@@ -1574,22 +1563,6 @@ export interface components {
             status: string;
             /** Targets */
             targets: string[];
-            /**
-             * Why
-             * @default
-             */
-            why: string;
-        };
-        /** MatrixPlanView */
-        MatrixPlanView: {
-            /** Blocks */
-            blocks: number[];
-            /** Calls */
-            calls: number;
-            /** Crosswalk */
-            crosswalk: boolean;
-            /** Places */
-            places: number;
         };
         /** MatrixRowView */
         MatrixRowView: {
@@ -1601,8 +1574,6 @@ export interface components {
             comment: string;
             /** Doc No */
             doc_no: number;
-            /** Fact Ids */
-            fact_ids: string[];
             /** Key */
             key: string;
             /** Origin */
@@ -1627,10 +1598,8 @@ export interface components {
         MatrixView: {
             /** Blocks */
             blocks: components["schemas"]["MatrixBlockView"][];
-            /** Costs */
-            costs: {
-                [key: string]: unknown;
-            };
+            /** Calls */
+            calls: number;
             /** Docs */
             docs: components["schemas"]["MatrixDocView"][];
             /** Documents */
@@ -1649,9 +1618,10 @@ export interface components {
             places: {
                 [key: string]: string;
             };
-            plan: components["schemas"]["MatrixPlanView"];
             /** Problems */
             problems: string[];
+            /** Redo Calls */
+            redo_calls: number;
             /** Rows */
             rows: components["schemas"]["MatrixRowView"][];
             /** Unplaced */

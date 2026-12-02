@@ -22,6 +22,7 @@ from .ctx import Ctx
 from .errors import ToolError
 from .guards import check_listed, check_phase
 from .schema import schema_of
+from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
@@ -63,6 +64,7 @@ def tool(name: str, model: type[Model], handler: Callable[[Ctx, Model], Awaitabl
 
 
 _FACTS = ("facts", "conflicts", "summaries")
+_MATRIX = ("matrix",)
 
 
 def _get_fact_label(a: Rec) -> str:
@@ -92,6 +94,14 @@ TOOLS: tuple[Tool, ...] = (
     tool("generate_summary", A.GenerateSummaryArgs, generate_summary_tool, description=T.GENERATE_SUMMARY, changes=("summaries",),
          label="Started summary generation"),
     tool("summarise", A.SummariseArgs, summarise_tool, description=T.SUMMARISE, label="Wrote a summary"),
+    tool("get_matrix", A.GetMatrixArgs, get_matrix_tool, description=T.GET_MATRIX, label="Read the compliance matrix"),
+    tool("place_matrix_rows", A.PlaceMatrixRowsArgs, place_matrix_rows_tool, description=T.PLACE_MATRIX_ROWS, changes=_MATRIX,
+         label=lambda a: f"Placed {len(items(a, 'row_ids'))} matrix rows"),
+    tool("answer_matrix_rows", A.AnswerMatrixRowsArgs, answer_matrix_rows_tool, description=T.ANSWER_MATRIX_ROWS,
+         changes=_MATRIX, label=lambda a: f"Answered {len(items(a, 'row_ids'))} matrix rows"),
+    tool("exclude_matrix_rows", A.ExcludeMatrixRowsArgs, exclude_matrix_rows_tool, description=T.EXCLUDE_MATRIX_ROWS,
+         changes=_MATRIX, label=lambda a: f"Marked {len(items(a, 'row_ids'))} matrix rows"
+         + (" requirements again" if a.get("include") else " not requirements")),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

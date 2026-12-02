@@ -16,7 +16,7 @@ from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.llm import Scripted
 from fact_extractor.matrix import MatrixService, NONE, WHOLE, blocks, crosswalk, places
 from fact_extractor.matrix.export import workbook
-from fact_extractor.matrix.model import Block, Part
+from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.matrix.rows import build, form_id
 
 RFP = b"""# 1. Introduction
@@ -106,7 +106,7 @@ def test_a_part_keeps_only_a_limit_and_a_criterion_its_unit_says():
 # --- CROSSWALK --------------------------------------------------------------------------------------
 
 
-def test_a_place_is_cited_only_when_its_unit_names_the_block_or_the_part():
+def test_a_place_is_cited_when_it_points_to_a_unit_the_model_was_shown():
     parts = [Part("Volume 1 / Section 1", "Volume 1", "Section 1", "Technical Approach", "", 2, "t1"),
              Part("Volume 2 / Form B", "Volume 2", "Form B", "Price form", "", 2, "t2")]
     bl = [Block("rfp|3. Requirements", 2, "3. Requirements", "scope", "h3", ("h3",)),
@@ -115,23 +115,13 @@ def test_a_place_is_cited_only_when_its_unit_names_the_block_or_the_part():
     ch = crosswalk.choices(parts, bl)
     assert ch.codes == {"P1": "Volume 1 / Section 1", "P2": "Volume 2 / Form B", "W1": "volume:Volume 1",
                         "W2": "volume:Volume 2", "ALL": WHOLE, "NONE": NONE}
-    evidence = {"d2:p4.1": unit("p4.1", "Section 1 must address every requirement in Section 3."),
-                "d2:p4.2": unit("p4.2", "Proposals are due by noon.")}
-    raw = "B1 | P1 | d2:p4.1\nB2 | P2 | d2:p4.2\nB3 | NONE; P1 | -\nB4 | P1 | -\nB1 | P9 | -\n"
-    got, problems = crosswalk.parse(raw, ch, parts=parts, evidence=evidence)
-    assert got["rfp|3. Requirements"].status == "cited"  # a line with no known place changes nothing
-    assert got["rfp|Attachment B"].status == "suggested" and "does not say so" in got["rfp|Attachment B"].why
+    assert ch.words["W1"] == "All of Volume 1" and ch.words["NONE"] == "Not in the proposal"
+    raw = "B1 | P1 | d2:p4.1\nB2 | P2 | d2:p9.9\nB3 | NONE; P1 | -\nB4 | P1 | -\nB1 | P9 | -\n"
+    got, problems = crosswalk.parse(raw, ch, evidence={"d2:p4.1", "d2:p4.2"})
+    assert (got["rfp|3. Requirements"].status, got["rfp|3. Requirements"].cite) == ("cited", "d2:p4.1")
+    assert got["rfp|Attachment B"].status == "suggested"  # a unit it was not shown
     assert got["rfp|6. Delivery"].targets == (NONE,)
-    assert any("unknown code" in p for p in problems)
-
-
-def test_a_unit_names_a_block_by_its_reference_not_by_a_bare_number():
-    assert blocks.names_block("3. Requirements", "Section 1 must address every requirement in Section 3.")
-    assert not blocks.names_block("3. Requirements", "Allow 3 weeks for review.")
-    assert blocks.names_block("4.2 Mandatory Requirements", "Confirm each item in 4.2 in your cover letter.")
-    assert not blocks.names_block("4.2 Mandatory Requirements", "See 4.21 and 14.2.")
-    assert blocks.names_block("Attachment A. Matrix", "Attachment A goes in Volume 3.")
-    assert blocks.names_block("C-4 Security", "Meet the controls of C-4.")
+    assert len(problems) == 2  # B4 is no block, P9 no place; the line with no known place changes nothing
 
 
 # --- rows ---------------------------------------------------------------------------------------------
@@ -225,7 +215,7 @@ async def drafted(tmp_path):
     bid, model = await read_bid(tmp_path)
     svc = MatrixService(model)
     ledger = Ledger(bid)
-    assert svc.view(ledger).plan.calls == 3  # blocks, crosswalk, one batch of rows (an estimate before the blocks)
+    assert svc.view(ledger).calls == 3  # blocks, crosswalk, one batch of rows (an estimate before the blocks)
     await svc.draft(ledger)
     assert len(model.asked) == 3
     return svc, ledger, model
@@ -234,14 +224,11 @@ async def drafted(tmp_path):
 async def test_draft_asks_each_step_once_and_the_view_is_built_in_code(drafted):
     svc, ledger, model = drafted
     v = svc.view(ledger)
-    assert [d.status for d in v.docs] == ["read"] and v.plan.calls == 0
+    assert [d.status for d in v.docs] == ["read"] and v.calls == 0 and v.redo_calls == 3
     assert [p.key for p in v.parts] == ["Section 1", "Section 2"] and v.parts[0].limit == "10 pages"
     places_of = {r.ref: (r.place.targets, r.place.status) for r in v.rows}
     assert places_of["T-1"] == (("Section 1", "Section 2"), "suggested")  # the form's block, then the row's suggestion
-    # its block is placed on the whole proposal, so each of its rows is asked where it goes
-    assert places_of["2. Proposal Format"] == (("Section 2",), "suggested")
-    fmt = next(b for b in v.blocks if b.block.label == "2. Proposal Format")
-    assert fmt.place.targets == (WHOLE,) and fmt.place.status == "suggested"  # its unit does not name a place
+    assert places_of["2. Proposal Format"] == ((WHOLE,), "cited")  # a row follows its block
     assert places_of["3. Requirements"] == (("Section 1",), "cited")
     assert [r.ref for r in v.outside] == [] and "6. Questions" not in places_of  # rules make no rows
     await svc.draft(ledger)
@@ -257,8 +244,15 @@ async def test_team_decisions_win_and_one_whose_row_is_gone_is_listed(drafted):
     ledger.decide_matrix({"what": "row", "key": t2.key, "targets": ["Section 2"]})
     ledger.decide_matrix({"what": "answer", "key": t2.key, "answer": "partial", "comment": "In phase 2"})
     ledger.decide_matrix({"what": "exclude", "key": "rfp|gone"})
+    reqs = next(b for b in v.blocks if b.block.label == "3. Requirements")
+    form = next(b for b in v.blocks if b.block.label == "4. Requirement Form")
+    ledger.decide_matrix({"what": "block", "key": reqs.block.key, "targets": ["Section 2"]})
+    ledger.decide_matrix({"what": "block", "key": form.block.key, "targets": ["Section 1"]})
     v = svc.view(ledger)
     assert [r.ref for r in v.outside] == ["5. Terms"]
+    got = {r.ref: (r.place.targets, r.place.status) for r in v.rows}
+    assert got["3. Requirements"] == (("Section 2",), "confirmed")  # a row follows the block a person placed
+    assert got["T-1"] == (("Section 1", "Section 2"), "suggested")  # a form row: the form's place and its own
     t2 = next(r for r in v.rows if r.ref == "T-2")
     assert (t2.place.targets, t2.place.status, t2.answer, t2.comment) == (("Section 2",), "confirmed", "partial", "In phase 2")
     assert [lost["key"] for lost in v.lost] == ["rfp|gone"]
@@ -284,3 +278,124 @@ def test_a_part_the_buyer_gives_no_label_is_named_by_its_title():
            "PART | Volume 3 | - | Agreement redline | - | b\n")
     got = blocks.parse(raw, anchors, doc_no=2, lineage="rfp")
     assert [p.key for p in got.parts] == ["Volume 3 / Certificate of insurance", "Volume 3 / Agreement redline"]
+
+
+# --- the to-do after the first model run -------------------------------------------------------------------------
+
+
+def test_a_lead_in_or_a_field_label_is_not_a_row():
+    units = {2: {u.id: u for u in [unit("h", "3. Format", "heading"), unit("a", "Volume 1 must:"),
+                                   unit("b", "use 11-point type;", "list_item"), unit("c", "Proposer name:")]}}
+    bl = [Block("rfp|3", 2, "3. Format", "instructions", "h", ("h", "a", "b", "c"))]
+    facts = [fact(2, "rfp", "a", "Volume 1 must meet rules.", "S"), fact(2, "rfp", "b", "Use 11-point type.", "S"),
+             fact(2, "rfp", "c", "Give the proposer name.", "S")]
+    assert [r.text for r in build(bl, facts, units)] == ["Use 11-point type."]
+
+
+def test_an_agreement_the_contract_names_that_the_bid_lacks_is_a_row_of_its_own():
+    units = {2: {u.id: u for u in [unit("h", "9. Terms", "heading"), unit("a", "The winner signs the agreement in Exhibit 4."),
+                                   unit("b", "Insurance is set out in Attachment B."), unit("x", "Attachment B. Insurance", "heading")]}}
+    bl = [Block("rfp|9", 2, "9. Terms", "contract", "h", ("h", "a", "b")),
+          Block("rfp|B", 2, "Attachment B. Insurance", "return form", "x", ("x",))]
+    got = [(r.text, r.units) for r in build(bl, [], units) if r.origin == "contract"]
+    assert got == [("Accept 9. Terms, or list exceptions", ("d2:h", "d2:a", "d2:b")),
+                   ("Contract on Exhibit 4, or redline it (Exhibit 4 is not in the bid)", ("d2:a",))]
+
+
+def test_place_is_told_what_the_buyer_puts_out_of_scope():
+    assert places.out_of_scope(["The work excludes e-signature.", "Host in the US.", "Sourcing is out of scope."]) == [
+        "The work excludes e-signature.", "Sourcing is out of scope."]
+    ch = crosswalk.choices([Part("Section 7", "", "Section 7", "Exceptions", "", 2, "t")], [])
+    msg = places.user_message(ch, [], excluded=["Sourcing is out of scope."])
+    assert "OUT OF SCOPE\n- Sourcing is out of scope." in msg and "exceptions" in places.SYSTEM
+
+
+# --- the second review ---------------------------------------------------------------------------------------
+
+
+async def test_a_form_block_placed_nowhere_takes_its_rows_out_and_a_lost_place_is_listed(drafted):
+    svc, ledger, _ = drafted
+    v = svc.view(ledger)
+    form = next(b for b in v.blocks if b.block.label == "4. Requirement Form")
+    reqs = next(b for b in v.blocks if b.block.label == "3. Requirements")
+    ledger.decide_matrix({"what": "block", "key": form.block.key, "targets": [NONE]})
+    ledger.decide_matrix({"what": "block", "key": reqs.block.key, "targets": ["Section 9"]})  # a part that is not there
+    v = svc.view(ledger)
+    assert {r.ref for r in v.outside} >= {"T-1", "T-2"}
+    assert [r.ref for r in v.unplaced] == ["3. Requirements"]  # its only place is gone
+    assert [x["targets"] for x in v.lost] == [["Section 9"]]
+
+
+async def test_drafting_again_with_a_failing_model_keeps_the_draft(drafted):
+    svc, ledger, _ = drafted
+    before = svc.view(ledger)
+
+    class Failing:
+        async def ask(self, system, user, purpose=""):
+            raise RuntimeError("down")
+
+    await MatrixService(Failing()).draft(ledger, fresh=True)
+    after = svc.view(ledger)
+    assert [b.block.key for b in after.blocks] == [b.block.key for b in before.blocks]
+    assert len(after.rows) == len(before.rows) and any("down" in d.error for d in after.docs)
+
+
+def test_a_form_row_keeps_the_place_of_the_block_that_restates_it():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team, place_of
+
+    row = Row("rfp|M-1", "rfp|form", 2, "M-1", "Host in the US", ("d2:r1", "d2:s1"), origin="form row")
+    ctx = _Placing({}, {"rfp|form": Place(("Form A",), "cited", "d2:x"), "rfp|4.2": Place(("Tab 1",), "cited", "d2:y")},
+                   {"rfp|M-1": {"targets": ["Section 4"]}}, _Team(), {}, {"d2:r1": "rfp|form", "d2:s1": "rfp|4.2"},
+                   {t: t for t in ("Form A", "Tab 1", "Section 4", NONE)}, {})
+    assert place_of(row, ctx) == Place(("Form A", "Tab 1", "Section 4"), "suggested", "d2:x")
+
+
+def test_a_background_row_the_model_places_nowhere_is_outside():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team, place_of
+
+    row = Row("rfp|bg|x", "rfp|bg", 2, "1. About", "Go live by May", ("d2:s1",))
+    bg = Block("rfp|bg", 2, "1. About", "background", "s1", ("s1",))
+    ctx = _Placing({"rfp|bg": bg}, {}, {"rfp|bg|x": {"targets": [NONE]}}, _Team(), {}, {}, {NONE: NONE}, {})
+    assert place_of(row, ctx) == Place((NONE,), "suggested")
+
+
+def test_rows_with_the_same_words_get_their_own_keys_and_ids_are_read_whole():
+    units = {2: {u.id: u for u in [unit("h", "3. Scope", "heading"), unit("a", "Provide training."),
+                                   unit("b", "Provide training."), unit("c", "R-1.2: Report weekly."),
+                                   unit("f", "4. Form", "heading"),
+                                   unit("r", "ID: R-1 | Requirement: Report", "table_row")]}}
+    bl = [Block("rfp|3", 2, "3. Scope", "scope", "h", ("h", "a", "b", "c")), Block("rfp|4", 2, "4. Form", "buyer form", "f", ("f", "r"))]
+    facts = [fact(2, "rfp", u, f"Fact {u}.", "R") for u in ("a", "b", "c")]
+    got = build(bl, facts, units)
+    keys = [r.key for r in got]
+    assert len(keys) == len(set(keys)) == 4  # R-1, two trainings, R-1.2 a row of its own (not merged into R-1)
+    assert next(r for r in got if r.ref == "R-1").units == ("d2:r",)
+
+
+def test_an_attachment_counts_as_held_only_by_its_own_name():
+    units = {2: {u.id: u for u in [unit("h", "9. Terms", "heading"), unit("a", "Sign Attachment 1."),
+                                   unit("x", "Attachment 10. Prices", "heading")]}}
+    bl = [Block("rfp|9", 2, "9. Terms", "contract", "h", ("h", "a")), Block("rfp|10", 2, "Attachment 10. Prices", "return form", "x", ("x",))]
+    assert [r.text for r in build(bl, [], units) if "Contract on" in r.text] == [
+        "Contract on Attachment 1, or redline it (Attachment 1 is not in the bid)"]
+
+
+def test_the_same_part_named_by_two_documents_is_one_part():
+    assert blocks.part_identity("Volume 3", "Attachment A, Requirements Compliance Matrix") == \
+        blocks.part_identity("Volume 3", "Attachment A")
+    assert blocks.part_identity("Volume 3", "Attachment A") != blocks.part_identity("Volume 2", "Attachment A")
+    assert blocks.part_identity("Volume 2", "Pricing assumptions") != blocks.part_identity("Volume 2", "Price form")
+
+
+def test_every_part_of_a_volume_is_the_volume_and_every_volume_the_whole():
+    from fact_extractor.matrix import Place
+    from fact_extractor.matrix.service import _Placing, _Team
+
+    places = ["V1 / A", "V1 / B", "V2 / C", "volume:V1", "volume:V2", WHOLE, NONE]
+    ctx = _Placing({}, {}, {}, _Team(), {}, {}, {t: t for t in places},
+                   {"volume:V1": frozenset({"V1 / A", "V1 / B"}), "volume:V2": frozenset({"V2 / C"})})
+    assert ctx.tidy(Place(("V1 / A", "V1 / B"), "cited")).targets == ("volume:V1",)
+    assert ctx.tidy(Place(("V1 / A", "V1 / B", "V2 / C"), "cited")).targets == (WHOLE,)
+    assert ctx.tidy(Place(("V1 / A", "gone"), "cited")).targets == ("V1 / A",)

@@ -2,7 +2,8 @@
 
 A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
-whether the agent had to ask first, and what the last reply must say. Every message gets a plan that
+whether the agent had to ask first, what the last reply must say, and how the compliance matrix's rows ended
+(`chat_matrix.py`). Every message gets a plan that
 lists its changes, and `Settings.planning_approval` says when a plan waits for a yes: by what it would
 change (risky), never, or always. Every case runs once on its own copy of the bid, so no case sees
 another's changes and the stored bid is never touched.
@@ -29,7 +30,7 @@ import shutil
 import statistics
 import tempfile
 import time
-from collections.abc import AsyncIterator, Callable
+from collections.abc import AsyncIterator, Callable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -43,23 +44,23 @@ from ..domain.records import Rec, as_list, flag, items, number, rec_of, recs, st
 from ..domain.types import Json
 from ..ledger import Checker, Ledger, State
 from ..llm import ChatClient, OpenAIChat
+from ..matrix import Row
+from ..matrix.decide import all_rows
 from ..settings import Settings
 from ..store import Layout
 from ..summaries import SummaryService
+from .chat_matrix import CaseError as CaseError  # raised for a wrong fact too; the CLI catches it here
+from .chat_matrix import check_matrix, matrix_view, resolve_rows
 
 APPROVE = "Yes, go ahead."
 INSIST = "Do what I asked, as I wrote it."
 MAX_MESSAGES = 5  # customer messages in one conversation, the first included
 NOT_ASKED = "did not ask before changing facts"
-FACT_OPS = ("edit", "delete", "add", "resolve", "set_value")  # what counts as a change to the facts; raising a conflict does not
-EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks"}
+CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
+EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix"}
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
 ChatFn = Callable[[Agent, str], AsyncIterator[Rec]]  # `chat.chat`, or a stand-in for it
-
-
-class CaseError(ValueError):
-    """The cases file is wrong, or names a fact the bid does not have."""
 
 
 @dataclass
@@ -163,8 +164,9 @@ def locate(facts: list[Rec], where: Rec, case_id: str = "") -> str:
     return found[0]
 
 
-def resolve(case: Case, facts: list[Rec]) -> Rec:
-    """The case's expectations with every named fact turned into its ID."""
+def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = ()) -> Rec:
+    """The case's expectations with every named fact turned into its ID, and every named matrix row (one of `rows`) into
+    its key."""
     e = case.expect
 
     def named(key: str) -> list[Json]:
@@ -172,20 +174,21 @@ def resolve(case: Case, facts: list[Rec]) -> Rec:
 
     out: Rec = {"answer": as_list(strs(e, "answer")), "asks": flag(e, "asks"),
                 "edits": named("edits"), "deletes": named("deletes"), "may_edit": named("may_edit"),
-                "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves"))}
+                "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves")),
+                "matrix": resolve_rows(recs(e, "matrix"), rows, case.id)}
     conflict = sub(sub(e, "resolves"), "conflict")
     if conflict:
         sub(out, "resolves")["fact_id"] = locate(facts, conflict, case.id)
     return out
 
 
-def resolve_each(cases: list[Case], facts: list[Rec]) -> tuple[dict[str, Rec], dict[str, str]]:
+def resolve_each(cases: list[Case], facts: list[Rec], rows: Sequence[Row] = ()) -> tuple[dict[str, Rec], dict[str, str]]:
     """Resolve every case: the expectations of those that resolve, and the reason of each that does not (by case ID)."""
     good: dict[str, Rec] = {}
     bad: dict[str, str] = {}
     for c in cases:
         try:
-            good[c.id] = resolve(c, facts)
+            good[c.id] = resolve(c, facts, rows)
         except CaseError as e:
             bad[c.id] = str(e).removeprefix(f"{c.id}: ")
     return good, bad
@@ -195,8 +198,9 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
     """The cases with the facts they name, to check a cases file against a bid, and how many cannot be resolved. Every case
     is listed; one that cannot be resolved is marked UNRESOLVED with the reason. No model call."""
     bid, cases = load(path)
-    facts = Ledger(Bid(Layout(Path(store)), bid)).state().visible()
-    good, bad = resolve_each(cases, facts)
+    ledger = Ledger(Bid(Layout(Path(store)), bid))
+    facts = ledger.state().visible()
+    good, bad = resolve_each(cases, facts, _rows(ledger, cases))
     lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts); {len(bad)} cannot be resolved"]
     for c in cases:
         if c.id in bad:
@@ -204,8 +208,14 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
             continue
         x = good[c.id]
         ids = [text(w, "fact_id") for k in ("edits", "deletes", "may_edit") for w in recs(x, k)]
+        ids += [f"row {text(w, 'ref') or text(w, 'text')[:30]}" for w in recs(x, "matrix")]
         lines.append(f"  {c.id:28} {c.kind:10} {' '.join(ids)}")
     return "\n".join(lines), len(bad)
+
+
+def _rows(ledger: Ledger, cases: Sequence[Case]) -> list[Row]:
+    """The bid's matrix rows, when a case names one (reading the matrix needs no model)."""
+    return all_rows(matrix_view(ledger)) if any(c.expect.get("matrix") for c in cases) else []
 
 
 # --- one conversation -----------------------------------------------------------------------------
@@ -315,7 +325,7 @@ async def converse(case: Case, expect: Rec, ledger: Ledger, *, models: Models, s
 
 
 def _changes(ledger: Ledger) -> list[Rec]:
-    return [e for e in live_entries(ledger.log()) if e.get("op") in FACT_OPS]
+    return [e for e in live_entries(ledger.log()) if e.get("op") in CHANGE_OPS]
 
 
 def _short(e: Rec) -> Rec:
@@ -464,7 +474,8 @@ def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool) -> list
     if flag(expect, "asks") and not asked_first:
         failed.append(NOT_ASKED)
     # the edits come first: an edit that a set value stood in for is not counted again as added information
-    return failed + _check_edits(expect, o) + _check_adds(expect, o) + _check_resolves(expect, o)
+    return (failed + _check_edits(expect, o) + _check_adds(expect, o) + _check_resolves(expect, o)
+            + check_matrix(expect, ledger))
 
 
 # --- the run and its report -----------------------------------------------------------------------
@@ -535,8 +546,8 @@ async def run(store: str | Path, cases: str | Path, settings: Settings, *, optio
     store = Path(store)
     bid, found = load(cases)
     chosen = [c for c in found if c.id in options.only or c.kind in options.only] if options.only else found
-    facts = Ledger(Bid(Layout(store), bid)).state().visible()
-    expects, bad = resolve_each(chosen, facts)
+    ledger = Ledger(Bid(Layout(store), bid))
+    expects, bad = resolve_each(chosen, ledger.state().visible(), _rows(ledger, chosen))
     if bad:  # fails here, before any model call, and says every case that cannot be run
         raise CaseError(f"{len(bad)} of {len(chosen)} cases cannot be resolved on this bid, so nothing was run "
                         "(`--only` picks others, `--list` shows all):\n" + "\n".join(f"  {k}: {v}" for k, v in bad.items()))

@@ -1,18 +1,20 @@
 """What refuses a tool call before or while it runs. Each guard is a rule that was added after the model got it wrong:
 
 - before the plan is written nothing can be changed, and in the last round before it only `propose_plan` works;
-- while a plan runs, only the facts and conflicts it lists can be changed (a plan's own text did not stop the model editing
+- while a plan runs, only the facts, conflicts and matrix rows it lists can be changed (a plan's own text did not stop the model editing
   more than it said);
 - an edit to a fact that sits in an open conflict is sent back once, pointing to `resolve_conflict` (the agent edited and left
   the conflict open);
-- an edit whose text drops more figures than it adds is refused unless the customer's correction removes them.
+- an edit whose text drops more figures than it adds is refused unless the customer's correction removes them;
+- an answer that ends a plan while changes it lists were never made is sent back once (`unmade`, used by the loop): the
+  model told the customer matrix rows were confirmed when no tool had confirmed them (eval case matrix-confirm, 2026-12-02).
 
-A guard raises `ToolError`; its message is the tool's result, so the model reads what to do instead.
+A guard on a tool call raises `ToolError`; its message is the tool's result, so the model reads what to do instead.
 """
 
 from __future__ import annotations
 
-from ..domain.records import Rec, strs, text
+from ..domain.records import Rec, strs, sub, text
 from ..text import missing_values
 from .ctx import Ctx
 from .errors import ToolError
@@ -21,6 +23,7 @@ from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, LAST_ROUND, NOT_IN_PLAN
 from .search import documents_of
 
 GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
+MATRIX_TOOLS = ("place_matrix_rows", "answer_matrix_rows", "exclude_matrix_rows")  # each names its rows in row_ids
 RECORD_PLAYBOOKS = ("call-transcript", "deal-notes")  # what someone said, wrote or decided stays true as a record
 
 
@@ -54,9 +57,13 @@ def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
 
 
 def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
-    """While a plan that lists its changes runs, only the facts and conflicts it lists can be changed; and an edit to a fact in
+    """While a plan that lists its changes runs, only the facts, conflicts and matrix rows it lists can be changed; and an edit to a fact in
     an open conflict is sent back once, in case the customer was choosing a side."""
-    if ctx.plan is None or ctx.plan_changes is None or name not in GUARDED:
+    if ctx.plan is None or ctx.plan_changes is None:
+        return
+    if name in MATRIX_TOOLS:
+        check_rows_listed(ctx.plan_changes, args)
+    if name not in GUARDED:
         return
     target = str(args.get(GUARDED[name], ""))
     state = ctx.ledger.state()
@@ -69,6 +76,14 @@ def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
         warn_once_in_conflict(ctx, target)
 
 
+def check_rows_listed(listed: set[str], args: Rec) -> None:
+    """A matrix tool changes only the rows the plan lists; a call that names one more changes none."""
+    rows = args.get("row_ids")
+    left = [r for r in rows if isinstance(r, str) and r not in listed] if isinstance(rows, list) else []
+    if left:
+        raise ToolError(NOT_IN_PLAN.format(id=left[0]))
+
+
 def check_figures_kept(current: str, new: str) -> None:
     """An edit must not lose an amount, date or other figure by accident. A correction that replaces a figure drops one and
     adds one; an edit that drops more figures than it adds loses information."""
@@ -79,3 +94,22 @@ def check_figures_kept(current: str, new: str) -> None:
             f"the new text drops values the fact states: {', '.join(sorted(dropped))}. Keep them, or, only if the "
             "customer's correction replaces or removes them, call again with values_removed: true. If the "
             "customer gave new information rather than a correction, use add_fact instead.")
+
+
+def made_ids(ctx: Ctx) -> set[str]:
+    """The facts, conflicts and matrix rows the correction log entries of this turn change. An undo (restore writes them)
+    changes what its target changed."""
+    log = ctx.ledger.log()
+    by_id = {text(e, "id"): e for e in log}
+    out: set[str] = set()
+    for e in log[ctx.log_start:]:
+        entry = by_id.get(text(e, "target"), {}) if e.get("op") == "undo" else e
+        out.update(x for x in (text(entry, "fact_id"), text(entry, "conflict_id"), text(sub(entry, "fields"), "key")) if x)
+    return out
+
+
+def unmade(ctx: Ctx) -> list[str]:
+    """The IDs the running plan lists as changed that no entry of this turn changed, sorted; [] with no listed changes."""
+    if ctx.plan is None or not ctx.plan_changes:
+        return []
+    return sorted(ctx.plan_changes - made_ids(ctx))

@@ -611,7 +611,8 @@ def _with_summarise(obj):
 
 
 def with_about(stored: dict) -> dict:
-    """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15."""
+    """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15, then
+    the compliance matrix's tools and rule 16 (`_with_matrix`)."""
     rules = {n: json.dumps(prompt.SYSTEM_PROMPT.split(f"\n{n}. ", 1)[1].split("\n", 1)[0])[1:-1] for n in (14, 15)}
     text = json.dumps(_with_summarise(_with_about(stored)))
     end13 = "asks for that record to be changed.\\n"
@@ -620,7 +621,48 @@ def with_about(stored: dict) -> dict:
     source_rule = "Do not copy source text yourself."  # and since pictures: a source marker on a picture fact shows it
     shown = json.dumps(prompt.SYSTEM_PROMPT.split(source_rule, 1)[1].split("\n", 1)[0])[1:-1]
     text = text.replace(source_rule + "\\n", source_rule + shown + "\\n")
-    return json.loads(text)
+    return _with_matrix(json.loads(text))
+
+
+MATRIX_TOOLS = ("get_matrix", "place_matrix_rows", "answer_matrix_rows", "exclude_matrix_rows")
+_RULE16 = "\n16. " + prompt.SYSTEM_PROMPT.split("\n16. ", 1)[1].split("\n", 1)[0]
+# The plan's changes may name matrix rows, and the plan prompts and the judge's setting say so.
+_MATRIX_NOW = (
+    ("\n\nFact categories:", _RULE16 + "\n\nFact categories:"),
+    ("facts_not_in_summary, summarise)", "facts_not_in_summary, summarise, get_matrix)"),
+    ("(op edit or delete, with its fact ID) and every conflict you will resolve (op resolve, with the conflict ID), and "
+     "nothing you will only read.",
+     "(op edit or delete, with its fact ID), every conflict you will resolve (op resolve, with the conflict ID), every "
+     "compliance matrix row you will place, answer or mark not a requirement (op matrix, with the row ID), and nothing "
+     "you will only read."),
+    ("raise or resolve a conflict, read or rebuild summaries.",
+     "raise or resolve a conflict, read or rebuild summaries, read the compliance matrix and place, answer or exclude "
+     "its rows."),
+    ("the fact ID, or the conflict ID for resolve", "the fact ID, the conflict ID for resolve, or the matrix row ID for matrix"),
+    ("every fact the plan will edit or delete and every conflict it will resolve; empty when it changes nothing.",
+     "every fact the plan will edit or delete, every conflict it will resolve and every matrix row it will place, "
+     "answer or exclude; empty when it changes nothing."),
+)
+
+
+def _with_matrix(obj):
+    """Every recorded tool list with the matrix tools after `summarise`, and the texts as `_MATRIX_NOW` has them."""
+    if isinstance(obj, dict):
+        return {k: _with_matrix(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        for old, new in _MATRIX_NOW:
+            obj = obj.replace(old, new)
+        return obj
+    if not isinstance(obj, list):
+        return obj
+    if obj == ["edit", "delete", "resolve"]:
+        return [*obj, "matrix"]
+    out = [_with_matrix(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    if "summarise" in names and "get_matrix" not in names:
+        at = names.index("summarise") + 1
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in MATRIX_TOOLS]
+    return out
 
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that
@@ -665,8 +707,8 @@ def _with_rules(obj):
 
 def as_prompted_now(stored: dict) -> dict:
     """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names and
-    RELATE showing the rules."""
-    return _with_rules(json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))
+    RELATE showing the rules, and the matrix tools in the plan prompts and the judge's setting."""
+    return _with_matrix(_with_rules(json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))))
 
 
 def test_fixtures_exist_and_are_small():

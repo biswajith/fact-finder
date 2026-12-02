@@ -264,15 +264,25 @@ Steps 3 to 6 are built: `src/fact_extractor/matrix/`, `api/matrix.py`, the Matri
 - **BLOCKS** (one call a buyer document), **CROSSWALK** (one call a bid) and **PLACE** (batches of 60 rows) ask the
   model only from the page, after a dialog with the number of calls. Answers are kept in `answers/matrix.json` with
   what they were asked about; a re-read document is asked again, nothing else is.
-- **Rows the block does not place** get a per-row suggestion: the buyer form's rows (answered in the form and in a
-  narrative part), requirements in background blocks, and rows of a block the model placed on a whole volume, the
-  whole proposal or several parts (5.3's rows each go to their own section).
-- **A fact read from the unit that names a part** (the outline table's row for Section 2) is a row answered in that
-  part, cited by that unit.
-- **Team decisions** are `matrix` ledger entries, undone on the Changes page. One whose block or row is gone is listed.
+- **Where a row is answered** is one function, `service.place_of`, first match wins: the team placed the row; a person
+  placed its block (nowhere: all its rows are out; elsewhere: every row but a form row follows); the row was read from
+  the unit that names a part (that part, cited); a form row: the form's place, the places of the blocks that restate
+  it, and PLACE's suggestion; a requirement in a background block: PLACE's suggestion (`none` is outside); its block's
+  place. A place that is no longer a part of the outline is dropped, and a team decision naming one is listed as lost.
+- **Drafting again** replaces each step's answer only when the step succeeds; a failed call keeps the last draft.
+- **PLACE asks only about** the buyer form's rows and requirements in background blocks. Asking also about rows of a
+  block placed broadly was tried and removed (2026-12-02): 65 of 105 answers for one place more, and every such row
+  became a per-row confirmation.
+- **"Cited"** means the model pointed to a unit of the instructions or evaluation text it was shown. Whether that unit
+  says so is for the person who confirms the block.
+- **Team decisions** are `matrix` ledger entries (place a block or a row, exclude, include, answer), undone on the
+  Changes page. One whose block or row is gone is listed. Merging two rows and adding a row were built and removed
+  (2026-12-02): nothing used them.
 
-**The ceiling** (`evals/matrix/oracle.py`): with the reference's own blocks, outline and places in place of the model,
-on Caldera: 92 of 94 requirements in the matrix, 83 of 92 places right, 39 of 39 blocks and 13 of 13 parts. What is
+**The ceiling** (`evals/matrix/oracle.py`, which writes the answers from the reference directly): on Caldera, 93 of 94
+requirements in the matrix, 83 of 93 places right (29 places beyond the reference's), 39 of 39 blocks and 13 of 13
+parts (2026-12-02). The scorer counts places beyond the reference's apart from "right", since a row put everywhere
+would otherwise score right. What is
 left is the code's, not the model's:
 
 | Gap | Why |
@@ -292,6 +302,54 @@ about half a US cent. 93 of 94 requirements in the matrix; 77 of 93 places right
   whole proposal (arguably better).
 - Kinds: 8. General Terms read as rules, 5.5 Cover Letter as a return form, the workbook's instructions as background.
 - Two Volume 3 parts were both labelled "-", so one was dropped; fixed (named by title) for the next run.
+
+Scored again on 2026-12-02 after two reviews, with no new model call: 93 of 94 found; 80 of 93 places right; 57 places
+beyond the reference's on 32 requirements. Most of those are the model placing the challenges in the Executive Summary
+too (5.3 asks for it; the reference lists only Section 2), and requirements matched by more than one row, whose places
+are added together.
+
+**In the chat** (2026-12-02): `get_matrix` reads the rows (by place, by words, or the rows no person confirmed,
+outside, unplaced or excluded), and `place_matrix_rows`, `answer_matrix_rows` and `exclude_matrix_rows` make the
+team's decisions (`chat/tools_matrix.py`). Places are named by the codes the drafting steps use (P1, W1, ALL, NONE).
+The page and the chat go through one check, `matrix/decide.py`: a call with one wrong row or place writes nothing.
+A plan lists every row it changes (`{op: matrix, id: row ID}`), only those can change while it runs, and a plan that
+changes more than one row waits for a yes. Drafting is not a chat tool: it asks the model, and runs from the page's
+button. Measured on 2026-12-02 with `fact-extractor eval chat evals/chat/durham.yaml --repeat 3` (Durham, which has no
+matrix drafted, on a copy of the full three-document bid): 89 of 102 passed against 85 of 102 for the commit before
+(919ec07), $0.40 against $0.45. The chat read the matrix in one case only (which mandatory requirements are at risk),
+got "not drafted" and still passed. ambiguous-user-count fell from 3 of 3 to 1 of 3 with no matrix tool called: the
+chat set one user count without asking; at three runs a case that may be noise.
+
+The matrix cases are `evals/chat/caldera-matrix.yaml` (on `caldera-2`): two that only read, two that place, two that
+answer, one that excludes, one where two rows fit and the agent must ask, and one where the answer must go in the matrix
+and not in a fact. A case names a row by the buyer's ID or a piece of its text, and says how it must end
+(`eval/chat_matrix.py`); every case, the Durham ones included, fails when a row changes that it does not name.
+
+First run of the matrix cases (2026-12-02, three times each, $0.09): 22 of 27. Both read cases, the exception with
+its comment, the exclusion and the answer that is not a fact passed every time. Four failures were the search: a query
+with several IDs ("M-1 M-2 M-3 M-4 M-5") matched no row, since a row had to hold every word, and "tracking" did not
+match "Track". The query now names rows by the buyer's IDs when it holds any, and otherwise by word stems. The fifth:
+"the SharePoint requirement" fits R-03 and R-22, and the chat changed R-03 without asking; rule 15 now says to ask when
+more than one row fits.
+
+Second run (2026-12-02, $0.08): 21 of 27. The search fix worked (M-1 to M-5: 3 of 3, from 1 of 3). Left:
+- matrix-move, 1 of 3: twice the chat kept Section 2 although the customer said "not in Section 2"; it read
+  place_matrix_rows as adding places. The tool description does not say the places replace the row's own.
+- matrix-confirm, 2 of 3: once, after the customer approved the plan, the chat said the four rows were confirmed and
+  never called place_matrix_rows. A reply that claims a change no tool made.
+- matrix-ambiguous-sharepoint, 0 of 3: the chat chose R-22 (SharePoint sync) every time without asking, though the
+  new rule says to ask. R-22 is arguably the natural reading, so the case may not be ambiguous enough to test asking.
+
+Fixed after the second run, not run yet: the place_matrix_rows description says the places replace the row's own; the
+SharePoint case is replaced by one where two rows fit equally (5.4 asks for at least one energy-sector reference, R-27
+for at least two). The reply that claimed a change no tool made is a gap of the chat as a whole, left for its own
+change.
+
+Third run (2026-12-02, at 23072fe, $0.08): 25 of 27. matrix-move 3 of 3 (from 1 of 3); the new ambiguous case 2 of 3
+(once the chat chose R-27 without asking). matrix-confirm 2 of 3: once the plan listed only T-1 and T-2 among its
+changes and put the other two row IDs in its findings, so the guard refused the four-row call; the chat then said
+plainly that nothing was confirmed and asked again. No change was claimed that was not made. A plan's steps may name
+at most a few fact IDs, and the model seems to apply that limit to the changes list as well.
 
 ## Build order
 
@@ -325,3 +383,26 @@ Recommended: revert the uncommitted matrix code now, keep this document, and bui
    and checked by the user.
 5. **A hold-out RFP.** Still needed: a federal RFP with Section L and M, and one with an addendum.
 6. **The earlier code.** Set aside in `git stash`, not committed. Building starts at step 1.
+
+### The second model run (2026-12-02)
+
+`caldera-2` drafted again from scratch with the revised prompts, with the user's OK: 4 calls, 20.4k tokens in, 4.1k out,
+26 seconds, $0.004. Scored with the code at the end of that day:
+
+| | First run | Second run |
+| --- | --- | --- |
+| Requirements in the matrix | 93 of 94 | 93 of 94 |
+| Blocks found | 38 of 39 | 39 of 39 (the confidentiality notice) |
+| Kinds that differ from the reference | 6 | 3 (General Terms is contract, 5.5 is instructions) |
+| Places right | 80 of 93 | 76 of 93 |
+| Places beyond the reference's | 57 | 57 |
+| Outline parts | 13 of 13 | 12 of 13 (Volume 3's forms are named one by one, not as one part) |
+
+- R-30 now goes to Section 7 (the out-of-scope sentence reaches PLACE), and M-1 to M-5 to the cover letter.
+- Two code fixes came out of this run, with no further model call. The RFP and the workbook both named Attachments A
+  and B, worded differently, so each was two parts and every form row got both; a later document's part now joins the
+  earlier one with the same volume and identifier. The model placed 5.1 on every part one by one; every part of a
+  volume is now that volume, and every volume the whole proposal.
+- That second fix explains the fall from 80 or 81 to 76: five places counted as right only because they covered every
+  part (T-1 to T-4 on both Volume 2 parts; CAL-030 on all of them). They now read "All of Volume 2" and "Whole
+  proposal", and the scorer marks them wrong.

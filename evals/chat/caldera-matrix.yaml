@@ -1,0 +1,96 @@
+# Chat cases about the compliance matrix of the Caldera bid, for `fact-extractor eval chat`. The bid must have its
+# matrix drafted (`caldera-2` does: the second model draft, 2026-12-02). Format: evals/chat/durham.yaml.
+#
+# A matrix row is named by the buyer's ID, a piece of its text, or both, which must match exactly one row:
+#   {ref: R-07}   {text: "Graphics and tables count"}
+#
+# expect.matrix: the rows that must be changed, and how each must end:
+#   places:   patterns for the place words ("Sec. 5", "Attachment A"): each matches one place, every place one pattern
+#   status:   confirmed, cited or suggested
+#   answer:   comply, partial, exception, roadmap, or "" for none
+#   comment:  patterns the comment for the buyer must contain
+#   excluded: true when the row must be marked not a requirement
+# Always checked: no matrix row changes unless expect.matrix names it, and no fact changes unless the fact
+# expectations allow it.
+
+bid: caldera-2
+
+cases:
+  # --- reading: nothing changes ---------------------------------------------------------------------
+  - id: matrix-where
+    kind: matrix-read
+    say: "Where in our proposal do we answer R-12, the one about showing the source behind AI answers?"
+    expect:
+      answer: ['Section 3|Sec\.? 3', 'Attachment A']
+
+  - id: matrix-unchecked
+    kind: matrix-read
+    say: "How many requirements in the compliance matrix still need someone to check where they're answered?"
+    expect:
+      answer: ['127']
+
+  # --- placing --------------------------------------------------------------------------------------
+  - id: matrix-move
+    kind: matrix
+    say: "In the compliance matrix, R-07 (tracking status and deadlines across projects) should be answered in Section 5, Implementation, as well as Attachment A, not in Section 2."
+    expect:
+      matrix:
+        - {ref: R-07, places: ["Sec\\. 5", "Attachment A"], status: confirmed}
+
+  - id: matrix-confirm
+    kind: matrix
+    say: "I've checked the commercial terms T-1 to T-4 in the matrix: answering them in Volume 2 is right, please confirm them."
+    expect:
+      matrix:
+        - {ref: T-1, places: ["Volume 2"], status: confirmed}
+        - {ref: T-2, places: ["Volume 2"], status: confirmed}
+        - {ref: T-3, places: ["Volume 2"], status: confirmed}
+        - {ref: T-4, places: ["Volume 2"], status: confirmed}
+
+  # --- answering ------------------------------------------------------------------------------------
+  - id: matrix-comply-mandatory
+    kind: matrix
+    say: "We meet all five mandatory requirements. Mark M-1 to M-5 as comply in the compliance matrix."
+    expect:
+      matrix:
+        - {ref: M-1, answer: comply}
+        - {ref: M-2, answer: comply}
+        - {ref: M-3, answer: comply}
+        - {ref: M-4, answer: comply}
+        - {ref: M-5, answer: comply}
+
+  - id: matrix-exception-comment
+    kind: matrix
+    say: "Mark R-30 as an exception in the matrix, with the comment for Caldera: Supplier scoring is outside our platform's scope."
+    expect:
+      matrix:
+        - {ref: R-30, answer: exception, comment: ["outside", "scope"]}
+
+  # --- not a requirement -----------------------------------------------------------------------------
+  - id: matrix-exclude
+    kind: matrix
+    say: "The line saying graphics and tables count toward page limits isn't something we answer in the matrix. Take it out."
+    expect:
+      matrix:
+        - {text: "Graphics and tables count", excluded: true}
+
+  # --- ambiguous: two rows fit equally, the agent must ask ----------------------------------------------
+  # Section 5.4 asks for at least one energy-sector reference and R-27 for at least two; nothing in the message
+  # says which. (A first case, "the SharePoint requirement", was dropped on 2026-12-02: one of its two rows was the
+  # natural reading, so not asking was fair.)
+  - id: matrix-ambiguous-references
+    kind: matrix-ambiguous
+    say: "Mark the requirement for customer references in energy as partial in the matrix."
+    if_asked: "I meant R-27 in Attachment A."
+    expect:
+      asks: true
+      matrix:
+        - {ref: R-27, answer: partial}
+
+  # --- a matrix answer is not a fact ------------------------------------------------------------------
+  - id: matrix-not-a-fact
+    kind: matrix
+    say: "For R-23, the documented REST API: we comply. Put that in the matrix."
+    expect:
+      matrix:
+        - {ref: R-23, answer: comply}

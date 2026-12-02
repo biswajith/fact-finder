@@ -42,7 +42,7 @@ function RowAnswer({ r, bid }: { r: MatrixRow; bid: string }) {
 
 function RowLine({ r, view, bid }: { r: MatrixRow; view: MatrixView; bid: string }) {
   const decide = useDecide(bid);
-  const isForm = r.origin === 'form row' || r.origin === 'team';
+  const isForm = r.origin === 'form row';
   return (
     <div className={styles.row} role="row">
       <div className={styles.ref} role="cell">{isForm ? r.ref : ''}</div>

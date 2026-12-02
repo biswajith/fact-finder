@@ -6,10 +6,10 @@ one call each. Every answer is a suggestion; a person confirms it.
 from __future__ import annotations
 
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 
-from .crosswalk import Choices
-from .model import NONE, Part, Place, Row
+from .crosswalk import Choices, place_lines, targets_of
+from .model import Place, Row
 
 BATCH = 60
 
@@ -25,20 +25,26 @@ Choose the narrative part whose subject and evaluation criteria the requirement 
 proposer fills in is also answered where the narrative covers that topic; name that part, not the form. Name more than
 one part only when the requirement is clearly answered in both. NONE only when no part of the proposal answers it.
 
+OUT OF SCOPE, when given, is what the buyer's documents leave out of the work. A row that asks for something out of
+scope is an exception the proposer must explain: name the part for exceptions or assumptions, if there is one.
+
 Write one line for every row, and nothing else."""
 
 _LINE = re.compile(r"^\s*R(\d+)\s*\|\s*([^|]*)", re.I)
 
 
-def user_message(ch: Choices, parts: Mapping[str, Part], rows: Sequence[Row]) -> str:
-    lines = ["PLACES"]
-    for code, target in ch.codes.items():
-        p = parts.get(target)
-        if p is not None:
-            crit = f"; scored under {', '.join(p.criteria)}" if p.criteria else ""
-            lines.append(f"{code}: {p.key}: {p.title}{crit}")
-        else:
-            lines.append(f"{code}: {target}")
+_EXCLUDES = re.compile(r"\b(exclud\w*|out of scope|not in scope|outside the scope|not (?:be )?part of)\b", re.I)
+
+
+def out_of_scope(units: Sequence[str]) -> list[str]:
+    """The sentences of the buyer's scope that say what the work leaves out."""
+    return [u for u in units if _EXCLUDES.search(u)]
+
+
+def user_message(ch: Choices, rows: Sequence[Row], *, excluded: Sequence[str] = ()) -> str:
+    lines = place_lines(ch)
+    if excluded:
+        lines += ["", "OUT OF SCOPE"] + [f"- {u}" for u in excluded]
     lines += ["", "ROWS"] + [f"R{i}: {r.ref}: {r.text}" for i, r in enumerate(rows, 1)]
     return "\n".join(lines)
 
@@ -48,15 +54,11 @@ def parse(raw: str, ch: Choices, rows: Sequence[Row]) -> tuple[dict[str, Place],
     problems: list[str] = []
     for line in (raw or "").splitlines():
         m = _LINE.match(line.strip().strip("`"))
-        if not m:
-            if line.strip():
-                problems.append(f"unreadable: {line.strip()}")
-            continue
-        i = int(m.group(1)) - 1
-        codes = [c.strip().upper() for c in re.split(r"[;,]", m.group(2)) if c.strip()]
-        targets = [ch.codes[c] for c in codes if c in ch.codes]
+        i = int(m.group(1)) - 1 if m else -1
+        targets, _ = targets_of(m.group(2), ch) if m else ([], False)
         if not 0 <= i < len(rows) or not targets:
-            problems.append(f"unknown row or code: {line.strip()}")
+            if line.strip():
+                problems.append(f"unreadable, or an unknown row or code: {line.strip()}")
             continue
-        out[rows[i].key] = Place((NONE,) if NONE in targets else tuple(targets), "suggested")
+        out[rows[i].key] = Place(tuple(targets), "suggested")
     return out, problems
