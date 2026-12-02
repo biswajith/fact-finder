@@ -1,7 +1,9 @@
 # Ayar: a diagnostic bot for fact-extractor (proposal)
 
-Status: proposal, 2026-11-26. Nothing here is built. Written against the `rewrite` branch
-(`~/workspace/fact-extractor-rewrite`, last commit `9b871a5`), which is about to merge into `main`.
+Status: built. Ayar is the skill in `.claude/skills/ayar/` (`SKILL.md`, `TICKETS.md`, `EXPECTED.md`, `EVIDENCE.md`,
+`HANDOFF.md`, test tickets K01 to K12), and `tests/test_ayar_citations.py` checks its `file:line` and `D x.y` pointers.
+This is the design it was built from, written 2026-11-26 against the `rewrite` branch before it merged into `main`; the
+skill files are the current version where the two differ. How Ayar fits with the app's own agents: [AGENTS.md](AGENTS.md).
 
 Ayar lives in this repository. A developer who has never seen fact-extractor gives Ayar a support ticket raised by a
 bid manager or a bid writer. Ayar walks them through the evidence on disk and in the API. It ends with a verdict (the

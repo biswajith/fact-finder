@@ -1,0 +1,101 @@
+# Agents and model calls
+
+Every place this project asks a model, what it is asked, which client sends it, and what code does with the answer. One rule
+runs through all of them: **the model answers closed questions about units and facts; code builds the lists, checks every
+answer, and stores it so it is never asked twice.** The only open-ended agent is the chat ([CHAT.md](CHAT.md)).
+
+Also here: the developer-side agent (Ayar, the diagnostic bot) and the API another agent harness uses.
+
+## 1. The clients
+
+All model traffic goes through `src/fact_extractor/llm/`, the only package that imports the OpenAI SDK. Tests swap every client
+for a scripted one (`llm/scripted.py`), so no test calls a model.
+
+| Client | File | Shape | Used by |
+| --- | --- | --- | --- |
+| `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, CLASSIFY, WHO |
+| `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed. The only call that sends an image | PICTURE |
+| `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Section summaries, write-ups, the matrix |
+| `OpenAIChat` (`ChatClient`) | `llm/chat.py` | Streamed turn with tools: text pieces, then complete tool calls, then token counts | The chat loop and compose call |
+| `OpenAIDecisionsClient` (`DecisionsClient`) | `llm/decisions.py` | Typed questions answered with probabilities (`choice`, `predicates`), through langchain-openai | The plan judge, the pair check, the consistency check |
+
+Models: `FACT_EXTRACTOR_MODEL` (default `gpt-6-luna`) for everything but the Decisions questions, which use
+`FACT_EXTRACTOR_DECISIONS_MODEL`. Prices for the cost estimates are in `llm/cost.py`. Every call is logged with its purpose,
+tokens and seconds: a document's calls in its `report.json`, the bid's in the build report, the chat's in its session log.
+
+## 2. Reading one document (`extract/`)
+
+`extract/pipeline.py`. Before the round, each picture is read once (PICTURE), so its readings are units like any other. Then
+one round of parallel calls on one cached prefix (the system prompt and the tagged document), and votes in code. Nothing in
+the round depends on another call's answer. CLASSIFY and WHO are small calls made at intake, before reading.
+
+| Call | Asks | Answer | Code then |
+| --- | --- | --- | --- |
+| LABEL ×votes (default 3) | For every unit: a category code, `=` (continues the unit above) or `-` (no fact), flags, a key and value, names | One line per unit, `END\|n` | Majority vote per unit; a fact is a coded unit with its continuations (`extract/facts.py`). A unit whose votes split is marked `2/3` |
+| STATE | One plain statement per coded unit | One line per unit | The fact line shown in the app |
+| CHECK | Contradictions inside the document | ID lists and a note | Conflicts of origin `check` |
+| XREF | Cross-references ("see Section 3.15") | Unit and target | Verified in code; a broken one is a conflict of origin `xref` |
+| PICTURE (once per picture, before the round) | What kind of picture, and each piece of information it shows | Strict JSON | Each line becomes a `reading` unit after the picture, labelled like any other; stored by image hash (`extract/pictures.py`) |
+| CLASSIFY (on upload) | The document's type, issue number and date | Closed line | A proposal the person confirms (`extract/classify.py`) |
+| WHO (calls only) | Who speaks each line of a transcript | One line per line, batches of 80 | Speakers and sides the person confirms (`extract/speakers.py`) |
+
+A missing unit in an answer is asked again (`CallSpec.cover`). The playbook of the document's type (`playbooks/*.md`) supplies
+the codes and rules. The result is stored under `_docs/` keyed by file hash, pipeline version and playbook, and is never
+regenerated.
+
+## 3. Building a bid (`bid/`)
+
+`bid/process.py:Reader` runs these after each document is read, in issue order.
+
+| Call | Asks | Code then |
+| --- | --- | --- |
+| RELATE (per later document, in batches) | For each unit, what it does to the earlier documents: `REPLACES`, `REMOVES`, `CONFIRMS`, `CLARIFIES`, `DISAGREES`, `ADDS`, choosing targets among candidates code gathered | Lines naming a target code did not offer are dropped; the priority ladder (`bid/ladder.py`) decides what a relation does to a fact. Asked again only for units left unanswered (`bid/relate.py`) |
+| GROUP (once per bid, per category) | Which facts state the same point, and which are items of one list | A "same" group whose figures differ stays separate. Stored in `answers/groups.json` (`bid/group.py`) |
+| Pair check (Decisions) | For each pair code listed as possibly disagreeing ("depends", and "related" or "old value" pairs keys do not settle): do they give different values or rules for the same thing? | 0.7 or more becomes a conflict of origin `pair`; 0.5 to 0.7 is "may conflict". Stored in `answers/pairs.json` (`bid/pairs.py`) |
+| Section summaries | The rows of one summary section from its facts | Each row's figures are checked against its cited facts; a failed row shows the facts, "Not verified" (`summaries/`) |
+
+Keyed values (`bid/keys.py`) are settled in code, not by a model.
+
+## 4. On request
+
+| Call | Triggered by | Asks | Code then |
+| --- | --- | --- | --- |
+| Consistency check (Decisions) | Adding or editing a fact (page or chat) | For the 8 nearest facts by the chat's search: does the changed fact give a different value or rule for the same thing? | 0.7 or more: a conflict (page, `add_fact`) or a finding for the agent (`edit_fact`). Skipped without a key (`ledger/consistency.py`) |
+| Section summaries again | A change marks sections out of date; Update summaries | As above | Written again in the background, one at a time |
+| Write-up PLAN and WRITE | The chat's `summarise` tool | PLAN: sections, claims citing facts, pictures and tables to show. WRITE: the checked plan as prose | Between them code drops claims whose figures are not in their facts and recomputes table comparisons (`summaries/writeup.py`) |
+| Matrix BLOCKS, CROSSWALK, PLACE | Draft the matrix (Compliance matrix page) | BLOCKS: the kind and place of each block of a buyer document. CROSSWALK: the proposal outline across documents. PLACE: where each remaining requirement row goes | Rows and the team's decisions are code; every answer is stored in `answers/matrix.json` and not asked twice (`matrix/service.py`) |
+| Speaker suggestion | Intake, call speakers step | WHO, as above | |
+| `eval label-annotate` | The command | A second model labels sampled units | Helps a person fill the label file (`eval/annotate.py`) |
+
+## 5. The chat agent
+
+The one agent that chooses its own steps. It plans every message (look up with read-only tools, propose a plan listing its
+changes), waits for a yes when the plan is risky, carries it out with tools that write to the ledger, and writes the reply in a
+separate compose call. A Decisions API judge reads the reply to a waiting plan. Code guards every step. All of it is in
+[CHAT.md](CHAT.md).
+
+## 6. The harness API
+
+`fact_extractor.api` (`api/facade.py`) lets another agent harness label units it already has, with its own model client
+(anything with `async complete(request, on_text) -> Response`) and its own IDs. It runs the same unit-labelling pipeline as `fact-extractor extract`
+and returns facts that cite the caller's keys, and `failed_calls`; it imports no PDF or model library. Its names and signatures are fixed by
+`tests/architecture/test_harness_contract.py`. The harness and this repo stay separate: storage, chat, the API and the web app
+stay here (decided 2026-11-30). Example in the README.
+
+## 7. Ayar, the diagnostic bot (for developers)
+
+A Claude Code skill in `.claude/skills/ayar/`, not part of the app. When a developer writes "Ayar, ..." or brings a support
+ticket from a bid manager or writer, Claude loads it (`CLAUDE.md`). Ayar walks the evidence on disk to a verdict (APP, NOT APP,
+BY DESIGN, UNCLEAR) and a handoff to paste into the ticket.
+
+| File | Holds |
+| --- | --- |
+| `SKILL.md` | Who Ayar is, the opening, safety rules (read only; ask before spending tokens or changing a bid; work on a copy of the runs folder) and the walk |
+| `TICKETS.md` | One decision tree per ticket class, T1 to T11 |
+| `EXPECTED.md` | E1 to E30: behaviour that is by design, each with its source |
+| `EVIDENCE.md`, `env.sh`, `state.py` | The commands that read each artifact |
+| `HANDOFF.md` | The handoff template |
+| `tickets/` | Made-up tickets K01 to K12 with setup scripts and expected verdicts, for testing the skill |
+
+The design and its reasoning are in [diagnostic-bot-proposal.md](diagnostic-bot-proposal.md). When the chat, the ledger or the
+pipeline change behaviour on purpose, update `EXPECTED.md` (and the `file:line` sources there) with it.

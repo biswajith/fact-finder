@@ -35,12 +35,12 @@ The method and the commands are in [docs/unit-labels.md](docs/unit-labels.md).
   were developed against.
 - Calls and notes are labelled too, or the figures say plainly that they cover RFPs only.
 
-## Where it stands (2026-11-30)
+## Where it stands (2026-11-30, checked 2026-12-01)
 
 | Piece | State |
 | --- | --- |
 | Label file format, sampling, second annotator, scorer, review sheet and merge | Built and tested (`eval label-sample`, `label-annotate`, `labels`, `label-review`, `label-merge`) |
-| Label files for Durham RFP and Ulster RFP | Sampled: 150 of 572 units and 150 of 849 units. The `human` column of both is empty |
+| Label files for Durham RFP and Ulster RFP | Sampled: 150 of 572 units and 150 of 849 units, before pictures became units (the documents now have 574 and 851). The `human` column of both is empty |
 | Second annotator | Run once on both files: gpt-6.2-sol at high effort. 40 and 44 rows marked unsure |
 | Figures | PROVISIONAL only: over the units where the hand-written list and the second annotator agree. Not precision or recall |
 | Rows a person must decide | About 172 (Durham 77, Ulster 95), roughly 1 to 2 hours |
@@ -62,6 +62,8 @@ The method and the commands are in [docs/unit-labels.md](docs/unit-labels.md).
   one category. The small categories (G, X, E, D) have 1 to 3 units each, so one unit moves a rate by 1 to 10 points.
 - **One open rule.** Whether a unit that only repeats a fact stated elsewhere is a point or a continuation changes the figures,
   and most reference-versus-annotator disagreements come from it. Decide it before labelling.
+- **Picture readings are not in the sample.** A picture's `reading` units are the model's words, not the document's, and
+  were added after the sample was drawn. Decide whether they belong in the label set before scoring facts read off pictures.
 - **Contradictions (Q) are not a unit label**, because a contradiction spans two places.
 - **Run-to-run noise.** Two extractions of the same RFP agree on about 0.90 of the categories of the units both cite
   (docs/live-run-2026-11-30.md). Read a difference between two configurations against that.

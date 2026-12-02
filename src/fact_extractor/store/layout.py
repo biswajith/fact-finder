@@ -3,11 +3,12 @@
     runs/
       _bids/<bid>/
         bid.json            the manifest: documents, speakers, order
+        overview.json       the Overview card layout, once the team customised it
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
         answers/            groups.json, pairs.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
-        chat/               one <session>.jsonl a conversation
+        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups)
       _docs/
         index.json          result key -> result folder
         <doc>/<result>/     meta.json, units.json, labels.json, facts.json, report.json, relations.json,

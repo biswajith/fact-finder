@@ -519,7 +519,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Restore writes an undo for each live change.
    - Reopening a conflict undoes its resolve, and the conflict's changes go with it.
    - Sources: `ledger/entries.py:1`; `ledger/service.py:155`; `ledger/service.py:146`; `ledger/service.py:320`; how-the-chat-works.html:335.
-3. **System prompt rules 1–13** (`chat/prompt.py:21-34`; the prompt bytes are pinned by `tests/chat/test_chat_bytes.py`):
+3. **System prompt rules 1–15** (`chat/prompt.py:21-36`; the prompt bytes are pinned by `tests/chat/test_chat_bytes.py`):
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.
    3. Never resolve a conflict without the customer's stated choice. A changed value updates every fact that states it.
@@ -533,6 +533,8 @@ Per-type reading rules (`playbooks/*.md`):
    11. Attribute what each source says; give every row of a list or table; don't pick a side.
    12. Drivers first for "what should we consider" questions.
    13. Keyed values use `set_value`.
+   14. Questions about a person, team, system or workstream call `about` with the search.
+   15. A write-up the customer asks for is one `summarise` call; the reply carries its `[[summary:ID]]` marker (1.18).
 4. **Evidence behind the rules:**
    - Rule 2: a clarification merged into an extracted fact broke its citation, and the rebuilt summary replaced dollar limits with "specified" (1141f04).
    - Rule 3: "due date moved" handled as one edit left two facts stale (ddbd34a).
@@ -566,6 +568,7 @@ Per-type reading rules (`playbooks/*.md`):
 15. **A fact in an open conflict.** An edit to it is sent back once, pointing to `resolve_conflict`. Why: the agent edited and left the conflict open. Source: `chat/guards.py:39`.
 16. **`[[source:ID]]` and `[[timeline:IDs]]` markers** are drawn from stored data.
     - Unknown IDs are dropped; a timeline needs 2 to 12 IDs; a marker inside a sentence is moved to its own line.
+    - A third marker, `[[summary:ID]]`, names a write-up the `summarise` tool stored; one the bid does not have is dropped (1.18).
     - Sources: `chat/blocks.py:13`; `chat/blocks.py:31`.
 17. **[REWRITE] removed.** Planning modes (direct, light, heavy) were chosen by a Decisions API router. They are gone; every message gets a plan (see Changed on purpose). What follows is the history:
     - Below 0.6 confidence, light is used; a failed call falls back to direct.
@@ -606,7 +609,7 @@ Per-type reading rules (`playbooks/*.md`):
     - A corrected value stated in two RFP facts is sometimes changed in one only (1 of 5).
     - "Resolve all conflicts" sometimes neither changes nor asks (2 of 5).
     - Source: chat-planning-redesign.html:157.
-28. **Turn log** per session in `events.jsonl`: every model call, tool, check, Decisions probabilities and cost. A failed log write is counted, never raised. Sources: 2ced94d, 08afa9e; `chat/log.py:1`; `chat/log.py:83`.
+28. **Turn log** per session in `<bid>/chat/<session>.jsonl`, beside the messages: every model call, tool, check, Decisions probabilities and cost. A failed log write is counted, never raised. Sources: 2ced94d, 08afa9e; `chat/log.py:1`; `chat/log.py:83`.
 29. **The chat history holds only question and answer text, not tool results.** A follow-up must search again. Sources: `chat/history.py:39`; how-the-chat-works.html.
 
 ## 10. Summaries
@@ -874,7 +877,7 @@ for what the chat-mode removal changed. The rewrite's own deletions are in `git 
 - XREF recall on the 9 known mistakes
 - goldset and the DeepEval judged metrics live (removed, 17.16)
 - the 0.7 threshold beyond 6 cases
-- the rewritten pipeline against a live model: no live call was made in the rewrite (section 19)
+- the rewritten pipeline against a live model beyond one run of Durham and Ulster (docs/live-run-2026-11-30.md)
 - precision: the hand labels grade a pipeline that no longer exists, so a new sample of the new output is needed (GOAL.md)
 
 Sources: multi-document-design.html; README.md; REV:149.

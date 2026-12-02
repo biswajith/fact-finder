@@ -1,8 +1,10 @@
 # Todo: from the design review of 2026-11-30
 
-Ranked by impact, highest first. Paths are in the `rewrite` worktree
-(`~/workspace/fact-extractor-rewrite`) unless marked `main`. For `main` itself, the
-delete list in `docs/rewrite/PLAN.md` §4 already applies.
+Ranked by impact, highest first. The `rewrite` branch this list was written against is merged into `main` (PR #2 and
+3656f78, 2026-11-30 to 2026-12-01); every path below is on `main`. Checked against `main` on 2026-12-01.
+
+Work since then that this list does not cover: picture support (DECISIONS 1.15 to 1.18) and the compliance matrix
+(`docs/compliance-matrix-proposal.md`).
 
 Each item says whether it can be done now or needs something first.
 
@@ -11,7 +13,7 @@ the web UI stay in this repo, so nothing here moves there.
 
 ## Status after the run of 2026-11-30
 
-All work is on the `rewrite` branch (commits `3e7ebc4` to `c85781a`), not pushed.
+The work was done on the `rewrite` branch (commits `3e7ebc4` to `c85781a`) and is now on `main`.
 
 | Item | State | Where to read |
 | --- | --- | --- |
@@ -22,7 +24,7 @@ All work is on the `rewrite` branch (commits `3e7ebc4` to `c85781a`), not pushed
 | 5. Label flip | Analysis done; no prompt changed. Mostly "is it a point", not which category. Decision is yours | `docs/split-votes.md` |
 | 6. Separate layers | Trial built, off by default. It lost: about 1.9 times the cost, no gain. Not adopted | `docs/split-layers.md` |
 | 7. Structured output | Trial built for LABEL, off by default. No parser deleted: no fewer dropped units, more tokens, looser names | `docs/structured-output.md` |
-| 8. Stray files | Placeholder deleted on `rewrite`. The two files on `main` are untouched | below |
+| 8. Stray files | Done: placeholder deleted; `docs/deal-graph-proposal.html` is tracked; the jpg is not on `main` | below |
 
 Open after the run:
 
@@ -36,18 +38,22 @@ Open after the run:
 
 ## 1. Run the rewrite against a live model
 
-**Why first:** the rewrite has 2,224 tests and has never made a live call. Its gates
+Done 2026-11-30 (`docs/live-run-2026-11-30.md`), except the re-run of the `rebuild_bid.py` fix.
+
+**Why first:** the rewrite had 2,224 tests and had never made a live call. Its gates
 show it matches the old code on a scripted model, not that it extracts well.
 Everything below builds on it.
 
-- [ ] Re-extract Durham and Ulster with `scripts/rebuild_bid.py`.
-- [ ] Compare recall with the stored pre-rewrite runs, against run-to-run noise.
-- [ ] Record the cost and time per document.
-- [ ] Run the chat eval (`evals/chat/durham.yaml`) on the re-extracted bid.
+- [x] Re-extract Durham and Ulster with `scripts/rebuild_bid.py`.
+- [x] Compare recall with the stored pre-rewrite runs, against run-to-run noise.
+- [x] Record the cost and time per document.
+- [x] Run the chat eval (`evals/chat/durham.yaml`) on the re-extracted bid.
 
 Can be done now. Spends tokens.
 
 ## 2. Build a hand-checked unit label set
+
+Tooling built and the second annotator run; the `human` column is still empty. Where it stands: `GOAL.md`.
 
 **Why:** precision has never been measured on the current pipeline. Units are stable,
 so a reference of unit → code or none gives exact scoring of both recall and precision,
@@ -67,18 +73,18 @@ Needs item 1 for the runs to score.
 definitions on both sides. Item 2 replaces it. This is the only group that can be
 deleted outright.
 
-- [ ] Delete `src/goldset/` (27 files, 2,902 lines).
-- [ ] Delete `src/fact_extractor/eval/golden.py` and `eval/deepeval_suite.py`.
-- [ ] Delete `evals/conftest.py` and `evals/test_reference.py`. Keep `evals/chat/`.
-- [ ] Delete `goldset.yaml` and `examples/goldset/`.
-- [ ] Delete `tests/goldset_builder/`, `tests/eval/test_golden.py`, `tests/eval/test_deepeval_suite.py`.
-- [ ] `cli.py`: remove `run_eval_golden`, `_golden_report`, `_eval_golden_args`, and their cases in `tests/test_cli.py`.
-- [ ] `tests/architecture/`: remove `goldset_files` in `source.py`, the four goldset tests in `test_layers.py`, and the goldset entries in `allowlist.py` and `test_function_shape.py`.
-- [ ] `pyproject.toml`: remove the `goldset` script, the `src/goldset` wheel package, its mypy override, and `jmespath`, `langchain`, `langgraph`, `typer`, `deepeval`, `types-jmespath`. Keep `pyyaml` and `langchain-openai`.
-- [ ] `playbooks/definitions.py`: remove `CORE_DEFINITIONS` and `CORE_FLAG_TESTS` if nothing but `golden.py` uses them (check inside the file first).
-- [ ] Rewrite `GOAL.md` around item 2.
+- [x] Delete `src/goldset/` (27 files, 2,902 lines).
+- [x] Delete `src/fact_extractor/eval/golden.py` and `eval/deepeval_suite.py`.
+- [x] Delete `evals/conftest.py` and `evals/test_reference.py`. Keep `evals/chat/`.
+- [x] Delete `goldset.yaml` and `examples/goldset/`.
+- [x] Delete `tests/goldset_builder/`, `tests/eval/test_golden.py`, `tests/eval/test_deepeval_suite.py`.
+- [x] `cli.py`: remove `run_eval_golden`, `_golden_report`, `_eval_golden_args`, and their cases in `tests/test_cli.py`.
+- [x] `tests/architecture/`: remove `goldset_files` in `source.py`, the four goldset tests in `test_layers.py`, and the goldset entries in `allowlist.py` and `test_function_shape.py`.
+- [x] `pyproject.toml`: remove the `goldset` script, the `src/goldset` wheel package, its mypy override, and `jmespath`, `langchain`, `langgraph`, `typer`, `deepeval`, `types-jmespath`. Keep `pyyaml` and `langchain-openai`.
+- [x] `playbooks/definitions.py`: remove `CORE_DEFINITIONS` and `CORE_FLAG_TESTS` if nothing but `golden.py` uses them (check inside the file first).
+- [x] Rewrite `GOAL.md` around item 2.
 
-Can be done now, but it reverses the goal in `GOAL.md`: decide first.
+Done (880f7a7). `CORE_DEFINITIONS` and `CORE_FLAG_TESTS` were kept: the prompts use them.
 
 ## 4. Make keyed values a first-class record
 
@@ -87,11 +93,11 @@ their own record, a value conflict is a code comparison, and the model is asked 
 about contradictions that are not values.
 
 - [ ] Decide the record: key, value, source units, document, issue date.
-- [ ] Move the "related" and "old value" pairs out of `bid/pairs.py` (`_related`, the first half of `_replacement`, `_old_value`) into a comparison in `bid/keys.py`.
+- [x] Same-key pairs are no longer sent to the model (c3652ee); `_related`, `_replacement` and `_old_value` remain for the rest. Move the "related" and "old value" pairs out of `bid/pairs.py` (`_related`, the first half of `_replacement`, `_old_value`) into a comparison in `bid/keys.py`.
 - [ ] Keep the "depends" pairs on the model.
 - [ ] Read `ledger/consistency.py` and apply the same split (not yet read closely).
 - [ ] Confirm or change the two settling rules that were never confirmed: a stated date replaces a placeholder; buyer-on-call versus RFP goes to a person.
-- [ ] Build the values view in the web UI.
+- [x] Build the values view in the web UI (the Values page).
 
 Needs item 1, to measure before and after.
 
@@ -108,6 +114,8 @@ Needs item 1. Item 2 tells whether a change helped.
 
 ## 6. Version labels, keys and mentions separately
 
+Trialled (052ded3, `--layers split`, off by default): about 1.9 times the cost, no gain. Not adopted (`docs/split-layers.md`).
+
 **Why:** LABEL carries the code, flags, key and mentions in one voted line. Each
 addition bumped the version and orphaned every stored run.
 
@@ -118,6 +126,8 @@ addition bumped the version and orphaned every stored run.
 This departs from the earlier decision to put the key in the LABEL vote: decide first.
 
 ## 7. Try structured output in place of the line format
+
+Trialled for LABEL (cd7150c, `--output json`, off by default): no fewer dropped units, more tokens. No parser deleted (`docs/structured-output.md`).
 
 **Why:** a schema with enums removes most parsing, END counting and re-asking.
 Extraction output is about 50k tokens, so the line format saves little money.
@@ -136,8 +146,8 @@ Needs item 1. Untested: long structured arrays may drop units more often.
 
 ## 8. Stray files
 
-- [ ] `rewrite`: delete the empty `tests/domain_words_test_placeholder`.
-- [ ] `main`: delete or archive the untracked `docs/deal-graph-proposal.html` (the graph was dropped).
-- [ ] `main`: look at the untracked `assistant-resize-handle.jpg` in the repo root and move or delete it.
+- [x] `rewrite`: delete the empty `tests/domain_words_test_placeholder`.
+- [x] `main`: delete or archive the untracked `docs/deal-graph-proposal.html` (the graph was dropped).
+- [x] `main`: look at the untracked `assistant-resize-handle.jpg` in the repo root and move or delete it.
 
-Can be done now.
+Done. The jpg was only ever untracked in another worktree.

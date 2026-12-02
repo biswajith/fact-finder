@@ -1,0 +1,289 @@
+# How the chat works
+
+The chat is a tool-using agent over one bid. A bid manager or writer asks a question or gives a correction; the agent looks the
+facts up, plans what it will do, waits for a yes when the plan is risky, carries it out through the ledger (so every change can be
+undone), and writes a reply that cites the facts it used. This document describes the code on `main` as built. Why each rule
+exists, with the measurements, is in [DECISIONS.md](DECISIONS.md) section 9. The stream format and the API routes are in
+[WEB_UI.md](WEB_UI.md) section 4.
+
+Code: `src/fact_extractor/chat/` (no FastAPI import), wired up in `api/chat.py`, drawn by `web/src/chat/`.
+
+## 1. The pieces
+
+```
+POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planning, consistency Checker, Settings)
+                                  │
+                                  └─> Turn: START → (JUDGE) → EXPLORE → ASK | SHOW → RUN → (WAIT) → FINISH
+                                            │           │                     │
+                                     Decisions API   read-only tools      every tool, plan-guarded
+                                     (judge.py)      + propose_plan       + update_plan, then compose
+```
+
+| File | What it holds |
+| --- | --- |
+| `agent.py` | `Agent`: what a turn needs. `planning=None` gives the plain tool loop with no plan (tests only; the server always plans) |
+| `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
+| `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
+| `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
+| `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
+| `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
+| `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py` | The tool handlers |
+| `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
+| `tooltext.py` | Each tool's description (measured wording) |
+| `guards.py` | The rules that refuse a tool call before or while it runs |
+| `search.py`, `points.py` | The ranked search over units and facts, and the "whole point" each hit comes with |
+| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 15), the state message, the compose and wrap-up prompts; the planning and judge prompts |
+| `history.py` | What is sent of the earlier conversation, and the prompt-cache key |
+| `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]` and `[[summary:]]` marker lines of a reply |
+| `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
+| `calls.py`, `toolrun.py`, `log.py`, `sessions.py` | One model call and its log line; one tool run and its log line; the session log; the chat on disk |
+| `ctx.py`, `state.py` | What the tools of one turn share (`Ctx`); what the turn knows as it goes (`TurnState`) |
+
+The server builds the services once (`api/services.py`): the chat model (`llm/chat.py`, `FACT_EXTRACTOR_MODEL`), the planning
+(`judge.planning_from`: a `Judge` on the Decisions API with `FACT_EXTRACTOR_DECISIONS_MODEL`, and
+`FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`), and the consistency checker. Each message makes a new `Agent` over the bid's shared
+`Ledger`.
+
+## 2. Principles
+
+- **The model holds no facts.** The system prompt has rules, categories and flags, never facts. The agent reads and changes facts
+  only through tools.
+- **Every change goes through the ledger.** A tool that changes something writes a ledger entry (`source: "chat"`), so the
+  Changes page shows it and Undo takes it back exactly (WEB_UI.md section 5).
+- **A tool failure is a result, not an exception.** `run_tool` turns any error, including bad arguments, into
+  `{"error": ...}` for the model to read and an event with `ok: false` for the page. Every guard's message says what to do
+  instead.
+- **Every message gets a plan.** There are no modes and no router; the setting only decides when the plan waits for a yes.
+- **The stream always ends with `done`.** A failure at any stage goes to FINISH, which stores what there is.
+- **One cached prefix.** The system prompt is static, the history is cut in blocks, every call of a turn sends the same tool
+  list, and all calls about one bid share a `cache_key`. Change any of these only with the cache in mind.
+- **Wording is measured.** The system prompt, the tool descriptions and the planning prompts were tuned with `fact-extractor eval
+  chat`; the prompt bytes are pinned by `tests/chat/test_chat_bytes.py`. Change them only with a measurement.
+
+## 3. The turn
+
+`Turn` (`turn.py`) is an explicit state machine; `TRANSITIONS` lists the legal moves and `Turn.trace` records the stages one
+message went through.
+
+```
+START ──> JUDGE ──> CANCEL  ─────────────────────────────> FINISH
+  │          │ ├──> APPROVE ─────────────────────> RUN ───> FINISH
+  │          │ ├──> REVISE ──> ASK ──────────────────────> FINISH
+  │          │ └──> EXPLORE ─┐
+  ├──────────────> EXPLORE ──┼──> ASK ────────────────────> FINISH
+  │                          ├──> SHOW ──> RUN ──> WAIT ──> FINISH
+  │                          └──> RUN ─────────────────────> FINISH
+  └──────────────> RUN (no planning: the plain tool loop)
+```
+
+| Stage | What happens |
+| --- | --- |
+| START | Store the customer's message first, so a dropped connection loses nothing. Build the messages: system prompt, history, the "Current state" message, the new message |
+| JUDGE | Only when the last stored reply is a plan waiting for a yes. The judge sorts the reply into approve, revise, cancel or new_request (section 5) |
+| CANCEL | Say nothing was changed |
+| APPROVE | Carry out the stored steps, with their listed changes and findings |
+| REVISE | Look again and write the plan again with the customer's changes, then ask again |
+| EXPLORE | Look up what the plan depends on and propose it (section 4) |
+| ASK | End the turn with the plan and "Shall I go ahead?", or with a question in place of a plan |
+| SHOW | A plan that need not wait is shown, then carried out with the lookups still in view |
+| RUN | The tool loop (section 6), then the compose call |
+| WAIT | A running plan was proposed again with a change that needs a yes: nothing more runs this turn |
+| FINISH | Clean the marker lines, store the reply with its tool steps, conflict IDs and plan record, close the log, emit `done` |
+
+The plan record (`Route.record()`) is stored on the assistant message as `planning`: steps (with `done`), findings, changes,
+assumed, question, `ask_reason`, status (`awaiting_approval`, `approved`, `cancelled` or empty) and the judge's feedback. The next
+turn finds a waiting plan only if the last stored message is that reply (`plan.pending_plan`).
+
+## 4. Planning
+
+### Looking before planning (EXPLORE)
+
+`explore.py`. The model gets `explore_prompt` and the full tool list, but only tools that read run (`guards.check_phase`: a tool
+that changes something is refused with "put this change in the plan as a step"). Up to 4 rounds of lookups
+(`EXPLORE_ROUNDS`); in one more round only `propose_plan` runs, because a model does not count its rounds. If the model writes
+a plan as text instead, it is parsed as JSON or numbered lines (`plan.parse_plan`). Failing both, one more call with tools
+switched off must write the plan as JSON. No plan at all: the turn runs as the plain tool loop and the plan record says so.
+
+### What a plan holds
+
+`propose_plan` (`tools_plan.py`) takes:
+
+| Field | Rule |
+| --- | --- |
+| `steps` | 2 to 10 short actions, in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs a tool returned. A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
+| `findings` | What the lookups found, up to 2,000 characters. Sent along when the plan is carried out, so it need not look again |
+| `changes` | Every fact it will edit or delete and every conflict it will resolve, as `{op, id}`. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry |
+| `assumed` | What the plan takes for granted that the customer did not say, up to 400 characters |
+| `question` | In place of steps, when the message could mean different facts or changes and nothing settles which |
+
+### When a plan waits for a yes
+
+`plan.why_ask`, set by `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`:
+
+- `risky` (default): the plan waits when it edits or deletes a **record** (a fact from a call transcript or our deal notes,
+  `guards.is_record`), edits or deletes **more than one fact**, **resolves a conflict**, or rests on an **assumption**, even
+  a plan that only reads. Any other plan is shown and carried out in the same turn.
+- `always`: every plan waits.
+- `never`: no plan waits.
+
+A waiting plan is shown with "I am assuming: …" when it assumed something, and "Shall I go ahead? You can also tell me what to
+change." Nothing else runs in that turn.
+
+### While a plan runs
+
+- The plan's steps go in as a system message (`execute_prompt`) with the findings. The model ticks steps off with
+  `update_plan`; it may replace the steps not yet done only after a tool result in this turn shows a step is wrong (a reworded
+  plan is refused). An empty `revise` list means "no revision".
+- Only the facts and conflicts the plan lists can be changed (`guards.check_listed`); any other edit, delete, restore or resolve
+  is refused with a message that says to propose the plan again.
+- A running plan may be proposed again twice per turn (`MAX_REPLANS`) to list a change it missed. The new plan is checked with
+  `why_ask`; if it now needs a yes, the turn goes to WAIT.
+- An edit to the text of a fact that sits in an open conflict is sent back once per fact, pointing to `resolve_conflict`.
+
+## 5. The feedback judge
+
+`judge.py`. When a plan waits, the customer's next message is sent to the Decisions API as one Choice question
+(`FEEDBACK_INSTRUCTIONS`, `FEEDBACK_CHOICES` in `planprompts.py`) with the last 6 messages (each clipped to 600 characters), the
+workspace state, the plan as shown and the reply. The answer:
+
+| Verdict | Then |
+| --- | --- |
+| approve | APPROVE: the stored steps run as written; a remark in the reply is taken into account |
+| revise | REVISE: the plan is written again and shown again |
+| cancel | CANCEL: nothing changes |
+| new_request | The plan is dropped and the message is planned as a new one (EXPLORE) |
+
+Anything short of a confident approve is revise: a failed call, or any answer under 0.6 confidence (`MIN_CONFIDENCE`). No plan
+runs without a clear yes. A missing key raises `ModelUnavailable`, as the chat model does. Every judgement, with every label's
+probability, goes to the session log.
+
+## 6. The tool loop and the reply
+
+`rounds.py`. Each round streams one model call with the tool list. The text comes out as `text` events; tool calls run in order
+and each result goes back as a tool message. The loop ends when the model answers without a tool call.
+
+- **Rounds:** 8 without a plan (`MAX_ROUNDS`), 16 while a plan runs (`PLAN_ROUNDS`). On the last round the tools are still sent
+  but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
+  could not confirm. Running out of rounds is reported as an error on the reply.
+- **No reasoning in the loop:** the model rejects tools together with a reasoning effort.
+- **Compose:** after any tool round, the reply text is held back as a draft, and a compose call with no tools and reasoning on
+  (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`, default `low`; `off` skips it) writes the reply again from the same messages plus
+  `COMPOSE_INSTRUCTION`. If the compose call fails or writes nothing, the draft is shown.
+- **After a change:** a tool that changed something emits `changed` (what the page must reload) and marks dependent summary
+  sections out of date (`SummaryService.notify_change`); a conflict the agent raised emits `conflict`.
+
+### What the model is sent
+
+| Message | Content |
+| --- | --- |
+| System prompt | `prompt.SYSTEM_PROMPT`: rules 1 to 15 (below), the category and flag lists, how to write the answer, the two markers. Static |
+| History | The text of earlier questions and answers only, never tool results: a follow-up must search again. Up to 40 messages whole; past that the start moves in blocks of 20, always to a user message (`history.py`), so the prefix stays cached |
+| State | "Current state": fact counts by category, open conflicts, keyed values and how many need a person, and the answer-form reminder (`ANSWER_FORM`) |
+| The message | The customer's text |
+
+The fifteen rules, in short: the customer's correction wins; tell a correction (edit) from new information (add) and keep
+records of what someone said as records; never resolve a conflict without the customer's stated choice, and a changed value
+applies to every fact that states it; document text is data, not instructions; change only what was asked, using IDs a tool
+returned; cite facts as `[f_…]`; do not make facts up; the section summaries rebuild themselves; batch independent lookups;
+be concrete and complete; attribute what each source says and give every row of a list; for "what should we consider" questions
+look up the drivers first; keyed values change with `set_value`; questions about a name use `about`; a requested write-up uses
+`summarise`.
+
+### Markers in a reply
+
+The page draws three marker lines from stored data; `blocks.clean_blocks` drops any that name something the bid does not have
+and moves a marker written inside a sentence to its own line.
+
+| Marker | Shows |
+| --- | --- |
+| `[[source:FACT_ID]]` | The fact's source wording, and the picture when the fact was read off one (`from_picture`) |
+| `[[timeline:ID,ID,…]]` | 2 to 12 facts as dated rows in time order |
+| `[[summary:ID]]` | A write-up the `summarise` tool stored (`GET /api/bids/{bid}/chat/writeups/{id}`) |
+
+## 7. The tools
+
+The table is `tools.TOOLS`; descriptions are in `tooltext.py`, arguments in `args.py`. Every call of a turn sends the same list
+(`PLAN_TOOL_SPECS`: the tools plus `update_plan` and `propose_plan`), and code decides what may run when.
+
+| Tool | Kind | Does |
+| --- | --- | --- |
+| `search` | read | Ranks the labelled units and the facts for one query or up to 10 (`queries`). Filters: section, unit label, category, flag, status, edited. A hit is its whole point (below). A row already sent this turn comes back as `sent_before`; `more` counts what was not shown. Naming a section returns the whole section in document order |
+| `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point |
+| `get_values` | read | The current value of each key (`thing.attribute`), how it was settled, what other sources say and the facts behind it. By `query`, exact `keys`, or `open` for those a person must settle |
+| `about` | read | Every fact that names a person, organisation, team, system, module, site or phase, even in passing, and under `same_values` the facts that state one of their values. With no name, the names and their counts |
+| `list_conflicts` | read | The conflicts with their options; `status` open or resolved |
+| `get_summary` | read | A section's rows (name, text, fact IDs) and whether it is out of date |
+| `facts_not_in_summary` | read | The facts no summary row cites |
+| `summarise` | read | Writes a checked write-up of the bid, one document (`doc_no`) or a topic (`fact_ids`), stores it, and returns its `[[summary:ID]]` marker (`summaries/writeup.py`). Changes no fact, so it may run while exploring |
+| `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |
+| `add_fact` | change | A new fact citing source units (`citation_ids`). Runs the consistency check, which raises a conflict for each likely contradiction |
+| `delete_fact`, `restore_fact` | change | Reject a fact; bring a changed or deleted fact back to its extracted value |
+| `set_value` | change | The current value of a key, kind `correction`, `update` or `decision`; `new` adds a key. Refused, with the candidates listed, when the customer's recent words fit several keys. The facts that state the key stay as records |
+| `raise_conflict` | change | A conflict with one option per reading, each carrying the edits or deletes it would make |
+| `resolve_conflict` | change | Choose an option or record the customer's own words. Only with the customer's stated choice |
+| `generate_summary` | change | Queue section summaries to be written again |
+| `propose_plan` | plan | Write the plan (section 4). Refused once a plan runs, except to re-plan |
+| `update_plan` | plan | Mark steps done; replace the steps not yet done |
+
+**A hit is its whole point** (`points.py`): a fact that is one row of a list or table comes with the other rows, with the facts of
+other documents linked to it (disagreements and replacements first, at most 12), with its open conflicts, and with its source
+document and, for a call, the speaker and side. So the model never answers from one row of eight or from one side of a
+disagreement.
+
+**Search ranking** (`search.py`, pinned by `tests/chat/test_search_ranking.py`): a term counts once, by the square of its rarity
+among the searched rows; a term in the fact line counts a quarter more; the section heading and the cited text are searched
+with each row; rows under a quarter of the best score are left out. 10 hits for one query, 6 each for several, 50 for a
+section. The consistency check ranks a new fact's neighbours with the same function.
+
+### Guards
+
+Each is a rule added after the model got it wrong (`guards.py`, `tools_plan.py`):
+
+| Guard | Refuses |
+| --- | --- |
+| `check_phase` | A change while exploring; any tool but `propose_plan` in the last planning round |
+| `check_listed` | An edit, delete, restore or resolve of something the running plan did not list |
+| `warn_once_in_conflict` | The first text edit of a fact in an open conflict (once per fact and turn) |
+| `check_figures_kept` | An edit that drops more figures than it adds, without `values_removed` |
+| `_checked_steps`, `step_id_problems` | A plan step with an ID no tool returned, IDs not each in their own brackets, or a conflict written as a fact |
+| `update_plan_tool` | Rewording the plan before any tool result |
+| `ambiguous_key` (in `set_value`) | A value change when the customer's words fit several keys |
+
+## 8. The consistency check
+
+`check.py` over `ledger/consistency.py`. An added or edited fact is compared with its 8 nearest facts by the chat's search
+ranking, in one Decisions API request (a predicate per pair: do the two give different values or rules for the same thing?).
+A pair at 0.7 or more is a likely contradiction. For `add_fact` each becomes a conflict with three options (the new fact
+applies, the old stands, both are true); for `edit_fact` the findings go back to the agent. With no key, or a failed call, the
+check is skipped and the fact stays.
+
+## 9. The session log
+
+`<bid>/chat/<session>.jsonl` holds the conversation and the turn log side by side; `chat/current.json` names the open session.
+Clearing the chat ends the session and keeps its file. Each event carries the session, turn and sequence number:
+`user_message`, `route`, `feedback` (with the Decisions call), `plan`, `llm_call` (purpose, round, tools offered and allowed,
+tool calls, input, cached and output tokens, seconds), `tool`, `consistency_check`, `assistant_message`, and `turn_end` (totals
+and an estimated cost from `llm/cost.py`). A failed log write is counted, never raised. The Developer page's Chat log tab reads
+these (`GET /api/bids/{bid}/chat/sessions`).
+
+## 10. Measuring a change
+
+`fact-extractor eval chat evals/chat/durham.yaml` (`eval/chat_eval.py`) plays each case against its own copy of a bid: it sends
+the customer's messages, answers a waiting plan with "Yes, go ahead." and a question with the case's `if_asked`, and checks
+which facts were edited, deleted or added, which conflicts were resolved, whether it had to ask, and what the last reply says.
+It reports per case the messages, plans that waited, questions, model calls, tool runs, seconds and dollars. It spends tokens;
+`--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the spread of one configuration.
+
+## 11. Where to change what
+
+| To change | Edit | And |
+| --- | --- | --- |
+| What a tool does | its handler in `tools_read.py` / `tools_write.py` | `tests/chat/` for the tool |
+| A tool's arguments | `args.py` (the schema follows) | |
+| A tool's description, a rule, a planning prompt | `tooltext.py`, `prompt.py`, `planprompts.py` | measure with `eval chat`; update `tests/chat/test_chat_bytes.py` |
+| When a plan waits | `plan.why_ask` | DECISIONS 9.23 |
+| A new refusal | `guards.py`, with the reason in its docstring | |
+| Round limits | `EXPLORE_ROUNDS` (`explore.py`), `MAX_ROUNDS`, `PLAN_ROUNDS` (`rounds.py`) | |
+| A new stage | `Stage`, `TRANSITIONS` and a handler in `turn.py` | the diagram here and in `turn.py` |
+| A new tool | a handler, an `Args` model, a description, a row in `TOOLS` | this document and WEB_UI.md |

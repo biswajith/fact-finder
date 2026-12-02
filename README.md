@@ -12,19 +12,24 @@ that disagree become conflicts for a person to settle. A chat and a Facts screen
 logged and can be undone.
 
 Where the project is heading is in [GOAL.md](GOAL.md). Why the code is the way it is, and what was measured, is in
-[docs/DECISIONS.md](docs/DECISIONS.md). The web app is described in [docs/WEB_UI.md](docs/WEB_UI.md).
+[docs/DECISIONS.md](docs/DECISIONS.md). The web app is described in [docs/WEB_UI.md](docs/WEB_UI.md), the chat in
+[docs/CHAT.md](docs/CHAT.md), and every model call in [docs/AGENTS.md](docs/AGENTS.md).
 
 ## How it works
 
 ```
-file -> units (code cuts sentences, headings, list items, table rows; each gets an ID such as p3.7)
+file -> units (code cuts sentences, headings, list items, table rows, pictures; each gets an ID such as p3.7)
+     -> each picture read once by the model; its lines become units (p4.f1.1)
      -> one round of parallel model calls on one cached prefix:
           label every unit (3 votes) | state every unit | find contradictions | find cross-references
      -> majority vote -> facts (the model never writes the fact list)
 documents of a bid, in issue order -> what a later document does to an earlier one (RELATE),
      the priority ladder, one GROUP and pair check for the bid -> the bid's facts and conflicts
      -> summaries -> your changes on top (the ledger)
+on request: the chat (plans, then reads and changes facts through tools), the compliance matrix, write-ups
 ```
+
+Every model call, and what code does with its answer, is listed in [docs/AGENTS.md](docs/AGENTS.md).
 
 A single RFP is a bid with one document.
 
@@ -70,7 +75,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `bid add BID FILE... [--type T] [--number N] [--date YYYY-MM-DD] [--yes]` | Adds files and shows what each looks like. Nothing is read until you confirm (`--yes`) | a small call proposes the type, if a key is set |
 | `bid speakers BID NO [NAME=buyer\|ours\|other\|unknown ...]` | Shows or sets who is on which side in a call | no |
 | `bid show BID` | The documents in issue order and what each still needs | no |
-| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks, builds and writes the first summaries | yes |
+| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks, builds and writes every summary section | yes |
 | `web [--runs DIR] [--port N] [--reload]` | Starts the chat workspace | when you chat or read |
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
@@ -80,6 +85,11 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
 | `eval label-review TSV --out SHEET [--result ...] [--show-extractor]` and `eval label-merge TSV SHEET` | Writes the rows a person must decide, and puts the filled sheet back | no |
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
+
+Not in the table: `extract` and `bid run` also take the trial switches `--layers {joined,split}`, `--output {lines,json}`,
+`--json-shape`, `--key-votes` and `--mention-votes` (both trials lost and are off by default: docs/split-layers.md,
+docs/structured-output.md), and the `eval label-*` commands take `--playbook` and `--doc-id`. `--help` on each command is
+complete. The compliance matrix has no command: it is drafted from the web app.
 
 `uv run python scripts/rebuild_bid.py` makes the Durham and Ulster bids again from `examples/multi-doc` (it spends tokens).
 
@@ -108,39 +118,43 @@ for fact in result.facts:
 
 ## The packages
 
-Imports flow downward through this table, and a test enforces it (`tests/architecture/test_layers.py`). `settings.py` (the one
+Imports flow downward through this table: a package may import any package above it, never one below, and a test enforces
+it (`tests/architecture/test_layers.py`, order in `tests/architecture/source.py:LAYERS`). The last column lists the main ones. `settings.py` (the one
 place the environment is read) and `models.py` (the names the harness imports) are leaves any package may use.
 
 | Package | Job | Depends on |
 | --- | --- | --- |
 | `domain` | Plain typed records: unit, fact, conflict, citation, ID rules. No IO | none |
 | `text` | Figure checks (dates, amounts, times), words, modal verbs | `domain` |
-| `read` | Files to units: PDF, Word, sheets, JSON, notes; tagging for the model | `domain` |
+| `read` | Files to units: PDF, Word, sheets, JSON, notes, and the pictures in Word and PDF files; tagging for the model | `domain` |
 | `playbooks` | One markdown playbook for each document type, and its parser | none |
-| `llm` | The one place that talks to a model: clients, retry, prices, call log, a scripted fake | `domain`, `settings` |
+| `llm` | The one place that talks to a model: the text, picture, completion, chat and Decisions clients, retry, prices, call log, a scripted fake | `domain`, `settings` |
 | `store` | The runs folder: layout, atomic writes, stored results | `domain`, `read` |
-| `extract` | One document: the calls, votes, facts, cross-references, speakers, document type | `domain`, `text`, `read`, `playbooks`, `llm` |
+| `extract` | One document: reading its pictures, the calls, votes, facts, cross-references, speakers, document type | `domain`, `text`, `read`, `playbooks`, `llm`, `store` |
 | `bid` | A bid: manifest, issue order, intake, RELATE, the ladder, reissues, GROUP, pair check, keyed values, the build, jobs | `extract`, `store`, and those above |
-| `ledger` | The corrections log, replay, undo, conflicts, the consistency check | `bid`, `extract`, `store`, `llm` |
-| `summaries` | The section summaries, their figure check and staleness | `bid`, `ledger`, `store`, `llm` |
-| `chat` | The chat agent: tools, plan, turn, search, session log | `bid`, `ledger`, `summaries`, `store`, `llm` |
-| `eval` | Scoring, bid and chat evals, stability, the unit label set | `chat`, `bid`, `ledger`, `summaries`, `store`, `llm` |
-| `api` | FastAPI: one router for each area, no logic | `chat`, `ledger`, `summaries`, `bid`, `store`, `llm` |
-| `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `store`, `summaries` |
+| `ledger` | The corrections log, replay, undo, conflicts, the consistency check | `bid`, `extract`, `text`, `store`, `llm` |
+| `summaries` | The section summaries, their figure check and staleness; the chat's checked write-ups | `bid`, `ledger`, `extract`, `text`, `store`, `llm` |
+| `matrix` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions, the buyer's workbook | `bid`, `ledger`, `store`, `llm` |
+| `chat` | The chat agent: tools, plan, turn, search, session log ([docs/CHAT.md](docs/CHAT.md)) | `bid`, `ledger`, `summaries`, `text`, `store`, `llm` |
+| `eval` | Scoring, bid and chat evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
+| `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
+| `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
-Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases and the unit label files), `examples/` (the
+Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, the unit label files, the matrix reference set), `examples/` (the
 multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
 
 ## Gotchas
 
-- **Text PDFs only.** A scanned page has no text layer and gives few or no units. Run `tag` or `anchors` first: the unit count
-  should look plausible. Headings come from font size and bold short lines; tables from the words on the page. Odd layouts
+- **No OCR.** A scanned page has no text layer and gives few or no units; a full-page image is taken for a scan or a background,
+  not a picture. Pictures inside a page or a Word file are units, and the model reads each one once (docs/AGENTS.md). Run `tag`
+  or `anchors` first: the unit count should look plausible. Headings come from font size and bold short lines; tables from the words on the page. Odd layouts
   (multi-column, rotated pages) can mis-tag, so read the `tag` output when results look wrong.
-- **Reading costs tokens.** About 50k output tokens for a 50-page RFP, two thirds from the three label votes. The review step of the
+- **Reading costs tokens.** About 50k output tokens for a 50-page RFP, two thirds from the three label votes, plus one call for each picture. The review step of the
   web app and `POST /api/bids/{bid}/plan` show an estimate before anything runs. `FACT_EXTRACTOR_PARALLEL` and `--parallel` lower the
   load if you hit rate limits.
 - **A document is read once.** The result is stored and found again by the file's content, the pipeline version and the
-  playbook, so opening it again calls no model. `--refresh` reads it again, beside the old result.
+  playbook, so opening it again calls no model. `--refresh` reads it again, beside the old result. A picture's reading is stored by
+  the image's hash (`_pictures/`) and never asked for twice.
 - **Caching depends on a byte-identical prefix.** The system prompt and the tagged document must not change between calls. Put new
   instructions in the task message. Check `cache_hit_calls_2_to_n` in a run report; near 0 means the cache is not working.
 - **Runs are noisy.** About one unit in ten gets a different code between two reads of one document, and no temperature or seed is
@@ -151,12 +165,13 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
   joined with ` ; `, so they cannot be mistaken for an ID or the `|` separator. The anchor map keeps the original.
 - **Old stored runs do not load.** The rewrite reads only its own format. Durham and Ulster have to be read again
   (`scripts/rebuild_bid.py`).
-- **Nothing here has run against the live API since the rewrite.** The tests use scripted models.
+- **Live runs are few.** The rewrite was run live once on Durham and Ulster (docs/live-run-2026-11-30.md), and pictures on
+  Durham (DECISIONS 1.16). The tests use scripted models and never call one.
 
 ## Tests
 
 ```bash
-uv run pytest -q                       # no network; about 2,200 tests
+uv run pytest -q                       # no network; about 2,270 tests
 uv run mypy                            # strict, src/fact_extractor
 npm --prefix web run test              # vitest
 npm --prefix web run build && npm --prefix web run e2e   # Playwright against a scripted server
@@ -171,7 +186,17 @@ the key unset.
 | --- | --- |
 | [GOAL.md](GOAL.md) | Where the project is heading, and where it stands |
 | [docs/DECISIONS.md](docs/DECISIONS.md) | Every decision, lesson and measurement, each with its source in the code |
-| [docs/WEB_UI.md](docs/WEB_UI.md) | The pages, API routes, chat tools and turn, and the ledger |
+| [docs/WEB_UI.md](docs/WEB_UI.md) | The pages, API routes, the chat's stream, the ledger, the files on disk |
+| [docs/CHAT.md](docs/CHAT.md) | How the chat works: the turn, planning and approval, the judge, the tools and guards, the prompts, the log |
+| [docs/AGENTS.md](docs/AGENTS.md) | Every model call and what code does with its answer; the chat agent; the harness API; Ayar, the diagnostic bot |
+| [TODO.md](TODO.md) | The to-do list from the design review of 2026-11-30, and what is still open |
+| [docs/unit-labels.md](docs/unit-labels.md) | The unit label set: sampling, annotating, reviewing, scoring |
+| [docs/live-run-2026-11-30.md](docs/live-run-2026-11-30.md) | The first live run after the rewrite: recall, cost, time, stability |
+| [docs/compliance-matrix-proposal.md](docs/compliance-matrix-proposal.md) | The compliance matrix: design, reference set, model runs |
+| [docs/diagnostic-bot-proposal.md](docs/diagnostic-bot-proposal.md) | The design of Ayar (`.claude/skills/ayar/`) |
+| [docs/keyed-values-vs-pairs.md](docs/keyed-values-vs-pairs.md), [split-votes.md](docs/split-votes.md), [split-layers.md](docs/split-layers.md), [structured-output.md](docs/structured-output.md) | Trials and analyses from the design review |
 | [docs/xref-measurement.md](docs/xref-measurement.md) | How the cross-reference check was measured |
+| [docs/mocks/pictures/](docs/mocks/pictures/) | The approved mocks of pictures and tables in the app |
+| [docs/rewrite/](docs/rewrite/) | The rewrite's plan, steps and test audit. Done; kept for history |
 | [docs/archive/](docs/archive/) | Design notes from before the rewrite. They describe old code |
 | [examples/multi-doc/KEY.md](examples/multi-doc/KEY.md) | The made-up call and notes for Ulster and Durham, and what they plant |

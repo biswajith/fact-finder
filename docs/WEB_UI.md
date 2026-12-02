@@ -12,10 +12,10 @@ A single RFP is a bid with one document. There is no other kind of run.
 | --- | --- |
 | `src/fact_extractor/api/` | One router per area, the services they share, the wire models (`wire.py`) and the error handlers. No logic of its own |
 | `src/fact_extractor/ledger/` | The corrections log and what is replayed from it (section 5) |
-| `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log (sections 4 and 6) |
-| `src/fact_extractor/summaries/` | The summaries behind the Overview |
+| `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log ([CHAT.md](CHAT.md)) |
+| `src/fact_extractor/summaries/` | The summaries behind the Overview, and the write-ups the chat writes on request |
 | `src/fact_extractor/matrix/` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions (ledger `matrix` entries), the buyer's workbook. Design: `compliance-matrix-proposal.md` |
-| `web/src/` | The app: one folder per page (`overview/`, `facts/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel, `lib/` (pure helpers with tests), `api/` (queries) |
+| `web/src/` | The app: one folder per page (`overview/`, `facts/`, `matrix/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
 | `web/mock/` | The approved mocks, kept as design references (`npm --prefix web run mock`) |
 | `web/e2e/` | Playwright smoke tests against a scripted server |
@@ -37,13 +37,14 @@ React Router URLs. The server serves `index.html` for any path that is not under
 | `/` | Bids | The bids in a table: name, customer, due, documents, facts, status (Documents or Read), changed. Search. New bid |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
-| `/bids/:bid/overview` | Overview | Four tiles (open conflicts, risks, mandatory, unclear), a Key dates timeline, then a card for each summary section. Key dates, Submission and Go/no-go start open. A view picker (All, Bid, After award) and Update summaries. Each card ends in a link to the facts of its categories |
+| `/bids/:bid/overview` | Overview | Four tiles (open conflicts, risks, mandatory, unclear), a Key dates timeline, then a card for each summary section. Key dates, Submission and Go/no-go start open. A view picker (All, Bid, After award) and Update summaries. Each card shows the pictures and tables its rows rest on and ends in a link to the facts of its categories. Customize lets the team drag, resize, hide and add back cards; the layout is kept per bid |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
 | `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
 | `/bids/:bid/conflicts` | Conflicts | One inbox for every origin |
 | `/bids/:bid/values` | Values | One current value per key |
 | `/bids/:bid/changes` | Changes | The activity feed, with Undo |
 | `/bids/:bid/dev` | Developer | Run report, costs and chat log (folded in the nav) |
+| `/bids/:bid/summaries/:writeupId` | Write-up | A summary the chat wrote, full width, with its pictures and tables |
 | anything else | | Redirects to `/` |
 
 Source: `web/src/App.tsx`. The nav of a bid lists Overview, Facts, Compliance matrix, Conflicts, Values and Changes, most with counts; before the first
@@ -65,7 +66,7 @@ read they are greyed out. Documents stays in the nav after the first read (to ad
 1. **Bid details**: name, customer, due date and the team (name and role, free text).
 2. **Documents**: drop files (`.pdf .docx .xlsx .csv .json .txt .md`, up to 100 MB). The server proposes each document's type, issue
    number and date, and says whether rules or the model suggested them. A proposal whose number or date is not in the document says
-   so. The person confirms each document. A file that is already in the bid is refused.
+   so. The person confirms each document; the document inspector lists its pictures. A file that is already in the bid is refused.
 3. **Call speakers**: for a call transcript, who speaks each line and which side each person is on (buyer, ours, other, unknown;
    an adviser the buyer hired counts as the buyer). Confirmed before reading.
 4. **Review and start**: what will run, the number of model calls and a cost estimate (asked again from `POST /plan` when the
@@ -84,7 +85,8 @@ and, when a later document replaced it, a link to the replacement. At most 60 it
 forms: for the team (all citations) and for the buyer (no internal citations, and no fact that cites only those).
 
 The open fact replaces the list in the main column, with a back link. It shows the text, the key and value it states, its citations
-with the quote and the page image (the cited words highlighted), the reading votes, where else it is stated (relations), its
+with the quote and the page image (the cited words highlighted), each picture it was read from with the reading, the whole table a
+cited row is in, the reading votes, where else it is stated (relations), its
 conflicts, and edit, delete, restore and "Ask in chat". A relation to an earlier document can be rejected here; a group in the
 list can be ungrouped. The chat panel can be dragged from its left edge (340 to 960 px, always leaving 320 px for the page; the width is kept
 in the browser).
@@ -130,6 +132,9 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/documents/{no}/lines` | The lines of a call, each with who speaks it |
 | `POST /bids/{bid}/documents/{no}/speakers/suggest` | Ask the model who speaks and on which side |
 | `GET /bids/{bid}/documents/{no}/pages/{n}.png` | The page image; `?fact_id=` highlights the words that fact cites |
+| `GET /bids/{bid}/documents/{no}/pictures` | Each picture with its reading and state: read, set aside, not read |
+| `GET /bids/{bid}/documents/{no}/pictures/{unit}.png` | The picture, taken again from the uploaded file; a reading's ID gives its picture |
+| `GET /bids/{bid}/documents/{no}/tables/{unit}` | The whole table a row is in, joined over page breaks |
 | `POST /bids/{bid}/plan` | What reading would do: documents, calls, an estimate of tokens and dollars. No model call |
 | `POST /bids/{bid}/process` | Start reading (`confirm` must be true; `votes` 1, 3 or 5). Returns a job ID |
 | `GET /jobs/{job}` | A job's status and its steps |
@@ -138,6 +143,9 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/facts/{fact}` | One fact |
 | `POST /bids/{bid}/facts`, `PATCH`, `DELETE` | Add (a fact citing `d<no>:<unit>` units), edit text, category, flags or note; delete. An edit or add runs the consistency check |
 | `POST /bids/{bid}/facts/{fact}/restore` | Take back every change to the fact except its creation |
+| `GET /bids/{bid}/matrix`, `GET .../matrix.xlsx` | The compliance matrix view; the buyer's workbook |
+| `POST /bids/{bid}/matrix/draft` | Ask the model for the blocks and places still missing (`fresh` asks every step again). Spends tokens |
+| `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include, same, add or answer), a ledger `matrix` entry |
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
 | `POST /bids/{bid}/conflicts/{id}/resolve`, `/reopen` | Choose an option (`option`) or answer in your own words (`text`); reopen |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
@@ -146,17 +154,20 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/summaries`, `POST .../summaries/generate` | The summaries (and whether they are being written); queue sections to be written again |
 | `GET /bids/{bid}/timeline?fact_ids=` | 1 to 12 facts as dated rows in time order |
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |
+| `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview card layout (or the default, `saved` false); save it; reset it |
 | `GET/DELETE /bids/{bid}/chat` | The conversation; clear it |
 | `POST /bids/{bid}/chat` | One customer message; the reply is a `text/event-stream` (section 4) |
 | `GET/DELETE /bids/{bid}/chat/sessions`, `.../sessions/{id}` | The session logs; delete one or all |
+| `GET /bids/{bid}/chat/writeups/{id}` | A write-up the chat stored, as checked: what a `[[summary:ID]]` line shows |
 | `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
 | any other path | The built frontend |
 
 Jobs: one queue for each bid. Jobs run one at a time on a thread of their own, so two documents dropped together queue. A job
 reports a step for each document (`cut`, `extract`, `relate`, `save`) and for the bid (`plan`, `group`, `pairs`, `build`,
-`summaries`), each `running`, `done`, `reused` or `failed` (`bid/steps.py`, `bid/jobs.py`). A document that fails does not stop the
-others. Reading runs `bid/process.py:Reader`: extract each ready document in issue order, ask RELATE again where it left units
-unanswered, GROUP, the pair check, the build, then the first five summaries.
+`summaries`), each `running`, `done`, `reused` or `failed` (`bid/steps.py`, `bid/jobs.py`); reading a document's pictures shows as
+its `cut` step, "reading the pictures". A document that fails does not stop the others. Reading runs `bid/process.py:Reader`:
+read each ready document's pictures and extract it, in issue order, ask RELATE again where it left units unanswered, GROUP, the
+pair check, the build, then every summary section.
 
 ## 4. The chat
 
@@ -166,64 +177,18 @@ unanswered, GROUP, the pair check, the build, then the first five summaries.
 | --- | --- | --- |
 | `text` | `delta` | A piece of the reply |
 | `tool` | `name`, `label`, `ok` | A tool ran. `ok` false is a failure the model reads and can correct |
-| `plan` | `status`, `steps`, `findings`, `assumed`, `changes` | The plan, and where it stands. `awaiting_approval` is a plan that waits for a yes |
+| `plan` | `status`, `steps`, `findings`, `changes`, `assumed`, `question`, `ask_reason`, `feedback`, `source`, `note` | The plan record, and where it stands (`chat/plan.py:Route.record`). `awaiting_approval` is a plan that waits for a yes |
 | `changed` | `what`: `facts`, `conflicts`, `summaries` | The page must reload these |
 | `conflict` | `conflict_id` | The agent raised a conflict for the customer to choose |
 | `error` | `message` | Something failed; the stream still ends with `done` |
 | `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record) |
 
-The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema.
+The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
+`useChatStream.ts` reads the stream, `PlanCard.tsx` draws the plan and its status, and `Markdown.tsx` draws the reply with its
+`[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`) and `[[summary:]]` (`WriteupBlock`) lines.
 
-### Tools
-
-The model holds no facts. It reads and changes them through these tools (`chat/tools.py`). A failure is a result the model reads,
-never an exception.
-
-| Tool | Reads or changes | Does |
-| --- | --- | --- |
-| `search` | reads | Ranks the labelled text and the facts for one or more queries. A hit is its whole point: the other rows of its list or table, the linked facts of other documents (disagreements first), the open conflicts, the source and the speaker |
-| `get_fact` | reads | Up to 20 facts in full |
-| `get_values` | reads | The current value of keys, and what the other sources say |
-| `list_conflicts` | reads | The conflicts, with their options |
-| `get_summary`, `facts_not_in_summary` | reads | A section's rows; the facts the rows leave out |
-| `edit_fact` | changes | Text, category, flags or note. An edit that drops more figures than it adds is refused unless `values_removed` is set |
-| `add_fact` | changes | A new fact citing `d<no>:<unit>`. Refused when none of the cited units exists. Runs the consistency check |
-| `delete_fact`, `restore_fact` | changes | |
-| `set_value` | changes | The current value of a key. Refused with a question when the customer's words fit several keys |
-| `raise_conflict` | changes | A conflict with one option for each reading, each carrying its changes |
-| `resolve_conflict` | changes | Only with the customer's stated choice |
-| `generate_summary` | changes | Queue summary sections |
-| `propose_plan`, `update_plan` | the plan | Offered with the plan only: write the plan; tick steps off or revise the rest |
-
-Source: `chat/tools.py:TOOLS`, `chat/tools_read.py`, `chat/tools_write.py`, `chat/tools_plan.py`, argument models in `chat/args.py`.
-
-### The turn
-
-Every message gets a plan. `chat/turn.py:Turn` is a state machine; `Turn.trace` lists the stages a turn went through.
-
-| Stage | What happens |
-| --- | --- |
-| START | Store the customer's message before anything else, so a dropped connection loses nothing |
-| JUDGE | Only when a plan was waiting for a yes: the Decisions API sorts the reply into approve, revise, cancel or new request. Anything short of a confident approve (0.6) counts as revise |
-| CANCEL, APPROVE, REVISE | Say nothing was changed; carry out the stored steps; write the plan again with the changes and ask again |
-| EXPLORE | Look up what the plan depends on (up to 4 read-only rounds), then propose the plan with `propose_plan`: steps, findings, the changes it will make (facts to edit or delete, conflicts to resolve) and what it assumed |
-| ASK | A plan that must wait for a yes, or a question in place of a plan, ends the turn |
-| SHOW | A plan that need not wait is shown, then carried out with the lookups still in view |
-| RUN | The tool loop: up to 8 rounds (16 when a plan runs), the last with tools switched off so the cache prefix matches, then the compose call |
-| WAIT | A running plan was proposed again with a change that needs a yes: nothing more runs this turn |
-| FINISH | Clean the `[[source:]]` and `[[timeline:]]` blocks, store the reply, close the log, end the stream with `done`. A failure at any stage goes here |
-
-When a plan waits: `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` is `risky` (the default: the plan changes a call or notes fact, changes more
-than one fact, resolves a conflict, or rests on a guess), `always` or `never` (`chat/plan.py:why_ask`). While a plan runs, a tool
-call that changes a fact or conflict the plan did not list is refused; a plan may be proposed again twice. An edit to a fact in an
-open conflict is sent back once, pointing to `resolve_conflict`.
-
-The loop runs without reasoning (the model rejects tools together with a reasoning effort). The final reply is written again by a
-compose call with reasoning and no tools (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`); the draft is the fallback. The system prompt is
-static and the history is cut in blocks (whole up to 40 messages, then a block of 20), so the API caches the prefix.
-
-Every turn is logged in the session file `<bid>/chat/<session>.jsonl`: each model call, tool, check and Decisions probability, with
-tokens and cost (`chat/log.py`). A failed log write is counted, never raised. Clearing the chat ends the session; the file stays.
+How a turn runs, the plan and when it waits for a yes, the judge, the tools and their guards, the prompts and the session log:
+[CHAT.md](CHAT.md).
 
 ## 5. The ledger
 
@@ -245,6 +210,7 @@ An entry has an `id`, `at`, `source` (`ui`, `chat` or `document`), `op`, `fact_i
 | `set_value` | The current value of a key (kind `correction`, `update` or `decision`) | The facts that state the key are not changed; each says its value is no longer current. The same value again changes nothing unless it settles a tentative or disputed value |
 | `reject_relation` | A relation to an earlier document is wrong | Rebuilds the bid; the fact it replaced is current again |
 | `ungroup` | The facts of a group are shown one by one | |
+| `matrix` | A team decision on the compliance matrix: `fields.what` is block, row, exclude, include, same, add or answer; `fields.key` names the block or row (`entries.MATRIX_DECISIONS`) | Wins over every model answer; shows on Changes and can be undone |
 
 Reopening a conflict undoes its resolve, and the changes that resolve made go with it. The log is never re-sorted: its order
 carries meaning. Relations are not log entries; the build applies them in issue order before the log is replayed.
@@ -258,11 +224,17 @@ values); sections that already have rows are written again in the background, on
 
 ## 6. Summaries
 
-Seven sections: buyer, submission, gates, scoring, clarifications (written as the last step of reading a bid), contract and
-requirements (written when asked, from the page or the chat), and Key dates (one row per event). Each has fixed rows, and each row
-cites the facts it rests on. A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
+Eight sections, all written as the last step of reading a bid (`summaries/sections.py:ON_READ`): buyer, submission, gates,
+scoring, clarifications, contract, requirements, and Key dates (one row per event). Each has fixed rows, and each row cites the
+facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.17). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
 shows those facts, marked "Not verified" with the figure that failed (`summaries/check.py`). A deleted or replaced fact never
 feeds a section.
+
+**Write-ups** are different: a summary in sections the chat writes when the customer asks for one (the `summarise` tool), of the
+bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
+facts and recomputes table comparisons; a WRITE call turns the checked plan into prose. It is stored under the bid's `chat/`
+folder and shown where the reply says `[[summary:ID]]`, and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
+DECISIONS 1.18).
 
 ## 7. Files on disk
 
@@ -274,10 +246,12 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/bid.json` | The manifest: documents, types, numbers, dates, team, speakers, precedence |
 | `_bids/<bid>/files/` | The uploaded files |
 | `_bids/<bid>/build/` | `facts.json`, `conflicts.json`, `report.json`: derived by the build from the documents' results, never edited |
-| `_bids/<bid>/answers/` | `groups.json` and `pairs.json`: the model's answers about the whole bid, never asked twice |
+| `_bids/<bid>/answers/` | `groups.json`, `pairs.json` and `matrix.json`: the model's answers about the whole bid, never asked twice |
 | `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) and `summaries.json` |
-| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, and `current.json` |
+| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, and `writeups/w_<hash>.json` (the stored write-ups) |
+| `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
 | `_docs/index.json` | Result key (document ID, file hash, pipeline version, playbook) to result folder |
+| `_pictures/<version>/<hash>.json` | One stored reading per image, by the image's hash: a picture is read once |
 | `_docs/<doc>/<result>/` | `meta.json`, `units.json`, `labels.json`, `facts.json`, `report.json`, `relations.json`, `alignment.json`, the source file |
 
 A document is extracted once. Asking again finds the stored result and calls no model; a new extraction is stored beside the old

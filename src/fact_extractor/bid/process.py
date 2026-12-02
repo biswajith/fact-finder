@@ -378,7 +378,7 @@ class Reader:
         return len(facts), failed
 
     async def _summarise(self, after_build: Callable[[], Awaitable[None]]) -> None:
-        """Whatever is written from the built facts (the first five summaries): its failure never fails the reading."""
+        """Whatever is written from the built facts (every summary section): its failure never fails the reading."""
         self._say(0, "summaries", "running")
         try:
             await after_build()
