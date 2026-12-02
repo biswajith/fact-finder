@@ -314,7 +314,11 @@ team's decisions (`chat/tools_matrix.py`). Places are named by the codes the dra
 The page and the chat go through one check, `matrix/decide.py`: a call with one wrong row or place writes nothing.
 A plan lists every row it changes (`{op: matrix, id: row ID}`), only those can change while it runs, and a plan that
 changes more than one row waits for a yes. Drafting is not a chat tool: it asks the model, and runs from the page's
-button. The tool descriptions are not measured yet (`fact-extractor eval chat` asks the model).
+button. Measured on 2026-12-02 with `fact-extractor eval chat evals/chat/durham.yaml --repeat 3` (Durham, which has no
+matrix drafted, on a copy of the full three-document bid): 89 of 102 passed against 85 of 102 for the commit before
+(919ec07), $0.40 against $0.45. The chat read the matrix in one case only (which mandatory requirements are at risk),
+got "not drafted" and still passed. ambiguous-user-count fell from 3 of 3 to 1 of 3 with no matrix tool called: the
+chat set one user count without asking; at three runs a case that may be noise. No case tests a matrix change yet.
 
 ## Build order
 
