@@ -5,14 +5,16 @@
   more than it said);
 - an edit to a fact that sits in an open conflict is sent back once, pointing to `resolve_conflict` (the agent edited and left
   the conflict open);
-- an edit whose text drops more figures than it adds is refused unless the customer's correction removes them.
+- an edit whose text drops more figures than it adds is refused unless the customer's correction removes them;
+- an answer that ends a plan while changes it lists were never made is sent back once (`unmade`, used by the loop): the
+  model told the customer matrix rows were confirmed when no tool had confirmed them (eval case matrix-confirm, 2026-12-02).
 
-A guard raises `ToolError`; its message is the tool's result, so the model reads what to do instead.
+A guard on a tool call raises `ToolError`; its message is the tool's result, so the model reads what to do instead.
 """
 
 from __future__ import annotations
 
-from ..domain.records import Rec, strs, text
+from ..domain.records import Rec, strs, sub, text
 from ..text import missing_values
 from .ctx import Ctx
 from .errors import ToolError
@@ -92,3 +94,22 @@ def check_figures_kept(current: str, new: str) -> None:
             f"the new text drops values the fact states: {', '.join(sorted(dropped))}. Keep them, or, only if the "
             "customer's correction replaces or removes them, call again with values_removed: true. If the "
             "customer gave new information rather than a correction, use add_fact instead.")
+
+
+def made_ids(ctx: Ctx) -> set[str]:
+    """The facts, conflicts and matrix rows the correction log entries of this turn change. An undo (restore writes them)
+    changes what its target changed."""
+    log = ctx.ledger.log()
+    by_id = {text(e, "id"): e for e in log}
+    out: set[str] = set()
+    for e in log[ctx.log_start:]:
+        entry = by_id.get(text(e, "target"), {}) if e.get("op") == "undo" else e
+        out.update(x for x in (text(entry, "fact_id"), text(entry, "conflict_id"), text(sub(entry, "fields"), "key")) if x)
+    return out
+
+
+def unmade(ctx: Ctx) -> list[str]:
+    """The IDs the running plan lists as changed that no entry of this turn changed, sorted; [] with no listed changes."""
+    if ctx.plan is None or not ctx.plan_changes:
+        return []
+    return sorted(ctx.plan_changes - made_ids(ctx))

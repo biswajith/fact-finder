@@ -537,6 +537,14 @@ Per-type reading rules (`playbooks/*.md`):
 22. **Plans list their changes, and unlisted changes are refused.** A plan's own text did not stop the model editing more than it said.
     - A running plan may be proposed again when a needed change wasn't listed; the new plan waits if risky.
     - Sources: 60692ab, caf54ab; `chat/guards.py:57`; `chat/plan.py:31`; `chat/rounds.py:109`.
+    - The other way round too (2026-12-02): an answer that ends the plan while a listed change has no entry in the
+      correction log this turn is sent back once (`NOT_MADE`); if the change is still not made when the loop ends, the
+      reply ends with a line naming it (`NOT_MADE_NOTE`; matrix rows by the buyer's ID). Why: in eval case matrix-confirm
+      (caldera-2) the customer approved confirming rows T-1 to T-4 and the reply said they were confirmed, but no tool
+      had been called. A prompt rule cannot make that impossible; the check reads the ledger, so a restore or the edits a
+      resolve makes count too. The first round of a plan that lists changes is held as a draft (like rounds after a tool
+      round), so a false answer is never shown before it is sent back. Sources: `chat/guards.py` `unmade`;
+      `chat/rounds.py` `_send_back`, `_not_made_note`.
 23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or rest on an `assumed` field. Sources: `chat/plan.py:62`; 2237cc1.
     - A plan that only reads but rests on an assumption waits too (2026-12-01). It used to answer at once and only say "I am assuming: …"; on Caldera, "all the requirements" was taken to mean Attachment A and proposal content, not every submission, commercial and contract term, and the customer wanted to confirm that reading before the answer, not read it afterwards.
 24. **Chat eval (25 cases × 3 runs).**

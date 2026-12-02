@@ -70,6 +70,15 @@ NOT_IN_PLAN = (
     "customer may be asked first. Otherwise leave it, and say in your answer that you left it unchanged."
 )
 
+NOT_MADE = (
+    "The plan lists changes that no tool call made: {ids}. A change is made only when a tool call makes it, so nothing "
+    "has happened to these yet. Make them now with the tools. If a tool result showed one is not needed, leave it, and "
+    "say in your answer that it was not changed and why. Never tell the customer a change was made that no tool result "
+    "shows."
+)
+
+NOT_MADE_NOTE = "\n\nNot changed, though the plan listed them: {ids}."
+
 IN_CONFLICT = (
     "[{fact_id}] is part of open conflict {conflict_id} ({title}), which is waiting for the customer to choose. If "
     "the customer is choosing a side of that conflict, call resolve_conflict with the conflict ID and that option "

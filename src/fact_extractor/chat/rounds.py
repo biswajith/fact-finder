@@ -2,7 +2,8 @@
 
 A turn stops when the model answers without a tool call, or after MAX_ROUNDS rounds (PLAN_ROUNDS when a plan is carried out). On
 the last round the tools are still sent, switched off, so the request starts the same and stays cached, and the model must
-answer with what it found. The loop runs without reasoning (gpt-6-luna rejects tools together with a reasoning effort); the
+answer with what it found. A plan's answer that comes while changes the plan lists were never made is sent back once
+(`guards.unmade`); if they are still not made when the turn ends, the reply says which. The loop runs without reasoning (gpt-6-luna rejects tools together with a reasoning effort); the
 reply after a tool round is written again by the compose call with reasoning on and no tools, and the draft is the fallback.
 """
 
@@ -13,12 +14,15 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec
 from ..llm import ToolCall, ToolSpec
-from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg, user_msg
+from .calls import CallPlan, assistant_calls, assistant_msg, stream_logged, system_msg, tool_msg, user_msg
+from .guards import unmade
 from .plan import Step, change_ids
+from .planprompts import NOT_MADE, NOT_MADE_NOTE
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
 from .toolrun import run_logged
 from .tools import BY_NAME, PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
+from .tools_matrix import rows_of
 
 MAX_ROUNDS = 8  # a turn with no plan
 PLAN_ROUNDS = 16  # a turn that carries out a plan: a written plan over many facts needs more lookups
@@ -129,8 +133,42 @@ def _budget(s: TurnState) -> tuple[int, list[ToolSpec]]:
 
 
 def _holds(s: TurnState, number: int) -> bool:
-    """After a tool round the draft is held back, when there is a compose step to write the reply again."""
-    return number > 0 and s.effort is not None
+    """After a tool round the draft is held back, when there is a compose step to write the reply again; so is the first
+    round of a plan that lists changes, whose answer may have to be sent back for changes it did not make."""
+    return (number > 0 or bool(s.ctx.plan_changes)) and s.effort is not None
+
+
+def _send_back(s: TurnState, r: Round) -> bool:
+    """An answer that ends the plan while changes it lists were never made goes back to the model, once per turn: it said
+    rows were confirmed that no tool had confirmed (matrix-confirm, 2026-12-02)."""
+    if r.calls or r.last or s.ctx.unmade_sent:
+        return False
+    left = unmade(s.ctx)
+    if not left:
+        return False
+    s.ctx.unmade_sent = True
+    s.tlog.log("unmade_changes", ids=[*left], sent_back=True)
+    s.messages += [assistant_msg("".join(r.said)), system_msg(NOT_MADE.format(ids=", ".join(left)))]
+    return True
+
+
+def _not_made_note(s: TurnState) -> list[Rec]:
+    """At the end of the loop, the listed changes still not made, said in the reply: the customer must not read an answer
+    that claims them. Facts and conflicts by their IDs, matrix rows by the buyer's ID."""
+    left = unmade(s.ctx)
+    if not left:
+        return []
+    s.tlog.log("unmade_changes", ids=[*left], sent_back=False)
+    rows = rows_of(s.ctx) if any(c.op == "matrix" for c in (s.route.changes if s.route else None) or []) else {}
+    shown = [rows[i] if i in rows else f"[{i}]" for i in left]
+    return [s.say(NOT_MADE_NOTE.format(ids=", ".join(shown)))]
+
+
+def _end(s: TurnState, r: Round, limit: int) -> list[Rec]:
+    """The loop ends: an answer, or the rounds ran out. The listed changes still not made are said in the reply."""
+    if r.calls:
+        s.error = f"Stopped after {limit} rounds of tool calls."
+    return _not_made_note(s)
 
 
 async def run_rounds(s: TurnState) -> AsyncIterator[Rec]:
@@ -142,12 +180,13 @@ async def run_rounds(s: TurnState) -> AsyncIterator[Rec]:
             s.messages.append(system_msg(WRAP_UP))
         async for event in _stream_round(s, r, specs):
             yield event
+        if _send_back(s, r):
+            continue
         async for event in _reply(s, r):
             yield event
-        if not r.calls:
-            return
-        if r.last:
-            s.error = f"Stopped after {limit} rounds of tool calls."
+        if not r.calls or r.last:
+            for event in _end(s, r, limit):
+                yield event
             return
         s.messages.append(assistant_calls("".join(r.said), r.calls))
         async for event in _execute(s, r):

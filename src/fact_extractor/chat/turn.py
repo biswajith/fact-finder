@@ -134,7 +134,7 @@ class Turn:
         tlog.log("user_message", text=self.user_text)
         state_text = state_message(a.ledger.state())
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
-        ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said)
+        ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()))
         # static prefix (system prompt, then history) first, volatile state and the new message last
         messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
         effort = (a.settings or Settings.load()).compose_effort

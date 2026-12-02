@@ -9,8 +9,9 @@ from chatkit import tool
 
 from fact_extractor.chat.ctx import Ctx
 from fact_extractor.chat.errors import ToolError
-from fact_extractor.chat.guards import check_listed
+from fact_extractor.chat.guards import check_listed, unmade
 from fact_extractor.chat.plan import Change, why_ask
+from fact_extractor.chat.tools_matrix import rows_of
 from fact_extractor.chat.tools_plan import plan_changes
 from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.matrix import MatrixService
@@ -107,3 +108,16 @@ def test_a_query_names_rows_by_the_buyers_ids_or_else_by_their_words():
     assert [r.ref for r in _found(rows, "r-07 tracking deadlines", "")] == ["R-07"]  # the ID wins over the words
     assert [r.ref for r in _found(rows, "tracking deadlines", "")] == ["R-07"]  # every word, in some form
     assert _found(rows, "tracking invoices", "") == []
+
+
+async def test_a_listed_row_no_tool_changed_is_unmade(ctx):
+    """matrix-confirm (2026-12-02): the plan listed rows to confirm and the answer said they were, with no tool call. A row
+    counts as changed only when an entry of this turn changes it; the reply names a row by the buyer's ID."""
+    rows = (await tool(ctx, "get_matrix"))["rows"]
+    first, second = rows[0]["id"], rows[1]["id"]
+    ctx.log_start = len(ctx.ledger.log())
+    ctx.plan, ctx.plan_changes = [], {first, second}
+    assert unmade(ctx) == sorted([first, second])
+    await tool(ctx, "place_matrix_rows", {"row_ids": [first], "places": ["P1"], "reason": "the customer confirmed"})
+    assert unmade(ctx) == [second]
+    assert rows_of(ctx)[second] == rows[1]["ref"]

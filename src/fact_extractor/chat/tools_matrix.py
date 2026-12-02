@@ -80,9 +80,9 @@ async def get_matrix_tool(ctx: Ctx, a: GetMatrixArgs) -> Rec:
     return out
 
 
-def rows_of(ctx: Ctx) -> set[str]:
-    """Every row ID of the bid's matrix, for a plan that lists matrix rows."""
-    return {r.key for r in all_rows(_service(ctx).view(ctx.ledger))}
+def rows_of(ctx: Ctx) -> dict[str, str]:
+    """Every row ID of the bid's matrix and the buyer's ID for it (M-1), for a plan that lists matrix rows."""
+    return {r.key: r.ref for r in all_rows(_service(ctx).view(ctx.ledger))}
 
 
 def _rows(v: View, ids: Sequence[str]) -> list[Row]:

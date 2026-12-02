@@ -59,7 +59,7 @@ def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
             raise ToolError(NO_CHANGES)
         return []
     out: list[Change] = []
-    rows = rows_of(ctx) if any(rec_of(c).get("op") == "matrix" for c in raw) else set()
+    rows = set(rows_of(ctx)) if any(rec_of(c).get("op") == "matrix" for c in raw) else set()
     for c in raw:
         try:
             entry = _change_of(ctx, c, strict=strict, rows=rows)
