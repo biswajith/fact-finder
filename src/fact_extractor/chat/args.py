@@ -80,6 +80,12 @@ class GetSummaryArgs(Args):
     section: SectionKey | None = None
 
 
+class SummariseArgs(Args):
+    about: Annotated[str, Field(description="what the customer asked to have summarised, in their words")]
+    doc_no: Annotated[int | None, Field(description="only this document's facts (its number, as in d2:p4.1)")] = None
+    fact_ids: Annotated[list[str] | None, Field(description="only these facts, found first with search or about", max_length=120)] = None
+
+
 # --- changing ------------------------------------------------------------------------------------------
 
 

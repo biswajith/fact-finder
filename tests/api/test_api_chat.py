@@ -216,3 +216,20 @@ async def test_every_chat_route_of_a_bid_that_does_not_exist_is_404(c, app, bid)
         ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
         assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
     assert app.state.services.chat.chat_calls == []  # no model call was made for a bid that is not there
+
+
+async def test_a_stored_writeup_is_served_as_checked_and_an_unknown_one_is_not(root):
+    from fact_extractor.bid.manifest import Bid
+    from fact_extractor.store import Layout, write_json
+
+    stored = {"id": "w_0123456789", "about": "the bid", "title": "The bid", "created": "2026-12-02T10:00:00+00:00",
+              "sections": [{"heading": "Scope", "text": "Text.", "fact_ids": ["f_r1"], "checked": True,
+                            "exhibits": [{"kind": "table", "doc_no": 1, "label": "Table 2", "row": "p8.t1r1"}]}],
+              "checks": {"facts": 1, "claims": 1, "dropped": 0, "confirmed": 0, "corrected": 0, "unchecked": 0, "from_pictures": 0}}
+    write_json(Bid(Layout(root), "b1").paths.writeup("w_0123456789"), stored)
+    app, _ = app_with(root)
+    async with client(app) as c:
+        got = await c.get(f"{BID}/chat/writeups/w_0123456789")
+        assert got.status_code == 200 and got.json()["sections"][0]["exhibits"][0] == {**stored["sections"][0]["exhibits"][0], "picture": ""}
+        assert (await c.get(f"{BID}/chat/writeups/w_9999999999")).status_code == 404
+        assert (await c.get(f"{BID}/chat/writeups/..%2Fbid")).status_code == 404

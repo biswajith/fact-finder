@@ -285,7 +285,7 @@ def test_every_tool_has_a_schema_and_names_match():
     names = [t["function"]["name"] for t in TOOL_SPECS]
     assert names == ["search", "get_fact", "edit_fact", "get_values", "about", "set_value", "delete_fact", "add_fact", "restore_fact",
                      "list_conflicts", "raise_conflict", "resolve_conflict", "get_summary", "facts_not_in_summary",
-                     "generate_summary"]
+                     "generate_summary", "summarise"]
     json.dumps(TOOL_SPECS)
 
 

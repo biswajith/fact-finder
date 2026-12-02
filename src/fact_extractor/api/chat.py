@@ -10,9 +10,10 @@ from fastapi.responses import StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
 from ..domain.records import Rec
-from ..ledger import BadRequest
 from .deps import BidDep, Config, LedgerDep, Svc
-from .wire import ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, blob
+from ..ledger import BadRequest, NotFound
+from ..summaries.writeup import stored_writeup
+from .wire import ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, blob
 
 router = APIRouter()
 
@@ -61,6 +62,15 @@ async def delete_sessions(bid: BidDep) -> SessionsDeleted:
 async def _events(agent: Agent, message: str) -> AsyncIterator[str]:
     async for ev in chat(agent, message):
         yield sse(ev)
+
+
+@router.get("/api/bids/{bid}/chat/writeups/{writeup_id}")
+async def writeup(bid: BidDep, *, writeup_id: str) -> WriteupView:
+    """A summary the chat wrote, as it was checked and stored: what a `[[summary:ID]]` line of an answer shows."""
+    found = stored_writeup(bid.paths, writeup_id)
+    if found is None:
+        raise NotFound(f"no summary {writeup_id}")
+    return WriteupView.model_validate(found)
 
 
 @router.post("/api/bids/{bid}/chat")

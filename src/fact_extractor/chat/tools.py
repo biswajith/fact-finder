@@ -26,6 +26,7 @@ from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
+from .tools_writeup import summarise_tool
 from .tools_write import (
     add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
     restore_fact_tool, set_value_tool,
@@ -90,6 +91,7 @@ TOOLS: tuple[Tool, ...] = (
          label="Checked what the summary leaves out"),
     tool("generate_summary", A.GenerateSummaryArgs, generate_summary_tool, description=T.GENERATE_SUMMARY, changes=("summaries",),
          label="Started summary generation"),
+    tool("summarise", A.SummariseArgs, summarise_tool, description=T.SUMMARISE, label="Wrote a summary"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

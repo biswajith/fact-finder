@@ -19,8 +19,9 @@ COMPLETION_MAX_TOKENS = 8000
 
 
 class CompletionClient(Protocol):
-    async def ask(self, system: str, user: str, purpose: str = "") -> str:
-        """One plain answer to a system prompt and a user message. `purpose` names the call in the call log."""
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+        """One plain answer to a system prompt and a user message. `purpose` names the call in the call log; `effort` is the
+        reasoning effort (COMPLETION_EFFORT when None)."""
         ...
 
 
@@ -35,10 +36,10 @@ class OpenAICompletion:
         self.log = log if log is not None else CallLog()
         self._client: openai.AsyncOpenAI | None = None
 
-    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
         started = time.monotonic()
         try:
-            text, usage = await self._ask(system, user)
+            text, usage = await self._ask(system, user, effort or COMPLETION_EFFORT)
         except Exception as e:
             self.log.record(purpose or "completion", self.model, Usage(), seconds=time.monotonic() - started,
                             error=f"{type(e).__name__}: {e}")
@@ -46,7 +47,7 @@ class OpenAICompletion:
         self.log.record(purpose or "completion", self.model, usage, seconds=time.monotonic() - started)
         return text
 
-    async def _ask(self, system: str, user: str) -> tuple[str, Usage]:
+    async def _ask(self, system: str, user: str, effort: str) -> tuple[str, Usage]:
         if self._client is None:
             import openai
 
@@ -56,7 +57,7 @@ class OpenAICompletion:
         r = await self._client.chat.completions.create(
             model=self.model,
             messages=messages,
-            reasoning_effort=effort_param(COMPLETION_EFFORT),
+            reasoning_effort=effort_param(effort),
             max_completion_tokens=COMPLETION_MAX_TOKENS,
         )
         usage = Usage()

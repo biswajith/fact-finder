@@ -303,6 +303,43 @@ class TableView(Wire):
     pages: list[int]
 
 
+class WriteupExhibitView(Wire):
+    kind: Literal["picture", "table"]
+    doc_no: int
+    label: str
+    picture: str = ""  # a picture: its unit
+    row: str = ""  # a table: its first row
+
+
+class WriteupSectionView(Wire):
+    heading: str
+    text: str
+    fact_ids: list[str]
+    checked: bool  # every figure of its text is in the facts it cites
+    exhibits: list[WriteupExhibitView]
+
+
+class WriteupChecksView(Wire):
+    facts: int
+    claims: int
+    dropped: int  # cited no known fact, or a figure not in its facts
+    confirmed: int  # comparisons the table bore out
+    corrected: int  # comparisons the table's cells corrected
+    unchecked: int  # comparisons the table could not settle
+    from_pictures: int
+
+
+class WriteupView(Wire):
+    """A summary the chat wrote and checked (DECISIONS 1.18), as stored."""
+
+    id: str
+    about: str
+    title: str
+    created: str
+    sections: list[WriteupSectionView]
+    checks: WriteupChecksView
+
+
 class FactView(Open):
     fact_id: str
     category: str

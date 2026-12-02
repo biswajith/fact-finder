@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import shutil
 import sys
 from collections.abc import AsyncIterator, Sequence
@@ -22,6 +23,7 @@ import chatkit  # noqa: E402
 import load  # noqa: E402  (tests/fixtures/golden/load.py: the Durham bid in the layout the API reads)
 import uvicorn  # noqa: E402
 from apikit import ScriptedModels, create_app, make_services, settings_for  # noqa: E402
+from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
@@ -31,6 +33,7 @@ from fact_extractor.api.services import STATIC, MupdfRenderer  # noqa: E402
 from fact_extractor.bid.build import build  # noqa: E402
 from fact_extractor.bid.manifest import Bid  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
+from fact_extractor.summaries import SummaryService  # noqa: E402
 
 FORBIDDEN_PORT = 8765
 
@@ -54,6 +57,31 @@ GOLIVE = "The City expects go-live in 2026 (see [{fact}]). The call and the RFP 
 
 
 NO_SCRIPT = "(no script for this message)"
+SUMMARY = "{summary}"  # in a scripted answer: the marker of the write-up the turn's summarise call stored
+
+
+def _writeup_plan(user: str) -> str:
+    """A write-up plan from the facts shown: the first table's first fact under a section that shows the table, and the
+    first two facts as an opening section. Deterministic, so the test knows what it reads."""
+    facts = dict(re.findall(r"^\[(f_[0-9a-f]{10})\] \([A-Z]+\) (.+)$", user, re.M))
+    tables = re.findall(r"^(T\d+): table from document \d+, .*?; facts (f_[0-9a-f]{10})", user, re.M)
+    first = list(facts)[:2]
+    sections = [{"heading": "What the documents say", "show": [], "takeaway": "",
+                 "claims": [{"statement": facts[f], "fact_ids": [f]} for f in first]}]
+    if tables:
+        tid, fid = tables[0]
+        sections.append({"heading": "From a table", "show": [tid], "takeaway": "", "claims": [{"statement": facts[fid], "fact_ids": [fid]}]})
+    return json.dumps({"title": "Summary of the bid", "sections": sections})
+
+
+def summaries_model(system: str, user: str) -> str:
+    """The summaries model: the Overview's rows as the tests always had them, and the chat's write-ups (DECISIONS 1.18)."""
+    if system.startswith("You plan a summary"):
+        return _writeup_plan(user)
+    if system.startswith("You write a summary"):
+        plan = json.loads(user)
+        return json.dumps({"title": plan["title"], "sections": [{"heading": s["heading"], "text": " ".join(s["claims"])} for s in plan["sections"]]})
+    return cite_all(system, user)
 
 
 class ChatByMessage(chatkit.ScriptedChat):
@@ -75,8 +103,10 @@ class ChatByMessage(chatkit.ScriptedChat):
         if said != self.answering or not self.turns:
             self.answering = said
             self.turns = list(next((turns for start, turns in self.script.items() if said.startswith(start)), [[NO_SCRIPT]]))
+        marker = next((json.loads(str(m["content"])).get("marker", "") for m in reversed(messages)
+                       if m["role"] == "tool" and '"marker"' in str(m["content"])), "")
         async for event in super().stream(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort):
-            yield event
+            yield event.replace(SUMMARY, marker) if isinstance(event, str) else event
 
 
 def scripted_chat(runs: Path) -> ChatByMessage:
@@ -96,6 +126,12 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [GOLIVE.format(fact=golive)],
         ],
         "Write the solicitation number out in full": [[plan]],
+        "Summarise the bid": [
+            [chatkit.call("search", "s", query="scope")],
+            [chatkit.call("propose_plan", "p", steps=["Write the summary", "Answer"], changes=[], findings="The customer wants a summary.")],
+            [chatkit.call("summarise", "w", about="the bid"), chatkit.call("update_plan", "u", done=[1])],
+            [f"Here is the summary.\n{SUMMARY}"],
+        ],
         "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
             [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),
              chatkit.call("update_plan", "v", done=[1])],
@@ -112,9 +148,11 @@ def main() -> None:
     if args.port == FORBIDDEN_PORT:
         raise SystemExit("port 8765 is for a real server")
     runs = scratch_runs(args.root.resolve())
-    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), picture_client=Scripted(readings=lambda _call: SCOPE_READING))
+    summaries = SummaryService(Scripted(completions=summaries_model))
+    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), summaries,
+                            picture_client=Scripted(readings=lambda _call: SCOPE_READING))
     services = make_services(runs, chat=scripted_chat(runs), planning=chatkit.planning("risky", "approve"), models=models, checker=fake_checker(),
-                             static=STATIC, renderer=MupdfRenderer())
+                             static=STATIC, renderer=MupdfRenderer(), summaries=summaries)
     settings = settings_for(runs, has_api_key=True, compose_effort=None)  # a key is claimed so the chat is on; no model is called
     uvicorn.run(create_app(settings, services), host="127.0.0.1", port=args.port, log_level="warning")
 

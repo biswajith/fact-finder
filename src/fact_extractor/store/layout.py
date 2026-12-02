@@ -99,6 +99,10 @@ class BidPaths:
     def chat(self) -> Path:
         return self.folder / "chat"
 
+    def writeup(self, writeup_id: str) -> Path:
+        """A summary the chat wrote (DECISIONS 1.18), by its ID."""
+        return safe_join(self.chat / "writeups", check_name(f"{writeup_id}.json"))
+
     def session(self, session_id: str) -> Path:
         """The log of one chat session."""
         return safe_join(self.chat, check_name(session_id) + ".jsonl")

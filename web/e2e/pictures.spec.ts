@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { type APIRequestContext, expect, test } from '@playwright/test';
-import { removeBid } from './helpers';
+import { removeBid, resetChat } from './helpers';
 
 // Pictures and tables shown in the app (docs/mocks/pictures, DECISIONS 1.17). The server's scripted picture model reads the
 // Word file's picture as a diagram whose first line states a requirement (web/e2e/server.py SCOPE_READING), so the read bid
@@ -73,4 +73,26 @@ test("a read document's details list its pictures with what the model read", asy
   await pictures.getByRole('button', { name: 'What the model read (2 lines)' }).click();
   const read = pictures.getByRole('list', { name: 'What the model read' });
   await expect(read.getByRole('listitem')).toHaveText(['The repairs desk must log every call', 'Engineers attend from the depot']);
+});
+
+test('asked for a summary, the chat shows the checked write-up with the table it explains, and opens it as a page', async ({ page, request }) => {
+  await resetChat(request, 'durham');
+  await page.goto('/bids/durham/facts');
+  await page.getByRole('button', { name: 'Ask in chat' }).click();
+  const chat = page.getByRole('complementary', { name: 'Chat' });
+  await chat.getByRole('textbox', { name: 'Message' }).fill('Summarise the bid');
+  await chat.getByRole('button', { name: 'Send' }).click();
+
+  const summary = chat.getByRole('article', { name: 'Summary: Summary of the bid' });
+  await expect(summary.getByRole('region', { name: 'What the documents say' })).toBeVisible();
+  const fromTable = summary.getByRole('region', { name: 'From a table' });
+  await expect(fromTable.getByRole('figure', { name: /^Table: / }).getByRole('table')).toBeVisible();
+  await expect(summary.getByText('✓ Checked: every figure is in the facts cited')).toBeVisible();
+  await expect(chat.getByText('[[summary:', { exact: false })).toHaveCount(0); // the marker is drawn, never shown
+
+  await summary.getByRole('link', { name: 'Open as a page' }).click();
+  await expect(page).toHaveURL(/\/bids\/durham\/summaries\/w_[0-9a-f]{10}$/);
+  const full = page.getByRole('main').getByRole('article', { name: 'Summary: Summary of the bid' });
+  await expect(full.getByRole('region', { name: 'From a table' })).toBeVisible();
+  await expect(full.getByRole('link', { name: 'Open as a page' })).toHaveCount(0);
 });

@@ -6,6 +6,7 @@ import { CiteChip } from './CiteChip';
 import styles from './Markdown.module.css';
 import { SourceSnippet } from './SourceSnippet';
 import { Timeline } from './Timeline';
+import { WriteupBlock } from './WriteupBlock';
 
 const keepFactUrls = (url: string) => (url.startsWith('fact:') ? url : defaultUrlTransform(url));
 
@@ -34,14 +35,15 @@ function Markdown({ bid, text }: { bid: string; text: string }) {
   );
 }
 
-/** An answer: Markdown parts, with the source and timeline blocks drawn from stored facts. `streaming` holds back an unfinished block line. */
+/** An answer: Markdown parts, with the source, timeline and summary blocks drawn from stored data. `streaming` holds back an unfinished block line. */
 export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; text: string; streaming?: boolean }) {
   return (
     <>
       {splitBlocks(text, { streaming }).map((p, i) =>
         p.kind === 'text' ? <Markdown key={i} bid={bid} text={p.text} />
           : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
-            : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
+            : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} />
+              : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>
   );
 }

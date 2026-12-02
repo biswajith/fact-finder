@@ -25,6 +25,7 @@ export const keys = {
   chat: (id: string) => ['bid', id, 'chat'] as const,
   pictures: (id: string, no: number) => ['bid', id, 'pictures', no] as const,
   table: (id: string, no: number, unit: string) => ['bid', id, 'table', no, unit] as const,
+  writeup: (id: string, writeupId: string) => ['bid', id, 'writeup', writeupId] as const,
   report: (id: string) => ['bid', id, 'report'] as const,
   sessions: (id: string) => ['bid', id, 'sessions'] as const,
   session: (id: string, sessionId: string) => ['bid', id, 'sessions', sessionId] as const,

@@ -91,7 +91,7 @@ class Scripted:
 
     # --- plain completion ---------------------------------------------------------------
 
-    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
         self.asked.append((system, user))
         if callable(self.completions):
             return self.completions(system, user)

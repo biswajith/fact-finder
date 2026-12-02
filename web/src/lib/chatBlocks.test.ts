@@ -19,6 +19,17 @@ describe('splitBlocks', () => {
     ]);
   });
 
+  it('turns a summary token alone on its line into a block, and one inside a sentence onto its own line', () => {
+    expect(splitBlocks('Here it is.\n[[summary:w_0123456789]]')).toEqual([
+      { kind: 'text', text: 'Here it is.' },
+      { kind: 'summary', writeupId: 'w_0123456789' },
+    ]);
+    expect(splitBlocks('Here it is: [[summary:w_0123456789]]')).toEqual([
+      { kind: 'text', text: 'Here it is:' },
+      { kind: 'summary', writeupId: 'w_0123456789' },
+    ]);
+    expect(splitBlocks('[[summary:w_notanid]]')).toEqual([{ kind: 'text', text: '[[summary:w_notanid]]' }]);
+  });
   it('turns a timeline token into a block, accepting user-added ids and spaces around it', () => {
     expect(splitBlocks(`Dates:\n  [[timeline:${A},${U},${B}]]  `)).toEqual([
       { kind: 'text', text: 'Dates:' },

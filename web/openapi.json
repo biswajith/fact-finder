@@ -3282,6 +3282,170 @@
         ],
         "title": "ValuesView",
         "type": "object"
+      },
+      "WriteupChecksView": {
+        "additionalProperties": false,
+        "properties": {
+          "claims": {
+            "title": "Claims",
+            "type": "integer"
+          },
+          "confirmed": {
+            "title": "Confirmed",
+            "type": "integer"
+          },
+          "corrected": {
+            "title": "Corrected",
+            "type": "integer"
+          },
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "facts": {
+            "title": "Facts",
+            "type": "integer"
+          },
+          "from_pictures": {
+            "title": "From Pictures",
+            "type": "integer"
+          },
+          "unchecked": {
+            "title": "Unchecked",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facts",
+          "claims",
+          "dropped",
+          "confirmed",
+          "corrected",
+          "unchecked",
+          "from_pictures"
+        ],
+        "title": "WriteupChecksView",
+        "type": "object"
+      },
+      "WriteupExhibitView": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "kind": {
+            "enum": [
+              "picture",
+              "table"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "picture": {
+            "default": "",
+            "title": "Picture",
+            "type": "string"
+          },
+          "row": {
+            "default": "",
+            "title": "Row",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "doc_no",
+          "label"
+        ],
+        "title": "WriteupExhibitView",
+        "type": "object"
+      },
+      "WriteupSectionView": {
+        "additionalProperties": false,
+        "properties": {
+          "checked": {
+            "title": "Checked",
+            "type": "boolean"
+          },
+          "exhibits": {
+            "items": {
+              "$ref": "#/components/schemas/WriteupExhibitView"
+            },
+            "title": "Exhibits",
+            "type": "array"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "heading",
+          "text",
+          "fact_ids",
+          "checked",
+          "exhibits"
+        ],
+        "title": "WriteupSectionView",
+        "type": "object"
+      },
+      "WriteupView": {
+        "additionalProperties": false,
+        "description": "A summary the chat wrote and checked (DECISIONS 1.18), as stored.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/WriteupChecksView"
+          },
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "sections": {
+            "items": {
+              "$ref": "#/components/schemas/WriteupSectionView"
+            },
+            "title": "Sections",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "about",
+          "title",
+          "created",
+          "sections",
+          "checks"
+        ],
+        "title": "WriteupView",
+        "type": "object"
       }
     }
   },
@@ -3865,6 +4029,55 @@
           }
         },
         "summary": "Get Session"
+      }
+    },
+    "/api/bids/{bid}/chat/writeups/{writeup_id}": {
+      "get": {
+        "description": "A summary the chat wrote, as it was checked and stored: what a `[[summary:ID]]` line of an answer shows.",
+        "operationId": "writeup_api_bids__bid__chat_writeups__writeup_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "writeup_id",
+            "required": true,
+            "schema": {
+              "title": "Writeup Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WriteupView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Writeup"
       }
     },
     "/api/bids/{bid}/conflicts": {

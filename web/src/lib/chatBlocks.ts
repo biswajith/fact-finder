@@ -1,14 +1,17 @@
-// Splits assistant text into Markdown parts and block parts: `[[source:ID]]` and `[[timeline:ID,ID,...]]`,
-// each alone on its own line. The model only names facts; the blocks are drawn from stored data.
+// Splits assistant text into Markdown parts and block parts: `[[source:ID]]`, `[[timeline:ID,ID,...]]` and
+// `[[summary:ID]]`, each alone on its own line. The model only names facts and write-ups; the blocks are drawn from
+// stored data (a summary is the write-up the server checked and stored, DECISIONS 1.18).
 
 export type Block =
   | { kind: 'text'; text: string }
   | { kind: 'source'; factId: string }
-  | { kind: 'timeline'; factIds: string[] };
+  | { kind: 'timeline'; factIds: string[] }
+  | { kind: 'summary'; writeupId: string };
 
 const ID = '[fu]_[0-9a-f]{10}';
 const SOURCE = new RegExp(`^\\[\\[source:(${ID})\\]\\]$`);
 const TIMELINE = new RegExp(`^\\[\\[timeline:(${ID}(?:,${ID})+)\\]\\]$`);
+const SUMMARY = /^\[\[summary:(w_[0-9a-f]{10})\]\]$/;
 export const MAX_TIMELINE_IDS = 12;
 const FENCE = /^\s*(```|~~~)/;
 
@@ -16,6 +19,8 @@ function parseLine(line: string): Block | null {
   const t = line.trim();
   const s = SOURCE.exec(t);
   if (s) return { kind: 'source', factId: s[1] };
+  const w = SUMMARY.exec(t);
+  if (w) return { kind: 'summary', writeupId: w[1] };
   const m = TIMELINE.exec(t);
   if (m) {
     const ids = m[1].split(',');
@@ -36,12 +41,12 @@ export function splitBlocks(text: string, opts: { streaming?: boolean } = {}): B
 
 /** The model sometimes writes a marker inside a sentence: such a line is cut so each marker has its own line. */
 function isolateMarkers(text: string): string[] {
-  const mark = /\[\[(?:source|timeline):[^[\]\n]*\]\]/g;
+  const mark = /\[\[(?:source|timeline|summary):[^[\]\n]*\]\]/g;
   return text.split('\n').flatMap((line) => {
     const rest = line.replace(mark, '').trim();
     if (!rest || rest === '-' || rest === '*' || !mark.test(line)) return [line];
     mark.lastIndex = 0;
-    return line.split(/(\[\[(?:source|timeline):[^[\]\n]*\]\])/).map((x) => x.trim()).filter(Boolean);
+    return line.split(/(\[\[(?:source|timeline|summary):[^[\]\n]*\]\])/).map((x) => x.trim()).filter(Boolean);
   });
 }
 

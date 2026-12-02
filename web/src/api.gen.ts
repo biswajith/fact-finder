@@ -143,6 +143,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/chat/writeups/{writeup_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Writeup
+         * @description A summary the chat wrote, as it was checked and stored: what a `[[summary:ID]]` line of an answer shows.
+         */
+        get: operations["writeup_api_bids__bid__chat_writeups__writeup_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/conflicts": {
         parameters: {
             query?: never;
@@ -2086,6 +2106,75 @@ export interface components {
             /** Values */
             values: components["schemas"]["ValueView"][];
         };
+        /** WriteupChecksView */
+        WriteupChecksView: {
+            /** Claims */
+            claims: number;
+            /** Confirmed */
+            confirmed: number;
+            /** Corrected */
+            corrected: number;
+            /** Dropped */
+            dropped: number;
+            /** Facts */
+            facts: number;
+            /** From Pictures */
+            from_pictures: number;
+            /** Unchecked */
+            unchecked: number;
+        };
+        /** WriteupExhibitView */
+        WriteupExhibitView: {
+            /** Doc No */
+            doc_no: number;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "picture" | "table";
+            /** Label */
+            label: string;
+            /**
+             * Picture
+             * @default
+             */
+            picture: string;
+            /**
+             * Row
+             * @default
+             */
+            row: string;
+        };
+        /** WriteupSectionView */
+        WriteupSectionView: {
+            /** Checked */
+            checked: boolean;
+            /** Exhibits */
+            exhibits: components["schemas"]["WriteupExhibitView"][];
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Heading */
+            heading: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * WriteupView
+         * @description A summary the chat wrote and checked (DECISIONS 1.18), as stored.
+         */
+        WriteupView: {
+            /** About */
+            about: string;
+            checks: components["schemas"]["WriteupChecksView"];
+            /** Created */
+            created: string;
+            /** Id */
+            id: string;
+            /** Sections */
+            sections: components["schemas"]["WriteupSectionView"][];
+            /** Title */
+            title: string;
+        };
     };
     responses: never;
     parameters: never;
@@ -2520,6 +2609,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionsDeleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    writeup_api_bids__bid__chat_writeups__writeup_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                writeup_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WriteupView"];
                 };
             };
             /** @description Validation Error */

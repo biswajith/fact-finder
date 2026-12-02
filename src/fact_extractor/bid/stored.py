@@ -2,12 +2,13 @@
 
 from __future__ import annotations
 
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
 from ..domain.records import Rec, rec_list
-from ..domain.units import Tagged
+from ..domain.units import Tagged, Unit
 from ..store import Layout, ResultPaths, load_tagged, read_json_or
-from .manifest import BidDocument
+from .manifest import Bid, BidDocument
 
 
 @dataclass(frozen=True)
@@ -48,3 +49,19 @@ def stored_of(layout: Layout, doc: BidDocument) -> Stored | None:
         return None
     paths = layout.result(doc.doc_id, doc.result)
     return Stored(doc.doc_id, paths) if paths.facts.is_file() else None
+
+
+def units_by_no(bid: Bid) -> Callable[[int], Sequence[Unit]]:
+    """The stored units of each read document of the bid, by its number, read once; none for one gone or not read."""
+    seen: dict[int, Sequence[Unit]] = {}
+
+    def get(no: int) -> Sequence[Unit]:
+        if no not in seen:
+            try:
+                stored = stored_of(bid.layout, bid.document(no))
+            except KeyError:
+                stored = None
+            tagged = stored.tagged() if stored is not None else None
+            seen[no] = list(tagged.anchors.values()) if tagged is not None else []
+        return seen[no]
+    return get

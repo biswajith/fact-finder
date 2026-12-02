@@ -359,7 +359,7 @@ class RecordingCompletion:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    async def ask(self, system: str, user: str, purpose: str = "") -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
         self.calls.append({"system": system, "user": user})
         if "date|time|event|fact numbers" in system:
             n = [ln.split(".")[0].split()[0] for ln in user.splitlines() if ln[:1].isdigit()]
@@ -593,13 +593,31 @@ def _with_about(obj):
     return out
 
 
+def _with_summarise(obj):
+    """Every recorded tool list (of specs, or of names) with `summarise` after `generate_summary`, and the read tools an
+    exploring step names with it too (DECISIONS 1.18)."""
+    if isinstance(obj, dict):
+        return {k: _with_summarise(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        return obj.replace("get_summary, facts_not_in_summary)", "get_summary, facts_not_in_summary, summarise)")
+    if not isinstance(obj, list):
+        return obj
+    out = [_with_summarise(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    if "generate_summary" in names and "summarise" not in names:
+        spec = tools.spec_of(tools.BY_NAME["summarise"]) if isinstance(out[0], dict) else "summarise"
+        out.insert(names.index("generate_summary") + 1, spec)
+    return out
+
+
 def with_about(stored: dict) -> dict:
-    """A recorded chat with the `about` tool in its tool lists and rule 14 in its system prompt."""
-    rule = json.dumps(prompt.SYSTEM_PROMPT.split("\n14. ", 1)[1].split("\n", 1)[0])[1:-1]
-    text = json.dumps(_with_about(stored))
+    """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15."""
+    rules = {n: json.dumps(prompt.SYSTEM_PROMPT.split(f"\n{n}. ", 1)[1].split("\n", 1)[0])[1:-1] for n in (14, 15)}
+    text = json.dumps(_with_summarise(_with_about(stored)))
     end13 = "asks for that record to be changed.\\n"
     assert end13 in text
-    return json.loads(text.replace(end13, f"{end13}14. {rule}\\n"))
+    text = text.replace(end13, f"{end13}14. {rules[14]}\\n15. {rules[15]}\\n")
+    return json.loads(text)
 
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that

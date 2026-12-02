@@ -25,6 +25,7 @@ export type Citation = S['CitationView'];
 export type Picture = S['PictureView'];
 export type Pictures = S['PicturesView'];
 export type WholeTable = S['TableView'];
+export type Writeup = S['WriteupView'];
 export type FactItem = S['ItemView'];
 export type FactList = S['FactList'];
 export type FactDocument = S['FactDocument'];

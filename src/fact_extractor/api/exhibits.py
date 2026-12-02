@@ -18,6 +18,7 @@ from fastapi.responses import Response
 from ..bid.manifest import Bid, BidDocument
 from ..bid.stored import stored_of
 from ..domain.records import Rec, number, recs, text
+from ..domain import tables
 from ..domain.units import Unit, kind_of_id, picture_of
 from ..extract.pictures import label_parts
 from ..ledger import NotFound
@@ -29,9 +30,7 @@ from .wire import PictureLineView, PicturesView, PictureView, TableRowView, Tabl
 
 router = APIRouter()
 PICTURE_FILE = re.compile(r"^(p\d+\.f\d+)(?:\.\d+)?\.png$")
-_CAPTION = re.compile(r"^table\s+\S+", re.I)
 _MAGIC = ((b"\x89PNG", "image/png"), (b"\xff\xd8", "image/jpeg"), (b"GIF8", "image/gif"), (b"RIFF", "image/webp"))
-MAX_TABLE_ROWS = 200
 PictureState = Literal["read", "set_aside", "not_read"]
 
 
@@ -99,60 +98,24 @@ async def pictures(bid: BidDep, svc: Svc, *, no: int) -> PicturesView:
     return PicturesView(pictures=picture_views(units_of(svc, find(bid, no))))
 
 
-# --- tables -----------------------------------------------------------------------------
-
-
-def _pairs(row_text: str) -> list[tuple[str, str]]:
-    """A table row's cells as (header, value), as `read.split.table_row_text` wrote them."""
-    out = []
-    for part in row_text.split(" | "):
-        name, sep, value = part.partition(": ")
-        out.append((name, value) if sep else ("", part))
-    return out
-
-
-def _joins(a: Unit, b: Unit) -> bool:
-    """Whether row `b`, right after row `a`, is in the same table: the same table ID, or the first row of a table on the
-    next page that starts with the same column (a table continued over a page break)."""
-    if a.kind != "table_row" or b.kind != "table_row":
-        return False
-    if a.id.rsplit("r", 1)[0] == b.id.rsplit("r", 1)[0]:
-        return True
-    first_a, first_b = _pairs(a.text)[0][0], _pairs(b.text)[0][0]
-    return b.page == a.page + 1 and b.id.endswith("r1") and bool(first_b) and first_a == first_b
+# --- tables ---------------------------------------------------------------------------
 
 
 def table_around(units: Sequence[Unit], uid: str) -> list[Unit]:
-    """The rows of the table the row `uid` is in, joined over page breaks. Pictures between rows are skipped."""
-    seq = [u for u in units if u.kind not in ("picture", "reading")]
-    i = next((k for k, u in enumerate(seq) if u.id == uid), None)
-    if i is None or seq[i].kind != "table_row":
-        raise NotFound(f"{uid} is not a table row")
-    start = end = i
-    while start > 0 and _joins(seq[start - 1], seq[start]):
-        start -= 1
-    while end + 1 < len(seq) and _joins(seq[end], seq[end + 1]):
-        end += 1
-    return seq[start:end + 1][:MAX_TABLE_ROWS]
-
-
-def _caption(units: Sequence[Unit], first: Unit) -> str:
-    """The "Table 2: ..." line just before the table, when there is one (at most 4 units before it)."""
-    i = next(k for k, u in enumerate(units) if u.id == first.id)
-    found = next((u.text for u in reversed(units[max(0, i - 4):i]) if _CAPTION.match(u.text)), "")
-    return found if len(found) <= 90 else found[:89].rstrip() + "…"
+    """The rows of the table the row `uid` is in (`domain.tables`); NotFound when it is not a table row."""
+    try:
+        return tables.table_around(units, uid)
+    except ValueError as e:
+        raise NotFound(str(e)) from e
 
 
 def table_view(units: Sequence[Unit], uid: str) -> TableView:
-    rows = table_around(units, uid)
-    header: list[str] = []
-    for r in rows:
-        header.extend(name for name, _ in _pairs(r.text) if name not in header)
-    views = []
-    for r in rows:
-        cells = dict(_pairs(r.text))
-        views.append(TableRowView(id=r.id, page=r.page, cells=[cells.get(h, "") for h in header]))
-    return TableView(caption=_caption(units, rows[0]), header=header, rows=views, pages=sorted({r.page for r in rows}))
+    try:
+        t = tables.whole_table(units, uid)
+    except ValueError as e:
+        raise NotFound(str(e)) from e
+    rows = [TableRowView(id=r.id, page=r.page, cells=c) for r, c in zip(t.rows, t.cells)]
+    return TableView(caption=t.caption, header=t.header, rows=rows, pages=t.pages)
 
 
 @router.get("/api/bids/{bid}/documents/{no}/tables/{unit}")

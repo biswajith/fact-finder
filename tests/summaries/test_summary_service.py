@@ -191,7 +191,7 @@ async def test_updating_while_running_and_change_during_rebuild_triggers_another
     calls = []
 
     class Gated:
-        async def ask(self, system, user, purpose=""):
+        async def ask(self, system, user, purpose="", *, effort=None):
             calls.append(user)
             started.set()
             if len(calls) == 1:
