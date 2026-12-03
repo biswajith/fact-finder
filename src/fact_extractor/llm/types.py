@@ -11,7 +11,7 @@ from ..domain.usage import Usage
 
 @dataclass(frozen=True)
 class Request:
-    """System prompt, document message, task message (spec 5.2)."""
+    """System prompt, document message and task message of one extraction call."""
 
     system: str
     document: str

@@ -1,6 +1,5 @@
 """eval/bid_eval.py: a bid folder made by hand, scored against a key. No model."""
 
-import json
 
 import pytest
 

@@ -8,7 +8,7 @@ from conftest import ScriptedClient
 from fact_extractor.bid import intake, process
 from fact_extractor.bid.build import build
 from fact_extractor.bid.manifest import list_bids
-from fact_extractor.store import ResultStore
+from fact_extractor.store import read_json
 
 
 async def make_bid(tmp_path):
@@ -53,8 +53,8 @@ async def test_a_bid_is_listed_once_as_a_bid_and_never_as_a_stored_result(tmp_pa
     bid = await make_bid(tmp_path)
     build(bid)
     assert not list(tmp_path.glob("_bids/**/meta.json"))
-    store = ResultStore(bid.layout)
-    assert {d for d in ("RFP-1", "call", "deal", "ulster") if store.results(d)} == {"RFP-1", "call", "deal"}
+    stored = read_json(bid.layout.index)["results"]
+    assert {r["doc_id"] for r in stored if r["doc_id"] in ("RFP-1", "call", "deal", "ulster")} == {"RFP-1", "call", "deal"}
     listed = {b["bid_id"]: b for b in list_bids(bid.layout)}
     assert listed["empty"]["facts"] == 0 and listed["empty"]["run"] == "" and listed["empty"]["documents"] == 0
     assert listed["ulster"]["run"] == "_bids/ulster" and listed["ulster"]["documents"] == 3 and listed["ulster"]["facts"] > 0

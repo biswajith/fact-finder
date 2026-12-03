@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEvent, ReportDoc, SessionRow } from '../api/blobs';
 import type { TurnRow } from './devView';
-import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, callWords, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords } from './devView';
+import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords } from './devView';
 
 const event = (e: Partial<LogEvent> & { event: string }): LogEvent => ({ seq: 1, at: '', ...e });
 const session = (id: string, current = false): SessionRow => ({ session_id: id, started: '2026-11-25T14:51:49Z', run: '', turns: 1, current, totals: { llm_calls: 1, llm_seconds: 0, tool_calls: 0, seconds: 0 } });
@@ -69,10 +69,6 @@ describe('the turns of a session', () => {
     const unpriced = turnsOf([event({ event: 'llm_call', turn_id: 't3', model: 'new', cost_usd: null })]);
     expect(unpriced[0].cost_usd).toBeNull(); // a model with no known price
     expect(turnsOf(events)).toHaveLength(2); // the session line has no turn
-  });
-
-  it('say the failed calls', () => {
-    expect([callWords(5, 1), callWords(4, 0)]).toEqual(['5 (1 failed)', '4']);
   });
 });
 

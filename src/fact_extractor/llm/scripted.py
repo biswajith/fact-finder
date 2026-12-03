@@ -10,6 +10,8 @@
 - chat (`stream`): each call plays the next scripted turn (text pieces, tool calls, usage);
 - decisions (`choice`, `predicates`): a fixed answer;
 - pictures (`read`): replies are taken from a list in order, or from a function of the call; every call is recorded.
+
+It does not fake the embedder.
 """
 
 from __future__ import annotations

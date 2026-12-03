@@ -251,7 +251,7 @@ async def test_a_whole_bid_through_the_routes(c, root, model):
     n = len(model.requests)
     job = await process_bid(c, "ulster")
     assert job["status"] == "done" and "reading nothing new" in job["steps"][0]["detail"]
-    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "build", "summaries"}
+    assert {s["step"] for s in job["steps"]} == {"plan", "group", "pairs", "rules", "build", "summaries"}
     assert len(model.requests) >= n
 
 
@@ -259,6 +259,9 @@ async def test_a_job_with_a_model_of_its_own_and_votes(c, root):
     await ready_bid(c)
     job = await process_bid(c, "ulster", votes=1, model=" some-model ")
     assert job["status"] == "done"
+    bid = Bid(Layout(root), "ulster")
+    [doc] = [d for d in bid.manifest().documents if d.doc_id == "deal"]
+    assert stored_of(bid.layout, doc).report()["model"] == "some-model"  # the reading records the model it was made with
 
 
 async def test_process_asks_again_for_the_units_relate_left_unanswered(c, root):
@@ -269,7 +272,7 @@ async def test_process_asks_again_for_the_units_relate_left_unanswered(c, root):
     stored = stored_of(bid.layout, doc)
     rel = stored.relations()
     assert rel["units"], "the notes are related to the RFP"
-    rel["units"][0].update(kind="", targets=[], votes=[])
+    rel["units"][0].update(kind="", targets=[])
     rel["incomplete"] = [rel["units"][0]["unit"]]
     stored.paths.relations.write_text(json.dumps(rel))
     assert process.incomplete_relations(bid) == {doc.no: rel["incomplete"]}

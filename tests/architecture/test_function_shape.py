@@ -1,7 +1,6 @@
 """One job per function (25f8f7c:docs/rewrite/steps/09-one-job-per-function.md, "The check").
 
-The limits are enforced on the new packages. The old modules are only reported (run with `-s` to see the
-report): each phase that replaces them splits their offenders.
+The limits are enforced on every module in a layer package; `allowlist.ALLOWED` names the exceptions.
 """
 
 from __future__ import annotations
@@ -11,7 +10,6 @@ import os
 from dataclasses import dataclass
 from pathlib import Path
 
-import pytest
 from allowlist import ALLOWED
 from source import PKG, files, parse
 
@@ -119,8 +117,7 @@ def breaches(path: Path) -> list[Breach]:
     return found
 
 
-NEW = files(new=True)
-OLD = files(new=False)
+NEW = files()
 
 
 def test_new_packages_keep_the_shape() -> None:
@@ -129,18 +126,8 @@ def test_new_packages_keep_the_shape() -> None:
 
 
 def test_the_allowlist_holds_only_real_exceptions() -> None:
-    live = {b.key for p in [*NEW, *OLD] for b in breaches(p)}
+    live = {b.key for p in NEW for b in breaches(p)}
     stale = [k for k in ALLOWED if k not in live]
     reasonless = [k for k, why in ALLOWED.items() if len(why.strip()) < 15]
     assert not stale, f"{stale}: these functions now pass; remove the entries"
     assert not reasonless, f"{reasonless}: every entry needs a written reason"
-
-
-def test_old_modules_are_reported(capsys: pytest.CaptureFixture[str]) -> None:
-    """Not a failure: the offenders of the old modules, until their phase splits them."""
-    found = [b for p in OLD for b in breaches(p)]
-    with capsys.disabled():
-        print(f"\nfunction shape, old modules (not enforced): {len(found)} breaches in "
-              f"{len({b.path for b in found})} files")
-        for b in sorted(found, key=lambda b: (b.path, b.function)):
-            print(f"  {b.path}: {b.function}: {b.detail}")

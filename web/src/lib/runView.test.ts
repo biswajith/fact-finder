@@ -11,7 +11,7 @@ describe('a reading job as the run screen shows it', () => {
     expect(v.docs).toHaveLength(1);
     expect(v.docs[0].tasks.map((t) => [t.step, t.status])).toEqual([['cut', 'done'], ['extract', 'running'], ['save', 'waiting']]);
     expect(v.current?.label).toBe('Label units and build facts');
-    expect(v.bid.map((t) => t.status)).toEqual(['waiting', 'waiting', 'waiting', 'waiting']);
+    expect(v.bid.map((t) => t.status)).toEqual(['waiting', 'waiting', 'waiting', 'waiting', 'waiting']);
   });
 
   it('shows "link to earlier documents" only for a document the server relates', () => {
@@ -24,8 +24,8 @@ describe('a reading job as the run screen shows it', () => {
     const steps = [ev(1, 'extract', 'reused', 'stored result'), ev(1, 'cut', 'done'), ev(1, 'save', 'done')];
     const v = runViewOf({ steps });
     expect(v.done).toBe(3);
-    expect(v.total).toBe(3 + 4);
-    expect(v.percent).toBe(43);
+    expect(v.total).toBe(3 + 5);
+    expect(v.percent).toBe(38);
     expect(runViewOf({ steps: [] }).percent).toBe(0);
   });
 

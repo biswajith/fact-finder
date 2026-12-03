@@ -66,6 +66,8 @@ async def picture(bid: BidDep, svc: Svc, *, no: int, picture_file: str) -> Respo
     d = find(bid, no)
     unit = _unit(units_of(svc, d), m.group(1))
     path = bid.paths.file(d.file)
+    if not path.is_file():
+        raise NotFound("the uploaded file of this document is missing")
     key = (str(path), path.stat().st_mtime_ns, -1, unit.id)
     image = svc.pages.get(key)
     if image is None:

@@ -10,10 +10,6 @@ const DAY = /^\d{4}-\d{2}-\d{2}$/;
 /** The rows of Key dates that have a day (the others, such as "TBD", are counted, not drawn). */
 export const datedRows = (rows: SummaryRow[]): SummaryRow[] => rows.filter((r) => DAY.test(r.row));
 
-/** "10 May 2024" from a day; the day is read as it is written, whatever the reader's time zone. */
-export const dayWords = (day: string): string =>
-  new Date(`${day}T00:00:00Z`).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
-
 /** Whether any section is out of date or empty: something Update summaries would write. */
 export const needsWriting = (sections: Section[]): boolean => sections.some((s) => s.stale || s.rows.length === 0);
 

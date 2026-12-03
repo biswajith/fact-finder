@@ -10,12 +10,13 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..domain.records import Rec, items, page_labels, recs, strs, text
-from ..text import missing_values, values
+from ..text import missing_values, when
 
 
 def sources_of(cited: Sequence[Rec]) -> list[str]:
-    """What a row's figures are looked for in: the cited facts' text and their source text, when they have one."""
-    return [text(f, "text") for f in cited] + [text(f, "source_text") for f in cited]
+    """What a row's figures are looked for in: the cited facts' text, their source text when they have one, and their citations."""
+    return ([text(f, "text") for f in cited] + [text(f, "source_text") for f in cited]
+            + [text(c, "text") for f in cited for c in recs(f, "citations")])
 
 
 def passes(claim: str, cited: Sequence[Rec]) -> bool:
@@ -35,20 +36,8 @@ def unverified(facts_by_id: dict[str, Rec], row: Rec) -> list[str]:
     cited = [f for f in (facts_by_id.get(i) for i in strs(row, "fact_ids")) if f is not None]
     if not cited:
         return ["it cites no facts"]
-    sources = [text(f, "text") for f in cited] + [text(c, "text") for f in cited for c in recs(f, "citations")]
-    missing = sorted(readable(v) for v in missing_values(text(row, "text"), sources))
+    missing = sorted(readable(v) for v in missing_values(text(row, "text"), sources_of(cited)))
     return missing or ["its figures could not be matched to the facts it cites"]
-
-
-def when(claim: str) -> tuple[str, str]:
-    """The first calendar date a text names (YYYY-MM-DD) and its time; both empty when it names none. A time is given only
-    when the text names a single date."""
-    tokens = values(claim)
-    days = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("date:"))
-    times = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("time:"))
-    if not days:
-        return "", ""
-    return days[0], times[0] if times and len(days) == 1 else ""
 
 
 def shown_text(b: Rec, cited: Sequence[Rec]) -> str:

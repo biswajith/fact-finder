@@ -21,7 +21,7 @@ from .planprompts import NOT_MADE, NOT_MADE_NOTE
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
 from .toolrun import run_logged
-from .tools import BY_NAME, PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
+from .tools import BY_NAME, UPDATE_PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
 from .tools_matrix import rows_of
 
 MAX_ROUNDS = 8  # a turn with no plan
@@ -39,6 +39,11 @@ class Round:
     said: list[str] = field(default_factory=list)  # the text of the call, with the tool calls or without
     draft: list[str] = field(default_factory=list)  # the text held back for the compose call
     waiting: bool = False  # the plan was proposed again and must wait for a yes
+
+    @property
+    def ends(self) -> bool:
+        """The loop ends after this round: the model answered without a tool call, or it was the last round."""
+        return not self.calls or self.last
 
 
 async def _compose(s: TurnState, number: int) -> AsyncIterator[str]:
@@ -59,6 +64,8 @@ async def _compose(s: TurnState, number: int) -> AsyncIterator[str]:
 async def _stream_round(s: TurnState, r: Round, specs: list[ToolSpec]) -> AsyncIterator[Rec]:
     """Stream the model's answer of one round. After a tool round the text is held back as a draft, so a reply that comes with
     no tool calls can be written again by the compose call."""
+    if r.last:  # out of tool rounds: no tools, so the model must answer with what it has found
+        s.messages.append(system_msg(WRAP_UP))
     plan = CallPlan("final" if r.last else "loop", r.number + 1, s.cache_key, allow_tools=not r.last)
     async for item in stream_logged(s.agent.model, s.messages, specs, tlog=s.tlog, plan=plan):
         if isinstance(item, ToolCall):
@@ -96,7 +103,7 @@ async def _execute(s: TurnState, r: Round) -> AsyncIterator[Rec]:
         run = await run_logged(s, c, r.number + 1)
         s.messages.append(tool_msg(c.id, run.result))
         yield run.event
-        if s.route is not None and c.name == PLAN_TOOL.name and run.event["ok"]:
+        if s.route is not None and c.name == UPDATE_PLAN_TOOL.name and run.event["ok"]:
             yield s.plan_event()
         if s.route is not None and s.agent.planning is not None and ctx.replanned and ctx.proposed:
             async for event in _replan(s, r):
@@ -117,7 +124,7 @@ async def _replan(s: TurnState, r: Round) -> AsyncIterator[Rec]:
     ctx.replanned = False
     route.steps = [Step(t) for t in proposed.steps]
     route.findings = proposed.findings or route.findings
-    route.changes, route.assumed = proposed.changes or [], proposed.assumed
+    route.changes, route.assumed = proposed.changes, proposed.assumed
     route.ask_reason = planning.why_ask(route.changes, route.assumed)
     ctx.plan = route.steps
     ctx.plan_changes = change_ids(route.changes)
@@ -159,9 +166,50 @@ def _not_made_note(s: TurnState) -> list[Rec]:
     if not left:
         return []
     s.tlog.log("unmade_changes", ids=[*left], sent_back=False)
-    rows = rows_of(s.ctx) if any(c.op == "matrix" for c in (s.route.changes if s.route else None) or []) else {}
+    rows = rows_of(s.ctx) if any(c.op == "matrix" for c in (s.route.changes if s.route else [])) else {}
     shown = [rows[i] if i in rows else f"[{i}]" for i in left]
     return [s.say(NOT_MADE_NOTE.format(ids=", ".join(shown)))]
+
+
+def _all_ticked(s: TurnState, r: Round) -> bool:
+    """The round only ticked steps off, every step is done, and every listed change is made: nothing is left to look up or
+    change, so the reply is written at once (DECISIONS 9.33). Before, one more loop call wrote a draft that compose then
+    replaced: 1 to 3 s a turn, and once 24 s when OpenAI was slow."""
+    plan = s.ctx.plan
+    return (s.effort is not None and bool(r.calls) and all(c.name == UPDATE_PLAN_TOOL.name for c in r.calls)
+            and bool(plan) and all(st.done for st in plan or []) and not unmade(s.ctx))
+
+
+async def answer(s: TurnState, number: int) -> AsyncIterator[Rec]:
+    """The reply written by the compose call, with no draft before it. Sets `s.composed` when it gave text."""
+    async for delta in _compose(s, number):
+        s.composed = True
+        yield s.say(delta)
+
+
+async def _tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec]:
+    """Run the round's tools, then see whether the turn ends here (`_after_tools`)."""
+    async for event in _execute(s, r):
+        yield event
+    async for event in _after_tools(s, r, number):
+        yield event
+
+
+async def _after_tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec]:
+    """After a round's tools: the plan proposed again must wait (`s.waiting`); or every step is done, and compose writes the
+    reply now (`s.composed`). A compose that gives nothing leaves both False, and the loop goes on to a round whose reply is
+    the draft."""
+    s.composed = False
+    if r.waiting:
+        s.waiting = True
+        return
+    if not _all_ticked(s, r):
+        return
+    async for event in answer(s, number + 2):
+        yield event
+    if s.composed:
+        for event in _not_made_note(s):
+            yield event
 
 
 def _end(s: TurnState, r: Round, limit: int) -> list[Rec]:
@@ -176,21 +224,18 @@ async def run_rounds(s: TurnState) -> AsyncIterator[Rec]:
     limit, specs = _budget(s)
     for number in range(limit + 1):
         r = Round(number, number == limit, _holds(s, number))
-        if r.last:  # out of tool rounds: no tools, so the model must answer with what it has found
-            s.messages.append(system_msg(WRAP_UP))
         async for event in _stream_round(s, r, specs):
             yield event
         if _send_back(s, r):
             continue
         async for event in _reply(s, r):
             yield event
-        if not r.calls or r.last:
+        if r.ends:
             for event in _end(s, r, limit):
                 yield event
             return
         s.messages.append(assistant_calls("".join(r.said), r.calls))
-        async for event in _execute(s, r):
+        async for event in _tools(s, r, number):
             yield event
-        if r.waiting:
-            s.waiting = True
+        if s.stopped:
             return

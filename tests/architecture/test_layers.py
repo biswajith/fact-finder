@@ -1,7 +1,6 @@
 """The layer rules (25f8f7c:docs/rewrite/steps/02-foundation.md, "Tooling first").
 
-They apply to the new packages. The old modules are exempt until the phase that deletes them;
-`source.OLD_MODULES` lists them and only shrinks.
+They apply to every module in a layer package and to the leaf modules.
 """
 
 from __future__ import annotations
@@ -10,9 +9,9 @@ import ast
 from pathlib import Path
 
 import pytest
-from source import LAYERS, LEAVES, NOT_YET_NEW, OLD_MODULES, PKG, files, is_new, layer_of, parse
+from source import LAYERS, LEAVES, PKG, files, in_layers, layer_of, parse
 
-NEW = files(new=True)
+NEW = files()
 ID = [str(p.relative_to(PKG)) for p in NEW]
 
 
@@ -121,20 +120,15 @@ def test_no_any_cast_or_type_ignore(path: Path) -> None:
     assert not bad, "\n".join(bad)
 
 
-def test_every_module_is_in_a_layer_or_on_the_old_list() -> None:
-    """New code lands in a layer package. Anything else must be an old module still waiting for its phase."""
+def test_every_module_is_in_a_layer() -> None:
+    """New code lands in a layer package (or is a leaf module)."""
     stray = []
     for p in sorted(PKG.iterdir()):
         if p.name in ("__pycache__", "py.typed"):
             continue
         name = p.stem if p.is_file() else p.name
         rel = Path(p.name) if p.is_file() else Path(p.name, "x.py")
-        if is_new(rel) or name in OLD_MODULES or name in NOT_YET_NEW:
+        if name == "__init__" or in_layers(rel):  # the package root re-exports the harness's names
             continue
         stray.append(p.name)
-    assert not stray, f"{stray}: put new code in a layer package, or (for an old module) list it in source.OLD_MODULES"
-
-
-def test_the_old_list_names_only_modules_that_exist() -> None:
-    gone = [m for m in OLD_MODULES if not ((PKG / f"{m}.py").exists() or (PKG / m).is_dir())]
-    assert not gone, f"{gone}: no longer exist; remove them from source.OLD_MODULES"
+    assert not stray, f"{stray}: put new code in a layer package"

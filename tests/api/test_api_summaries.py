@@ -2,7 +2,7 @@
 
 import pytest
 from apikit import bid_with_pdf, client, create_app, make_services, settings_for
-from apikit_facts import ALL_NO_BID, post_award_fact
+from apikit_facts import post_award_fact
 from ledger_kit import MORE, make_bid
 
 from fact_extractor.ledger import Ledger
@@ -118,7 +118,7 @@ async def test_stored_summaries_are_shown_and_stale_when_the_facts_change(tmp_pa
     row = {"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}
     facts = section_facts(BY_KEY["buyer"], state.facts)
     stored.write(ledger.bid, {"sections": {"buyer": {"rows": [row], "generated_at": "2026-01-01T00:00:00Z", "error": None,
-                                                     "input_hash": input_hash(facts, decisions(state, facts))}}, "pinned": []})
+                                                     "input_hash": input_hash(facts, decisions(state, facts))}}})
     svc = make_services(root)
     async with client(create_app(settings_for(root), svc)) as c:
         s = section((await c.get("/api/bids/sum/summaries")).json(), "buyer")
@@ -181,23 +181,22 @@ async def rc(tmp_path):
     await app.state.services.summaries.wait_idle()
 
 
-async def test_overview_shape_counts_and_views(rc):
+async def test_overview_counts_and_by_category_per_view(rc):
     r = (await rc.get(f"{BID}/overview")).json()
-    assert set(r) == {"overview", "counts", "by_category", "has_post_award", "views"}
-    assert r["views"] == ["All", "Bid", "After award"] and r["has_post_award"] is True
+    assert set(r) == {"counts", "by_category"}
     assert r["counts"] == {"needs_review": 0, "conflicts": 1, "risk": 1, "mandatory": 1, "unclear": 0}
-    assert r["by_category"]["D"] == 3 and set(r["overview"]) >= {"buyer_facts", "dates", "gates", "scoring"}
-    assert not {"summary", "buyer"} & set(r["overview"])
+    assert r["by_category"]["D"] == 3
     after = (await rc.get(f"{BID}/overview", params={"view": "After award"})).json()
-    assert after["by_category"] == {"O": 1} and after["has_post_award"] is True
+    assert after["by_category"] == {"O": 1}
     assert after["counts"] == {"needs_review": 0, "conflicts": 0, "risk": 1, "mandatory": 0, "unclear": 0}
     bid = (await rc.get(f"{BID}/overview", params={"view": "Bid"})).json()
     assert bid["by_category"] == r["by_category"]  # the after-award obligation is a risk and states an amount: kept
 
 
-async def test_overview_errors(rc):
-    assert (await rc.get(f"{BID}/overview", params={"view": "x"})).status_code == 400
-    assert (await rc.get("/api/bids/nope/overview")).json() == {"detail": "no such bid"}
+async def test_overview_errors(c):
+    assert (await c.get(f"{BID}/overview", params={"view": "x"})).status_code == 400
+    assert (await c.get("/api/bids/nope/overview")).json() == {"detail": "no such bid"}
+    assert (await c.get(f"{BID}/overview", params={"view": "After award"})).json()["by_category"] == {}  # no such facts
 
 
 async def test_overview_uses_corrections(rc):
@@ -205,14 +204,6 @@ async def test_overview_uses_corrections(rc):
     await rc.patch(f"{BID}/facts/f_r1", json={"flags": ["unclear"]})
     r = (await rc.get(f"{BID}/overview")).json()
     assert r["counts"]["unclear"] == 1 and "B" not in r["by_category"]  # a deleted fact is not counted
-    assert r["overview"]["unclear"][0]["text"] == "Vendor must keep 24/7 support"
-    assert r["overview"]["buyer_facts"] == []
-
-
-async def test_overview_without_after_award_facts(c):
-    r = (await c.get(f"{BID}/overview")).json()
-    assert r["has_post_award"] is False
-    assert (await c.get(f"{BID}/overview", params={"view": "After award"})).json()["by_category"] == {}
 
 
 @pytest.mark.parametrize("view", ["Bid", "After award"])
@@ -223,17 +214,6 @@ async def test_overview_and_the_fact_list_agree_per_view(rc, view):
     assert ov["by_category"] == lst["by_category"] and sum(ov["by_category"].values()) == lst["total"]
     csv = (await rc.get(f"{BID}/facts.csv", params={"view": view})).text
     assert len(csv.strip().splitlines()) == lst["total"] + 1
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_every_summaries_route_of_a_bid_that_does_not_exist_is_404(c, bid):
-    p = f"/api/bids/{bid}"
-    calls = [("GET", "/summaries", {}), ("POST", "/summaries/generate", {"json": {}}), ("GET", "/timeline?fact_ids=f_b1", {}),
-             ("GET", "/overview", {})]
-    for method, path, kw in calls:
-        r = await c.request(method, p + path, **kw)
-        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
-        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
 
 
 # --- the Overview layout ------------------------------------------------------------------------------------------

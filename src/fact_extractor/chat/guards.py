@@ -59,7 +59,7 @@ def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
 def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
     """While a plan that lists its changes runs, only the facts, conflicts and matrix rows it lists can be changed; and an edit to a fact in
     an open conflict is sent back once, in case the customer was choosing a side."""
-    if ctx.plan is None or ctx.plan_changes is None:
+    if ctx.plan is None:
         return
     if name in MATRIX_TOOLS:
         check_rows_listed(ctx.plan_changes, args)

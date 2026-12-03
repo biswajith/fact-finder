@@ -6,27 +6,17 @@ import { useDeleteFact, useFact, useFactDocuments, usePatchFact, useRestoreFact 
 import type { Fact } from '../api/types';
 import { originalOf, problemsOf, replacedState, resolutionOf, staleOf } from '../lib/factExtras';
 import { wordDiff } from '../lib/changesView';
+import { patchOf, type FactFormValues } from '../lib/factPatch';
 import { categoryName } from '../lib/factsView';
 import { Chip, FlagChips, LevelChip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import styles from './FactDetail.module.css';
-import { FactForm, type FactFormValues } from './FactForm';
+import { FactForm } from './FactForm';
 import { Elsewhere, OpenConflicts, Reading, Sources } from './FactSections';
 
 interface Props {
   bid: string; factId: string; backTo: string;
   onAsk: (f: Fact) => void; hrefFor: (id: string) => string; labels: Map<number, string>;
-}
-
-/** A patch of only what the form changed. */
-export function patchOf(f: Fact, v: FactFormValues) {
-  const patch: { text?: string; category?: string; note?: string; flags?: string[]; reason?: string } = {};
-  if (v.text !== f.text) patch.text = v.text;
-  if (v.category !== f.category) patch.category = v.category;
-  if (v.note !== f.note) patch.note = v.note;
-  if ([...v.flags].sort().join() !== [...f.flags].sort().join()) patch.flags = v.flags;
-  if (Object.keys(patch).length && v.reason.trim()) patch.reason = v.reason.trim();
-  return patch;
 }
 
 function Replaced({ fact, hrefFor }: { fact: Fact; hrefFor: (id: string) => string }) {
@@ -70,7 +60,35 @@ function Actions({ bid, fact, onEdit, onAsk }: { bid: string; fact: Fact; onEdit
   );
 }
 
-function Text({ fact }: { fact: Fact }) {
+/** The key's current value, when it is no longer the one this fact states: the fact stays as a record of what its source
+ * said, and the value that holds now is shown with it (DECISIONS 8.6). */
+function ValueNow({ bid, fact, now }: { bid: string; fact: Fact; now: NonNullable<Fact['value_now']> }) {
+  return (
+    <div className={styles.now} role="note" aria-label="Current value">
+      <span className={styles.nowValue}>Now {now.value}</span> <StatusChip status={now.status} />
+      <p className={styles.nowWhy}>
+        This fact records {fact.value ?? 'an earlier value'}, as its source says; the value that holds now is {now.value}.{' '}
+        <Link to={`/bids/${bid}/values?q=${encodeURIComponent(now.key)}`}>See it on the Values page</Link>
+      </p>
+    </div>
+  );
+}
+
+/** The fact's key and the value it states, and the value that holds now when that is another. */
+function KeyValue({ bid, fact }: { bid: string; fact: Fact }) {
+  if (!fact.key) return null;
+  return (
+    <>
+      {fact.value_now && <ValueNow bid={bid} fact={fact} now={fact.value_now} />}
+      <dl className={styles.kv}>
+        <dt>Key</dt><dd><code>{fact.key}</code></dd>
+        {fact.value && <><dt>{fact.value_now ? 'It states' : 'Value'}</dt><dd>{fact.value}</dd></>}
+      </dl>
+    </>
+  );
+}
+
+function Text({ bid, fact }: { bid: string; fact: Fact }) {
   const before = originalOf(fact)?.text;
   return (
     <>
@@ -81,7 +99,7 @@ function Text({ fact }: { fact: Fact }) {
           {wordDiff(before, fact.text).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>)}
         </p>
       )}
-      {fact.key && <dl className={styles.kv}><dt>Key</dt><dd><code>{fact.key}</code></dd>{fact.value && <><dt>Value</dt><dd>{fact.value}</dd></>}</dl>}
+      <KeyValue bid={bid} fact={fact} />
       {fact.note && <p className={styles.note}>{fact.note}</p>}
     </>
   );
@@ -113,7 +131,7 @@ function Body({ bid, fact, props }: { bid: string; fact: Fact; props: Props }) {
           <FactForm fact={fact} busy={patch.isPending} onSubmit={save} onCancel={() => setEditing(false)} />
         </>
       ) : (
-        <><Text fact={fact} /><Alerts fact={fact} hrefFor={props.hrefFor} /><Actions bid={bid} fact={fact} onEdit={() => setEditing(true)} onAsk={() => props.onAsk(fact)} /></>
+        <><Text bid={bid} fact={fact} /><Alerts fact={fact} hrefFor={props.hrefFor} /><Actions bid={bid} fact={fact} onEdit={() => setEditing(true)} onAsk={() => props.onAsk(fact)} /></>
       )}
       <Sources {...ctx} />
       <Reading fact={fact} />

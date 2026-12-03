@@ -27,6 +27,7 @@ from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
+from .tools_chart import chart_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
     add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
@@ -102,15 +103,16 @@ TOOLS: tuple[Tool, ...] = (
     tool("exclude_matrix_rows", A.ExcludeMatrixRowsArgs, exclude_matrix_rows_tool, description=T.EXCLUDE_MATRIX_ROWS,
          changes=_MATRIX, label=lambda a: f"Marked {len(items(a, 'row_ids'))} matrix rows"
          + (" requirements again" if a.get("include") else " not requirements")),
+    tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is
 # called once the lookups the plan depends on are done; update_plan carries it out.
-PLAN_TOOL = tool("update_plan", A.UpdatePlanArgs, update_plan_tool, description=T.UPDATE_PLAN, label="Updated the plan")
+UPDATE_PLAN_TOOL = tool("update_plan", A.UpdatePlanArgs, update_plan_tool, description=T.UPDATE_PLAN, label="Updated the plan")
 PROPOSE_TOOL = tool("propose_plan", A.ProposePlanArgs, propose_plan_tool, description=T.PROPOSE_PLAN, label="Wrote a plan")
 
-BY_NAME = {t.name: t for t in (*TOOLS, PLAN_TOOL, PROPOSE_TOOL)}
-PLANNING_TOOLS = (PLAN_TOOL.name, PROPOSE_TOOL.name)
+BY_NAME = {t.name: t for t in (*TOOLS, UPDATE_PLAN_TOOL, PROPOSE_TOOL)}
+PLANNING_TOOLS = (UPDATE_PLAN_TOOL.name, PROPOSE_TOOL.name)
 READ_TOOLS = [t.name for t in TOOLS if not t.changes]
 
 
@@ -121,7 +123,7 @@ def spec_of(t: Tool) -> ToolSpec:
 
 TOOL_SPECS: list[ToolSpec] = [spec_of(t) for t in TOOLS]
 # Exploring and carrying the plan out send the same list (one cached prefix); code decides what may run.
-PLAN_TOOL_SPECS: list[ToolSpec] = [*TOOL_SPECS, spec_of(PLAN_TOOL), spec_of(PROPOSE_TOOL)]
+PLAN_TOOL_SPECS: list[ToolSpec] = [*TOOL_SPECS, spec_of(UPDATE_PLAN_TOOL), spec_of(PROPOSE_TOOL)]
 
 
 # --- running a call --------------------------------------------------------------------------------------

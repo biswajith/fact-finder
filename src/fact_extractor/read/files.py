@@ -6,6 +6,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from ..domain.units import Document, SourceUnit
+from ..text import first_words
 from .cut import cut_pages
 from .notes import cut_notes, read_json
 from .pdf import read_pdf
@@ -85,21 +86,4 @@ def plain_text(data: bytes, name: str, *, words: int | None = None, pages: int |
             lines = [u.text for u in source_units(data, name) if u.kind != "picture"]
     except Exception:  # an unreadable file is still a document the user can classify by hand
         return ""
-    return _first_words(lines, words)
-
-
-def _first_words(lines: list[str], words: int | None) -> str:
-    out: list[str] = []
-    left = words
-    for line in lines:
-        parts = line.split()
-        if not parts:
-            continue
-        if left is None:
-            out.append(" ".join(parts))
-            continue
-        out.append(" ".join(parts[:left]))
-        left -= len(parts)
-        if left <= 0:
-            break
-    return "\n".join(out)
+    return first_words(lines, words)

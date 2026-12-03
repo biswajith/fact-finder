@@ -36,7 +36,7 @@ export const KIND_LABEL: Record<string, string> = {
   background: 'Background',
 };
 
-/** A place in words, with "Not in the proposal" for none. */
+/** A place target in words: the server's name for it ("Whole proposal", "Not in the proposal", a proposal section), or the target itself when the server names none. */
 export function placeLabel(view: Pick<MatrixView, 'places'>, target: string): string {
   return view.places[target] ?? target;
 }

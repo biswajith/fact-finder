@@ -2,7 +2,6 @@
 
 import pytest
 from apikit import client
-from apikit_facts import ALL_NO_BID
 
 BID = "/api/bids/b1"
 Q = f"{BID}/conflicts/q:f_q1"
@@ -107,15 +106,6 @@ async def test_a_resolution_starts_the_summaries_rebuild_without_error(c, app):
     await c.post(f"{Q}/resolve", json={"option": 1})
     await app.state.services.summaries.wait_idle()
     assert (await c.get(f"{BID}/summaries")).json()["updating"] is False
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_every_conflict_route_of_a_bid_that_does_not_exist_is_404(c, bid):
-    p = f"/api/bids/{bid}/conflicts"
-    for method, path, kw in [("GET", "", {}), ("POST", "/q:f_q1/resolve", {"json": {"option": 0}}), ("POST", "/q:f_q1/reopen", {})]:
-        r = await c.request(method, p + path, **kw)
-        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
-        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
 
 
 async def test_the_server_words_each_option_and_the_origin(c):

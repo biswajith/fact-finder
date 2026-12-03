@@ -8,6 +8,7 @@ list short of an item.
 
 from __future__ import annotations
 
+import functools
 import re
 from collections.abc import Mapping, Sequence
 
@@ -15,7 +16,6 @@ from ..playbooks import Playbook
 from ..text import STOP, missing_values, words
 from .label import NOTHING
 
-_LEAKED_LABEL = re.compile(r"^[BCGXDSERQ](?:\s*[,+]\s*[A-Za-z-]+)*\s*:\s+(?=[A-Z0-9\"“(])")
 _MARKUP = re.compile(r"\*\*|__|`")
 # Words that change what a rule means without a figure: an exception, a rule that holds either way, a
 # preference rather than a duty, an optional item. A statement that drops one the source has misstates the rule.
@@ -60,15 +60,22 @@ def covered(text: str, ids: Sequence[str]) -> int:
     return len(stated_ids(text, ids))
 
 
-def parse_statements(text: str, ids: Sequence[str]) -> dict[str, str]:
-    """The statement of each unit that has one. A label written in front of it ("X: The City may...") is
-    dropped: the label comes from the votes, never from here."""
+@functools.cache
+def _leaked_label(codes: tuple[str, ...]) -> re.Pattern[str]:
+    names = "|".join(re.escape(c) for c in sorted(codes, key=len, reverse=True))
+    return re.compile(rf"^(?:{names})(?:\s*[,+]\s*[A-Za-z-]+)*\s*:\s+(?=[A-Z0-9\"“($£€])")
+
+
+def parse_statements(text: str, ids: Sequence[str], pb: Playbook) -> dict[str, str]:
+    """The statement of each unit that has one. One of the playbook's codes written in front of it ("X: The
+    City may...") is dropped: the label comes from the votes, never from here."""
     want = set(ids)
+    leaked = _leaked_label(tuple(pb.codes))
     out: dict[str, str] = {}
     for line in text.splitlines():
         uid, sep, rest = line.partition("|")
         uid = uid.strip().strip("[]")
-        statement = _LEAKED_LABEL.sub("", rest.strip().rstrip("|").strip())
+        statement = leaked.sub("", rest.strip().rstrip("|").strip())
         if sep and uid in want and statement and statement != NOTHING:
             out[uid] = " ".join(statement.split())
     return out

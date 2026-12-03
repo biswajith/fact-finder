@@ -16,9 +16,10 @@ router = APIRouter()
 
 
 def _document_row(d_no: int, doc_id: str, report: Rec, *, model: str) -> Rec:
-    """Calls, tokens and estimated dollars of one document's reading, its RELATE calls included. The report does not
-    record the model, so every call is priced at the server's model; None when that model has no known price."""
+    """Calls, tokens and estimated dollars of one document's reading, its RELATE calls included. Every call is priced at
+    the model the reading recorded, else the server's; None when that model has no known price."""
     reading, relate = recs(report, "calls"), recs(report, "relate_calls")
+    model = text(report, "model") or model
     usd: float | None = 0.0
     for c in reading + relate:
         u = sub(c, "usage")

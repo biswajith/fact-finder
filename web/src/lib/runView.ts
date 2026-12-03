@@ -9,7 +9,7 @@ const DOC_STEPS: [string, string][] = [
   ['cut', 'Read'], ['extract', 'Label units and build facts'], ['relate', 'Link to earlier documents'], ['save', 'Save'],
 ];
 const BID_STEPS: [string, string][] = [
-  ['group', 'Group repeated points'], ['pairs', 'Check facts that disagree'], ['build', 'Build the fact list'], ['summaries', 'Write the summaries'],
+  ['group', 'Group repeated points'], ['pairs', 'Check facts that disagree'], ['rules', 'Check our plans against the buyer\'s rules'], ['build', 'Build the fact list'], ['summaries', 'Write the summaries'],
 ];
 
 const STATUS: Record<string, TaskStatus> = { running: 'running', done: 'done', reused: 'done', failed: 'failed' };

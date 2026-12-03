@@ -55,7 +55,7 @@ def _rstrip(t: str, e: int) -> int:
 
 
 def split_long(text: str, start: int, end: int) -> list[tuple[int, int]]:
-    """Split a sentence over 60 words at semicolons (spec 4.1)."""
+    """Split a sentence over 60 words at semicolons."""
     if len(text[start:end].split()) <= LONG_SENTENCE_WORDS or ";" not in text[start:end]:
         return [(start, end)]
     parts: list[tuple[int, int]] = []
@@ -74,7 +74,7 @@ def escape(text: str) -> str:
 
 
 def table_row_text(header: list[str], row: list[str]) -> str:
-    """Header names next to each cell (spec 4.1). The original text for the anchor map."""
+    """Header names next to each cell. The original text for the anchor map."""
     cells = []
     for i, cell in enumerate(row):
         value = " ".join((cell or "").split())

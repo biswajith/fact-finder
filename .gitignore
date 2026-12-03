@@ -3,10 +3,9 @@
 .env.*
 !.env.example
 .venv/
-# .claude/ is personal (settings.local.json), except the project's skills and agents.
+# .claude/ is personal (settings.local.json), except the project's skills.
 .claude/*
 !.claude/skills/
-!.claude/agents/
 
 # --- Python and tool caches ---
 __pycache__/
@@ -49,6 +48,7 @@ web/dist/
 # --- rewrite golden fixtures: stored runs and outputs are the point, so they are committed ---
 !/tests/fixtures/golden/
 !/tests/fixtures/golden/**
+__pycache__/
 
 # --- frontend test output ---
 web/e2e/.scratch/

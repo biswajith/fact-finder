@@ -7,11 +7,11 @@ from .check import shown_rows, unverified
 from .fingerprint import decisions, input_hash
 from .parse import fact_numbers, parse_brief, parse_dates
 from .prompt import brief_system, brief_task, from_picture, system_for, user_message
-from .sections import BRIEF_SECTIONS, BY_KEY, CONTRACT, DATES, FIRST_FIVE, ON_READ, REQUIREMENTS, SECTIONS, Section, section_facts
+from .sections import BRIEF_SECTIONS, BY_KEY, CONTRACT, DATES, ON_READ, REQUIREMENTS, SECTIONS, Section, section_facts
 from .service import SummaryService
 
 __all__ = [
-    "BRIEF_SECTIONS", "BY_KEY", "CONTRACT", "DATES", "FIRST_FIVE", "ON_READ", "REQUIREMENTS", "SECTIONS", "Section", "SummaryService",
+    "BRIEF_SECTIONS", "BY_KEY", "CONTRACT", "DATES", "ON_READ", "REQUIREMENTS", "SECTIONS", "Section", "SummaryService",
     "brief_system", "brief_task", "decisions", "fact_numbers", "from_picture", "input_hash", "parse_brief", "parse_dates", "section_facts",
     "shown_rows", "system_for", "unverified", "user_message",
 ]

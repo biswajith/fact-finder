@@ -57,8 +57,8 @@ class CheckResult:
         return out
 
 
-def options_for(new: Rec, old: Rec, kind: str) -> tuple[list[Rec], str]:
-    """The options of the conflict one likely contradiction raises, and the word for what was done to the new fact."""
+def options_for(new: Rec, old: Rec, kind: str) -> list[Rec]:
+    """The options of the conflict one likely contradiction raises."""
     verb = "edited" if kind == "edited" else "added"
     note = f"Replaced by {text(new, 'fact_id')}, which the customer {verb}."
     flags: list[Json] = [*sorted({*(f for f in items(old, "flags") if isinstance(f, str)), "replaced"})]
@@ -67,11 +67,11 @@ def options_for(new: Rec, old: Rec, kind: str) -> tuple[list[Rec], str]:
     if kind == "edited":
         return [{"label": "The edited fact is right; mark the other one out of date (replaced)",
                  "text": "The other fact still states what the edit changed; it is kept but marked replaced.", "changes": [change]},
-                {"label": "Both are true; keep both as they are", "changes": []}], verb
+                {"label": "Both are true; keep both as they are", "changes": []}]
     return [{"label": "The added fact applies; mark the existing one replaced",
              "text": "The added information supersedes the existing fact, which is kept but marked replaced.", "changes": [change]},
             {"label": "The existing fact stands; remove the added one", "changes": [{"op": "delete", "fact_id": text(new, "fact_id")}]},
-            {"label": "Both are true; keep both as they are", "changes": []}], verb
+            {"label": "Both are true; keep both as they are", "changes": []}]
 
 
 class Checker:

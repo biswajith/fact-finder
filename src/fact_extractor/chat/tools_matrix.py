@@ -24,7 +24,7 @@ DECIDED_NOTE = "Each row is one change on the Changes page, where the customer c
 
 
 def _service(ctx: Ctx) -> MatrixService:
-    return MatrixService(ctx.summaries.model, log=ctx.summaries.log)
+    return MatrixService(ctx.summaries.model)
 
 
 def _codes(v: View) -> dict[str, str]:

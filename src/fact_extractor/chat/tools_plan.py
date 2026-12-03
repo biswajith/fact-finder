@@ -87,9 +87,14 @@ def _checked_steps(ctx: Ctx, steps: list[str] | None) -> tuple[list[str], list[s
     return steps, moved
 
 
+def _answer_only(ctx: Ctx, a: ProposePlanArgs) -> bool:
+    """The planner's closed answer that the lookups answer the message (DECISIONS 9.33); only a plan written while exploring."""
+    return ctx.exploring and a.answer_only is True
+
+
 async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     # A running plan that lists its changes may be proposed again, when a change it needs was not listed.
-    again = not ctx.exploring and ctx.plan_changes is not None and ctx.replans < MAX_REPLANS
+    again = not ctx.exploring and ctx.plan is not None and ctx.replans < MAX_REPLANS
     if not ctx.exploring and not again:
         raise ToolError("there is a plan already; use update_plan to mark steps done or revise them")
     if a.question and a.question.strip() and not a.steps:
@@ -105,7 +110,8 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
     ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:2000],
-                            changes=changes, assumed=" ".join((a.assumed or "").split())[:400])
+                            changes=changes, assumed=" ".join((a.assumed or "").split())[:400],
+                            answer_only=_answer_only(ctx, a))
     return {"ok": True, "plan": numbered([Step(s) for s in ctx.proposed.steps])}
 
 

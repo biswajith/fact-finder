@@ -39,10 +39,9 @@ export const useTimeline = (bid: string, factIds: string[]) =>
 
 /** How the bid's Overview is laid out; a bid with no layout of its own gets the default (`saved` is false). */
 export type OverviewLayout = Layout & { saved: boolean };
-const layoutKey = (bid: string) => ['bid', bid, 'overview-layout'] as const;
 
 export const useOverviewLayout = (bid: string) =>
-  useQuery({ queryKey: layoutKey(bid), queryFn: () => getJson<OverviewLayout>(`/bids/${bid}/overview/layout`) });
+  useQuery({ queryKey: keys.overviewLayout(bid), queryFn: () => getJson<OverviewLayout>(`/bids/${bid}/overview/layout`) });
 
 /** Save a layout, shown at once; if the server refuses it the page goes back to what the server has. Null resets it. */
 export function useSaveLayout(bid: string) {
@@ -51,8 +50,8 @@ export function useSaveLayout(bid: string) {
     scope: { id: `overview-layout-${bid}` }, // one save at a time, in the order made: a slow one never lands after a later one
     mutationFn: (l: Layout | null) => (l ? writeJson<OverviewLayout>('PUT', `/bids/${bid}/overview/layout`, toBody(l))
       : writeJson<OverviewLayout>('DELETE', `/bids/${bid}/overview/layout`)),
-    onMutate: (l) => { if (l) qc.setQueryData<OverviewLayout>(layoutKey(bid), { ...toBody(l), saved: true }); },
-    onSuccess: (saved) => qc.setQueryData(layoutKey(bid), saved),
-    onError: () => qc.invalidateQueries({ queryKey: layoutKey(bid) }),
+    onMutate: (l) => { if (l) qc.setQueryData<OverviewLayout>(keys.overviewLayout(bid), { ...toBody(l), saved: true }); },
+    onSuccess: (saved) => qc.setQueryData(keys.overviewLayout(bid), saved),
+    onError: () => qc.invalidateQueries({ queryKey: keys.overviewLayout(bid) }),
   });
 }

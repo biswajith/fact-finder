@@ -5,7 +5,7 @@ import os
 
 import pytest
 from apikit import PNG, FakeRenderer, bid_with_pdf, client, create_app, make_pdf, make_services, settings_for
-from apikit_facts import ALL_NO_BID, two_documents
+from apikit_facts import two_documents
 from ledger_kit import MORE, cite, fact
 
 from fact_extractor.api.services import MupdfRenderer
@@ -182,13 +182,6 @@ async def test_a_renderer_that_breaks_is_not_hidden(tmp_path):
     async with client(app) as c:
         with pytest.raises(RuntimeError):
             await c.get(f"{PAGE}/1.png")
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_the_page_of_a_bid_that_does_not_exist_is_404(c, renderer, bid):
-    r = await c.get(f"/api/bids/{bid}/documents/1/pages/1.png")
-    assert r.status_code == 404 and "detail" in r.json()
-    assert renderer.calls == []
 
 
 # --- the real renderer ---------------------------------------------------------------------------------------------

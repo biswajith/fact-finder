@@ -1,4 +1,4 @@
-"""The names the harness (`unit_facts` skill) imports keep their meaning (25f8f7c:docs/rewrite/PLAN.md, decision 8).
+"""The names the harness (`unit_facts` skill) imports keep their meaning (docs/DECISIONS.md section 18, row 8, harness contract).
 
 If one of these tests has to change, the harness has to change with it: say so in the commit.
 """
@@ -18,10 +18,6 @@ from fact_extractor import api, llm, models
 
 def _fields(cls: type) -> list[tuple[str, str]]:
     return [(f.name, str(f.type)) for f in dataclasses.fields(cls)]
-
-
-def test_api_names_import() -> None:
-    from fact_extractor.api import LabelledFact, LabelResult, SourceUnit, label_units  # noqa: F401
 
 
 def test_source_unit_is_the_callers_unit() -> None:

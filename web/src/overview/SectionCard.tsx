@@ -4,7 +4,8 @@ import type { Exhibit, Section, SummaryRow } from '../api/blobs';
 import { docLabels, labelOf, type ViewName } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { PictureCard, TableFigure } from '../ui/Exhibits';
-import { OPEN_BY_DEFAULT, datedRows, dayWords, showFactsLink, sourcesOf } from '../lib/overviewView';
+import { dayText } from '../lib/dates';
+import { OPEN_BY_DEFAULT, datedRows, showFactsLink, sourcesOf } from '../lib/overviewView';
 import { Chip } from '../ui/Chip';
 import page from '../ui/Page.module.css';
 import styles from './SectionCard.module.css';
@@ -87,7 +88,7 @@ export function DatesCard({ bid, s, view }: Props) {
           <ol className={styles.timeline}>
             {dated.map((r, i) => (
               <li key={`${r.row}-${i}`} className={styles.stop}>
-                <span className={styles.when}>{dayWords(r.row)}{r.time && <span className={styles.time}> {r.time}</span>}</span>
+                <span className={styles.when}>{dayText(r.row)}{r.time && <span className={styles.time}> {r.time}</span>}</span>
                 <span className={styles.pip} aria-hidden />
                 <span>{r.text}<Pages r={r} /></span>
               </li>

@@ -98,6 +98,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/chat/charts/{chart_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chart
+         * @description A chart the chat drew, as it was checked and stored: what a `[[chart:ID]]` line of an answer shows.
+         */
+        get: operations["chart_api_bids__bid__chat_charts__chart_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/chat/sessions": {
         parameters: {
             query?: never;
@@ -912,6 +932,78 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** ChartPointView */
+        ChartPointView: {
+            /**
+             * Disputed
+             * @default false
+             */
+            disputed: boolean;
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Label */
+            label: string;
+            /** Series */
+            series: string;
+            /** Value */
+            value: number;
+        };
+        /** ChartTaskView */
+        ChartTaskView: {
+            /**
+             * After
+             * @default
+             */
+            after: string;
+            /**
+             * Disputed
+             * @default false
+             */
+            disputed: boolean;
+            /** End */
+            end: string;
+            /**
+             * Estimated
+             * @default false
+             */
+            estimated: boolean;
+            /** Fact Ids */
+            fact_ids: string[];
+            /**
+             * Offset
+             * @default
+             */
+            offset: string;
+            /** Start */
+            start: string;
+            /** Task */
+            task: string;
+        };
+        /**
+         * ChartView
+         * @description A chart the chat drew (DECISIONS 1.19), as checked and stored: only values the facts it cites hold.
+         */
+        ChartView: {
+            /** Created */
+            created: string;
+            /** Dropped */
+            dropped: string[];
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "line" | "bar" | "gantt";
+            /** Points */
+            points: components["schemas"]["ChartPointView"][];
+            /** Tasks */
+            tasks: components["schemas"]["ChartTaskView"][];
+            /** Title */
+            title: string;
+            /** Unit */
+            unit: string;
+        };
         /** ChatIn */
         ChatIn: {
             /** Message */
@@ -1025,6 +1117,7 @@ export interface components {
             text: string;
             /** Value */
             value?: string | null;
+            value_now?: components["schemas"]["ValueNowView"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1414,6 +1507,7 @@ export interface components {
             text: string;
             /** Value */
             value?: string | null;
+            value_now?: components["schemas"]["ValueNowView"] | null;
         } & {
             [key: string]: unknown;
         };
@@ -1703,14 +1797,6 @@ export interface components {
                 [key: string]: number;
             };
             counts: components["schemas"]["CountsView"];
-            /** Has Post Award */
-            has_post_award: boolean;
-            /** Overview */
-            overview: {
-                [key: string]: unknown;
-            };
-            /** Views */
-            views: string[];
         };
         /** PictureLineView */
         PictureLineView: {
@@ -2036,6 +2122,18 @@ export interface components {
              * @default
              */
             reason: string;
+            /** Value */
+            value: string;
+        };
+        /**
+         * ValueNowView
+         * @description The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.6).
+         */
+        ValueNowView: {
+            /** Key */
+            key: string;
+            /** Status */
+            status: string;
             /** Value */
             value: string;
         };
@@ -2451,6 +2549,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chart_api_bids__bid__chat_charts__chart_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                chart_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChartView"];
                 };
             };
             /** @description Validation Error */

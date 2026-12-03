@@ -54,18 +54,18 @@ These come before any step.
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`
-     (`src/fact_extractor/api/services.py:133` `release_interrupted(Layout(settings.runs_dir))`). That changes the
+     (`src/fact_extractor/api/services.py:135` `release_interrupted(Layout(settings.runs_dir))`). That changes the
      evidence of a stuck reading. Start one only on a copy.
 
    Copy with `SCRATCH=$(mktemp -d); cp -r runs "$SCRATCH/runs"`. Then pass `--store "$SCRATCH/runs"` to the CLI, or
    `fact-extractor web --runs "$SCRATCH/runs" --port 8798` (any free port; never the user's). Wait until
    `curl -s http://127.0.0.1:8798/api/status` answers. Stop it when you are done: Ctrl-C, or `kill` its process.
 3. **No real key.** Put `OPENAI_API_KEY=` (empty) in front of every `uv run`. Unsetting the variable is not enough: the
-   CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:132` `os.environ.setdefault`). With
+   CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:141` `os.environ.setdefault`). With
    an empty key, `bid run` on a bid with nothing waiting only rebuilds from what is stored
    (`src/fact_extractor/cli.py:315-317` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
-   (`src/fact_extractor/playbooks/deal-notes.md:15` `visibility: internal`). A handoff that leaves the team quotes only
+   (`src/fact_extractor/playbooks/deal-notes.md:14` `visibility: internal`). A handoff that leaves the team quotes only
    external citations, or says that it leaves internal ones out (D 4.5).
 
 ## 3. Intake
@@ -130,7 +130,7 @@ Each artifact and what it settles. The commands are in `EVIDENCE.md`. The layout
 | Result index | `_docs/index.json` | doc_id + sha256 + version -> result folder |
 | Bid build | `_bids/<bid>/build/facts.json`, `conflicts.json`, `report.json` | the bid as extracted, never edited: `level`, `doc_no`, `relations`, `replaced_by`, `stale`, `group_id`, citations with `visibility` |
 | Bid answers | `_bids/<bid>/answers/groups.json`, `pairs.json` | GROUP's raw answers; the pair check's probabilities and `skipped` |
-| Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat, document), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` |
+| Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` |
 | Summaries | `_bids/<bid>/ledger/summaries.json` | per section: `rows` (`text`, `fact_ids`, `checked`), `generated_at`, `input_hash`, `error`, `cost` |
 | Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `turn_end`, each with `session_id`, `turn_id`, `seq` |
 | Effective state | `state.py`, or the GET routes | the build with the ledger replayed: is a summary stale, the current value of a key, every open conflict |
@@ -183,7 +183,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | Gap | What is missing | Hits |
 | --- | --- | --- |
 | G1 | A ledger entry does not name the chat turn that made it. The link is the time plus the fact ID in the tool's arguments | T5 |
-| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:250-253` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
+| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:249-252` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
 | G3 | No single trace for a fact: unit, votes, STATE line, relations, conflicts, group, ledger, summary rows are in 8 files | T1 to T4, T9 |
 | G4 | No provider request ID; rate-limit waits are not logged | T6, T7, T9 |
 | G5 | `meta.json` and `report.json` do not say which model produced a result | T6, T10 |

@@ -1,8 +1,5 @@
 """GROUP across a bid (bid/group.py). No model call is ever made except the scripted one."""
 
-import ast
-from pathlib import Path
-
 from bidkit import fact
 from conftest import ScriptedClient, task_name
 
@@ -18,20 +15,12 @@ FAST = Config(backoff_base=0, warmup_timeout=1)
 # --- GROUP's task -----------------------------------------------------------------------------
 
 
-def test_group_task_is_unchanged_without_document_labels():
+def test_group_task_starts_each_page_field_with_its_document():
     facts = [fact(1, "A", "p1.1", "A|b"), fact(1, "A", "p1.2", "c")]
     facts[1]["citations"] = []
-    assert G.group_task("D", facts) == "TASK GROUP\nCategory: D = dates\n\n1|1|A/b\n2||c"  # captured before WP5
     assert G.group_task("D", facts, {facts[0]["fact_id"]: "d2", facts[1]["fact_id"]: "d3"}) == (
         "TASK GROUP\nCategory: D = dates\n\n1|d2 p.1|A/b\n2|d3|c"
     )
-
-
-def test_bid_group_and_pairs_do_not_import_the_web_at_module_level():
-    for module in (G, pairs):
-        tree = ast.parse(Path(module.__file__).read_text(encoding="utf-8"))
-        names = [n.module or "" for n in tree.body if isinstance(n, ast.ImportFrom)] + [a.name for n in tree.body if isinstance(n, ast.Import) for a in n.names]
-        assert not any("web" in n.split(".") for n in names)
 
 
 def test_parse_groups_keeps_a_line_in_one_group():

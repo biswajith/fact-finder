@@ -1,21 +1,7 @@
 import { useEffect, useState } from 'react';
 import { Item, Picker } from '@adobe/react-spectrum';
-import type { Citation } from '../api/types';
-import { labelOf } from '../lib/factsView';
+import type { PageChoice } from '../lib/factsView';
 import styles from './FactDetail.module.css';
-
-export interface PageChoice { key: string; docNo: number; page: number; name: string }
-
-/** The pages a fact cites in documents that have a PDF, once each. */
-export function pageChoices(citations: Citation[], pdfs: Set<number>, labels: Map<number, string>): PageChoice[] {
-  const seen = new Map<string, PageChoice>();
-  for (const c of citations) {
-    if (!c.page || !pdfs.has(c.doc_no)) continue;
-    const key = `${c.doc_no}:${c.page}`;
-    if (!seen.has(key)) seen.set(key, { key, docNo: c.doc_no, page: c.page, name: `${labelOf(labels, c.doc_no)}, page ${c.page_label || c.page}` });
-  }
-  return [...seen.values()];
-}
 
 const src = (bid: string, p: PageChoice, factId: string) => `/api/bids/${bid}/documents/${p.docNo}/pages/${p.page}.png?fact_id=${encodeURIComponent(factId)}`;
 

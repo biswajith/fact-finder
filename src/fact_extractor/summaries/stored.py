@@ -8,11 +8,10 @@ from ..store import read_json_or, write_json
 
 
 def read(bid: Bid) -> Rec:
-    """The file as `{sections: {key: {rows, generated_at, input_hash, error, ...}}, pinned: []}`, with both keys present."""
+    """The file as `{sections: {key: {rows, generated_at, input_hash, error, ...}}}`, with `sections` always present."""
     raw = read_json_or(bid.paths.summaries, {})
     data: Rec = dict(raw) if isinstance(raw, dict) else {}
     data["sections"] = sub(data, "sections")
-    data.setdefault("pinned", [])
     return data
 
 

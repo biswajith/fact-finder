@@ -1,6 +1,8 @@
 """The matrix scorer matches by units: found, found outside the matrix, missed, a rule kept outside that became a row,
 rows that match nothing, places, blocks and the outline."""
 
+import pytest
+
 from fact_extractor.eval.matrix_score import documents_of, report, score
 from fact_extractor.matrix import NONE, Block, Part, Place, Row, View
 from fact_extractor.matrix.service import BlockView
@@ -41,3 +43,8 @@ def test_the_score_lists_every_kind_of_miss():
     assert (s.blocks_found, s.blocks_missed, s.kind_wrong) == (1, ["4. Terms"], [("3. Scope", "scope", "background")])
     assert s.parts_found == ["V1.S1"] and s.limit_wrong == []
     assert "2 of 4 have a row in the matrix" in report(s, REF)
+
+
+def test_scoring_against_the_wrong_bid_names_the_missing_document():
+    with pytest.raises(ValueError, match=r"RFP.*Other"):
+        documents_of(REF, {"Other": 2})

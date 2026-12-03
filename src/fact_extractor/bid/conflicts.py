@@ -6,7 +6,8 @@ their changes (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 | xref        | XREF verification (a Q fact)                                 | `q:<fact id>`              |
 | relate      | a held reference RELATE found no target for (a Q fact)       | `q:<fact id>`              |
 | ladder      | level-1 documents issued together, a lower level that        | `d:` + sha1(facts, reason) |
-|             | disagrees, a user-edited fact replaced, an unfound target    |                            |
+|             | disagrees, a user-edited fact replaced, an unfound target,   |                            |
+|             | a plan that breaks a rule (RELATE's BREAKS, or RULES)        |                            |
 | pair        | the bid pair check                                           | `d:` + sha1(facts, reason) |
 | key         | two buyer values for one key                                 | `d:` + sha1(facts, reason) |
 | consistency | the add/edit check (chat or UI)                              | `k_` + 8 hex digits        |
@@ -25,10 +26,7 @@ from ..domain.facts import Conflict, ConflictOption, ConflictOrigin
 from ..domain.records import Rec, flag, items, rec_list, text
 from ..domain.types import ConflictId, FactId, Json
 
-ORIGINS: tuple[ConflictOrigin, ...] = ("check", "xref", "relate", "ladder", "pair", "key", "consistency", "raised")
 DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key")  # derived by the build, with `d:` IDs
-KINDS = {"check": "source", "xref": "source", "relate": "source", "ladder": "document", "pair": "document",
-         "key": "document", "consistency": "raised", "raised": "raised"}
 CUSTOM_LABEL = "Custom answer"
 
 
@@ -36,21 +34,23 @@ def option(label: str, text: str = "", changes: Sequence[Mapping[str, Json]] = (
     return ConflictOption(label, tuple(changes), text, None, question)
 
 
-def flagged(fact: Mapping[str, Json], extra: str) -> list[Json]:
-    """The fact's flags with `extra` added once."""
-    have = [f for f in items(fact, "flags")]
-    return have if extra in have else [*have, extra]
+def flag_change(fact: Mapping[str, Json], added: str) -> Rec:
+    """An edit that adds the flag `added` to `fact` (once). `add_flag` tells the ledger to add to the flags the fact has
+    when the choice is made (the user may have changed them); `fields` is the fallback."""
+    have = items(fact, "flags")
+    return {"op": "edit", "fact_id": text(fact, "fact_id"), "fields": {"flags": have if added in have else [*have, added]},
+            "add_flag": added}
 
 
 def replace_change(fact: Mapping[str, Json]) -> Rec:
-    """An edit that marks `fact` replaced. `add_flag` tells the ledger to add to the flags the fact has when the choice
-    is made (the user may have changed them); `fields` is the fallback."""
-    return {"op": "edit", "fact_id": text(fact, "fact_id"), "fields": {"flags": flagged(fact, "replaced")}, "add_flag": "replaced"}
+    """An edit that marks `fact` replaced."""
+    return flag_change(fact, "replaced")
 
 
-def flag_change(fact: Mapping[str, Json], added: str) -> Rec:
-    """An edit that adds the flag `added` to `fact`."""
-    return {"op": "edit", "fact_id": text(fact, "fact_id"), "fields": {"flags": [*items(fact, "flags"), added]}, "add_flag": added}
+def breach_relation_id(source: tuple[str, str], target: tuple[str, str]) -> str:
+    """The relation ID the user can reject for a breach: a breach is recorded as DISAGREES between the two units, so
+    this is the DISAGREES ID of (document, unit) pairs `source` and `target`."""
+    return _ids.relation_id(source, "DISAGREES", target)
 
 
 def source_id(fact_id: str) -> ConflictId:

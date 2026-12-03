@@ -15,7 +15,6 @@ from __future__ import annotations
 
 import asyncio
 import contextlib
-import copy
 import dataclasses
 import itertools
 import json
@@ -25,7 +24,6 @@ import tempfile
 from pathlib import Path
 from unittest import mock
 
-import pytest
 
 HERE = Path(__file__).resolve().parent
 REPO = HERE.parent.parent
@@ -153,9 +151,13 @@ def durham_bid(tmp) -> Bid:
 # --- tagging -----------------------------------------------------------------------------------
 
 
+ULSTER_PDF = "RFP-UC26-039 ACTUARIAL SERVICES FOR ULSTER COUNTY SELF INSURANCE PLAN.pdf"
+ORACLE_PDF = "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf"
+TAGGED_PDFS = (ULSTER_PDF, ORACLE_PDF)
+
+
 def _tag_files() -> list[Path]:
-    pdfs = sorted(REPO.glob("*.pdf"))
-    return [*pdfs, *sorted(p for p in (REPO / "examples" / "multi-doc").iterdir() if p.is_file())]
+    return [*(REPO / name for name in TAGGED_PDFS), *sorted(p for p in (REPO / "examples" / "multi-doc").iterdir() if p.is_file())]
 
 
 def produce_tagging() -> dict:
@@ -469,7 +471,7 @@ def produce_replay() -> dict:
         ws.ungroup(gid, reason="not one point")
         state = ws.state()
         return norm({"facts": state.facts, "conflicts": state.conflicts, "values": state.values,
-                     "changes": ws.corrections(), "ledger": ws.log(), "live": state.live})
+                     "changes": ws.corrections(), "ledger": ws.log()})
 
 
 # --- one chat turn -----------------------------------------------------------------------------
@@ -611,8 +613,9 @@ def _with_summarise(obj):
 
 
 def with_about(stored: dict) -> dict:
-    """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15, then
-    the compliance matrix's tools and rule 16 (`_with_matrix`)."""
+    """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15, rule 11
+    naming speakers, then the compliance matrix's tools and rule 16 (`_with_matrix`), then `chart` and rules 17 and 18
+    (`_with_chart`)."""
     rules = {n: json.dumps(prompt.SYSTEM_PROMPT.split(f"\n{n}. ", 1)[1].split("\n", 1)[0])[1:-1] for n in (14, 15)}
     text = json.dumps(_with_summarise(_with_about(stored)))
     end13 = "asks for that record to be changed.\\n"
@@ -621,7 +624,10 @@ def with_about(stored: dict) -> dict:
     source_rule = "Do not copy source text yourself."  # and since pictures: a source marker on a picture fact shows it
     shown = json.dumps(prompt.SYSTEM_PROMPT.split(source_rule, 1)[1].split("\n", 1)[0])[1:-1]
     text = text.replace(source_rule + "\\n", source_rule + shown + "\\n")
-    return _with_matrix(json.loads(text))
+    said = "for a call, which side was speaking."  # rule 11 names each speaker, and never from another fact (7.34)
+    now = prompt.SYSTEM_PROMPT.split("for a call, ", 1)[1].split(" Describe a document", 1)[0]
+    text = text.replace(said, "for a call, " + json.dumps(now)[1:-1])
+    return _with_chart(_with_matrix(json.loads(text)))
 
 
 MATRIX_TOOLS = ("get_matrix", "place_matrix_rows", "answer_matrix_rows", "exclude_matrix_rows")
@@ -665,8 +671,48 @@ def _with_matrix(obj):
     return out
 
 
+_RULE3_ADDED = " When the customer shows" + prompt.SYSTEM_PROMPT.split("say which facts you updated. When the customer shows", 1)[1].split("\n", 1)[0]
+_ANSWER_ONLY_ADDED = " When the message only asks" + planprompts.EXPLORE_PROMPT.split("you do not need to find the answer yet. When the message only asks", 1)[1].split("\n", 1)[0]
+_SEARCH_ADDED = tools.BY_NAME["search"].description.split("Search the labelled text of the whole document.", 1)[1].split(" Each hit", 1)[0]
+_COMPOSE_ADDED = prompt.COMPOSE_INSTRUCTION.split("which sources disagree", 1)[1].split(" Leave out", 1)[0]
+_RULE17 = "\n17. " + prompt.SYSTEM_PROMPT.split("\n17. ", 1)[1].split("\n", 1)[0]
+_RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.34)
+_CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + "\n\nFact categories:"),
+              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart)"),
+              ("(rules 1-15,", "(rules 1-18,"),
+              # rule 3 since Caldera (DECISIONS 7.33): raise a conflict the customer shows, and never invent why one was missed
+              ("say which facts you updated.\n4. ", "say which facts you updated." + _RULE3_ADDED + "\n4. "),
+              # a plan answered from its lookups (DECISIONS 9.33)
+              ("you do not need to find the answer yet.\n", "you do not need to find the answer yet." + _ANSWER_ONLY_ADDED + "\n"),
+              # compose keeps each rule's consequence with it (DECISIONS 9.35)
+              ("silent on; and which sources disagree. Leave out",
+               "silent on; which sources disagree" + _COMPOSE_ADDED + " Leave out"),
+              # search matches meaning too (DECISIONS 9.31)
+              ("Search the labelled text of the whole document.", "Search the labelled text of the whole document." + _SEARCH_ADDED))
+
+
+def _with_chart(obj):
+    """Every recorded tool list with `chart` after the matrix tools, and the texts as `_CHART_NOW` has them (DECISIONS 1.19)."""
+    if isinstance(obj, dict):
+        return {k: _with_chart(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        for old, new in _CHART_NOW:
+            obj = obj.replace(old, new)
+        return obj
+    if not isinstance(obj, list):
+        return obj
+    out = [_with_chart(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    out = [tools.spec_of(tools.PROPOSE_TOOL)
+           if isinstance(v, dict) and v.get("function", {}).get("name") == "propose_plan" and "parameters" in v["function"] else v
+           for v in out]  # the tool's definition takes answer_only (DECISIONS 9.33); its calls are as recorded
+    if "exclude_matrix_rows" in names and "chart" not in names:
+        at = names.index("exclude_matrix_rows") + 1
+        out[at:at] = [tools.spec_of(tools.BY_NAME["chart"]) if isinstance(out[0], dict) else "chart"]
+    return out
+
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that
-# would do what a rule forbids (and not the same value written another way).
+# would do what a rule forbids (and not the same value written another way), and a spoken unit names its speaker.
 _RELATE_NOW = (
     ("the unit gives another value or rule for the same thing as the target, without saying that anything changes",
      relate._KIND_LINES["DISAGREES"]),
@@ -688,6 +734,10 @@ _RELATE_NOW = (
      "Answer one line per unit, in the order given, and right under it the unit's BREAKS line when it has one:\n"
      "ID|KIND|target IDs separated by commas, or empty\nID|BREAKS|rule IDs separated by commas\nID is written exactly "
      "as shown, for example d2:p1.4. After the last line write: END|number of units"),
+    # a spoken unit is led by who said it and their side (DECISIONS 7.34)
+    ("Every unit is written [document:unit ID] text. A candidate",
+     "Every unit is written [document:unit ID] text. " + relate.SYSTEM.split("[document:unit ID] text. ", 1)[1].split(
+         " A candidate", 1)[0] + " A candidate"),
     ("Line format: ID|KIND|target IDs\nAfter the last line write: END|",
      "Line format: ID|KIND|target IDs, and ID|BREAKS|rule IDs under a unit that breaks a rule\nAfter the last line write: END|"),
 )
@@ -723,8 +773,8 @@ def test_fixtures_exist_and_are_small():
 # unit, ID or line moved; the pictures themselves are pinned below.
 _PICTURE_LINE = re.compile(r"^\[p\d+\.f\d+\] .*\n", re.M)
 PICTURES = {  # a scope diagram (Durham p4) and three seals or logos, each on one page only
-    "RFP-UC26-039 ACTUARIAL SERVICES FOR ULSTER COUNTY SELF INSURANCE PLAN.pdf": ["p1.f1", "p16.f1"],
-    "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf": ["p1.f1", "p4.f1"],
+    ULSTER_PDF: ["p1.f1", "p16.f1"],
+    ORACLE_PDF: ["p1.f1", "p4.f1"],
 }
 
 
@@ -828,6 +878,7 @@ def as_replayed_now(stored: dict) -> dict:
     between documents `ladder`, one the chat raised `raised`; and the open `key` conflict the build now derives
     (KEY_CONFLICT), after the other open ones."""
     out = json.loads(json.dumps(stored))
+    out.pop("live")  # the stored fixture has it: State.live was removed, nothing read it
     for c in out["conflicts"]:
         c["origin"] = {"source": "check", "document": "ladder", "raised": "raised"}[c["kind"]]
     with_labels(out["conflicts"])
@@ -876,6 +927,11 @@ def as_chatted_now(stored: dict) -> dict:
     text = text.replace("only IDs a tool returned; when a step covers more",
                         "only IDs a tool returned (a conflict by its own ID as the tools gave it, like [d:0123456789] or "
                         "[q:f_0123456789]; never rewrite it as a fact ID); when a step covers more")
+    # the stored plan no longer has a mode, and a search with no embedder says it was by words only
+    text = text.replace('"mode": "heavy", ', "")
+    note = 'This run has no labelled text, so only facts were searched.\\"}'
+    assert note in text
+    text = text.replace(note, note[:-3] + ' Searched by words only: the search by meaning is not available.\\"}')
     return with_about(json.loads(_named_by_label(text)))
 
 
@@ -892,8 +948,17 @@ def test_scripted_extraction_matches():
     assert now == as_extracted_now(load.read("extract"), now)
 
 
+# A call fact's source names each speaker since DECISIONS 7.34 ("Marco Delgado (buyer) and Sam Whitfield (our side)
+# speaking"); the recording has the sides alone. The names are pinned in tests/chat/test_chat_points.py.
+_NAMED_SIDE = re.compile(r"[A-Z][\w.'-]*(?: [A-Z][\w.'-]*)* \((buyer|the buyer's adviser|our side|another party)\)")
+
+
+def without_speaker_names(turn: dict) -> dict:
+    return json.loads(_NAMED_SIDE.sub(r"\1", json.dumps(turn)))
+
+
 def test_scripted_chat_turn_matches():
-    assert produce_chat_turn() == as_chatted_now(load.read("chat_turn"))
+    assert without_speaker_names(produce_chat_turn()) == as_chatted_now(load.read("chat_turn"))
 
 
 def test_durham_copy_is_the_stored_bid():

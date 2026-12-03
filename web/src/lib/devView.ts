@@ -118,9 +118,6 @@ export function turnsOf(events: LogEvent[]): TurnRow[] {
   });
 }
 
-/** Calls as "5", or "5 (1 failed)". */
-export const callWords = (calls: number, failed: number): string => (failed ? `${calls} (${failed} failed)` : String(calls));
-
 /** What a whole session took, from its turns. */
 export interface SessionTotals {
   turns: number; answered: number; seconds: number; cost_usd: number | null;

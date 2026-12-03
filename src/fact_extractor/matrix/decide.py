@@ -8,13 +8,18 @@ from collections.abc import Mapping, Sequence
 from ..domain.records import Rec, strs, text
 from ..domain.types import Json
 from ..ledger import BadRequest, Ledger
-from .model import NONE, Row, place_list
+from .model import ANSWERS, NONE, Row, place_list
 from .service import MatrixService, View
 
 
 def all_rows(v: View) -> list[Row]:
     """Every row, wherever it stands: in the matrix, outside the proposal, without a place, not a requirement."""
     return [*v.rows, *v.outside, *v.unplaced, *v.excluded]
+
+
+def _check_answer(d: Mapping[str, Json]) -> None:
+    if text(d, "what") == "answer" and text(d, "answer") not in (*ANSWERS, ""):
+        raise BadRequest(f"answer must be one of {', '.join(ANSWERS)}, or empty to clear it")
 
 
 def _check(d: Mapping[str, Json], v: View) -> None:
@@ -29,6 +34,7 @@ def _check(d: Mapping[str, Json], v: View) -> None:
         raise BadRequest(f"no block {key}")
     if what != "block" and key not in {r.key for r in all_rows(v)}:
         raise BadRequest(f"no row {key}")
+    _check_answer(d)
     if what in ("block", "row") and not targets:
         raise BadRequest("placing needs targets: the places, or [\"none\"] for none")
 

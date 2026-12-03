@@ -34,16 +34,18 @@ from .agent import Agent
 from ..summaries.writeup import stored_writeups
 from .blocks import clean_blocks
 from .calls import assistant_msg, system_msg, user_msg
+from .charts import stored_charts
 from .ctx import Ctx
 from .explore import explore, take, write_plan
+from .fastpath import answers_now
 from .history import cache_key, model_history
 from .log import TurnLog
 from .plan import (
     AWAITING, Route, ask_text, change_ids, execute_prompt, pending_plan, shown_plan,
 )
-from .planprompts import APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
+from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
 from .prompt import state_message, system_prompt
-from .rounds import run_rounds
+from .rounds import answer, run_rounds
 from .state import TurnState
 
 JUDGE_CONTEXT_MESSAGES = 6  # recent chat messages the feedback judge sees, each clipped
@@ -74,7 +76,7 @@ TRANSITIONS: dict[Stage, frozenset[Stage]] = {
     S.REVISE: frozenset({S.ASK}),
     S.EXPLORE: frozenset({S.ASK, S.SHOW, S.RUN}),
     S.ASK: frozenset({S.FINISH}),
-    S.SHOW: frozenset({S.RUN}),
+    S.SHOW: frozenset({S.RUN, S.FINISH}),
     S.RUN: frozenset({S.WAIT, S.FINISH}),
     S.WAIT: frozenset({S.FINISH}),
     S.FINISH: frozenset({S.DONE}),
@@ -135,7 +137,7 @@ class Turn:
         tlog.log("user_message", text=self.user_text)
         state_text = state_message(a.ledger.state())
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
-        ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()))
+        ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors)
         # static prefix (system prompt, then history) first, volatile state and the new message last
         messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
         effort = (a.settings or Settings.load()).compose_effort
@@ -197,7 +199,7 @@ class Turn:
             self.goto(S.EXPLORE)
             return
         s.route = pending
-        s.tlog.log("route", mode=pending.mode, source="plan", note="the reply answers the plan that was waiting")
+        s.tlog.log("route", source="plan", note="the reply answers the plan that was waiting")
         pending.feedback = feedback.record()
         self.goto({"cancel": S.CANCEL, "approve": S.APPROVE}.get(feedback.verdict, S.REVISE))
 
@@ -216,7 +218,7 @@ class Turn:
         s.messages.append(system_msg(APPROVED_PROMPT))
         if s.route.steps:
             s.ctx.plan = s.route.steps
-            s.ctx.plan_changes = change_ids(s.route.changes) or set()
+            s.ctx.plan_changes = change_ids(s.route.changes)
             s.messages.append(system_msg(execute_prompt(s.ctx.plan, s.route.findings)))
         yield s.plan_event()
         self.goto(S.RUN)
@@ -235,7 +237,7 @@ class Turn:
         route, planning = s.route, self.agent.planning
         assert route is not None and planning is not None
         s.explored = list(s.messages)
-        async for event in explore(s, s.explored):
+        async for event in explore(s, s.explored, new_question=True):
             yield event
         proposed = s.ctx.proposed
         if proposed is not None and proposed.question:  # the lookups showed it must be asked first
@@ -247,12 +249,13 @@ class Turn:
             self.goto(S.RUN)
         else:
             take(s, proposed)
-            route.ask_reason = planning.why_ask(route.changes or [], route.assumed)
+            route.ask_reason = planning.why_ask(route.changes, route.assumed)
             if route.ask_reason:  # what the plan would change means the customer says yes first
                 self.goto(S.ASK)
             else:
                 s.ctx.plan = route.steps
                 s.ctx.plan_changes = change_ids(route.changes)
+                s.answer_now = answers_now(proposed, s.explored, composing=s.effort is not None)
                 self.goto(S.SHOW)
 
     async def _ask(self) -> AsyncIterator[Rec]:
@@ -275,11 +278,25 @@ class Turn:
         self.goto(S.FINISH)
 
     async def _show(self) -> AsyncIterator[Rec]:
-        """The plan need not wait: tell the customer, and carry it out with the lookups still in view."""
+        """The plan need not wait: tell the customer, and carry it out with the lookups still in view; or, when it is one step
+        the lookups already answer (`fastpath`), have compose write the answer at once."""
         s = self.s
         assert s.route is not None and s.ctx.plan is not None
         shown = shown_plan(s.route)
         yield s.say(shown + "\n\n")
+        if s.answer_now:
+            s.messages = [*s.explored, assistant_msg(shown), system_msg(ANSWER_NOW)]
+            yield s.plan_event()
+            async for event in answer(s, 1):
+                yield event
+            if s.composed:
+                for step in s.ctx.plan:
+                    step.done = True
+                s.route.add_note("answered from the lookups")
+                yield s.plan_event()
+                self.goto(S.FINISH)
+                return
+            s.route.add_note("the answer could not be written at once: carried out the plan")
         s.messages = [*s.explored, assistant_msg(shown), system_msg(f"{PLANNING_OVER}\n\n{execute_prompt(s.ctx.plan)}")]
         yield s.plan_event()
         self.goto(S.RUN)
@@ -307,7 +324,7 @@ class Turn:
         answer = "".join(s.text_parts)
         if "[[" in answer:  # block lines the interface draws from stored facts: only the bid's own facts
             answer = clean_blocks(answer, {str(f["fact_id"]) for f in s.agent.ledger.state().visible()},
-                                  stored_writeups(s.agent.ledger.bid.paths))
+                                  writeups=stored_writeups(s.agent.ledger.bid.paths), charts=stored_charts(s.agent.ledger.bid.paths))
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
             reply["planning"] = s.route.record()

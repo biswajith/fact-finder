@@ -2,7 +2,7 @@
 
 import pytest
 from conftest import ScriptedClient, task_name
-from kit import RFP, FAST as BASE, run, scripted, tag_pages
+from kit import RFP, run, scripted, tag_pages
 
 from fact_extractor.extract import Config, facts, xref
 from fact_extractor.extract.check import CheckLine
@@ -308,7 +308,6 @@ async def test_xref_facts_reach_the_result():
 
 @pytest.mark.parametrize("answer", ["fail", "garbage"])
 async def test_a_bad_xref_call_leaves_the_run_intact(answer):
-    from fact_extractor.llm import CallFailed
 
     base = scripted(labels={"p2.1": "S"}, xref="x")
 
@@ -317,7 +316,6 @@ async def test_a_bad_xref_call_leaves_the_run_intact(answer):
             return CallFailed("boom") if answer == "fail" else "I found some references but will not list them."
         return base.handler(req)
 
-    from conftest import ScriptedClient
 
     res = await run(_doc(), ScriptedClient(handler), ONE_VOTE)
     assert [f for f in res.facts if f["origin"] == "XREF"] == []

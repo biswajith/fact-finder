@@ -25,6 +25,9 @@ ToolSpec: TypeAlias = "ChatCompletionToolParam"
 CHAT_EFFORT = "none"  # reasoning effort of a turn that may call tools
 CHAT_MAX_TOKENS = 8000
 COMPOSE_MAX_TOKENS = 12000  # the compose call: reasoning counts against the completion limit
+# A tool call's arguments longer than this are a runaway, not a call: the longest real one logged was about 1,100 characters,
+# and one live call (2026-12-02) wrote 47,000 characters of whitespace until the token limit, for 38 seconds.
+MAX_TOOL_ARGUMENTS = 16_000
 
 
 @dataclass(frozen=True)
@@ -77,6 +80,10 @@ class _ToolCalls:
             arguments = tc.function.arguments if tc.function else None
             self._parts[tc.index] = (tc.id or cur[0], cur[1] + (name or ""), cur[2] + (arguments or ""))
 
+    def runaway(self) -> bool:
+        """A call's arguments have grown past any real call's."""
+        return any(len(a) > MAX_TOOL_ARGUMENTS for _, _, a in self._parts.values())
+
     def done(self) -> list[ToolCall]:
         return [ToolCall(i or f"call_{uuid.uuid4().hex[:8]}", n, a) for i, n, a in (self._parts[k] for k in sorted(self._parts))]
 
@@ -87,6 +94,28 @@ def _usage_of(chunk: ChatCompletionChunk, model: str) -> ChatUsage | None:
     details = chunk.usage.prompt_tokens_details
     return ChatUsage(chunk.usage.prompt_tokens, details.cached_tokens if details else None,
                      chunk.usage.completion_tokens, model)
+
+
+class _Read:
+    """One streamed model call: the text as it arrives (`play`), then its tool calls and usage. A runaway call is cut."""
+
+    def __init__(self, model: str) -> None:
+        self.model = model
+        self.calls = _ToolCalls()
+        self.usage: ChatUsage | None = None
+        self.said = False
+
+    async def play(self, stream: AsyncStream[ChatCompletionChunk]) -> AsyncIterator[str]:
+        async for chunk in stream:
+            self.usage = _usage_of(chunk, self.model) or self.usage  # the last chunk, with no choices
+            for choice in chunk.choices:
+                if choice.delta.content:
+                    self.said = True
+                    yield choice.delta.content
+                self.calls.collect(choice.delta.tool_calls or [])
+            if self.calls.runaway():
+                await stream.close()
+                return
 
 
 class OpenAIChat:
@@ -127,15 +156,16 @@ class OpenAIChat:
         self, messages: Sequence[ChatMessage], tools: Sequence[ToolSpec], *,
         cache_key: str | None = None, allow_tools: bool = True, effort: str | None = None,
     ) -> AsyncIterator[ChatEvent]:
-        stream = await self._open(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort)
-        calls = _ToolCalls()
-        usage: ChatUsage | None = None
-        async for chunk in stream:
-            usage = _usage_of(chunk, self.model) or usage  # the last chunk, with no choices
-            for choice in chunk.choices:
-                if choice.delta.content:
-                    yield choice.delta.content
-                calls.collect(choice.delta.tool_calls or [])
+        """A runaway tool call (MAX_TOOL_ARGUMENTS) is cut where it is seen and the call is made again once, when no text
+        was given yet; a second runaway is given as it was cut, and the tool run reports its arguments as not JSON. The
+        tokens of a cut call are not reported: the API counts them only at the end of the stream."""
+        for attempt in (1, 2):
+            read = _Read(self.model)
+            async for piece in read.play(await self._open(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort)):
+                yield piece
+            if not read.calls.runaway() or read.said or attempt == 2:
+                break
+        calls, usage = read.calls, read.usage
         for call in calls.done():
             yield call
         if usage is not None:

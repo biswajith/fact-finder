@@ -44,7 +44,7 @@ class CallSpec:
     """One planned call: what it is for, what it asks, and which units it must answer."""
 
     purpose: str  # LABEL1#2, STATE3, CHECK, XREF: the name in the report and the call log
-    kind: str  # label, state, check, xref, relate, group: the report's grouping of calls
+    kind: str  # label, state, check, xref, relate, rules, group: the report's grouping of calls
     task: str
     max_tokens: int
     units: tuple[str, ...] = ()

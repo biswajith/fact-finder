@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useFacts } from '../api/factQueries';
-import { serverQuery, withoutReplaced, type FactFilters } from '../lib/factsView';
+import { isReplaced, serverQuery, withoutReplaced, type FactFilters } from '../lib/factsView';
 
 const PAGE = 60;
 
@@ -14,7 +14,7 @@ export function useFactsList(bid: string, filters: FactFilters) {
   return {
     list,
     items: filters.showReplaced ? raw : withoutReplaced(raw),
-    replacedCount: raw.reduce((n, it) => n + it.facts.filter((f) => f.flags.includes('replaced')).length, 0),
+    replacedCount: raw.reduce((n, it) => n + it.facts.filter(isReplaced).length, 0),
     more: raw.length >= shown,
     showMore: () => setShown((n) => n + PAGE),
   };

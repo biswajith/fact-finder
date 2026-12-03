@@ -3,7 +3,8 @@ bid, with scripted models and no API key. No model is called.
 
     uv run python web/e2e/server.py --port 8797 --root web/e2e/.scratch
 
-The scratch folder is made new each time the server starts. Never use the port of a real server (8765).
+The scratch folder is made new each time the server starts, so it must be a `.scratch*` folder directly under web/e2e:
+any other root is refused, never deleted. Never use the port of a real server (8765).
 """
 
 from __future__ import annotations
@@ -17,6 +18,7 @@ from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
+E2E = REPO / "web" / "e2e"
 sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "fixtures" / "golden")]
 
 import chatkit  # noqa: E402
@@ -44,7 +46,10 @@ SCOPE_READING = json.dumps({"kind": "diagram", "carries_information": True, "tit
 
 
 def scratch_runs(root: Path) -> Path:
-    """A new runs folder under `root` holding the Durham bid, built."""
+    """A new runs folder under `root` holding the Durham bid, built. `root` is deleted first, so only a `.scratch*` folder
+    directly under web/e2e is accepted."""
+    if root.parent != E2E or not root.name.startswith(".scratch"):
+        raise SystemExit(f"--root must be a .scratch* folder directly under {E2E}, not {root}: it is deleted at each start")
     if root.exists():
         shutil.rmtree(root)
     root.mkdir(parents=True)
@@ -57,7 +62,7 @@ GOLIVE = "The City expects go-live in 2026 (see [{fact}]). The call and the RFP 
 
 
 NO_SCRIPT = "(no script for this message)"
-SUMMARY = "{summary}"  # in a scripted answer: the marker of the write-up the turn's summarise call stored
+MARKER = "{marker}"  # in a scripted answer: the marker of the write-up or chart the turn's summarise or chart call stored
 
 
 def _writeup_plan(user: str) -> str:
@@ -106,7 +111,7 @@ class ChatByMessage(chatkit.ScriptedChat):
         marker = next((json.loads(str(m["content"])).get("marker", "") for m in reversed(messages)
                        if m["role"] == "tool" and '"marker"' in str(m["content"])), "")
         async for event in super().stream(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort):
-            yield event.replace(SUMMARY, marker) if isinstance(event, str) else event
+            yield event.replace(MARKER, marker) if isinstance(event, str) else event
 
 
 def scripted_chat(runs: Path) -> ChatByMessage:
@@ -116,6 +121,13 @@ def scripted_chat(runs: Path) -> ChatByMessage:
     facts = ledger.state().facts
     golive = next(f["fact_id"] for f in facts if "go-live" in str(f["text"]).lower())
     number = next(f["fact_id"] for f in facts if f.get("key") == "solicitation.number" and f.get("doc_no") == 3 and f["status"] == "valid")
+    by_text = {str(f["text"]): str(f["fact_id"]) for f in ledger.state().visible()}
+    full, part, seasonal = (by_text[f"{k}-time employees: {n}."] if k != "Seasonal" else by_text[f"Seasonal employees: {n}."]
+                            for k, n in (("Full", "2,459"), ("Part", "258"), ("Seasonal", "186")))
+    issued, questions, due = (by_text[t] for t in ("RFP issued: 2024-05-10; proposals due: 2024-06-10.",
+                                                     "Questions due: 2024-05-24 at 2 pm ET.", "Proposals due: 2024-06-10 at 2 pm ET."))
+    total = by_text["Total employees: 2,903."]
+    shortlist, talks = (next(i for t, i in by_text.items() if t.startswith(p)) for p in ("Short-listed proponents notified", "Partner presentations"))
     plan = chatkit.call("propose_plan", "b", steps=[f"Change [{number}] to state the RFP number in full", "Answer"], changes=[{"op": "edit", "id": number}],
                         findings=f"[{number}] gives the number in short form.", assumed="You meant the RFP's own solicitation fact.")
     return ChatByMessage({
@@ -130,7 +142,37 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [chatkit.call("search", "s", query="scope")],
             [chatkit.call("propose_plan", "p", steps=["Write the summary", "Answer"], changes=[], findings="The customer wants a summary.")],
             [chatkit.call("summarise", "w", about="the bid"), chatkit.call("update_plan", "u", done=[1])],
-            [f"Here is the summary.\n{SUMMARY}"],
+            [f"Here is the summary.\n{MARKER}"],
+        ],
+        # Charts (DECISIONS 1.19): each gives one value no fact states, which the server drops.
+        "Chart the employees by type": [
+            [chatkit.call("search", "s", query="employees")],
+            [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="Table 3 gives the counts.")],
+            [chatkit.call("chart", "c", kind="bar", title="Employees by type", unit="employees", points=[
+                {"label": "Full-time", "value": 2459, "fact_ids": [full]}, {"label": "Part-time", "value": 258, "fact_ids": [part]},
+                {"label": "Seasonal", "value": 186, "fact_ids": [seasonal]}, {"label": "Contractors", "value": 40, "fact_ids": [full]}]),
+             chatkit.call("update_plan", "u", done=[1])],
+            [f"Employees by type, from Table 3.\n{MARKER}"],
+        ],
+        "Show the procurement schedule as a Gantt chart": [
+            [chatkit.call("search", "s", query="schedule")],
+            [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="The RFP gives the dates.")],
+            [chatkit.call("chart", "c", kind="gantt", title="Procurement schedule", tasks=[
+                {"task": "Questions", "start": "2024-05-10", "end": "2024-05-24", "fact_ids": [issued, questions]},
+                {"task": "Proposals due", "start": "2024-06-10", "fact_ids": [due]},
+                {"task": "Short-list", "after": "Proposals due", "offset": 30, "offset_unit": "days", "fact_ids": [shortlist]},
+                {"task": "Presentations", "after": "Short-list", "offset": 60, "fact_ids": [talks]},
+                {"task": "Award", "start": "2024-12-01", "fact_ids": [due]}]),
+             chatkit.call("update_plan", "u", done=[1])],
+            [f"The schedule the RFP gives.\n{MARKER}"],
+        ],
+        # A keyed value the chat changes (DECISIONS 8.6): the fact stays as a record and shows the value that holds now.
+        "Total employees is now 3,050": [
+            [chatkit.call("propose_plan", "p", steps=[f"Set the total employee count to 3,050 [{total}]", "Answer"], changes=[],
+                          findings=f"[{total}] states 2,903.")],
+            [chatkit.call("set_value", "v", key="total-employees.count", value="3,050 employees", kind="update",
+                          reason="The customer said total employees is now 3,050"), chatkit.call("update_plan", "u", done=[1])],
+            [f"Total employees is now 3,050 [{total}]."],
         ],
         "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
             [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),

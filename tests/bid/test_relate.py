@@ -68,6 +68,25 @@ def test_the_prompt_shows_units_candidates_and_only_the_kinds_of_the_playbook():
     assert "- REPLACES:" in relate.system(playbooks.load("change-addendum").relations)
 
 
+def test_a_spoken_unit_is_shown_with_who_said_it_and_their_side():
+    """Without the side, a buyer's "our site" reads as the bidder's site, and RELATE finds a disagreement that is not there."""
+    call = Tagged("CALL", "", {
+        "p1.1": Unit("p1.1", "sentence", "Training happens at our site.", 1, "1", "", speaker="Ana Ruiz", side="buyer"),
+        "p1.2": Unit("p1.2", "sentence", "Agreed.", 1, "1", "", side="other-buyer"),
+        "p1.3": Unit("p1.3", "sentence", "We bring the trainers.", 1, "1", "", speaker="Joe Park", side="ours")}, 1)
+    rfp = tagged("RFP", ("p2.1", "sentence", "Training is held at the buyer's offices."))
+    rows = relate.build_rows(2, rfp, {"p2.1": [(1, "p1.1"), (1, "p1.2"), (1, "p1.3")]},
+                             earlier=[Earlier(1, call, [])], unit_ids=["p2.1"])
+    task = relate.relate_task(rows)
+    assert "[d2:p2.1] Training is held at the buyer's offices.\n" in task  # a written unit has no speaker
+    assert "  > [d1:p1.1] (Ana Ruiz, buyer) Training happens at our site." in task
+    assert "  > [d1:p1.2] (buyer's adviser) Agreed." in task
+    assert "  > [d1:p1.3] (Joe Park, bidder) We bring the trainers." in task
+    spoken = relate.build_rows(2, call, {}, earlier=[], unit_ids=["p1.1"])  # a call read against earlier documents
+    assert "[d2:p1.1] (Ana Ruiz, buyer) Training happens at our site." in relate.relate_task(spoken)
+    assert "read we, our and us in it as that side" in relate.system()
+
+
 # --- candidates ----------------------------------------------------------------------------
 
 
@@ -121,7 +140,7 @@ async def test_relate_asks_in_batches_asks_again_for_missing_units_and_records_t
     assert out["incomplete"] == ["p1.35"] and len(out["units"]) == 35
     row = next(r for r in out["units"] if r["unit"] == "p1.2")
     assert row == {"unit": "p1.2", "kind": "CONFIRMS", "targets": [{"doc_id": "RFP", "unit": "p1.1"}],
-                   "candidates": [{"doc_id": "RFP", "unit": "p1.1"}], "votes": ["CONFIRMS"]}
+                   "candidates": [{"doc_id": "RFP", "unit": "p1.1"}]}
     assert next(r for r in out["units"] if r["unit"] == "p1.35")["kind"] == ""
     assert [c["name"] for c in out["calls"]] == ["RELATE1", "RELATE2", "RELATE1b"] and out["calls"][-1]["status"] == "incomplete"
     assert {r.system for r in client.requests} == {relate.system(pb.relations)} and all(r.document == "" for r in client.requests)
@@ -309,7 +328,7 @@ async def unanswered_bid(tmp_path):
     path = saved.paths.relations
     rel = json.loads(path.read_text())
     changed = next(r for r in rel["units"] if r["kind"] == "REPLACES")
-    changed.update(kind="", targets=[], votes=[])
+    changed.update(kind="", targets=[])
     rel["incomplete"] = [changed["unit"]]
     path.write_text(json.dumps(rel))
     return bid, add_no, changed["unit"]

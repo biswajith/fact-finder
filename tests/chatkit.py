@@ -139,11 +139,6 @@ def events_of(ledger: Ledger) -> list[Rec]:
     return store.events(store.session())
 
 
-async def tool(ctx: Ctx, name: str, args: dict | None = None) -> Rec:  # type: ignore[type-arg]
-    """Run one tool with arguments given as a dict, and let its failure raise."""
-    return await use(ctx, name, **(args or {}))
-
-
 def summary_model() -> Scripted:
     """A summaries model that answers every row of every prompt, citing every fact."""
     return Scripted(completions=cite_all)

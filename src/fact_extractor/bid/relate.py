@@ -17,7 +17,7 @@ one of nine real mistakes in XREF. What a relation does to a fact is decided in 
 The answers are stored with the document's result as `relations.json`:
 
     {"playbook", "against": [doc ids], "units": [{"unit", "kind", "targets": [{"doc_id", "unit"}],
-     "candidates": [{"doc_id", "unit"}], "votes": [kind]}], "incomplete": [unit ids],
+     "candidates": [{"doc_id", "unit"}]}], "incomplete": [unit ids],
      "held_refs": [...], "ref_units": [...]}
 
 Asking again (`only`) re-asks just the units an earlier answer left out and keeps the rest.
@@ -32,9 +32,9 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
-from ..domain.records import Rec, as_list, items, rec_list, strs, text
+from ..domain.records import Rec, as_list, is_q, items, rec_list, strs, text
 from ..domain.types import Json, UnitId
-from ..domain.units import Tagged
+from ..domain.units import Tagged, Unit
 from ..extract import CallSpec, Config, Executor
 from ..extract import facts as _facts
 from ..extract import xref
@@ -42,12 +42,12 @@ from ..llm import LLMClient
 from ..playbooks import Playbook
 from ..text import content_terms, values
 from ..text.clip import clip
+from .levels import BUYER_ADVISER
 
 ALL_KINDS = ("REPLACES", "REMOVES", "ADDS", "CLARIFIES", "CONFIRMS", "DISAGREES", "NONE")
 BATCH = 30  # units per call
 MAX_CANDIDATES = 12  # for one unit
-MAX_HEADINGS = 40  # headings ranked for a unit with a section reference
-HEADINGS_SHOWN = 8  # of those, the ones shown (they share the 12 with the facts)
+HEADINGS_SHOWN = 8  # headings shown for a unit with a section reference, best ranked first (they share the 12 with the facts)
 TOP_FACTS = 8  # earlier facts by word overlap
 RULE_CODES = ("G", "X")  # gates and rules of conduct: shown to every unit, whatever its own category
 MAX_RULES = 40  # rules shown once per call
@@ -65,7 +65,7 @@ _KIND_LINES = {
 
 SYSTEM = """You compare the units of a newer document with the units of earlier documents of the same bid, for a bid manager who must know what is now different.
 
-You are given units of the newer document. Under each one, lines that start with > are candidates: units of the earlier documents that it may be about. Lines under RULES, when there are any, are the gates and rules of conduct of the earlier documents: they are candidates for every unit. Every unit is written [document:unit ID] text. A candidate marked (heading) is a heading: it stands for the units from that heading to the next heading of its document. A section with subsections is named by listing each of its headings.
+You are given units of the newer document. Under each one, lines that start with > are candidates: units of the earlier documents that it may be about. Lines under RULES, when there are any, are the gates and rules of conduct of the earlier documents: they are candidates for every unit. Every unit is written [document:unit ID] text. A unit someone said on a call starts with who said it and their side, for example (name, buyer): read we, our and us in it as that side, so what a buyer calls ours is the buyer's. A candidate marked (heading) is a heading: it stands for the units from that heading to the next heading of its document. A section with subsections is named by listing each of its headings.
 
 For every unit of the newer document, say what it does to the earlier documents:
 {kinds}
@@ -82,6 +82,9 @@ Answer one line per unit, in the order given, and right under it the unit's BREA
 ID|KIND|target IDs separated by commas, or empty
 ID|BREAKS|rule IDs separated by commas
 ID is written exactly as shown, for example d2:p1.4. After the last line write: END|number of units"""
+
+_SIDE_WORDS = {"buyer": "buyer", BUYER_ADVISER: "buyer's adviser", "ours": "bidder", "other": "another party",
+               "unknown": "side not known"}
 
 Target = tuple[int, str]  # (document number, unit ID)
 Answers = dict[str, tuple[str, list[Target]]]  # unit ID -> (kind, targets)
@@ -170,7 +173,7 @@ def _pool(earlier: Sequence[Earlier]) -> list[_Pooled]:
     pool = []
     for e in earlier:
         for f in e.facts:
-            if f.get("category") == "Q":
+            if is_q(f):
                 continue
             ids = [i for c in rec_list(f.get("citations")) if (i := text(c, "id")) and UnitId(i) in e.doc.anchors]
             if ids:
@@ -188,7 +191,7 @@ def _by_heading(utoks: set[str], headings: list[tuple[int, str, set[str]]]) -> l
             marks = sum(bool(re.match(r"\d", t)) for t in shared)  # a section number counts most
             ranked.append((-(10 * marks + len(shared)), i, no, hid))
     ranked.sort()
-    return [(no, hid) for _, _, no, hid in ranked[:MAX_HEADINGS][:HEADINGS_SHOWN]]
+    return [(no, hid) for _, _, no, hid in ranked[:HEADINGS_SHOWN]]
 
 
 def _by_value(uvals: set[str], pool: list[_Pooled]) -> list[Target]:
@@ -244,6 +247,13 @@ def rules(earlier: Sequence[Earlier]) -> list[Target]:
 # --- the prompt and its answer -------------------------------------------------------------
 
 
+def said(u: Unit) -> str:
+    """A unit's text as the model reads it: a spoken unit is led by who said it and their side, `(name, buyer) text`.
+    Without them "our content" reads as the bidder's whoever said it."""
+    who = ", ".join(x for x in (u.speaker, _SIDE_WORDS.get(u.side, "")) if x)
+    return f"({who}) {u.text}" if who else u.text
+
+
 def build_rows(doc_no: int, doc: Tagged, cands: Mapping[str, list[Target]], *, earlier: Sequence[Earlier],
                unit_ids: Sequence[str], rule_targets: Sequence[Target] = ()) -> list[Row]:
     """The units to ask about, each with its candidates and their texts, and the rules every unit may target."""
@@ -251,14 +261,14 @@ def build_rows(doc_no: int, doc: Tagged, cands: Mapping[str, list[Target]], *, e
 
     def cand(no: int, cid: str) -> Candidate:
         c = anchors[no][UnitId(cid)]
-        return Candidate(token(no, cid), no, cid, c.text, c.kind == "heading")
+        return Candidate(token(no, cid), no, cid, said(c), c.kind == "heading")
 
     shared = tuple(cand(no, cid) for no, cid in rule_targets)
     in_rules = {c.token for c in shared}
     rows = []
     for uid in unit_ids:
         cs = tuple(cand(no, cid) for no, cid in cands.get(uid, []) if token(no, cid) not in in_rules)
-        rows.append(Row(uid, token(doc_no, uid), doc.anchors[UnitId(uid)].text, cs, shared))
+        rows.append(Row(uid, token(doc_no, uid), said(doc.anchors[UnitId(uid)]), cs, shared))
     return rows
 
 
@@ -367,8 +377,7 @@ async def _ask_rows(run: Executor, rows: Sequence[Row], pb: Playbook, *, cfg: Co
 def _unit_json(row: Row, answer: tuple[str, list[Target]], names: Mapping[int, str], *, breaks: Sequence[Target] = ()) -> Rec:
     kind, targets = answer
     out: Rec = {"unit": row.unit, "kind": kind, "targets": [{"doc_id": names[no], "unit": u} for no, u in targets],
-                "candidates": [{"doc_id": names[c.doc_no], "unit": c.unit} for c in (*row.candidates, *row.rules)],
-                "votes": [kind] if kind else []}
+                "candidates": [{"doc_id": names[c.doc_no], "unit": c.unit} for c in (*row.candidates, *row.rules)]}
     if breaks:
         out["breaks"] = [{"doc_id": names[no], "unit": u} for no, u in breaks]
     return out

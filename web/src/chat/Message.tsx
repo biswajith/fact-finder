@@ -6,7 +6,7 @@ import { docLabels } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import styles from './Chat.module.css';
 import { ChatMarkdown } from './Markdown';
-import { Tools, WorkLine } from './PlanCard';
+import { Tools, WorkLine } from './PlanViews';
 
 /** The conflicts the assistant raised or showed, as the same cards the Conflicts page has, each with a link into it. */
 export function ConflictRefs({ ids }: { ids: string[] }) {

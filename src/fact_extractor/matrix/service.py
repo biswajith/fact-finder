@@ -26,7 +26,7 @@ from ..domain.types import Json
 from ..domain.units import Unit
 from ..ledger import Ledger
 from ..ledger import entries as ledger_entries
-from ..llm import CallLog, CompletionClient, ModelUnavailable
+from ..llm import CompletionClient, ModelUnavailable
 from ..store import read_json_or, write_json
 from . import blocks as blocks_step
 from . import crosswalk, places, rows
@@ -94,7 +94,7 @@ class _Team:
     answer: dict[str, Rec] = field(default_factory=dict)
 
 
-def team_decisions(ledger: Ledger) -> _Team:
+def _team_decisions(ledger: Ledger) -> _Team:
     team = _Team()
     for e in live_entries(ledger.log()):
         if e.get("op") != "matrix":
@@ -111,9 +111,8 @@ def team_decisions(ledger: Ledger) -> _Team:
 
 
 class MatrixService:
-    def __init__(self, model: CompletionClient, *, log: CallLog | None = None) -> None:
+    def __init__(self, model: CompletionClient) -> None:
         self.model = model
-        self.log = log if log is not None else CallLog()
 
     # --- what is stored ---------------------------------------------------------------------
 
@@ -161,7 +160,7 @@ class MatrixService:
         stored = self.stored(bid)
         docs, units, states, blocks, parts, problems = self._read(bid)
         problems += _step_errors(stored)
-        team = team_decisions(ledger)
+        team = _team_decisions(ledger)
         block_place = _block_places(blocks, sub(sub(stored, "crosswalk"), "places"), team)
         found = {r.key: r for r in rows.build(blocks, ledger.state().facts, units)}
         known_places = {t: t for _, t, _ in place_list(parts)} | {a: p.key for p in parts for a in p.also}

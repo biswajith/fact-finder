@@ -2,7 +2,6 @@
 
 import pytest
 from apikit import PDF_DOCUMENT, client, create_app, make_services, settings_for
-from apikit_facts import ALL_NO_BID
 from ledger_kit import MORE, cite_all, make_bid
 
 from fact_extractor.llm import Scripted
@@ -68,6 +67,17 @@ async def test_report_has_a_row_for_each_extracted_document(tmp_path):
         assert (empty["calls"], empty["input_tokens"], empty["output_tokens"], empty["cost_usd"], empty["report"]) == (0, 0, 0, 0.0, {})
 
 
+async def test_report_prices_a_document_at_the_model_it_was_read_with(tmp_path):
+    from fact_extractor.llm.cost import CHAT
+    other = "gpt-6.2-sol"
+    price = CHAT[other]
+    _, root, app = app_over(tmp_path, [PDF_DOCUMENT])
+    add_result(root, "doc", "r1", {**DOC_REPORT, "model": other})  # the server's own model is gpt-6-luna
+    async with client(app) as c:
+        [row] = (await c.get(f"{BID}/report")).json()["documents"]
+        assert row["cost_usd"] == pytest.approx((3500 * price.input + 120 * price.output) / 1e6)
+
+
 async def test_report_counts_and_prices_the_relate_calls_of_a_document(tmp_path):
     _, root, app = app_over(tmp_path, [PDF_DOCUMENT])
     relate = {"name": "RELATE1", "kind": "relate", "status": "ok",
@@ -130,9 +140,3 @@ async def test_report_reflects_a_changed_report_file(tmp_path):
 async def test_report_takes_no_other_method(c):
     assert (await c.post(f"{BID}/report")).status_code in (404, 405)
     assert (await c.delete(f"{BID}/report")).status_code in (404, 405)
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_the_report_of_a_bid_that_does_not_exist_is_404(c, bid):
-    r = await c.get(f"/api/bids/{bid}/report")
-    assert r.status_code == 404 and "detail" in r.json()

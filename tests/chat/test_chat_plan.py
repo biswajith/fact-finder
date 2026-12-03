@@ -4,11 +4,10 @@ import json
 
 import pytest
 from chatkit import (
-    JSON_PLAN, SHOWN, FakeDecisions, ScriptedChat, call, ctx_of, decisions_client, events_of, make_ledger, planning, run_chat, summaries,
+    JSON_PLAN, SHOWN, FakeDecisions, StubJudge, ScriptedChat, call, ctx_of, decisions_client, events_of, make_ledger, planning, run_chat, summaries,
     types,
     verdict,
 )
-from ledger_kit import MORE
 
 from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
 from fact_extractor.chat import plan as P
@@ -17,8 +16,7 @@ from fact_extractor.chat.explore import EXPLORE_ROUNDS
 from fact_extractor.chat.guards import is_record, made_ids, open_conflict, unmade
 from fact_extractor.chat.plan import VERDICTS, Change, Step
 from fact_extractor.chat.rounds import PLAN_ROUNDS
-from fact_extractor.chat.prompt import SYSTEM_PROMPT
-from fact_extractor.chat.tools import BY_NAME, PLAN_TOOL_SPECS, TOOL_SPECS
+from fact_extractor.chat.tools import PLAN_TOOL_SPECS, TOOL_SPECS
 from fact_extractor.llm import ModelUnavailable
 from fact_extractor.settings import Settings
 
@@ -228,11 +226,18 @@ async def test_new_request_forgets_the_plan_and_gets_a_plan_of_its_own(ws, svc):
 
 
 async def test_only_the_last_message_can_hold_a_waiting_plan():
-    asking = {"role": "assistant", "planning": {"mode": "heavy", "status": AWAITING, "steps": [{"step": "x", "done": False}]}}
+    asking = {"role": "assistant", "planning": {"status": AWAITING, "steps": [{"step": "x", "done": False}]}}
     assert P.pending_plan([asking]).steps == [Step("x")]
     assert P.pending_plan([asking, {"role": "user"}]) is None
-    assert P.pending_plan([{"role": "assistant", "planning": {"mode": "heavy", "status": "approved"}}]) is None
+    assert P.pending_plan([{"role": "assistant", "planning": {"status": "approved"}}]) is None
     assert P.pending_plan([]) is None
+
+
+async def test_a_stored_plan_without_changes_lists_none():
+    asking = {"role": "assistant", "planning": {"status": AWAITING, "steps": [{"step": "x", "done": False}]}}
+    pending = P.pending_plan([asking])
+    assert pending.changes == [] and P.change_ids(pending.changes) == set()
+    assert pending.record()["changes"] == []
 
 
 # --- the judge in the chat --------------------------------------------------------------------------------
@@ -460,7 +465,7 @@ def test_risky_asks_for_records_several_facts_and_conflicts():
     assert P.why_ask("risky", [Change("resolve", "k_1")]) == "it resolves a conflict"
     assert P.why_ask("always", []) == "every plan waits"
     with pytest.raises(ValueError, match="unknown ask setting"):
-        Planning(None, "sometimes")
+        Planning(StubJudge("approve"), "sometimes")
 
 
 async def test_a_record_may_be_edited_in_a_turn_with_no_plan_only_a_running_plan_restricts_records(tmp_path, svc):
@@ -591,11 +596,6 @@ async def test_a_change_that_rests_on_a_guess_waits_and_says_what_was_assumed(tm
                              "I am assuming: You mean the RFP's due date, not the date in our note.\n\n" + PP.ASK_APPROVAL)
     events = await run(rws, svc, Tools([edit("e1", "f_rfp")], ["Done."]), listed("risky"), "yes")
     assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and events[-1]["message"]["planning"]["status"] == "approved"
-
-
-def test_the_rules_put_information_where_the_customer_says():
-    assert "a note they ask for on a fact is an edit of that fact's note, not a new fact" in SYSTEM_PROMPT
-    assert "unless the customer asks for it as a note on this fact" in BY_NAME["edit_fact"].description
 
 
 async def test_a_running_plan_can_be_proposed_again_with_a_change_it_left_out(ws, svc):

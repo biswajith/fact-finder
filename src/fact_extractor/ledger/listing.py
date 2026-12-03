@@ -14,12 +14,10 @@ from datetime import datetime
 
 from ..domain.categories import CATEGORIES
 from ..domain.records import Rec, items, number, page_labels, recs, strs, text
-from ..domain.types import Json
-from ..text import values as figures
-from .records import document_order
+from ..text import when as _when
+from .records import doc_places, document_order
 
 POST_AWARD = "post-award"
-VIEWS = ("All", "Bid", "After award")
 _MONEY = re.compile(r"[$€£]\s?\d|\b\d[\d,.]*\s*(?:million|thousand|percent|%)", re.I)
 BID_COLUMNS = ("document", "level", "visibility")
 CSV_COLUMNS = (
@@ -114,13 +112,6 @@ class Item:
         return self.facts[0]
 
 
-def _place(records: Sequence[Rec]) -> dict[int, int]:
-    place: dict[int, int] = {}
-    for r in records:
-        place.setdefault(number(r, "doc_no"), len(place))
-    return place
-
-
 def _governing_first(members: dict[str, list[Rec]], place: dict[int, int]) -> set[str]:
     """Order each group's members (not replaced, then the lowest level, then the latest document); returns the groups whose
     members are all replaced, which show as plain facts."""
@@ -130,7 +121,7 @@ def _governing_first(members: dict[str, list[Rec]], place: dict[int, int]) -> se
             if all("replaced" in items(m, "flags") for m in ms):
                 plain.add(gid)
                 continue
-            ms.sort(key=lambda m: ("replaced" in items(m, "flags"), number(m, "level") or 9, -place[number(m, "doc_no")]))
+            ms.sort(key=lambda m: ("replaced" in items(m, "flags"), number(m, "level") or 9, -place.get(number(m, "doc_no"), 0)))
     return plain
 
 
@@ -142,7 +133,7 @@ def make_items(records: Sequence[Rec]) -> list[Item]:
     for r in records:
         if text(r, "group_id"):
             members.setdefault(text(r, "group_id"), []).append(r)
-    plain = _governing_first(members, _place(records))
+    plain = _governing_first(members, doc_places(records))
     out: list[Item] = []
     done: set[str] = set()
     for r in records:
@@ -160,51 +151,17 @@ def with_computed(r: Rec) -> Rec:
     return {**r, "post_award": is_post_award(r), "affects_bid": affects_bid(r), "split": is_split(r)}
 
 
-# --- overview (kept until mock 3 decides) -----------------------------------------------------
-
-
-def _entries(records: Sequence[Rec]) -> list[Json]:
-    out: list[Json] = []
-    for it in make_items(document_order(records)):
-        pages = "; ".join(dict.fromkeys(p for f in it.facts for p in page_labels(f).split("; ") if p))
-        if it.kind == "list":
-            kids: list[Json] = [{"text": text(f, "text"), "page": page_labels(f)} for f in it.facts]
-            out.append({"text": it.title, "page": pages, "children": kids})
-        else:
-            out.append({"text": text(it.facts[0], "text"), "page": pages, "children": []})
-    return out
-
-
-def overview(records: Sequence[Rec]) -> Rec:
-    """The fact lists the Overview screen shows. The row summaries come from the summaries API."""
-    def of(code: str) -> list[Rec]:
-        return [r for r in records if text(r, "category") == code]
-
-    contradictions: list[Json] = [
-        {"text": text(r, "text"), "page": " vs ".join(text(c, "page_label") or "?" for c in recs(r, "citations")), "children": []}
-        for r in document_order(of("Q"))]
-    scoring = sorted(_entries(of("E")), key=lambda e: not (isinstance(e, dict) and e.get("children")))
-    return {
-        "buyer_facts": _entries(of("B")), "gates": _entries(of("G")), "disqualifiers": _entries(of("X")),
-        "submission": _entries(of("S")), "contradictions": contradictions,
-        "unclear": _entries([r for r in records if "unclear" in items(r, "flags") and text(r, "category") != "Q"]),
-        "scoring": scoring, "dates": _entries(of("D")),
-    }
-
-
 # --- timeline -----------------------------------------------------------------------------------
 
 
 def when(sentence: str) -> tuple[str, str, str]:
     """The first calendar date a text names as (YYYY-MM-DD, "Thu 24 Jun 2027", time "14:00"); all empty when it names none.
     A time is given only when the text names a single date."""
-    tokens = figures(sentence)
-    days = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("date:"))
-    times = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("time:"))
-    if not days:
+    day, time = _when(sentence)
+    if not day:
         return "", "", ""
-    day = datetime.strptime(days[0], "%Y-%m-%d")
-    return days[0], f"{day:%a} {day.day} {day:%b %Y}", times[0] if times and len(days) == 1 else ""
+    d = datetime.strptime(day, "%Y-%m-%d")
+    return day, f"{d:%a} {d.day} {d:%b %Y}", time
 
 
 def timeline(records: Sequence[Rec]) -> list[Rec]:
@@ -261,6 +218,6 @@ def to_csv(records: Sequence[Rec]) -> bytes:
     return buf.getvalue().encode("utf-8-sig")
 
 
-__all__ = ["BID_COLUMNS", "CSV_COLUMNS", "Filters", "Item", "VIEWS", "affects_bid", "csv_row", "external_view", "filtered",
-           "in_view", "is_post_award", "is_split", "keeps", "make_items", "overview", "page_labels", "timeline", "to_csv",
+__all__ = ["BID_COLUMNS", "CSV_COLUMNS", "Filters", "Item", "affects_bid", "csv_row", "external_view", "filtered",
+           "in_view", "is_post_award", "is_split", "keeps", "make_items", "page_labels", "timeline", "to_csv",
            "when", "with_computed"]

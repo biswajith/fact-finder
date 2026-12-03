@@ -146,7 +146,7 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     bid, d = _one_document_bid(args, root)
     store = ResultStore(Layout(root))
     previous = store.latest(d.doc_id, d.sha256)
-    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(version_for(_extract_config(args)), "rfp@1")))
+    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(version_for(_extract_config(args)), load_playbook(d.playbook).key)))
     if found is not None and not args.refresh:
         facts, report = rec_list(store.document(found, "facts")), store.document(found, "report")
         _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)

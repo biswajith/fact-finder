@@ -29,12 +29,10 @@ export interface ChatMessage {
   planning?: Planning | null;
 }
 
-export type ChangedWhat = 'facts' | 'conflicts' | 'summaries' | 'matrix';
-
 export type ChatEvent =
   | { type: 'text'; delta: string }
   | ({ type: 'tool' } & ToolStep)
-  | { type: 'changed'; what: ChangedWhat[] }
+  | { type: 'changed' }
   | { type: 'conflict'; conflict_id: string }
   | ({ type: 'plan' } & Planning)
   | { type: 'error'; message: string }

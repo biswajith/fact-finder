@@ -8,7 +8,7 @@ import pytest
 from ledger_kit import FACTS, cite, fact, make_ledger
 
 from fact_extractor.domain.ledger import live_entries
-from fact_extractor.ledger import BadRequest, Conflict, NotFound, entries
+from fact_extractor.ledger import BadRequest, Conflict, NotFound
 
 @pytest.fixture
 def ws(tmp_path):

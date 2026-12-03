@@ -7,6 +7,7 @@ from apikit_bids import CALL, NOTES, make_app, small_model, speaker_model, uploa
 from conftest import ScriptedClient, task_name
 
 from fact_extractor.api import documents
+from fact_extractor.store import SOURCE_SUFFIXES
 
 
 @pytest.fixture
@@ -63,11 +64,7 @@ async def test_uploads_are_checked(c, root):
 async def test_a_text_file_that_is_not_utf8_is_unreadable(c):
     r = await upload(c, "ulster", "a.txt", b"\xff\xfe\x00bad")
     assert r.status_code == 400 and r.json()["detail"] == "the file could not be read"
-
-
-async def test_a_text_file_that_is_not_utf8_is_refused(c):
-    r = await upload(c, "ulster", "a.txt", b"\xff\xfe\x00bad")
-    assert r.status_code == 400 and (await c.get("/api/bids/ulster")).json()["documents"] == []
+    assert (await c.get("/api/bids/ulster")).json()["documents"] == []
 
 
 async def test_the_same_file_twice_is_refused_and_a_path_in_the_name_is_cut_off(c):
@@ -109,7 +106,7 @@ async def test_an_upload_over_the_cap_is_413_by_its_declared_size_and_by_what_ar
 
 async def test_the_cap_is_a_hundred_megabytes_and_the_type_is_checked_first():
     assert documents.MAX_UPLOAD == 100 * 1024 * 1024
-    assert ".pdf" in documents.UPLOAD_TYPES and ".exe" not in documents.UPLOAD_TYPES
+    assert ".pdf" in SOURCE_SUFFIXES and ".exe" not in SOURCE_SUFFIXES
 
 
 async def test_a_wrong_type_is_refused_before_the_size_is_looked_at(c, monkeypatch):

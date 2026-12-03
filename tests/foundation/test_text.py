@@ -1,16 +1,12 @@
-"""text/: the tokeniser variants keep each caller's behaviour; clipping and modal flags are the old rules."""
+"""text/: the tokeniser variants, clipping and modal flags."""
 
 from __future__ import annotations
-
-import re
-import unicodedata
 
 import pytest
 
 from fact_extractor.domain.types import Json
-from fact_extractor.text import clip, clip_json, clip_words, content_terms, fold, modal_flags, search_terms, words
+from fact_extractor.text import clip, clip_json, clip_words, content_terms, first_words, fold, modal_flags, search_terms, words
 from fact_extractor.text.months import MONTHS, STEMS
-from fact_extractor.text.words import STOP
 
 SAMPLES = [
     "The proposer shall provide Info-Tech's Bids and cities' services (see Section 3.15).",
@@ -21,42 +17,38 @@ SAMPLES = [
 ]
 
 
-# the implementations the variants were taken from, kept here as the reference they must equal
-
-def _old_words(text: str) -> list[str]:
-    return re.findall(r"[a-z0-9]+", text.lower())
-
-
-def _old_toks(text: str) -> set[str]:
-    return {t for t in re.findall(r"\d+(?:\.\d+)+|[a-z0-9]+", text.lower()) if t not in STOP and len(t) > 1}
-
-
-_DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−"), "-")
-_APOS = dict.fromkeys(map(ord, "'‘’‛ʼ`´"), "")
-
-
-def _old_fold(word: str) -> str:
-    if len(word) > 4 and word.endswith("ies"):
-        return word[:-3] + "y"
-    if len(word) > 3 and word.endswith("s") and word[-2] not in "sui":
-        return word[:-1]
-    return word
+WORDS = [
+    ["the", "proposer", "shall", "provide", "info", "tech", "s", "bids", "and", "cities", "services", "see", "section", "3", "15"],
+    ["info", "tech", "infotech", "bids", "bid", "co", "operation", "quoted", "words", "abcs", "class", "bus", "analysis"],
+    ["proposals", "are", "due", "june", "10", "2026", "at", "5", "00", "pm", "12", "5", "of", "1", "200", "000", "over", "3", "years"],
+    ["na", "ve", "caf", "n", "code", "text", "with", "3", "15", "2", "and", "a", "b", "c"],
+    [],
+]
+CONTENT_TERMS = [
+    {"3.15", "bids", "cities", "info", "proposer", "provide", "section", "see", "services", "tech"},
+    {"abcs", "analysis", "bid", "bids", "bus", "class", "co", "info", "infotech", "operation", "quoted", "tech", "words"},
+    {"00", "000", "10", "12.5", "200", "2026", "due", "june", "over", "pm", "proposals", "years"},
+    {"3.15.2", "caf", "code", "na", "text", "ve"},
+    set(),
+]
 
 
-def _old_tokens(text: str) -> set[str]:
-    text = unicodedata.normalize("NFKC", text).lower().translate(_DASHES).translate(_APOS)
-    ws = re.findall(r"\w+", text)
-    terms = {_old_fold(w) for w in ws}
-    terms.update(_old_fold(a + b) for a, b in zip(ws, ws[1:]))
-    return terms
+@pytest.mark.parametrize(("text", "want_words", "want_terms"), list(zip(SAMPLES, WORDS, CONTENT_TERMS, strict=True)))
+def test_words_and_content_terms_of_a_text(text: str, want_words: list[str], want_terms: set[str]) -> None:
+    assert words(text) == want_words
+    assert content_terms(text) == want_terms
 
 
-@pytest.mark.parametrize("text", SAMPLES)
-def test_each_variant_equals_its_old_implementation(text: str) -> None:
-    assert words(text) == _old_words(text)
-    assert content_terms(text) == _old_toks(text)
-    assert search_terms(text) == _old_tokens(text)
-    assert [fold(w) for w in _old_words(text)] == [_old_fold(w) for w in _old_words(text)]
+@pytest.mark.parametrize(("text", "want"), [
+    (SAMPLES[1], {"abc", "abcsclass", "analysis", "bid", "bidco", "bidsbid", "bus", "busanalysis", "class", "classbus", "co", "cooperation",
+                  "info", "infotech", "infotechbid", "operation", "operationquoted", "quoted", "quotedword", "tech", "techinfotech",
+                  "word", "wordsabc"}),
+    (SAMPLES[3], {"15", "152", "2", "2and", "3", "315", "a", "ab", "and", "anda", "b", "bc", "c", "café", "caféünïcode", "naïve",
+                  "naïvecafé", "text", "textwith", "with", "with3", "ünïcode", "ünïcodetext"}),
+    (SAMPLES[4], set()),
+])
+def test_search_terms_of_a_text(text: str, want: set[str]) -> None:
+    assert search_terms(text) == want
 
 
 def test_the_variants_differ_on_purpose() -> None:
@@ -113,3 +105,14 @@ def test_clip_json_shortens_strings_lists_and_depth() -> None:
 ])
 def test_modal_flags(code: str, text: str, flags: list[str]) -> None:
     assert modal_flags(code, text) == flags
+
+
+def test_first_words_stops_at_the_limit_and_keeps_one_text_a_line():
+    texts = ["one two three", "", "four  five six", "seven"]
+    assert first_words(texts, 5) == "one two three\nfour five"
+    assert first_words(texts) == "one two three\nfour five six\nseven"
+
+
+def test_first_words_labels_each_text_and_drops_the_label_of_a_blank_one():
+    assert first_words(["hi there", "  ", "ok"], labels=["A: ", "B: ", ""]) == "A: hi there\nok"
+    assert first_words(["a b c", "d"], 2, labels=["X: ", "Y: "]) == "X: a b"

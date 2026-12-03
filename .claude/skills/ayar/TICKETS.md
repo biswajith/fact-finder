@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:301-302` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:295-296` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -111,7 +111,7 @@ the model writes one row per event, and code checks its date and time against th
      missing from the PDF, is never an error (D 6.7): if one was flagged, **APP**. A real contradiction inside the
      document: **NOT APP: the document.**
    - **pair**: `answers/pairs.json` has the probability. 0.7 or more makes a conflict; 0.5 to 0.7 only marks the fact
-     `stale = "may conflict"` (`src/fact_extractor/bid/pairs.py:39-40` `REVIEW_BAND = 0.5`). The thresholds are
+     `stale = "may conflict"` (`src/fact_extractor/bid/pairs.py:38-39` `REVIEW_BAND = 0.5`). The thresholds are
      unmeasured (D 7.19, E30): a wrong one is **APP (known weak area)**.
    - **consistency**: raised when a fact was added or edited, at 0.7 or more against the 8 closest facts
      (`src/fact_extractor/ledger/consistency.py:32` `MAX_RELATED = 8`; D 11.1). Same rule as pair.
@@ -126,6 +126,10 @@ the model writes one row per event, and code checks its date and time against th
    - The later unit is in `incomplete` of `relations.json`: RELATE gave no answer for it. Provider or APP: read the
      `relate_calls` log.
    - RELATE answered `NONE` or `CONFIRMS` for a real disagreement: **APP: RELATE quality** (E30).
+   - One of our plans (a call, the notes) breaks a buyer rule: read `answers/breaches.json`. The plan's and the rule's
+     fact IDs must be in `plans` and `rules` (our side's levels 3 and 4; the buyer's G or X at levels 1 and 2, D 7.33).
+     Not listed: the rule is not coded G or X, **APP: extract (LABEL)**. Listed, but no pair in `breaks`: **APP: RULES
+     quality** (E30). The file is missing or `rules` is empty: the bid was read before RULES, or with no key.
 4. **"It came back."** A later buyer document reopens a conflict the user had resolved, with a note, on purpose (D 7.16): **BY DESIGN.**
 
 ## T5 "The chat changed something I didn't ask for" (or didn't do what I asked, or keeps asking)
@@ -138,8 +142,8 @@ the model writes one row per event, and code checks its date and time against th
    (the judge's `verdict`) -> `plan` with `status: approved` -> `tool` events.
    - The only link between a ledger entry and its turn is the time and the fact ID in the tool's arguments (G1). Say
      so in the handoff.
-   - Reading the events: every plan logs `mode: heavy` (the one mode there is). `source: forced` is a new message,
-     `source: plan` is a reply to a plan that waited. A field that is empty is left out: a `plan` event with no
+   - Reading the events: `source: forced` is a new message,
+     `source: plan` is a reply to a plan that waited. Old logs still show `mode: heavy` and the call purpose `plan_heavy`; there is only one mode. A field that is empty is left out: a `plan` event with no
      `status` did not wait, and one with no `assumed` guessed nothing.
    - "I only asked a question": read the `user_message`. The chat may read a question as a request; when it does, the
      plan must say so in `assumed` and wait. Whether it did is what step 3 judges.
@@ -156,7 +160,7 @@ the model writes one row per event, and code checks its date and time against th
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:33` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:245` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:247` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.27).
      A keyed value should go through `set_value` (D 9.3). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
@@ -175,7 +179,7 @@ the model writes one row per event, and code checks its date and time against th
    cache, so its `cached_tokens` is 0 (D 13.2): **BY DESIGN** (E26).
 2. **Price.** `src/fact_extractor/llm/cost.py:30-33` `"gpt-6-luna": Price(0.10, 0.01, 0.50`: dollars per million
    tokens for input, cached input and output, with a surcharge above 272K input tokens. Compare with the estimate the
-   review step showed (`src/fact_extractor/bid/plan.py:120` `def plan`). Estimates, not invoices.
+   review step showed (`src/fact_extractor/bid/plan.py:119` `def plan`). Estimates, not invoices.
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
@@ -192,14 +196,14 @@ the model writes one row per event, and code checks its date and time against th
 ## T7 "The reading got stuck" or "failed"
 
 A reading is a job in the server's memory. The manifest holds only each document's `status`
-(`src/fact_extractor/bid/manifest.py:24` `STATUSES`) and `error`.
+(`src/fact_extractor/bid/manifest.py:98` `status: str`) and `error`.
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:291-292` `status="failed"`). One failed document does not stop the others (D 7.27).
+   (`src/fact_extractor/bid/process.py:285-286` `status="failed"`). One failed document does not stop the others (D 7.27).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
-     (`src/fact_extractor/bid/manifest.py:247` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
+     (`src/fact_extractor/bid/manifest.py:246` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
      **NOT APP: deployment**, unless the server crashed, which nothing on disk records (**UNCLEAR**, G2). The user
      reads the document again (this spends its tokens again) or removes it.
    - "the document has no text": T1 step 1 (scanned).
@@ -207,7 +211,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.14). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:298` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:292` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
@@ -216,7 +220,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
-     (`src/fact_extractor/bid/manifest.py:250-253` `def release_interrupted`). Then it can be read again or removed.
+     (`src/fact_extractor/bid/manifest.py:249-252` `def release_interrupted`). Then it can be read again or removed.
    - The server has been up the whole time and the job never ends: hung inside the process. Calls time out after 120 s
      and rate limits back off 5 times (`src/fact_extractor/llm/retry.py:20-24` `class RetryPolicy`), so a read does
      not take an hour. **APP**, and **UNCLEAR** on the cause: no job record exists on disk (G2). A restart releases it.
@@ -235,20 +239,20 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 ## T8 "My upload was refused" (or "it won't let me extract")
 
-Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:26-28` `def _bad_value`).
+Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:22-24` `def _bad_value`).
 Ask for its exact words; refusals are not logged (G6). `bid show` prints what each waiting document still needs.
 
 | Message | Where | Verdict |
 | --- | --- | --- |
-| "this file type is not supported" | `src/fact_extractor/api/documents.py:22` `UPLOAD_TYPES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
+| "this file type is not supported" | `src/fact_extractor/api/documents.py:50` `SOURCE_SUFFIXES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
 | "the file is larger than 100 MB" (413) | `src/fact_extractor/api/documents.py:21-23` `MAX_UPLOAD` | **BY DESIGN** |
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
-| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:64-65` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
+| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:72-77` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:81-82` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:87-88` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
-| "OPENAI_API_KEY is not set" | `src/fact_extractor/api/services.py:62-63` `OPENAI_API_KEY is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
+| "OPENAI_API_KEY is not set" | `src/fact_extractor/api/services.py:63-64` `OPENAI_API_KEY is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
 What the readiness gate wants (`src/fact_extractor/bid/intake.py:320-334` `def ready`):

@@ -60,7 +60,7 @@ BRIEF_SECTIONS = (
     ), unclear_too=True),
 )
 
-# The sections the web page adds. Contract and requirements are written on request.
+# The sections the web page adds. Like the others, they are written as part of reading a bid.
 CONTRACT = Section("contract", "Contract terms and risks", ("C",), "the contract terms and risks of an RFP", (
     ("Term and renewal", "how long the contract runs, when it starts, and how it is renewed or extended."),
     ("Pricing and payment", "how the price is set, invoiced and paid, and any adjustment, penalty or withholding."),
@@ -81,7 +81,6 @@ REQUIREMENTS = Section("requirements", "Requirements", ("R",), "what an RFP requ
 DATES = Section("dates", "Key dates", ("D",), "the key dates of an RFP", ())
 SECTIONS: tuple[Section, ...] = (*BRIEF_SECTIONS, CONTRACT, REQUIREMENTS, DATES)
 BY_KEY = {s.key: s for s in SECTIONS}
-FIRST_FIVE = tuple(s.key for s in BRIEF_SECTIONS)
 ON_READ = tuple(s.key for s in SECTIONS)  # every section is written as part of reading a bid
 
 

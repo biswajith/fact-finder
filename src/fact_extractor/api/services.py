@@ -14,6 +14,7 @@ from ..bid.jobs import Jobs
 from ..bid.manifest import Bid, release_interrupted
 from ..chat import Planning
 from ..chat.judge import planning_from
+from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
 from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, OpenAIClient, OpenAIPicture, PictureClient
@@ -120,6 +121,7 @@ class Services:
     models: Models
     renderer: PageRenderer
     static: Path = STATIC
+    vectors: Vectors | None = None  # the chat's search by meaning; None: words only
     ledgers: Ledgers = field(init=False)
     pages: PageCache = field(default_factory=PageCache)
 
@@ -134,7 +136,7 @@ def real_services(settings: Settings) -> Services:
     return Services(
         layout=Layout(settings.runs_dir), summaries=SummaryService(), chat=OpenAIChat(settings.model),
         planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=OpenAIModels(settings),
-        renderer=MupdfRenderer(),
+        renderer=MupdfRenderer(), vectors=vectors_from(settings),
     )
 
 

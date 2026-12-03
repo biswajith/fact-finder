@@ -2,7 +2,7 @@
 
 The mocks run on this data, so they show only what the server can give. No model is called.
 
-    env -u OPENAI_API_KEY uv run python scripts/capture_mock_data.py
+    OPENAI_API_KEY= uv run python scripts/capture_mock_data.py
 """
 
 from __future__ import annotations
@@ -43,7 +43,6 @@ def edit_and_chat(c: TestClient, ids: list[str], chat: ScriptedChat) -> None:
     first = c.get(f"{BASE}/facts/{ids[0]}").json()
     c.patch(f"{BASE}/facts/{ids[0]}", json={"text": first["text"].rstrip(".") + ", confirmed on the call.", "reason": "The customer said so on the call"}).raise_for_status()
     c.request("DELETE", f"{BASE}/facts/{ids[1]}", json={"reason": "Duplicate of another fact"}).raise_for_status()
-    values = c.get(f"{BASE}/values").json()["values"]
     key = "meter-to-cash-module.users"  # the key of the buyer's two values (40 in the RFP, 60 on the call)
     c.put(f"{BASE}/values/{key}", json={"value": "60", "reason": "Confirmed by the buyer's project manager"}).raise_for_status()
     open_ = [x for x in c.get(f"{BASE}/conflicts").json() if x["status"] == "open"]

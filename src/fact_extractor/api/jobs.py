@@ -38,7 +38,7 @@ class ReadingJob:
     svc: Services
     bid: Bid
     votes: int | None
-    model: str | None
+    model: str
 
     async def _go(self, say: Listener) -> tuple[int, list[str]]:
         log = CallLog()
@@ -50,7 +50,7 @@ class ReadingJob:
 
         client = self.svc.models.pictures(self.model, log)
         pictures = PictureReader(client, self.svc.layout) if client is not None else None
-        opts = BP.Options(votes=self.votes, on_step=say, log=log, after_build=summarise, pictures=pictures)
+        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=log, after_build=summarise, pictures=pictures)
         reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
         return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)
 
@@ -83,11 +83,11 @@ def check_ready(bid: Bid) -> None:
 
 
 @router.post("/api/bids/{bid}/process")
-async def process_route(bid: BidDep, body: ProcessIn, svc: Svc) -> JobStarted:
+async def process_route(bid: BidDep, body: ProcessIn, svc: Svc, *, settings: Config) -> JobStarted:
     if not body.confirm:
         raise BadRequest("confirm must be true: reading the documents calls the model and spends API tokens")
     check_votes(body.votes)
-    model = (body.model or "").strip() or None
+    model = (body.model or "").strip() or settings.model
     svc.models.reader(model)  # refused here, with a message, when no model is available
     check_ready(bid)
     return JobStarted(job_id=svc.jobs.submit(bid.bid_id, ReadingJob(svc, bid, body.votes, model)))

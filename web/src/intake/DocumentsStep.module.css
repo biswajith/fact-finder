@@ -11,4 +11,3 @@
 .grow { flex: 1; }
 .small { font-size: var(--font-sm); color: var(--text-muted); }
 .foot { margin: var(--space-3) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
-.sampleLink { margin-top: var(--space-2); }

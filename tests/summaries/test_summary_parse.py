@@ -11,7 +11,7 @@ SECTION = S.BY_KEY
 def test_sections_are_the_five_brief_ones_plus_three_more():
     assert [s.key for s in S.SECTIONS] == ["buyer", "submission", "gates", "scoring", "questions", "contract", "requirements", "dates"]
     assert S.BY_KEY["submission"] is SECTION["submission"]
-    assert list(S.FIRST_FIVE) == [s.key for s in S.BRIEF_SECTIONS] == ["buyer", "submission", "gates", "scoring", "questions"]
+    assert [s.key for s in S.BRIEF_SECTIONS] == ["buyer", "submission", "gates", "scoring", "questions"]
     assert S.CONTRACT.codes == ("C",) and S.REQUIREMENTS.codes == ("R",)
 
 
@@ -89,6 +89,24 @@ def test_parse_brief_reads_fact_ranges_and_row_names_with_markup():
     got = S.parse_brief("**1. Insurance and bonds:**|Bonds of 5%|2-4\nEND|1", facts, ("Insurance and bonds",))
     assert got == [{"row": "Insurance and bonds", "text": "Bonds of 5%", "fact_ids": ["f2", "f3", "f4"], "checked": True}]
     assert S.fact_numbers("3-5, 8; 10–9, 99", 12) == [3, 4, 5, 8, 10, 9]
+
+
+def test_a_huge_range_is_clamped_not_walked():
+    import time
+    t = time.perf_counter()
+    assert S.fact_numbers("1-99999999999", 5) == [1, 2, 3, 4, 5]
+    assert time.perf_counter() - t < 0.05
+    assert S.fact_numbers("0-3", 5) == [1, 2, 3]
+    assert S.fact_numbers("5-3", 5) == [5, 3]
+
+
+def test_a_figure_only_in_a_citation_or_the_source_text_is_not_missing():
+    from fact_extractor.summaries.check import passes, unverified
+    cited = {"fact_id": "a", "text": "Bonds are required", "source_text": "", "citations": [{"text": "Bonds of 5% apply"}]}
+    sourced = {"fact_id": "b", "text": "Bonds are required", "source_text": "Bonds of 7% apply", "citations": []}
+    assert passes("Bonds of 5%", [cited]) and passes("Bonds of 7%", [sourced])
+    assert "5%" not in " ".join(unverified({"a": cited}, {"text": "Bonds of 5%", "fact_ids": ["a"]}))
+    assert "7%" not in " ".join(unverified({"b": sourced}, {"text": "Bonds of 7%", "fact_ids": ["b"]}))
 
 
 DATE_FACTS = [

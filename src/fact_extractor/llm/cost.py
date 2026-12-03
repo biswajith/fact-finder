@@ -12,8 +12,6 @@ Decisions input is priced as uncached. Both make small differences at chat sizes
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
-
 from ..domain.usage import Usage
 
 
@@ -55,7 +53,7 @@ def estimate(prices: dict[str, Price], model: str, input_tokens: int | None, *,
             + (output_tokens or 0) * p.output * fo) / 1_000_000
 
 
-def cost(usage: Usage, model: str, *, kind: Literal["chat", "decisions"] = "chat") -> float | None:
+def cost(usage: Usage, model: str) -> float | None:
     """Estimated dollars of one call from its usage; None when the model has no known price."""
-    return estimate(CHAT if kind == "chat" else DECISIONS, model, usage.input_tokens,
+    return estimate(CHAT, model, usage.input_tokens,
                     cached_tokens=usage.cached_tokens, output_tokens=usage.output_tokens)

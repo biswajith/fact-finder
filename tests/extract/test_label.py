@@ -1,6 +1,6 @@
 """LABEL (extract/label.py): the task, the parse of a label line, and the vote."""
 
-from kit import FAST, LABELS, RFP, doc, run, scripted  # noqa: F401
+from kit import FAST, LABELS, RFP, run, scripted  # noqa: F401
 
 from fact_extractor import playbooks
 from fact_extractor.extract import label

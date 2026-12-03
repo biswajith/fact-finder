@@ -1,7 +1,6 @@
 """One picture and a task about it: the only call that sends an image (DECISIONS 1.16).
 
-It is its own client, like the chat, the completions and the Decisions calls: `Request` (the extraction calls, and the
-harness's facade) stays text only. The answer is structured output (a strict JSON schema), not streamed.
+It is its own client, like the chat, the completions and the Decisions calls: `Request` (the extraction calls) stays text only. The answer is structured output (a strict JSON schema), not streamed.
 """
 
 from __future__ import annotations

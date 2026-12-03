@@ -7,13 +7,13 @@ when its format is off, its wording is empty, or a figure in it is not in the ci
 
 from __future__ import annotations
 
-import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.categories import FLAGS
 from ..domain.types import UnitId
-from ..domain.units import Unit
+from ..domain.units import UNIT_ID as UNIT_ID  # re-exported: the tests name it here
+from ..domain.units import Unit, kind_of_id
 from ..text import missing_values
 
 CHECK_TASK = """TASK CHECK
@@ -33,8 +33,6 @@ Q|side 1 vs side 2, in under 30 words|ID of side 1,ID of side 2|
 Do not report differences in wording that mean the same thing.
 After the last line write: END|number of lines. If there is none, write only: END|0"""
 
-UNIT_ID = re.compile(r"^p\d+\.(?:h\d+|t\d+r\d+|f\d+(?:\.\d+)?|\d+)$")
-
 
 @dataclass(frozen=True)
 class CheckLine:
@@ -48,7 +46,7 @@ class CheckLine:
 
 def _looks_like_ids(field: str) -> bool:
     parts = [p.strip().strip("[]") for p in field.split(",") if p.strip()]
-    return bool(parts) and all(UNIT_ID.match(p) for p in parts)
+    return bool(parts) and all(kind_of_id(p) for p in parts)
 
 
 def split_fields(raw: str) -> list[str]:

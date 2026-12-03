@@ -139,7 +139,7 @@ curl -s "$API/api/jobs/JOB_ID"                             # a reading's steps; 
 
 ## Changes: `ledger/corrections.jsonl`
 
-One line per change, never edited: `id`, `at`, `source` (ui, chat, document), `op` (add, edit, delete, undo, raise,
+One line per change, never edited: `id`, `at`, `source` (ui, chat), `op` (add, edit, delete, undo, raise,
 resolve, set_value, reject_relation, ungroup), `fact_id`, `fields`, `reason`, `conflict_id`, `target`. The file does
 not exist until the first change.
 

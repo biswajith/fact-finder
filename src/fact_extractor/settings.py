@@ -1,8 +1,8 @@
 """The one place the environment is read.
 
-`Settings.load()` reads the environment once into a frozen value that is passed down; no other
-module reads `os.environ` (a test enforces it). A `.env` file fills only what the environment
-leaves unset.
+`Settings.load()` reads the environment into a frozen value. The entry points (the CLI and `create_app`) read it once and pass
+it down; a chat or model client built without one calls `Settings.load()` itself. No other module reads `os.environ` (a test
+enforces it). A `.env` file fills only what the environment leaves unset.
 """
 
 from __future__ import annotations
@@ -19,6 +19,7 @@ DEFAULT_APPROVAL = "risky"
 APPROVALS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
 DEFAULT_PARALLEL = 48
 DEFAULT_RUNS_DIR = "runs"
+DEFAULT_EMBED_MODEL = "text-embedding-3-small"  # the chat's search by meaning; "off" switches it off
 
 ENV_MODEL = "FACT_EXTRACTOR_MODEL"
 ENV_DECISIONS_MODEL = "FACT_EXTRACTOR_DECISIONS_MODEL"
@@ -28,6 +29,8 @@ ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
 ENV_PLANNING = "FACT_EXTRACTOR_CHAT_PLANNING"  # no longer read; any value but `plan` is refused
 ENV_PARALLEL = "FACT_EXTRACTOR_PARALLEL"
 ENV_RUNS = "FACT_EXTRACTOR_RUNS"
+ENV_EMBED_MODEL = "FACT_EXTRACTOR_EMBED_MODEL"
+ENV_BREAKDOWN = "FACT_EXTRACTOR_CHAT_BREAKDOWN"  # "off": the planner gets no breakdown of the question
 ENV_API_KEY = "OPENAI_API_KEY"
 
 
@@ -43,15 +46,13 @@ class Settings:
     parallel: int = DEFAULT_PARALLEL
     runs_dir: Path = Path(DEFAULT_RUNS_DIR)
     has_api_key: bool = False
+    embed_model: str = DEFAULT_EMBED_MODEL  # "": the chat searches by words only
+    chat_breakdown: bool = False  # a new question is broken into parts first (chat/breakdown.py); on from the environment
 
     @classmethod
-    def load(cls, environ: Mapping[str, str] | None = None, dotenv: str | Path | None = None) -> Settings:
-        """Read the settings from `environ` (the process environment when not given). Names in the
-        `dotenv` file count only where `environ` has no value."""
-        env = dict(os.environ if environ is None else environ)
-        if dotenv is not None:
-            env = {**read_dotenv(dotenv), **env}
-        return cls.from_mapping(env)
+    def load(cls, environ: Mapping[str, str] | None = None) -> Settings:
+        """Read the settings from `environ` (the process environment when not given)."""
+        return cls.from_mapping(dict(os.environ if environ is None else environ))
 
     @classmethod
     def from_mapping(cls, env: Mapping[str, str]) -> Settings:
@@ -65,7 +66,15 @@ class Settings:
             parallel=_parallel(env.get(ENV_PARALLEL)),
             runs_dir=Path(env.get(ENV_RUNS) or DEFAULT_RUNS_DIR),
             has_api_key=bool(env.get(ENV_API_KEY)),
+            embed_model=_embed_model(env.get(ENV_EMBED_MODEL)),
+            chat_breakdown=(env.get(ENV_BREAKDOWN) or "on").strip().lower() not in ("off", "none", "0", "false"),
         )
+
+
+def _embed_model(value: str | None) -> str:
+    """The embedding model of the chat's search by meaning; "off" or "none" switches it off (words only)."""
+    text = (DEFAULT_EMBED_MODEL if value is None else value).strip()
+    return "" if text.lower() in ("", "off", "none") else text
 
 
 def _compose_effort(value: str | None) -> str | None:

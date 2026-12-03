@@ -183,9 +183,14 @@ def test_a_unit_that_breaks_a_rule_opens_a_conflict_whatever_its_kind():
     r2["breaks"] = [{"doc_id": "RFP", "unit": "p3.1"}]
     got = run([RFP, add], {"RFP": [rule], "ADD1": [fact("ADD1", "a1", "Call any engineer")]}, {"ADD1": [r2]})
     assert [c["reason"] for c in got.conflicts] == ["breaks a rule"] and "replaced" not in by_id(got)[rule["fact_id"]]["flags"]
-    # rejected, it is skipped
-    rid = relation_id(("N", "n1"), "BREAKS", ("RFP", "p3.1"))
-    assert run([RFP, notes], {"RFP": [rule, soc], "N": [plan]}, {"N": [r]}, rejected={rid}).conflicts == []
+    # rejected, it is skipped: the ID the user can reject is the one shown on the facts (a breach is recorded as DISAGREES)
+    first = run([RFP, notes], {"RFP": [rule, soc], "N": [plan]}, {"N": [r]})
+    [rel] = by_id(first)[rule["fact_id"]]["relations"]
+    rid = rel["id"]
+    assert rid == relation_id(("N", "n1"), "DISAGREES", ("RFP", "p3.1"))
+    assert rid in [x["id"] for x in by_id(first)[plan["fact_id"]]["relations"]]
+    again = run([RFP, notes], {"RFP": [rule, soc], "N": [plan]}, {"N": [r]}, rejected={rid})
+    assert again.conflicts == [] and all(rid not in [x["id"] for x in f["relations"]] for f in again.facts)
 
 
 def test_a_later_buyer_document_closes_the_conflict_it_settles():
@@ -254,3 +259,11 @@ def test_apply_is_pure():
     args = ([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": {"units": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}})
     snapshot = copy.deepcopy(args)
     assert L.apply(*args) == L.apply(*args) and args == snapshot
+
+
+def test_a_unit_of_the_buyers_adviser_with_no_fact_is_level_two_on_a_call():
+    call = doc("CALL", "call-transcript", "2026-07-15", no=2)
+    rows = [{"id": "t1", "kind": "sentence", "side": "other-buyer", "text": "x"}, {"id": "t2", "kind": "sentence", "side": "buyer", "text": "y"},
+            {"id": "t3", "kind": "sentence", "side": "ours", "text": "z"}]
+    ix = L.Index([call], {"CALL": []}, {"CALL": rows})
+    assert [ix.level_of_unit("CALL", u, None) for u in ("t1", "t2", "t3")] == [2, 2, 3]

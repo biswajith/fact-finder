@@ -156,7 +156,7 @@ answers:
 | Result index | `_docs/index.json` | doc_id + sha256 + version → result (`store/results.py:1-8`) |
 | Bid build | `_bids/<bid>/build/facts.json`, `conflicts.json`, `report.json` | derived by `bid.build`, never edited: `level`, `doc_no`, `relations`, `replaced_by`, `stale`, `group_id`, citations with `visibility` |
 | Bid answers | `_bids/<bid>/answers/groups.json`, `pairs.json` | GROUP outputs per category (with raw call output); pair-check probabilities, `skipped` |
-| Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat, document), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` (`ledger/entries.py:1-9`) |
+| Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` (`ledger/entries.py:1-9`) |
 | Summaries | `_bids/<bid>/ledger/summaries.json` | per section: `rows` (text, `fact_ids`, `checked`), `generated_at`, `input_hash`, `error`, `cost` |
 | Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `turn_end`, each with `session_id`, `turn_id` and `seq` (`chat/log.py:1-20`) |
 | Developer page | `/bids/:id/developer?tab=report\|costs\|chat` | the same reports, plus `GET /api/bids/{bid}/report` (`api/dev.py:37`) |
@@ -191,8 +191,8 @@ Each step names the evidence, then what each outcome means. Each leaf ends in **
      there: **BY DESIGN**.
    - Coded, but the fact is hidden: check `replaced_by`, the `replaced` flag, the "Hide replaced" filter (D 14.5) and the
      view switch (Bid hides post-award facts unless risky or with an amount, D 14.6).
-3. **Was it deleted?** `grep '"fact_id": "<id>"' corrections.jsonl` with `op` `delete`. `source` says who: ui, chat or
-   document. **NOT APP: a user action**, or T5 if the chat did it.
+3. **Was it deleted?** `grep '"fact_id": "<id>"' corrections.jsonl` with `op` `delete`. `source` says who: ui or chat.
+   **NOT APP: a user action**, or T5 if the chat did it.
 4. **Is it in a group?** A list or "same" group shows as one card (D 3.10). The fact exists. **BY DESIGN** (UI).
 
 #### T2 "A fact is wrong": wording, category, flag

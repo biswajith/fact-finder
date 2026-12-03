@@ -50,14 +50,21 @@ def doc_no(fact: Rec) -> int:
     return value if isinstance(value, int) and not isinstance(value, bool) else 0
 
 
+def _speaker(cite: Rec) -> str:
+    """One citation's speaker: "Tom Kessler (buyer)", the side alone when the name is not known, "" when neither is."""
+    side, name = _SIDES.get(text(cite, "side"), ""), text(cite, "speaker")
+    return f"{name} ({side or 'side not known'})" if name else side
+
+
 def _speaking(fact: Rec) -> str:
-    """Who was speaking, from the sides of the fact's citations."""
-    sides = list(dict.fromkeys(_SIDES[text(c, "side")] for c in recs(fact, "citations") if text(c, "side") in _SIDES))
-    return (" and ".join(sides) + " speaking") if sides else "speaker's side not known"
+    """Who was speaking, by name and side, from the fact's citations. The name is given so the model never borrows one
+    from a neighbouring fact."""
+    who = list(dict.fromkeys(w for w in map(_speaker, recs(fact, "citations")) if w))
+    return (" and ".join(who) + " speaking") if who else "speaker's side not known"
 
 
 def source_label(fact: Rec, documents: Documents) -> str:
-    """Where a fact comes from, for the model to read: the document, its type and, for a call, the side that was speaking.
+    """Where a fact comes from, for the model to read: the document, its type and, for a call, who was speaking.
     "" for a bid with no documents on record, or an unknown document."""
     no = doc_no(fact)
     doc = documents.get(no) if documents and no else None
@@ -78,18 +85,48 @@ def first_page(fact: Rec) -> Json:
     return cites[0].get("page_label") if cites else None
 
 
-def brief(f: Rec, documents: Documents | None = None) -> Rec:
-    """A fact in a line of keys. `source`, `replaced` and `stale` are there only when they apply."""
+def brief(f: Rec, documents: Documents | None = None, facts_by_id: Mapping[str, Rec] | None = None) -> Rec:
+    """A fact in a line of keys. `source`, `replaced` and `stale` are there only when they apply; with `facts_by_id`, a
+    replaced fact also gives the text of the fact that replaced it."""
     out: Rec = {"fact_id": f["fact_id"], "category": f["category"], "flags": f["flags"], "status": f["status"],
                 "text": f["text"], "page": first_page(f), "edited": f["edited"], "deleted": f["deleted"]}
     source = source_label(f, documents or {})
     if source:
         out["source"] = source
-    if "replaced" in strs(f, "flags"):
-        out["replaced"] = True
+    mark_replaced(out, f, facts_by_id)
     if f.get("stale"):
         out["stale"] = f["stale"]
     return out
+
+
+def add_value(row: Rec, f: Rec) -> None:
+    """A fact that states a keyed value says so. When its own value is no longer the current one it says which is; when
+    the sources disagree and a person must choose (needs_review), the value picked for now is no current value: it says
+    the value is disputed, and the fact's own value still stands."""
+    if not f.get("key"):
+        return
+    row["key"] = f["key"]
+    now = sub(f, "value_now")
+    if not now:
+        return
+    if text(now, "status") == "needs_review":
+        row["disputed_value"] = (f"sources disagree on {f['key']}: this fact states {f.get('value')}, another states "
+                                 f"{now['value']}; a person must choose, so neither replaces the other (get_values lists them)")
+    else:
+        row["current_value"] = f"{now['value']} (this fact states {f.get('value')}; get_values has why the value differs)"
+
+
+def mark_replaced(out: Rec, f: Rec, facts_by_id: Mapping[str, Rec] | None = None) -> None:
+    """A replaced fact says so, and names the fact that replaced it when one did, with its text when `facts_by_id` has it,
+    so the answer can say what replaced it without another lookup."""
+    if "replaced" not in strs(f, "flags"):
+        return
+    out["replaced"] = True
+    by = text(f, "replaced_by")
+    if by:
+        out["replaced_by"] = by
+        if facts_by_id and by in facts_by_id:
+            out["replaced_by_text"] = text(facts_by_id[by], "text")
 
 
 def _members(fact: Rec, facts_by_id: Mapping[str, Rec]) -> tuple[str, str, list[Rec]]:
@@ -130,7 +167,7 @@ def _link(member: Rec, r: Rec, p: _Point) -> Rec | None:
     entry: Rec = {"relation": words}
     if p.many:
         entry["of"] = member["fact_id"]
-    entry["fact"] = brief(other, p.documents)
+    entry["fact"] = brief(other, p.documents, p.facts_by_id)
     return entry
 
 
@@ -161,7 +198,7 @@ def point(fact: Rec, facts_by_id: Mapping[str, Rec], conflicts: Sequence[Rec], *
     kind, title, members = _members(fact, facts_by_id)
     ids = {text(m, "fact_id") for m in members}
     found = _linked(members, facts_by_id, documents)
-    members_json: list[Json] = [brief(m, documents) for m in members]
+    members_json: list[Json] = [brief(m, documents, facts_by_id) for m in members]
     linked: list[Json] = [e for _, e in found[:max_linked]]
     open_conflicts: list[Json] = [{"id": c["id"], "title": c["title"], "status": c["status"]}
                                   for c in conflicts if c.get("status") == "open" and ids & set(strs(c, "fact_ids"))]

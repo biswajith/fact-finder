@@ -6,7 +6,7 @@ from collections.abc import Sequence
 
 from ..domain import names as N
 from ..domain import words
-from ..domain.records import Rec, recs, rec_list, strs, sub, text
+from ..domain.records import Rec, recs, rec_list, strs, text
 from ..domain.types import Json
 from ..ledger import State
 from ..summaries import BY_KEY, SECTIONS, from_picture
@@ -17,6 +17,7 @@ from .ctx import Ctx
 from .errors import ToolError
 from .points import Documents
 from .search import Corpus, Query, documents_of, load_corpus, search
+from .vectors import Near
 
 MAX_FACTS_PER_GET = 20
 MAX_NAMES = 80
@@ -29,9 +30,24 @@ _EMPTY: tuple[Json, ...] = (None, "", [], {}, False)
 
 
 async def search_tool(ctx: Ctx, a: SearchArgs) -> Rec:
+    """Words, and with an embedder the meaning too (chat/vectors.py): a fact worded otherwise than the query is still found.
+    A section is read whole, so it is not searched by meaning."""
     corpus: Corpus = load_corpus(ctx.ledger)
     q = Query(a.query or "", a.section or "", a.label or "", a.category, a.flag, a.status, a.edited, a.limit)
-    return search(corpus, q, a.queries, sent=ctx.sent)
+    asked = a.queries if a.queries is not None else [a.query or ""]
+    by_query = not (a.section or "").strip() and any(x.strip() for x in asked)
+    near = await _near(ctx, corpus, asked) if by_query else None
+    out = search(corpus, q, a.queries, sent=ctx.sent, near=near)
+    if by_query and near is None:
+        out["note"] = " ".join(x for x in (text(out, "note"), "Searched by words only: the search by meaning is not available.") if x)
+    return out
+
+
+async def _near(ctx: Ctx, corpus: Corpus, asked: list[str]) -> list[Near] | None:
+    """Each query's facts by meaning; None when the search by meaning cannot run."""
+    if ctx.vectors is None:
+        return None
+    return await ctx.vectors.near(ctx.ledger.bid.paths, corpus.facts, asked)
 
 
 def fact_full(f: Rec, state: State | None = None, documents: Documents | None = None) -> Rec:
@@ -55,23 +71,13 @@ def fact_full(f: Rec, state: State | None = None, documents: Documents | None = 
         source = points.source_label(f, documents)
         if source:
             out["source"] = source
-        if "replaced" in strs(f, "flags"):
-            out["replaced"] = True
+        points.mark_replaced(out, f, {text(x, "fact_id"): x for x in state.facts})
         if f.get("stale"):
             out["stale"] = f["stale"]
-        add_value(out, f)
+        points.add_value(out, f)
         p = points.point(f, {text(x, "fact_id"): x for x in state.facts}, state.conflicts, documents=documents)
         out.update(points.point_parts(p, text(f, "fact_id")))
     return out
-
-
-def add_value(row: Rec, f: Rec) -> None:
-    """A fact that states a keyed value says so, and says the current value when it is no longer its own."""
-    if f.get("key"):
-        row["key"] = f["key"]
-        now = sub(f, "value_now")
-        if now:
-            row["current_value"] = f"{now['value']} (this fact states {f.get('value')}; get_values has why the value differs)"
 
 
 async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
@@ -200,6 +206,7 @@ def _listed_names(facts: Sequence[Rec]) -> Rec:
 
 def _about_rows(ctx: Ctx, facts: Sequence[Rec], documents: Documents) -> list[Json]:
     """The facts as search rows; one already sent this turn is its ID with `sent_before`."""
+    by_id = {text(x, "fact_id"): x for x in ctx.ledger.state().facts}
     out: list[Json] = []
     for f in facts[:ABOUT_LIMIT]:
         fid = text(f, "fact_id")
@@ -207,8 +214,8 @@ def _about_rows(ctx: Ctx, facts: Sequence[Rec], documents: Documents) -> list[Js
             out.append({"fact_id": fid, "sent_before": True})
             continue
         ctx.sent.add(fid)
-        row = points.brief(f, documents)
-        add_value(row, f)
+        row = points.brief(f, documents, by_id)
+        points.add_value(row, f)
         if f.get("value"):
             row["value"] = f["value"]
         out.append(row)

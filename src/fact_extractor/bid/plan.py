@@ -53,14 +53,13 @@ def call_tokens(model: str, input_tokens: int, cached: int, *, output: int) -> T
     return Tokens(input_tokens, cached, output, dollars or 0.0, dollars is not None)
 
 
-def plan_rows(doc: Tagged, votes: int | None = 3, playbook: playbooks.Playbook | None = None, *, relates: bool = True) -> list[Rec]:
-    """The calls of the first round of one extraction: every unit labelled `votes` times and stated once, one contradiction
-    check and one cross-reference call. With a `playbook` only its calls are listed (and `votes` None means the playbook's
-    own), and RELATE adds one call per batch of units when a document comes before this one (`relates`). The group and summary calls that follow depend on the facts found and
-    are not listed."""
+def plan_rows(doc: Tagged, votes: int | None, playbook: playbooks.Playbook, *, relates: bool = True) -> list[Rec]:
+    """The calls of the first round of one extraction: every unit labelled `votes` times (None or 0: the playbook's own)
+    and stated once, and the other calls the playbook makes. RELATE adds one call per batch of units when a document comes
+    before this one (`relates`). The group and summary calls that follow depend on the facts found and are not listed."""
     cfg = Config()
-    calls = playbook.calls if playbook is not None else ("LABEL", "STATE", "CHECK", "XREF")
-    votes = votes or (playbook.votes if playbook is not None else 3)
+    calls = playbook.calls
+    votes = votes or playbook.votes
 
     def pages(ids: list[str]) -> str:
         return f"{doc.anchors[UnitId(ids[0])].page}-{doc.anchors[UnitId(ids[-1])].page}"

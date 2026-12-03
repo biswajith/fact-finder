@@ -44,13 +44,12 @@ def test_a_repeated_sentence_pairs_in_sequence():
     old = doc_of(a, b, a)
     new = doc_of(a, "A new sentence is here.", b, a)
     ou, nu = list(old.anchors.values()), list(new.anchors.values())
-    got = reissue.align(old, new)
+    got = reissue._match(old, new)[0]
     texts = [x.text for x in nu]
-    pairs = {texts.index(a): None}
     first, second = [n for n, x in enumerate(nu) if x.text == a]
     assert got[nu[first].id] == [x.id for x in ou if x.text == a][0]
     assert got[nu[second].id] == [x.id for x in ou if x.text == a][1]
-    assert nu[texts.index("A new sentence is here.")].id not in got and len(got) == len(nu) - 1 and pairs
+    assert nu[texts.index("A new sentence is here.")].id not in got and len(got) == len(nu) - 1
 
 
 def test_merge_maps_chains_reissues():

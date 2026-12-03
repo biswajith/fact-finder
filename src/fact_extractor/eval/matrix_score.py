@@ -206,9 +206,13 @@ def report(s: Score, ref: Rec) -> str:
 
 
 def documents_of(ref: Rec, numbers: Mapping[str, int]) -> dict[str, int]:
-    """The reference's document keys to the bid's numbers, by doc_id (`numbers`: doc_id to number)."""
+    """The reference's document keys to the bid's numbers, by doc_id (`numbers`: doc_id to number).
+    Raises ValueError when the bid lacks a document the reference names: it is the wrong bid, or a document is missing."""
     docs = sub(ref, "documents")
-    return {k: numbers[text(docs, k)] for k in docs if text(docs, k) in numbers}
+    missing = [text(docs, k) for k in docs if text(docs, k) not in numbers]
+    if missing:
+        raise ValueError(f"the reference names documents the bid does not have: {', '.join(missing)}; the bid has: {', '.join(numbers)}")
+    return {k: numbers[text(docs, k)] for k in docs}
 
 
 __all__ = ["Score", "documents_of", "part_map", "report", "resolve", "score", "unit_refs"]

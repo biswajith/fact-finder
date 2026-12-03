@@ -75,6 +75,14 @@ async def test_a_picture_is_served_from_the_file_and_a_reading_gives_its_picture
     assert (await c.get(f"{doc}/pictures/p1.1.png")).status_code == 404
 
 
+async def test_a_picture_of_a_document_whose_uploaded_file_is_gone_is_a_404_that_says_so(api, tmp_path):
+    c, doc = api
+    [uploaded] = tmp_path.rglob("*rfp.docx")
+    uploaded.unlink()
+    r = await c.get(f"{doc}/pictures/p1.f1.png")
+    assert r.status_code == 404 and r.json()["detail"] == "the uploaded file of this document is missing"
+
+
 async def test_a_documents_pictures_come_with_their_reading_and_state(api):
     c, doc = api
     got = (await c.get(f"{doc}/pictures")).json()["pictures"]

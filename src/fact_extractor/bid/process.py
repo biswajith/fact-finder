@@ -1,6 +1,6 @@
 """Reading a bid: for each confirmed document, read the file, give each unit of a call its speaker and side, extract (or
 re-extract a reissue against its previous version), RELATE it against the earlier documents of every type, and store the result;
-then GROUP across the bid, the pair check and the build.
+then GROUP across the bid, the pair check, RULES (our plans against the buyer's rules) and the build.
 
 RELATE is asked again every time for the units an earlier answer left unanswered, and for a document whose earlier
 documents changed (one was added that sorts before it); there is no separate command for it.
@@ -12,7 +12,6 @@ from __future__ import annotations
 
 import asyncio
 import dataclasses
-from collections import Counter
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
@@ -29,8 +28,8 @@ from ..llm import CallLog, DecisionsClient, LLMClient
 from ..read import read_bytes, tag
 from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
 from . import group as group_mod
-from . import intake, pairs, reissue, relate
-from .build import build
+from . import breaches, intake, pairs, reissue, relate
+from .build import build, counts
 from .levels import apply_levels, with_voices
 from .manifest import Bid, BidDocument, Manifest
 from .order import authority, issue_order
@@ -97,10 +96,7 @@ async def suggest_speakers(bid: Bid, no: int, client: LLMClient) -> BidDocument 
 def earlier_documents(bid: Bid, m: Manifest, doc: BidDocument) -> list[relate.Earlier]:
     """The documents RELATE reads `doc` against: every document before it in issue order that is extracted and whose
     units were stored, whatever its type: the buyer's, a call or the notes. Each pair of documents is so compared once,
-    the later against the earlier. A reissue is not read against the version it replaces. Empty for a playbook that
-    relates to nothing."""
-    if playbooks.load(doc.playbook).relate_to != "earlier documents":
-        return []
+    the later against the earlier. A reissue is not read against the version it replaces."""
     out = []
     for e in issue_order(m):
         if e.no == doc.no:
@@ -119,7 +115,7 @@ def holds_section_refs(m: Manifest, doc: BidDocument, pb: playbooks.Playbook) ->
     an addendum, and on any buyer document issued after another (an RFP's attachments sent as their own file point at
     the RFP). Decided by the manifest, not by what is read yet: a reference held before its target is read is settled
     when RELATE runs again."""
-    if "RELATE" not in pb.calls or pb.relate_to != "earlier documents":
+    if "RELATE" not in pb.calls:
         return False
     if pb.role != "base":
         return True
@@ -146,7 +142,7 @@ def known_keys(bid: Bid, no: int) -> dict[str, str]:
 
 def needs_relate(bid: Bid, m: Manifest | None = None) -> list[int]:
     """The numbers of the extracted documents whose stored RELATE answers were made against other documents than the
-    earlier buyer documents now in the bid (a document was added that sorts before them)."""
+    documents now before them in the bid, of any type (a document was added that sorts before them)."""
     m = m or bid.manifest()
     out = []
     for d in m.documents:
@@ -186,9 +182,7 @@ def _with_held_q(rel: Rec, tagged: Tagged, facts: list[Rec], *, report: Rec, pb:
         apply_levels(q, pb)
         kept.append(q)
     _facts.mark_conflicts(kept)
-    report["facts"] = len(kept)
-    report["by_category"] = dict(Counter(text(f, "category") for f in kept))
-    report["by_status"] = dict(Counter(text(f, "status") for f in kept))
+    report.update(counts(kept))
     return kept
 
 
@@ -305,6 +299,8 @@ class Reader:
         self._say(no, "cut", "done", detail=f"{len(tagged.anchors)} units{seen}")
         self._say(no, "extract", "running")
         result = await self._extract(d, pb, tagged)
+        if self.opts.model:
+            result.report["model"] = self.opts.model
         if pictures is not None:
             result.report["pictures"] = dataclasses.asdict(pictures)
         for r in result.facts:
@@ -353,7 +349,7 @@ class Reader:
 
     async def run(self, decisions: DecisionsClient | None) -> tuple[int, list[str]]:
         """Read every confirmed document in issue order, ask RELATE again where documents were added before others and for
-        the units left unanswered, then GROUP, the pair check and the fact list. Returns the number of facts and the
+        the units left unanswered, then GROUP, the pair check, RULES and the fact list. Returns the number of facts and the
         failures (`d<no>: message`)."""
         m = self.bid.manifest()
         todo = [d for d in issue_order(m) if d.confirmed and not d.result]
@@ -406,7 +402,9 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     """Run the bid-level model calls, store what they answer, and build the fact list again. GROUP runs over the bid's
     facts (a category already answered for the same facts is not asked again), then the pair check over the pairs code lists
     (a pair already answered is not asked again; one that was skipped is). With no client or no checker that part is not
-    run (every pair is recorded as skipped). Steps are reported as document 0, steps `group`, `pairs` and `build`."""
+    run (every pair is recorded as skipped). Then RULES: our plans against the buyer's rules, whichever came first (asked
+    again only when the plans or the rules change). Steps are reported as document 0, steps `group`, `pairs`, `rules` and
+    `build`."""
     def tell(step: str, status: str, detail: str = "") -> None:
         if say:
             say(StepEvent(0, step, status, detail))
@@ -429,6 +427,12 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
         write_json(bid.paths.pairs, answers)
     answered = sum(1 for p in found if not sub(answers, p.id).get("skipped"))
     tell("pairs", "done", f"{answered} of {len(found)} pairs answered")
+    tell("rules", "running")
+    old = read_json_or(bid.paths.breaches, {})
+    checked = await breaches.check_rules(facts, client, stored=old if isinstance(old, dict) else {})
+    with bid.lock:
+        write_json(bid.paths.breaches, checked)
+    tell("rules", "done", f"{len(items(checked, 'breaks'))} plans break a rule" + ("" if checked.get("asked") else " (stored)"))
     tell("build", "running")
     facts = build(bid)
     tell("build", "done", f"{len(facts)} facts")

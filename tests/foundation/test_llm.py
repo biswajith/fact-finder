@@ -4,9 +4,10 @@
 from __future__ import annotations
 
 import asyncio
+import base64
 import json
 import sys
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Callable
 from types import SimpleNamespace
 
 import httpx
@@ -31,10 +32,15 @@ from fact_extractor.llm import (
     call_with_retry,
     cost,
     estimate,
+    purpose_of,
 )
+from fact_extractor.llm import embed as E
 from fact_extractor.llm.chat import ChatUsage
 from fact_extractor.llm.cost import CHAT, DECISIONS
+from fact_extractor.llm.embed import OpenAIEmbedder
 from fact_extractor.llm.openai_client import effort_param
+from fact_extractor.llm.picture import OpenAIPicture, PictureCall, data_url
+
 
 def _golden(kind: str) -> dict[str, dict[str, object]]:
     """A golden fixture (the loader sits beside the fixtures and is not a package)."""
@@ -128,9 +134,23 @@ def test_cost_uses_the_long_context_factors_above_the_threshold() -> None:
 
 
 def test_decisions_are_priced_on_input_only() -> None:
-    assert cost(Usage(input_tokens=1_000_000, output_tokens=5_000_000), "gpt-6-luna", kind="decisions") == pytest.approx(0.10)
+    assert estimate(DECISIONS, "gpt-6-luna", 1_000_000) == pytest.approx(0.10)
     assert estimate(DECISIONS, "gpt-6-luna", None) is None
     assert CHAT["gpt-6-luna"].cached_input == 0.01
+
+
+async def test_a_call_cut_off_by_a_timeout_is_logged() -> None:
+    class Slow:
+        async def complete(self, request: Request, on_text: Callable[[str], None]) -> Response:
+            await asyncio.sleep(5)
+            return Response("late", False, Usage())
+
+    log = CallLog()
+    logged = Logged(Slow(), log, model="gpt-6-luna", purpose=purpose_of)
+    with pytest.raises(CallFailed, match="timeout"):
+        await call_with_retry(lambda: logged.complete(REQ, lambda _t: None), RetryPolicy(timeout=0.02, error_retries=0))
+    assert len(log.entries) == 1 and log.entries[0].error.startswith("cancelled")
+    assert log.failed() == log.entries
 
 
 async def test_a_logged_client_records_each_call_and_its_failures() -> None:
@@ -236,6 +256,59 @@ async def test_the_chat_assembles_tool_calls_and_reports_usage() -> None:
     assert seen["tool_choice"] == "none" and seen["tools"] == tools and seen["prompt_cache_key"] == "fxchat-1"
     assert seen["reasoning_effort"] == "none" and seen["max_completion_tokens"] == 8000
 
+
+
+class _Streams:
+    """An SDK whose every create() plays the next of `streams`, and remembers whether each was closed."""
+
+    def __init__(self, *streams: list[SimpleNamespace]) -> None:
+        self.streams = list(streams)
+        self.closed: list[bool] = []
+
+    @property
+    def chat(self) -> SimpleNamespace:
+        return SimpleNamespace(completions=self)
+
+    async def create(self, **_kw: object) -> object:
+        chunks, at = self.streams.pop(0), len(self.closed)
+        self.closed.append(False)
+        sdk = self
+
+        class Stream:
+            def __aiter__(self):  # type: ignore[no-untyped-def]
+                return self._gen()
+
+            async def _gen(self):  # type: ignore[no-untyped-def]
+                for c in chunks:
+                    yield c
+
+            async def close(self) -> None:
+                sdk.closed[at] = True
+
+        return Stream()
+
+
+async def test_a_runaway_tool_call_is_cut_and_made_again_once() -> None:
+    usage = SimpleNamespace(prompt_tokens=50, completion_tokens=5, prompt_tokens_details=None)
+    runaway = [_delta(calls=[_tc(0, "c1", "get_values", '{"query":"date","')])] + [_delta(calls=[_tc(0, None, None, " " * 4000)])] * 10
+    fine = [_delta(calls=[_tc(0, "c2", "get_values", '{"query":"date"}')]), SimpleNamespace(choices=[], usage=usage)]
+    chat = OpenAIChat("m", api_key="not-a-key")
+    chat._client = sdk = _Streams(runaway, fine)  # type: ignore[assignment]
+    events = [e async for e in chat.stream([{"role": "user", "content": "q"}], [])]
+    assert events == [ToolCall("c2", "get_values", '{"query":"date"}'), ChatUsage(50, None, 5, "m")]
+    assert sdk.closed == [True, False]  # cut where it was seen, not read to the end
+
+    chat._client = sdk = _Streams(runaway, runaway, fine)  # type: ignore[assignment]
+    (cut,) = [e async for e in chat.stream([{"role": "user", "content": "q"}], [])]
+    assert isinstance(cut, ToolCall) and 16_000 < len(cut.arguments) < 20_100 and len(sdk.streams) == 1  # made again once only
+
+
+async def test_a_runaway_tool_call_after_text_is_not_made_again() -> None:
+    runaway = [_delta("Looking. ")] + [_delta(calls=[_tc(0, "c1", "search", " " * 4000)])] * 10
+    chat = OpenAIChat("m", api_key="not-a-key")
+    chat._client = sdk = _Streams(runaway, [_delta("never")])  # type: ignore[assignment]
+    events = [e async for e in chat.stream([{"role": "user", "content": "q"}], [])]
+    assert events[0] == "Looking. " and isinstance(events[1], ToolCall) and len(sdk.streams) == 1
 
 async def test_the_compose_call_sends_no_tools_and_has_its_own_budget() -> None:
     seen: dict[str, object] = {}
@@ -411,3 +484,80 @@ async def test_the_chat_request_keeps_the_tools_unless_refused_or_empty_and_asks
     assert empty["tools"] is openai.omit and empty["tool_choice"] is openai.omit
     assert default["stream_options"] == {"include_usage": True}
     assert events[0] == "hi" and events[-1] == ChatUsage(500, 400, 7, "m")  # the usage comes out last
+
+
+# --- embeddings and pictures ------------------------------------------------------------
+
+
+def _embed_sdk(seen):
+    class Embeddings:
+        async def create(self, **kw):
+            seen.append(kw)
+            # answers out of order, vector = [index, len(text)]
+            data = [SimpleNamespace(index=i, embedding=[float(i), float(len(t))]) for i, t in enumerate(kw["input"])]
+            return SimpleNamespace(data=list(reversed(data)))
+    return SimpleNamespace(embeddings=Embeddings())
+
+
+async def test_the_embedder_batches_guards_blank_texts_and_keeps_the_order_of_the_texts(monkeypatch):
+    monkeypatch.setattr(E, "EMBED_BATCH", 2)
+    seen = []
+    e = OpenAIEmbedder("m", dimensions=8, api_key="not-a-key")
+    e._client = _embed_sdk(seen)
+    assert await e.embed(["a", "", "ccc"]) == [[0.0, 1.0], [1.0, 1.0], [0.0, 3.0]]
+    assert [s["input"] for s in seen] == [["a", " "], ["ccc"]]
+    assert all(s["model"] == "m" and s["dimensions"] == 8 for s in seen)
+    assert await e.embed([]) == [] and len(seen) == 2
+
+
+def _picture_sdk(seen, reply):
+    class Completions:
+        async def create(self, **kw):
+            seen.update(kw)
+            if isinstance(reply, Exception):
+                raise reply
+            return reply
+    return SimpleNamespace(chat=SimpleNamespace(completions=Completions()))
+
+CALL = PictureCall(b"\x89PNG", "image/png", "SYS", "TASK", {"type": "object"}, effort="low", purpose="PICTURE p1")
+
+
+def test_a_picture_goes_as_a_base64_data_url():
+    assert data_url(CALL) == "data:image/png;base64," + base64.b64encode(b"\x89PNG").decode()
+
+
+async def test_a_picture_is_sent_with_its_task_and_schema_and_the_answer_and_tokens_are_read():
+    seen = {}
+    usage = SimpleNamespace(prompt_tokens=900, completion_tokens=40, prompt_tokens_details=SimpleNamespace(cached_tokens=0))
+    reply = SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content='{"a":1}'))], usage=usage)
+    p = OpenAIPicture("m", api_key="not-a-key")
+    p._client = _picture_sdk(seen, reply)
+    text, used = await p.read(CALL)
+    assert text == '{"a":1}' and (used.input_tokens, used.output_tokens) == (900, 40)
+    sys_msg, user = seen["messages"]
+    assert sys_msg == {"role": "system", "content": "SYS"}
+    assert user["content"] == [{"type": "text", "text": "TASK"},
+                               {"type": "image_url", "image_url": {"url": data_url(CALL), "detail": "high"}}]
+    assert seen["response_format"]["json_schema"] == {"name": "reading", "schema": {"type": "object"}, "strict": True}
+    assert seen["reasoning_effort"] == "low"
+    [entry] = p.log.entries
+    assert entry.purpose == "PICTURE p1" and entry.usage.input_tokens == 900
+
+
+async def test_a_picture_without_usage_or_content_reads_as_empty():
+    p = OpenAIPicture("m", api_key="not-a-key")
+    p._client = _picture_sdk({}, SimpleNamespace(choices=[SimpleNamespace(message=SimpleNamespace(content=None))], usage=None))
+    text, used = await p.read(CALL)
+    assert text == "" and used.input_tokens == 0
+
+
+async def test_a_picture_maps_sdk_errors_to_ours_and_logs_the_failure():
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    limited = openai.RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
+    broken = openai.APIConnectionError(request=request)
+    for error, want in ((limited, RateLimited), (broken, CallFailed), (TimeoutError("late"), CallFailed)):
+        p = OpenAIPicture("m", api_key="not-a-key")
+        p._client = _picture_sdk({}, error)
+        with pytest.raises(want):
+            await p.read(CALL)
+        assert p.log.entries[0].error

@@ -3,7 +3,7 @@
 import pytest
 from apikit import client, create_app, make_services, settings_for
 from apikit_facts import ALL_NO_BID, events_of
-from chatkit import ScriptedChat, call
+from chatkit import ScriptedChat, call, ctx_of, summaries, use
 
 from fact_extractor.llm import ModelUnavailable
 
@@ -233,3 +233,23 @@ async def test_a_stored_writeup_is_served_as_checked_and_an_unknown_one_is_not(r
         assert got.status_code == 200 and got.json()["sections"][0]["exhibits"][0] == {**stored["sections"][0]["exhibits"][0], "picture": ""}
         assert (await c.get(f"{BID}/chat/writeups/w_9999999999")).status_code == 404
         assert (await c.get(f"{BID}/chat/writeups/..%2Fbid")).status_code == 404
+
+
+async def test_a_chart_the_chat_drew_is_served_as_stored_and_an_unknown_one_is_not(root):
+    from fact_extractor.api.wire import ChartView
+    from fact_extractor.bid.manifest import Bid
+    from fact_extractor.ledger import Ledger
+    from fact_extractor.store import Layout
+
+    drawn = await use(ctx_of(Ledger(Bid(Layout(root), "b1")), summaries()), "chart", kind="bar", title="Due dates", unit="days", points=[
+        {"label": "Bids", "value": 3, "fact_ids": ["f_d1"]}, {"label": "Ghost", "value": 9, "fact_ids": ["f_nope"]}])
+    app, _ = app_with(root)
+    async with client(app) as c:
+        got = await c.get(f"{BID}/chat/charts/{drawn['chart_id']}")
+        assert got.status_code == 200
+        view = ChartView.model_validate(got.json())
+        assert (view.id, view.kind, view.title, view.unit) == (drawn["chart_id"], "bar", "Due dates", "days")
+        assert [(p.label, p.value, p.fact_ids, p.disputed) for p in view.points] == [("Bids", 3.0, ["f_d1"], True)]  # f_d1 is in the bid's open conflict
+        assert view.dropped == drawn["dropped"] and len(view.dropped) == 1
+        assert (await c.get(f"{BID}/chat/charts/c_9999999999")).status_code == 404
+        assert (await c.get(f"{BID}/chat/charts/..%2Fmanifest")).status_code == 404

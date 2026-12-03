@@ -64,3 +64,19 @@ def rec_list(value: Json) -> list[Rec]:
 def as_list(values: Iterable[Json]) -> list[Json]:
     """A `list[Json]` of any iterable of JSON values (a list of objects is not a list of JSON to the type checker)."""
     return list(values)
+
+
+def is_q(rec: Mapping[str, Json]) -> bool:
+    """Whether the fact is a contradiction (category Q)."""
+    return text(rec, "category") == "Q"
+
+
+def is_replaced(rec: Mapping[str, Json]) -> bool:
+    """Whether the fact carries the flag `replaced`."""
+    return "replaced" in items(rec, "flags")
+
+
+def add_flag(rec: Rec, name: str) -> None:
+    """Add the flag `name` to the fact's flags, once."""
+    if name not in items(rec, "flags"):
+        rec["flags"] = [*items(rec, "flags"), name]

@@ -2,8 +2,7 @@
 
 from __future__ import annotations
 
-import pytest
-from conftest import ScriptedClient, sample_pages, task_name
+from conftest import ScriptedClient, task_name
 
 from fact_extractor import playbooks
 from fact_extractor.domain.units import Tagged
@@ -28,11 +27,6 @@ STATEMENTS = {
 def tag_pages(doc_id: str, pages: list) -> Tagged:
     """The document of old-style page blocks, tagged for the model."""
     return tag(cut_pages(doc_id, pages))
-
-
-@pytest.fixture
-def doc() -> Tagged:
-    return tag_pages("rfp-001", sample_pages())
 
 
 def ids_of(req) -> list[str]:

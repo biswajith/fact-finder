@@ -21,7 +21,6 @@ from ..store import BidPaths, Layout, atomic_write, check_name, read_json, write
 from . import labels
 
 SIDES = ("buyer", "ours", "other", "unknown")  # other: a named party that is neither the buyer nor us
-STATUSES = ("uploaded", "confirmed", "extracting", "extracted", "failed")
 _LOCKS: dict[str, threading.RLock] = {}
 _LOCKS_GUARD = threading.Lock()
 _ISO = re.compile(r"^\d{4}-\d{2}-\d{2}$")
@@ -96,7 +95,7 @@ class BidDocument:
     voices: dict[str, str] | None = None  # who speaks each unit of a call; None until read
     speakers_model: Rec | None = None
     result: str = ""  # the stored result this document was extracted to; "" until it is
-    status: str = "uploaded"
+    status: str = "uploaded"  # uploaded, confirmed, extracting, extracted, failed
     error: str = ""
     label: str = ""  # the short name a person reads ("RFP", "Addendum 1"); see `labels`
 

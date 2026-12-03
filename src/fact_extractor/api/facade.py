@@ -11,11 +11,12 @@ that cite the caller's keys. Nothing is read from or written to disk.
 
 from __future__ import annotations
 
-from collections.abc import Mapping, Sequence
+from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Literal
 
 from .. import playbooks
+from ..domain import records as rec
 from ..domain.units import SourceUnit as SourceUnit
 from ..domain.units import Tagged
 from ..extract import Config, Job, extract
@@ -74,22 +75,6 @@ def document_from_units(doc_id: str, units: Sequence[SourceUnit]) -> tuple[Tagge
     return _to_tagged_document(tagged), id_to_key
 
 
-def _text(value: object) -> str:
-    return value if isinstance(value, str) else ""
-
-
-def _texts(value: object) -> list[str]:
-    return [v for v in value if isinstance(v, str)] if isinstance(value, list) else []
-
-
-def _mappings(value: object) -> list[Mapping[str, object]]:
-    return [v for v in value if isinstance(v, dict)] if isinstance(value, list) else []
-
-
-def _int(value: object) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
-
-
 async def label_units(
     doc_id: str, units: Sequence[SourceUnit], client: LLMClient, *, votes: int = 3
 ) -> LabelResult:
@@ -104,46 +89,42 @@ async def label_units(
         return LabelResult((), 0, (), 0, 0)
     run = await extract(doc, playbooks.load("rfp"), client, job=Job(doc_id, Config(votes=votes)))
 
-    records: list[Mapping[str, object]] = [r for r in run.facts]
-    index_of = {_text(r.get("fact_id")): n for n, r in enumerate(records)}
+    records = list(run.facts)
+    index_of = {rec.text(r, "fact_id"): n for n, r in enumerate(records)}
     facts: list[LabelledFact] = []
     for r in records:
         keys: list[str] = []
-        problems = _texts(r.get("problems"))
-        for c in _mappings(r.get("citations")):
-            key = id_to_key.get(_text(c.get("id")))
+        problems = rec.strs(r, "problems")
+        for c in rec.recs(r, "citations"):
+            key = id_to_key.get(rec.text(c, "id"))
             if key is None:
                 if "cited an unknown unit" not in problems:
                     problems.append("cited an unknown unit")
             elif key not in keys:
                 keys.append(key)
-        status = _text(r.get("status"))
+        status = rec.text(r, "status")
         status = status if status in _STATUSES else "needs_review"
         if not keys:
             status = "needs_review"
-        conflicts = tuple(index_of[f] for f in _texts(r.get("conflicts")) if f in index_of)
+        conflicts = tuple(index_of[f] for f in rec.strs(r, "conflicts") if f in index_of)
         facts.append(
             LabelledFact(
-                category=_text(r.get("category")),
-                text=_text(r.get("text")),
+                category=rec.text(r, "category"),
+                text=rec.text(r, "text"),
                 unit_keys=tuple(keys),
-                flags=tuple(_texts(r.get("flags"))),
+                flags=tuple(rec.strs(r, "flags")),
                 status="valid" if status == "valid" else ("conflict" if status == "conflict" else "needs_review"),
                 problems=tuple(problems),
                 conflicts_with=conflicts,
             )
         )
 
-    calls = _mappings(run.report.get("calls"))
-    input_tokens = sum(_int(_as_map(c.get("usage")).get("input_tokens")) for c in calls)
+    calls = rec.recs(run.report, "calls")
+    input_tokens = sum(rec.number(rec.sub(c, "usage"), "input_tokens") for c in calls)
     return LabelResult(
         facts=tuple(facts),
         calls=len(calls),
-        failed_calls=tuple(_texts(run.report.get("failed_calls"))),
+        failed_calls=tuple(rec.strs(run.report, "failed_calls")),
         input_tokens=input_tokens,
-        output_tokens=_int(run.report.get("output_tokens")),
+        output_tokens=rec.number(run.report, "output_tokens"),
     )
-
-
-def _as_map(value: object) -> Mapping[str, object]:
-    return value if isinstance(value, dict) else {}

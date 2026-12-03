@@ -9,11 +9,9 @@ flags: [post-award, risk, unclear]
 precedence: [D, S, E, C, R, B]
 calls: [LABEL, STATE, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
-relate_to: earlier documents
 votes: 3
 level: 1
 visibility: external
-sections: []
 version: 1
 ---
 A POINT ON A FORM

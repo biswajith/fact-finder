@@ -1,3 +1,4 @@
+from fact_extractor.text import when
 from fact_extractor.text.normalize import missing_values, values
 
 
@@ -71,3 +72,10 @@ def test_a_date_written_without_its_year_supports_the_full_date():
     assert missing_values("Due 6/10.", ["Due 6/11."]) != set()
     # a full date in the source is read as a full date, not as a month and day
     assert missing_values("Due 2025-06-10.", ["Due June 10, 2024."]) == {"date:2025-06-10"}
+
+
+def test_when_reads_the_first_date_and_a_time_only_for_a_single_date():
+    assert when("Due 2027-03-05 at 14:00") == ("2027-03-05", "14:00")
+    assert when("Between 2027-03-05 and 2027-03-09 at 14:00") == ("2027-03-05", "")
+    assert when("Opens March 9, 2027, closes March 3, 2027") == ("2027-03-03", "")
+    assert when("no date here") == ("", "")

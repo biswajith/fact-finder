@@ -340,6 +340,46 @@ class WriteupView(Wire):
     checks: WriteupChecksView
 
 
+
+class ChartPointView(Wire):
+    label: str
+    value: float
+    series: str  # empty when the chart has one series
+    fact_ids: list[str]
+    disputed: bool = False  # a fact it cites is in an open conflict
+
+
+class ChartTaskView(Wire):
+    task: str
+    start: str  # YYYY-MM-DD
+    end: str  # YYYY-MM-DD; empty for a milestone
+    fact_ids: list[str]
+    estimated: bool = False  # its date was counted by code from `offset` after the task `after`, as its facts state
+    after: str = ""
+    offset: str = ""  # "30 days"
+    disputed: bool = False  # a fact it cites is in an open conflict
+
+
+class ChartView(Wire):
+    """A chart the chat drew (DECISIONS 1.19), as checked and stored: only values the facts it cites hold."""
+
+    id: str
+    kind: Literal["line", "bar", "gantt"]
+    title: str
+    unit: str
+    created: str
+    points: list[ChartPointView]  # line and bar
+    tasks: list[ChartTaskView]  # gantt
+    dropped: list[str]  # the values the model gave that were not drawn, each with why
+
+class ValueNowView(Wire):
+    """The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.6)."""
+
+    key: str
+    value: str
+    status: str  # decided (set by a person or the chat), auto_resolved, needs_review, ...
+
+
 class FactView(Open):
     fact_id: str
     category: str
@@ -353,6 +393,7 @@ class FactView(Open):
     level: int | None = None
     key: str | None = None
     value: str | None = None
+    value_now: ValueNowView | None = None  # set only when the key's current value is not this fact's own
     group_id: str = ""
     group_kind: str = ""
     group_title: str = ""
@@ -530,11 +571,8 @@ class CountsView(Wire):
 
 
 class OverviewView(Wire):
-    overview: Blob
     counts: CountsView
     by_category: dict[str, int]
-    has_post_award: bool
-    views: list[str]
 
 
 class ChatMessageView(Open):

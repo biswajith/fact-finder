@@ -8,14 +8,16 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
+import { useParam } from '../ui/useParam';
 import { ValueRow } from './ValueRow';
 import styles from './ValuesPage.module.css';
 
 /** One current value for each key, grouped by the thing it is about. Where documents disagree, the higher level wins until you decide. */
 export function ValuesPage() {
   const bid = useCurrentBid();
-  const [params, setParams] = useSearchParams();
-  const [q, setQ] = useState('');
+  const [params] = useSearchParams();
+  const [, setShow] = useParam('show');
+  const [q, setQ] = useState(() => params.get('q') ?? '');  // a fact's panel links here filtered to its key
   const values = useValues(bid.bid_id);
   const show = showOf(params.get('show'));
   const all = values.data ?? [];
@@ -26,7 +28,7 @@ export function ValuesPage() {
       <PageHead title="Values" sub={`${all.length} values, one current value for each. Where documents disagree, the higher level wins until you decide.`} />
       <div className={styles.tools}>
         <SearchField aria-label="Search the values" value={q} onChange={setQ} width="size-3400" placeholder="Search the values" />
-        <Picker aria-label="Show" selectedKey={show} width="size-3000" onSelectionChange={(k) => setParams(k === 'all' ? {} : { show: String(k) }, { replace: true })}>
+        <Picker aria-label="Show" selectedKey={show} width="size-3000" onSelectionChange={(k) => setShow(k === 'all' ? '' : String(k))}>
           {SHOWS.map((s) => <Item key={s.key}>{s.label}</Item>)}
         </Picker>
       </div>

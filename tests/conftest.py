@@ -48,7 +48,7 @@ Handler = Callable[[Request], "str | Exception"]
 class ScriptedClient(Scripted):
     """Fake model: a handler maps each request to output text or an exception (`llm.Scripted` with a default reply)."""
 
-    def __init__(self, handler: Handler, chunk: int = 7, truncate_at: int | None = None) -> None:
+    def __init__(self, handler: Handler, chunk: int = 7) -> None:
         super().__init__(default=handler, chunk=chunk)
         self.handler = handler
 

@@ -1,9 +1,6 @@
 import { expect, test } from '@playwright/test';
-import { removeBid } from './helpers';
 import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-const file = (name: string) => fileURLToPath(new URL(`./files/${name}`, import.meta.url));
+import { addFiles, fixture, removeBid } from './helpers';
 
 test('a bid goes from its details to a read fact list', async ({ page, request }) => {
   await removeBid(request, 'smoke-intake');
@@ -18,7 +15,7 @@ test('a bid goes from its details to a read fact list', async ({ page, request }
   await page.getByRole('button', { name: 'Next: documents' }).click();
 
   // documents: two files are read and proposed
-  await page.locator('input[type="file"]').first().setInputFiles([file('RFP 2026-04.pdf'), file('Deal notes.md')]);
+  await addFiles(page, [fixture('RFP 2026-04.pdf'), fixture('Deal notes.md')]);
   const table = page.getByRole('grid', { name: 'Documents of this bid' });
   await expect(table.getByRole('row', { name: /RFP 2026-04\.pdf/ })).toContainText('Ready to confirm');
   await expect(table.getByRole('row', { name: /Deal notes\.md/ })).toContainText('Deal notes');
@@ -40,15 +37,19 @@ test('a bid goes from its details to a read fact list', async ({ page, request }
   await page.getByRole('button', { name: 'Start reading' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The fact list is ready' })).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText('facts', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText('facts', { exact: true })).toBeVisible();
 
   // the bid is read: the nav lists its results, and the bids list says Read
   await page.goto('/');
   await expect(page.getByRole('row', { name: /Smoke intake/ })).toContainText('Read');
 
   // a fact read from the PDF shows the cited page as an image
-  await page.goto('/bids/smoke-intake/facts');
-  await page.getByRole('link').filter({ hasText: /RFP, page \d/ }).first().click();
+  type Cited = { fact_id: string; citations: { doc_no: number; page?: number | null }[] };
+  const { documents } = (await (await request.get('/api/bids/smoke-intake')).json()) as { documents: { no: number; file_name: string }[] };
+  const pdf = documents.find((d) => d.file_name.endsWith('.pdf'))!;
+  const listed = (await (await request.get('/api/bids/smoke-intake/facts?limit=100')).json()) as { items: { facts: Cited[] }[] };
+  const fromPdf = listed.items.flatMap((i) => i.facts).find((f) => f.citations.some((c) => c.doc_no === pdf.no && c.page))!;
+  await page.goto(`/bids/smoke-intake/facts?fact=${fromPdf.fact_id}`);
   await expect(page.getByRole('img', { name: /with the cited text marked/ })).toBeVisible();
 });
 
@@ -56,7 +57,7 @@ test('the speakers of a call are placed on a side and confirmed', async ({ page,
   await removeBid(request, 'call-check');
   await request.post('/api/bids', { data: { name: 'Call check', customer: 'Ulster County' } });
   await page.goto('/bids/call-check/intake');
-  await page.locator('input[type="file"]').first().setInputFiles([file('Kickoff call.json')]);
+  await addFiles(page, [fixture('Kickoff call.json')]);
   const table = page.getByRole('grid', { name: 'Documents of this bid' });
   await expect(table.getByRole('row', { name: /Kickoff call\.json/ })).toContainText('Call transcript');
   await page.getByRole('checkbox', { name: 'Select All' }).check();
@@ -81,7 +82,7 @@ test('with two buyer documents the review step lets the user set which one wins,
     const { no } = (await made.json()) as { no: number };
     await request.patch(`/api/bids/order-check/documents/${no}`, { data: { confirmed: true, ...patch } });
   };
-  await upload('RFP 2026-04.pdf', readFileSync(fileURLToPath(new URL('./files/RFP 2026-04.pdf', import.meta.url))), { playbook: 'rfp', issue_date: '2026-04-01' });
+  await upload('RFP 2026-04.pdf', readFileSync(fixture('RFP 2026-04.pdf')), { playbook: 'rfp', issue_date: '2026-04-01' });
   await upload('Addendum 1.md', Buffer.from('# Addendum 1\n\nProposals are now due June 24.\n'), { playbook: 'change-addendum', issue_date: '2026-05-01', issue_number: 1 });
 
   await page.goto('/bids/order-check/intake');
@@ -89,9 +90,9 @@ test('with two buyer documents the review step lets the user set which one wins,
   await page.getByRole('button', { name: /Which document wins/ }).click();
   const list = page.getByRole('list', { name: 'Documents, highest precedence first' });
   // without an order the later issue is first
-  await expect(list.getByRole('listitem').first()).toContainText('Addendum 1');
+  await expect(list.getByRole('listitem')).toHaveText([/Addendum 1/, /RFP/]);
   await page.getByRole('button', { name: /Move .*Addendum 1.* down/ }).click();
-  await expect(list.getByRole('listitem').first()).toContainText('RFP');
+  await expect(list.getByRole('listitem')).toHaveText([/RFP/, /Addendum 1/]);
   await page.getByRole('button', { name: 'Confirm order' }).click();
   await expect(page.getByRole('button', { name: 'Which document wins: set' })).toBeVisible();
   expect(((await (await request.get('/api/bids/order-check')).json()) as { precedence: string[] }).precedence).toHaveLength(2);

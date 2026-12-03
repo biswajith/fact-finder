@@ -59,6 +59,8 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT` | Reasoning effort of the call that writes the chat's final reply: `low` (default), `medium`, `high`, or `off` |
 | `FACT_EXTRACTOR_PARALLEL` | Calls at once while extracting. Default 48 |
 | `FACT_EXTRACTOR_RUNS` | The runs folder. Default `runs` |
+| `FACT_EXTRACTOR_CHAT_BREAKDOWN` | `off` stops the chat breaking a new question into the parts its answer is made of before it plans. Default on |
+| `FACT_EXTRACTOR_EMBED_MODEL` | The chat's search by meaning: an OpenAI embedding model. Default `text-embedding-3-small`; `off` searches by words only |
 | `FACT_EXTRACTOR_CHAT_PLANNING` | Gone. Every message gets a plan, and any value but `plan` is refused |
 | `OPENAI_BASE_URL` | A proxy or compatible endpoint, read by the `openai` SDK |
 

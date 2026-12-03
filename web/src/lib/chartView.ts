@@ -1,0 +1,71 @@
+// The layout of a chart the chat drew (DECISIONS 1.19): pure functions from the stored chart to what the SVG draws.
+// The values are the server's, checked against the facts they cite; nothing here computes a value that is shown as one.
+import type { ChartPoint, ChartTask } from '../api/types';
+import { MONTHS, dayText } from './dates';
+
+// A task is `estimated` when the server counted its date `offset` after the task `after`, as its facts state; it is never the model's date.
+
+/** The x-axis labels and the series, each in the order they first appear. */
+export function axes(points: ChartPoint[]): { labels: string[]; series: string[] } {
+  return { labels: [...new Set(points.map((p) => p.label))], series: [...new Set(points.map((p) => p.series))] };
+}
+
+/** The value of `series` at `label`, or null when the chart has none. */
+export const valueAt = (points: ChartPoint[], series: string, label: string): number | null =>
+  points.find((p) => p.series === series && p.label === label)?.value ?? null;
+
+/** Round ticks from 0 (or the lowest value, when it is below 0) to at least the highest: 0, 500, 1000, ... */
+export function ticks(values: number[], count = 5): number[] {
+  const lo = Math.min(0, ...values);
+  const hi = Math.max(0, ...values);
+  if (hi === lo) return [lo, lo + 1];
+  const raw = (hi - lo) / count;
+  const mag = 10 ** Math.floor(Math.log10(raw));
+  const step = [1, 2, 2.5, 5, 10].map((m) => m * mag).find((s) => s >= raw) ?? 10 * mag;
+  const out: number[] = [];
+  for (let v = Math.floor(lo / step) * step; v < hi + step - step / 1e6; v += step) out.push(Number(v.toPrecision(12)));
+  return out;
+}
+
+const compact = new Intl.NumberFormat('en-GB', { notation: 'compact', maximumFractionDigits: 1 });
+const full = new Intl.NumberFormat('en-GB', { maximumFractionDigits: 6 });
+export const tickText = (v: number): string => compact.format(v);
+export const valueText = (v: number, unit: string): string => `${full.format(v)}${unit ? ` ${unit}` : ''}`;
+
+const DAY = 86_400_000;
+const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / DAY;
+
+export interface GanttRow extends ChartTask { from: number; to: number; milestone: boolean }
+
+/** Each task's place on the time line, 0 to 1, and its ticks (at most `maxTicks`): the first day of each month the line
+ * crosses, or each Monday when it crosses fewer than two months. */
+export function gantt(tasks: ChartTask[], maxTicks = 8): { rows: GanttRow[]; months: { at: number; label: string }[] } {
+  const days = tasks.flatMap((t) => [dayOf(t.start), dayOf(t.end || t.start)]);
+  const first = Math.min(...days);
+  const last = Math.max(...days);
+  const pad = Math.max(3, Math.round((last - first) * 0.04));
+  const lo = first - pad;
+  const span = last + pad - lo;
+  const at = (day: number) => (day - lo) / span;
+  const rows = tasks.map((t) => ({ ...t, from: at(dayOf(t.start)), to: at(dayOf(t.end || t.start)), milestone: !t.end || t.end === t.start }));
+  const month = (day: number) => { const d = new Date(day * DAY); return `${MONTHS[d.getUTCMonth()]} ${String(d.getUTCFullYear()).slice(2)}`; };
+  const dayMonth = (day: number) => { const d = new Date(day * DAY); return `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]}`; };
+  let all: { at: number; label: string }[] = [];
+  const d = new Date(lo * DAY);
+  for (let m = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 1)); m.getTime() / DAY <= lo + span; m.setUTCMonth(m.getUTCMonth() + 1))
+    all.push({ at: at(m.getTime() / DAY), label: month(m.getTime() / DAY) });
+  if (all.length < 2) {
+    all = [];
+    for (let day = Math.ceil(lo) + ((8 - new Date(Math.ceil(lo) * DAY).getUTCDay()) % 7); day <= lo + span; day += 7)
+      all.push({ at: at(day), label: dayMonth(day) });
+  }
+  const every = Math.ceil(all.length / maxTicks);
+  return { rows, months: all.filter((_, i) => i % every === 0) };
+}
+
+/** When a task is, as the table and the tooltip say it: "10 May 2024 to 24 May 2024", or "about 10 Jul 2024 (30 days after
+ * Proposals due)" for one the server counted. */
+export function whenText(t: ChartTask): string {
+  if (t.estimated) return `about ${dayText(t.start)} (${t.offset} after ${t.after})`;
+  return t.end && t.end !== t.start ? `${dayText(t.start)} to ${dayText(t.end)}` : dayText(t.start);
+}

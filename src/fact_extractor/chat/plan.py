@@ -54,9 +54,9 @@ class Change:
         return {"op": self.op, "id": self.id, **({"record": True} if self.record else {})}
 
 
-def change_ids(changes: Sequence[Change] | None) -> set[str] | None:
-    """The fact and conflict IDs a plan may change; None for a plan that does not list its changes."""
-    return None if changes is None else {c.id for c in changes}
+def change_ids(changes: Sequence[Change]) -> set[str]:
+    """The fact and conflict IDs a plan may change."""
+    return {c.id for c in changes}
 
 
 def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
@@ -89,12 +89,11 @@ class Route:
     """The plan one message runs under, and where it stands."""
 
     source: str  # "forced" (a new message), or "plan" (a reply to a plan that was waiting)
-    mode: str = "heavy"  # always "heavy": the plan mode (stored on the message)
     note: str = ""
     steps: list[Step] = field(default_factory=list)
     findings: str = ""  # what the lookups before the plan found, for carrying the plan out
     question: str = ""  # what the lookups showed must be asked instead of planned
-    changes: list[Change] | None = None  # the plan's listed changes
+    changes: list[Change] = field(default_factory=list)  # the plan's listed changes
     ask_reason: str = ""  # why the plan waits for a yes
     assumed: str = ""  # what the plan takes for granted that the customer did not say
     status: str = ""  # "", AWAITING, "approved", "cancelled"
@@ -106,15 +105,14 @@ class Route:
     def record(self) -> Rec:
         """What is stored on the assistant message, so the next turn can find a plan that is waiting for the customer, and so
         runs can be compared later."""
-        out: Rec = {"mode": self.mode, "source": self.source}
+        out: Rec = {"source": self.source}
         for key, value in (("note", self.note), ("findings", self.findings), ("question", self.question),
                            ("ask_reason", self.ask_reason), ("assumed", self.assumed), ("status", self.status)):
             if value:
                 out[key] = value
         if self.steps:
             out["steps"] = [s.to_json() for s in self.steps]
-        if self.changes is not None:
-            out["changes"] = [c.to_json() for c in self.changes]
+        out["changes"] = [c.to_json() for c in self.changes]
         if self.feedback:
             out["feedback"] = dict(self.feedback)
         return out
@@ -123,8 +121,7 @@ class Route:
     def from_record(cls, r: Rec) -> Route:
         steps = [Step(text(s, "step"), flag(s, "done")) for s in recs(r, "steps")]
         changes = [Change(text(c, "op"), text(c, "id"), flag(c, "record")) for c in recs(r, "changes")]
-        return cls("plan", steps=steps, findings=text(r, "findings"), assumed=text(r, "assumed"),
-                   changes=changes if isinstance(r.get("changes"), list) else None)
+        return cls("plan", steps=steps, findings=text(r, "findings"), assumed=text(r, "assumed"), changes=changes)
 
 
 @dataclass
@@ -155,7 +152,7 @@ class FeedbackJudge(Protocol):
 
 @dataclass
 class Planning:
-    judge: FeedbackJudge | None = None  # sorts the customer's reply to a plan that waits; needed unless `ask` is "never"
+    judge: FeedbackJudge  # sorts the customer's reply to a plan that waits
     ask: str = "risky"  # when a plan waits for a yes: see `why_ask`
 
     def __post_init__(self) -> None:
@@ -164,7 +161,7 @@ class Planning:
 
     def why_ask(self, changes: Sequence[Change], assumed: str = "") -> str:
         """Why a plan that lists these changes waits for a yes; "" when it is carried out at once."""
-        return why_ask(self.ask, changes, assumed) if self.judge is not None else ""
+        return why_ask(self.ask, changes, assumed)
 
 
 def pending_plan(messages: Sequence[Rec]) -> Route | None:

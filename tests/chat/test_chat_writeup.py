@@ -33,7 +33,7 @@ async def test_summarise_writes_checks_and_stores_a_writeup_and_gives_its_marker
     assert got["marker"] == f"[[summary:{wid}]]" and got["sections"] == [{"heading": "Scope", "text": fact["text"], "checked": True}]
     assert stored_writeups(ledger.bid.paths) == {wid}
     assert stored_writeup(ledger.bid.paths, wid)["sections"][0]["fact_ids"] == [fact["fact_id"]]
-    assert clean_blocks(f"Here it is. {got['marker']}", set(), {wid}) == f"Here it is.\n{got['marker']}"
+    assert clean_blocks(f"Here it is. {got['marker']}", set(), writeups={wid}) == f"Here it is.\n{got['marker']}"
 
 
 async def test_summarise_with_no_facts_to_summarise_is_an_error(tmp_path):
@@ -44,4 +44,4 @@ async def test_summarise_with_no_facts_to_summarise_is_an_error(tmp_path):
 
 def test_a_summary_line_is_kept_only_for_a_writeup_the_bid_stored():
     text = "Summary:\n[[summary:w_0123456789]]\n[[summary:w_9999999999]]\n[[summary:w_0123456789,w_9999999999]]"
-    assert clean_blocks(text, set(), {"w_0123456789"}) == "Summary:\n[[summary:w_0123456789]]\n"  # a dropped last line leaves its break
+    assert clean_blocks(text, set(), writeups={"w_0123456789"}) == "Summary:\n[[summary:w_0123456789]]\n"  # a dropped last line leaves its break

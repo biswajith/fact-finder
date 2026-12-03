@@ -1,6 +1,6 @@
 """Units and votes become facts (extract/facts.py), seen through the whole pipeline on a small scripted document."""
 
-from kit import LABELS, RFP, doc, ids_of, run, scripted, tag_pages  # noqa: F401
+from kit import LABELS, RFP, ids_of, run, scripted, tag_pages  # noqa: F401
 
 from fact_extractor.eval import stability
 from fact_extractor.extract import VERSION, facts

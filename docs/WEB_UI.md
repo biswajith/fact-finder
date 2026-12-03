@@ -57,7 +57,7 @@ read they are greyed out. Documents stays in the nav after the first read (to ad
 | Facts | `fact` (the open fact), `chat=1` (chat docked), `q`, `view` (`Bid`, `After award`), `cats` (comma-separated codes), `flag`, `doc` (document number), `replaced=show` (replaced facts are hidden by default) |
 | Overview | `view` |
 | Conflicts | `id` (focus one conflict), `origin`, `status` |
-| Values | `show` (all, other, conflict, review) |
+| Values | `show` (all, other, conflict, review), `q` (the search; a fact's "See it on the Values page" sets it to its key) |
 | Developer | `tab` (`report`, `costs`, `chat`) |
 | Compliance matrix | `tab` (`rows`, `blocks`, `outline`), `by` (`part`, `block`) |
 
@@ -104,6 +104,10 @@ One row for each key, grouped by the thing it is about: the current value with i
 `tentative`, `decided`) and the reason, the source facts (document, level, text), the other values stated and why they lost, and a
 badge that opens the conflict. Filters: search, and with other values, with an open conflict, needing review. "Set value" asks for a
 value and an optional reason, and is one change that the Changes page can undo.
+
+A fact whose key's current value is no longer its own (set on this page or by the chat, or settled from another source) shows
+it in its row ("Now $210,000" and the status) and in its panel, with the value it states marked as the record's and a link to
+the value here (`value_now`, DECISIONS 8.6).
 
 ### Changes
 
@@ -162,6 +166,7 @@ checked before it makes a path (`api/deps.py`).
 | `POST /bids/{bid}/chat` | One customer message; the reply is a `text/event-stream` (section 4) |
 | `GET/DELETE /bids/{bid}/chat/sessions`, `.../sessions/{id}` | The session logs; delete one or all |
 | `GET /bids/{bid}/chat/writeups/{id}` | A write-up the chat stored, as checked: what a `[[summary:ID]]` line shows |
+| `GET /bids/{bid}/chat/charts/{id}` | A chart the chat stored, as checked: what a `[[chart:ID]]` line shows |
 | `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
 | any other path | The built frontend |
 
@@ -187,8 +192,8 @@ pair check, the build, then every summary section.
 | `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record) |
 
 The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
-`useChatStream.ts` reads the stream, `PlanCard.tsx` draws the plan and its status, and `Markdown.tsx` draws the reply with its
-`[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`) and `[[summary:]]` (`WriteupBlock`) lines.
+`useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status, and `Markdown.tsx` draws the reply with its
+`[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`), `[[summary:]]` (`WriteupBlock`) and `[[chart:]]` (`ChartBlock`) lines.
 
 How a turn runs, the plan and when it waits for a yes, the judge, the tools and their guards, the prompts and the session log:
 [CHAT.md](CHAT.md).
@@ -199,7 +204,7 @@ The only way to change a bid after it is built. Every change by the team or the 
 `<bid>/ledger/corrections.jsonl`; the effective facts, conflicts and values are replayed from the build and the log
 (`ledger/replay.py:replay`), so an undo is exact. The build's files (`build/facts.json`, `conflicts.json`) are never edited.
 
-An entry has an `id`, `at`, `source` (`ui`, `chat` or `document`), `op`, `fact_id`, `fields`, `reason`, `conflict_id` and `target`
+An entry has an `id`, `at`, `source` (`ui` or `chat`), `op`, `fact_id`, `fields`, `reason`, `conflict_id` and `target`
 (`ledger/entries.py`). The ops:
 
 | Op | Does | Notes |

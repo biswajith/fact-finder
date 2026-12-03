@@ -13,7 +13,7 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: `http://127.0.0.1:${PORT}`, trace: 'retain-on-failure' },
   webServer: {
-    command: `env -u OPENAI_API_KEY uv run --project .. python e2e/server.py --port ${PORT} --root e2e/.scratch`,
+    command: `OPENAI_API_KEY= uv run --project .. python e2e/server.py --port ${PORT} --root e2e/.scratch`,
     url: `http://127.0.0.1:${PORT}/api/status`,
     reuseExistingServer: false,
     timeout: 60_000,

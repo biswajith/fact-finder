@@ -48,7 +48,9 @@ EXPLORE_PROMPT = (
     "depends on: which facts, sections and conflicts the work touches. In this step only the tools that read work "
     "({read_tools}); a tool that changes facts, conflicts or summaries is refused. Lookups that do not depend on "
     "each other belong in one round, and you have at most {rounds} rounds of lookups. Call propose_plan as soon as "
-    "you know enough to plan; you do not need to find the answer yet.\n"
+    "you know enough to plan; you do not need to find the answer yet. When the message only asks for information (no "
+    "change, note, conflict, chart or summary) and what your lookups returned already holds everything the answer "
+    "needs, propose one step, the answer, with answer_only true.\n"
     + _PLAN_RULES
 )
 
@@ -87,6 +89,10 @@ IN_CONFLICT = (
 )
 
 PLANNING_OVER = "Planning is over: the customer can see the plan, and every tool works again."
+
+# The plan was one step, the answer, from what the lookups returned (DECISIONS 9.33): no tool runs after planning.
+ANSWER_NOW = ("Planning is over: the customer can see the plan. Its one step is the answer: write it now from what the "
+              "lookups above returned. No tool runs after planning, so say plainly what they did not show.")
 
 EXECUTE_PROMPT = (
     "Carry out this plan in order:\n{steps}\n"

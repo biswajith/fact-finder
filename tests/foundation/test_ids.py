@@ -40,11 +40,8 @@ def test_group_id_depends_on_scope_kind_and_members_not_their_order() -> None:
     assert gid != ids.group_id("other-bid", "list", members)
 
 
-def test_group_id_matches_the_old_formula() -> None:
-    import hashlib
-
-    want = "g_" + hashlib.sha1("|".join(["doc", "list", "f_a", "f_b"]).encode()).hexdigest()[:10]
-    assert ids.group_id("doc", "list", ["f_b", "f_a"]) == want
+def test_group_id_is_the_recorded_one() -> None:
+    assert ids.group_id("doc", "list", ["f_b", "f_a"]) == "g_e79d8069c0"
 
 
 def test_pair_id_is_the_two_facts_in_any_order_and_the_reason() -> None:

@@ -1,10 +1,9 @@
-"""The events of a chat turn, their costs, and the old log priced when read. No model is called."""
+"""The events of a chat turn and their costs. No model is called."""
 
 import pytest
 from chatkit import JSON_PLAN, FakeDecisions, ScriptedChat, call, decisions_client, make_ledger, run_chat, summaries, verdict
 
 from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
-from fact_extractor.chat.log import fill_costs
 from fact_extractor.llm import ChatUsage
 from fact_extractor.llm.cost import CHAT, DECISIONS, estimate
 
@@ -56,7 +55,7 @@ async def test_planning_turns_log_route_plan_feedback_and_decisions_calls(ledger
     first, second = [[e for e in log if e["turn_id"] == t] for t in dict.fromkeys(e["turn_id"] for e in log)]
     assert kinds(first) == ["user_message", "route", "llm_call", "plan", "assistant_message", "turn_end"]
     route = first[1]
-    assert route["mode"] == "heavy" and route["source"] == "forced" and "call" not in route
+    assert route["source"] == "forced" and "call" not in route
     assert first[2]["purpose"] == "plan_explore" and first[2]["tools_allowed"] is True  # lookups before the plan
     assert first[3]["status"] == AWAITING and len(first[3]["steps"]) == 3
     assert "decisions_calls" not in first[-1]["totals"]  # a new message is not judged
@@ -105,23 +104,3 @@ async def test_turns_log_estimated_cost(ledger, svc):
     assert totals["llm_cost_usd"] == pytest.approx(llm) and totals["decisions_cost_usd"] == pytest.approx(dec)
     assert totals["cost_usd"] == pytest.approx(llm + dec)
     assert store.sessions()[0]["totals"]["cost_usd"] == pytest.approx(2 * llm + dec)  # one model call in each of the two turns
-
-
-def test_events_logged_before_costs_are_priced_when_read():
-    old = [
-        {"turn_id": "t1", "event": "route", "call": {"model": "gpt-6-luna", "input_tokens": 400}},
-        {"turn_id": "t1", "event": "llm_call", "model": "gpt-6-luna", "input_tokens": 2000, "cached_tokens": 1000, "output_tokens": 100},
-        {"turn_id": "t1", "event": "turn_end", "totals": {"llm_calls": 1}},
-        {"turn_id": "t2", "event": "llm_call", "model": "gpt-6-luna", "input_tokens": 10, "cost_usd": 0.5},  # kept as logged
-        {"turn_id": "t2", "event": "turn_end", "totals": {"cost_usd": 0.5}},
-        {"turn_id": "t3", "event": "llm_call", "input_tokens": 10},  # no model: not priced
-        {"turn_id": "t3", "event": "turn_end", "totals": {}},
-    ]
-    filled = fill_costs(old)
-    llm = (1000 * 0.10 + 1000 * 0.01 + 100 * 0.50) / 1e6
-    assert filled[1]["cost_usd"] == pytest.approx(llm)
-    assert filled[0]["call"]["cost_usd"] == pytest.approx(400 * 0.10 / 1e6)
-    assert filled[2]["totals"]["cost_usd"] == pytest.approx(llm + 4e-5) and filled[2]["cost_added_later"]
-    assert filled[4]["totals"] == {"cost_usd": 0.5} and "cost_added_later" not in filled[4]
-    assert "cost_usd" not in filled[5] and "cost_usd" not in filled[6]["totals"]
-    assert "cost_usd" not in old[1]  # the input is not changed

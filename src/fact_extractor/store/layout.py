@@ -6,9 +6,10 @@
         overview.json       the Overview card layout, once the team customised it
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
-        answers/            groups.json, pairs.json, matrix.json: the model's answers about the whole bid
+        answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
-        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups)
+        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), charts/<id>.json,
+                            vectors/<model>-<dims>.npz (the facts by meaning)
       _docs/
         index.json          result key -> result folder
         <doc>/<result>/     meta.json, units.json, labels.json, facts.json, report.json, relations.json,
@@ -81,6 +82,11 @@ class BidPaths:
         return self.answers / "pairs.json"
 
     @property
+    def breaches(self) -> Path:
+        """The RULES call's answer: which of our plans break which buyer rules (bid/breaches.py)."""
+        return self.answers / "breaches.json"
+
+    @property
     def matrix(self) -> Path:
         return self.answers / "matrix.json"
 
@@ -100,9 +106,25 @@ class BidPaths:
     def chat(self) -> Path:
         return self.folder / "chat"
 
+    @property
+    def writeups(self) -> Path:
+        return self.chat / "writeups"
+
     def writeup(self, writeup_id: str) -> Path:
         """A summary the chat wrote (DECISIONS 1.18), by its ID."""
-        return safe_join(self.chat / "writeups", check_name(f"{writeup_id}.json"))
+        return safe_join(self.writeups, check_name(f"{writeup_id}.json"))
+
+    @property
+    def charts(self) -> Path:
+        return self.chat / "charts"
+
+    def chart(self, chart_id: str) -> Path:
+        """A chart the chat drew, by its ID."""
+        return safe_join(self.charts, check_name(f"{chart_id}.json"))
+
+    def vectors(self, model: str, dimensions: int) -> Path:
+        """The vectors of the bid's facts for the chat's search by meaning (chat/vectors.py), per embedding model."""
+        return safe_join(self.chat / "vectors", check_name(f"{model}-{dimensions}.npz"))
 
     def session(self, session_id: str) -> Path:
         """The log of one chat session."""

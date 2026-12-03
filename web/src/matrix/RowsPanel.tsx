@@ -1,12 +1,12 @@
 import { ActionButton, Item, Picker, SearchField, TextField } from '@adobe/react-spectrum';
-import { useState } from 'react';
-import { useSearchParams } from 'react-router';
+import { useEffect, useState } from 'react';
 import { useDecide } from '../api/matrixQueries';
 import type { MatrixDecision, MatrixRow, MatrixView } from '../api/types';
 import { ANSWERS, GROUPS, groupOf, groupRows, matches, rowWhere } from '../lib/matrixView';
 import { Chip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import page from '../ui/Page.module.css';
+import { useParam } from '../ui/useParam';
 import styles from './MatrixPage.module.css';
 import { PlaceChips, PlaceControls } from './PlacePicker';
 
@@ -25,6 +25,7 @@ function RowText({ r, view }: { r: MatrixRow; view: MatrixView }) {
 function RowAnswer({ r, bid }: { r: MatrixRow; bid: string }) {
   const decide = useDecide(bid);
   const [comment, setComment] = useState(r.comment);
+  useEffect(() => setComment(r.comment), [r.comment]);
   const answer = (a: string, c: string) => decide.mutate({ what: 'answer', key: r.key, answer: a as MatrixDecision['answer'], comment: c });
   return (
     <div role="cell" className={styles.answer}>
@@ -76,9 +77,9 @@ function Fold({ title, rows, view, bid, restore }: { title: string; rows: Matrix
 
 /** The rows, grouped by the proposal section that answers them or by the RFP section they come from. */
 export function RowsPanel({ view, bid }: { view: MatrixView; bid: string }) {
-  const [params, setParams] = useSearchParams();
+  const [asked, setBy] = useParam('by');
   const [q, setQ] = useState('');
-  const by = groupOf(params.get('by'));
+  const by = groupOf(asked || null);
   const shown = { ...view, rows: view.rows.filter((r) => matches(r, q)) };
   const groups = groupRows(shown, by);
   return (
@@ -86,7 +87,7 @@ export function RowsPanel({ view, bid }: { view: MatrixView; bid: string }) {
       <div className={styles.tools}>
         <SearchField aria-label="Search the requirements" placeholder="Search the requirements" value={q} onChange={setQ} width="size-3400" />
         <Picker aria-label="Group" selectedKey={by} width="size-2400"
-          onSelectionChange={(k) => setParams((p) => { p.set('by', String(k)); return p; }, { replace: true })}>
+          onSelectionChange={(k) => setBy(String(k))}>
           {GROUPS.map((g) => <Item key={g.key}>{g.label}</Item>)}
         </Picker>
       </div>

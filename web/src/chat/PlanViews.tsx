@@ -1,8 +1,7 @@
 import { useState } from 'react';
 import { Button, Disclosure, DisclosurePanel, DisclosureTitle, TextArea } from '@adobe/react-spectrum';
-import { planLines } from '../lib/chatBlocks';
 import { splitFactTokens } from '../lib/factTokens';
-import { workLabel, type PlanShown } from '../lib/planView';
+import { planLines, workLabel, type PlanShown } from '../lib/planView';
 import { CiteChip } from './CiteChip';
 import type { Planning, ToolStep } from '../lib/chatEvents';
 import styles from './Chat.module.css';

@@ -33,6 +33,13 @@ class TurnState:
     error: str | None = None
     waiting: bool = False  # the plan was proposed again and must wait for the customer's yes
     explored: list[ChatMessage] = field(default_factory=list)  # the conversation with the lookups made while planning
+    composed: bool = False  # the compose call gave the reply (rounds._answer, turn._show)
+    answer_now: bool = False  # the plan is answered from its lookups, with no loop (fastpath.answers_now)
+
+    @property
+    def stopped(self) -> bool:
+        """The loop stops here: the plan waits for a yes, or compose has written the reply."""
+        return self.waiting or self.composed
 
     def say(self, text: str) -> Rec:
         """Show `text` to the customer, and keep it for the reply."""

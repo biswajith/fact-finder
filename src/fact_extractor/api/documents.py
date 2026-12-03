@@ -13,13 +13,13 @@ from ..bid.manifest import Bid, BidDocument
 from ..domain.records import Rec
 from ..ledger import BadRequest, NotFound
 from ..read import check_upload
+from ..store import SOURCE_SUFFIXES
 from .deps import BidDep, Svc
 from .views import document_view
 from .wire import DocPatch, DocumentView, LinesView, LineView, Ok
 
 router = APIRouter()
 MAX_UPLOAD = 100 * 1024 * 1024
-UPLOAD_TYPES = (".pdf", ".docx", ".json", ".txt", ".md", ".csv", ".xlsx")
 TOO_LARGE = "the file is larger than 100 MB"
 
 
@@ -47,7 +47,7 @@ def find(bid: Bid, no: int) -> BidDocument:
 async def upload_document(bid: BidDep, request: Request, svc: Svc, *, name: str = "") -> DocumentView:
     """The raw file is the body; its type is read from `name`."""
     file_name = Path(name.replace("\\", "/")).name.strip()
-    if Path(file_name).suffix.lower() not in UPLOAD_TYPES:
+    if Path(file_name).suffix.lower() not in SOURCE_SUFFIXES:
         raise BadRequest("this file type is not supported")
     data = await read_body(request)
     check_upload(file_name, data)

@@ -35,8 +35,7 @@ from dataclasses import dataclass, field
 
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged, Unit
-from ..text import STOP as _STOP
-from ..text import clip_words
+from ..text import STOP, clip_words
 
 KINDS = ("section", "attachment", "external")
 
@@ -151,7 +150,7 @@ _SPECIFIC = re.compile(
 _SIDE = re.compile(r"\b(above|below)\b")
 _IDENT = re.compile(rf"\b({FAMILY})s?\s+((?:\d+(?:\.\d+)*|[A-Za-z])\b)(?:\s*,\s*|\s+(?:and|&)\s+)?", re.I)
 _PAREN_SKIP = {"attached", "above", "below", "enclosed", "herein", "included", "if", "applicable", "optional"}
-_GENERIC = _STOP | set(
+_GENERIC = STOP | set(
     "form forms template templates document documents attached attachment attachments appendix appendices exhibit "
     "exhibits schedule schedules annex completed complete fillable included copy sheet see refer instruction instructions".split()
 )
@@ -167,7 +166,7 @@ def tokens(text: str, drop: Collection[str] = _GENERIC) -> list[str]:
     out = []
     for w in re.findall(r"[a-z0-9]+", norm(text)):
         w = w[:-1] if len(w) > 3 and w.endswith("s") else w
-        if w in drop or w in _STOP or len(w) < 2 or w.isdigit():
+        if w in drop or w in STOP or len(w) < 2 or w.isdigit():
             continue
         out.append(w)
     return out
@@ -241,16 +240,13 @@ class Result:
 
 
 def _label(r: Ref) -> str:
-    return f'"{_clip(r.text, 8)}"'
+    return f'"{clip_words(r.text, 8)}"'
 
 
 def _subject(r: Ref) -> str:
     """The reference without its above/below word: "the schedule below" -> "the schedule"."""
     t = " ".join(_SIDE.sub(" ", r.text).split()).strip(" ,.;:")
     return _label(Ref(r.unit, t, r.target, r.kind)) if t else _label(r)
-
-
-_clip = clip_words
 
 
 def _order(doc: Tagged) -> dict[str, int]:
@@ -352,7 +348,7 @@ def _wrong_title(doc: Tagged, r: Ref, t: Unit) -> Problem | None:
         return None
     mine, theirs = tokens(want), tokens(t.text)
     if mine and theirs and overlap(mine, theirs) < TITLE_OVERLAP:
-        return Problem("title", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the part it points to ({page_of(doc, t.id)}) is titled \"{_clip(t.text, 10)}\".", (r.unit, t.id), (r.text,))
+        return Problem("title", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the part it points to ({page_of(doc, t.id)}) is titled \"{clip_words(t.text, 10)}\".", (r.unit, t.id), (r.text,))
     return None
 
 
@@ -380,7 +376,7 @@ def _one(doc: Tagged, r: Ref, order: Mapping[str, int]) -> Problem | None:
     if t is None:  # a
         return Problem("missing", f"{page_of(doc, r.unit)} refers to {_label(r)}, but the document has no such part.", (r.unit,), (r.text,), r.kind)
     if is_blank(t.text):  # b
-        return Problem("blank", f"{page_of(doc, r.unit)} refers to {_label(r)}, but that part ({page_of(doc, t.id)}) is blank: it reads \"{_clip(t.text, 8)}\".", (r.unit, t.id), (r.text,))
+        return Problem("blank", f"{page_of(doc, r.unit)} refers to {_label(r)}, but that part ({page_of(doc, t.id)}) is blank: it reads \"{clip_words(t.text, 8)}\".", (r.unit, t.id), (r.text,))
     return _wrong_title(doc, r, t) or _wrong_direction(doc, r, t, order=order)
 
 
@@ -508,7 +504,7 @@ def _clusters(group: Sequence[Ref]) -> list[list[Ref]]:
 
 def _cluster_label(c: Sequence[Ref]) -> str:
     names = [short_name(m.name) for m in c if short_name(m.name)]
-    return min(names, key=lambda n: len(n.split())) if names else _clip(c[0].name, _SHORT_WORDS)
+    return min(names, key=lambda n: len(n.split())) if names else clip_words(c[0].name, _SHORT_WORDS)
 
 
 def _listing(items: Sequence[str]) -> str:
@@ -604,9 +600,9 @@ def verify(doc: Tagged, refs: Sequence[Ref]) -> Result:
     return res
 
 
-def analyse(doc: Tagged, text: str, call_failed: bool = False) -> Result:
+def analyse(doc: Tagged, text: str) -> Result:
     """The model's answer to the XREF call, parsed and verified."""
-    if call_failed or not text.strip():
+    if not text.strip():
         return Result(status="failed")
     parsed = parse(text)
     if not parsed.usable:

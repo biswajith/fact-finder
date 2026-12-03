@@ -9,6 +9,10 @@ message) and a sequence number:
     plan             the plan shown or carried out and its status
     llm_call         one chat-model call: purpose, round, tools offered and allowed, the tool calls it asked for (arguments
                      clipped), tokens (input, cached, output) and seconds
+    unmade_changes   the changes a plan listed that no tool made (`ids`), and whether the answer was sent back for them (`sent_back`)
+    breakdown        the parts the question was split into and searched before the plan (`parts`)
+    winners          the [replaced, winning] fact ID pairs the search found (`pairs`) and the follow-up questions written from them
+    winners_found    the fact IDs the search showed the planner (`fact_ids`)
     consistency_check  one check of an added or edited fact against its neighbours
     tool             one tool run: name, arguments, ok, a short summary, seconds
     assistant_message  the reply's text
@@ -22,11 +26,10 @@ raised.
 from __future__ import annotations
 
 import time
-from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from ..domain.records import Rec, sub, text
+from ..domain.records import Rec, text
 from ..domain.types import Json
 from ..ledger import entries
 from ..llm import ChatUsage
@@ -148,55 +151,3 @@ def _number(value: Json) -> float:
 
 def _count(value: Json) -> int | None:
     return value if isinstance(value, int) and not isinstance(value, bool) else None
-
-
-# --- events logged before costs were, priced when read ----------------------------------------------------
-
-
-def _price_llm_call(e: Rec) -> float | None:
-    """The estimated dollars of an llm_call event (priced into `e` when it has none)."""
-    usd = e.get("cost_usd")
-    if isinstance(usd, (int, float)):
-        return float(usd)
-    est = estimate(CHAT, text(e, "model"), _count(e.get("input_tokens")), cached_tokens=_count(e.get("cached_tokens")),
-                   output_tokens=_count(e.get("output_tokens")))
-    if est is not None:
-        e["cost_usd"] = round(est, USD_DIGITS)
-    return est
-
-
-def _price_decisions(e: Rec) -> float | None:
-    call = sub(e, "call")
-    if not call:
-        return None
-    usd = call.get("cost_usd")
-    if isinstance(usd, (int, float)):
-        return float(usd)
-    est = estimate(DECISIONS, text(call, "model"), _count(call.get("input_tokens")))
-    if est is not None:
-        e["call"] = {**call, "cost_usd": round(est, USD_DIGITS)}
-    return est
-
-
-def fill_costs(events: Sequence[Rec]) -> list[Rec]:
-    """Price session log events written before costs were logged, from the model and token counts they kept, at today's
-    prices. Events that already have a cost keep it. A turn_end whose cost is added here is marked `cost_added_later`."""
-    llm: dict[str, float] = {}
-    dec: dict[str, float] = {}
-    priced: set[str] = set()
-    out: list[Rec] = []
-    for original in events:
-        e: Rec = dict(original)
-        turn = text(e, "turn_id")
-        for found, sums in ((_price_llm_call(e) if e.get("event") == "llm_call" else None, llm), (_price_decisions(e), dec)):
-            if found is not None:
-                sums[turn] = sums.get(turn, 0) + found
-                priced.add(turn)
-        totals = sub(e, "totals")
-        if e.get("event") == "turn_end" and isinstance(e.get("totals"), dict) and "cost_usd" not in totals and turn in priced:
-            a, b = llm.get(turn, 0.0), dec.get(turn, 0.0)
-            e["totals"] = {**totals, "llm_cost_usd": round(a, USD_DIGITS), "decisions_cost_usd": round(b, USD_DIGITS),
-                           "cost_usd": round(a + b, USD_DIGITS)}
-            e["cost_added_later"] = True
-        out.append(e)
-    return out

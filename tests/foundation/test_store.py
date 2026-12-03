@@ -8,8 +8,9 @@ from pathlib import Path
 
 import pytest
 
+from fact_extractor.store.fs import safe_join
+from fact_extractor.store.results import DOCUMENT_FILES, source_file_name
 from fact_extractor.store import (
-    DOCUMENT_FILES,
     Layout,
     ResultKey,
     ResultStore,
@@ -21,9 +22,7 @@ from fact_extractor.store import (
     read_json,
     read_json_or,
     read_jsonl,
-    safe_join,
     safe_name,
-    source_file_name,
     version_of,
     write_json,
 )
@@ -152,12 +151,11 @@ def test_a_saved_result_is_found_by_its_key_and_reads_back(tmp_path: Path) -> No
     assert (tmp_path / "_docs" / "index.json").is_file()
 
 
-def test_the_newest_result_for_a_key_wins_and_all_are_listed(tmp_path: Path) -> None:
+def test_the_newest_result_for_a_key_wins(tmp_path: Path) -> None:
     store = _store(tmp_path)
     first = store.save(KEY, meta={}, documents={})
     second = store.save(KEY, meta={}, documents={})
     assert store.find(KEY) == second != first
-    assert [r.result_id for r in store.results("rfp")] == ["res_2", "res_1"]
     other = ResultKey("rfp", KEY.sha256, version_of("units-11", "rfp@1"))
     third = store.save(other, meta={}, documents={})
     assert store.latest("rfp", KEY.sha256) == third and store.find(KEY) == second

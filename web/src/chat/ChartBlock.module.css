@@ -1,0 +1,20 @@
+.chart { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface); }
+.title { font-size: var(--font-md); font-weight: 700; margin-bottom: var(--space-2); }
+.unit { font-weight: 400; color: var(--text-muted); }
+.svg { display: block; width: 100%; height: auto; overflow: visible; }
+.svg text { font-size: 11px; fill: var(--text-muted); }
+.grid line { stroke: var(--border-soft); }
+.tick, .task { fill: var(--text); }
+.svg .task { font-size: 12px; fill: var(--text); }
+.legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--font-sm); }
+.legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.swatch { width: 10px; height: 10px; }
+.values, .dropped { margin-top: var(--space-2); font-size: var(--font-sm); }
+.values summary, .dropped summary { cursor: pointer; color: var(--text-muted); }
+.dropped summary { color: var(--warn); }
+.dropped ul { margin: var(--space-1) 0 0; padding-left: var(--space-5); }
+.values table { width: 100%; border-collapse: collapse; margin-top: var(--space-1); }
+.values th, .values td { border: 1px solid var(--border); padding: 2px var(--space-2); text-align: left; vertical-align: top; }
+.values th { background: var(--sunken); font-weight: 600; }
+.note { margin: var(--space-1) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
+.muted { color: var(--text-muted); font-size: var(--font-sm); }

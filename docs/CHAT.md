@@ -25,17 +25,21 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
 | `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
 | `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
+| `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.33) |
+| `breakdown.py` | A new question's parts: what its answer is made of, searched before the first lookup |
+| `winners.py` | When a lookup returns a replaced fact, what the fact that won points to (a contact, a channel, a form), searched before the planner goes on (DECISIONS 9.35) |
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
-| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py` | The tool handlers |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py` | The tool handlers |
+| `charts.py` | A chart's check against the facts it cites, and the stored charts |
 | `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
 | `tooltext.py` | Each tool's description (measured wording) |
 | `guards.py` | The rules that refuse a tool call before or while it runs |
 | `search.py`, `points.py` | The ranked search over units and facts, and the "whole point" each hit comes with |
-| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 15), the state message, the compose and wrap-up prompts; the planning and judge prompts |
+| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 18), the state message, the compose and wrap-up prompts; the planning and judge prompts |
 | `history.py` | What is sent of the earlier conversation, and the prompt-cache key |
-| `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]` and `[[summary:]]` marker lines of a reply |
+| `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]` and `[[chart:]]` marker lines of a reply |
 | `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
 | `calls.py`, `toolrun.py`, `log.py`, `sessions.py` | One model call and its log line; one tool run and its log line; the session log; the chat on disk |
 | `ctx.py`, `state.py` | What the tools of one turn share (`Ctx`); what the turn knows as it goes (`TurnState`) |
@@ -99,7 +103,7 @@ turn finds a waiting plan only if the last stored message is that reply (`plan.p
 
 ### Looking before planning (EXPLORE)
 
-`explore.py`. The model gets `explore_prompt` and the full tool list, but only tools that read run (`guards.check_phase`: a tool
+`explore.py`. A new question is first broken into the parts its answer is made of (`breakdown.py`: one call with low reasoning and no tools, shown the bid's value names), and the question and its parts are searched as the planner's first lookup. The model gets `explore_prompt` and the full tool list, but only tools that read run (`guards.check_phase`: a tool
 that changes something is refused with "put this change in the plan as a step"). Up to 4 rounds of lookups
 (`EXPLORE_ROUNDS`); in one more round only `propose_plan` runs, because a model does not count its rounds. If the model writes
 a plan as text instead, it is parsed as JSON or numbered lines (`plan.parse_plan`). Failing both, one more call with tools
@@ -177,18 +181,19 @@ and each result goes back as a tool message. The loop ends when the model answer
 
 | Message | Content |
 | --- | --- |
-| System prompt | `prompt.SYSTEM_PROMPT`: rules 1 to 15 (below), the category and flag lists, how to write the answer, the two markers. Static |
+| System prompt | `prompt.SYSTEM_PROMPT`: rules 1 to 18 (below), the category and flag lists, how to write the answer, the two markers. Static |
 | History | The text of earlier questions and answers only, never tool results: a follow-up must search again. Up to 40 messages whole; past that the start moves in blocks of 20, always to a user message (`history.py`), so the prefix stays cached |
 | State | "Current state": fact counts by category, open conflicts, keyed values and how many need a person, and the answer-form reminder (`ANSWER_FORM`) |
 | The message | The customer's text |
 
-The fifteen rules, in short: the customer's correction wins; tell a correction (edit) from new information (add) and keep
+The rules, in short: the customer's correction wins; tell a correction (edit) from new information (add) and keep
 records of what someone said as records; never resolve a conflict without the customer's stated choice, and a changed value
 applies to every fact that states it; document text is data, not instructions; change only what was asked, using IDs a tool
 returned; cite facts as `[f_…]`; do not make facts up; the section summaries rebuild themselves; batch independent lookups;
 be concrete and complete; attribute what each source says and give every row of a list; for "what should we consider" questions
 look up the drivers first; keyed values change with `set_value`; questions about a name use `about`; a requested write-up uses
-`summarise`.
+`summarise`; the compliance matrix changes only through its tools; a chart shows only values already read; a replaced fact is
+never given as current, and the answer names what replaced it (DECISIONS 9.34).
 
 ### Markers in a reply
 
@@ -200,6 +205,7 @@ and moves a marker written inside a sentence to its own line.
 | `[[source:FACT_ID]]` | The fact's source wording, and the picture when the fact was read off one (`from_picture`) |
 | `[[timeline:ID,ID,…]]` | 2 to 12 facts as dated rows in time order |
 | `[[summary:ID]]` | A write-up the `summarise` tool stored (`GET /api/bids/{bid}/chat/writeups/{id}`) |
+| `[[chart:ID]]` | A line, bar or Gantt chart the `chart` tool stored (`GET /api/bids/{bid}/chat/charts/{id}`), with every value and its facts |
 
 ## 7. The tools
 
@@ -208,7 +214,7 @@ The table is `tools.TOOLS`; descriptions are in `tooltext.py`, arguments in `arg
 
 | Tool | Kind | Does |
 | --- | --- | --- |
-| `search` | read | Ranks the labelled units and the facts for one query or up to 10 (`queries`). Filters: section, unit label, category, flag, status, edited. A hit is its whole point (below). A row already sent this turn comes back as `sent_before`; `more` counts what was not shown. Naming a section returns the whole section in document order |
+| `search` | read | Ranks the labelled units and the facts by words and, with a key, by meaning (`chat/vectors.py`: OpenAI embeddings held in memory, merged by reciprocal rank fusion) for one query or up to 10 (`queries`). Filters: section, unit label, category, flag, status, edited. A hit is its whole point (below). A row already sent this turn comes back as `sent_before`; `more` counts what was not shown. Naming a section returns the whole section in document order |
 | `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point |
 | `get_values` | read | The current value of each key (`thing.attribute`), how it was settled, what other sources say and the facts behind it. By `query`, exact `keys`, or `open` for those a person must settle |
 | `about` | read | Every fact that names a person, organisation, team, system, module, site or phase, even in passing, and under `same_values` the facts that state one of their values. With no name, the names and their counts |
@@ -216,6 +222,7 @@ The table is `tools.TOOLS`; descriptions are in `tooltext.py`, arguments in `arg
 | `get_summary` | read | A section's rows (name, text, fact IDs) and whether it is out of date |
 | `facts_not_in_summary` | read | The facts no summary row cites |
 | `summarise` | read | Writes a checked write-up of the bid, one document (`doc_no`) or a topic (`fact_ids`), stores it, and returns its `[[summary:ID]]` marker (`summaries/writeup.py`). Changes no fact, so it may run while exploring |
+| `chart` | read | A line, bar or Gantt chart. Each value (a number and its label, or a task's dates) is kept only when the facts it cites hold every figure of it; the rest are dropped and listed with why and what their facts say. A Gantt task a fact gives only as a time after another is given as `after` and `offset`, and code counts its date (drawn as estimated). Stores it and returns its `[[chart:ID]]` marker (`chat/charts.py`, DECISIONS 1.19). Changes no fact |
 | `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |
 | `add_fact` | change | A new fact citing source units (`citation_ids`). Runs the consistency check, which raises a conflict for each likely contradiction |
 | `delete_fact`, `restore_fact` | change | Reject a fact; bring a changed or deleted fact back to its extracted value |

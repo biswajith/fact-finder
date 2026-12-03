@@ -13,7 +13,6 @@ from collections.abc import Sequence
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ..domain.categories import FLAGS
 from ..domain.records import Rec, recs, text
 from ..domain.types import Json
 from ..playbooks.definitions import PRECEDENCE
@@ -21,36 +20,22 @@ from ..playbooks.definitions import PRECEDENCE
 
 @dataclass
 class Item:
-    """One reference fact: its code, wording, source IDs and flags."""
+    """One reference fact: its code, wording and source IDs."""
 
     category: str
     text: str
     ids: list[str]
-    flags: list[str]
     alt: list[str] = field(default_factory=list)  # other codes that also count as the same
-
-    def same_code(self, other: Item) -> bool:
-        return other.category == self.category or other.category in self.alt
-
-
-def _flags_of(note: str) -> list[str]:
-    """The flags in a note (flags and sometimes free text, comma separated); the free text is dropped."""
-    flags: list[str] = []
-    for part in (p.strip().lower() for p in note.split(",")):
-        if part in FLAGS and part not in flags:
-            flags.append(part)
-    return flags
 
 
 def _item(parts: list[str]) -> Item:
-    flags = _flags_of(parts[3] if len(parts) > 3 else "")
     ids = [i.strip().strip("[]") for i in parts[2].split(",") if i.strip()]
     code, *alt = [c.strip() for c in parts[0].upper().split("/") if c.strip()]
-    return Item(code, parts[1].strip(), ids, flags, alt)
+    return Item(code, parts[1].strip(), ids, alt)
 
 
 def read_lines(path: str | Path) -> list[Item]:
-    """Read CODE|fact|IDs|flags lines (the extractor's own output format)."""
+    """Read CODE|fact|IDs lines (the extractor's own output format); a 4th `|` column (the flags) is tolerated but ignored."""
     found = []
     with open(path, encoding="utf-8") as f:
         for raw in f:

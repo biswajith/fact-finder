@@ -1,5 +1,6 @@
 """The command line: each subcommand parses, and runs once, scripted (no key, no model call)."""
 
+import dataclasses
 import json
 import os
 
@@ -8,7 +9,7 @@ from bid.bidkit import NOTES, label_handler, pdf
 from conftest import ScriptedClient
 from ledger_kit import MORE, make_bid
 
-from fact_extractor import cli
+from fact_extractor import cli, playbooks
 from fact_extractor.settings import Settings
 
 
@@ -134,6 +135,22 @@ def test_extract_reads_one_file_as_a_bid_of_one_document(tmp_path, capsys, monke
     err = capsys.readouterr().err  # --refresh extracts again and says how the new result compares with the stored one
     assert len(made) == 1 and "No model call" not in err and "facts the same" in err
     assert (tmp_path / "runs" / "_bids" / "rfp" / "build" / "facts.json").is_file()  # the bid of one document
+
+
+def test_extract_finds_the_stored_result_under_the_playbooks_own_key(tmp_path, capsys, monkeypatch):
+    real = playbooks.load
+    bumped = lambda name: dataclasses.replace(real(name), version=2)  # noqa: E731
+    monkeypatch.setattr(playbooks, "load", bumped)
+    monkeypatch.setattr(cli, "load_playbook", bumped)
+    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    f = tmp_path / "RFP.pdf"
+    f.write_bytes(pdf("Their budget is 90,000 dollars.", "Chase the reference."))
+    store, out = str(tmp_path / "runs"), tmp_path / "facts.json"
+    assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1", "--no-xref", "--no-check") == 0
+    capsys.readouterr()
+    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: pytest.fail("a model call"))
+    assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1") == 0
+    assert "No model call" in capsys.readouterr().err
 
 
 def test_eval_score_and_stability(tmp_path, capsys):

@@ -13,6 +13,8 @@ from collections.abc import AsyncIterator, Sequence
 
 from ..llm import ChatMessage, ToolCall
 from ..domain.records import Rec
+from ..settings import Settings
+from .breakdown import break_down
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg
 from .ctx import Proposal
 from .plan import Step, parse_changes, parse_findings, parse_plan
@@ -21,6 +23,7 @@ from .state import TurnState
 from .toolrun import run_logged
 from .tools import PLAN_TOOL_SPECS, READ_TOOLS
 from .tools_plan import plan_changes
+from .winners import follow, pairs_in
 
 EXPLORE_ROUNDS = 4  # rounds of lookups before the plan; one more round may only propose it
 
@@ -44,9 +47,12 @@ async def _round(s: TurnState, ask: list[ChatMessage], round_no: int) -> tuple[l
     return calls, "".join(said)
 
 
-async def lookups(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
-    """Up to EXPLORE_ROUNDS rounds of lookups, then a round in which only propose_plan runs. Yields the tool events."""
+async def lookups(s: TurnState, ask: list[ChatMessage], *, followed: bool = False) -> AsyncIterator[Rec]:
+    """Up to EXPLORE_ROUNDS rounds of lookups, then a round in which only propose_plan runs. Yields the tool events. After
+    the first round whose results name a replaced fact, what the fact that won points to is looked up (`winners`), unless
+    `followed` says it already was."""
     ctx = s.ctx
+    seen: set[str] = set()
     for round_no in range(1, EXPLORE_ROUNDS + 2):
         if round_no > EXPLORE_ROUNDS:
             ctx.proposing = True
@@ -59,12 +65,25 @@ async def lookups(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
                 ctx.proposed.findings = ""
             return
         ask.append(assistant_calls(said, calls))
+        results: list[Rec] = []
         for c in calls:
             run = await run_logged(s, c, round_no)
             ask.append(tool_msg(c.id, run.result))
+            results.append(run.result)
             yield run.event
         if ctx.proposed:
             return
+        if not followed and round_no < EXPLORE_ROUNDS:
+            pairs = pairs_in(s, results, seen)
+            if pairs:
+                followed = True
+                async for event in follow(s, ask, pairs):
+                    yield event
+
+
+async def _none() -> AsyncIterator[Rec]:
+    return
+    yield
 
 
 async def _json_plan(s: TurnState, ask: Sequence[ChatMessage]) -> None:
@@ -80,12 +99,21 @@ async def _json_plan(s: TurnState, ask: Sequence[ChatMessage]) -> None:
         s.ctx.proposed = Proposal(question=question)
 
 
-async def explore(s: TurnState, ask: list[ChatMessage]) -> AsyncIterator[Rec]:
-    """Look up what the plan depends on, then propose it. `ask` is the conversation so far; the lookups are added to it."""
+async def explore(s: TurnState, ask: list[ChatMessage], *, new_question: bool = False) -> AsyncIterator[Rec]:
+    """Look up what the plan depends on, then propose it. `ask` is the conversation so far; the lookups are added to it. A
+    new question is first broken into the parts its answer is made of, each searched (`breakdown.break_down`)."""
     ask.append(system_msg(explore_prompt(READ_TOOLS, EXPLORE_ROUNDS)))
     s.ctx.exploring, s.ctx.proposed = True, None
     try:
-        async for event in lookups(s, ask):
+        start = len(ask)
+        if new_question and (s.agent.settings or Settings.load()).chat_breakdown:
+            async for event in break_down(s, ask):
+                yield event
+        # the breakdown's search may already name a replaced fact, and the planner may plan without a lookup of its own
+        pairs = pairs_in(s, [m.get("content") for m in ask[start:] if m.get("role") == "tool"], set())
+        async for event in follow(s, ask, pairs) if pairs else _none():
+            yield event
+        async for event in lookups(s, ask, followed=bool(pairs)):
             yield event
         if s.ctx.proposed is None:
             await _json_plan(s, ask)
@@ -100,7 +128,7 @@ def take(s: TurnState, proposal: Proposal) -> None:
     assert route is not None
     route.steps = [Step(t) for t in proposal.steps]
     route.findings = proposal.findings
-    route.changes = proposal.changes if proposal.changes is not None else []
+    route.changes = proposal.changes
     route.assumed = proposal.assumed
     route.ask_reason = ""
 
@@ -111,7 +139,7 @@ async def write_plan(s: TurnState) -> AsyncIterator[Rec]:
     route = s.route
     assert route is not None
     route.steps, route.findings, route.question = [], "", ""
-    route.changes, route.ask_reason, route.assumed = None, "", ""
+    route.changes, route.ask_reason, route.assumed = [], "", ""
     async for event in explore(s, list(s.messages)):
         yield event
     proposed = s.ctx.proposed

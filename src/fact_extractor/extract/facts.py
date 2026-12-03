@@ -83,7 +83,7 @@ def citation(doc_id: str, u: Unit) -> dict[str, Json]:
 
 @dataclass
 class FactRecord:
-    """One fact as `facts.json` stores it (`origin` was `source_call` before extract-1)."""
+    """One fact as `facts.json` stores it."""
 
     fact_id: str
     deal_id: str

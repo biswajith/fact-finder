@@ -5,16 +5,19 @@ from __future__ import annotations
 
 import io
 import json
+from typing import get_args
 
 import pytest
 from bidkit import fact, new_bid, put, read
 from conftest import ScriptedClient
 from openpyxl import load_workbook
 
+from fact_extractor.api.wire import MatrixDecisionIn
 from fact_extractor.domain.units import Unit
 from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.llm import Scripted
-from fact_extractor.matrix import MatrixService, NONE, WHOLE, blocks, crosswalk, places
+from fact_extractor.matrix import ANSWERS, MatrixService, NONE, WHOLE, blocks, crosswalk, places
+from fact_extractor.matrix.decide import decide
 from fact_extractor.matrix.export import workbook
 from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.matrix.rows import build, form_id
@@ -399,3 +402,18 @@ def test_every_part_of_a_volume_is_the_volume_and_every_volume_the_whole():
     assert ctx.tidy(Place(("V1 / A", "V1 / B"), "cited")).targets == ("volume:V1",)
     assert ctx.tidy(Place(("V1 / A", "V1 / B", "V2 / C"), "cited")).targets == (WHOLE,)
     assert ctx.tidy(Place(("V1 / A", "gone"), "cited")).targets == ("V1 / A",)
+
+
+async def test_a_chat_decision_with_an_answer_outside_the_four_is_refused_and_writes_nothing(drafted):
+    svc, ledger, _ = drafted
+    key = svc.view(ledger).rows[0].key
+    before = len(ledger.log())
+    with pytest.raises(BadRequest, match="answer must be one of"):
+        decide(svc, ledger, [{"what": "answer", "key": key, "answer": "yes"}], source="chat")
+    assert len(ledger.log()) == before
+
+
+def test_the_page_and_the_chat_accept_the_same_answers():
+    ann = MatrixDecisionIn.model_fields["answer"].annotation
+    literal = next(a for a in get_args(ann) if a is not type(None))
+    assert get_args(literal) == (*ANSWERS, "")

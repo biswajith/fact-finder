@@ -2,7 +2,6 @@
 
 import pytest
 from apikit import client
-from apikit_facts import ALL_NO_BID
 
 BID = "/api/bids/b1"
 
@@ -83,11 +82,3 @@ async def test_undo_takes_no_body_and_a_get_is_no_undo(c):
     cid = (await c.get(f"{BID}/changes")).json()[0]["id"]
     assert (await c.get(f"{BID}/changes/{cid}/undo")).status_code in (404, 405)  # an undo is a POST
     assert (await c.get(f"{BID}/changes")).json()[0]["undone"] is False
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_the_changes_routes_of_a_bid_that_does_not_exist_are_404(c, bid):
-    for method, path in [("GET", "/changes"), ("POST", "/changes/c_1/undo")]:
-        r = await c.request(method, f"/api/bids/{bid}{path}")
-        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
-        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)

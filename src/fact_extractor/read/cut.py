@@ -1,4 +1,4 @@
-"""Cutting pages of blocks into units (spec 4.1): headings, sentences, list items, table rows and pictures get their IDs."""
+"""Cutting pages of blocks into units: headings, sentences, list items, table rows and pictures get their IDs."""
 
 from __future__ import annotations
 

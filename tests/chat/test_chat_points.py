@@ -66,6 +66,20 @@ def test_source_label_of_a_call_names_the_side(sides, level, text):
     assert PT.source_label(fact("f", 4, level, sides=sides), DOCS) == text
 
 
+@pytest.mark.parametrize("speakers,text", [
+    ([("Ana Ruiz", "buyer")], "d4 call transcript, Ana Ruiz (buyer) speaking (level 2)"),
+    ([("Ana Ruiz", "unknown")], "d4 call transcript, Ana Ruiz (side not known) speaking (level 2)"),
+    ([("Ana Ruiz", "buyer"), ("Joe Park", "ours"), ("Ana Ruiz", "buyer")],
+     "d4 call transcript, Ana Ruiz (buyer) and Joe Park (our side) speaking (level 2)"),
+])
+def test_source_label_of_a_call_names_the_speaker(speakers, text):
+    """The name is given, so the model never takes one from a neighbouring fact."""
+    f = fact("f", 4, 2, sides=[s for _, s in speakers])
+    for cite, (name, _) in zip(f["citations"], speakers):
+        cite["speaker"] = name
+    assert PT.source_label(f, DOCS) == text
+
+
 def test_source_label_is_empty_without_documents_or_for_an_unknown_one():
     assert PT.source_label(fact("f", 1), {}) == "" and PT.source_label(fact("f", 9), DOCS) == ""
     assert PT.source_label({**fact("f"), "doc_no": None}, DOCS) == ""
@@ -77,6 +91,11 @@ def test_brief_adds_source_replaced_and_stale_only_when_they_apply():
     full = PT.brief(fact("f", flags=["replaced"], stale="section partly replaced"), DOCS)
     assert full["source"] == "d1 RFP (buyer document, level 1)" and full["replaced"] is True
     assert full["stale"] == "section partly replaced"
+    assert "replaced_by" not in full
+    by = PT.brief(fact("f", flags=["replaced"], replaced_by="f_new"))
+    assert by["replaced_by"] == "f_new" and "replaced_by_text" not in by  # nothing to look the text up in
+    with_text = PT.brief(fact("f", flags=["replaced"], replaced_by="f_new"), facts_by_id={"f_new": fact("f_new", text="The rule")})
+    assert with_text["replaced_by_text"] == "The rule"
 
 
 # --- point ----------------------------------------------------------------------------------
@@ -170,3 +189,18 @@ def test_point_parts_leave_out_what_is_empty():
     rows = table()[:3]
     parts = PT.point_parts(PT.point(rows[1], {f["fact_id"]: f for f in rows}, [], documents=DOCS), "r2")
     assert list(parts) == ["list"] and [i["fact_id"] for i in parts["list"]["items"]] == ["r1", "r3"]
+
+
+def test_a_keyed_value_in_dispute_is_not_called_current_and_the_fact_still_stands():
+    keyed = {**fact("f"), "key": "contact.name", "value": "Ann Lee"}
+    row: dict = {}
+    PT.add_value(row, {**keyed, "value_now": {"key": "contact.name", "value": "555-0100", "status": "needs_review"}})
+    assert row["key"] == "contact.name" and "current_value" not in row
+    assert "Ann Lee" in row["disputed_value"] and "555-0100" in row["disputed_value"] and "neither replaces" in row["disputed_value"]
+    row = {}
+    PT.add_value(row, {**keyed, "value_now": {"key": "contact.name", "value": "Raj Patel", "status": "auto_resolved"}})
+    assert row["current_value"].startswith("Raj Patel (this fact states Ann Lee") and "disputed_value" not in row
+    row = {}
+    PT.add_value(row, {**keyed, "value_now": None})
+    assert row == {"key": "contact.name"}
+

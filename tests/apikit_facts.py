@@ -17,7 +17,7 @@ BAD_BIDS = ["%2e%2e", "..%2Fx", "B1", "a%2Fb", "x" * 90, ".hidden", "a%00b", "%2
 ALL_NO_BID = [UNKNOWN_BID, *BAD_BIDS]
 
 
-class FakeDecisions:
+class TextDecisions:
     """A DecisionsClient: every predicate gets the probability `by_text` gives for the existing fact's text in its question
     (0.05 when none matches)."""
 

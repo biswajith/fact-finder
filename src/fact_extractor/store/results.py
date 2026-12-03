@@ -114,10 +114,6 @@ class ResultStore:
         """The newest result for this file under any version."""
         return next((s for s in self._stored_all() if s.key.doc_id == doc_id and s.key.sha256 == sha256), None)
 
-    def results(self, doc_id: str) -> list[StoredResult]:
-        """Every result of a document, newest first."""
-        return [s for s in self._stored_all() if s.key.doc_id == doc_id]
-
     # --- writing ------------------------------------------------------------------------
 
     def save(self, key: ResultKey, *, meta: Mapping[str, Json], documents: Mapping[str, Json],

@@ -33,7 +33,7 @@ router = APIRouter()
 
 
 def _service(svc: Svc) -> MatrixService:
-    return MatrixService(svc.summaries.model, log=svc.summaries.log)
+    return MatrixService(svc.summaries.model)
 
 
 def _place(p: Place) -> MatrixPlaceView:

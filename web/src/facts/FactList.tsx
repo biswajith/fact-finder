@@ -2,22 +2,33 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useUngroup } from '../api/factQueries';
 import type { Fact, FactItem } from '../api/types';
-import { categoryName, labelOf, pageText } from '../lib/factsView';
+import { categoryName, isReplaced, labelOf, pageText } from '../lib/factsView';
 import { Chip, FlagChips, LevelChip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import styles from './FactList.module.css';
 
 interface RowProps { f: Fact; to: string; open: boolean; labels: Map<number, string>; nested?: boolean }
 
+/** The key's current value, when it is no longer the one this fact states (DECISIONS 8.6). */
+function NowChips({ f }: { f: Fact }) {
+  if (!f.value_now) return null;
+  return (
+    <span className={styles.now} title={`The current value of ${f.value_now.key}; this fact states ${f.value ?? 'another value'}`}>
+      <Chip tone="info">Now {f.value_now.value}</Chip><StatusChip status={f.value_now.status} />
+    </span>
+  );
+}
+
 function FactRow({ f, to, open, labels, nested }: RowProps) {
   const first = f.citations[0];
   const where = [first && labelOf(labels, first.doc_no), pageText(first)].filter(Boolean).join(', ');
-  const classes = [styles.row, open && styles.open, nested && styles.nested, f.flags.includes('replaced') && styles.replaced].filter(Boolean).join(' ');
+  const classes = [styles.row, open && styles.open, nested && styles.nested, isReplaced(f) && styles.replaced].filter(Boolean).join(' ');
   return (
     <Link to={to} className={classes} aria-current={open ? 'true' : undefined}>
       <LevelChip level={f.level} />
       <span className={styles.body}>
         <span className={styles.text}>{f.text}</span>
+        <NowChips f={f} />
         <span className={styles.meta}>
           {categoryName(f.category)}{where && ` · ${where}`}
           {f.citations.some((c) => c.visibility === 'internal') && <Chip tone="internal">Internal</Chip>}

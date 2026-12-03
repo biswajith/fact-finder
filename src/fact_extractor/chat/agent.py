@@ -13,6 +13,7 @@ from ..settings import Settings
 from ..summaries import SummaryService
 from .plan import Planning
 from .sessions import ChatStore
+from .vectors import Vectors
 
 
 @dataclass
@@ -25,6 +26,7 @@ class Agent:
     planning: Planning | None = None  # None: the plain tool loop, with no plan
     checker: Checker | None = None
     settings: Settings | None = None  # read from the environment at each turn when not given
+    vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only
 
     @property
     def store(self) -> ChatStore:

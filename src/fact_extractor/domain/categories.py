@@ -1,4 +1,4 @@
-"""The fact categories and the flags a fact may carry (spec section 5, prompt 10.1)."""
+"""The fact categories and the flags a fact may carry."""
 
 from __future__ import annotations
 

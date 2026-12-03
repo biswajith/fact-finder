@@ -34,8 +34,10 @@ def change_effect(change: Mapping[str, Json]) -> str:
     op = str(change.get("op", ""))
     if op == "set_value":
         return f'Sets "{change.get("key", "")}" to "{change.get("value", "")}".'
+    if op == "edit" and change.get("add_flag") == "replaced":
+        return "Marks the other fact as replaced. It stays, dimmed, with a link to this one."
     if op == "edit" and change.get("add_flag"):
-        return f"Marks the other fact as {change['add_flag']}. It stays, dimmed, with a link to this one."
+        return f"Marks the other fact as {change['add_flag']}."
     if op == "edit":
         return "Edits the fact."
     if op == "delete":

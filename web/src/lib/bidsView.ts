@@ -1,5 +1,6 @@
 // What the bids list and the bid home show, from what the API gives: no field here that the server does not send.
 import type { Bid, BidSummary } from '../api/types';
+import { dayText } from './dates';
 
 export type BidStatus = 'read' | 'documents';
 
@@ -17,7 +18,7 @@ export function filterBids(rows: BidSummary[], query: string): BidSummary[] {
 /** "5 Mar 2027" from an ISO time; an empty string for one that is not a date. */
 export function dayLabel(iso: string): string {
   const d = new Date(iso);
-  return Number.isNaN(d.getTime()) ? '' : d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+  return Number.isNaN(d.getTime()) ? '' : dayText(d.toISOString().slice(0, 10));
 }
 
 export interface HomeStep { title: string; line: string; state: 'done' | 'current' | 'todo' }

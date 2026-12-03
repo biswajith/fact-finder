@@ -2,18 +2,10 @@
 
 from __future__ import annotations
 
-import re
 from collections.abc import Sequence
 
 from ..domain.records import Rec, as_list, items, number, rec_list, recs, text
-from ..domain.types import Json
-
-_ID = re.compile(r"^p(\d+)\.(?:(\d+)|h(\d+)|t(\d+)r(\d+)|f(\d+)(?:\.(\d+))?)$")
-_FAR = 10**9
-
-
-def _int(value: Json) -> int:
-    return value if isinstance(value, int) and not isinstance(value, bool) else 0
+from ..domain.units import FAR, id_position
 
 
 def _citation(c: Rec, r: Rec) -> Rec:
@@ -21,7 +13,7 @@ def _citation(c: Rec, r: Rec) -> Rec:
     bbox = c.get("bbox")
     return {
         "doc_id": text(c, "doc_id") or text(r, "doc_id"),
-        "doc_no": _int(c.get("doc_no") or r.get("doc_no")),
+        "doc_no": number(c, "doc_no") or number(r, "doc_no"),
         "id": str(c.get("id", "")),
         "page": page if isinstance(page, int) else None,
         "page_label": str(c.get("page_label") or (page if page is not None else "")),
@@ -30,7 +22,7 @@ def _citation(c: Rec, r: Rec) -> Rec:
         "bbox": bbox or None,
         "speaker": text(c, "speaker"),
         "side": text(c, "side"),
-        "level": _int(c.get("level")),
+        "level": number(c, "level"),
         "visibility": text(c, "visibility") or "external",
     }
 
@@ -68,36 +60,26 @@ def normalize(records: Sequence[Rec]) -> list[Rec]:
     return out
 
 
-def id_position(cid: str) -> tuple[int, int, int, int, str]:
-    """Sort key of a source ID: page, number, then plain sentences before headings, table rows and pictures (a picture's
-    reading lines after it) of the same number. Unknown shapes sort last."""
-    m = _ID.match(cid)
-    if not m:
-        return (_FAR, _FAR, 9, 0, cid)
-    page = int(m.group(1))
-    if m.group(2):
-        return (page, int(m.group(2)), 0, 0, "")
-    if m.group(3):
-        return (page, int(m.group(3)), 1, 0, "")
-    if m.group(6):
-        return (page, int(m.group(6)), 3, int(m.group(7) or 0), "")
-    return (page, int(m.group(4)), 2, int(m.group(5)), "")
+def doc_places(records: Sequence[Rec]) -> dict[int, int]:
+    """Where each document first appears on `records`: 1 for the first, 2 for the next. A record with no `doc_no` has none."""
+    place: dict[int, int] = {}
+    for r in records:
+        if r.get("doc_no"):
+            place.setdefault(number(r, "doc_no"), len(place) + 1)
+    return place
 
 
 def document_order(records: Sequence[Rec]) -> list[Rec]:
     """By first citation: page, then position in the ID. Facts without citations go last. In a bid the document comes
     first, in the order the documents appear on `records`; a record with no `doc_no` sorts as it always did."""
-    place: dict[int, int] = {}
-    for r in records:
-        if r.get("doc_no"):
-            place.setdefault(number(r, "doc_no"), len(place) + 1)
+    place = doc_places(records)
 
     def key(r: Rec) -> tuple[int, int, tuple[int, int, int, int, str]]:
         doc = place.get(number(r, "doc_no"), 0)
         cites = recs(r, "citations")
         if not cites:
-            return (doc, _FAR, (_FAR, _FAR, 9, 0, ""))
+            return (doc, FAR, (FAR, FAR, 9, 0, ""))
         page = cites[0].get("page")
-        return (doc, page if isinstance(page, int) and page else _FAR, id_position(text(cites[0], "id")))
+        return (doc, page if isinstance(page, int) and page else FAR, id_position(text(cites[0], "id")))
 
     return sorted(records, key=key)

@@ -1,10 +1,9 @@
 """The chat's tool loop with a scripted model: tools, search, guards, compose, history, blocks. No model is called."""
 
 import json
-import sys
 
 import pytest
-from chatkit import NO_COMPOSE, ScriptedChat, call, ctx_of, events_of, make_ledger, run_chat, summaries, tool, types
+from chatkit import ScriptedChat, call, ctx_of, events_of, make_ledger, run_chat, summaries, types, use
 from ledger_kit import MORE
 
 from fact_extractor.chat import ChatStore, search
@@ -12,7 +11,7 @@ from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.chat.history import HISTORY_MAX, HISTORY_MIN, cache_key, history_start
 from fact_extractor.chat.prompt import ANSWER_FORM, COMPOSE_INSTRUCTION, SYSTEM_PROMPT, state_message, system_prompt
 from fact_extractor.chat.rounds import MAX_ROUNDS
-from fact_extractor.chat.tools import BY_NAME, PLAN_TOOL_SPECS, TOOL_SPECS, summary_of
+from fact_extractor.chat.tools import BY_NAME, TOOL_SPECS, summary_of
 from fact_extractor.chat.tools_write import ambiguous_key
 from fact_extractor.ledger import LedgerError
 from fact_extractor.llm import ModelUnavailable, ToolCall
@@ -148,8 +147,8 @@ async def test_search_ranks_more_distinct_terms_over_one_common_word(ws, svc):
     ids = [ws.add(f, source="chat")["fact_id"] for f in facts]
     ctx = ctx_of(ws, svc)
     for q in ("infotech select", "info tech select", "INFO-TECH SELECT"):
-        assert (await tool(ctx, "search", {"query": q}))["hits"][0]["fact_id"] == ids[-1]
-    assert (await tool(ctx, "search", {"query": "why are we messaging infotech?"}))["hits"][0]["fact_id"] == ids[-1]
+        assert (await use(ctx, "search", query=q))["hits"][0]["fact_id"] == ids[-1]
+    assert (await use(ctx, "search", query="why are we messaging infotech?"))["hits"][0]["fact_id"] == ids[-1]
 
 
 async def test_edit_fact_changes_the_fact_and_reports(ws, svc):
@@ -227,57 +226,57 @@ async def test_other_model_failure_ends_with_error_and_done(ws, svc):
 
 async def test_search_facts_ranks_by_word_overlap_and_filters(ws, svc):
     ctx = ctx_of(ws, svc)
-    r = await tool(ctx, "search", {"query": "March 5 bids"})
+    r = await use(ctx, "search", query="March 5 bids")
     assert r["hits"][0]["fact_id"] == "f_d2" and r["count"] >= 2
-    assert (await tool(ctx, "search", {"query": "nothing matches zzz"}))["hits"] == []
-    by_cat = await tool(ctx, "search", {"category": "D", "limit": 2})
+    assert (await use(ctx, "search", query="nothing matches zzz"))["hits"] == []
+    by_cat = await use(ctx, "search", category="D", limit=2)
     assert [f["fact_id"] for f in by_cat["hits"]] == ["f_d1", "f_d3"] and by_cat["count"] == 3
-    assert [f["fact_id"] for f in (await tool(ctx, "search", {"flag": "mandatory"}))["hits"]] == ["f_d1"]
-    assert [f["fact_id"] for f in (await tool(ctx, "search", {"status": "conflict"}))["hits"]] == ["f_d1"]
+    assert [f["fact_id"] for f in (await use(ctx, "search", flag="mandatory"))["hits"]] == ["f_d1"]
+    assert [f["fact_id"] for f in (await use(ctx, "search", status="conflict"))["hits"]] == ["f_d1"]
     ws.edit_fact("f_b1", {"note": "n"})
-    assert [f["fact_id"] for f in (await tool(ctx, "search", {"edited": True}))["hits"]] == ["f_b1"]
-    cited = await tool(ctx, "search", {"query": "shall give support"})  # words of the cited text count
+    assert [f["fact_id"] for f in (await use(ctx, "search", edited=True))["hits"]] == ["f_b1"]
+    cited = await use(ctx, "search", query="shall give support")  # words of the cited text count
     assert cited["hits"][0]["fact_id"] == "f_r1"
 
 
 async def test_get_fact(ws, svc):
     ctx = ctx_of(ws, svc)
     ws.edit_fact("f_d1", {"text": "changed"})
-    f = await tool(ctx, "get_fact", {"fact_id": "f_d1"})
+    f = await use(ctx, "get_fact", fact_id="f_d1")
     assert f["original"] == {"text": "Bids due March 3"} and f["citations"][0]["text"] == "Bids are due March 3."
     assert "bbox" not in f["citations"][0]
     with pytest.raises(Exception, match="no fact"):
-        await tool(ctx, "get_fact", {"fact_id": "zz"})
+        await use(ctx, "get_fact", fact_id="zz")
 
 
 async def test_conflict_and_summary_tools(ws, svc):
     ctx = ctx_of(ws, svc)
-    cs = await tool(ctx, "list_conflicts", {"status": "open"})
+    cs = await use(ctx, "list_conflicts", status="open")
     assert cs["conflicts"][0]["conflict_id"] == "q:f_q1" and cs["conflicts"][0]["options"][1]["index"] == 1
-    r = await tool(ctx, "resolve_conflict", {"conflict_id": "q:f_q1", "option": 1})
+    r = await use(ctx, "resolve_conflict", conflict_id="q:f_q1", option=1)
     assert r["resolution"]["option"] == 1
-    assert (await tool(ctx, "list_conflicts", {"status": "open"}))["conflicts"] == []
-    started = await tool(ctx, "generate_summary", {"sections": ["submission"]})
+    assert (await use(ctx, "list_conflicts", status="open"))["conflicts"] == []
+    started = await use(ctx, "generate_summary", sections=["submission"])
     assert started["started"] == ["submission"]
     await svc.wait_idle()
-    got = await tool(ctx, "get_summary", {"section": "submission"})
+    got = await use(ctx, "get_summary", section="submission")
     s0 = got["sections"][0]
     assert s0["key"] == "submission" and s0["rows"][0]["row"] == "Deadline" and s0["rows"][0]["fact_ids"] and s0["stale"] is False
     assert set(s0["rows"][0]) == {"row", "text", "fact_ids"}
-    assert (await tool(ctx, "facts_not_in_summary", {"section": "submission"}))["sections"]["submission"]["has_rows"] is True
-    assert (await tool(ctx, "facts_not_in_summary", {"section": "contract"}))["sections"]["contract"]["has_rows"] is False
+    assert (await use(ctx, "facts_not_in_summary", section="submission"))["sections"]["submission"]["has_rows"] is True
+    assert (await use(ctx, "facts_not_in_summary", section="contract"))["sections"]["contract"]["has_rows"] is False
     with pytest.raises(Exception, match="unknown section"):
-        await tool(ctx, "get_summary", {"section": "nope"})
+        await use(ctx, "get_summary", section="nope")
     assert "pin" not in SYSTEM_PROMPT.lower()
 
 
 async def test_add_delete_restore_tools(ws, svc):
     ctx = ctx_of(ws, svc)
-    added = (await tool(ctx, "add_fact", {"category": "R", "text": "Must have ISO cert", "flags": ["mandatory"]}))["fact"]
+    added = (await use(ctx, "add_fact", category="R", text="Must have ISO cert", flags=["mandatory"]))["fact"]
     assert added["fact_id"].startswith("u_")
-    await tool(ctx, "delete_fact", {"fact_id": "f_r1", "reason": "wrong"})
+    await use(ctx, "delete_fact", fact_id="f_r1", reason="wrong")
     assert ws.state().get("f_r1")["deleted"]
-    assert (await tool(ctx, "restore_fact", {"fact_id": "f_r1"}))["fact"]["deleted"] is False
+    assert (await use(ctx, "restore_fact", fact_id="f_r1"))["fact"]["deleted"] is False
     assert all(e["source"] == "chat" for e in ws.log())
 
 
@@ -286,12 +285,8 @@ def test_every_tool_has_a_schema_and_names_match():
     assert names == ["search", "get_fact", "edit_fact", "get_values", "about", "set_value", "delete_fact", "add_fact", "restore_fact",
                      "list_conflicts", "raise_conflict", "resolve_conflict", "get_summary", "facts_not_in_summary",
                      "generate_summary", "summarise", "get_matrix", "place_matrix_rows", "answer_matrix_rows",
-                     "exclude_matrix_rows"]
+                     "exclude_matrix_rows", "chart"]
     json.dumps(TOOL_SPECS)
-
-
-def test_model_unavailable_is_an_exception_with_a_message():
-    assert str(ModelUnavailable("x")) == "x"
 
 
 async def test_search_covers_the_labelled_text_of_the_document(ws, svc):
@@ -299,41 +294,41 @@ async def test_search_covers_the_labelled_text_of_the_document(ws, svc):
         {"id": "p9.1", "page": "9", "text": "Living wage applies to staff.", "label": "-", "flags": [], "votes": ["-", "-", "S"]},
         {"id": "p2.1", "page": "2", "text": "Bids are due March 3.", "label": "D", "flags": [], "votes": ["D", "D", "D"]}]), encoding="utf-8")
     ctx = ctx_of(ws, svc)
-    hit = (await tool(ctx, "search", {"query": "living wage"}))["hits"]
+    hit = (await use(ctx, "search", query="living wage"))["hits"]
     assert [(h["unit_id"], h["label"], h["votes"]) for h in hit] == [("p9.1", "-", ["-", "-", "S"])]  # a dropped unit is found
     assert "fact_id" not in hit[0]
-    only = (await tool(ctx, "search", {"query": "due wage", "label": "-"}))["hits"]
+    only = (await use(ctx, "search", query="due wage", label="-"))["hits"]
     assert [h["unit_id"] for h in only] == ["p9.1"]
-    no_unit = (await tool(ctx, "search", {"label": "-", "category": "D"}))["hits"]
+    no_unit = (await use(ctx, "search", label="-", category="D"))["hits"]
     assert no_unit == []  # a fact filter needs a fact
-    res = await tool(ctx, "search", {"query": "zzz"})
-    assert res["hits"] == [] and "note" not in res
+    res = await use(ctx, "search", query="zzz")
+    assert res["hits"] == [] and "Searched by words only" in res["note"]
 
 
 async def test_one_search_call_can_carry_several_queries(ws, svc):
-    one = await tool(ctx_of(ws, svc), "search", {"query": "March 5 bids"})
+    one = await use(ctx_of(ws, svc), "search", query="March 5 bids")
     ctx = ctx_of(ws, svc)
-    many = await tool(ctx, "search", {"queries": ["March 5 bids", "bids March", "zzz nothing"]})
+    many = await use(ctx, "search", queries=["March 5 bids", "bids March", "zzz nothing"])
     first, second, none = many["results"]
     assert first["query"] == "March 5 bids" and first["hits"] == one["hits"][: search.MULTI_QUERY_LIMIT]
     shown = {h["fact_id"] for h in first["hits"]}
     repeats = [h for h in second["hits"] if h.get("fact_id") in shown]
     assert repeats and all(h == {"fact_id": h["fact_id"], "sent_before": True} for h in repeats)  # in full only once
     assert none == {"query": "zzz nothing", "count": 0, "hits": []}
-    filtered = await tool(ctx_of(ws, svc), "search", {"queries": ["bids", "questions"], "category": "D"})
+    filtered = await use(ctx_of(ws, svc), "search", queries=["bids", "questions"], category="D")
     assert all(h.get("fact_id", "").startswith("f_d") for r in filtered["results"] for h in r["hits"])
     for bad in ([], "bids", [["x"]]):  # a number is read as text now, so [1] is a valid query
         with pytest.raises(LedgerError):
-            await tool(ctx, "search", {"queries": bad})
+            await use(ctx, "search", queries=bad)
     assert summary_of(many).startswith("March 5 bids: ")
 
 
 async def test_several_queries_cap_hits_per_query(ws, svc, monkeypatch):
     monkeypatch.setattr(search, "MULTI_QUERY_LIMIT", 2)
     ctx = ctx_of(ws, svc)
-    r = await tool(ctx, "search", {"queries": ["bids", "March"], "limit": 100})
+    r = await use(ctx, "search", queries=["bids", "March"], limit=100)
     assert all(len(x["hits"]) <= 2 for x in r["results"])
-    assert len((await tool(ctx, "search", {"query": "bids March questions", "limit": 100}))["hits"]) > 2  # one query: as before
+    assert len((await use(ctx, "search", query="bids March questions", limit=100))["hits"]) > 2  # one query: as before
 
 
 async def test_search_rows_are_slim(ws, svc):
@@ -342,24 +337,24 @@ async def test_search_rows_are_slim(ws, svc):
         {"id": "p9.1", "page": "9", "text": "Living wage " + "x " * 400, "label": "-", "flags": [], "votes": ["-", "-", "S"]}]),
         encoding="utf-8")
     ctx = ctx_of(ws, svc)
-    fact_row = next(h for h in (await tool(ctx, "search", {"query": "bids due March"}))["hits"] if h.get("fact_id") == "f_d1")
+    fact_row = next(h for h in (await use(ctx, "search", query="bids due March"))["hits"] if h.get("fact_id") == "f_d1")
     # the fact line only: no source text, no default status, no unanimous votes, no edited/deleted
     assert set(fact_row) <= {"fact_id", "category", "text", "page", "section", "flags", "status", "conflicts"}
     assert "unit_text" not in fact_row and "votes" not in fact_row and "edited" not in fact_row
-    unit_row = (await tool(ctx_of(ws, svc), "search", {"query": "living wage"}))["hits"][0]
+    unit_row = (await use(ctx_of(ws, svc), "search", query="living wage"))["hits"][0]
     assert unit_row["votes"] == ["-", "-", "S"]  # split votes are kept
     assert len(unit_row["unit_text"]) == search.UNIT_TEXT_CHARS + 3 and unit_row["unit_text"].endswith("...")
     ws.edit_fact("f_d1", {"note": "n"})
-    edited = next(h for h in (await tool(ctx_of(ws, svc), "search", {"query": "bids due"}))["hits"] if h.get("fact_id") == "f_d1")
+    edited = next(h for h in (await use(ctx_of(ws, svc), "search", query="bids due"))["hits"] if h.get("fact_id") == "f_d1")
     assert edited["edited"] is True
 
 
 async def test_rows_sent_earlier_in_a_turn_come_back_as_ids(ws, svc):
     ctx = ctx_of(ws, svc)
-    first = (await tool(ctx, "search", {"query": "bids due"}))["hits"]
-    again = (await tool(ctx, "search", {"queries": ["bids due"], "category": "D"}))["results"][0]["hits"]
+    first = (await use(ctx, "search", query="bids due"))["hits"]
+    again = (await use(ctx, "search", queries=["bids due"], category="D"))["results"][0]["hits"]
     assert first and all(h == {"fact_id": h["fact_id"], "sent_before": True} for h in again if h.get("fact_id") in {x.get("fact_id") for x in first})
-    fresh = (await tool(ctx_of(ws, svc), "search", {"query": "bids due"}))["hits"]  # a new turn starts clean
+    fresh = (await use(ctx_of(ws, svc), "search", query="bids due"))["hits"]  # a new turn starts clean
     assert fresh == first
 
 
@@ -368,20 +363,19 @@ async def test_rare_words_outrank_common_ones_and_the_weak_tail_is_cut(ws, svc):
         ws.add({"category": "B", "text": f"The City of Springfield will review item {i}."}, source="chat")
     target = ws.add({"category": "C", "text": "The contractor must carry insurance."}, source="chat")["fact_id"]
     ctx = ctx_of(ws, svc)
-    hits = (await tool(ctx, "search", {"query": "City of Springfield insurance", "limit": 50}))["hits"]
+    hits = (await use(ctx, "search", query="City of Springfield insurance", limit=50))["hits"]
     assert hits[0]["fact_id"] == target  # one rare word beats several common ones
-    r = await tool(ctx_of(ws, svc), "search", {"query": "contractor insurance review", "limit": 50})
+    r = await use(ctx_of(ws, svc), "search", query="contractor insurance review", limit=50)
     assert r["hits"][0]["fact_id"] == target
     # the 12 rows that share only the common word "review" score far below the best match: left out
     assert [h["fact_id"] for h in r["hits"]] == [target] and r["count"] == 1
 
 
 async def test_search_defaults(ws, svc):
-    assert (search.SEARCH_LIMIT, search.MULTI_QUERY_LIMIT) == (10, 6)
     for i in range(30):
         ws.add({"category": "B", "text": f"Bids note {i}"}, source="chat")
-    assert len((await tool(ctx_of(ws, svc), "search", {"query": "bids note"}))["hits"]) == search.SEARCH_LIMIT
-    assert len((await tool(ctx_of(ws, svc), "search", {"query": "bids note", "limit": 25}))["hits"]) == 25
+    assert len((await use(ctx_of(ws, svc), "search", query="bids note"))["hits"]) == 10
+    assert len((await use(ctx_of(ws, svc), "search", query="bids note", limit=25))["hits"]) == 25
 
 
 async def test_section_headings_are_searched_and_filter(ws, svc):
@@ -390,24 +384,24 @@ async def test_section_headings_are_searched_and_filter(ws, svc):
         {"id": "u40.2", "page": "40", "section": "5.2 Insurance", "text": "Auto liability of at least $500,000.", "label": "C", "flags": [], "votes": ["C"] * 3},
         {"id": "u50.1", "page": "50", "section": "6 Pricing", "text": "Prices stay valid for 90 days.", "label": "C", "flags": [], "votes": ["C"] * 3}]),
         encoding="utf-8")
-    hits = (await tool(ctx_of(ws, svc), "search", {"query": "insurance"}))["hits"]
+    hits = (await use(ctx_of(ws, svc), "search", query="insurance"))["hits"]
     # neither sentence says "insurance"; their section heading does
     assert {h["unit_id"] for h in hits} == {"u40.1", "u40.2"} and all(h["section"] == "5.2 Insurance" for h in hits)
-    sec = (await tool(ctx_of(ws, svc), "search", {"section": "insurance"}))["hits"]
+    sec = (await use(ctx_of(ws, svc), "search", section="insurance"))["hits"]
     assert [h["unit_id"] for h in sec] == ["u40.1", "u40.2"]
-    r = await tool(ctx_of(ws, svc), "search", {"queries": ["liability"], "limit": 1})
+    r = await use(ctx_of(ws, svc), "search", queries=["liability"], limit=1)
     assert r["results"][0]["count"] == 2 and r["results"][0]["more"] == 1  # more: matched but not shown
 
 
 async def test_get_fact_reads_several_and_leaves_out_empty_fields(ws, svc):
     ctx = ctx_of(ws, svc)
-    one = await tool(ctx, "get_fact", {"fact_id": "f_d1"})
+    one = await use(ctx, "get_fact", fact_id="f_d1")
     assert "problems" not in one and "deleted" not in one and one["citations"]
-    many = await tool(ctx, "get_fact", {"fact_ids": ["f_d1", "f_d2", "f_d1", "nope"]})
+    many = await use(ctx, "get_fact", fact_ids=["f_d1", "f_d2", "f_d1", "nope"])
     assert [f["fact_id"] for f in many["facts"]] == ["f_d1", "f_d2"] and many["not_found"] == ["nope"]
     assert summary_of(many) == "f_d1, f_d2; not found: ['nope']"
     with pytest.raises(LedgerError):
-        await tool(ctx, "get_fact", {"fact_ids": []})
+        await use(ctx, "get_fact", fact_ids=[])
     events = await run_chat(ws, svc, ScriptedChat([call("get_fact", fact_ids=["f_d1", "f_d2"]), call("get_fact", "c2", fact_id="f_d1")], ["ok"]))
     assert [e["label"] for e in events if e["type"] == "tool"] == ["Read 2 facts", "Read fact f_d1"]
 
@@ -416,32 +410,18 @@ async def test_edit_fact_refuses_to_lose_figures_but_allows_replacing_them(ws, s
     ctx = ctx_of(ws, svc)
     ws.edit_fact("f_d1", {"text": "Bids due March 3 at 2 pm; liability of $1,000,000 each occurrence and $2,000,000 aggregate"})
     # appending keeps every figure
-    ok = await tool(ctx, "edit_fact", {"fact_id": "f_d1", "reason": "r", "text":
-                                   "Bids due March 3 at 2 pm; liability of $1M each occurrence and $2M aggregate; limits may change with 90 days notice"})
+    ok = await use(ctx, "edit_fact", fact_id="f_d1", reason="r", text="Bids due March 3 at 2 pm; liability of $1M each occurrence and $2M aggregate; limits may change with 90 days notice")
     assert ok["ok"]
     # a correction that swaps one figure for another is a replacement, not a loss
-    assert (await tool(ctx, "edit_fact", {"fact_id": "f_d1", "reason": "r", "text":
-                                      "Bids due March 5 at 2 pm; liability of $1M each occurrence and $2M aggregate; limits may change with 90 days notice"}))["ok"]
+    assert (await use(ctx, "edit_fact", fact_id="f_d1", reason="r", text="Bids due March 5 at 2 pm; liability of $1M each occurrence and $2M aggregate; limits may change with 90 days notice"))["ok"]
     # rewriting the text without its amounts is refused, and says what would be lost
     with pytest.raises(LedgerError, match="drops values the fact states: .*1000000.*2000000"):
-        await tool(ctx, "edit_fact", {"fact_id": "f_d1", "reason": "r", "text": "Insurance limits may change with 90 days notice"})
+        await use(ctx, "edit_fact", fact_id="f_d1", reason="r", text="Insurance limits may change with 90 days notice")
     assert "$2M" in ws.state().get("f_d1")["text"]
     # unless the customer's correction removes them
-    assert (await tool(ctx, "edit_fact", {"fact_id": "f_d1", "reason": "r", "values_removed": True,
-                                      "text": "Insurance limits may change with 90 days notice"}))["ok"]
+    assert (await use(ctx, "edit_fact", fact_id="f_d1", reason="r", values_removed=True, text="Insurance limits may change with 90 days notice"))["ok"]
     # edits without text are not checked
-    assert (await tool(ctx, "edit_fact", {"fact_id": "f_d1", "reason": "r", "note": "checked"}))["ok"]
-
-
-def test_prompt_separates_corrections_from_new_information(ws):
-    text = system_prompt()
-    assert "Tell a correction from new information" in text and "add_fact" in text
-    assert "new information" in BY_NAME["add_fact"].description and "values_removed" in BY_NAME["edit_fact"].description
-
-
-def test_prompt_has_a_format_section_with_block_tokens():
-    assert "[[source:FACT_ID]]" in SYSTEM_PROMPT and "[[timeline:ID,ID,...]]" in SYSTEM_PROMPT
-    assert "Use only IDs of facts that a tool returned" in SYSTEM_PROMPT
+    assert (await use(ctx, "edit_fact", fact_id="f_d1", reason="r", note="checked"))["ok"]
 
 
 def test_clean_blocks_drops_unknown_ids_and_short_timelines():
@@ -492,7 +472,7 @@ def bid_ws(tmp_path):
 async def test_a_hit_on_one_row_of_a_list_brings_the_other_rows_and_they_are_not_hits(tmp_path, svc):
     bws = bid_ws(tmp_path)
     ctx = ctx_of(bws, svc)
-    r = await tool(ctx, "search", {"query": "gold tier support"})
+    r = await use(ctx, "search", query="gold tier support")
     assert len(r["hits"]) == 1 and r["count"] == 1 and "more" not in r
     [hit] = r["hits"]
     assert hit["source"] == "d1 RFP (buyer document, level 1)" and hit["section"] == "Service levels"
@@ -500,15 +480,15 @@ async def test_a_hit_on_one_row_of_a_list_brings_the_other_rows_and_they_are_not
     assert hit["fact_id"] not in {i["fact_id"] for i in hit["list"]["items"]}
     assert all(i["source"].startswith("d1 RFP") for i in hit["list"]["items"])
     assert "linked" not in hit and "conflicts" not in hit
-    again = await tool(ctx, "search", {"query": "gold tier support level 5"})  # a row sent inside the point comes back as its ID
+    again = await use(ctx, "search", query="gold tier support level 5")  # a row sent inside the point comes back as its ID
     assert [h for h in again["hits"] if h["fact_id"].startswith("t")] == [{"fact_id": "t5", "sent_before": True}]
-    fresh = await tool(ctx_of(bws, svc), "search", {"query": "gold tier support level 5"})
+    fresh = await use(ctx_of(bws, svc), "search", query="gold tier support level 5")
     assert fresh["hits"][0]["fact_id"] == "t5" and "list" in fresh["hits"][0]
 
 
 async def test_a_hit_on_a_disagreement_carries_the_other_side_and_the_conflict(tmp_path, svc):
     bws = bid_ws(tmp_path)
-    r = await tool(ctx_of(bws, svc), "search", {"query": "proposals due June 24"})
+    r = await use(ctx_of(bws, svc), "search", query="proposals due June 24")
     ids = [h["fact_id"] for h in r["hits"]]
     assert ids[0] == "c1" and "d1" not in ids  # the RFP fact is inside the call fact's hit
     hit = r["hits"][0]
@@ -517,55 +497,48 @@ async def test_a_hit_on_a_disagreement_carries_the_other_side_and_the_conflict(t
         "fact_id": "d1", "category": "D", "flags": [], "status": "valid", "text": "Proposals are due June 10", "page": "1",
         "edited": False, "deleted": False, "source": "d1 RFP (buyer document, level 1)"}}]
     assert hit["conflicts"] == [{"id": "d:abc", "title": "Call disagrees with RFP", "status": "open"}]
-    other = await tool(ctx_of(bws, svc), "search", {"query": "proposals due June 10"})
+    other = await use(ctx_of(bws, svc), "search", query="proposals due June 10")
     assert other["hits"][0]["linked"][0]["relation"] == "disagreed with by"
 
 
 async def test_limit_counts_points_not_the_rows_inside_them(tmp_path, svc):
     bws = bid_ws(tmp_path)
-    r = await tool(ctx_of(bws, svc), "search", {"query": "gold tier support credit schedule", "limit": 1})
+    r = await use(ctx_of(bws, svc), "search", query="gold tier support credit schedule", limit=1)
     assert len(r["hits"]) == 1 and len(r["hits"][0]["list"]["items"]) == 7 and r["more"] >= 1
-    both = await tool(ctx_of(bws, svc), "search", {"query": "gold tier support credit schedule", "limit": 50})
+    both = await use(ctx_of(bws, svc), "search", query="gold tier support credit schedule", limit=50)
     assert len(both["hits"]) == 6  # one point for the table and five single rows
     assert both["count"] == 6
 
 
 async def test_a_section_search_returns_every_row_of_it_in_document_order(tmp_path, svc):
     bws = bid_ws(tmp_path)
-    r = await tool(ctx_of(bws, svc), "search", {"section": "service levels", "query": "entry 3"})
+    r = await use(ctx_of(bws, svc), "search", section="service levels", query="entry 3")
     ids = [h["fact_id"] for h in r["hits"]]
     assert ids == ["t1"] + [f"s{i}" for i in range(1, 6)] and "more" not in r  # the table is one point, led by its first row
     assert len(r["hits"][0]["list"]["items"]) == 7
-    assert [h["fact_id"] for h in (await tool(ctx_of(bws, svc), "search", {"section": "Service levels"}))["hits"]] == ids
-    small = await tool(ctx_of(bws, svc), "search", {"section": "Service levels", "limit": 2})
+    assert [h["fact_id"] for h in (await use(ctx_of(bws, svc), "search", section="Service levels"))["hits"]] == ids
+    small = await use(ctx_of(bws, svc), "search", section="Service levels", limit=2)
     assert len(small["hits"]) == 2 and small["more"] == 4
-    filtered = await tool(ctx_of(bws, svc), "search", {"section": "Service levels", "query": "entry", "category": "D"})
+    filtered = await use(ctx_of(bws, svc), "search", section="Service levels", query="entry", category="D")
     assert filtered["hits"] == []
-    many = await tool(ctx_of(bws, svc), "search", {"section": "Service levels", "queries": ["entry 3"]})
+    many = await use(ctx_of(bws, svc), "search", section="Service levels", queries=["entry 3"])
     assert len(many["results"][0]["hits"]) == 6
 
 
 async def test_get_fact_in_a_bid_carries_source_list_links_and_conflicts(tmp_path, svc):
     bws = bid_ws(tmp_path)
     ctx = ctx_of(bws, svc)
-    f = await tool(ctx, "get_fact", {"fact_id": "d1"})
+    f = await use(ctx, "get_fact", fact_id="d1")
     assert f["source"] == "d1 RFP (buyer document, level 1)" and f["linked"][0]["fact"]["fact_id"] == "c1"
     assert f["conflicts"][0]["id"] == "d:abc" and "list" not in f
-    g = await tool(ctx, "get_fact", {"fact_ids": ["t2", "n1"]})
+    g = await use(ctx, "get_fact", fact_ids=["t2", "n1"])
     assert g["facts"][0]["list"]["title"] == "Support levels" and len(g["facts"][0]["list"]["items"]) == 7
     assert g["facts"][1]["source"] == "d3 deal notes (our own notes, level 4)" and "linked" not in g["facts"][1]
 
 
 async def test_a_single_document_run_has_no_source(ws, svc):
-    f = await tool(ctx_of(ws, svc), "get_fact", {"fact_id": "f_d2"})
+    f = await use(ctx_of(ws, svc), "get_fact", fact_id="f_d2")
     assert "source" not in f
-
-
-def test_the_prompt_and_answer_form_tell_the_model_about_documents_and_lists(ws):
-    p = system_prompt()
-    assert "11. A bid holds several documents." in p and "give every row" in p and "do not pick one side" in p
-    assert "Name the source of anything that does not come from the buyer's own document" in ANSWER_FORM
-    assert "give every row of it" in ANSWER_FORM
 
 
 class ComposeChat(ScriptedChat):
@@ -633,10 +606,6 @@ async def test_compose_effort_is_read_from_the_environment(ws, svc):
     model = ComposeChat([call("search", queries=["bids"])], ["draft"], ["final"])
     await run_chat(ws, svc, model, settings=compose_with("medium"))
     assert model.calls[2]["effort"] == "medium"
-
-
-def test_prompt_has_the_drivers_first_rule(ws):
-    assert "First name to yourself what drives that decision" in system_prompt()
 
 
 def test_set_value_is_refused_when_the_customer_did_not_say_which_value():

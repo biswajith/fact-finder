@@ -17,7 +17,9 @@ documents linked to it and with its open conflicts, and what a result sent in fu
 
 from __future__ import annotations
 
+import dataclasses
 import math
+from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.records import Rec, recs, rec_list, strs, sub, text
@@ -35,6 +37,7 @@ SEARCH_LIMIT = 10  # hits for one query, unless the model asks for more (up to 5
 SECTION_LIMIT = 50  # hits for a search that names a section: every row of it is wanted
 MULTI_QUERY_LIMIT = 6  # hits per query when one search call carries several queries
 MAX_QUERIES = 10
+FUSION_K = 60  # reciprocal rank fusion: the usual constant
 MIN_RELATIVE_SCORE = 0.25  # with a query, rows scoring under this share of the best row are left out
 UNIT_TEXT_CHARS = 400
 FACT_TEXT_BOOST = 0.25
@@ -56,6 +59,7 @@ class Query:
     edited: bool | None = None
     limit: int | None = None
     exclude: str = ""  # a fact left out of the rows (the one whose neighbours are wanted)
+    near: Mapping[str, int] | None = None  # fact ID -> rank by meaning (chat/vectors.py); None: words only
 
 
 @dataclass(frozen=True)
@@ -96,17 +100,7 @@ def section_of(u: Rec | None, f: Rec | None) -> str:
     return text(cites[0], "section") if cites else ""
 
 
-def _add_value(row: Rec, f: Rec) -> None:
-    """A fact that states a keyed value says so, and says the current value when it is no longer its own."""
-    if f.get("key"):
-        row["key"] = f["key"]
-        now = sub(f, "value_now")
-        if now:
-            row["current_value"] = (f"{now['value']} (this fact states {f.get('value')}; "
-                                    f"get_values has why the value differs)")
-
-
-def fact_row(u: Rec | None, f: Rec, documents: Documents) -> Rec:
+def fact_row(u: Rec | None, f: Rec, documents: Documents, *, by_id: Mapping[str, Rec] | None = None) -> Rec:
     cites = recs(f, "citations")
     row: Rec = {"fact_id": f["fact_id"], "category": f["category"], "text": f["text"],
                 "page": cites[0]["page_label"] if cites else (u or {}).get("page")}
@@ -121,13 +115,12 @@ def fact_row(u: Rec | None, f: Rec, documents: Documents) -> Rec:
     source = points.source_label(f, documents)
     if source:
         row["source"] = source
-    if "replaced" in strs(f, "flags"):
-        row["replaced"] = True
+    points.mark_replaced(row, f, by_id)
     if f.get("stale"):
         row["stale"] = f["stale"]
     if from_picture(f):
         row["from_picture"] = True
-    _add_value(row, f)
+    points.add_value(row, f)
     return row
 
 
@@ -140,11 +133,11 @@ def unit_row(u: Rec) -> Rec:
     return row
 
 
-def row_of(u: Rec | None, f: Rec | None, documents: Documents) -> Rec:
+def row_of(u: Rec | None, f: Rec | None, documents: Documents, *, by_id: Mapping[str, Rec] | None = None) -> Rec:
     """One search hit, as small as it can be: a fact row gives the fact line (get_fact has its source text); a unit row (no
     fact) gives the source text. Fields at their usual value are left out."""
     if f is not None:
-        row = fact_row(u, f, documents)
+        row = fact_row(u, f, documents, by_id=by_id)
     else:
         assert u is not None
         row = unit_row(u)
@@ -232,14 +225,31 @@ def ranked(c: Corpus, q: Query) -> list[Scored]:
     want_section = q.section.strip().lower()
     terms = search_terms(q.query)
     kept = [(i, u, f) for i, (u, f) in enumerate(rows_of(c)) if passes(q, (u, f), want_section)]
-    if want_section or not terms:
+    if want_section or not (terms or q.near):
         return [(0, 0, i, u, f) for i, u, f in kept]
     scored = score_rows(terms, kept)
     scored.sort(key=lambda t: t[:3])
     if scored:
         floor = -scored[0][0] * MIN_RELATIVE_SCORE
         scored = [t for t in scored if -t[0] >= floor]
-    return scored
+    return _fused(scored, kept, q.near) if q.near else scored
+
+
+def _fused(scored: list[Scored], kept: list[tuple[int, Rec | None, Rec | None]], near: Mapping[str, int]) -> list[Scored]:
+    """The word ranking and the ranking by meaning as one (reciprocal rank fusion): a row gains 1/(FUSION_K + rank) from each
+    ranking it is in, so a fact found only by meaning still gets in, and one found both ways comes first. The filters were
+    applied before: a fact by meaning that a filter leaves out stays out."""
+    score: dict[int, float] = {}
+    rows: dict[int, tuple[Rec | None, Rec | None]] = {}
+    for rank, (_, _, i, u, f) in enumerate(scored, start=1):
+        score[i] = 1 / (FUSION_K + rank)
+        rows[i] = (u, f)
+    for i, u, f in kept:
+        r = near.get(text(f, "fact_id")) if f is not None else None
+        if r is not None:
+            score[i] = score.get(i, 0.0) + 1 / (FUSION_K + r)
+            rows[i] = (u, f)
+    return sorted(((-s, 0, i, *rows[i]) for i, s in score.items()), key=lambda t: t[:3])
 
 
 # --- the result ------------------------------------------------------------------------------------------
@@ -247,7 +257,8 @@ def ranked(c: Corpus, q: Query) -> list[Scored]:
 
 def _plain(c: Corpus, scored: list[Scored], limit: int) -> Rec:
     shown = scored[:limit]
-    hits: list[Json] = [row_of(u, f, c.documents) for _, _, _, u, f in shown]
+    by_id = {text(f, "fact_id"): f for f in c.everything}
+    hits: list[Json] = [row_of(u, f, c.documents, by_id=by_id) for _, _, _, u, f in shown]
     res: Rec = {"count": len(scored), "hits": hits}
     if len(scored) - len(shown):
         res["more"] = len(scored) - len(shown)
@@ -267,7 +278,7 @@ def _expanded(c: Corpus, scored: list[Scored], limit: int, *, sent: set[str]) ->
         if len(hits) >= limit:
             left += 1
             continue
-        row = row_of(u, f, c.documents)
+        row = row_of(u, f, c.documents, by_id=by_id)
         key = _row_key(row)
         seen = bool(key) and key in sent
         sent.add(key)
@@ -296,17 +307,19 @@ def search_one(c: Corpus, q: Query, sent: set[str], *, expand: bool = True) -> R
     return res
 
 
-def search(c: Corpus, q: Query, queries: list[str] | None, *, sent: set[str]) -> Rec:
+def search(c: Corpus, q: Query, queries: list[str] | None, *, sent: set[str], near: Sequence[Mapping[str, int]] | None = None) -> Rec:
     """One query (`q.query`), or several in one call, so independent lookups cost one model round, not one each. With several,
-    each query gets its own hits under the same filters, capped so that several cannot fill the context."""
+    each query gets its own hits under the same filters, capped so that several cannot fill the context. `near`, one per
+    query in order, is each query's ranking by meaning (chat/vectors.py)."""
     if queries is None:
-        return search_one(c, q, sent)
+        return search_one(c, dataclasses.replace(q, near=near[0]) if near else q, sent)
     if not queries:
         raise ToolError("queries must be a non-empty list of strings")
     cap = limit_of(q.limit, SECTION_LIMIT) if q.section else min(limit_of(q.limit, MULTI_QUERY_LIMIT), MULTI_QUERY_LIMIT)
     results: list[Json] = []
-    for one in queries[:MAX_QUERIES]:
-        r = search_one(c, Query(one, q.section, q.label, q.category, q.flag, q.status, q.edited, cap, q.exclude), sent)
+    for n, one in enumerate(queries[:MAX_QUERIES]):
+        by_meaning = near[n] if near and n < len(near) else None
+        r = search_one(c, Query(one, q.section, q.label, q.category, q.flag, q.status, q.edited, cap, q.exclude, by_meaning), sent)
         entry: Rec = {"query": one, "count": r["count"], "hits": r["hits"]}
         if r.get("more"):
             entry["more"] = r["more"]

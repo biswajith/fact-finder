@@ -13,6 +13,7 @@ from typing import Annotated
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
 from ..domain.categories import CATEGORIES, FLAGS
+from ..matrix import ANSWERS
 from ..summaries import SECTIONS
 
 
@@ -84,6 +85,35 @@ class SummariseArgs(Args):
     about: Annotated[str, Field(description="what the customer asked to have summarised, in their words")]
     doc_no: Annotated[int | None, Field(description="only this document's facts (its number, as in d2:p4.1)")] = None
     fact_ids: Annotated[list[str] | None, Field(description="only these facts, found first with search or about", max_length=120)] = None
+
+
+CHART_KINDS = ("line", "bar", "gantt")
+Cites = Annotated[list[FactId], Field(description="the facts that state this value", min_length=1, max_length=6)]
+
+
+class ChartPointArgs(Args):
+    label: Annotated[str, Field(description="where the point sits on the x axis: a year, a phase, an option, as the facts name it")]
+    value: Annotated[float, Field(description="the number, exactly as a fact states it (scale words applied: 2.5m is 2500000)")]
+    series: Annotated[str | None, Field(description="which line or bar colour it belongs to, when there is more than one")] = None
+    fact_ids: Cites
+
+
+class ChartTaskArgs(Args):
+    task: Annotated[str, Field(description="the activity, phase or milestone")]
+    start: Annotated[str | None, Field(description="its start date, YYYY-MM-DD, as a fact states it; leave it out when a fact gives it only as a time after another task")] = None
+    end: Annotated[str | None, Field(description="its end date, YYYY-MM-DD, as a fact states it; leave it out for a milestone")] = None
+    after: Annotated[str | None, Field(description="when a fact gives it only as a time after another task: that task's name, as given earlier in tasks")] = None
+    offset: Annotated[float | None, Field(description="with after: the number of days, weeks or months the fact states")] = None
+    offset_unit: Annotated[str | None, Field(json_schema_extra=choice(("days", "weeks", "months")))] = None
+    fact_ids: Cites
+
+
+class ChartArgs(Args):
+    kind: Annotated[str, Field(json_schema_extra=choice(CHART_KINDS))]
+    title: str
+    unit: Annotated[str | None, Field(description="line and bar: what the numbers count or measure (users, GBP, %)")] = None
+    points: Annotated[list[ChartPointArgs] | None, Field(description="line and bar: one per value", max_length=60)] = None
+    tasks: Annotated[list[ChartTaskArgs] | None, Field(description="gantt: one bar per task, in order", max_length=30)] = None
 
 
 # --- changing ------------------------------------------------------------------------------------------
@@ -192,7 +222,7 @@ class PlaceMatrixRowsArgs(Args):
 
 class AnswerMatrixRowsArgs(Args):
     row_ids: RowIds
-    answer: Annotated[str, Field(json_schema_extra=choice(("comply", "partial", "exception", "roadmap", "")))]
+    answer: Annotated[str, Field(json_schema_extra=choice((*ANSWERS, "")))]
     comment: Annotated[str | None, Field(description="the comment for the buyer; leave it out to keep each row's own")] = None
 
 
@@ -227,3 +257,7 @@ class ProposePlanArgs(Args):
     assumed: Annotated[str | None, Field(
         description="one sentence on what the plan takes for granted that the customer did not say (which fact, document "
                     "or value they meant); empty when nothing is assumed")] = None
+    answer_only: Annotated[bool | None, Field(
+        description="true only when the message asks for information alone (no change, note, conflict, chart or summary) "
+                    "and what your lookups returned already holds everything the answer needs; the plan is then one step, "
+                    "the answer")] = None

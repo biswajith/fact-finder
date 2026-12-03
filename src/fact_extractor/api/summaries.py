@@ -68,16 +68,13 @@ async def timeline(bid: BidDep, ledger: LedgerDep, fact_ids: str = "") -> Timeli
 # conflicts list). The fact list only counts by category, so the counts by flag are made here.
 @router.get("/api/bids/{bid}/overview")
 async def overview(bid: BidDep, ledger: LedgerDep, view: Annotated[Literal["All", "Bid", "After award"], Query()] = "All") -> OverviewView:
-    everything = ledger.state().visible()
-    facts = [f for f in everything if listing.in_view(f, view)]
+    facts = [f for f in ledger.state().visible() if listing.in_view(f, view)]
     flagged = Counter(flag for f in facts for flag in items(f, "flags"))
     return OverviewView(
-        overview=blob(listing.overview(facts)),
         counts=CountsView(needs_review=sum(text(f, "status") == "needs_review" for f in facts),
                           conflicts=sum(text(f, "status") == "conflict" for f in facts),
                           risk=flagged["risk"], mandatory=flagged["mandatory"], unclear=flagged["unclear"]),
-        by_category=dict(Counter(text(f, "category") for f in facts)),
-        has_post_award=any(listing.is_post_award(f) for f in everything), views=list(listing.VIEWS))
+        by_category=dict(Counter(text(f, "category") for f in facts)))
 
 
 # How the bid's Overview is laid out. A bid with no layout of its own gets the default (saved is false).

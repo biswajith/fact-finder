@@ -9,11 +9,9 @@ flags: [post-award, risk, unclear, tentative]
 precedence: [BUDGET, D, C, S, R, E, DECIDER, PRIORITY, QUESTION, B]
 calls: [LABEL, STATE, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
-relate_to: earlier documents
 votes: 3
 level: by speaker              # buyer units 2, our units 3
 visibility: internal           # default for citations from this document
-sections: [buyer-priorities, open-questions]
 version: 1
 ---
 A POINT IN A CONVERSATION

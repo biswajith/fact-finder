@@ -30,15 +30,15 @@ def test_the_sample_is_random_over_all_units_deterministic_and_in_document_order
 
 
 def test_reference_cells_use_the_first_id_and_leave_contradictions_out():
-    items = [Item("C", "t", ["p1.1", "p1.2"], [], ["R"]), Item("D", "t", ["p1.1"], []), Item("Q", "t", ["p1.5", "p1.6"], []),
-             Item("B", "t", ["p1.9", "p1.2"], [])]
+    items = [Item("C", "t", ["p1.1", "p1.2"], ["R"]), Item("D", "t", ["p1.1"]), Item("Q", "t", ["p1.5", "p1.6"]),
+             Item("B", "t", ["p1.9", "p1.2"])]
     cell, support = label_file.reference_cells(items)
     assert cell == {"p1.1": "D/C/R", "p1.9": "B"} and support == {"p1.2": "C/B"}
 
 
 def test_the_file_round_trips_and_keeps_the_yardstick_free_of_the_extractor(tmp_path):
     units = [label_file.SampledUnit("p1.1", "1", "Due\tJune 10,\n2026."), label_file.SampledUnit("p1.2", "1", "Other.")]
-    f = label_file.new_file(units, [Item("D", "x", ["p1.1"], [])], {"seed": "1"})
+    f = label_file.new_file(units, [Item("D", "x", ["p1.1"])], {"seed": "1"})
     label_file.write(tmp_path / "x.tsv", f)
     back = label_file.read(tmp_path / "x.tsv")
     assert back.meta == {"seed": "1"} and back.rows[0].text == "Due June 10, 2026." and back.rows[0].reference == "D"

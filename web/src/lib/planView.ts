@@ -1,7 +1,44 @@
 // How a chat message that carries a plan is drawn: the plan's steps folded into one line above the answer (or, while it
 // waits for a yes, in the tray above the message box), and the message's own words without the plan's text.
-import { planMessage, stepItems, type PlanStep } from './chatBlocks';
 import type { PlanStepState, Planning, ToolStep } from './chatEvents';
+
+/** The steps of a plan the assistant is waiting on, one per line, for the reader to edit. */
+export function planLines(p: { plan_text?: string; steps?: { step: string }[] } | null | undefined): string {
+  if (p?.steps?.length) return p.steps.map((x, i) => `${i + 1}. ${x.step}`).join('\n');
+  const text = (p?.plan_text ?? '').replace(/^\s*Plan:\s*/i, '').trim();
+  // "1. look up; 2. report" or "1) look up 2) report" becomes one step a line
+  const parts = text.split(/\s*;?\s*(?=\d+[.)]\s)/).map((x) => x.trim().replace(/;$/, '')).filter(Boolean);
+  return parts.length > 1 ? parts.join('\n') : text;
+}
+
+export interface PlanStep { text: string; items: string[]; done: boolean }
+
+/** A list at the end of a step ("..., including scope, volumes, and terms") as separate items,
+ * so a long run of topics can be shown as tags. Fewer than three items stay in the sentence. */
+export function stepItems(step: string): { text: string; items: string[] } {
+  const m = step.match(/^(.*?)(?:,\s*|\s+)(?:including|such as|covering)\s+(.+?)\.?$/i);
+  if (!m) return { text: step, items: [] };
+  const items = m[2].split(/\s*,\s*(?:and\s+|or\s+)?|\s+and\s+(?=[^,]*$)/).map((x) => x.trim()).filter(Boolean);
+  return items.length >= 3 ? { text: m[1].trim(), items } : { text: step, items: [] };
+}
+
+/** An assistant message that shows a plan ("Plan: 1. ...; 2. ..." or "Plan:\n1. ...") split into
+ * its steps and the words after it; null for any other message. */
+export function planMessage(text: string): { steps: PlanStep[]; rest: string } | null {
+  const m = text.match(/^\s*Plan:\s*([\s\S]*?)(?:\n\s*\n([\s\S]*))?$/i);
+  if (!m) return null;
+  const lines = planLines({ plan_text: m[1].replace(/\n/g, ' ') }).split('\n');
+  const steps = lines
+    .map((l) => l.replace(/^\s*\d+[.)]\s*/, '').trim())
+    .filter(Boolean)
+    .map((l) => {
+      const done = /^\[done\]\s*/i.test(l);
+      const s = l.replace(/^\[done\]\s*/i, '').replace(/;$/, '');
+      const { text: t, items } = stepItems(s);
+      return { text: t.charAt(0).toUpperCase() + t.slice(1), items, done };
+    });
+  return steps.length ? { steps, rest: (m[2] ?? '').trim() } : null;
+}
 
 export interface PlanShown {
   steps: PlanStep[];
@@ -66,4 +103,13 @@ export function carriedOutPlans(messages: { id: string; role: string; planning?:
     proposal = m.planning?.status === 'awaiting_approval' ? m.id : null;
   }
   return out;
+}
+
+/** What a turn that is still running is doing, for the line under its answer: reading the question, looking things up,
+ * working through its plan, or writing the answer (text after the plan has started to arrive). */
+export function busyLabel(text: string, planning: Planning | null | undefined, tools: { label: string }[]): string {
+  const plan = planOf(text, planning);
+  if (plan ? plan.body.trim() : text.trim()) return 'Writing the answer…';
+  if (plan) return 'Working through the plan…';
+  return tools.length ? 'Looking things up…' : 'Reading your question…';
 }

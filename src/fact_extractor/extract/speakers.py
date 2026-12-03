@@ -16,6 +16,7 @@ from typing import Protocol
 from ..domain.types import Json
 from ..domain.units import Tagged
 from ..llm import LLMClient, Request
+from ..text import first_words
 from .calls import ask
 from .classify import first_text
 
@@ -60,18 +61,7 @@ class Spoken(Protocol):
 
 def opening_text(units: Sequence[Spoken], words: int = OPENING_WORDS) -> str:
     """The start of a call as `Speaker name: sentence` lines (a line no one speaks as it is), up to `words` words."""
-    out: list[str] = []
-    left = words
-    for u in units:
-        parts = u.text.split()
-        if not parts:
-            continue
-        said = " ".join(parts[:left])
-        out.append(f"{u.speaker}: {said}" if u.speaker else said)
-        left -= len(parts)
-        if left <= 0:
-            break
-    return "\n".join(out)
+    return first_words([u.text for u in units], words, labels=[f"{u.speaker}: " if u.speaker else "" for u in units])
 
 
 # --- which side is each person on -----------------------------------------------------------

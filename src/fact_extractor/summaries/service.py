@@ -2,8 +2,8 @@
 
 A section's rows are written by the model from that section's facts and nothing else, and are stored with a fingerprint of
 what they were written from. A changed, deleted or added fact, or a decision on a conflict, makes the section stale; a stale
-section that has rows is rebuilt in the background, one at a time for each bid. A section with no rows is built only when
-asked, except that the first five are built as part of reading a bid (`build_missing`, run where the build finishes). A failed
+section that has rows is rebuilt in the background, one at a time for each bid. A section with no rows is built when asked,
+and every section is built as part of reading a bid (`build_missing`, run where the build finishes). A failed
 call keeps the old rows and records the error. Every call goes through `llm/` and its `CallLog`, so a rebuild's cost is known.
 No FastAPI import here.
 """

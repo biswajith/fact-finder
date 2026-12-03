@@ -22,19 +22,16 @@ from dataclasses import dataclass, field
 from .. import playbooks
 from ..domain import ids as _ids
 from ..domain.facts import Conflict
-from ..domain.records import Rec, items, number, rec_list, text
+from ..domain.records import Rec, add_flag, is_q, is_replaced, number, rec_list, text
 from ..text.clip import clip
-from .conflicts import document_conflict, option, replace_change
+from .conflicts import breach_relation_id, document_conflict, option, replace_change
+from . import levels
 from .labels import name_of
 from .manifest import BidDocument
 
 CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
 SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document does that settles a conflict
 STALE = "section partly replaced"
-REASONS = (
-    "user-edited fact replaced", "old value elsewhere", "depends on changed value", "levels disagree", "unfound target",
-    "issued together", "breaks a rule",
-)
 
 
 @dataclass
@@ -85,7 +82,7 @@ class Index:
         self.order: dict[str, dict[str, int]] = {d: {text(u, "id"): i for i, u in enumerate(us)} for d, us in units.items()}
         for doc_id, fs in facts.items():
             for f in fs:
-                if f.get("category") == "Q":  # a contradiction cites units; it does not own them
+                if is_q(f):  # a contradiction cites units; it does not own them
                     continue
                 for i, c in enumerate(rec_list(f.get("citations"))):
                     row = self.by_unit.setdefault((doc_id, text(c, "id")), [])
@@ -136,9 +133,7 @@ class Index:
             pb = playbooks.load(self.docs[doc_id].playbook)
         except (KeyError, ValueError):
             return 1
-        if pb.level != "by speaker":
-            return int(pb.level)
-        return 2 if text(self._row(doc_id, unit) or {}, "side") == "buyer" else 3
+        return levels.level_of(pb, [text(self._row(doc_id, unit) or {}, "side")])[0]
 
     def together(self, a: str, b: str) -> bool:
         x, y = self.docs.get(a), self.docs.get(b)
@@ -158,8 +153,7 @@ class _Statement:
 
 
 def _mark(target: Rec, by: Rec | None, kind: str) -> None:
-    if "replaced" not in items(target, "flags"):
-        target["flags"] = [*items(target, "flags"), "replaced"]
+    add_flag(target, "replaced")
     target["replaced_by"] = text(by, "fact_id") if by is not None and kind != "REMOVES" else ""
 
 
@@ -212,7 +206,7 @@ class _Run:
                 self._row(doc.doc_id, row, held)
         for tdoc, section in self.partial:  # some of a section changed, its heading did not
             for f in self.ix.facts_in(tdoc, section):
-                if "replaced" not in items(f, "flags"):
+                if not is_replaced(f):
                     f["stale"] = STALE
         return Applied([f for fs in self.facts.values() for f in fs], list(self.conflicts.values()))
 
@@ -237,12 +231,13 @@ class _Run:
 
     def _breaks(self, st: _Statement, tdoc: str, tunit: str) -> None:
         """A unit that would do what an earlier rule forbids: always a conflict, whatever the levels, and nothing is
-        replaced. Recorded on both facts as DISAGREES."""
+        replaced. Recorded on both facts as DISAGREES: its relation ID is the DISAGREES ID of the two units, the one the
+        user can reject."""
         if tdoc not in self.facts:
             return
-        if _ids.relation_id((st.doc_id, st.unit), "BREAKS", (tdoc, tunit)) in self.rules.rejected:
-            return
         said = dataclasses.replace(st, kind="DISAGREES")
+        if breach_relation_id((said.doc_id, said.unit), (tdoc, tunit)) in self.rules.rejected:
+            return
         for rule in self._reached(said, _Target(tdoc, tunit, False)):
             rule_text, sdoc, tname = clip(text(rule, "text")), self.ix.name(st.doc_id), self.ix.name(tdoc)
             plan = [replace_change(st.fact)] if st.fact else []
@@ -367,4 +362,4 @@ def apply(docs_in_order: Sequence[BidDocument], facts_by_doc: Mapping[str, list[
     return _Run(docs_in_order, facts_by_doc, rules).run()
 
 
-__all__ = ["Applied", "CHANGING", "Index", "REASONS", "SETTLING", "STALE", "apply", "outcome", "says_old"]
+__all__ = ["Applied", "CHANGING", "Index", "SETTLING", "STALE", "apply", "outcome", "says_old"]

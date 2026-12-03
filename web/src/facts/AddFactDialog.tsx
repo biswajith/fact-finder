@@ -2,7 +2,8 @@ import { Content, Dialog, DialogTrigger, Divider, Heading, Button } from '@adobe
 import { useNavigate } from 'react-router';
 import { useAddFact } from '../api/factQueries';
 import { InlineError } from '../ui/InlineError';
-import { FactForm, type FactFormValues } from './FactForm';
+import type { FactFormValues } from '../lib/factPatch';
+import { FactForm } from './FactForm';
 
 /** The dialog that adds a fact the documents did not state; the new fact opens when it is saved. */
 export function AddFactButton({ bid, to }: { bid: string; to: (factId: string) => string }) {

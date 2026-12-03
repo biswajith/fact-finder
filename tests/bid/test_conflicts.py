@@ -16,10 +16,6 @@ OLD = {"fact_id": "f_old", "doc_id": "RFP", "category": "D", "text": "Bids due J
 NEW = {**OLD, "fact_id": "f_new", "doc_id": "ADD1", "text": "Bids due June 24"}
 
 
-def test_every_origin_is_covered():
-    assert set(C.ORIGINS) == {"check", "xref", "relate", "ladder", "pair", "key", "consistency", "raised"}
-
-
 @pytest.mark.parametrize("origin,fact_origin,held", [("check", "CHECK", False), ("check", "CHECK,XREF", False),
                                                       ("xref", "XREF", False), ("relate", "XREF", True)])
 def test_a_contradiction_fact_makes_a_source_conflict_with_its_own_id(origin, fact_origin, held):
@@ -62,7 +58,7 @@ def test_a_key_that_two_buyer_sources_disagree_on_makes_a_key_conflict():
 
 
 async def test_the_add_check_makes_a_consistency_conflict_with_changes_on_two_options():
-    options, _ = consistency.options_for(NEW, OLD, "added")
+    options = consistency.options_for(NEW, OLD, "added")
     assert [len(o["changes"]) for o in options] == [1, 1, 0]
     c = C.raised_conflict("consistency", "k_00000001", "t", description="d", fact_ids=["f_old", "f_new"],
                           options=[C.option_from_json(o) for o in options])

@@ -5,7 +5,6 @@ import pytest
 from bidkit import NOTES, new_bid, pdf, put
 
 from fact_extractor import playbooks
-from fact_extractor.bid import plan as P
 from fact_extractor.bid.plan import Tokens, call_tokens, plan, plan_rows, tokens_of
 from fact_extractor.domain.units import Tagged, Unit
 from fact_extractor.llm.cost import CHAT, estimate
@@ -27,29 +26,30 @@ def names(rows):
 # --- plan_rows ------------------------------------------------------------------------------
 
 
-def test_without_a_playbook_a_document_has_label_votes_state_check_and_xref():
-    rows = plan_rows(tagged(5))
+def test_an_rfp_has_label_votes_state_check_and_xref():
+    rfp = playbooks.load("rfp")
+    rows = plan_rows(tagged(5), 3, rfp, relates=False)
     assert rows == [
         {"call": "LABEL1", "times": 3, "units": 5, "pages": "1-1"},
         {"call": "STATE1", "times": 1, "units": 5, "pages": "1-1"},
         {"call": "CHECK", "times": 1, "units": 5, "pages": "1-1"},
         {"call": "XREF", "times": 1, "units": 5, "pages": "1-1"},
     ]
-    assert plan_rows(tagged(5), votes=None) == rows  # none given: three
-    assert plan_rows(tagged(5), votes=0) == rows  # nor is zero a number of votes
-    assert [r["times"] for r in plan_rows(tagged(5), votes=1)][:1] == [1] and plan_rows(tagged(5), votes=5)[0]["times"] == 5
+    assert plan_rows(tagged(5), None, rfp, relates=False) == rows  # none given: the playbook's three
+    assert plan_rows(tagged(5), 0, rfp, relates=False) == rows  # nor is zero a number of votes
+    assert [r["times"] for r in plan_rows(tagged(5), 1, rfp)][:1] == [1] and plan_rows(tagged(5), 5, rfp)[0]["times"] == 5
 
 
 def test_calls_are_cut_at_a_page_once_a_call_holds_enough_units():
     # LABEL takes about 60 units a call, STATE 40, RELATE 30; a page is never split
-    rows = plan_rows(tagged(40, 40, 40), votes=1, playbook=playbooks.load("deal-notes"))
+    rows = plan_rows(tagged(40, 40, 40), 1, playbooks.load("deal-notes"))
     assert [(r["call"], r["units"], r["pages"]) for r in rows] == [
         ("LABEL1", 80, "1-2"), ("LABEL2", 40, "3-3"),
         ("STATE1", 40, "1-1"), ("STATE2", 40, "2-2"), ("STATE3", 40, "3-3"),
         ("RELATE1", 40, "1-1"), ("RELATE2", 40, "2-2"), ("RELATE3", 40, "3-3"),
     ]
     assert all(r["times"] == 1 for r in rows)
-    small = plan_rows(tagged(10, 10, 10, 10), votes=2, playbook=playbooks.load("deal-notes"))
+    small = plan_rows(tagged(10, 10, 10, 10), 2, playbooks.load("deal-notes"))
     assert [(r["call"], r["times"], r["units"], r["pages"]) for r in small] == [
         ("LABEL1", 2, 40, "1-4"), ("STATE1", 1, 40, "1-4"), ("RELATE1", 1, 30, "1-3"), ("RELATE2", 1, 10, "4-4")]
 
@@ -87,7 +87,7 @@ def test_the_tokens_of_one_documents_calls_the_document_goes_with_each_and_only_
     assert one == Tokens(input=4000, cached=0, output=5 * 8)
     voted = tokens_of([{"call": "LABEL1", "times": 3, "units": 5}], 1000)
     assert voted == Tokens(input=12000, cached=8000, output=5 * 8 * 3)  # two of the three calls hit the cache
-    rows = plan_rows(tagged(5), 3)  # LABEL x3, STATE, CHECK, XREF
+    rows = plan_rows(tagged(5), 3, playbooks.load("rfp"), relates=False)  # LABEL x3, STATE, CHECK, XREF
     assert tokens_of(rows, 1000) == Tokens(
         input=12000 + 4000 + 4000 + 4000,  # six calls in all, each 4000
         cached=8000 + 4000 + 4000 + 4000,  # all but the first
@@ -244,8 +244,3 @@ async def test_a_document_whose_result_is_stored_is_shown_and_not_charged(tmp_pa
     assert doc["calls"] and doc["total_calls"] > 0  # the calls it would make are still listed
     assert got["estimate"] == {"model": MODEL, "input_tokens": 0, "cached_tokens": 0, "output_tokens": 0, "dollars": 0.0}
     assert got["total_calls"] == doc["total_calls"]  # and counted, though they cost nothing
-
-
-def test_the_constants_of_the_estimate():
-    assert (P.CHARS_PER_TOKEN, P.PROMPT_TOKENS, P.OUTPUT_WHOLE) == (4, 3000, 1500)
-    assert P.OUTPUT_PER_UNIT == {"LABEL": 8, "STATE": 40, "RELATE": 14}

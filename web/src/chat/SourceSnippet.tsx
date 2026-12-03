@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { useFact } from '../api/factQueries';
 import { useConflicts } from '../api/conflictQueries';
 import { useFactHref } from '../facts/useFactHref';
-import { labelOf, pageText } from '../lib/factsView';
+import { isReplaced, labelOf, pageText } from '../lib/factsView';
+import { isOpen } from '../lib/conflictsView';
 import { internalOnly, staleOf } from '../lib/factExtras';
 import { Chip } from '../ui/Chip';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -14,7 +15,7 @@ import { PictureCard, TableFigure } from '../ui/Exhibits';
 import styles from './Markdown.module.css';
 
 /** Why the quoted wording may not be the last word: replaced by a later document, or out of date. */
-const warningOf = (f: Fact): string => (f.flags.includes('replaced') ? 'This fact was replaced by a later document.' : staleOf(f) && `Check: ${staleOf(f)}`);
+const warningOf = (f: Fact): string => (isReplaced(f) ? 'This fact was replaced by a later document.' : staleOf(f) && `Check: ${staleOf(f)}`);
 
 function Quotes({ f }: { f: Fact }) {
   const quoted = f.citations.filter((c) => c.text.trim());
@@ -32,7 +33,7 @@ export function SourceSnippet({ bid, factId }: { bid: string; factId: string }) 
   const first = f.citations[0];
   const where = first ? [labelOf(labels, first.doc_no), pageText(first)].filter(Boolean).join(', ') : 'Source';
   const internal = internalOnly(f.citations);
-  const open = conflicts?.some((c) => c.status !== 'resolved' && c.fact_ids.includes(factId));
+  const open = conflicts?.some((c) => isOpen(c) && c.fact_ids.includes(factId));
   return (
     <figure className={styles.source}>
       <figcaption className={styles.sourceHead}>

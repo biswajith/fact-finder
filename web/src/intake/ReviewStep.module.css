@@ -14,5 +14,4 @@
 .value { font-size: 22px; font-weight: 700; }
 .label { font-size: var(--font-sm); color: var(--text-muted); }
 .tight { margin: 0; padding-left: 18px; }
-.gap { margin-top: var(--space-4); }
 .grow { flex: 1; }

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { ActionButton, Button, Content, Heading, InlineAlert, TextArea } from '@adobe/react-spectrum';
+import { ActionButton, Button, Content, Heading, InlineAlert, ProgressCircle, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import { useChat, useClearChat } from '../api/chatQueries';
 import type { ChatMessage, Planning } from '../lib/chatEvents';
@@ -7,8 +7,8 @@ import { useStatus } from '../api/queries';
 import { InlineError } from '../ui/InlineError';
 import styles from './Chat.module.css';
 import { ConflictRefs, Message, shownOf } from './Message';
-import { PlanTray, Tools } from './PlanCard';
-import { carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
+import { PlanTray, Tools } from './PlanViews';
+import { busyLabel, carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
 import { useChatStream } from './useChatStream';
 
 const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?', 'Do any conflicts need my choice?', 'List the facts I have changed.'];
@@ -62,7 +62,7 @@ function Failure({ error, onDismiss }: { error: string; onDismiss: () => void })
 }
 
 /** The conversation: stored messages, the answer arriving, and what went wrong. A plan waiting for a yes is in the tray, not here. */
-function Transcript({ bid, chat, noKey, waiting }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null }) {
+function Conversation({ bid, chat, noKey, waiting }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null }) {
   const history = useChat(bid);
   const { pending, error, send, dismiss } = chat;
   const log = useRef<HTMLDivElement>(null);
@@ -97,10 +97,20 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
           <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>
         </div>
       </header>
-      <Transcript bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} />
+      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
       <Composer key={draft} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
     </aside>
+  );
+}
+
+/** Shown until the turn ends: a spinner and what the turn is doing now, so a long wait never looks like a stopped chat. */
+function Busy({ label }: { label: string }) {
+  return (
+    <div className={styles.busy} role="status" aria-label="The chat is working">
+      <ProgressCircle isIndeterminate size="S" aria-label="Working" />
+      <span>{label}</span>
+    </div>
   );
 }
 
@@ -111,7 +121,8 @@ function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ReturnType<type
       <Message bid={bid} m={{ role: 'user', text: p.user, tools: [], conflictIds: [], planning: null }} />
       {speaking
         ? <Message bid={bid} m={{ role: 'assistant', text: p.text, tools: p.tools, conflictIds: p.conflictIds, planning: p.planning, streaming: true }} />
-        : <div className={styles.msg}><Tools tools={p.tools} /><div className={styles.small}>Working...</div><ConflictRefs ids={p.conflictIds} /></div>}
+        : <div className={styles.msg}><Tools tools={p.tools} /><ConflictRefs ids={p.conflictIds} /></div>}
+      <Busy label={busyLabel(p.text, p.planning, p.tools)} />
     </>
   );
 }

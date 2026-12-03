@@ -1,9 +1,6 @@
 """The CHECK line format (extract/check.py): lenient parsing, then the checks against the units a line cites."""
 
-from kit import doc  # noqa: F401
-
 from fact_extractor.extract.check import CHECK_TASK, parse_check, parse_ids_and_note, split_fields
-from fact_extractor.eval.score import _flags_of
 
 
 def lines(doc, *raw):
@@ -54,7 +51,7 @@ def test_flags_written_into_the_ids_field_move_to_the_note(doc):
 
 def test_the_post_award_flag_is_kept_in_the_note(doc):
     got = lines(doc, "Q|Vendor must provide 24/7 support|p2.2|mandatory, post-award", "END|1")
-    assert got[0].problems == () and _flags_of(got[0].note) == ["mandatory", "post-award"]
+    assert got[0].problems == () and got[0].note == "mandatory, post-award"
 
 
 def test_the_task_asks_for_the_line_format_and_an_end_line():

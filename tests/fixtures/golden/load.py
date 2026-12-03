@@ -51,13 +51,6 @@ def write(kind: str, obj: Any, gz: bool = False) -> Path:
     return p
 
 
-def runs_copy(dest: str | Path) -> Path:
-    """A writable copy of `runs/` under `dest`; returns the copy (the runs root the old code takes)."""
-    out = Path(dest) / "runs"
-    shutil.copytree(RUNS, out)
-    return out
-
-
 # --- the old layout -> the new one (test-only: converter code never goes in src/) ---------------------------
 
 

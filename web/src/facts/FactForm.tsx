@@ -2,10 +2,9 @@ import { useState } from 'react';
 import { Button, ButtonGroup, Checkbox, CheckboxGroup, Item, Picker, TextArea, TextField } from '@adobe/react-spectrum';
 import type { Fact } from '../api/types';
 import { CATEGORY_NAMES } from '../lib/categories';
+import type { FactFormValues } from '../lib/factPatch';
 import { FLAGS } from '../lib/factsView';
 import styles from './FactForm.module.css';
-
-export interface FactFormValues { category: string; text: string; flags: string[]; note: string; reason: string; citationIds: string }
 
 const CODES = Object.keys(CATEGORY_NAMES);
 

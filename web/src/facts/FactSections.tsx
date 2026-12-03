@@ -3,14 +3,14 @@ import { Link } from 'react-router';
 import { useFact, useRejectRelation } from '../api/factQueries';
 import type { Fact } from '../api/types';
 import { agreementOf, conflictIdsOf, playbookOf, relationLines, votesOf, type RelationLine } from '../lib/factExtras';
-import { labelOf } from '../lib/factsView';
+import { labelOf, pageChoices } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import { CitationLine } from '../ui/CitationLine';
 import { InlineError } from '../ui/InlineError';
 import { PictureWithReading, TableFigure } from '../ui/Exhibits';
 import { picturesOf, tablesOf } from '../lib/exhibitsView';
 import styles from './FactDetail.module.css';
-import { PageImage, pageChoices } from './PageImage';
+import { PageImage } from './PageImage';
 
 /** "page 4" for the page a fact's citation of this picture is on. */
 const pageOfUnit = (fact: Fact, picture: string): string => {

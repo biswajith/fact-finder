@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Section, SummaryRow } from '../api/blobs';
-import { OPEN_BY_DEFAULT, datedRows, dayWords, needsWriting, showFactsLink, sourcesOf, tilesOf } from './overviewView';
+import { OPEN_BY_DEFAULT, datedRows, needsWriting, showFactsLink, sourcesOf, tilesOf } from './overviewView';
 
 const section = (key: string, over: Partial<Section> = {}): Section => ({ key, title: key, codes: ['D'], rows: [{ row: 'a', text: 't', page: '1', fact_ids: [], checked: true }], source: 'app', generated_at: '', stale: false, updating: false, fact_count: 1, uncovered: [], ...over });
 const row = (day: string): SummaryRow => ({ row: day, text: 'x', page: '1', fact_ids: [], checked: true });
@@ -20,11 +20,6 @@ describe('the cards', () => {
 describe('Key dates', () => {
   it('draws the rows that have a day and leaves out "TBD"', () => {
     expect(datedRows([row('2024-05-10'), row('TBD'), row('2024-06-01 to 2024-06-05')]).map((r) => r.row)).toEqual(['2024-05-10']);
-  });
-
-  it('words a day as it is written, whatever the time zone', () => {
-    expect(dayWords('2024-05-10')).toBe('10 May 2024');
-    expect(dayWords('2024-12-31')).toBe('31 Dec 2024');
   });
 });
 

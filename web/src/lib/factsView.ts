@@ -96,3 +96,16 @@ export function pageText(c: Pick<Citation, 'page' | 'page_label'> | undefined): 
 export const docLabels = (docs: Pick<FactDocument, 'no' | 'label'>[]): Map<number, string> => new Map(docs.map((d) => [d.no, d.label]));
 
 export const labelOf = (labels: Map<number, string>, no: number): string => labels.get(no) || `Document ${no}`;
+
+export interface PageChoice { key: string; docNo: number; page: number; name: string }
+
+/** The pages a fact cites in documents that have a PDF, once each. */
+export function pageChoices(citations: Citation[], pdfs: Set<number>, labels: Map<number, string>): PageChoice[] {
+  const seen = new Map<string, PageChoice>();
+  for (const c of citations) {
+    if (!c.page || !pdfs.has(c.doc_no)) continue;
+    const key = `${c.doc_no}:${c.page}`;
+    if (!seen.has(key)) seen.set(key, { key, docNo: c.doc_no, page: c.page, name: `${labelOf(labels, c.doc_no)}, page ${c.page_label || c.page}` });
+  }
+  return [...seen.values()];
+}

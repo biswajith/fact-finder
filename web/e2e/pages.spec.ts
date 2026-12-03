@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test';
+import { undoValue } from './helpers';
 
 test('the overview opens three cards, folds the rest, and links each to its facts', async ({ page, request }) => {
   await page.goto('/bids/durham/overview');
@@ -52,7 +53,8 @@ test('the overview filter changes the view in the URL and the counts', async ({ 
   await expect(page.getByRole('link', { name: /Risks/ })).toHaveAttribute('href', /flag=risk&view=Bid/);
 });
 
-test('a value is set with a reason, and it shows as set by you', async ({ page }) => {
+test('a value is set with a reason, and it shows as set by you', async ({ page, request }) => {
+  await undoValue(request, 'durham', 'meter-to-cash-module.users');  // a run that stopped halfway may have left it set
   await page.goto('/bids/durham/values');
   await expect(page.getByRole('heading', { name: 'Values', level: 1 })).toBeVisible();
   await page.getByRole('searchbox', { name: 'Search the values' }).fill('meter-to-cash');
@@ -65,16 +67,22 @@ test('a value is set with a reason, and it shows as set by you', async ({ page }
   await expect(row).toContainText('55');
   await expect(row).toContainText('Set by you');
   await expect(row).toContainText('Confirmed by the buyer');
+
+  await undoValue(request, 'durham', 'meter-to-cash-module.users');  // Durham keeps the value it had
 });
 
-test('a conflict is resolved with an option, shown as resolved, and reopened', async ({ page }) => {
+test('a conflict is resolved with an option, shown as resolved, and reopened', async ({ page, request }) => {
+  type Conflict = { id: string; title: string; status: string; options: { effect: string; question: boolean; changes: unknown[] }[] };
+  const conflicts = (await (await request.get('/api/bids/durham/conflicts')).json()) as Conflict[];
+  // an open conflict with one plain option that changes no fact, so choosing it leaves the facts alone
+  const c = conflicts.find((x) => x.status === 'open' && x.options.length === 1 && !x.options[0].question && x.options[0].changes.length === 0)!;
+  const title = c.title;
   await page.goto('/bids/durham/conflicts');
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
-  const card = page.getByRole('article').first();
-  // the server's words for what each option changes
-  await expect(card.getByText(/Changes nothing|Closes the conflict|Sets "|Marks the other fact|Edits the fact|Deletes the fact/).first()).toBeVisible();
-  const title = await card.getByRole('heading', { level: 3 }).innerText();
-  await card.getByRole('button', { name: /Choose|Ask/ }).first().click();
+  const card = page.getByRole('article', { name: title });
+  // the server's words for what the option changes
+  await expect(card.getByText(c.options[0].effect)).toBeVisible();
+  await card.getByRole('button', { name: 'Choose' }).click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list
 
   await page.getByRole('button', { name: /Status/ }).click();
@@ -167,7 +175,8 @@ test('an added fact shows its category and the page it cites, and is undone', as
   await expect(item).toContainText('Undone by you');
 });
 
-test('the developer page has the run report, the costs and the chat log', async ({ page }) => {
+test('the developer page has the run report, the costs and the chat log', async ({ page, request }) => {
+  expect((await request.delete('/api/bids/durham/chat/sessions')).ok(), 'deleting the chat sessions').toBeTruthy();  // earlier tests used the chat
   await page.goto('/bids/durham/dev');
   await expect(page.getByRole('heading', { name: 'Developer', level: 1 })).toBeVisible();
   await expect(page.getByRole('grid', { name: 'Run report' })).toContainText('RFP');
@@ -175,7 +184,7 @@ test('the developer page has the run report, the costs and the chat log', async 
   await expect(page).toHaveURL(/tab=costs/);
   await expect(page.getByText('writing the summaries')).toBeVisible();
   await page.getByRole('tab', { name: 'Chat log' }).click();
-  await expect(page.getByText(/The chat has not been used yet|Failed steps|No question was asked/).first()).toBeVisible();
+  await expect(page.getByText('The chat has not been used yet.')).toBeVisible();
 });
 
 test('the nav counts the open conflicts, the values and the changes', async ({ page }) => {

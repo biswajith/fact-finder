@@ -21,7 +21,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
-from ..domain.records import Rec, number, recs, text
+from ..domain.records import Rec, number, recs, strs, text
 from ..domain.tables import WholeTable, table_around, whole_table
 from ..domain.types import Json
 from ..domain.units import Unit, kind_of_id, picture_of
@@ -163,25 +163,20 @@ def _json(raw: str) -> Rec:
     return data
 
 
-def _strs(r: Rec, key: str) -> list[str]:
-    v = r.get(key)
-    return [x for x in v if isinstance(x, str)] if isinstance(v, list) else []
-
-
 def _comparison(r: Rec) -> tuple[str, Comparison] | None:
     kind, across = text(r, "kind"), text(r, "across")
     if kind not in KINDS or across not in ("rows", "columns"):
         return None
-    return text(r, "table"), Comparison(kind, across, text(r, "within"), tuple(_strs(r, "answer")), text(r, "than"))
+    return text(r, "table"), Comparison(kind, across, text(r, "within"), tuple(strs(r, "answer")), text(r, "than"))
 
 
 def parse_plan(raw: str) -> tuple[str, list[Section]]:
     data = _json(raw)
     sections = []
     for s in recs(data, "sections"):
-        claims = [Claim(text(c, "statement"), _strs(c, "fact_ids"), [x for x in map(_comparison, recs(c, "comparisons")) if x])
+        claims = [Claim(text(c, "statement"), strs(c, "fact_ids"), [x for x in map(_comparison, recs(c, "comparisons")) if x])
                   for c in recs(s, "claims")]
-        sections.append(Section(text(s, "heading"), _strs(s, "show"), text(s, "takeaway"), claims))
+        sections.append(Section(text(s, "heading"), strs(s, "show"), text(s, "takeaway"), claims))
     return text(data, "title"), sections
 
 
@@ -310,7 +305,7 @@ async def write_up(client: CompletionClient, paths: BidPaths, ask: Ask) -> Rec:
 
 def stored_writeups(paths: BidPaths) -> set[str]:
     """The IDs of the write-ups the bid has stored."""
-    folder = paths.chat / "writeups"
+    folder = paths.writeups
     return {p.stem for p in folder.glob("w_*.json")} if folder.is_dir() else set()
 
 

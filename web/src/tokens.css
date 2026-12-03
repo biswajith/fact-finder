@@ -1,5 +1,5 @@
-/* The one token file. Everything the mock draws takes its colours, spacing and type from here; the values are
-   React Spectrum's own variables, so the mock keeps looking like the app. Light theme only. */
+/* The app's one token file: its colours, spacing and type come from here, and the colours are React Spectrum's own
+   variables, so what we draw sits well beside Spectrum's components. Light theme only. (The mock has a token file of its own.) */
 :root {
   --space-1: 4px;
   --space-2: 8px;

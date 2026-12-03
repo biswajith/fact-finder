@@ -8,11 +8,9 @@ flags: [post-award, risk, unclear]
 precedence: [X, G, D, S, E, C, R, B]
 calls: [LABEL, STATE, CHECK, XREF, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
-relate_to: earlier documents
 votes: 3
 level: 1
 visibility: external
-sections: [buyer, submission, gates, scoring, questions]
 version: 1
 ---
 You read an RFP for a bid manager, unit by unit.

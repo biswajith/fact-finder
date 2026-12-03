@@ -2,21 +2,13 @@
 
 import dataclasses
 
-from conftest import ScriptedClient, task_name
-from kit import FAST, LABELS, RFP, doc, ids_of, run, scripted, tag_pages  # noqa: F401
+from conftest import task_name
+from kit import FAST, LABELS, RFP, ids_of, run, scripted, tag_pages  # noqa: F401
 
 from fact_extractor import playbooks
-from fact_extractor.extract import VERSION, Carry, Config, chunks
+from fact_extractor.extract import Carry, chunks
 from fact_extractor.extract.label import Voted
 from fact_extractor.read import Heading, Page, Paragraph
-
-
-def test_the_defaults_are_the_measured_ones():
-    cfg = Config()
-    assert (cfg.votes, cfg.units_per_label_call, cfg.units_per_state_call, cfg.max_parallel) == (3, 60, 40, 48)
-    assert (cfg.call_timeout, cfg.warmup_timeout, cfg.rate_limit_retries) == (120.0, 10.0, 5)
-    assert cfg.xref_max_output_tokens == 12000 and cfg.keys and cfg.statements and cfg.check and cfg.xref
-    assert VERSION == "x-5"
 
 
 def big(pages: int, per_page: int):

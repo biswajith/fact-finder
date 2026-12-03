@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { FactItem } from '../api/types';
-import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageText, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
+import type { Citation, FactItem } from '../api/types';
+import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
 
 const fact = (id: string, flags: string[] = []) => ({ fact_id: id, category: 'R', text: id, flags, citations: [] }) as unknown as FactItem['facts'][number];
 const item = (...facts: FactItem['facts']): FactItem => ({ kind: 'single', title: '', facts });
@@ -56,6 +56,23 @@ describe('wording', () => {
     const labels = docLabels([{ no: 3, label: 'Addendum 1' }]);
     expect(labelOf(labels, 3)).toBe('Addendum 1');
     expect(labelOf(labels, 9)).toBe('Document 9');
+  });
+});
+
+describe('pageChoices', () => {
+  const cite = (doc_no: number, page: number | null, page_label = '') => ({ doc_no, page, page_label }) as unknown as Citation;
+  const labels = docLabels([{ no: 3, label: 'RFP' }, { no: 1, label: 'Notes' }]);
+
+  it('lists each cited page once, only in documents that have a PDF, named by the document and the page label', () => {
+    const got = pageChoices([cite(3, 8, 'viii'), cite(3, 8, 'viii'), cite(3, 9), cite(1, 2), cite(3, 0), cite(3, null)], new Set([3]), labels);
+    expect(got).toEqual([
+      { key: '3:8', docNo: 3, page: 8, name: 'RFP, page viii' },
+      { key: '3:9', docNo: 3, page: 9, name: 'RFP, page 9' },
+    ]);
+  });
+
+  it('is empty when no cited document has a PDF', () => {
+    expect(pageChoices([cite(1, 2)], new Set(), labels)).toEqual([]);
   });
 });
 

@@ -26,7 +26,7 @@ def fact_numbers(raw: str, count: int) -> list[int]:
     out: list[int] = []
     for a, b in re.findall(r"(\d+)(?:\s*[-–—]\s*(\d+))?", raw):
         lo, hi = int(a), int(b or a)
-        for n in range(lo, hi + 1) if lo <= hi else (lo, hi):
+        for n in range(max(lo, 1), min(hi, count) + 1) if lo <= hi else (lo, hi):
             if 1 <= n <= count and n not in out:
                 out.append(n)
     return out

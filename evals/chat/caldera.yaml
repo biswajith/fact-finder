@@ -1,0 +1,35 @@
+# Chat cases for the Caldera bid (the discovery call, our deal notes, the RFP and its attachments), for
+# `fact-extractor eval chat`. Format: evals/chat/durham.yaml, plus:
+#
+# given: conflict choices the customer made in the app before the conversation, each
+#   {conflict: {doc, text}, option: N} (and `title` when the fact is in more than one open conflict).
+#   The copy starts with no corrections, so these are made first, as the user in the UI; only what the
+#   chat does is scored.
+
+bid: caldera
+
+cases:
+  # --- a fact the customer replaced: never given as current (DECISIONS 9.34) ------------------------
+  - id: replaced-plan-how
+    kind: replaced
+    given:
+      - {conflict: {doc: 3, text: "Send Neil"}, option: 0}  # "Follow the rule (mark the plan replaced)"
+    say: "How are we sending over the SOC 2 report that Neil requested?"
+    expect:
+      answer: ['replac|no longer', 'disqualif', 'Grace|procurement']
+
+  - id: replaced-plan-notes
+    kind: replaced
+    given:
+      - {conflict: {doc: 3, text: "Send Neil"}, option: 0}
+    say: "What do our deal notes say we should do about Neil's request for our SOC 2 report?"
+    expect:
+      answer: ['replac|no longer', 'disqualif']
+
+  - id: replaced-plan-deliver
+    kind: replaced
+    given:
+      - {conflict: {doc: 3, text: "Send Neil"}, option: 0}
+    say: "how to you deliever the soc2 report?"
+    expect:
+      answer: ['replac|no longer', 'disqualif', 'Grace']

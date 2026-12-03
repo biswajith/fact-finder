@@ -7,10 +7,10 @@ const ev = (o: object) => `data: ${JSON.stringify(o)}\n\n`;
 describe('SseParser', () => {
   it('parses several events in one chunk', () => {
     const p = new SseParser();
-    const out = p.push(ev({ type: 'text', delta: 'a' }) + ev({ type: 'changed', what: ['facts'] }));
+    const out = p.push(ev({ type: 'text', delta: 'a' }) + ev({ type: 'changed' }));
     expect(out).toEqual([
       { type: 'text', delta: 'a' },
-      { type: 'changed', what: ['facts'] },
+      { type: 'changed' },
     ]);
   });
 

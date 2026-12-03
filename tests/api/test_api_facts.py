@@ -6,7 +6,7 @@ import io
 
 import pytest
 from apikit import bid_with_pdf, client, create_app, make_services, settings_for
-from apikit_facts import ALL_NO_BID, FakeDecisions, facts_with_internal, post_award_fact
+from apikit_facts import ALL_NO_BID, TextDecisions, facts_with_internal, post_award_fact
 from ledger_kit import FACTS, MORE, cite, cite_all, fact
 
 from fact_extractor.bid.manifest import Bid
@@ -263,7 +263,7 @@ async def test_a_write_rebuilds_the_summaries_that_it_made_stale(tmp_path):
 
 
 def checked_app(root, **by_text):
-    return create_app(settings_for(root), make_services(root, checker=Checker(client=FakeDecisions(by_text))))
+    return create_app(settings_for(root), make_services(root, checker=Checker(client=TextDecisions(by_text))))
 
 
 async def test_added_fact_is_checked_when_a_checker_is_given(root):

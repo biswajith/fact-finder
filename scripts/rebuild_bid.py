@@ -1,7 +1,6 @@
-"""Recreate the Durham and Ulster bids from `examples/multi-doc` and the two RFP PDFs, under the new pipeline.
+"""Recreate the Durham and Ulster bids from `examples/multi-doc` and the two RFP PDFs.
 
-The stored bids were made by older code (the keys of Durham were written into units-5/6 runs by a script), so they are
-extracted again. This makes live model calls and costs tokens: run it on `main`, once, with OPENAI_API_KEY set.
+This makes live model calls and costs tokens: run it with OPENAI_API_KEY set.
 
     uv run python scripts/rebuild_bid.py [durham] [ulster] [--runs runs] [--votes N]
 

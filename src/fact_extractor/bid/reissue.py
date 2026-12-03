@@ -18,7 +18,7 @@ import difflib
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
-from ..domain.records import Rec, items, rec_list, strs, sub, text
+from ..domain.records import Rec, is_q, items, rec_list, strs, sub, text
 from ..domain.types import UnitId
 from ..domain.units import Tagged
 from ..extract import Carry, Job, Result
@@ -57,13 +57,6 @@ def _match(old: Tagged, new: Tagged) -> tuple[dict[str, str], list[str], list[st
             added += [x.id for x in b[j1 + both:j2]]
             removed += [x.id for x in a[i1 + both:i2]]
     return pairs, changed, added, removed
-
-
-def align(old: Tagged, new: Tagged) -> dict[str, str]:
-    """`{new unit: old unit}` for the units whose normalised text (and kind) is the same, paired in order with
-    `difflib.SequenceMatcher(autojunk=False)`. A sentence repeated in both documents pairs first with first, second
-    with second."""
-    return _match(old, new)[0]
 
 
 def _old_voted(rows: Sequence[Rec]) -> dict[str, Voted]:
@@ -127,7 +120,7 @@ def _fact_map(result: Result, al: _Aligned, old_doc_id: str) -> dict[str, str]:
     fact_map: dict[str, str] = {}
     for f in result.facts:
         cites = rec_list(f.get("citations"))
-        if f["category"] == "Q" or not cites:
+        if is_q(f) or not cites:
             continue
         cited = [text(c, "id") for c in cites]
         olds = [al.pairs.get(i) for i in cited]
@@ -218,4 +211,4 @@ def map_log(log: list[Rec], ids: Mapping[str, str]) -> list[Rec]:
     return [map_entry(e, ids) for e in log] if ids else log
 
 
-__all__ = ["align", "alignment_maps", "bid_map", "extract", "map_entry", "map_log", "merge_maps"]
+__all__ = ["alignment_maps", "bid_map", "extract", "map_entry", "map_log", "merge_maps"]

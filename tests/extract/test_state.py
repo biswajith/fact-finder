@@ -15,15 +15,24 @@ def test_state_task_names_the_document_the_way_the_playbook_does():
 
 def test_parse_statements_drops_no_point_lines_and_what_is_not_a_statement():
     ids = ["p1.1", "p1.2", "p1.3", "p1.4"]
-    assert state.parse_statements("p1.1|Provide a bond|\np1.2|-\np1.3|\nnoise\nEND|3", ids) == {"p1.1": "Provide a bond"}
+    assert state.parse_statements("p1.1|Provide a bond|\np1.2|-\np1.3|\nnoise\nEND|3", ids, RFP) == {"p1.1": "Provide a bond"}
     assert state.stated_ids("p1.1|-\n[p1.2]|Provide a bond\np1.3|\nnotes\nEND|2", ["p1.1", "p1.2", "p1.3"]) == {"p1.1", "p1.2"}
     assert state.covered("p1.1|-\n[p1.2]|Provide a bond\np1.3|\nnotes\nEND|2", ["p1.1", "p1.2", "p1.3"]) == 2
 
 
 def test_a_label_written_in_front_of_a_statement_is_dropped():
     ids = ["p1.1", "p1.2", "p1.3"]
-    leaked = state.parse_statements("p1.1|X: The City may reject it\np1.2|R, post-award: Verify compliance\np1.3|RFP issued: 2024-05-10", ids)
+    leaked = state.parse_statements("p1.1|X: The City may reject it\np1.2|R, post-award: Verify compliance\np1.3|RFP issued: 2024-05-10", ids, RFP)
     assert leaked == {"p1.1": "The City may reject it", "p1.2": "Verify compliance", "p1.3": "RFP issued: 2024-05-10"}
+
+
+def test_a_deal_notes_code_written_in_front_of_a_statement_is_dropped():
+    ids = ["p1.1", "p1.2", "p1.3"]
+    text = "p1.1|BUDGET: £2m approved\np1.2|X: The client is local\np1.3|Budget: held"
+    deal = state.parse_statements(text, ids, playbooks.load("deal-notes"))
+    assert deal == {"p1.1": "£2m approved", "p1.2": "X: The client is local", "p1.3": "Budget: held"}
+    rfp = state.parse_statements(text, ids, RFP)
+    assert rfp == {"p1.1": "BUDGET: £2m approved", "p1.2": "The client is local", "p1.3": "Budget: held"}
 
 
 def fact(main, ids, statements, texts, sections=None):

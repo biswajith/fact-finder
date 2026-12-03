@@ -17,7 +17,6 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ..bid.build import build
-from ..bid.conflicts import CUSTOM_LABEL
 from ..bid.manifest import Bid
 from ..bid.reissue import bid_map, map_log
 from ..domain import words
@@ -393,7 +392,7 @@ class Ledger:
         return result
 
     def _raise_for(self, new: Rec, old: Rec, probability: float, *, source: str, kind: str) -> str:
-        options, _verb = options_for(new, old, kind)
+        options = options_for(new, old, kind)
         title, description = conflict_text(new, old, probability=probability, kind=kind)
         made = self.raise_conflict(title, description, [new["fact_id"], old["fact_id"]], options=as_list(options), source=source,
                                    origin="consistency")
@@ -486,4 +485,4 @@ def _choice(c: Rec | None, fields: Rec) -> str | None:
     return None
 
 
-__all__ = ["CUSTOM_LABEL", "Ledger"]
+__all__ = ["Ledger"]

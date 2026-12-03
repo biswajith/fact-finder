@@ -50,6 +50,6 @@ Block = Heading | Paragraph | Table | Picture
 
 @dataclass(frozen=True)
 class Page:
-    number: int  # printed page number of the PDF file, 1-based
+    number: int  # page number in the file, 1-based
     label: str  # footer label
     blocks: list[Block]

@@ -1,5 +1,6 @@
 // The Values page's lists: the filters, the grouping by thing, and the words for why another stated value did not win.
 import type { Value } from '../api/types';
+import { isOpen } from './conflictsView';
 
 export type ShowFilter = 'all' | 'other' | 'conflict' | 'review';
 export const SHOWS: { key: ShowFilter; label: string }[] = [
@@ -11,7 +12,7 @@ export const SHOWS: { key: ShowFilter; label: string }[] = [
 
 export const showOf = (v: string | null): ShowFilter => SHOWS.find((s) => s.key === v)?.key ?? 'all';
 
-const hasOpenConflict = (v: Value): boolean => v.conflict !== null && v.conflict !== undefined && v.conflict.status !== 'resolved';
+const hasOpenConflict = (v: Value): boolean => !!v.conflict && isOpen(v.conflict);
 
 const passes = (v: Value, show: ShowFilter): boolean =>
   show === 'all' || (show === 'other' && v.other.length > 0) || (show === 'conflict' && hasOpenConflict(v)) || (show === 'review' && v.status === 'needs_review');

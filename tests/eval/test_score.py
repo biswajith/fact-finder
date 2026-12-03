@@ -9,8 +9,8 @@ def test_score_by_source_id():
         return {"category": cat, "also": also, "citations": [{"id": i} for i in ids]}
 
     gold = [
-        Item("R", "a", ["p1.1"], []), Item("S", "b", ["p1.2"], [], alt=["R"]), Item("D", "c", ["p1.3"], []),
-        Item("G", "d", ["p1.4", "p1.5"], []), Item("Q", "e", ["p2.1", "p2.2"], []),
+        Item("R", "a", ["p1.1"]), Item("S", "b", ["p1.2"], alt=["R"]), Item("D", "c", ["p1.3"]),
+        Item("G", "d", ["p1.4", "p1.5"]), Item("Q", "e", ["p2.1", "p2.2"]),
     ]
     records = [rec("R", "p1.1"), rec("R", "p1.2"), rec("X", "p1.3", also="D"), rec("C", "p1.5"), rec("Q", "p2.2", "p9.9")]
     s = score(gold, records)
@@ -20,15 +20,14 @@ def test_score_by_source_id():
     assert score(gold, []) ["recall"] == 0.0
 
 
-def test_read_lines_reads_alternate_codes_and_flags(tmp_path):
+def test_read_lines_reads_alternate_codes_and_ignores_the_flags_column(tmp_path):
     from fact_extractor.eval.score import read_lines
 
     p = tmp_path / "gold.txt"
     p.write_text("G/C/R|Bidder must not be on the Iran Prohibited Entities List|p42.1|Mandatory, see sample\nEND|1\nQ|Two dates|[p1.3], p3.2|\n")
     gold = read_lines(str(p))
-    assert (gold[0].category, gold[0].alt, gold[0].ids, gold[0].flags) == ("G", ["C", "R"], ["p42.1"], ["mandatory"])
-    assert gold[0].same_code(Item("R", "x", [], [])) and not gold[0].same_code(Item("D", "x", [], []))
-    assert (gold[1].category, gold[1].ids, gold[1].flags) == ("Q", ["p1.3", "p3.2"], []) and len(gold) == 2
+    assert (gold[0].category, gold[0].alt, gold[0].ids) == ("G", ["C", "R"], ["p42.1"])
+    assert (gold[1].category, gold[1].ids) == ("Q", ["p1.3", "p3.2"]) and len(gold) == 2
 
 
 def test_the_stored_durham_run_scores_the_same_with_origin_as_with_source_call():

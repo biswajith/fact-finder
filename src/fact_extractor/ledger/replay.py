@@ -28,7 +28,6 @@ Citer = Callable[[str], Rec | None]  # a unit ID (in a bid, `d<no>:<unit>`) -> t
 class State:
     facts: list[Rec]  # effective facts in document order, deleted ones included
     conflicts: list[Rec]  # open first
-    live: list[Rec] = field(default_factory=list)
     before: dict[str, Rec] = field(default_factory=dict)  # edit or live set_value entry ID -> the values just before it
     values: list[Rec] = field(default_factory=list)  # the current value of every key, set values applied
 
@@ -73,20 +72,23 @@ def _blank(rec: Rec) -> Rec:
     return out
 
 
-def _user_fact(entry: Rec, template: Rec, cite: Citer | None) -> Rec:
-    """A customer-written fact. Citations come from the documents when they have the IDs."""
+def _user_fact(entry: Rec, base: Sequence[Rec], cite: Citer | None) -> Rec:
+    """A customer-written fact. Citations come from the documents when they have the IDs. The fact belongs to the document
+    its first citation is in (its run and deal too), else to the first document of the build."""
     f = sub(entry, "fields")
     cites: list[Json] = []
     unresolved: list[Json] = []
     for cid in strs(f, "citation_ids"):
         found = cite(cid) if cite is not None else None
         (cites.append(found) if found is not None else unresolved.append(cid))
+    first = cites[0] if cites and isinstance(cites[0], dict) else {}
+    home = next((r for r in base if text(first, "doc_id") and text(r, "doc_id") == text(first, "doc_id")),
+                base[0] if base else {})
     rec = normalize([{
-        "fact_id": entry["fact_id"], "doc_id": text(template, "doc_id"), "run_id": text(template, "run_id"),
-        "deal_id": text(template, "deal_id"), "category": f["category"], "text": f["text"], "flags": f.get("flags") or [],
+        "fact_id": entry["fact_id"], "doc_id": text(first, "doc_id") or text(home, "doc_id"), "run_id": text(home, "run_id"),
+        "deal_id": text(home, "deal_id"), "category": f["category"], "text": f["text"], "flags": f.get("flags") or [],
         "note": text(f, "note"), "citations": cites, "unresolved_ids": unresolved, "origin": "user", "status": "valid"}])[0]
     rec.update(origin="user", edited=False, deleted=False, original=None, resolution=None, corrections=[entry["id"]])
-    first = cites[0] if cites and isinstance(cites[0], dict) else {}
     if first.get("doc_no"):  # a fact added in a bid sits with the document it cites
         rec.update(doc_no=first["doc_no"], level=first.get("level"))
     return rec
@@ -151,7 +153,6 @@ class _Replay:
         self.originals = {text(r, "fact_id"): r for r in base}
         self.conflicts = self._derived_conflicts(derived)
         self.derived_ids: set[str] = set()
-        self.template = base[0] if base else {}
 
     def _derived_conflicts(self, derived: Sequence[Rec]) -> dict[str, Rec]:
         out: dict[str, Rec] = {}
@@ -184,12 +185,12 @@ class _Replay:
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
         shown = [c for c in self.conflicts.values() if not (c["kind"] == "source" and strs(c, "fact_ids")[0] in gone)]
         shown.sort(key=lambda c: c["status"] != "open")
-        return State(ordered, shown, self.live, self.before, values)
+        return State(ordered, shown, self.before, values)
 
     def _apply(self, e: Rec, fid: str) -> None:
         op = e.get("op")
         if op == "add":
-            self.facts[fid] = _user_fact(e, self.template, self.cite)
+            self.facts[fid] = _user_fact(e, self.base, self.cite)
         elif op in ("edit", "delete") and fid in self.facts:
             self._edit(e, fid, op == "delete")
         elif op == "ungroup":
@@ -205,8 +206,19 @@ class _Replay:
         if delete:
             fact["deleted"] = True
             return
+        had = "replaced" in items(fact, "flags")
         for k, v in sub(e, "fields").items():
             fact[k] = list(v) if isinstance(v, list) else v
+        if "replaced" not in items(fact, "flags"):
+            fact["replaced_by"] = ""
+        elif not had:
+            fact["replaced_by"] = self._replacer(e, fid)
+
+    def _replacer(self, e: Rec, fid: str) -> str:
+        """The fact that replaces `fid` when a conflict's choice marks it replaced: the conflict's one other fact. An edit
+        that is not a choice, or a choice among more than two facts, names none."""
+        others = [x for x in strs(self.conflicts.get(text(e, "conflict_id")) or {}, "fact_ids") if x != fid]
+        return others[0] if len(others) == 1 and others[0] in self.facts else ""
 
     def _ungroup(self, group_id: str) -> None:
         for f in self.facts.values():

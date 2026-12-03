@@ -2,7 +2,7 @@
 
 A playbook is a markdown file `<name>.md`: a header between `---` lines that code reads
 (the authority, the allowed codes and flags, which calls run, the allowed relation kinds, votes,
-level, visibility, summary sections, version), then a body that the model reads. The header
+level, visibility, version), then a body that the model reads. The header
 is `key: value`, lists are `[a, b]`, `#` starts a comment, and an indented line continues the
 value above it. There is no YAML dependency.
 
@@ -19,7 +19,6 @@ from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
 
-from .definitions import EXTRA_DEFINITIONS as DEFINITIONS
 from .definitions import FLAG_TESTS, definition
 
 AUTHORITIES = ("buyer", "speaker", "notes")
@@ -27,13 +26,12 @@ ROLES = ("base", "change", "context")
 CALLS = ("LABEL", "STATE", "CHECK", "XREF", "RELATE")
 RELATIONS = ("REPLACES", "REMOVES", "ADDS", "CLARIFIES", "CONFIRMS", "DISAGREES", "NONE")
 VISIBILITIES = ("external", "internal")
-RELATE_TO = ("", "earlier documents")
 
 _KEYS = {
     "name", "description", "reads", "version", "authority", "role", "codes", "flags", "precedence",
-    "calls", "relations", "relate_to", "votes", "level", "visibility", "sections",
+    "calls", "relations", "votes", "level", "visibility",
 }
-_LISTS = {"codes", "flags", "precedence", "calls", "relations", "sections"}
+_LISTS = {"codes", "flags", "precedence", "calls", "relations"}
 _INTS = {"version", "votes"}
 _REQUIRED = ("name", "description", "authority", "role", "codes", "calls")
 _RFP_WORDING = ("rfp", "reissued-rfp")  # the two playbooks that keep the exact RFP wording
@@ -51,11 +49,9 @@ class Playbook:
     precedence: tuple[str, ...]
     calls: tuple[str, ...]
     relations: tuple[str, ...]
-    relate_to: str
     votes: int
     level: str
     visibility: str
-    sections: tuple[str, ...]
     body: str
     reads: str = ""
 
@@ -190,7 +186,6 @@ def _validate(h: _Header, body: str, where: str) -> None:
     _check("role", (h.text["role"],), ROLES, where=where)
     _check("calls", h.lists["calls"], CALLS, where=where)
     _check("relations", h.lists.get("relations", ()), RELATIONS, where=where)
-    _check("relate_to", (h.text.get("relate_to", ""),), RELATE_TO, where=where)
     _check("visibility", (h.text.get("visibility", "external"),), VISIBILITIES, where=where)
     _check("flags", h.lists.get("flags", ()), tuple(FLAG_TESTS), where=where)
     try:
@@ -218,8 +213,8 @@ def parse(text: str, where: str = "playbook") -> Playbook:
         name=h.text["name"], description=h.text["description"], version=h.ints.get("version", 1),
         authority=h.text["authority"], role=h.text["role"], codes=codes, flags=h.lists.get("flags", ()),
         precedence=h.lists.get("precedence", codes), calls=h.lists["calls"], relations=h.lists.get("relations", ()),
-        relate_to=h.text.get("relate_to", ""), votes=h.ints.get("votes", 3), level=h.text.get("level", "1"),
-        visibility=h.text.get("visibility", "external"), sections=h.lists.get("sections", ()), body=body,
+        votes=h.ints.get("votes", 3), level=h.text.get("level", "1"),
+        visibility=h.text.get("visibility", "external"), body=body,
         reads=h.text.get("reads", ""),
     )
 

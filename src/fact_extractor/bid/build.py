@@ -2,7 +2,8 @@
 
 Each extracted document's result is read in issue order. Every fact says which document it is from and every citation which
 document, level and visibility; a reissued RFP drops the facts it carried over from its previous version; the stored
-relations are applied in issue order (`ladder.apply`); the stored groups and pair answers are applied; and the facts,
+relations are applied in issue order (`ladder.apply`); the stored groups, pair answers and rule breaches are applied (a breach RELATE also found shows once, and rejecting
+it removes both); and the facts,
 the derived conflicts and a report are written to `build/`. The correction log is read for two things only: the relations the
 user rejected and the facts the user edited.
 """
@@ -15,11 +16,11 @@ from dataclasses import dataclass, field
 
 from ..domain.facts import Conflict
 from ..domain.ledger import live_entries
-from ..domain.records import Rec, as_list, items, number, rec_list, recs, sub, text
+from ..domain.records import Rec, add_flag, as_list, items, number, rec_list, recs, sub, text
 from ..domain.types import Json
 from ..playbooks import load as load_playbook
 from ..store import read_json_or, read_jsonl, write_json
-from . import group, keys, ladder, pairs
+from . import breaches, group, keys, ladder, pairs
 from .conflicts import conflict_json
 from .labels import name_of
 from .levels import apply_levels, citation_level
@@ -37,6 +38,7 @@ class _Built:
     conflicts: list[Conflict] = field(default_factory=list)
     parts: list[Rec] = field(default_factory=list)
     reissues: list[Rec] = field(default_factory=list)
+    rejected: set[str] = field(default_factory=set)  # the relation IDs the user rejected
 
 
 def _read_documents(bid: Bid, manifest: Manifest) -> tuple[_Built, dict[str, Stored], BidDocument | None]:
@@ -97,8 +99,7 @@ def _apply_reissues(built: _Built, manifest: Manifest, stored: dict[str, Stored]
         if gone is None:
             kept.append(r)
         elif text(r, "fact_id") not in gone:
-            if "replaced" not in items(r, "flags"):
-                r["flags"] = [*items(r, "flags"), "replaced"]
+            add_flag(r, "replaced")
             r["replaced_by"], r["stale"] = "", "not in the reissued RFP"
             kept.append(r)
     built.facts = kept
@@ -118,12 +119,12 @@ def _apply_relations(bid: Bid, built: _Built, manifest: Manifest, *, stored: dic
     units = {d.doc_id: [{k: u.get(k, "") for k in ("id", "kind", "side", "text")} for u in stored[d.doc_id].unit_rows()] for d in docs}
     relations = {d.doc_id: stored[d.doc_id].relations() for d in docs}
     applied = ladder.apply(docs, by_doc, relations, rejected=rejected, precedence=manifest.precedence, units_by_doc=units, edited=edited)
-    built.facts, built.conflicts = applied.facts, applied.conflicts
+    built.facts, built.conflicts, built.rejected = applied.facts, applied.conflicts, rejected
 
 
 def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
-    """The groups and the pair answers the bid-level model calls stored: each replaces nothing a document came with, and
-    asks no model."""
+    """The groups, the pair answers and the plans that break a rule, as the bid-level model calls stored them: each
+    replaces nothing a document came with, and asks no model."""
     stored_groups = read_json_or(bid.paths.groups, None)
     if isinstance(stored_groups, dict) and stored_groups:
         group.apply_stored_groups(built.facts, stored_groups, bid.bid_id)
@@ -131,6 +132,12 @@ def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
     if isinstance(answers, dict) and answers:
         order = [d.doc_id for d in issue_order(manifest)]
         built.conflicts += pairs.settle(pairs.pairs(built.facts), answers, pairs.Standing(built.facts, order, manifest.precedence, {d.doc_id: name_of(d) for d in manifest.documents}))
+    found = read_json_or(bid.paths.breaches, None)
+    if isinstance(found, dict) and found:  # a breach RELATE also found has the same ID: it shows once
+        have = {c.id for c in built.conflicts}
+        built.conflicts += [c for c in breaches.conflicts(built.facts, found, {d.doc_id: name_of(d) for d in manifest.documents},
+                                                rejected=built.rejected)
+                            if c.id not in have]
 
 
 def _apply_keys(built: _Built, manifest: Manifest) -> None:

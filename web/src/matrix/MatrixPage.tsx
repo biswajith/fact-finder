@@ -1,5 +1,5 @@
 import { AlertDialog, Button, DialogTrigger, Item, ProgressCircle, TabList, TabPanels, Tabs } from '@adobe/react-spectrum';
-import { useSearchParams } from 'react-router';
+import { useStatus } from '../api/queries';
 import { useDraftMatrix, useMatrix } from '../api/matrixQueries';
 import type { MatrixView } from '../api/types';
 import { draftCopy, headLine } from '../lib/matrixView';
@@ -7,6 +7,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
+import { useParam } from '../ui/useParam';
 import { BlocksPanel } from './BlocksPanel';
 import styles from './MatrixPage.module.css';
 import { OutlinePanel } from './OutlinePanel';
@@ -18,12 +19,13 @@ const TABS = ['rows', 'blocks', 'outline'];
 function DraftButton({ view, bid }: { view: MatrixView; bid: string }) {
   const draft = useDraftMatrix(bid);
   const copy = draftCopy(view);
+  const noKey = useStatus().data?.has_key === false;
   if (draft.isPending) {
     return <div className={styles.busy}><ProgressCircle size="S" isIndeterminate aria-label="Drafting" />Drafting: asking the model…</div>;
   }
   return (
     <DialogTrigger>
-      <Button variant={copy.again ? 'secondary' : 'accent'}>{copy.button}</Button>
+      <Button variant={copy.again ? 'secondary' : 'accent'} isDisabled={noKey}>{copy.button}</Button>
       <AlertDialog title={copy.title} variant={copy.again ? 'warning' : 'confirmation'} primaryActionLabel={copy.action}
         cancelLabel="Cancel" onPrimaryAction={() => draft.mutate(copy.again)}>
         {copy.body}
@@ -53,13 +55,12 @@ function NotDrafted({ view }: { view: MatrixView }) {
 }
 
 function Body({ view, bid }: { view: MatrixView; bid: string }) {
-  const [params, setParams] = useSearchParams();
-  const asked = params.get('tab') ?? '';
+  const [asked, setTab] = useParam('tab');
   const tab = TABS.includes(asked) ? asked : 'rows';
   if (!view.docs.some((d) => d.status === 'read')) return <NotDrafted view={view} />;
   return (
     <div className={page.card}>
-      <Tabs aria-label="Compliance matrix" selectedKey={tab} onSelectionChange={(k) => setParams({ tab: String(k) }, { replace: true })}>
+      <Tabs aria-label="Compliance matrix" selectedKey={tab} onSelectionChange={(k) => setTab(String(k))}>
         <TabList>
           <Item key="rows">Requirements</Item>
           <Item key="blocks">RFP sections</Item>

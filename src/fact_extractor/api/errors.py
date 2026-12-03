@@ -19,12 +19,8 @@ async def _unsafe_path(_: Request, e: Exception) -> JSONResponse:
     return JSONResponse({"detail": "not found"}, status_code=404)
 
 
-async def _unavailable(_: Request, e: Exception) -> JSONResponse:
-    return JSONResponse({"detail": str(e)}, status_code=400)
-
-
 async def _bad_value(_: Request, e: Exception) -> JSONResponse:
-    """A refusal whose message is for the user (a ValueError from the bid code)."""
+    """A refusal whose message is for the user: a ValueError from the bid code, or a model that is not available."""
     return JSONResponse({"detail": str(e)}, status_code=400)
 
 
@@ -39,5 +35,5 @@ def install(app: FastAPI) -> None:
     app.add_exception_handler(LedgerError, _ledger_error)
     app.add_exception_handler(ValueError, _bad_value)
     app.add_exception_handler(UnsafePath, _unsafe_path)
-    app.add_exception_handler(ModelUnavailable, _unavailable)
+    app.add_exception_handler(ModelUnavailable, _bad_value)
     app.add_exception_handler(RequestValidationError, _invalid)

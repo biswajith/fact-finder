@@ -155,11 +155,17 @@ def test_plain_text_is_the_first_words_one_unit_a_line() -> None:
     assert plain_text(b"%PDF-broken", "x.pdf") == ""
 
 
-def test_a_pdf_reads_the_same_from_its_path_and_its_bytes() -> None:
-    pdf = sorted(REPO.glob("*.pdf"))[0]
+def test_a_pdf_reads_the_same_from_its_path_and_its_bytes(tmp_path) -> None:
+    import pymupdf
+
+    doc = pymupdf.open()
+    for text in ("1. Scope", "Proposals are due June 10, 2026. Questions go to the buyer."):
+        doc.new_page().insert_text((72, 72), text)
+    pdf = tmp_path / "two.pdf"
+    pdf.write_bytes(doc.tobytes())
     from_path, from_bytes = read(pdf), read_bytes(pdf.read_bytes(), pdf.name)
     assert tag(from_path).text == tag(from_bytes).text and from_path.units == from_bytes.units
-    assert from_path.pages > 1 and len(from_path.units) > 100
+    assert from_path.pages == 2 and len(from_path.units) >= 2
 
 
 def test_importing_read_loads_no_pdf_or_office_library() -> None:

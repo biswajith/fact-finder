@@ -18,7 +18,6 @@ from ..domain.records import Rec, rec_list, sub, text
 from ..domain.types import Json
 from ..ledger import NotFound, entries
 from ..store import append_jsonl, atomic_write, read_json_or, read_jsonl
-from .log import fill_costs
 
 SESSION_ID = re.compile(r"^s_[0-9a-f]{12}$")
 
@@ -93,9 +92,9 @@ class ChatStore:
             raise NotFound(f"no chat session {sid}")
 
     def events(self, sid: str) -> list[Rec]:
-        """The log of a session as it was written (messages and session line left out), costs filled in."""
+        """The log of a session as it was written (messages and session line left out)."""
         self._check(sid)
-        return fill_costs([e for e in self._lines(sid) if e.get("event") not in ("message", "session")])
+        return [e for e in self._lines(sid) if e.get("event") not in ("message", "session")]
 
     # --- the sessions ------------------------------------------------------------------------------
 
@@ -128,7 +127,7 @@ class ChatStore:
         """One session as the list shows it, with the key it sorts by."""
         lines = self._lines(sid)
         meta = next((e for e in lines if e.get("event") == "session"), {})
-        ends = [e for e in fill_costs(lines) if e.get("event") == "turn_end"]
+        ends = [e for e in lines if e.get("event") == "turn_end"]
         totals: dict[str, float] = {}
         for e in ends:
             for k, v in sub(e, "totals").items():

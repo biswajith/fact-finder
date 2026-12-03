@@ -9,7 +9,7 @@ from conftest import ScriptedClient, task_name
 from fact_extractor import playbooks
 from fact_extractor.bid import intake
 from fact_extractor.bid.stored import stored_of
-from fact_extractor.store import ResultStore
+from fact_extractor.store import read_json
 
 
 @pytest.fixture
@@ -57,8 +57,7 @@ async def test_a_split_result_is_stored_under_its_own_version_and_is_not_taken_f
     again = ScriptedClient(label_handler(RULES))
     split = await read(bid, d.no, again, layers="split")  # not found under the joined version: read again
     assert again.requests and split.paths.folder != joined.paths.folder
-    store = ResultStore(bid.layout)
-    versions = {s.key.version for s in store.results(d.doc_id)}
+    versions = {r["version"] for r in read_json(bid.layout.index)["results"] if r["doc_id"] == d.doc_id}
     assert versions == {"x-5/deal-notes@1", "x-5+split/deal-notes@1"}
     reused = ScriptedClient(lambda r: pytest.fail("a model call"))
     assert (await read(bid, d.no, reused, layers="split")).paths.folder == split.paths.folder

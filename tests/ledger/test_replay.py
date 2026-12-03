@@ -82,6 +82,19 @@ def test_add_user_fact_with_and_without_document(ws):
     assert [x["fact_id"] for x in replay(ws.base(), log).facts if x["origin"] == "user"] == ["u_0123456789"]
 
 
+def test_a_fact_added_citing_a_later_document_belongs_to_that_document():
+    from fact_extractor.ledger import listing
+    base = [{**fact("f1", "D", "Bids due March 3", [cite("d1:p1.1", 1, "Due March 3.")]), "doc_no": 1},
+            {**fact("f2", "D", "Award in May", [cite("d2:p1.1", 1, "Award in May.")]), "doc_id": "ADD1", "run_id": "run2",
+             "doc_no": 2}]
+    units = {"d2:p1.2": {**cite("d2:p1.2", 1, "Addendum text"), "doc_id": "ADD1", "doc_no": 2, "level": 2}}
+    log = [entries.make("add", "ui", fact_id="u_0123456789",
+                        fields={"category": "R", "text": "Needs ISO cert", "citation_ids": ["d2:p1.2"]})]
+    f = replay(base, log, cite=units.get).get("u_0123456789")
+    assert (f["doc_id"], f["run_id"], f["doc_no"]) == ("ADD1", "run2", 2)
+    assert listing.csv_row(f)["document"] == "ADD1"
+
+
 def test_resolve_source_conflict_effects(ws):
     c = ws.resolve("q:f_q1", option=1)
     assert c["status"] == "resolved"
@@ -117,7 +130,6 @@ def test_deleting_the_q_fact_hides_its_conflict(ws):
 def test_a_bid_without_derived_conflicts_has_only_source_ones(ws):
     assert {c["kind"] for c in ws.state().conflicts} == {"source"}
     assert {c["origin"] for c in ws.state().conflicts} == {"check"}
-    assert entries.make("edit", "document")["source"] == "document"
     with pytest.raises(BadRequest):
         entries.make("edit", "robot")
 
@@ -142,6 +154,23 @@ def test_a_conflict_the_user_resolved_is_shown_again_when_a_later_document_chang
     assert ws.resolve("d:abc1234567", option=1)["status"] == "resolved"
 
 
+def test_a_choice_that_marks_a_fact_replaced_links_it_to_the_conflicts_other_fact(tmp_path):
+    ws = make_ledger(tmp_path, FACTS, [doc_conflict()])
+    ws.resolve("d:abc1234567", option=1)  # "Rely on CALL": f_d1 is replaced, by f_d2
+    by = {f["fact_id"]: f for f in ws.state().facts}
+    assert "replaced" in by["f_d1"]["flags"] and by["f_d1"]["replaced_by"] == "f_d2"
+    ws.reopen("d:abc1234567")
+    assert "replaced" not in ws.state().get("f_d1")["flags"] and not ws.state().get("f_d1").get("replaced_by")
+
+
+def test_marking_a_fact_replaced_by_hand_names_no_replacement_and_unmarking_clears_it(tmp_path):
+    ws = make_ledger(tmp_path, FACTS, [doc_conflict()])
+    ws.edit_fact("f_d1", {"flags": ["replaced"]})
+    assert not ws.state().get("f_d1").get("replaced_by")
+    ws.resolve("d:abc1234567", option=1)  # already replaced: the choice adds nothing and links nothing
+    assert not ws.state().get("f_d1").get("replaced_by")
+
+
 def test_the_state_key_includes_the_stamp_of_conflicts_json(tmp_path):
     ws = make_ledger(tmp_path, FACTS, [])
     s = ws.state()
@@ -152,22 +181,9 @@ def test_the_state_key_includes_the_stamp_of_conflicts_json(tmp_path):
     assert ws.state().conflict("d:abc1234567") is None
 
 
-def test_each_key_has_one_current_value(tmp_path):
-    facts = [
-        keyed("f_1", "proposal.due", "2024-06-10"), keyed("f_2", "proposal.due", "2024-06-10 14:00 ET"),
-        keyed("f_3", "proposal.due", "2024-06-10 17:00 ET", level=4),      # our notes: outranked
-        keyed("f_4", "presentations.date", "TBD"), keyed("f_5", "presentations.date", "week of 2024-09-16", level=2),
-        keyed("f_6", "module.users", "40"), keyed("f_7", "module.users", "60", level=2),   # buyer against buyer
-        keyed("f_8", "buyer.contact", "Ann Lee"), keyed("f_9", "buyer.contact", "Raj Patel", level=4),  # no figures: listed
-        keyed("f_10", "accounts.count", "about 95k", level=2), keyed("f_11", "accounts.count", "95,000", level=4),
-    ]
-    st = make_ledger(tmp_path, facts).state()
-    v = {x["key"]: x for x in st.values}
-    assert (v["proposal.due"]["value"], v["proposal.due"]["status"]) == ("2024-06-10 14:00 ET", "auto_resolved")
-    assert v["proposal.due"]["fact_ids"] == ["f_2", "f_1"] and v["proposal.due"]["other"][0]["why"] == "outranked"
-    assert (v["presentations.date"]["value"], v["presentations.date"]["other"][0]["why"]) == ("week of 2024-09-16", "placeholder")
-    assert (v["module.users"]["value"], v["module.users"]["status"]) == ("40", "needs_review")
-    assert (v["buyer.contact"]["status"], v["buyer.contact"]["other"][0]["why"]) == ("", "listed")
-    assert v["accounts.count"]["status"] == "" and len(v["accounts.count"]["fact_ids"]) == 2
-    now = {f["fact_id"]: f["value_now"] for f in st.facts}
-    assert now["f_2"] is None and now["f_1"] is None and now["f_3"]["value"] == "2024-06-10 14:00 ET"
+def test_a_fact_shows_the_current_value_of_its_key_only_when_it_states_another(tmp_path):
+    facts = [keyed("f_1", "proposal.due", "2024-06-10"), keyed("f_2", "proposal.due", "2024-06-10 14:00 ET"),
+             keyed("f_3", "proposal.due", "2024-06-10 17:00 ET", level=4)]  # our notes: outranked
+    now = {f["fact_id"]: f["value_now"] for f in make_ledger(tmp_path, facts).state().facts}
+    assert now["f_1"] is None and now["f_2"] is None
+    assert now["f_3"] == {"key": "proposal.due", "value": "2024-06-10 14:00 ET", "status": "auto_resolved"}

@@ -28,7 +28,7 @@ describe('applyEvent', () => {
   });
 
   it('knows which events changed data', () => {
-    expect(changesData({ type: 'changed', what: ['facts'] })).toBe(true);
+    expect(changesData({ type: 'changed' })).toBe(true);
     expect(changesData({ type: 'conflict', conflict_id: 'c' })).toBe(true);
     expect(changesData({ type: 'text', delta: 'x' })).toBe(false);
   });

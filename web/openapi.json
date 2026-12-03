@@ -318,6 +318,159 @@
         "title": "ChangeView",
         "type": "object"
       },
+      "ChartPointView": {
+        "additionalProperties": false,
+        "properties": {
+          "disputed": {
+            "default": false,
+            "title": "Disputed",
+            "type": "boolean"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "series": {
+            "title": "Series",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "number"
+          }
+        },
+        "required": [
+          "label",
+          "value",
+          "series",
+          "fact_ids"
+        ],
+        "title": "ChartPointView",
+        "type": "object"
+      },
+      "ChartTaskView": {
+        "additionalProperties": false,
+        "properties": {
+          "after": {
+            "default": "",
+            "title": "After",
+            "type": "string"
+          },
+          "disputed": {
+            "default": false,
+            "title": "Disputed",
+            "type": "boolean"
+          },
+          "end": {
+            "title": "End",
+            "type": "string"
+          },
+          "estimated": {
+            "default": false,
+            "title": "Estimated",
+            "type": "boolean"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "offset": {
+            "default": "",
+            "title": "Offset",
+            "type": "string"
+          },
+          "start": {
+            "title": "Start",
+            "type": "string"
+          },
+          "task": {
+            "title": "Task",
+            "type": "string"
+          }
+        },
+        "required": [
+          "task",
+          "start",
+          "end",
+          "fact_ids"
+        ],
+        "title": "ChartTaskView",
+        "type": "object"
+      },
+      "ChartView": {
+        "additionalProperties": false,
+        "description": "A chart the chat drew (DECISIONS 1.19), as checked and stored: only values the facts it cites hold.",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "line",
+              "bar",
+              "gantt"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "points": {
+            "items": {
+              "$ref": "#/components/schemas/ChartPointView"
+            },
+            "title": "Points",
+            "type": "array"
+          },
+          "tasks": {
+            "items": {
+              "$ref": "#/components/schemas/ChartTaskView"
+            },
+            "title": "Tasks",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "title",
+          "unit",
+          "created",
+          "points",
+          "tasks",
+          "dropped"
+        ],
+        "title": "ChartView",
+        "type": "object"
+      },
       "ChatIn": {
         "additionalProperties": false,
         "properties": {
@@ -492,6 +645,16 @@
               }
             ],
             "title": "Value"
+          },
+          "value_now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNowView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -1398,6 +1561,16 @@
               }
             ],
             "title": "Value"
+          },
+          "value_now": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValueNowView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2191,30 +2364,11 @@
           },
           "counts": {
             "$ref": "#/components/schemas/CountsView"
-          },
-          "has_post_award": {
-            "title": "Has Post Award",
-            "type": "boolean"
-          },
-          "overview": {
-            "additionalProperties": true,
-            "title": "Overview",
-            "type": "object"
-          },
-          "views": {
-            "items": {
-              "type": "string"
-            },
-            "title": "Views",
-            "type": "array"
           }
         },
         "required": [
-          "overview",
           "counts",
-          "by_category",
-          "has_post_award",
-          "views"
+          "by_category"
         ],
         "title": "OverviewView",
         "type": "object"
@@ -3079,6 +3233,31 @@
         "title": "ValueIn",
         "type": "object"
       },
+      "ValueNowView": {
+        "additionalProperties": false,
+        "description": "The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.6).",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "value",
+          "status"
+        ],
+        "title": "ValueNowView",
+        "type": "object"
+      },
       "ValueView": {
         "additionalProperties": true,
         "properties": {
@@ -3760,6 +3939,55 @@
           }
         },
         "summary": "Post Chat"
+      }
+    },
+    "/api/bids/{bid}/chat/charts/{chart_id}": {
+      "get": {
+        "description": "A chart the chat drew, as it was checked and stored: what a `[[chart:ID]]` line of an answer shows.",
+        "operationId": "chart_api_bids__bid__chat_charts__chart_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "chart_id",
+            "required": true,
+            "schema": {
+              "title": "Chart Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChartView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chart"
       }
     },
     "/api/bids/{bid}/chat/sessions": {

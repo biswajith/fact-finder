@@ -15,7 +15,7 @@ import asyncio
 from collections.abc import Mapping, Sequence
 
 from ..domain import ids as _ids
-from ..domain.records import Rec, items, rec_list, strs, text
+from ..domain.records import Rec, is_q, is_replaced, rec_list, strs, text
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
 from ..llm import LLMClient
@@ -47,14 +47,12 @@ A line belongs to at most one group. Do not group lines only because they share 
 After the last group write: END|number of groups. If there is none, write only: END|0"""
 
 
-def group_task(code: str, facts: Sequence[Rec], doc_labels: Mapping[str, str] | None = None) -> str:
-    """The GROUP task. `doc_labels` (fact ID -> "d2") is given across a bid: page numbers repeat from one document to the
-    next, so each line's page field then starts with its document."""
+def group_task(code: str, facts: Sequence[Rec], doc_labels: Mapping[str, str]) -> str:
+    """The GROUP task. `doc_labels` (fact ID -> "d2"): page numbers repeat from one document to the next, so each line's
+    page field starts with its document."""
     def page(f: Rec) -> str:
         cites = rec_list(f.get("citations"))
         label = text(cites[0], "page_label") if cites else ""
-        if doc_labels is None:
-            return label
         return " ".join(x for x in (doc_labels.get(text(f, "fact_id"), ""), f"p.{label}" if label else "") if x)
 
     lines = "\n".join(f"{n}|{page(f)}|{text(f, 'text').replace('|', '/')}" for n, f in enumerate(facts, start=1))
@@ -106,21 +104,17 @@ def apply_groups(records: Sequence[Rec], groups: Sequence[tuple[str, str, list[R
             m.update({"group_id": gid, "group_kind": kind, "group_title": title or text(members[0], "text")})
 
 
-def _is_q(f: Rec) -> bool:
-    return f.get("category") == "Q"  # a contradiction cites facts; it is not one of the bid's statements
-
-
-def eligible(facts: Sequence[Rec], min_facts: int = GROUP_MIN_FACTS) -> dict[str, list[Rec]]:
-    """Per category, the bid's facts (replaced ones too) for each category with `min_facts` or more current facts from
-    two or more documents."""
+def eligible(facts: Sequence[Rec]) -> dict[str, list[Rec]]:
+    """Per category, the bid's facts (replaced ones too) for each category with `GROUP_MIN_FACTS` or more current facts
+    from two or more documents. A contradiction (Q) cites facts; it is not one of the bid's statements."""
     by_code: dict[str, list[Rec]] = {}
     for f in facts:
-        if not _is_q(f):
+        if not is_q(f):
             by_code.setdefault(text(f, "category"), []).append(f)
     out = {}
     for code, fs in by_code.items():
-        current = [f for f in fs if "replaced" not in items(f, "flags")]
-        if len(current) >= min_facts and len({text(f, "doc_id") for f in current}) >= 2:
+        current = [f for f in fs if not is_replaced(f)]
+        if len(current) >= GROUP_MIN_FACTS and len({text(f, "doc_id") for f in current}) >= 2:
             out[code] = fs
     return out
 

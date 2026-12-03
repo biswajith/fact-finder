@@ -43,11 +43,11 @@ class OpenAIClient:
     """Streams from the OpenAI Chat Completions API. The SDK does not retry (`max_retries=0`): `llm.retry` does."""
 
     def __init__(self, model: str | None = None, timeout: float = 90.0, *,
-                 api_key: str | None = None, base_url: str | None = None) -> None:
+                 api_key: str | None = None) -> None:
         import openai
 
         self.model = model or Settings.load().model
-        self.client = openai.AsyncOpenAI(api_key=api_key, base_url=base_url, timeout=timeout, max_retries=0)
+        self.client = openai.AsyncOpenAI(api_key=api_key, timeout=timeout, max_retries=0)
 
     async def complete(self, request: Request, on_text: Callable[[str], None]) -> Response:
         import openai

@@ -32,7 +32,7 @@ export function PictureWithReading({ bid, docNo, picture, where, marked }: Pictu
         <div>
           <p className={styles.note}>What the model read ({p?.lines.length ?? 0} lines).{marked.length > 0 && ' Marked: the lines this fact uses.'}</p>
           <ol className={styles.lines}>
-            {(p?.lines ?? []).map((l) => <li key={l.id} className={marked.includes(l.id) ? styles.hit : undefined}><span className={styles.id}>{l.id}</span>{l.text}</li>)}
+            {(p?.lines ?? []).map((l) => <li key={l.id} className={marked.includes(l.id) ? styles.hit : undefined} aria-current={marked.includes(l.id) ? 'true' : undefined}><span className={styles.id}>{l.id}</span>{l.text}</li>)}
           </ol>
         </div>
       </div>

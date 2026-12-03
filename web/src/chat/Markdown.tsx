@@ -2,6 +2,7 @@ import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { linkifyFactTokens } from '../lib/factTokens';
 import { splitBlocks } from '../lib/chatBlocks';
+import { ChartBlock } from './ChartBlock';
 import { CiteChip } from './CiteChip';
 import styles from './Markdown.module.css';
 import { SourceSnippet } from './SourceSnippet';
@@ -35,7 +36,7 @@ function Markdown({ bid, text }: { bid: string; text: string }) {
   );
 }
 
-/** An answer: Markdown parts, with the source, timeline and summary blocks drawn from stored data. `streaming` holds back an unfinished block line. */
+/** An answer: Markdown parts, with the source, timeline, summary and chart blocks drawn from stored data. `streaming` holds back an unfinished block line. */
 export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; text: string; streaming?: boolean }) {
   return (
     <>
@@ -43,6 +44,7 @@ export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; te
         p.kind === 'text' ? <Markdown key={i} bid={bid} text={p.text} />
           : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
             : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} />
+              : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} />
               : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>
   );

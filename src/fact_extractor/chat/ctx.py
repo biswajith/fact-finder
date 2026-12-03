@@ -8,6 +8,7 @@ from ..ledger import Checker, Ledger
 from ..summaries import SummaryService
 from .log import TurnLog
 from .plan import Change, Step
+from .vectors import Vectors
 
 
 @dataclass
@@ -16,9 +17,10 @@ class Proposal:
 
     steps: list[str] = field(default_factory=list)
     findings: str = ""
-    changes: list[Change] | None = None
+    changes: list[Change] = field(default_factory=list)
     assumed: str = ""
     question: str = ""
+    answer_only: bool = False  # propose_plan said the message only asks for information and the lookups hold the answer
 
 
 @dataclass
@@ -35,9 +37,10 @@ class Ctx:
     proposing: bool = False  # the last round before the plan: only propose_plan works
     proposed: Proposal | None = None  # the plan propose_plan gave
     said: str = ""  # the customer's recent messages, this one included: what set_value checks a key against
-    plan_changes: set[str] | None = None  # fact and conflict IDs the running plan lists as changed; any other change is refused
+    plan_changes: set[str] = field(default_factory=set)  # fact and conflict IDs the running plan lists as changed; any other change is refused
     conflict_warned: set[str] = field(default_factory=set)  # facts in an open conflict the agent was told about once
     replans: int = 0  # times the running plan was proposed again this turn
     replanned: bool = False  # propose_plan just replaced the running plan: the loop decides whether it waits
     log_start: int = 0  # entries in the correction log when the turn began: the ones after it are this turn's changes
     unmade_sent: bool = False  # the model was sent back once for an answer that left listed changes unmade
+    vectors: Vectors | None = None  # the search by meaning; None: search by words only

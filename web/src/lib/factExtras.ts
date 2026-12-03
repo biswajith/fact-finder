@@ -1,6 +1,7 @@
 // What a fact's own page reads from the fields the list leaves out. The server sends these on a stored fact without naming them
 // in the schema, so each one is read defensively here.
 import type { Citation, Fact } from '../api/types';
+import { isReplaced } from './factsView';
 
 export interface RelationEnd { factId: string; docId: string; unit: string }
 export interface Relation { id: string; kind: string; from: RelationEnd; to: RelationEnd }
@@ -50,7 +51,7 @@ export type ReplacedState = { kind: 'by'; id: string } | { kind: 'removed' } | {
 
 /** How to say a fact is no longer current: replaced by a fact, removed by a later document, or just replaced; null when it is current. */
 export function replacedState(f: Fact): ReplacedState {
-  if (!f.flags.includes('replaced')) return null;
+  if (!isReplaced(f)) return null;
   const by = replacedByOf(f);
   if (by) return { kind: 'by', id: by };
   return relationsOf(f).some((r) => r.kind === 'REMOVES' && r.to.factId === f.fact_id) ? { kind: 'removed' } : { kind: 'plain' };

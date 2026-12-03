@@ -11,32 +11,52 @@ from .types import DocId, Kind, UnitId
 BBox = tuple[float, float, float, float]
 
 # The text of a picture unit: the model reads that a picture is there (and its alt text when the file gives one).
-# What the picture shows is not read in this version (DECISIONS 1.15).
+# What the picture shows is read apart, by `extract/pictures.py`, into `reading` units that follow it.
 PICTURE_TEXT = "(picture)"
 
 
-_ID_SHAPE = re.compile(r"^p\d+\.(?:(h)\d+|(t)\d+r\d+|(f\d+)(\.\d+)?|\d+)$")
+# The one grammar of a unit ID (never prefixed with the document): sentence `p12.4`, heading `p12.h1`, table row `p12.t1r3`,
+# picture `p12.f1` and a line read off it `p12.f1.2`.
+UNIT_ID = re.compile(
+    r"^p(?P<page>\d+)\.(?:(?P<sentence>\d+)|h(?P<heading>\d+)|t(?P<table>\d+)r(?P<row>\d+)|f(?P<picture>\d+)(?:\.(?P<line>\d+))?)$")
+FAR = 10**9
 
 
 def kind_of_id(uid: str) -> str:
     """What a unit is, from its ID alone: heading, table_row, picture, reading, or sentence (a list item looks like one);
     "" for an ID of no known shape. Works on stored citations, which carry no kind."""
-    m = _ID_SHAPE.match(uid)
+    m = UNIT_ID.match(uid)
     if m is None:
         return ""
-    if m.group(1):
+    if m["heading"]:
         return "heading"
-    if m.group(2):
+    if m["table"]:
         return "table_row"
-    if m.group(3):
-        return "reading" if m.group(4) else "picture"
+    if m["picture"]:
+        return "reading" if m["line"] else "picture"
     return "sentence"
 
 
 def picture_of(uid: str) -> str:
     """The picture a picture or reading unit belongs to (`p4.f1.3` and `p4.f1` give `p4.f1`); "" for any other unit."""
-    m = _ID_SHAPE.match(uid)
-    return uid.split(".")[0] + "." + m.group(3) if m is not None and m.group(3) else ""
+    m = UNIT_ID.match(uid)
+    return f"p{m['page']}.f{m['picture']}" if m is not None and m["picture"] else ""
+
+
+def id_position(cid: str) -> tuple[int, int, int, int, str]:
+    """Sort key of a unit ID: page, number, then plain sentences before headings, table rows and pictures (a picture's
+    reading lines after it) of the same number. Unknown shapes sort last."""
+    m = UNIT_ID.match(cid)
+    if not m:
+        return (FAR, FAR, 9, 0, cid)
+    page = int(m["page"])
+    if m["sentence"]:
+        return (page, int(m["sentence"]), 0, 0, "")
+    if m["heading"]:
+        return (page, int(m["heading"]), 1, 0, "")
+    if m["picture"]:
+        return (page, int(m["picture"]), 3, int(m["line"] or 0), "")
+    return (page, int(m["table"]), 2, int(m["row"]), "")
 
 
 def picture_text(alt: str = "") -> str:
@@ -83,9 +103,6 @@ class Document:
     units: tuple[Unit, ...]
     pages: int
     source_name: str = ""
-
-    def by_id(self) -> dict[UnitId, Unit]:
-        return {u.id: u for u in self.units}
 
 
 @dataclass(frozen=True)

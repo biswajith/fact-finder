@@ -1,11 +1,13 @@
 """A record of every model call: what it was for, its tokens, its time, its error and its cost.
 
 Extraction reports, the chat log and summary rebuilds all write one, so the cost of a summary rebuild is no
-longer invisible. The log is plain data; `Logged` wraps any client so each call is recorded.
+longer invisible. The log is plain data; `Logged` wraps any client so each call is recorded, a call cut off by a
+timeout or a stop included.
 """
 
 from __future__ import annotations
 
+import asyncio
 import time
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -63,6 +65,10 @@ class Logged:
             response = await self._client.complete(request, on_text)
         except (CallFailed, RateLimited) as e:
             self._log.record(purpose, self._model, Usage(), seconds=time.monotonic() - started, error=f"{type(e).__name__}: {e}")
+            raise
+        except asyncio.CancelledError:
+            self._log.record(purpose, self._model, Usage(), seconds=time.monotonic() - started,
+                             error="cancelled: timed out or stopped before the model answered")
             raise
         self._log.record(purpose, self._model, response.usage, seconds=time.monotonic() - started)
         return response

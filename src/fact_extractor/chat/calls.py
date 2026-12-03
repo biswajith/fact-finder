@@ -65,6 +65,7 @@ async def stream_logged(model: ChatClient, messages: Sequence[ChatMessage], spec
                         plan: CallPlan) -> AsyncIterator[Item]:
     """One model call, as `model.stream`, written to the session log when it ends."""
     started = time.monotonic()
+    first: float | None = None  # seconds to the first piece: a slow start and a slow stream look alike in `seconds`
     calls: list[ToolCall] = []
     chars = 0
     usage: ChatUsage | None = None
@@ -74,6 +75,8 @@ async def stream_logged(model: ChatClient, messages: Sequence[ChatMessage], spec
             if isinstance(item, ChatUsage):
                 usage = item
                 continue
+            if first is None:
+                first = time.monotonic() - started
             if isinstance(item, ToolCall):
                 calls.append(item)
             else:
@@ -83,7 +86,8 @@ async def stream_logged(model: ChatClient, messages: Sequence[ChatMessage], spec
         error = f"{type(e).__name__}: {e}"[:300]
         raise
     finally:
-        extra = {**plan.extra, **({"compose_error": error} if error and plan.extra.get("compose") else {})}
+        extra = {**plan.extra, **({"compose_error": error} if error and plan.extra.get("compose") else {}),
+                 **({"first_token_seconds": round(first, 3)} if first is not None else {})}
         logged: list[Json] = [{"name": c.name, "args": clip_json(parsed_args(c))} for c in calls]
         tlog.llm_call(LlmCall(plan.purpose, plan.round_no, len(messages), len(specs), bool(specs) and plan.allow_tools, logged,
                               chars, time.monotonic() - started, usage, error, extra))

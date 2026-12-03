@@ -12,7 +12,7 @@ from docx.shared import Cm
 
 from fact_extractor.extract.check import UNIT_ID
 from fact_extractor.extract.pictures import PictureReader, parse_reading, telling
-from fact_extractor.ledger.records import id_position
+from fact_extractor.domain.units import id_position
 from fact_extractor.llm import CallFailed, Scripted
 from fact_extractor.read import read_bytes, tag
 from fact_extractor.store import Layout, tagged_from_rows, unit_rows
@@ -82,6 +82,18 @@ async def test_a_failed_or_bad_answer_leaves_the_picture_unread_and_stores_nothi
     assert [u.text for u in doc.units if u.kind == "picture"] == ["(picture)", "(picture)"]
     assert report.read == 0 and len(report.failed) == 2 and "timeout" in report.failed[0]
     assert not (tmp_path / "_pictures").exists()
+
+
+async def test_a_picture_that_raises_is_unreadable_and_the_document_still_reads(tmp_path, monkeypatch) -> None:
+    def boom(*args, **kwargs):
+        raise RuntimeError("corrupt image")
+
+    monkeypatch.setattr("fact_extractor.extract.pictures.picture_image", boom)
+    client = Scripted(readings=[])
+    doc, report = await _read(_word(10), client, Layout(tmp_path))
+    assert report.unreadable == 1 and report.read == 0 and report.failed == [] and client.pictures == []
+    assert not [u for u in doc.units if u.kind == "reading"]
+    assert [u.text for u in doc.units if u.kind == "picture"] == ["(picture)"]
 
 
 async def test_a_pdf_picture_is_sent_as_the_rendered_box(tmp_path) -> None:

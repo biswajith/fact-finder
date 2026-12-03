@@ -26,13 +26,12 @@ from datetime import datetime, timezone
 
 from ..domain import ids as _ids
 from ..domain.facts import Conflict
-from ..domain.records import Rec, flag, items, number, sub, text
+from ..domain.records import Rec, flag, is_q, is_replaced, number, sub, text
 from ..domain.types import Json
 from ..llm import DecisionCall, DecisionsClient
 from ..text import MONTHS, values
 from ..text.clip import clip
 from .conflicts import document_conflict, flag_change, option, replace_change
-from .keys import same
 from .ladder import outcome, says_old
 from .relate import TOP_FACTS, figures, rarity, terms
 
@@ -83,21 +82,13 @@ def _now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
-def _is_q(f: Rec) -> bool:
-    return f.get("category") == "Q"
-
-
-def _replaced(f: Rec) -> bool:
-    return "replaced" in items(f, "flags")
-
-
 def settled_by_key(a: Rec, b: Rec) -> bool:
     """Whether `keys.settle` already compares these two facts: both carry the same key and a value, and neither is replaced
     or deleted (those give no claim, `keys.values`). Then the value is for code to compare (`keys.same`), and a
     disagreement shows in Values and, when a person must choose, as a "key" conflict; the model is not asked."""
     key = text(a, "key")
     return bool(key) and key == text(b, "key") and all(
-        text(f, "value") and not _replaced(f) and not flag(f, "deleted") for f in (a, b))
+        text(f, "value") and not is_replaced(f) and not flag(f, "deleted") for f in (a, b))
 
 
 @dataclass(frozen=True)
@@ -174,7 +165,7 @@ def pairs(facts: Sequence[Rec]) -> list[Pair]:
     A replaced fact with no replacement fact (a deleted statement, a replaced section) gives no pair. Each pair is listed
     once, with a stable ID."""
     by_id = {text(f, "fact_id"): f for f in facts}
-    current = [f for f in facts if not _is_q(f) and not _replaced(f)]
+    current = [f for f in facts if not is_q(f) and not is_replaced(f)]
     out: dict[str, Pair] = {}
     for p in _related(current):
         out.setdefault(p.id, p)
@@ -182,7 +173,7 @@ def pairs(facts: Sequence[Rec]) -> list[Pair]:
     now = _Current(current, pool, rarity(set().union(*(t for _, t in pool)), [t for _, t in pool]) if pool else {})
     for r in facts:
         new = by_id.get(text(r, "replaced_by"))
-        if _is_q(r) or not _replaced(r) or new is None or _replaced(new):
+        if is_q(r) or not is_replaced(r) or new is None or is_replaced(new):
             continue
         for p in _replacement(r, new, now):
             out.setdefault(p.id, p)
@@ -349,14 +340,13 @@ def _confirmed(p: Pair, bid: Standing, by_id: Mapping[str, Rec]) -> Conflict:
     return conflict_for(p.reason, holder, new, replaced_text=text(replaced, "text") if replaced else "", labels=bid.labels)
 
 
-def settle(found: Sequence[Pair], answers: Mapping[str, Json], bid: Standing, *, threshold: float = THRESHOLD,
-           review: float = REVIEW_BAND) -> list[Conflict]:
-    """What the stored answers do. At or above `threshold` the ladder decides:
+def settle(found: Sequence[Pair], answers: Mapping[str, Json], bid: Standing) -> list[Conflict]:
+    """What the stored answers do. At or above `THRESHOLD` the ladder decides:
     - "depends" pair: "depends on changed value" (options: still correct, mark for review);
     - both facts level 1: "old value elsewhere" on the fact that holds the old value, with an edit to the new value when
       exactly one value changed, and an option that marks it replaced;
     - any other levels: "levels disagree", as in the ladder.
-    From `review` up to `threshold` the fact that may be out of date gets `stale = "may conflict with <fact id>"` (set on
+    From `REVIEW_BAND` up to `THRESHOLD` the fact that may be out of date gets `stale = "may conflict with <fact id>"` (set on
     the facts, in place) and nothing else. Skipped and missing answers do nothing. Returns the conflicts, each once."""
     by_id = {text(f, "fact_id"): f for f in bid.facts}
     conflicts: dict[str, Conflict] = {}
@@ -365,10 +355,10 @@ def settle(found: Sequence[Pair], answers: Mapping[str, Json], bid: Standing, *,
         prob = a.get("probability")
         if a.get("skipped") or not isinstance(prob, (int, float)) or p.old not in by_id or p.new not in by_id:
             continue
-        if prob >= threshold:
+        if prob >= THRESHOLD:
             c = _confirmed(p, bid, by_id)
             conflicts.setdefault(c.id, c)
-        elif prob >= review and not by_id[p.old].get("stale"):
+        elif prob >= REVIEW_BAND and not by_id[p.old].get("stale"):
             by_id[p.old]["stale"] = f"may conflict with {p.new}"
     return list(conflicts.values())
 

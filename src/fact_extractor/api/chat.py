@@ -9,11 +9,12 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
+from ..chat.charts import stored_chart
 from ..domain.records import Rec
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
 from ..summaries.writeup import stored_writeup
-from .wire import ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, blob
+from .wire import ChartView, ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, blob
 
 router = APIRouter()
 
@@ -73,6 +74,15 @@ async def writeup(bid: BidDep, *, writeup_id: str) -> WriteupView:
     return WriteupView.model_validate(found)
 
 
+@router.get("/api/bids/{bid}/chat/charts/{chart_id}")
+async def chart(bid: BidDep, *, chart_id: str) -> ChartView:
+    """A chart the chat drew, as it was checked and stored: what a `[[chart:ID]]` line of an answer shows."""
+    found = stored_chart(bid.paths, chart_id)
+    if found is None:
+        raise NotFound(f"no chart {chart_id}")
+    return ChartView.model_validate(found)
+
+
 @router.post("/api/bids/{bid}/chat")
 async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config, body: ChatIn) -> StreamingResponse:
     """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
@@ -80,6 +90,6 @@ async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Confi
     message = body.message.strip()
     if not message:
         raise BadRequest("message must not be empty")
-    agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings)
+    agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors)
     return StreamingResponse(_events(agent, message), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

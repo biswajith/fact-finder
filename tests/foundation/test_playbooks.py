@@ -40,11 +40,9 @@ def test_every_playbook_loads():
         assert pb.key == f"{pb.name}@{pb.version}" and pb.body and pb.description
         assert pb.system().startswith("You read ") and "{" not in pb.system().replace("[p12.4]", "")
         assert "LABEL" in pb.calls and sorted(pb.precedence) == sorted(pb.codes)
-    assert playbooks.load("rfp").sections == tuple(s.key for s in legacy_brief.BRIEF_SECTIONS)
     assert "PRIORITY = " in playbooks.load("call-transcript").system()
     assert "precedence:" in playbooks.load("change-addendum").system()
-    # Every type of document is read against the documents before it; a base document only states, agrees or disagrees.
-    assert all(pb.relate_to == "earlier documents" for pb in playbooks.all())
+    # A base document only states, agrees or disagrees.
     assert "REPLACES" in playbooks.load("qa-addendum").relations and "REPLACES" not in playbooks.load("rfp").relations
 
 

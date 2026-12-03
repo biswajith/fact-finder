@@ -2,9 +2,9 @@
 //   SCREENSHOTS=1 npx playwright test e2e/screenshots.spec.ts
 import { expect, test } from '@playwright/test';
 import { fileURLToPath } from 'node:url';
+import { addFiles, fixture } from './helpers';
 
 const OUT = fileURLToPath(new URL('./.scratch/screenshots/', import.meta.url));
-const file = (name: string) => fileURLToPath(new URL(`./files/${name}`, import.meta.url));
 
 test.skip(!process.env.SCREENSHOTS, 'screenshots are written on request');
 test.use({ viewport: { width: 1440, height: 900 } });
@@ -27,7 +27,7 @@ test('the intake pages', async ({ page, request }) => {
   await shot('02-intake-details');
 
   await page.getByRole('button', { name: /Step 2, Documents/ }).click();
-  await page.locator('input[type="file"]').first().setInputFiles([file('RFP 2026-04.pdf'), file('Deal notes.md'), file('Kickoff call.json')]);
+  await addFiles(page, [fixture('RFP 2026-04.pdf'), fixture('Deal notes.md'), fixture('Kickoff call.json')]);
   const table = page.getByRole('grid', { name: 'Documents of this bid' });
   await expect(table.getByRole('row', { name: /Kickoff call\.json/ })).toContainText('Call transcript');
   await shot('02-intake-documents');

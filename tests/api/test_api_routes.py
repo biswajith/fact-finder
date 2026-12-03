@@ -6,10 +6,11 @@ from pathlib import Path
 
 import pytest
 from apikit import make_services, settings_for
+from apikit_facts import ALL_NO_BID
 
 from fact_extractor.api.app import ROUTERS, create_app
 
-ESCAPES = ["nope", "..", "B1", "a b", ".hidden", "x" * 90, "%2e%2e", "..%2f..%2fetc"]
+ESCAPES = [*dict.fromkeys(["nope", "..", "B1", "a b", ".hidden", "x" * 90, "%2e%2e", "..%2f..%2fetc", *ALL_NO_BID])]
 
 
 def routes(app):
@@ -36,7 +37,7 @@ def _filled(path: str, bid: str) -> str:
 
 
 @pytest.mark.parametrize("bid", ESCAPES)
-async def test_a_bid_that_does_not_exist_or_escapes_is_404_on_every_route(c, app, bid):
+async def test_a_bid_that_does_not_exist_or_escapes_is_404_on_every_route(c, app, renderer, bid):
     for method, path in routes(app):
         if "{bid}" not in path:
             continue
@@ -45,3 +46,4 @@ async def test_a_bid_that_does_not_exist_or_escapes_is_404_on_every_route(c, app
         assert r.status_code in (404, 405), (method, path, bid, r.status_code)
         if r.status_code == 404:
             assert set(r.json()) == {"detail"}, (method, path, bid)
+    assert renderer.calls == [] and app.state.services.chat.chat_calls == []  # no page rendered, no model called

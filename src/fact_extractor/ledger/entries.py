@@ -2,7 +2,7 @@
 
 An entry is one line of the append-only log:
 
-    {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
+    {"id": "c_<8 hex>", "at", "source": ui|chat, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
 
 `op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
 `set_value`, `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says
@@ -22,9 +22,8 @@ from ..domain.types import Json
 from .errors import BadRequest
 
 EDITABLE = ("text", "category", "flags", "note")
-SOURCES = ("chat", "ui", "document")
+SOURCES = ("chat", "ui")
 VALUE_KINDS = ("correction", "update", "decision")
-CHANGE_OPS = ("edit", "delete", "set_value")  # what a conflict option may do when chosen
 
 
 def now() -> str:
@@ -39,7 +38,7 @@ def make(op: str, source: str, *, fact_id: str | None = None, fields: Mapping[st
          conflict_id: str | None = None, target: str | None = None) -> Rec:
     """One log entry, with a fresh ID and the time now (looked up in this module, so tests can freeze both)."""
     if source not in SOURCES:
-        raise BadRequest("source must be chat, ui or document")
+        raise BadRequest("source must be chat or ui")
     return {"id": new_id("c_"), "at": now(), "source": source, "op": op, "fact_id": fact_id, "fields": dict(fields or {}),
             "reason": reason, "conflict_id": conflict_id, "target": target}
 

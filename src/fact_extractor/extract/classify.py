@@ -19,7 +19,7 @@ from .. import playbooks
 from ..domain.types import Json
 from ..llm import LLMClient, Request
 from ..read import plain_text
-from ..text import values
+from ..text import first_words, values
 from ..text.normalize import DATE_PATTERNS
 from .calls import ask
 
@@ -51,17 +51,7 @@ def first_date(text: str) -> str | None:
 
 def first_text(units: Sequence[HasText], words: int = FIRST_WORDS) -> str:
     """The first `words` words of a document's units (anything with a `.text`), one unit per line."""
-    out: list[str] = []
-    left = words
-    for u in units:
-        parts = u.text.split()
-        if not parts:
-            continue
-        out.append(" ".join(parts[:left]))
-        left -= len(parts)
-        if left <= 0:
-            break
-    return "\n".join(out)
+    return first_words([u.text for u in units], words)
 
 
 def by_rules(file_name: str, data: bytes) -> dict[str, Json]:

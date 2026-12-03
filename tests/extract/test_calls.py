@@ -2,13 +2,11 @@
 
 import asyncio
 
-import pytest
 from conftest import ScriptedClient, task_name
-from kit import FAST, LABELS, RFP, doc, ids_of, run  # noqa: F401
+from kit import FAST, LABELS, RFP, ids_of, run  # noqa: F401
 
 from fact_extractor.domain.usage import Usage
 from fact_extractor.extract import CallSpec, Config, Executor
-from fact_extractor.extract import label as label_mod
 from fact_extractor.extract.calls import ask, has_end
 from fact_extractor.llm import CallFailed, CallLog, RateLimited, Request, Response, Scripted
 

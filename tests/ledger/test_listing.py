@@ -1,4 +1,4 @@
-"""The pure functions behind the fact lists: views, filters, items, computed fields, the overview counts, the timeline and the
+"""The pure functions behind the fact lists: views, filters, items, computed fields, the timeline and the
 CSV. No file, no model."""
 
 import csv
@@ -7,7 +7,7 @@ import io
 import pytest
 
 from fact_extractor.ledger import document_order, listing, normalize
-from fact_extractor.ledger.records import id_position
+from fact_extractor.domain.units import id_position
 
 
 def fact(cat, text, cites=(), flags=(), status="valid", **kw):
@@ -222,51 +222,6 @@ def test_a_group_whose_members_are_all_replaced_is_shown_as_plain_facts():
     b = grouped("Due March 4", 2, "g", "same", "Due date", doc_no=2, level=3)
     a["flags"] = b["flags"] = ["replaced"]
     assert [(i.kind, len(i.facts)) for i in listing.make_items([a, b])] == [("fact", 1), ("fact", 1)]
-
-
-# --- overview ---------------------------------------------------------------------------------------------------
-
-
-def test_overview_sections():
-    def rec(cat, text, page, fid, **kw):
-        r = fact(cat, text, [(f"p{page}.1", page, text)])
-        return normalize([{**r, "fact_id": fid, **kw}])[0]
-
-    recs = [
-        rec("B", "The buyer is the City of Springfield", 1, "b1"),
-        rec("B", "There are 500 users", 2, "b2"),
-        rec("G", "Hold an NC licence", 3, "g1"),
-        rec("X", "Late proposals are not opened", 3, "x1"),
-        rec("E", "Price: 30 points", 4, "e1", group_id="g", group_kind="list", group_title="Evaluation criteria"),
-        rec("E", "Experience: 70 points", 4, "e2", group_id="g", group_kind="list", group_title="Evaluation criteria"),
-        rec("E", "Presentation scored", 4, "e3"),
-        rec("D", "Proposals due: 2027-03-05 14:00 ET", 5, "d1"),
-        rec("D", "Questions due: 2027-02-10", 5, "d2"),
-        rec("D", "Award: 30 days after presentations", 6, "d3"),
-        rec("C", "Pay the stated wage", 7, "c1", flags=["unclear"]),
-        rec("Q", "Unclear contradiction", 7, "q0", flags=["unclear"]),
-        rec("S", "Email one PDF to the buyer", 7, "s1"),
-        rec("Q", "Due 2027-03-03 vs 2027-03-05", 8, "q1"),
-    ]
-    recs[-1]["citations"].append({**recs[-1]["citations"][0], "id": "p9.1", "page": 9, "page_label": "9"})
-    o = listing.overview(recs)
-    assert set(o) == {"buyer_facts", "gates", "disqualifiers", "submission", "contradictions", "unclear", "scoring", "dates"}
-    assert "summary" not in o and "buyer" not in o  # the row summaries come from the summaries API
-    assert [e["text"] for e in o["buyer_facts"]] == ["The buyer is the City of Springfield", "There are 500 users"]
-    assert [e["text"] for e in o["gates"]] == ["Hold an NC licence"]
-    assert [e["text"] for e in o["disqualifiers"]] == ["Late proposals are not opened"]
-    assert o["scoring"] == [  # a list of criteria first, then the single ones
-        {"text": "Evaluation criteria", "page": "4", "children": [
-            {"text": "Price: 30 points", "page": "4"}, {"text": "Experience: 70 points", "page": "4"}]},
-        {"text": "Presentation scored", "page": "4", "children": []}]
-    assert [e["text"] for e in o["unclear"]] == ["Pay the stated wage"]  # a contradiction is listed with the contradictions
-    assert [e["text"] for e in o["submission"]] == ["Email one PDF to the buyer"]
-    assert o["contradictions"] == [  # document order; the pages of a contradiction are the pages it sets against each other
-        {"text": "Unclear contradiction", "page": "7", "children": []},
-        {"text": "Due 2027-03-03 vs 2027-03-05", "page": "8 vs 9", "children": []}]
-    assert [e["text"] for e in o["dates"]] == [  # the facts behind the Key dates summary, in document order
-        "Proposals due: 2027-03-05 14:00 ET", "Questions due: 2027-02-10", "Award: 30 days after presentations"]
-    assert listing.overview([]) == {k: [] for k in o}
 
 
 # --- timeline ---------------------------------------------------------------------------------------------------

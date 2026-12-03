@@ -9,11 +9,9 @@ flags: [risk, unclear, tentative]
 precedence: [ACTION, COMPETITOR, BUDGET, DECIDER, PRIORITY, QUESTION, D, C, S, R, E, B]
 calls: [LABEL, STATE, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]
-relate_to: earlier documents
 votes: 3
 level: 4
 visibility: internal
-sections: [buyer-priorities, open-questions]
 version: 1
 ---
 A POINT IN NOTES

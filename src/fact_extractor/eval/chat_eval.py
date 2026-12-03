@@ -39,6 +39,7 @@ from ..bid.stored import stored_of
 from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
 from ..chat.judge import planning_from
+from ..chat.vectors import Vectors, vectors_from
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, as_list, flag, items, number, rec_of, recs, strs, sub, text
 from ..domain.types import Json
@@ -57,6 +58,7 @@ INSIST = "Do what I asked, as I wrote it."
 MAX_MESSAGES = 5  # customer messages in one conversation, the first included
 NOT_ASKED = "did not ask before changing facts"
 CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
+CASE_KEYS = {"id", "kind", "say", "expect", "if_asked", "on_plan", "given"}
 EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix"}
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
@@ -71,18 +73,20 @@ class Case:
     expect: Rec
     if_asked: str = ""
     on_plan: str = APPROVE
+    given: list[Rec] = field(default_factory=list)  # conflict choices the customer made in the app before the conversation
 
 
 @dataclass(frozen=True)
 class Models:
     """What a conversation talks to: the chat function, the summaries, the chat model, the checker, and how plans are approved
-    (`planning` None runs the plain tool loop; `run` fills in `planning_from(settings)` when the caller gives none)."""
+    (`planning` None means `run` builds it from the settings)."""
 
     chat: ChatFn
     summaries: SummaryService
     model: ChatClient
     checker: Checker | None = None
     planning: Planning | None = None
+    vectors: Vectors | None = None  # the search by meaning, as the app has it
 
 
 @dataclass(frozen=True)
@@ -137,11 +141,16 @@ def _case(raw: Json, seen: set[str]) -> Case:
     if cid in seen:
         raise CaseError(f"two cases are named {cid}")
     seen.add(cid)
+    if unknown := set(rec) - CASE_KEYS:
+        raise CaseError(f"{cid}: unknown key {', '.join(sorted(unknown))}")
     expect = sub(rec, "expect")
     if unknown := set(expect) - EXPECTATIONS:
         raise CaseError(f"{cid}: unknown expectation {', '.join(sorted(unknown))}")
+    given = recs(rec, "given")
+    if any(not isinstance(g.get("option"), int) or not sub(g, "conflict") for g in given):
+        raise CaseError(f"{cid}: each `given` choice needs a conflict (doc and text of a fact it holds) and an option number")
     return Case(cid, str(rec["kind"]), " ".join(str(rec["say"]).split()), expect,
-                text(rec, "if_asked"), text(rec, "on_plan") or APPROVE)
+                text(rec, "if_asked"), text(rec, "on_plan") or APPROVE, given)
 
 
 def load(path: str | Path) -> tuple[str, list[Case]]:
@@ -164,7 +173,7 @@ def locate(facts: list[Rec], where: Rec, case_id: str = "") -> str:
     return found[0]
 
 
-def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = ()) -> Rec:
+def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts: Sequence[Rec] = ()) -> Rec:
     """The case's expectations with every named fact turned into its ID, and every named matrix row (one of `rows`) into
     its key."""
     e = case.expect
@@ -179,16 +188,29 @@ def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = ()) -> Rec:
     conflict = sub(sub(e, "resolves"), "conflict")
     if conflict:
         sub(out, "resolves")["fact_id"] = locate(facts, conflict, case.id)
+    out["given"] = [{"conflict_id": given_conflict(case, g, facts, conflicts=conflicts), "option": g["option"]} for g in case.given]
     return out
 
 
-def resolve_each(cases: list[Case], facts: list[Rec], rows: Sequence[Row] = ()) -> tuple[dict[str, Rec], dict[str, str]]:
+def given_conflict(case: Case, g: Rec, facts: list[Rec], *, conflicts: Sequence[Rec]) -> str:
+    """The ID of the one open conflict that holds the fact `g` names (and whose title holds `g`'s `title`, when given)."""
+    fid, title = locate(facts, sub(g, "conflict"), case.id), text(g, "title").lower()
+    found = [text(c, "id") for c in conflicts if c.get("status") == "open" and fid in strs(c, "fact_ids")
+             and title in text(c, "title").lower()]
+    if len(found) != 1:
+        raise CaseError(f"{case.id}: {len(found)} open conflicts hold {fid}{f' and {title!r}' if title else ''}; "
+                        "a `given` choice must name exactly one")
+    return found[0]
+
+
+def resolve_each(cases: list[Case], facts: list[Rec], rows: Sequence[Row] = (), *,
+                 conflicts: Sequence[Rec] = ()) -> tuple[dict[str, Rec], dict[str, str]]:
     """Resolve every case: the expectations of those that resolve, and the reason of each that does not (by case ID)."""
     good: dict[str, Rec] = {}
     bad: dict[str, str] = {}
     for c in cases:
         try:
-            good[c.id] = resolve(c, facts, rows)
+            good[c.id] = resolve(c, facts, rows, conflicts=conflicts)
         except CaseError as e:
             bad[c.id] = str(e).removeprefix(f"{c.id}: ")
     return good, bad
@@ -200,7 +222,7 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
     bid, cases = load(path)
     ledger = Ledger(Bid(Layout(Path(store)), bid))
     facts = ledger.state().visible()
-    good, bad = resolve_each(cases, facts, _rows(ledger, cases))
+    good, bad = resolve_each(cases, facts, _rows(ledger, cases), conflicts=_clean_conflicts(ledger))
     lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts); {len(bad)} cannot be resolved"]
     for c in cases:
         if c.id in bad:
@@ -209,8 +231,14 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
         x = good[c.id]
         ids = [text(w, "fact_id") for k in ("edits", "deletes", "may_edit") for w in recs(x, k)]
         ids += [f"row {text(w, 'ref') or text(w, 'text')[:30]}" for w in recs(x, "matrix")]
+        ids += [f"given {text(g, 'conflict_id')} option {number(g, 'option')}" for g in recs(x, "given")]
         lines.append(f"  {c.id:28} {c.kind:10} {' '.join(ids)}")
     return "\n".join(lines), len(bad)
+
+
+def _clean_conflicts(ledger: Ledger) -> list[Rec]:
+    """The conflicts as a case's copy starts: the stored bid's, with none of its choices (`copy_bid` drops the corrections)."""
+    return [{**c, "status": "open"} for c in ledger.state().conflicts]
 
 
 def _rows(ledger: Ledger, cases: Sequence[Case]) -> list[Row]:
@@ -264,7 +292,7 @@ class Conversation:
             res.error = f"{type(e).__name__}: {e}"[:300]
         res.seconds = round(time.monotonic() - started, 1)
         _totals(self.ledger, res)
-        res.changes = [_short(e) for e in live_entries(self.ledger.log())]
+        res.changes = [_short(e) for e in _chat_entries(self.ledger)]
         res.failed = check(self.expect, self.ledger, reply=text(res.turns[-1], "assistant") if res.turns else "",
                            asked_first=bool(self.asked_before_change))
         if res.error:
@@ -289,7 +317,7 @@ class Conversation:
         said, self.text = self.text, ""
         reply = await self._send(said)
         record = sub(reply, "planning")
-        res.routed.append(f"{text(record, 'mode', 'none')}/{text(record, 'source', '-')}")
+        res.routed.append(text(record, "source", "-"))
         res.tools += len(items(reply, "tools"))
         changed = len(_changes(self.ledger)) > before
         status = text(record, "status")
@@ -320,12 +348,17 @@ class Conversation:
 
 async def converse(case: Case, expect: Rec, ledger: Ledger, *, models: Models, settings: Settings) -> Result:
     """Play the case's conversation on the bid of `ledger` and score it. `models.chat` is `chat.chat`, or a stand-in for it."""
-    agent = Agent(ledger, models.summaries, models.model, models.planning, models.checker, settings)
+    agent = Agent(ledger, models.summaries, models.model, models.planning, models.checker, settings, vectors=models.vectors)
     return await Conversation(case, expect, ledger, agent=agent, chat=models.chat).play()
 
 
+def _chat_entries(ledger: Ledger) -> list[Rec]:
+    """The live entries the chat made: a case's `given` choices were the customer's, in the app, before the conversation."""
+    return [e for e in live_entries(ledger.log()) if e.get("source") == "chat"]
+
+
 def _changes(ledger: Ledger) -> list[Rec]:
-    return [e for e in live_entries(ledger.log()) if e.get("op") in CHANGE_OPS]
+    return [e for e in _chat_entries(ledger) if e.get("op") in CHANGE_OPS]
 
 
 def _short(e: Rec) -> Rec:
@@ -389,7 +422,7 @@ class Outcome:
 
 def _outcome(ledger: Ledger) -> Outcome:
     state = ledger.state()
-    live = live_entries(ledger.log())
+    live = _chat_entries(ledger)
     own = [e for e in live if not e.get("conflict_id")]  # a resolved conflict's own changes are part of resolving it
     # an edit that writes back what the fact already said changes nothing, and is not held against the agent
     edited = {text(e, "fact_id") for e in own if e.get("op") == "edit" and e.get("fields") != state.before.get(text(e, "id"))}
@@ -491,7 +524,7 @@ class _NoRebuild(SummaryService):
 
 def live_models(settings: Settings) -> Models:
     """The real chat model, checker and planning, from the settings. Calls the API when played."""
-    return Models(chat_turn, _NoRebuild(), OpenAIChat(settings.model), Checker(), planning_from(settings))
+    return Models(chat_turn, _NoRebuild(), OpenAIChat(settings.model), Checker(), planning_from(settings), vectors_from(settings))
 
 
 @dataclass
@@ -521,6 +554,8 @@ class _Runs:
     async def _converse(self, case: Case, n: int, tmp: Path) -> Result:
         copy = await asyncio.to_thread(copy_bid, self.store, self.bid, tmp)
         ledger = Ledger(Bid(Layout(copy), self.bid))
+        for g in recs(self.expects[case.id], "given"):
+            ledger.resolve(text(g, "conflict_id"), option=number(g, "option"), source="ui")
         res = await converse(case, self.expects[case.id], ledger, models=self.models, settings=self.settings)
         if self.options.out:
             logs = ChatStore(ledger.bid).folder
@@ -540,14 +575,14 @@ async def run(store: str | Path, cases: str | Path, settings: Settings, *, optio
     """Run every case of the cases file `cases`, each on its own copy of the bid. Spends API tokens.
 
     `settings.planning_approval` says when a plan waits for a yes. `models` is how tests pass scripted ones (the real ones
-    come from `live_models`); its `planning`, when None, is built from the settings. `on_result` is called as each case ends.
+    come from `live_models`); its `planning`, when None, `run` builds from the settings. `on_result` is called as each case ends.
     With `options.out`, each conversation's session log is kept there and `results.json` holds every result."""
     options = options or RunOptions()
     store = Path(store)
     bid, found = load(cases)
     chosen = [c for c in found if c.id in options.only or c.kind in options.only] if options.only else found
     ledger = Ledger(Bid(Layout(store), bid))
-    expects, bad = resolve_each(chosen, ledger.state().visible(), _rows(ledger, chosen))
+    expects, bad = resolve_each(chosen, ledger.state().visible(), _rows(ledger, chosen), conflicts=_clean_conflicts(ledger))
     if bad:  # fails here, before any model call, and says every case that cannot be run
         raise CaseError(f"{len(bad)} of {len(chosen)} cases cannot be resolved on this bid, so nothing was run "
                         "(`--only` picks others, `--list` shows all):\n" + "\n".join(f"  {k}: {v}" for k, v in bad.items()))

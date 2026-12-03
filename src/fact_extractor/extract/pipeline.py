@@ -255,7 +255,7 @@ def _answers(plan: _Plan, results: Sequence[CallResult], doc: Tagged, *, pb: Pla
     passes, key_passes, mention_passes = _read_layers(plan, results[:n_label], pb=pb, job=job)
     statements: dict[str, str] = {}
     for ids, result in zip(plan.state_parts, results[n_label:n_label + n_state]):
-        statements.update(parse_statements(result.text, ids))
+        statements.update(parse_statements(result.text, ids, pb))
     rest = list(results[n_label + n_state:])
     check_lines = parse_check(rest.pop(0).text, doc.anchors) if plan.check else []
     xres = _cross_references(doc, rest.pop(0).text if plan.xref else "", plan.xref)

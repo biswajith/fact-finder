@@ -26,7 +26,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..domain.facts import Conflict, ConflictOption
-from ..domain.records import Rec, flag, items, number, rec_list, strs, text
+from ..domain.records import Rec, flag, is_replaced, items, number, rec_list, strs, text
 from ..domain.types import Json
 from ..text import values as _values
 from ..text.clip import clip
@@ -34,7 +34,6 @@ from ..text.months import STEMS
 from .conflicts import document_conflict, option
 
 LEVEL = {1: "the buyer's document", 2: "the buyer on a call", 3: "our side on a call", 4: "the team's notes"}
-OPEN = ("needs_review",)  # statuses a person must look at
 
 _MONTH = re.compile(r"\b(" + "|".join(STEMS) + r")[a-z]*\b", re.I)
 _ABOUT = re.compile(r"\b(about|around|roughly|approximately|approx|nearly|some)\b|~", re.I)
@@ -185,7 +184,7 @@ def values(facts: Sequence[Rec], issued: Mapping[str, str] | None = None) -> lis
     when = issued or {}
     claims: dict[str, list[Claim]] = {}
     for f in facts:
-        if not text(f, "key") or not text(f, "value") or flag(f, "deleted") or "replaced" in items(f, "flags"):
+        if not text(f, "key") or not text(f, "value") or flag(f, "deleted") or is_replaced(f):
             continue
         claims.setdefault(text(f, "key"), []).append(Claim(
             text(f, "value"), text(f, "fact_id"), number(f, "level") or 1, when.get(text(f, "doc_id"), ""),

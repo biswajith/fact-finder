@@ -107,7 +107,7 @@ def _as_json(r: Reading) -> Json:
     return {"kind": r.kind, "carries_information": r.informative, "title": r.title, "lines": lines}
 
 
-def picture_label(u: Unit, r: Reading) -> str:
+def picture_label(r: Reading) -> str:
     """The text of a read picture unit: its kind and title, `(picture, diagram: Scope of work)`."""
     what = r.kind.replace("_", " ")
     return f"(picture, {what}: {r.title})" if r.title else f"(picture, {what})"
@@ -140,7 +140,7 @@ def reading_units(u: Unit, r: Reading) -> list[Unit]:
     picture's ID. The stored reading keeps every line: which ones tell something is decided here, in code."""
     lines = [Unit(UnitId(f"{u.id}.{n}"), "reading", line, u.page, u.page_label, u.section, u.bbox)
              for n, line in enumerate(telling(r.lines), start=1)]
-    return [replace(u, text=picture_label(u, r)), *lines]
+    return [replace(u, text=picture_label(r)), *lines]
 
 
 def _near(units: Sequence[Unit], i: int, step: int) -> str:
@@ -164,6 +164,18 @@ def task_for(units: Sequence[Unit], i: int) -> str:
     return "\n".join(parts)
 
 
+def _images(units: Sequence[Unit], at: Sequence[int], data: bytes, *, name: str) -> list[tuple[bytes, str] | None]:
+    """The image of each picture unit at `at`; None for one that cannot be taken or decoded (it is unreadable, not a
+    failed document)."""
+    out: list[tuple[bytes, str] | None] = []
+    for i in at:
+        try:
+            out.append(picture_image(data, name, units[i]))
+        except Exception:
+            out.append(None)
+    return out
+
+
 class PictureReader:
     """Reads the pictures of a document with a model, and keeps every reading by the hash of its image."""
 
@@ -174,18 +186,20 @@ class PictureReader:
     async def read(self, doc: Document, data: bytes, name: str) -> tuple[Document, PictureReport]:
         """`doc` with each picture it can read followed by its reading units; a picture it cannot read stays as it was."""
         report = PictureReport(pictures=sum(u.kind == "picture" for u in doc.units))
-        readings = await asyncio.gather(*(self._one(doc.units, i, data=data, name=name, report=report)
-                                          for i, u in enumerate(doc.units) if u.kind == "picture"))
+        at = [i for i, u in enumerate(doc.units) if u.kind == "picture"]
+        # Rendering is slow, blocking work: it runs off the event loop, all of it before any model call, so the calls
+        # start in the document's order.
+        images = await asyncio.to_thread(_images, doc.units, at, data, name=name)
+        readings = await asyncio.gather(*(self._one(doc.units, i, image=image, report=report) for i, image in zip(at, images)))
         found = {r[0]: r[1] for r in readings if r is not None}
         units: list[Unit] = []
         for u in doc.units:
             units.extend(reading_units(u, found[u.id]) if u.id in found else [u])
         return replace(doc, units=tuple(units)), report
 
-    async def _one(self, units: Sequence[Unit], i: int, *, data: bytes, name: str,
+    async def _one(self, units: Sequence[Unit], i: int, *, image: tuple[bytes, str] | None,
                    report: PictureReport) -> tuple[UnitId, Reading] | None:
         u = units[i]
-        image = picture_image(data, name, u)
         if image is None:
             report.unreadable += 1
             return None

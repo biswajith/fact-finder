@@ -19,6 +19,7 @@ describe('the bids list', () => {
 
   it('writes a day, and nothing for a bad time', () => {
     expect(dayLabel('2027-03-05T10:00:00+00:00')).toBe('5 Mar 2027');
+    expect(dayLabel('2026-09-30T23:30:00+00:00')).toBe('30 Sep 2026');
     expect(dayLabel('not a date')).toBe('');
   });
 });

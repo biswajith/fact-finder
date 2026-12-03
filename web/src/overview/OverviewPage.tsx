@@ -14,6 +14,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
+import { useParam } from '../ui/useParam';
 import { EditBar, EditFrame, useDrag } from './LayoutEditor';
 import styles from './OverviewPage.module.css';
 import { DatesCard, SectionCard } from './SectionCard';
@@ -78,7 +79,7 @@ interface HeadProps { bid: string; view: ViewName; sections: Section[]; editing:
 
 /** The title and its buttons: the summaries, the view and Customize; while editing, the layout's own buttons. */
 function Head({ bid, view, sections, editing, setEditing, onLayout }: HeadProps) {
-  const [, setParams] = useSearchParams();
+  const [, setView] = useParam('view');
   const summaries = useSummaries(bid);
   const layoutQ = useOverviewLayout(bid);
   if (editing) {
@@ -93,7 +94,7 @@ function Head({ bid, view, sections, editing, setEditing, onLayout }: HeadProps)
     <PageHead title="Overview" sub="What the documents say, in the order a bid manager needs it.">
       <SummaryStatus bid={bid} sections={sections} busy={summaries.data?.updating === true} />
       <Picker aria-label="Which facts" selectedKey={view} width="size-2000"
-        onSelectionChange={(k) => setParams(k === 'All' ? {} : { view: String(k) }, { replace: true })}>
+        onSelectionChange={(k) => setView(k === 'All' ? '' : String(k))}>
         {VIEWS.map((v) => <Item key={v}>{viewLabel(v)}</Item>)}
       </Picker>
       <ActionButton onPress={() => setEditing(true)}><ViewGrid /><Text>Customize</Text></ActionButton>

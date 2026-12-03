@@ -51,7 +51,7 @@ CORE_DEFINITIONS: dict[str, str] = {
 # When a statement fits more than one code, the first of these wins.
 PRECEDENCE: tuple[str, ...] = ("X", "G", "D", "S", "E", "C", "R", "B")
 
-# The tests for the flags the model decides. units.SYSTEM is built from these.
+# The tests for the flags the model decides. `Playbook.system()` puts them in the prompt.
 CORE_FLAG_TESTS: dict[str, str] = {
     "post-award": "post-award: only the winner is bound by it. Test: would a bidder who does not win ever have "
     "to do, hold, or respect this? If not, it is post-award. Whatever the proposal must contain, answer, or "

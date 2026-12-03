@@ -101,7 +101,7 @@ def test_locate_needs_exactly_one_fact():
 async def test_a_direct_edit_passes_in_one_message(facts_path):
     res = await play(case(), WANT, facts_path, ScriptedChat(EDIT, ["Changed [f_d1]."]))
     assert res.passed and res.failed == [] and res.messages == 1 and res.plans_waited == 0 and res.tools == 1
-    assert res.routed == ["none/-"] and res.changes[0]["op"] == "edit" and res.llm_calls == 2
+    assert res.routed == ["-"] and res.changes[0]["op"] == "edit" and res.llm_calls == 2
 
 
 async def test_an_edit_nobody_asked_for_fails_and_says_which(facts_path):

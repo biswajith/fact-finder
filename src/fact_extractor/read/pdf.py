@@ -1,7 +1,7 @@
 """Read a text PDF into blocks: headings by font size or bold short lines, tables from the words on the page.
 
 Page labels and running headers/footers are removed from the body text. Scanned pages (no text layer)
-are out of scope (spec section 14). A raster image that is content is a picture block; a small one, one as
+are not read. A raster image that is content is a picture block; a small one, one as
 tall as the page, and one repeated on many pages (a logo) are not. Vector drawings are not read.
 PyMuPDF is used only in `mupdf.py`; everything here works on the plain values it returns.
 """
