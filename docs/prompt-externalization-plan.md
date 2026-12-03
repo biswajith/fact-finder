@@ -7,6 +7,16 @@ changed and no model was called while writing this. The old branch `prompts-into
 was built from text that `main` has since changed. The work is redone in the worktree
 `~/workspace/fact-extractor-redo`, from `main`, with every prompt's text taken from today's code (7.1).
 
+### Status, 2026-12-03
+
+Phases 0 to 5 are done on 2026-12-03, in the worktree `~/workspace/fact-extractor-redo`: phase 0 56370eb (snapshot),
+phase 1 f1c9f56 (prompt hashes), phase 2 f4e1527 (loader, playbooks, reading), phase 3 53c669c (bid and summaries),
+phase 4 5774543 (chat), phase 5 the commit that adds this note (matrix, annotator and the final sweep). What changed from the plan:
+`label-json-parts.md` was added (the JSON task's parts); `sections.md` holds one entry per summary section key;
+`decisions.md` holds the decisions preamble; the chat's state message stays in code, with the customer-facing strings
+(`ASK_APPROVAL`, `ASSUMING`, `CANCELLED`, `NO_PLAN`, `NOT_MADE_NOTE`). **Phase 6 (content fixes) has not started and
+needs its own approval.**
+
 ### Revision 3: what changed since revision 2
 
 The design (5.2 to 5.6) does not change. One commit, dee5d51, changed the inventory:

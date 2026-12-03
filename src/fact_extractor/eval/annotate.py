@@ -18,12 +18,17 @@ from ..extract.calls import ask
 from ..llm import LLMClient, Request
 from ..playbooks import Playbook
 from ..playbooks.definitions import definition
+from ..text.templates import fill as fill_slots
+from ..text.templates import load
 from .label_file import CONTINUES, NONE, LabelFile, Row, clean_cell
 
 PER_CALL = 50
 EFFORT = "high"
 MAX_OUTPUT_TOKENS = 20000  # reasoning tokens count against it
 TIMEOUT = 600.0
+
+SYSTEM = load("fact_extractor.eval", "prompts/system.md", slots=("cats", "order", "continues", "none"))
+TASK = load("fact_extractor.eval", "prompts/task.md", slots=("count", "ids", "codes", "continues", "none"))
 
 
 @dataclass(frozen=True)
@@ -39,25 +44,11 @@ def codes_of(pb: Playbook) -> tuple[str, ...]:
 
 def system_prompt(pb: Playbook) -> str:
     cats = "\n".join(definition(c) for c in codes_of(pb))
-    return f"""You are checking how a document should be read for a bid manager, who must not miss a deadline, a mandatory item, a scoring rule or a risky contract term, and for a bid writer, who needs the buyer's background and pain points.
-
-The user sends the document as tagged text. Each line is one unit and starts with its ID in brackets. A second message names the units to label. Judge each unit alone, in the context of the units around it, by the same standard for every unit.
-
-A unit that states a point gets a category code. Categories:
-{cats}
-When a point fits more than one code, use the first that fits in this order: {", ".join(pb.precedence)}.
-A unit that only continues, qualifies or repeats the point of a unit shortly before it is `{CONTINUES}`. A unit that states no point (a heading with nothing under it, boilerplate, a page footer, a sentence that only joins other sentences) is `{NONE}`."""
+    return fill_slots(SYSTEM, cats=cats, order=", ".join(pb.precedence), continues=CONTINUES, none=NONE)
 
 
 def task_text(ids: Sequence[str], pb: Playbook) -> str:
-    return f"""TASK ANNOTATE
-Write exactly one line for each of these {len(ids)} units, in this order:
-{", ".join(ids)}
-
-Line format: ID|LABEL|SURE
-LABEL is one of: {", ".join(codes_of(pb))}, {CONTINUES} or {NONE}. A unit that makes two separate points of two categories gets both codes joined by +, the main one first. This is rare.
-SURE is Y when you are confident of the label and N when a careful reader could reasonably label the unit differently.
-After the last line write: END|number of lines"""
+    return fill_slots(TASK, count=str(len(ids)), ids=", ".join(ids), codes=", ".join(codes_of(pb)), continues=CONTINUES, none=NONE)
 
 
 def annotate_prompt(pb: Playbook) -> str:
