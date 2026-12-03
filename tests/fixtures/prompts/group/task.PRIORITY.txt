@@ -1,0 +1,6 @@
+TASK GROUP
+Category: PRIORITY = buyer priority
+
+1|d1 p.1|Fact 1 / with a bar
+2|d1 p.2|Fact 2 / with a bar
+3|d2 p.3|Fact 3 / with a bar

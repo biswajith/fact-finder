@@ -1,0 +1,1 @@
+Bring a changed or deleted fact back to its extracted value.

@@ -1,0 +1,39 @@
+{
+ "type": "object",
+ "additionalProperties": false,
+ "required": [
+  "kind",
+  "carries_information",
+  "title",
+  "lines"
+ ],
+ "properties": {
+  "kind": {
+   "type": "string",
+   "enum": [
+    "diagram",
+    "chart",
+    "table",
+    "plan_or_map",
+    "screenshot",
+    "photo",
+    "logo_or_decoration",
+    "signature",
+    "other"
+   ]
+  },
+  "carries_information": {
+   "type": "boolean"
+  },
+  "title": {
+   "type": "string",
+   "description": "What the picture is, in a few words, from its own title when it has one."
+  },
+  "lines": {
+   "type": "array",
+   "items": {
+    "type": "string"
+   }
+  }
+ }
+}

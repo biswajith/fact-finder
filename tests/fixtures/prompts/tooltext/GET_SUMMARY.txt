@@ -1,0 +1,1 @@
+Read the summary rows (row name, text, fact IDs) of each section and whether each section is out of date.

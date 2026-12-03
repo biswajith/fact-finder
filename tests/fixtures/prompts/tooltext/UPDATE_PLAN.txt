@@ -1,0 +1,1 @@
+Update this turn's plan: mark steps done by number, and/or replace every step not yet done with new ones.

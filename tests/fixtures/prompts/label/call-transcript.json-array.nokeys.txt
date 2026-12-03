@@ -1,0 +1,12 @@
+TASK LABEL
+Answer for each of these 3 units, in this order:
+p1.1, p1.2, p1.3
+
+Answer format: JSON that follows the schema you were given. "units" is an array with one object for each unit, in this order, each with the unit's "id" and these fields: "label", "also", "flags".
+label is one of:
+- a category code, when the unit states a point;
+- = when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
+- - when the unit states no point.
+A unit that makes two separate points of two categories gets the main one in label and the other in also. This is rare; also is empty otherwise.
+flags is a list of any of: post-award, risk, unclear, tentative. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
+Read each unit with the units around it before you label it.

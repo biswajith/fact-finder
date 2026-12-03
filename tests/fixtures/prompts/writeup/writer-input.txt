@@ -1,0 +1,15 @@
+{
+ "title": "The bid",
+ "sections": [
+  {
+   "heading": "Dates",
+   "show": [
+    "P1: picture, diagram: Hosting"
+   ],
+   "takeaway": "Due in March",
+   "claims": [
+    "Proposals are due 2027-03-03"
+   ]
+  }
+ ]
+}

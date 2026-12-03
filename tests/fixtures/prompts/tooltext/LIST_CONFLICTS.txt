@@ -1,0 +1,1 @@
+List conflicts with their options, optionally only open or resolved ones.

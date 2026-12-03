@@ -1,0 +1,132 @@
+SYSTEM
+You are given numbered lines of a document that records people speaking: a call, a meeting or an interview, saved in whatever layout the tool that made it uses. For each numbered line, say who speaks the words on it.
+
+- Write the person's name as the document writes it, in the fullest form the document gives, and the same form every time.
+- A line that carries on what someone was saying is theirs, also after a page break.
+- A line that no one speaks (a title, a date, an attendee list, a time stamp alone, a page header or footer) gets -.
+- When the document does not show who speaks a line, write -. Do not guess from what is said.
+
+Answer with one line per numbered line and nothing else, in this format:
+ID|name or -
+Then a last line: END|n, where n is the number of lines above.
+
+DOCUMENT
+THE START OF THE DOCUMENT
+Call 24 July
+Jane Smith: line 1 of the call about the schedule.
+Jane Smith: line 2 of the call about the schedule.
+Jane Smith: line 3 of the call about the schedule.
+Jane Smith: line 4 of the call about the schedule.
+Jane Smith: line 5 of the call about the schedule.
+Jane Smith: line 6 of the call about the schedule.
+Jane Smith: line 7 of the call about the schedule.
+Jane Smith: line 8 of the call about the schedule.
+Jane Smith: line 9 of the call about the schedule.
+Jane Smith: line 10 of the call about the schedule.
+Jane Smith: line 11 of the call about the schedule.
+Jane Smith: line 12 of the call about the schedule.
+Jane Smith: line 13 of the call about the schedule.
+Jane Smith: line 14 of the call about the schedule.
+Jane Smith: line 15 of the call about the schedule.
+Jane Smith: line 16 of the call about the schedule.
+Jane Smith: line 17 of the call about the schedule.
+Jane Smith: line 18 of the call about the schedule.
+Jane Smith: line 19 of the call about the schedule.
+Jane Smith: line 20 of the call about the schedule.
+Jane Smith: line 21 of the call about the schedule.
+Jane Smith: line 22 of the call about the schedule.
+Jane Smith: line 23 of the call about the schedule.
+Jane Smith: line 24 of the call about the schedule.
+Jane Smith: line 25 of the call about the schedule.
+Jane Smith: line 26 of the call about the schedule.
+Jane Smith: line 27 of the call about the schedule.
+Jane Smith: line 28 of the call about the schedule.
+Jane Smith: line 29 of the call about the schedule.
+Jane Smith: line 30 of the call
+
+LINES
+[p1.h1] Call 24 July
+[p1.1] Jane Smith: line 1 of the call about the schedule.
+[p1.2] Jane Smith: line 2 of the call about the schedule.
+[p1.3] Jane Smith: line 3 of the call about the schedule.
+[p1.4] Jane Smith: line 4 of the call about the schedule.
+[p1.5] Jane Smith: line 5 of the call about the schedule.
+[p1.6] Jane Smith: line 6 of the call about the schedule.
+[p1.7] Jane Smith: line 7 of the call about the schedule.
+[p1.8] Jane Smith: line 8 of the call about the schedule.
+[p1.9] Jane Smith: line 9 of the call about the schedule.
+[p1.10] Jane Smith: line 10 of the call about the schedule.
+[p1.11] Jane Smith: line 11 of the call about the schedule.
+[p1.12] Jane Smith: line 12 of the call about the schedule.
+[p1.13] Jane Smith: line 13 of the call about the schedule.
+[p1.14] Jane Smith: line 14 of the call about the schedule.
+[p1.15] Jane Smith: line 15 of the call about the schedule.
+[p1.16] Jane Smith: line 16 of the call about the schedule.
+[p1.17] Jane Smith: line 17 of the call about the schedule.
+[p1.18] Jane Smith: line 18 of the call about the schedule.
+[p1.19] Jane Smith: line 19 of the call about the schedule.
+[p1.20] Jane Smith: line 20 of the call about the schedule.
+[p1.21] Jane Smith: line 21 of the call about the schedule.
+[p1.22] Jane Smith: line 22 of the call about the schedule.
+[p1.23] Jane Smith: line 23 of the call about the schedule.
+[p1.24] Jane Smith: line 24 of the call about the schedule.
+[p1.25] Jane Smith: line 25 of the call about the schedule.
+[p1.26] Jane Smith: line 26 of the call about the schedule.
+[p1.27] Jane Smith: line 27 of the call about the schedule.
+[p1.28] Jane Smith: line 28 of the call about the schedule.
+[p1.29] Jane Smith: line 29 of the call about the schedule.
+[p1.30] Jane Smith: line 30 of the call about the schedule.
+[p1.31] Jane Smith: line 31 of the call about the schedule.
+[p1.32] Jane Smith: line 32 of the call about the schedule.
+[p1.33] Jane Smith: line 33 of the call about the schedule.
+[p1.34] Jane Smith: line 34 of the call about the schedule.
+[p1.35] Jane Smith: line 35 of the call about the schedule.
+[p1.36] Jane Smith: line 36 of the call about the schedule.
+[p1.37] Jane Smith: line 37 of the call about the schedule.
+[p1.38] Jane Smith: line 38 of the call about the schedule.
+[p1.39] Jane Smith: line 39 of the call about the schedule.
+[p1.40] Jane Smith: line 40 of the call about the schedule.
+[p1.41] Jane Smith: line 41 of the call about the schedule.
+[p1.42] Jane Smith: line 42 of the call about the schedule.
+[p1.43] Jane Smith: line 43 of the call about the schedule.
+[p1.44] Jane Smith: line 44 of the call about the schedule.
+[p1.45] Jane Smith: line 45 of the call about the schedule.
+[p1.46] Jane Smith: line 46 of the call about the schedule.
+[p1.47] Jane Smith: line 47 of the call about the schedule.
+[p1.48] Jane Smith: line 48 of the call about the schedule.
+[p1.49] Jane Smith: line 49 of the call about the schedule.
+[p1.50] Jane Smith: line 50 of the call about the schedule.
+[p1.51] Jane Smith: line 51 of the call about the schedule.
+[p1.52] Jane Smith: line 52 of the call about the schedule.
+[p1.53] Jane Smith: line 53 of the call about the schedule.
+[p1.54] Jane Smith: line 54 of the call about the schedule.
+[p1.55] Jane Smith: line 55 of the call about the schedule.
+[p1.56] Jane Smith: line 56 of the call about the schedule.
+[p1.57] Jane Smith: line 57 of the call about the schedule.
+[p1.58] Jane Smith: line 58 of the call about the schedule.
+[p1.59] Jane Smith: line 59 of the call about the schedule.
+[p1.60] Jane Smith: line 60 of the call about the schedule.
+[p1.61] Jane Smith: line 61 of the call about the schedule.
+[p1.62] Jane Smith: line 62 of the call about the schedule.
+[p1.63] Jane Smith: line 63 of the call about the schedule.
+[p1.64] Jane Smith: line 64 of the call about the schedule.
+[p1.65] Jane Smith: line 65 of the call about the schedule.
+[p1.66] Jane Smith: line 66 of the call about the schedule.
+[p1.67] Jane Smith: line 67 of the call about the schedule.
+[p1.68] Jane Smith: line 68 of the call about the schedule.
+[p1.69] Jane Smith: line 69 of the call about the schedule.
+[p1.70] Jane Smith: line 70 of the call about the schedule.
+[p1.71] Jane Smith: line 71 of the call about the schedule.
+[p1.72] Jane Smith: line 72 of the call about the schedule.
+[p1.73] Jane Smith: line 73 of the call about the schedule.
+[p1.74] Jane Smith: line 74 of the call about the schedule.
+[p1.75] Jane Smith: line 75 of the call about the schedule.
+[p1.76] Jane Smith: line 76 of the call about the schedule.
+[p1.77] Jane Smith: line 77 of the call about the schedule.
+[p1.78] Jane Smith: line 78 of the call about the schedule.
+[p1.79] Jane Smith: line 79 of the call about the schedule.
+
+TASK
+TASK WHO
+Say who speaks each line from p1.h1 to p1.79.
+Format: ID|name or -

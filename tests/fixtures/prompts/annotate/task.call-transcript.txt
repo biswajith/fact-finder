@@ -1,0 +1,8 @@
+TASK ANNOTATE
+Write exactly one line for each of these 3 units, in this order:
+p1.1, p1.2, p1.3
+
+Line format: ID|LABEL|SURE
+LABEL is one of: B, D, C, R, E, S, PRIORITY, DECIDER, BUDGET, QUESTION, = or -. A unit that makes two separate points of two categories gets both codes joined by +, the main one first. This is rare.
+SURE is Y when you are confident of the label and N when a careful reader could reasonably label the unit differently.
+After the last line write: END|number of lines

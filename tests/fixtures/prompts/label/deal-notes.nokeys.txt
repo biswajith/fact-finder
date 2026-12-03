@@ -1,0 +1,13 @@
+TASK LABEL
+Write exactly one line for each of these 3 units, in this order:
+p1.1, p1.2, p1.3
+
+Line format: ID|LABEL|flags
+LABEL is one of:
+- a category code, when the unit states a point;
+- = when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
+- - when the unit states no point.
+A unit that makes two separate points of two categories gets both codes joined by +, the main one first, for example X+D. This is rare.
+flags is empty or a comma-separated list of: risk, unclear, tentative. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
+Read each unit with the units around it before you label it.
+After the last line write: END|number of lines

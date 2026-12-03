@@ -1,0 +1,7 @@
+Values the bid records: contract.term, opportunity.target-arr
+
+Earlier questions in this conversation:
+- Who is the buyer?
+- When is it due?
+
+The question: What is the 3 year contract value?

@@ -1,0 +1,8 @@
+TASK RULES
+
+RULES:
+R1|d1 p.12|Contact only the named officer
+
+PLANS:
+P1|d2 p.4|We will email the report to the engineer / direct
+P2|d2|Send the draft early

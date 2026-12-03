@@ -1,0 +1,3 @@
+Read this picture. It is on page 1 of the document, in the section "Scope".
+The text just before it: Before the picture.
+The text just after it: After the picture.

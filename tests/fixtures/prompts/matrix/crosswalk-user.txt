@@ -1,0 +1,11 @@
+PLACES
+P1: Vol 1 / Tab A: Technical approach (20 pages)
+W1: All of Vol 1
+ALL: Whole proposal
+NONE: Not in the proposal
+
+BLOCKS
+B1: RFP | 1. Scope (scope): The vendor shall
+
+TEXT
+[d1:p3.1] Tab A must address the scope.

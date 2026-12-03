@@ -1,11 +1,37 @@
 # Prompts into markdown: audit and implementation plan
 
-Revision 2, 2026-12-01. The plan was read again against `main` at 68af1d0 (just after the compliance matrix merge). The first
-revision was read at f169b4d and approved by an Opus review. Since then 51 commits have landed: goldset and DeepEval
-were removed, and pictures, the compliance matrix, the write-up, the unit-label annotator and two LABEL trial modes
-were added. No source changed and no model was called while writing this.
+Revision 3, 2026-12-03. The plan was read again against `main` at dee5d51 ("Chat, reading and review fixes from 2
+December"). Revision 2 was read at 68af1d0 (just after the compliance matrix merge), revision 1 at f169b4d. No source
+changed and no model was called while writing this. The old branch `prompts-into-markdown` (worktree
+`~/workspace/fact-extractor-prompts`, phases 0 to 5 built on the revision 2 text) is **superseded and not merged**: it
+was built from text that `main` has since changed. The work is redone in the worktree
+`~/workspace/fact-extractor-redo`, from `main`, with every prompt's text taken from today's code (7.1).
 
-Baseline on `main` at 68af1d0: `pytest` 2,311 passed; mypy clean (187 files); `uv build --wheel --offline` works.
+### Revision 3: what changed since revision 2
+
+The design (5.2 to 5.6) does not change. One commit, dee5d51, changed the inventory:
+
+| Change in dee5d51 | Effect on this plan |
+|---|---|
+| New call: the question's parts (`chat/breakdown.py`, DECISIONS 9.32): `BREAKDOWN_SYSTEM`, `NOTE` | two chat texts; `asked_with` builds the user message from the bid's value names and the customer's earlier questions (data, stays in code) |
+| New call: what a winning fact points to (`chat/winners.py`, DECISIONS 9.35): `WINNERS_SYSTEM`, `NOTE` | two chat texts; user message in code |
+| New call: our plans against the buyer's rules (`bid/breaches.py`, DECISIONS 7.33): `RULES_SYSTEM`, `rules_task` | a bid prompt, asked through `CallSpec("RULES")` with its own system; its answer is stored in `answers/breaches.json` (a phase 1 row) |
+| `ANSWER_NOW` (`chat/planprompts.py`, DECISIONS 9.33): the one-step answer written at once | one more planning text |
+| `CHART` tool description (`chat/tooltext.py`, the `chart` tool in `tools_chart.py`) | 23 tool descriptions, not 22; `SEARCH` was reworded |
+| Chat rules 17 (charts) and 18 (replaced facts); rule 3 and rule 11 reworded; `SYSTEM_PROMPT` is 13,428 characters, not 11,446 | the 16-rule wording in 4.8 and the phase 4 text is now 18 rules |
+| `COMPOSE_INSTRUCTION` reworded (rule uses, what happens when a rule is broken, roles named by a fact) | size only |
+| RELATE: a spoken unit is led by `(speaker, side)` (`relate.said`, `_SIDE_WORDS`); `SYSTEM` is 2,221 characters | one more variant in the snapshot: units with a speaker and each side |
+| `group_task` always takes `doc_labels` (no `None` branch) | the GROUP variants in the snapshot |
+| `tests/chat/test_chat_bytes.py` was deleted | the pins that remain are listed in the phase 0 section; docs that still name the file (`docs/CHAT.md` 66 and 291, `docs/DECISIONS.md` 561 and 1101) are stale |
+| `llm/chat.py` repeats a runaway tool call once (DECISIONS 9.30) | no new text: the same request is sent again, so nothing to move |
+| `chat/fastpath.py` | sends no text of its own (it decides whether `ANSWER_NOW` is used) |
+
+Checked and unchanged: the playbooks and `definitions.py`, `extract/*` tasks, PICTURE, the pair check, the summaries, the
+write-up, the matrix prompts, the annotator and `extract.VERSION` (`x-5`), `READ_VERSION` (`pic-3`) and the layer
+versions. `eval/chat_eval.py` and the other `eval/` modules send no instructions of their own. Embeddings
+(`llm/embed.py`) send no instructions.
+
+Baseline on `main` at dee5d51: see the gate in the phase 0 report; the phase 0 commit adds 231 snapshot tests.
 
 ## 1. Goal
 
@@ -14,7 +40,7 @@ no byte sent to a model. Rewording is phase 6, kept separate and measured.
 
 Not goals: a prompt editor, reloading without a restart, re-reading stored documents, a version number per prompt.
 
-## 2. What changed since revision 1
+## 2. What changed since revision 1 (kept as it was in revision 2)
 
 | Change on main | Effect on this plan |
 |---|---|
@@ -41,28 +67,32 @@ Paths are under `src/fact_extractor/`. Sizes are characters of the constant or t
 | | STATE, CHECK, XREF tasks | `extract/state.py`, `check.py`, `xref.py` | 799 / 940 / 3,093 |
 | | CLASSIFY, WHO, SPEAKERS (system and task) | `extract/classify.py`, `speakers.py` | 568–961 |
 | | PICTURE system and task | `extract/pictures.py` | 1,624 + task |
-| Bid | RELATE system, 7 kind lines, task wrapper | `bid/relate.py` | 2,041 + 747 |
+| Bid | RELATE system, 7 kind lines, task wrapper | `bid/relate.py` | 2,221 + 747 |
 | | GROUP system | `bid/group.py` | 1,139 |
 | | Pair check: INSTRUCTIONS, DEPENDS (Decisions API) | `bid/pairs.py` | 774 / 503 |
+| | RULES system (our plans against the buyer's rules) | `bid/breaches.py` | 999 |
 | Summaries | Fixed-row system, KEEP_FIGURES, SHOWN_PICTURES, DATES_SYSTEM, decisions preamble | `summaries/prompt.py` | 1,108 / 239 / 314 / 1,922 |
 | | Section `about` text and row guides | `summaries/sections.py` | |
 | | Write-up PLAN and WRITE systems | `summaries/writeup.py` | 1,549 / 717 |
 | Matrix | BLOCKS, CROSSWALK, PLACE systems | `matrix/blocks.py`, `crosswalk.py`, `places.py` | 3,276 / 1,386 / 990 |
-| Chat | System prompt (16 rules and the answer form), ANSWER_FORM, COMPOSE, WRAP_UP | `chat/prompt.py` | 11,446 |
-| | Planning texts, NOT_MADE, feedback judge | `chat/planprompts.py` | up to 1,718 |
-| | 22 tool descriptions | `chat/tooltext.py` | about 9,000 |
+| Chat | System prompt (18 rules and the answer form), ANSWER_FORM, COMPOSE, WRAP_UP | `chat/prompt.py` | 13,428 / 567 / 1,387 / 155 |
+| | Planning texts, ANSWER_NOW, NOT_MADE, feedback judge | `chat/planprompts.py` | up to 1,718 |
+| | 23 tool descriptions (CHART new) | `chat/tooltext.py` | about 10,300 |
+| | Question breakdown system and note | `chat/breakdown.py` | 1,061 / 335 |
+| | Winning-fact lookups system and note | `chat/winners.py` | 1,131 / 201 |
 | Eval | Annotator system and task | `eval/annotate.py` | 848 / 416 |
 
 Model-facing text that stays in code (5.4): tool errors and result notes (`chat/guards.py`, `tools_*.py`, for example
-`NO_CHANGES`, `NOT_DRAFTED`, `STALE_NOTE`, `RECORDS_NOTE`), tool argument descriptions, JSON schema field
+`NO_CHANGES`, `NOT_DRAFTED`, `STALE_NOTE`, `RECORDS_NOTE`, `DECIDED_NOTE`), tool argument descriptions, JSON schema field
 descriptions (`label_json.py`, the PICTURE `SCHEMA`), data headers and user-message builders (matrix
-`user_message`, `writer_input`, `catalogue`), `domain/words.py` `ORIGIN_MEANING`, the judge's context framing, and
+`user_message`, `writer_input`, `catalogue`, `breaches.rules_task`, `breakdown.asked_with`, `winners.asked_with`), `domain/words.py` `ORIGIN_MEANING`, the judge's context framing, and
 the chat strings shown to the customer and replayed as history (`ASK_APPROVAL`, `ASSUMING`, `CANCELLED`, `NO_PLAN`,
 `NOT_MADE_NOTE`). Not ours: langchain's own templates.
 
 One exception to "tool errors stay in code": the planning refusals that live in `planprompts.py` (`LAST_ROUND`,
 `EXPLORE_REFUSED`, `NOT_IN_PLAN`, `IN_CONFLICT`, and `NOT_MADE`, sent as a system message) move with the other
-planning texts.
+planning texts. The two `NOTE` constants of `breakdown.py` and `winners.py` are system messages added to the planner's
+conversation, so they move with their systems (each has slots).
 
 ## 4. Findings
 
@@ -86,9 +116,9 @@ planning texts.
    CROSSWALK, PLACE and the annotator. The write-up and the chat have it.
 6. `rfp.md` and `reissued-rfp.md` share a body; the f-string frame repeats the reader text a third time.
 7. No code reads a playbook's `sections`; two playbooks name sections that do not exist.
-8. Stale text: the docstring of `chat/prompt.py`, DECISIONS 9.3 and `docs/CHAT.md` (lines 36 and 180) say rules
-   1–15 (there are 16); chat rule 8 omits
-   `dates`; `definitions.py` names `units.SYSTEM`, which is gone.
+8. Stale text: DECISIONS 9.3 and `docs/CHAT.md` (lines 36 and 180) say rules 1–15 (there are 18; the docstring of
+   `chat/prompt.py` was fixed in dee5d51); chat rule 8 omits `dates`; `definitions.py` names `units.SYSTEM`, which is
+   gone; `docs/CHAT.md` and DECISIONS name `tests/chat/test_chat_bytes.py`, which was deleted.
 
 ## 5. Design
 
@@ -102,7 +132,7 @@ src/fact_extractor/extract/prompts/    label-task.md, label-task-json.md, layer-
                                        who-task.md, speakers-system.md, speakers-task.md,
                                        picture-system.md, picture-task.md
 src/fact_extractor/bid/prompts/        relate-system.md, relate-kinds.md, relate-task.md, group-system.md,
-                                       pair-differs.md, pair-depends.md
+                                       pair-differs.md, pair-depends.md, rules-system.md
 src/fact_extractor/summaries/prompts/  rows-system.md, keep-figures.md, shown-pictures.md, dates-system.md,
                                        sections.md, decisions.md, writeup-plan.md, writeup-write.md
 src/fact_extractor/matrix/prompts/     blocks-system.md, crosswalk-system.md, places-system.md
@@ -111,7 +141,8 @@ src/fact_extractor/chat/prompts/       system.md, answer-form.md, compose.md, wr
                                        plan-json.md, plan-revise.md, plan-execute.md, plan-approved.md,
                                        plan-over.md, plan-refused.md, plan-not-listed.md, plan-not-made.md,
                                        plan-in-conflict.md, feedback-setting.md, feedback.md,
-                                       feedback-choices.md
+                                       feedback-choices.md, plan-answer-now.md, breakdown-system.md,
+                                       breakdown-note.md, winners-system.md, winners-note.md
 src/fact_extractor/eval/prompts/       annotate-system.md, annotate-task.md
 ```
 
@@ -204,22 +235,25 @@ scripted clients the tests already use (`ScriptedClient`, `llm.Scripted`, a fake
 | STATE, CHECK, XREF | both nouns for STATE |
 | CLASSIFY, WHO, SPEAKERS | full request; WHO first batch and a later batch; SPEAKERS with empty and filled context |
 | PICTURE | `SYSTEM`; `task_for` with and without section, alt text and neighbours; `SCHEMA` as JSON |
-| RELATE | `system()` for each playbook's kinds and for all kinds; task with and without rules and a heading candidate |
-| GROUP | system; task for every category code, with and without document labels |
+| RELATE | `system()` for each playbook's kinds and for all kinds; task with and without rules and a heading candidate; a call transcript whose units carry a speaker and each side (buyer, ours, unknown, the buyer's adviser, other) |
+| GROUP | system; task for every category code, with all documents labelled and with one fact unlabelled |
+| RULES | `RULES_SYSTEM`; `rules_task` for a fixed pair of plans and one rule |
 | Pairs | both instructions filled; question keys |
 | Summaries | `system_for` each of 8 sections; user message with and without decisions and with a picture fact |
 | Write-up | PLAN and WRITE systems; the plan user message and the writer input for a small fixed bid |
 | Matrix | the three systems; each `user_message` for a fixed small input |
-| Chat | raw `SYSTEM_PROMPT`, `system_prompt()`, `state_message` with and without keyed values, `cache_key` of a fixed absolute path that is not a symlink (it calls `resolve()`), every constant of `planprompts` and `chat/prompt.py`, `explore_prompt`, `propose_json_prompt`, filled EXECUTE, NOT_IN_PLAN, NOT_MADE and IN_CONFLICT, judge choices in order |
-| Tools | `PLAN_TOOL_SPECS` as JSON (it contains every spec) |
+| Chat | raw `SYSTEM_PROMPT`, `system_prompt()`, `state_message` with and without keyed values, `cache_key` of a fixed absolute path that is not a symlink (it calls `resolve()`), every constant of `planprompts` (`ANSWER_NOW` included), `chat/prompt.py` and `tooltext` (`CHART` included), `explore_prompt`, `propose_json_prompt`, filled EXECUTE, NOT_IN_PLAN, NOT_MADE and IN_CONFLICT, judge choices in order, and the Decisions request the judge sends |
+| Breakdown, winners | `BREAKDOWN_SYSTEM` and its filled `NOTE`; what the call is shown, with no value names and no earlier questions and with both; `WINNERS_SYSTEM` and its filled `NOTE`; what the call is shown for one and for two replaced facts. The turn state is faked down to the fields `asked_with` reads |
+| Tools | `PLAN_TOOL_SPECS` as JSON (it contains every spec, `chart` included) |
 | Eval | annotator `system_prompt` and `task_text` for the rfp and call-transcript playbooks |
 
 JSON snapshots keep dict order (no `sort_keys`). Done when the test passes on unchanged code and a deliberate one
 character edit in each area makes it fail.
 
 The existing pins (`tests/foundation/prompt_snapshot.json`, `tests/foundation/test_playbooks.py`,
-`tests/extract/test_prompt_bytes.py`, `tests/chat/test_chat_bytes.py`, `tests/golden/`) stay; the new snapshot adds
-to them and replaces none.
+`tests/extract/test_prompt_bytes.py`, `tests/golden/`) stay; the new snapshot adds to them and replaces none.
+`tests/chat/test_chat_bytes.py` no longer exists (deleted in dee5d51), so the golden test and this snapshot are the
+only byte pins of the chat texts. The snapshot run in the redo worktree has 230 entries.
 
 ### Phase 1: record which prompt gave each stored answer
 
@@ -242,6 +276,7 @@ phases 2 to 5.
 | Pair check | INSTRUCTIONS or DEPENDS by reason | each answered entry of `pairs.json`, field `prompt`; none when skipped |
 | Summaries | `system_for(section)` and the decisions preamble | the section record, field `prompt`; a failed call leaves the old one; a section with no facts makes no call and stores `""` |
 | Write-up | PLAN_SYSTEM and WRITE_SYSTEM | field `prompt` of the stored write-up, added after `id` is computed, so the ID formula does not change. `WriteupView` forbids unknown fields (`api/wire.py`, `Wire`), so `api/chat.py` `writeup()` drops `prompt` before `model_validate`; the OpenAPI file does not change |
+| RULES (our plans against the buyer's rules) | `RULES_SYSTEM` and `rules_task` of a one-plan, one-rule dummy | `answers/breaches.json`: field `prompt`, written by `breaches.check_rules` when the call answered; a kept stored answer keeps its own |
 | Matrix | the step's system | `answers/matrix.json`: field `prompt` on each document's BLOCKS record and on the crosswalk record; on each row entry PLACE answered |
 | CLASSIFY, WHO, SPEAKERS | system and dummy task | new `BidDocument.prompts: dict[str, str]`, read by `from_json` and written by `to_json` only when not empty (so `bid.change()` keeps it); set by `set_proposal`, `set_voices`, `set_speaker_model` only when they keep the answer |
 | Annotator | `system_prompt(pb)` and a dummy task | label file metadata line `# annotator_prompt: <hash>`, set in `cli.py` `run_eval_label_annotate` next to `annotator` and `annotator_effort` |
@@ -281,14 +316,17 @@ assertions on these files (`tests/bid/test_matrix.py`, `tests/summaries/test_wri
 
 ### Phase 3: bid and summaries
 
-Move the texts in 5.1. Keep `relate.SYSTEM`, `relate._KIND_LINES`, `GROUP_SYSTEM`, `INSTRUCTIONS`, `DEPENDS`,
-`KEEP_FIGURES`, `SHOWN_PICTURES`, `DATES_SYSTEM`, `PLAN_SYSTEM`, `WRITE_SYSTEM` by name (tests read them).
+Move the texts in 5.1, `RULES_SYSTEM` (`bid/breaches.py`, to `rules-system.md`) included. Keep `relate.SYSTEM`,
+`relate._KIND_LINES`, `GROUP_SYSTEM`, `RULES_SYSTEM`, `INSTRUCTIONS`, `DEPENDS`, `KEEP_FIGURES`, `SHOWN_PICTURES`,
+`DATES_SYSTEM`, `PLAN_SYSTEM`, `WRITE_SYSTEM` by name (tests read them).
 `ask(instructions=…)` fills with `fill`. `sections.py` keeps keys, titles, codes and row names; `about` and the row
 guides come from `sections.md` (names such as `buyer.about`, `buyer.Contacts`).
 
 ### Phase 4: chat
 
-Move system, answer, planning, judge and tool texts. `tooltext.py` stays as the module of constants, loading
+Move system, answer, planning (`ANSWER_NOW` included), judge and tool texts (`CHART` included), and the systems and
+notes of `chat/breakdown.py` (`BREAKDOWN_SYSTEM`, `NOTE`) and `chat/winners.py` (`WINNERS_SYSTEM`, `NOTE`); the
+`NOTE`s keep their slots (`parts`; `pairs`, `questions`) and are filled with `fill`. `tooltext.py` stays as the module of constants, loading
 `tools.md`. `chat/history.py` does not change. Update `docs/CHAT.md` where it says the descriptions, rules and
 planning prompts are in `tooltext.py`, `prompt.py` and `planprompts.py` (lines 33, 36, 180, 206 and the "where to
 change" table at 284) to name the `chat/prompts/*.md` files. The golden test's patch helpers (`with_about`, `_with_matrix`, …)
@@ -321,13 +359,14 @@ Candidates that phase 1 makes possible, each its own decision:
 
 ### 7.1 Where to work
 
-`main` is checked out in the worktree `~/workspace/fact-extractor-main`, and other sessions use both that and
-`~/workspace/fact-extractor`. Do each phase in a separate git worktree made from `main`, run the gate there, then put
-the commit on `main` and push. Stage files by name. Before putting a commit on `main`, check that no file it touches
-has uncommitted edits in either checkout; if one has, stop and ask. Do not delete other work's leftovers.
+All phases are done in one worktree, `~/workspace/fact-extractor-redo`, on a detached HEAD made from `main` at dee5d51,
+one commit per phase, each on top of the last. Nobody edits the `main` checkout, commits to `main` or pushes from the
+worktree; the coordinator checks each commit and fast-forwards `main` to it. The old branch `prompts-into-markdown`
+and its worktree `~/workspace/fact-extractor-prompts` are superseded: not merged, not rebased, not deleted, and no
+prompt text is copied from them (only the shape of the loader, the files and the tests may be read).
 
-Before each phase, rebase onto the latest `main` and check the inventory again for prompts that landed meanwhile:
-add them to the snapshot first, then move them in the phase for their package.
+Before each phase, check the inventory again for prompts that landed on `main` meanwhile: add them to the snapshot
+first, then move them in the phase for their package.
 
 ### 7.2 Gate for every phase
 
@@ -338,7 +377,8 @@ add them to the snapshot first, then move them in the phase for their package.
    `tests/test_ayar_citations.py`) and `docs/DECISIONS.md` source lines (not tested, so check each by hand). Cited
    files this plan edits include `bid/process.py`, `bid/manifest.py`, `bid/intake.py`, `bid/pairs.py`,
    `extract/pipeline.py`, `extract/label.py`, `extract/pictures.py`, `summaries/service.py`, `summaries/sections.py`,
-   `summaries/writeup.py`, `matrix/service.py`.
+   `summaries/writeup.py`, `matrix/service.py`. `.claude/skills/ayar/TICKETS.md` names `answers/breaches.json`, not a
+   line of `bid/breaches.py`; grep the files a phase touches anyway.
 5. The golden tests are not edited by phases 0 to 5. They are the only link to the old-code recording.
 6. From phase 2 on: `OPENAI_API_KEY= uv build --wheel --offline --out-dir <scratch>` makes a wheel that lists every
    markdown file the phase added (`unzip -l`), and the modules that load them import from the wheel. Offline, the

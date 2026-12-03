@@ -1,0 +1,1 @@
+Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps.

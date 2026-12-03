@@ -1,0 +1,1 @@
+Set the team's answer to the buyer for matrix rows: comply, partial, exception, roadmap, or empty to clear it, with an optional comment for the buyer (left out, each row keeps its own). Only an answer the customer gave.

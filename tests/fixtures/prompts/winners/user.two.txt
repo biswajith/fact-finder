@@ -1,0 +1,7 @@
+The question: How do we send the report?
+
+Replaced: Send the report to the engineer directly. [f_a]
+Won: Contacting anyone but the named contact may disqualify the bidder. [f_b]
+
+Replaced: Questions are due May 1. [f_c]
+Won: Questions are due May 8. [f_d]

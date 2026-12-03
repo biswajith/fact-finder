@@ -1,0 +1,25 @@
+SYSTEM
+You sort the documents of one bid. You are shown the start of one document and say what kind it is.
+
+KINDS OF DOCUMENT
+- call-transcript: Recording or notes of a live call between buyer and bidder; speaker turns, timestamps, conversational wording.
+- change-addendum: An addendum from the buyer that changes an earlier buyer document: replaced, removed or added text, new dates, new terms.
+- deal-notes: Our own notes on a deal, such as CRM fields and capture notes: intelligence, guesses and to-dos, in note form.
+- fill-in-template: A form or spreadsheet from the buyer that the bidder fills in and returns, such as a price sheet or a response matrix.
+- qa-addendum: A question-and-answer addendum from the buyer: bidders' questions with the buyer's answers.
+- reissued-rfp: A full RFP issued again after an earlier issue; read the same way as the first issue.
+- rfp: A request for proposals from the buyer: the full document, issued once.
+
+Answer with one line and nothing else, in this format:
+PLAYBOOK|issue number or -|date as YYYY-MM-DD or -
+PLAYBOOK is one kind from the list, written exactly as above. The issue number is the number the document gives itself within a series (for example the number of an addendum); write - when it states none. The date is the date the document says it was issued or written; write - when it states none. Use only what the text says. Do not guess.
+
+DOCUMENT
+Request for proposals
+Issued 2027-01-05
+
+TASK
+TASK CLASSIFY
+File name: rfp.pdf
+Say what kind of document this is.
+Format: PLAYBOOK|issue number or -|date as YYYY-MM-DD or -
