@@ -1,0 +1,12 @@
+.h2 { margin: var(--space-5) 0 var(--space-3); font-size: var(--font-lg); }
+.note { margin: 0 0 var(--space-3); font-size: var(--font-md); color: var(--text-muted); }
+.inline { color: var(--accent); font-weight: 600; text-decoration: none; margin-left: var(--space-2); }
+.table { width: 100%; border-collapse: collapse; font-size: var(--font-md); }
+.table th { text-align: left; font-size: var(--font-sm); color: var(--text-muted); padding: 0 var(--space-2) var(--space-2); border-bottom: 1px solid var(--border); }
+.table td { padding: var(--space-3) var(--space-2); border-bottom: 1px solid var(--border-soft); vertical-align: top; }
+.table tr:last-child td { border-bottom: 0; }
+.title { font-weight: 700; }
+.about { color: var(--text-muted); font-size: var(--font-sm); margin-top: 2px; max-width: 360px; }
+.small { font-size: var(--font-sm); color: var(--text-muted); }
+.btns { display: flex; gap: var(--space-2); justify-content: flex-end; flex-wrap: wrap; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }

@@ -1,0 +1,16 @@
+.stage { display: flex; height: 100%; min-height: 0; }
+.scroll { flex: 1; overflow: auto; min-width: 0; }
+.inner { max-width: 1240px; }
+.inline { color: var(--accent); font-weight: 600; text-decoration: none; margin-left: var(--space-2); }
+.inline:hover, .link:hover { text-decoration: underline; }
+.board { display: flex; flex-direction: column; gap: var(--space-4); }
+.run { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); align-items: start; }
+.col { display: flex; flex-direction: column; gap: var(--space-4); min-width: 0; }
+.slot { min-width: 0; }
+.customized { display: flex; align-items: center; gap: var(--space-2); margin: 0 0 var(--space-3); font-size: var(--font-sm); color: var(--text-muted); }
+.link { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.suggest { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); padding: var(--space-3) var(--space-4); border: 1px dashed var(--accent-line); background: var(--accent-soft); border-radius: var(--radius); color: var(--accent); }
+.suggestText { flex: 1; color: var(--text); font-size: var(--font-md); }
+.hiddenList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
+.hiddenList li { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); font-size: var(--font-md); }
+.mockFoot { margin-top: var(--space-6); padding-top: var(--space-3); border-top: 1px solid var(--border-soft); font-size: var(--font-sm); color: var(--text-faint); display: flex; gap: var(--space-3); flex-wrap: wrap; }

@@ -21,3 +21,6 @@ a.item:hover { background: var(--hover); }
 .main { overflow: auto; min-height: 0; min-width: 0; }
 .mainBare { overflow: hidden; min-height: 0; min-width: 0; position: relative; }
 .mainPlain { overflow: auto; min-height: 0; }
+.headLink { margin-left: auto; color: var(--text-muted); font-size: var(--font-md); font-weight: 600; text-decoration: none; }
+.headLink:hover { color: var(--accent); }
+.headLink + .chip { margin-left: 0; }

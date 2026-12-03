@@ -4,6 +4,7 @@ import { defaultTheme, Provider, ToastContainer } from '@adobe/react-spectrum';
 import { App } from './App';
 import { Router } from './router';
 import { IntakeProvider } from './store';
+import { WidgetsProvider } from './widgets/store';
 import './tokens.css';
 
 function Root() {
@@ -11,7 +12,9 @@ function Root() {
     <Provider theme={defaultTheme} colorScheme="light" locale="en-GB" height="100%">
       <Router>
         <IntakeProvider>
-          <App />
+          <WidgetsProvider>
+            <App />
+          </WidgetsProvider>
         </IntakeProvider>
       </Router>
       <ToastContainer />

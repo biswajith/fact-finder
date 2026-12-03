@@ -6,7 +6,7 @@ import { bids, changes, conflicts, facts, values } from './durham';
 import { Link, useRoute } from './router';
 import styles from './Shell.module.css';
 
-export type Section = 'home' | 'overview' | 'facts' | 'conflicts' | 'values' | 'changes' | 'dev' | 'intake';
+export type Section = 'home' | 'overview' | 'board' | 'facts' | 'conflicts' | 'values' | 'changes' | 'dev' | 'intake';
 
 const BUILT = 'durham';
 
@@ -27,6 +27,7 @@ export function Header({ bidId }: { bidId?: string }) {
       >
         {bids.map((b) => <Item key={b.bid_id}>{b.name}</Item>)}
       </Picker>
+      <Link to="/library" className={styles.headLink}>Widget library</Link>
       <span className={styles.chip} title="Nothing here calls a server or a model">Mock</span>
     </header>
   );
@@ -54,6 +55,7 @@ export function BidNav({ bidId, active }: { bidId: string; active: Section }) {
       {!built && <NavLink to={`${base}`} label="Bid home" current={active === 'home'} />}
       {!built && <NavLink to={`${base}/intake`} label="Documents" current={active === 'intake'} />}
       <NavLink to={`${base}/overview`} label="Overview" current={active === 'overview'} disabled={!built} />
+      <NavLink to={`${base}/board`} label="Overview · widgets" count={undefined} current={active === 'board'} disabled={!built} />
       <NavLink to={`${base}/facts`} label="Facts" count={built ? facts.total : undefined} current={active === 'facts'} disabled={!built} />
       <NavLink to={`${base}/conflicts`} label="Conflicts" count={built ? open : undefined} current={active === 'conflicts'} disabled={!built} />
       <NavLink to={`${base}/values`} label="Values" count={built ? values.length : undefined} current={active === 'values'} disabled={!built} />
