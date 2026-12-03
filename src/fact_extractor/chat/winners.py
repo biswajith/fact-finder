@@ -81,7 +81,7 @@ async def follow(s: TurnState, ask: list[ChatMessage], pairs: list[tuple[Rec, Re
         return
     call = ToolCall(CALL_ID, "search", json.dumps({"queries": questions}, ensure_ascii=False))
     run = await run_logged(s, call, 0)
-    found = [text(h, "fact_id") for r in rec_list(run.result.get("results")) for h in rec_list(r.get("hits")) if text(h, "fact_id")]
+    found: list[Json] = [text(h, "fact_id") for r in rec_list(run.result.get("results")) for h in rec_list(r.get("hits")) if text(h, "fact_id")]
     s.tlog.log("winners_found", fact_ids=found)  # which facts the search showed the planner (tool results are not logged)
     label = "Looked up what replaced facts point to"
     s.steps[-1]["label"] = label

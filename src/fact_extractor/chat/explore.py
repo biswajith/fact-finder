@@ -110,7 +110,7 @@ async def explore(s: TurnState, ask: list[ChatMessage], *, new_question: bool = 
             async for event in break_down(s, ask):
                 yield event
         # the breakdown's search may already name a replaced fact, and the planner may plan without a lookup of its own
-        pairs = pairs_in(s, [m.get("content") for m in ask[start:] if m.get("role") == "tool"], set())
+        pairs = pairs_in(s, [c for m in ask[start:] if m.get("role") == "tool" and isinstance(c := m.get("content"), str)], set())
         async for event in follow(s, ask, pairs) if pairs else _none():
             yield event
         async for event in lookups(s, ask, followed=bool(pairs)):
