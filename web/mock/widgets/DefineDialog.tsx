@@ -56,24 +56,24 @@ function FactsPreview({ draft, set, readOnly }: { draft: Draft; set: (d: Draft) 
 }
 
 /** The fields of a definition. The filter behind the facts is saved, not shown; whoever looks after the library can open it. */
-function DraftForm({ draft, set, readOnly, advanced }: { draft: Draft; set: (d: Draft) => void; readOnly?: boolean; advanced?: boolean }) {
+function DraftForm({ draft, set, advanced }: { draft: Draft; set: (d: Draft) => void; advanced?: boolean }) {
   const [filter, setFilter] = useState(false);
   return (
     <div className={styles.form}>
-      <TextField label="Title" value={draft.title} onChange={(title) => set({ ...draft, title })} width="100%" isReadOnly={readOnly} />
-      <TextArea label="What it should show" value={draft.about} onChange={(about) => set({ ...draft, about })} width="100%" isReadOnly={readOnly} />
-      <FactsPreview draft={draft} set={set} readOnly={readOnly} />
+      <TextField label="Title" value={draft.title} onChange={(title) => set({ ...draft, title })} width="100%" />
+      <TextArea label="What it should show" value={draft.about} onChange={(about) => set({ ...draft, about })} width="100%" />
+      <FactsPreview draft={draft} set={set} />
       <div className={styles.twoCols}>
-        <Picker label="Drawn as" selectedKey={draft.shape} onSelectionChange={(k) => set({ ...draft, shape: k as Shape })} width="100%" isDisabled={readOnly}>
+        <Picker label="Drawn as" selectedKey={draft.shape} onSelectionChange={(k) => set({ ...draft, shape: k as Shape })} width="100%">
           {SHAPES.map((s) => <Item key={s.key} textValue={s.label}>{s.label}</Item>)}
         </Picker>
-        <Picker label="Written" selectedKey={draft.refresh} onSelectionChange={(k) => set({ ...draft, refresh: k as Refresh })} width="100%" isDisabled={readOnly}>
+        <Picker label="Written" selectedKey={draft.refresh} onSelectionChange={(k) => set({ ...draft, refresh: k as Refresh })} width="100%">
           {REFRESH.map((r) => <Item key={r.key}>{r.label}</Item>)}
         </Picker>
       </div>
       <p className={styles.hint}>{SHAPES.find((s) => s.key === draft.shape)?.hint}. The model fills it; every figure is checked against the facts it cites.</p>
       {draft.shape === 'rows' && (
-        <TextArea label="Row names, one per line" value={draft.rows} onChange={(rows) => set({ ...draft, rows })} width="100%" isReadOnly={readOnly} />
+        <TextArea label="Row names, one per line" value={draft.rows} onChange={(rows) => set({ ...draft, rows })} width="100%" />
       )}
       {advanced && (
         <div>
@@ -173,26 +173,48 @@ export function AddDialog({ close, onAdded }: { close: () => void; onAdded: (id:
   );
 }
 
-/** Edit a widget's definition. A built-in cannot be changed (it is the parity reference): copy it instead. */
-export function EditDialog({ id, close, onCopied }: { id: string; close: () => void; onCopied: (id: string) => void }) {
+/** A built-in, shown as text: its prompt, rows and shape come from the app's prompt files and are the same on every bid. */
+function BuiltinView({ d, close }: { d: WidgetDef; close: () => void }) {
+  const draft = toDraft(d);
+  return (
+    <Dialog size="L">
+      <Heading>How “{d.title}” is made</Heading>
+      <Divider />
+      <Content>
+        <p className={styles.lead}>A built-in widget. Its prompt is part of the app, the same on every bid, and cannot be changed here. For a different summary, add a widget of your own.</p>
+        <dl className={styles.fixed}>
+          <div><dt>Shows</dt><dd>{d.about}</dd></div>
+          {d.rows?.length ? <div><dt>Rows</dt><dd>{d.rows.join(' · ')}</dd></div> : null}
+          <div><dt>Drawn as</dt><dd>{shapeLabel(d.shape)}</dd></div>
+          <div><dt>Written</dt><dd>{REFRESH.find((r) => r.key === d.refresh)?.label}</dd></div>
+        </dl>
+        {d.shape !== 'tiles' && <FactsPreview draft={draft} set={() => undefined} readOnly />}
+      </Content>
+      <ButtonGroup>
+        <Button variant="secondary" onPress={close}>Close</Button>
+      </ButtonGroup>
+    </Dialog>
+  );
+}
+
+/** Edit a widget's definition. A built-in is only shown, never edited (it is the parity reference). */
+export function EditDialog({ id, close }: { id: string; close: () => void }) {
   const w = useWidgets();
   const d = w.def(id)!;
   const [draft, setDraft] = useState<Draft>(toDraft(d));
-  const builtin = d.origin === 'builtin';
+  if (d.origin === 'builtin') return <BuiltinView d={d} close={close} />;
   return (
     <Dialog size="L">
-      <Heading>{builtin ? `How “${d.title}” is made` : `Edit “${d.title}”`}</Heading>
+      <Heading>Edit “{d.title}”</Heading>
       <Divider />
       <Content>
-        {builtin && <p className={styles.lead}>Built-in widgets are the same on every bid and are not edited. Copy one to change its prompt, facts or shape.</p>}
         {d.origin === 'library' && <p className={styles.lead}>This is a library widget: a change applies to every bid that shows it, and marks them out of date.</p>}
-        <DraftForm draft={draft} set={setDraft} readOnly={builtin} advanced={d.origin === 'library'} />
+        <DraftForm draft={draft} set={setDraft} advanced={d.origin === 'library'} />
       </Content>
       <Footer><span className={styles.faint}>{d.made} · version {d.version}</span></Footer>
       <ButtonGroup>
-        <Button variant="secondary" onPress={close}>{builtin ? 'Close' : 'Cancel'}</Button>
-        {builtin && <Button variant="accent" onPress={() => { const c = w.copy(id); w.add(c); close(); onCopied(c); }}>Copy to this bid</Button>}
-        {!builtin && <Button variant="accent" onPress={() => { w.update(id, { title: draft.title, about: draft.about, scope: draft.scope, shape: draft.shape, rows: rowsOf(draft), refresh: draft.refresh }); close(); }}>Save</Button>}
+        <Button variant="secondary" onPress={close}>Cancel</Button>
+        <Button variant="accent" onPress={() => { w.update(id, { title: draft.title, about: draft.about, scope: draft.scope, shape: draft.shape, rows: rowsOf(draft), refresh: draft.refresh }); close(); }}>Save</Button>
       </ButtonGroup>
     </Dialog>
   );

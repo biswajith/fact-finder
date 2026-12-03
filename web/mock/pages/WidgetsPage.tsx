@@ -101,7 +101,7 @@ export function WidgetsPage() {
 
       <DialogContainer onDismiss={() => setOpen(null)}>
         {open?.kind === 'add' && <AddDialog close={() => setOpen(null)} onAdded={(id) => window.setTimeout(() => focus(id), 80)} />}
-        {open?.kind === 'edit' && <EditDialog id={open.id} close={() => setOpen(null)} onCopied={(id) => window.setTimeout(() => focus(id), 80)} />}
+        {open?.kind === 'edit' && <EditDialog id={open.id} close={() => setOpen(null)} />}
         {open?.kind === 'save' && <SaveDialog id={open.id} close={() => setOpen(null)} />}
       </DialogContainer>
     </div>

@@ -53,7 +53,6 @@ export interface Widgets {
   add: (id: string, width?: Width) => void;
   create: (d: Omit<WidgetDef, 'id' | 'origin' | 'version'>, o: { library: boolean; show: boolean; id?: string; written?: Written }) => string;
   update: (id: string, patch: Partial<WidgetDef>) => void;
-  copy: (id: string) => string;
   toLibrary: (id: string) => void;
   deleteDef: (id: string) => void;
   hide: (id: string) => void;
@@ -124,11 +123,6 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
     return { ...p, library: p.library.map(bump), bidDefs: p.bidDefs.map(bump) };
   }), []);
 
-  const copy = useCallback((id: string) => {
-    const d = def(id)!;
-    return create({ title: `${d.title} (my copy)`, about: d.about, scope: structuredClone(d.scope), shape: d.shape === 'tiles' ? 'list' : d.shape, rows: d.rows, refresh: 'on_open', made: `Copied from “${d.title}”` }, { library: false, show: false });
-  }, [def, create]);
-
   const toLibrary = useCallback((id: string) => setS((p) => {
     const d = p.bidDefs.find((x) => x.id === id);
     if (!d) return p;
@@ -161,7 +155,7 @@ export function WidgetsProvider({ children }: { children: ReactNode }) {
   const dismiss = useCallback((id: string) => setS((p) => ({ ...p, dismissed: [...p.dismissed, id] })), []);
   const reset = useCallback(() => { timers.current.forEach((t) => clearTimeout(t)); timers.current.clear(); setS(fresh()); }, []);
 
-  const value: Widgets = { s, def, allDefs, isStale, shown, ensure, rewrite, add, create, update, copy, toLibrary, deleteDef, hide, remove, move, setWidth, setProfile, dismiss, reset };
+  const value: Widgets = { s, def, allDefs, isStale, shown, ensure, rewrite, add, create, update, toLibrary, deleteDef, hide, remove, move, setWidth, setProfile, dismiss, reset };
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }
 

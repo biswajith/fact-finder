@@ -49,7 +49,7 @@ export function LibraryPage() {
       <h2 className={styles.h2}>Saved by the team ({w.s.library.length})</h2>
       {w.s.library.length ? <Table defs={w.s.library} onEdit={setEdit} /> : <div className={page.empty}>Nothing saved yet. Save a widget from a bid’s Overview or from the chat.</div>}
       <h2 className={styles.h2}>Built in ({BUILTINS.length})</h2>
-      <p className={styles.note}>The same on every bid and never edited, so every bid has the same Overview to start from. Copy one from a bid to change it.</p>
+      <p className={styles.note}>The same on every bid and never edited, so every bid has the same Overview to start from. Their prompts are part of the app and cannot be changed here; for a different summary, add a widget of your own.</p>
       <Table defs={BUILTINS} onEdit={setEdit} />
       {w.s.bidDefs.length > 0 && (
         <>
@@ -58,7 +58,7 @@ export function LibraryPage() {
         </>
       )}
       <DialogContainer onDismiss={() => setEdit('')}>
-        {edit && <EditDialog id={edit} close={() => setEdit('')} onCopied={() => setEdit('')} />}
+        {edit && <EditDialog id={edit} close={() => setEdit('')} />}
       </DialogContainer>
     </div>
   );

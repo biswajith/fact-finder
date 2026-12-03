@@ -169,8 +169,10 @@ Phases 1 and 2 mostly join existing parts. Phases 3 and 4 are the real new work.
 
 ## Questions, with recommended answers
 
-1. **Can a reader change a built-in's prompt or rows?** Recommended: no. Copy it to a custom widget and change the copy, so
-   the built-ins stay the parity reference and the same on every bid.
+1. **Can a reader change a built-in's prompt or rows?** Decided (2026-12-03): no, and there is no copy to edit either. The
+   page shows a built-in as text, never as fields. Its prompt is the app's prompt file, changed only in code with the
+   parity replay, so the built-ins stay the parity reference and the same on every bid. A reader who wants a different
+   summary adds a widget of their own from a description.
 2. **Who may save to the library?** Recommended: anyone, for now; the app has no users or roles yet. Revisit with the Java
    port's permissions.
 3. **Is a library definition copied onto the bid or referenced?** Recommended: referenced, with the bid's instance
