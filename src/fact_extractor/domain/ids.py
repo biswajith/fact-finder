@@ -4,6 +4,7 @@ correction logs written by earlier versions stay valid; tests/foundation/test_id
 from __future__ import annotations
 
 import hashlib
+import json
 from collections.abc import Iterable
 
 from .types import BidId, ConflictId, DocId, FactId, GroupId, PairId, RelationId, UnitId
@@ -37,6 +38,14 @@ def conflict_id(fact_ids: Iterable[FactId | str], reason: str) -> ConflictId:
 def group_id(scope: BidId | DocId | str, kind: str, fact_ids: Iterable[FactId | str]) -> GroupId:
     """A group hashes the bid (or the document it was found in) with its kind and members."""
     return GroupId("g_" + _digest("|".join([scope, kind, *sorted(fact_ids)])))
+
+
+def prompt_hash(*parts: str) -> str:
+    """Which wording of a prompt gave a stored answer: its texts, rendered with fixed stand-in inputs by the module that
+    sends it, so the hash changes with every word of the prompt and with nothing of the document or the bid. Recorded
+    with the answer; nothing is looked up by it."""
+    blob = json.dumps(list(parts), ensure_ascii=False, separators=(",", ":"))
+    return hashlib.sha256(blob.encode("utf-8")).hexdigest()[:12]
 
 
 def pair_id(fact_a: FactId | str, fact_b: FactId | str, reason: str) -> PairId:

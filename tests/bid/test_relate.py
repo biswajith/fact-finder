@@ -217,6 +217,9 @@ async def test_an_addendum_is_related_to_the_rfp_and_a_held_reference_becomes_a_
     calls = saved.report()["relate_calls"]
     assert [c["name"] for c in calls] == ["RELATE1"] and calls[0]["usage"]["input_tokens"] > 0
     assert any(s.step == "relate" and s.status == "done" for s in steps)
+    assert rel["prompts"] == [relate.relate_prompt(playbooks.load("change-addendum").relations)]
+    meta = json.loads(saved.paths.meta.read_text())
+    assert meta["prompts"]["label"] and set(meta["prompts"]) == {"system", "label", "state", "check", "xref"}
     assert "calls" not in rel
 
 
@@ -224,6 +227,7 @@ async def test_the_first_rfp_relates_to_nothing_and_the_bid_applies_the_stored_o
     bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
     first = stored_of(bid.layout, bid.document(rfp_no))
     assert first.relations()["against"] == [] and first.relations()["units"] == [] and first.report()["relate_calls"] == []
+    assert "prompts" not in first.relations()  # nothing was asked
     facts = build(bid)
     old = next(f for f in facts if f["doc_no"] == rfp_no and f["category"] == "D")
     new = next(f for f in facts if f["doc_no"] == add_no and f["category"] == "D")
@@ -321,6 +325,11 @@ async def test_relate_only_asks_the_units_it_is_given_and_merges_with_the_stored
     assert seen == [["d2:p1.4", "d2:p1.5"], ["d2:p1.4"]]  # one re-ask for the unit the answer left out
     assert [u["kind"] for u in third["units"]] == ["CONFIRMS", "CONFIRMS", "CONFIRMS", "", "CONFIRMS"] and third["incomplete"] == ["p1.4"]
     assert third["units"][0] == second["units"][0] and [c["name"] for c in third["calls"]] == ["RELATE1", "RELATE1b"]
+    now = relate.relate_prompt(pb.relations)
+    assert first["prompts"] == second["prompts"] == third["prompts"] == [now]
+    stored_before = {k: v for k, v in second.items() if k != "prompts"}  # answers kept from before wordings were recorded
+    kept = await relate.relate(Relating(add, 2, pb, earlier, only=second["incomplete"], stored=stored_before), ScriptedClient(handler), FAST)
+    assert kept["prompts"] == sorted(["unknown", now])
 
 
 async def unanswered_bid(tmp_path):

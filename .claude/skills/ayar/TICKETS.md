@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:295-296` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:300-301` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -183,7 +183,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:53` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
+   (`src/fact_extractor/extract/pipeline.py:55` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -200,10 +200,10 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:285-286` `status="failed"`). One failed document does not stop the others (D 7.27).
+   (`src/fact_extractor/bid/process.py:290-291` `status="failed"`). One failed document does not stop the others (D 7.27).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
-     (`src/fact_extractor/bid/manifest.py:246` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
+     (`src/fact_extractor/bid/manifest.py:249` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
      **NOT APP: deployment**, unless the server crashed, which nothing on disk records (**UNCLEAR**, G2). The user
      reads the document again (this spends its tokens again) or removes it.
    - "the document has no text": T1 step 1 (scanned).
@@ -211,7 +211,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.14). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:292` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:297` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
@@ -220,7 +220,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
-     (`src/fact_extractor/bid/manifest.py:249-252` `def release_interrupted`). Then it can be read again or removed.
+     (`src/fact_extractor/bid/manifest.py:252-255` `def release_interrupted`). Then it can be read again or removed.
    - The server has been up the whole time and the job never ends: hung inside the process. Calls time out after 120 s
      and rate limits back off 5 times (`src/fact_extractor/llm/retry.py:20-24` `class RetryPolicy`), so a read does
      not take an hour. **APP**, and **UNCLEAR** on the cause: no job record exists on disk (G2). A restart releases it.
@@ -229,9 +229,9 @@ A reading is a job in the server's memory. The manifest holds only each document
      questions. `GET /api/status` has no start time, so a restart is always somebody's word. To show the release, copy
      the runs folder, start a server on the copy (safety rule 2) and read `bid.json` again.
    - **"I can't delete it" / "can't change its type".** While `extracting`, the document counts as done
-     (`src/fact_extractor/bid/manifest.py:103-105` `def done`), so removing it is refused with "an extracted document
+     (`src/fact_extractor/bid/manifest.py:104-106` `def done`), so removing it is refused with "an extracted document
      cannot be removed" (`src/fact_extractor/bid/intake.py:64-65` `if d.done`) and retyping with "an extracted document
-     cannot change its type" (`src/fact_extractor/bid/intake.py:192-193` `if d.done`). For a stuck document this is
+     cannot change its type" (`src/fact_extractor/bid/intake.py:195-196` `if d.done`). For a stuck document this is
      part of the same bug: **APP (known, G2).** It ends when the document is released.
 4. **`uploaded` or `confirmed`, and it never started:** the start was refused. Go to T8.
 5. **The job failed but every document says `extracted`:** the job's own error is "no document was extracted: ..." or
@@ -255,13 +255,13 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "OPENAI_API_KEY is not set" | `src/fact_extractor/api/services.py:63-64` `OPENAI_API_KEY is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
-What the readiness gate wants (`src/fact_extractor/bid/intake.py:320-334` `def ready`):
+What the readiness gate wants (`src/fact_extractor/bid/intake.py:323-337` `def ready`):
 
 - every document: its type confirmed ("type not confirmed");
 - an addendum, a call or notes: an issue date; a change addendum also an issue number;
 - a call: the speakers read ("speakers not read yet": this needs the model, so a key. **NOT APP: deployment** when
   `has_key` is false), then confirmed ("speakers not confirmed"), and every speaker on a side ("a speaker has no side")
-  (`src/fact_extractor/bid/intake.py:309-317` `def _missing_speakers`). A wrong side creates false conflicts, so a
+  (`src/fact_extractor/bid/intake.py:312-320` `def _missing_speakers`). A wrong side creates false conflicts, so a
   person confirms before any token is spent (D 7.23);
 - a reissued RFP: its previous version chosen.
 
@@ -275,7 +275,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    its facts and decisions differs from the stored `input_hash` (`src/fact_extractor/summaries/fingerprint.py:3-4`
    `The fingerprint hashes every fact`).
 2. **`error` is set.** The rebuild failed and kept the old rows
-   (`src/fact_extractor/summaries/service.py:159-160` `a failed call must not kill the rebuild loop`).
+   (`src/fact_extractor/summaries/service.py:160-161` `a failed call must not kill the rebuild loop`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`generated_at` is the
      last success), and there is no history of rebuilds (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:
@@ -326,7 +326,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored
    upload is not a PDF file on disk (`src/fact_extractor/api/pages.py:36-38` `this document has no page images`;
-   `src/fact_extractor/api/views.py:48-51` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
+   `src/fact_extractor/api/views.py:49-52` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
    - The file is missing: **NOT APP: data / deployment** (the runs folder was copied without it). An operator copies
      the PDF back under the stored name (`file` in `bid.json`, not the name it was uploaded as); check its `sha256sum` against the manifest. The facts are intact: they come
      from the stored result.

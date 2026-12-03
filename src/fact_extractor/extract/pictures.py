@@ -15,6 +15,7 @@ import re
 from collections.abc import Sequence
 from dataclasses import dataclass, field, replace
 
+from ..domain.ids import prompt_hash
 from ..domain.types import Json, UnitId
 from ..domain.units import Document, Unit
 from ..llm.picture import PictureCall, PictureClient
@@ -102,7 +103,7 @@ def parse_reading(text: str) -> Reading | None:
                    tuple(x for x in kept if x)[:MAX_LINES] if informative else ())
 
 
-def _as_json(r: Reading) -> Json:
+def _as_json(r: Reading) -> dict[str, Json]:
     lines: list[Json] = list(r.lines)
     return {"kind": r.kind, "carries_information": r.informative, "title": r.title, "lines": lines}
 
@@ -176,6 +177,13 @@ def _images(units: Sequence[Unit], at: Sequence[int], data: bytes, *, name: str)
     return out
 
 
+def reading_prompt() -> str:
+    """Which wording a reading was asked with: the system prompt, the task for a stand-in picture, and the schema. Kept in
+    the stored reading; the reading is still found by `READ_VERSION` and the image's hash."""
+    stand_in = [Unit(UnitId("p1.f1"), "picture", "(picture)", 1, "1", "")]
+    return prompt_hash(SYSTEM, task_for(stand_in, 0), json.dumps(SCHEMA))
+
+
 class PictureReader:
     """Reads the pictures of a document with a model, and keeps every reading by the hash of its image."""
 
@@ -210,7 +218,7 @@ class PictureReader:
             return u.id, kept
         got = await self._ask(PictureCall(image[0], image[1], SYSTEM, task_for(units, i), SCHEMA, PICTURE_EFFORT), u, report)
         if got is not None:
-            write_json(path, _as_json(got))
+            write_json(path, {**_as_json(got), "prompt": reading_prompt()})
             report.read += 1
             return u.id, got
         return None

@@ -271,8 +271,32 @@ def _eval(out: dict[str, str]) -> None:
         out[f"annotate/task.{name}"] = annotate.task_text(IDS, pb)
 
 
+def _hashes(out: dict[str, str]) -> None:
+    """The wording hashes stored with each answer (phase 1): they change exactly when a prompt does, and not when the words
+    move from Python to markdown."""
+    from fact_extractor.domain.ids import prompt_hash
+    from fact_extractor.extract import Config, Job
+    from fact_extractor.extract.pipeline import prompt_hashes
+
+    rows: dict[str, object] = {}
+    for pb in playbooks.all():
+        for mode, cfg in (("joined", Config()), ("split", Config(layers="split")), ("json", Config(output="json"))):
+            rows[f"extract.{pb.name}.{mode}"] = prompt_hashes(pb, Job("d", cfg))
+        rows[f"relate.{pb.name}"] = relate.relate_prompt(pb.relations or relate.ALL_KINDS)
+        rows[f"annotate.{pb.name}"] = annotate.annotate_prompt(pb)
+    rows.update({
+        "picture": pictures.reading_prompt(), "classify": classify.classify_prompt(), "who": speakers.who_prompt(),
+        "speakers": speakers.speakers_prompt(), "pair": pairs.pair_prompt(False), "depends": pairs.pair_prompt(True),
+        "writeup": writeup.writeup_prompt(), "rules": breaches.rules_prompt(), "matrix.blocks": prompt_hash(m_blocks.SYSTEM),
+        "matrix.crosswalk": prompt_hash(crosswalk.SYSTEM), "matrix.places": prompt_hash(places.SYSTEM),
+        **{f"group.{c}": group.group_prompt(c) for c in ("B", "D", "R", "PRIORITY")},
+        **{f"summary.{s.key}": s_prompt.summary_prompt(s) for s in SECTIONS},
+    })
+    out["hashes/all"] = _json(rows)
+
+
 PARTS: tuple[Callable[[dict[str, str]], None], ...] = (
-    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _eval)
+    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _eval, _hashes)
 
 
 def build() -> dict[str, str]:

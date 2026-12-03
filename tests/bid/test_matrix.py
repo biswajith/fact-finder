@@ -13,6 +13,7 @@ from conftest import ScriptedClient
 from openpyxl import load_workbook
 
 from fact_extractor.api.wire import MatrixDecisionIn
+from fact_extractor.domain.ids import prompt_hash
 from fact_extractor.domain.units import Unit
 from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.llm import Scripted
@@ -236,6 +237,9 @@ async def test_draft_asks_each_step_once_and_the_view_is_built_in_code(drafted):
     assert [r.ref for r in v.outside] == [] and "6. Questions" not in places_of  # rules make no rows
     await svc.draft(ledger)
     assert len(model.asked) == 3  # nothing is asked twice
+    saved = svc.stored(ledger.bid)
+    assert saved["docs"]["1"]["prompt"] == prompt_hash(blocks.SYSTEM) and saved["crosswalk"]["prompt"] == prompt_hash(crosswalk.SYSTEM)
+    assert {r["prompt"] for r in saved["places"]["rows"].values()} == {prompt_hash(places.SYSTEM)}
 
 
 async def test_team_decisions_win_and_one_whose_row_is_gone_is_listed(drafted):

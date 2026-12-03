@@ -1,0 +1,182 @@
+{
+ "extract.call-transcript.joined": {
+  "system": "be8fe316b272",
+  "label": "dbc77ce921ba",
+  "state": "2356c72011e5"
+ },
+ "extract.call-transcript.split": {
+  "system": "be8fe316b272",
+  "label": "9376c23eaf8e",
+  "key": "6100e0f17858",
+  "mentions": "cc9365aa67c1",
+  "state": "2356c72011e5"
+ },
+ "extract.call-transcript.json": {
+  "system": "be8fe316b272",
+  "label": "8eb8eee84819",
+  "state": "2356c72011e5"
+ },
+ "relate.call-transcript": "b3cff01f6be9",
+ "annotate.call-transcript": "4f5566cfdb5c",
+ "extract.change-addendum.joined": {
+  "system": "9815bf4d9a43",
+  "label": "328f24cba4b0",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.change-addendum.split": {
+  "system": "9815bf4d9a43",
+  "label": "e345a031d6a2",
+  "key": "6100e0f17858",
+  "mentions": "cc9365aa67c1",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.change-addendum.json": {
+  "system": "9815bf4d9a43",
+  "label": "1a43f4ba7afd",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "relate.change-addendum": "4500686a6498",
+ "annotate.change-addendum": "67f1c7cdd02d",
+ "extract.deal-notes.joined": {
+  "system": "acb38419b5ff",
+  "label": "0e4f03b9bee9",
+  "state": "2356c72011e5"
+ },
+ "extract.deal-notes.split": {
+  "system": "acb38419b5ff",
+  "label": "ab3da2213eb5",
+  "key": "6100e0f17858",
+  "mentions": "cc9365aa67c1",
+  "state": "2356c72011e5"
+ },
+ "extract.deal-notes.json": {
+  "system": "acb38419b5ff",
+  "label": "73a1df357827",
+  "state": "2356c72011e5"
+ },
+ "relate.deal-notes": "b3cff01f6be9",
+ "annotate.deal-notes": "6bfbf394654d",
+ "extract.fill-in-template.joined": {
+  "system": "2ecc8ff73bdb",
+  "label": "08320cd65877",
+  "state": "2356c72011e5"
+ },
+ "extract.fill-in-template.split": {
+  "system": "2ecc8ff73bdb",
+  "label": "a6f845312cff",
+  "key": "6100e0f17858",
+  "mentions": "cc9365aa67c1",
+  "state": "2356c72011e5"
+ },
+ "extract.fill-in-template.json": {
+  "system": "2ecc8ff73bdb",
+  "label": "20ca4cebabc0",
+  "state": "2356c72011e5"
+ },
+ "relate.fill-in-template": "b3cff01f6be9",
+ "annotate.fill-in-template": "88d62d9f6295",
+ "extract.qa-addendum.joined": {
+  "system": "4c1ab907a779",
+  "label": "328f24cba4b0",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.qa-addendum.split": {
+  "system": "4c1ab907a779",
+  "label": "e345a031d6a2",
+  "key": "6100e0f17858",
+  "mentions": "cc9365aa67c1",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.qa-addendum.json": {
+  "system": "4c1ab907a779",
+  "label": "1a43f4ba7afd",
+  "state": "2356c72011e5",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "relate.qa-addendum": "4500686a6498",
+ "annotate.qa-addendum": "67f1c7cdd02d",
+ "extract.reissued-rfp.joined": {
+  "system": "d17f6ee8a42d",
+  "label": "ebd97e69c5aa",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.reissued-rfp.split": {
+  "system": "d17f6ee8a42d",
+  "label": "a6f845312cff",
+  "key": "80a95e4f0824",
+  "mentions": "cc9365aa67c1",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.reissued-rfp.json": {
+  "system": "d17f6ee8a42d",
+  "label": "ca566faf6e29",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "relate.reissued-rfp": "b3cff01f6be9",
+ "annotate.reissued-rfp": "67f1c7cdd02d",
+ "extract.rfp.joined": {
+  "system": "d17f6ee8a42d",
+  "label": "ebd97e69c5aa",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.rfp.split": {
+  "system": "d17f6ee8a42d",
+  "label": "a6f845312cff",
+  "key": "80a95e4f0824",
+  "mentions": "cc9365aa67c1",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "extract.rfp.json": {
+  "system": "d17f6ee8a42d",
+  "label": "ca566faf6e29",
+  "state": "e37099803d59",
+  "check": "2293aa7a3297",
+  "xref": "7534a1ac0f62"
+ },
+ "relate.rfp": "b3cff01f6be9",
+ "annotate.rfp": "67f1c7cdd02d",
+ "picture": "924dd78d1946",
+ "classify": "37d77c6bffc7",
+ "who": "ddfab5d9d411",
+ "speakers": "fd1590bcd3ad",
+ "pair": "7c6ea30ce915",
+ "depends": "27742fb9ebde",
+ "writeup": "36d1409dd613",
+ "rules": "ce4443d2bbb1",
+ "matrix.blocks": "5e2c04a7d86a",
+ "matrix.crosswalk": "60b0b72a1100",
+ "matrix.places": "5187daa7f00a",
+ "group.B": "f340fecd91c1",
+ "group.D": "5e1d51beb3b7",
+ "group.R": "219ba280c8a2",
+ "group.PRIORITY": "8c1aa8af3b0a",
+ "summary.buyer": "52a60d4a893b",
+ "summary.submission": "6082c471c3ba",
+ "summary.gates": "4e6f41cea644",
+ "summary.scoring": "c461f19ac523",
+ "summary.questions": "d3c90acb0db7",
+ "summary.contract": "147996767c8a",
+ "summary.requirements": "84144756dda0",
+ "summary.dates": "cf2d0bbf0085"
+}

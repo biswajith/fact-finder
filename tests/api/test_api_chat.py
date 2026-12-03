@@ -218,6 +218,27 @@ async def test_every_chat_route_of_a_bid_that_does_not_exist_is_404(c, app, bid)
     assert app.state.services.chat.chat_calls == []  # no model call was made for a bid that is not there
 
 
+async def test_a_writeup_the_chat_wrote_is_served_without_its_wording_record(root):
+    import json as _json
+
+    from fact_extractor.bid.manifest import Bid
+    from fact_extractor.llm import Scripted
+    from fact_extractor.store import Layout
+    from fact_extractor.summaries.writeup import Ask, write_up
+
+    plan = {"title": "T", "sections": [{"heading": "Scope", "show": [], "takeaway": "",
+                                        "claims": [{"statement": "Proposals are due 2027-03-03.", "fact_ids": ["f_1"]}]}]}
+    written = {"title": "T", "sections": [{"heading": "Scope", "text": "Proposals are due 2027-03-03."}]}
+    facts = [{"fact_id": "f_1", "category": "D", "text": "Proposals are due 2027-03-03.", "doc_no": 1, "citations": []}]
+    model = Scripted(completions=[_json.dumps(plan), _json.dumps(written)])
+    out = await write_up(model, Bid(Layout(root), "b1").paths, Ask("the dates", facts, lambda no: []))
+    assert out["prompt"]  # stored with the write-up
+    app, _ = app_with(root)
+    async with client(app) as c:
+        got = await c.get(f"{BID}/chat/writeups/{out['id']}")
+        assert got.status_code == 200 and "prompt" not in got.json() and got.json()["title"] == "T"
+
+
 async def test_a_stored_writeup_is_served_as_checked_and_an_unknown_one_is_not(root):
     from fact_extractor.bid.manifest import Bid
     from fact_extractor.store import Layout, write_json

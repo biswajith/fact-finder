@@ -12,6 +12,7 @@ import asyncio
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
+from ..domain.ids import prompt_hash
 from ..domain.units import Tagged
 from ..extract.calls import ask
 from ..llm import LLMClient, Request
@@ -57,6 +58,11 @@ Line format: ID|LABEL|SURE
 LABEL is one of: {", ".join(codes_of(pb))}, {CONTINUES} or {NONE}. A unit that makes two separate points of two categories gets both codes joined by +, the main one first. This is rare.
 SURE is Y when you are confident of the label and N when a careful reader could reasonably label the unit differently.
 After the last line write: END|number of lines"""
+
+
+def annotate_prompt(pb: Playbook) -> str:
+    """Which wording the second annotator is asked with for this playbook."""
+    return prompt_hash(system_prompt(pb), task_text(["p1.1", "p1.2"], pb))
 
 
 def parse(text: str, ids: Sequence[str], pb: Playbook) -> dict[str, Opinion]:

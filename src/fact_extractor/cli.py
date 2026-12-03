@@ -528,7 +528,8 @@ def run_eval_label_annotate(args: argparse.Namespace, settings: Settings) -> int
         done, left = asyncio.run(label_run.annotate_file(file, annotate.Annotator(doc, pb, client)))
     except (label_file.LabelFileError, OSError) as e:
         return _label_error(e)
-    done.meta.update({"annotator": model, "annotator_effort": annotate.EFFORT, "annotator_cost_usd": f"{log.total_cost():.4f}"})
+    done.meta.update({"annotator": model, "annotator_effort": annotate.EFFORT, "annotator_prompt": annotate.annotate_prompt(pb),
+                      "annotator_cost_usd": f"{log.total_cost():.4f}"})
     label_file.write(path, done)
     print(f"{len(done.rows) - left} of {len(done.rows)} units labelled by {model} (effort {annotate.EFFORT}); "
           f"{sum(bool(r.unsure) for r in done.rows)} unsure; about ${log.total_cost():.4f}")

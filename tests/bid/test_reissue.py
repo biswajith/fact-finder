@@ -152,3 +152,25 @@ async def test_a_continuation_whose_coded_unit_changed_is_labelled_again(tmp_pat
         assert asked(client) == ["p1.1", "p1.2"] and list(a["facts"]) and len(a["facts"]) == 1  # only the bond fact is carried
     finally:
         RULES.pop("Further")
+
+
+async def test_a_reissue_records_the_wordings_of_the_votes_it_kept(tmp_path):
+    bid, old = await two_versions(tmp_path)
+    before = json.loads(stored_of(bid.layout, bid.document(old.no)).paths.meta.read_text())["prompts"]
+    new, saved, _ = await reissue_it(bid, old)
+    meta = json.loads(saved.paths.meta.read_text())
+    assert meta["carried_prompts"] == {k: [before[k]] for k in meta["prompts"] if k in before} | {
+        k: ["unknown"] for k in meta["prompts"] if k not in before}
+    third = put(bid, pdf(*NEW), "RFP-1-again.pdf", playbook="reissued-rfp", previous=new.doc_id, issue_date="2026-09-20")
+    again = await read(bid, third.no, ScriptedClient(handler), FAST)
+    assert json.loads(again.paths.meta.read_text())["carried_prompts"] == meta["carried_prompts"]  # the same wordings, carried on
+
+
+async def test_a_reissue_of_a_result_stored_before_wordings_were_recorded_carries_unknown(tmp_path):
+    bid, old = await two_versions(tmp_path)
+    meta_path = stored_of(bid.layout, bid.document(old.no)).paths.meta
+    meta = json.loads(meta_path.read_text())
+    meta_path.write_text(json.dumps({k: v for k, v in meta.items() if k != "prompts"}))  # an old result
+    _, saved, _ = await reissue_it(bid, old)
+    carried = json.loads(saved.paths.meta.read_text())["carried_prompts"]
+    assert carried and all(v == ["unknown"] for v in carried.values())

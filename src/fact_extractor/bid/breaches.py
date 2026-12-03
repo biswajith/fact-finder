@@ -18,6 +18,7 @@ import re
 from collections.abc import Collection, Mapping, Sequence
 
 from ..domain.facts import Conflict
+from ..domain.ids import prompt_hash
 from ..domain.records import Rec, is_q, is_replaced, number, rec_list, strs, text
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
@@ -75,6 +76,13 @@ def rules_task(plan_facts: Sequence[Rec], rule_facts: Sequence[Rec]) -> str:
     return f"TASK RULES\n\nRULES:\n{lines('R', rule_facts)}\n\nPLANS:\n{lines('P', plan_facts)}"
 
 
+def rules_prompt() -> str:
+    """Which wording RULES is asked with: the system prompt and the task for one stand-in plan and one stand-in rule."""
+    plan: Rec = {"doc_no": 1, "text": "A plan.", "citations": []}
+    rule: Rec = {"doc_no": 2, "text": "A rule.", "citations": []}
+    return prompt_hash(RULES_SYSTEM, rules_task([plan], [rule]))
+
+
 def parse_breaks(answer: str, plan_count: int, rule_count: int) -> list[tuple[int, list[int]]]:
     """(plan number, rule numbers) per answer line, 1-based; numbers out of range are dropped, as is a plan named twice."""
     out: dict[int, list[int]] = {}
@@ -95,7 +103,8 @@ def _ids(fs: Sequence[Rec]) -> list[Json]:
 
 async def check_rules(facts: Sequence[Rec], client: LLMClient | None, *, stored: Mapping[str, Json] | None = None,
                       cfg: Config | None = None) -> Rec:
-    """What `breaches.json` holds: `{"plans": [ids], "rules": [ids], "breaks": [{"plan", "rules"}], "asked", "calls"}`.
+    """What `breaches.json` holds: `{"plans": [ids], "rules": [ids], "breaks": [{"plan", "rules"}], "asked", "calls", "prompt"}`, `prompt` being the
+    wording the answer was given with (a kept stored answer keeps its own; none stored before it was recorded).
     Not asked again when the plans and rules are the ones the stored answer was given for; a failed call keeps the stored
     answer; with no plan or no rule there is nothing to ask."""
     ps, rs = plans(facts), rules(facts)
@@ -114,7 +123,8 @@ async def check_rules(facts: Sequence[Rec], client: LLMClient | None, *, stored:
         return {**old, "asked": False, "calls": calls} if old else {"plans": [], "rules": [], "breaks": [], "asked": False, "calls": calls}
     breaks: list[Json] = [{"plan": text(ps[p - 1], "fact_id"), "rules": [text(rs[r - 1], "fact_id") for r in r_nos]}
                           for p, r_nos in parse_breaks(done.text, len(ps), len(rs))]
-    return {"plans": _ids(ps), "rules": _ids(rs), "breaks": breaks, "asked": True, "calls": calls}
+    return {"plans": _ids(ps), "rules": _ids(rs), "breaks": breaks, "asked": True, "calls": calls,
+            "prompt": rules_prompt()}
 
 
 def _rejected(plan: Rec, rule: Rec, rejected: Collection[str]) -> bool:

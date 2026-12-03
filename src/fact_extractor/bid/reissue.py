@@ -28,6 +28,7 @@ from ..extract.label import CONTINUES, Voted
 from ..extract.xref import norm
 from ..llm import LLMClient
 from ..playbooks import Playbook
+from ..store import read_json_or
 from .manifest import Bid
 from .order import issue_order
 from .stored import Stored, stored_of
@@ -151,10 +152,25 @@ async def extract(new_doc: Tagged, before: Stored, pb: Playbook, *, client: LLMC
     alignment: Rec = {"previous": before.doc_id, "units": dict(al.pairs), "facts": dict(fact_map), "changed": [*al.changed],
                       "new": [*al.added], "removed": [*al.removed]}
     result.alignment = alignment
+    if al.carried:
+        result.carried_prompts = carried_prompts(before, result.prompts)
     result.report["reissue"] = {
         "previous": before.doc_id, "aligned": len(al.pairs), "relabelled": len(only), "carried_facts": len(fact_map),
         "changed": len(al.changed), "new": len(al.added), "removed": len(al.removed)}
     return result
+
+
+def carried_prompts(before: Stored, kinds: Mapping[str, str]) -> dict[str, list[str]]:
+    """For each kind of call, the wordings the votes a reissue keeps came from: the previous result's own, and those it
+    had carried itself (a reissue of a reissue). `unknown` for a previous result stored before wordings were recorded."""
+    meta = read_json_or(before.paths.meta, {})
+    own = sub(meta, "prompts") if isinstance(meta, dict) else {}
+    earlier = sub(meta, "carried_prompts") if isinstance(meta, dict) else {}
+    out: dict[str, list[str]] = {}
+    for kind in kinds:
+        found = [*strs(earlier, kind), *([text(own, kind)] if text(own, kind) else [])]
+        out[kind] = sorted(set(found)) or ["unknown"]
+    return out
 
 
 def merge_maps(maps: Sequence[Mapping[str, str]]) -> dict[str, str]:
@@ -211,4 +227,4 @@ def map_log(log: list[Rec], ids: Mapping[str, str]) -> list[Rec]:
     return [map_entry(e, ids) for e in log] if ids else log
 
 
-__all__ = ["alignment_maps", "bid_map", "extract", "map_entry", "map_log", "merge_maps"]
+__all__ = ["alignment_maps", "bid_map", "carried_prompts", "extract", "map_entry", "map_log", "merge_maps"]

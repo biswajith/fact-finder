@@ -158,6 +158,8 @@ async def test_failed_call_sets_error_and_keeps_old_rows(ledger):
     svc.generate(ledger, ["submission"])
     await settle(svc)
     first = sec(svc, ledger, "submission")
+    wording = S.summary_prompt(S.BY_KEY["submission"])
+    assert stored.read(ledger.bid)["sections"]["submission"]["prompt"] == wording
     state["fail"] = True
     ledger.edit_fact("f_d1", {"text": "changed"})
     svc.notify_change(ledger)
@@ -165,6 +167,7 @@ async def test_failed_call_sets_error_and_keeps_old_rows(ledger):
     d = sec(svc, ledger, "submission")
     assert d["error"] == "RuntimeError: boom" and d["rows"][0]["fact_ids"] == first["rows"][0]["fact_ids"] and d["stale"]
     assert d["generated_at"] == first["generated_at"] and not d["updating"]
+    assert stored.read(ledger.bid)["sections"]["submission"]["prompt"] == wording  # the failed call leaves the old one
     state["fail"] = False
     svc.generate(ledger, ["submission"])
     await settle(svc)
@@ -221,6 +224,7 @@ async def test_empty_section_generates_without_a_call(tmp_path):
     d = sec(svc, ledger, "submission")
     assert d["generated_at"] and d["fact_count"] == 0 and m.asked == [] and d["source"] == "app"
     assert all(r["text"] == "" for r in d["rows"]) and len(d["rows"]) == 6
+    assert stored.read(ledger.bid)["sections"]["submission"]["prompt"] == ""  # no call, no wording
 
 
 async def test_missing_api_key_sets_the_section_error(ledger, monkeypatch):

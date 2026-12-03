@@ -110,6 +110,7 @@ async def test_a_category_is_not_asked_again_until_its_facts_change():
     third = await G.group_bid(more, "ulster", again, cfg=FAST, stored=first)
     assert len(again.requests) == 1 and third["asked"] == ["S"]
     assert third["categories"]["S"]["fact_ids"] == sorted(f["fact_id"] for f in more)
+    assert {c["prompt"] for c in third["categories"].values()} == {G.group_prompt(c) for c in third["categories"]}
 
 
 async def test_a_failed_call_stores_nothing_and_is_asked_again():

@@ -136,3 +136,16 @@ def test_a_line_whose_words_stand_inside_another_line_is_not_a_unit() -> None:
              "40", "Supplier", "Billing"]
     assert telling(lines) == ["Suppliers send Inputs to Billing", "Billing: 40 users", "Supplier"]  # a word, not part of one
     assert telling(["Record to Report", "Hire to Retire"]) == ["Record to Report", "Hire to Retire"]
+
+
+async def test_a_reading_stores_the_wording_it_was_asked_with_and_one_stored_without_is_still_reused(tmp_path) -> None:
+    from fact_extractor.extract.pictures import READ_VERSION, reading_prompt
+
+    layout = Layout(tmp_path)
+    await _read(_word(10), Scripted(readings=[SCOPE]), layout)
+    [path] = list(layout.picture_reading(READ_VERSION, "x").parent.glob("*.json"))
+    saved = json.loads(path.read_text())
+    assert saved["prompt"] == reading_prompt() and parse_reading(json.dumps(saved)) == parse_reading(SCOPE)
+    path.write_text(json.dumps({k: v for k, v in saved.items() if k != "prompt"}))  # stored before wordings were recorded
+    doc, report = await _read(_word(10), Scripted(readings=[]), layout, name="again.docx")
+    assert (report.read, report.reused) == (0, 1)

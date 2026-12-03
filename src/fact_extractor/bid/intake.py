@@ -120,7 +120,7 @@ def _propose(bid: Bid, m: Manifest, doc: BidDocument) -> list[Speaker]:
     return out
 
 
-def set_voices(bid: Bid, no: int, voices: dict[str, str]) -> BidDocument:
+def set_voices(bid: Bid, no: int, voices: dict[str, str], *, prompt: str = "") -> BidDocument:
     """Keep who speaks each unit (`{unit ID: name}`) and propose the speakers again. Does nothing once the speakers are
     confirmed or the document is extracted."""
     def go(m: Manifest, d: BidDocument) -> None:
@@ -128,6 +128,8 @@ def set_voices(bid: Bid, no: int, voices: dict[str, str]) -> BidDocument:
             return
         d.voices = dict(voices)
         d.speakers = _propose(bid, m, d)
+        if prompt:
+            d.prompts["who"] = prompt
 
     return bid.change(no, go)
 
@@ -142,7 +144,7 @@ def refresh_speakers(bid: Bid, no: int) -> BidDocument:
     return bid.change(no, go)
 
 
-def set_speaker_model(bid: Bid, no: int, answer: Rec) -> BidDocument:
+def set_speaker_model(bid: Bid, no: int, answer: Rec, *, prompt: str = "") -> BidDocument:
     """Keep the model's answer about who is on which side and propose the sides again with it. Does nothing once the
     speakers are confirmed or the document is extracted."""
     def go(m: Manifest, d: BidDocument) -> None:
@@ -150,6 +152,8 @@ def set_speaker_model(bid: Bid, no: int, answer: Rec) -> BidDocument:
             return
         d.speakers_model = answer
         d.speakers = _propose(bid, m, d)
+        if prompt:
+            d.prompts["speakers"] = prompt
 
     return bid.change(no, go)
 
@@ -163,17 +167,16 @@ def speakers_context(bid: Bid, no: int) -> Rec:
             "other_documents": [d.file_name for d in m.documents if d.no != no]}
 
 
-def set_proposal(bid: Bid, no: int, proposed: Rec) -> BidDocument:
+def set_proposal(bid: Bid, no: int, proposed: Rec, *, prompt: str = "") -> BidDocument:
     """Replace the proposal of a document the user has not confirmed yet (the model's CLASSIFY answer after the rules')
     and take its type, number and date as the document's own. Does nothing once the document is confirmed or extracted."""
     def go(m: Manifest, d: BidDocument) -> None:
         if d.confirmed or d.done:
             return
-        number, date = proposed.get("issue_number"), proposed.get("issue_date")
-        auto = labels.is_default(d, m.documents)
+        number, date, auto = proposed.get("issue_number"), proposed.get("issue_date"), labels.is_default(d, m.documents)
         d.proposed, d.playbook = proposed, text(proposed, "playbook", d.playbook)
-        d.issue_number = number if isinstance(number, int) else None
-        d.issue_date = date if isinstance(date, str) else None
+        d.prompts.update({"classify": prompt} if prompt else {})
+        d.issue_number, d.issue_date = number if isinstance(number, int) else None, date if isinstance(date, str) else None
         d.label = labels.default_label(d, m.documents) if auto else d.label
         if playbooks.load(d.playbook).spoken and not d.speakers:
             d.speakers = _propose(bid, m, d)

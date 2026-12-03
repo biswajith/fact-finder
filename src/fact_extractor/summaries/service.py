@@ -24,7 +24,7 @@ from . import stored
 from .check import shown_rows
 from .fingerprint import decisions, input_hash
 from .parse import parse_brief, parse_dates
-from .prompt import system_for, user_message
+from .prompt import summary_prompt, system_for, user_message
 from .sections import BY_KEY, ON_READ, SECTIONS, Section, section_facts
 
 
@@ -155,7 +155,8 @@ class SummaryService:
             rows = await self._answer(spec, facts, decided)
             rows_json: list[Json] = [*rows]
             result: Rec = {"rows": rows_json, "generated_at": entries.now(), "input_hash": input_hash(facts, decided),
-                           "error": None, "cost": self._cost(f"SUMMARY {key}", since)}
+                           "error": None, "cost": self._cost(f"SUMMARY {key}", since),
+                           "prompt": summary_prompt(spec) if facts else ""}
         except Exception as e:  # a failed call must not kill the rebuild loop
             result = {"error": str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"}
         stored.save_section(ledger.bid, key, result)

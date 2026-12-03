@@ -21,6 +21,7 @@ from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from ..domain.ids import prompt_hash
 from ..domain.records import Rec, number, recs, strs, text
 from ..domain.tables import WholeTable, table_around, whole_table
 from ..domain.types import Json
@@ -299,8 +300,14 @@ async def write_up(client: CompletionClient, paths: BidPaths, ask: Ask) -> Rec:
                            "corrected": report.corrected, "unchecked": report.unchecked, "from_pictures": pictures}}
     out["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
     out["id"] = "w_" + hashlib.sha1(json.dumps(out, sort_keys=True).encode()).hexdigest()[:10]
+    out["prompt"] = writeup_prompt()  # after the ID: it does not take part in it
     write_json(paths.writeup(text(out, "id")), out)
     return out
+
+
+def writeup_prompt() -> str:
+    """Which wording a write-up was planned and written with."""
+    return prompt_hash(PLAN_SYSTEM, WRITE_SYSTEM)
 
 
 def stored_writeups(paths: BidPaths) -> set[str]:

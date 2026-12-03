@@ -98,6 +98,7 @@ class BidDocument:
     status: str = "uploaded"  # uploaded, confirmed, extracting, extracted, failed
     error: str = ""
     label: str = ""  # the short name a person reads ("RFP", "Addendum 1"); see `labels`
+    prompts: dict[str, str] = field(default_factory=dict)  # which wording gave each kept model answer: classify, who, speakers
 
     @property
     def done(self) -> bool:
@@ -115,6 +116,8 @@ class BidDocument:
         }
         if self.speakers_model is not None:
             out["speakers_model"] = self.speakers_model
+        if self.prompts:
+            out["prompts"] = dict(self.prompts)
         return out
 
     @classmethod
@@ -128,7 +131,7 @@ class BidDocument:
             [Speaker.from_json(s) for s in rec_list(raw.get("speakers"))], flag(raw, "speakers_confirmed"),
             {k: v for k, v in voices.items() if isinstance(v, str)} if isinstance(voices, dict) else None,
             model if isinstance(model, dict) else None, text(raw, "result"), text(raw, "status", "uploaded"), text(raw, "error"),
-            text(raw, "label"),
+            text(raw, "label"), {k: v for k, v in sub(raw, "prompts").items() if isinstance(v, str)},
         )
 
 

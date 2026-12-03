@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
+from ..domain.ids import prompt_hash
 from ..domain.records import Rec, recs, text
 from ..domain.units import kind_of_id
 from .sections import Section
@@ -75,6 +76,11 @@ their lines.
 When the facts disagree about the date or time of one event, write a line for each value, each citing
 only the facts that give it, and say in the event that the sources disagree.
 After the last line write: END|<number of lines>"""
+
+
+def summary_prompt(spec: Section) -> str:
+    """Which wording a section is written with: its system prompt and the user message's frame, decisions included."""
+    return prompt_hash(system_for(spec), user_message([], ["a decision"]))
 
 
 def from_picture(f: Rec) -> bool:

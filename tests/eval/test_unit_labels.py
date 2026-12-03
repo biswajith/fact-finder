@@ -168,6 +168,7 @@ def test_the_commands_sample_annotate_score_review_and_merge(tmp_path, monkeypat
     assert run("eval", "label-annotate", tsv, doc) == 0
     annotated = label_file.read(tsv)
     assert [r.second for r in annotated.rows] == [answers[r.unit_id] for r in annotated.rows] and annotated.meta["annotator"]
+    assert annotated.meta["annotator_prompt"] == annotate.annotate_prompt(load(annotated.meta["playbook"]))  # the wording it was asked with
     result = tmp_path / "labels.json"
     result.write_text(json.dumps([{"id": r.unit_id, "label": "R", "also": None} for r in annotated.rows]))
     assert run("eval", "labels", tsv, "--result", result, "--json", tmp_path / "s.json") == 0

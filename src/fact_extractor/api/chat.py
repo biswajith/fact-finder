@@ -71,7 +71,7 @@ async def writeup(bid: BidDep, *, writeup_id: str) -> WriteupView:
     found = stored_writeup(bid.paths, writeup_id)
     if found is None:
         raise NotFound(f"no summary {writeup_id}")
-    return WriteupView.model_validate(found)
+    return WriteupView.model_validate({k: v for k, v in found.items() if k != "prompt"})  # which wording: not in the API
 
 
 @router.get("/api/bids/{bid}/chat/charts/{chart_id}")

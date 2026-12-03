@@ -23,7 +23,7 @@ async def propose_by_model(bid: Bid, doc: BidDocument, data: bytes, *, client: L
         words = await asyncio.to_thread(plain_text, data, doc.file_name, words=classify.FIRST_WORDS, pages=5)
         got = await classify.by_model(doc.file_name, words, client, rules=doc.proposed) if words.strip() else None
         if got is not None:
-            return await asyncio.to_thread(intake.set_proposal, bid, doc.no, got)
+            return await asyncio.to_thread(intake.set_proposal, bid, doc.no, got, prompt=classify.classify_prompt())
     except Exception:  # one small call; any failure leaves the rules' proposal
         pass
     return doc

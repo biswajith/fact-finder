@@ -119,10 +119,15 @@ def eligible(facts: Sequence[Rec]) -> dict[str, list[Rec]]:
     return out
 
 
-def _answer_json(fs: Sequence[Rec], answer: str) -> Rec:
+def group_prompt(code: str) -> str:
+    """Which wording GROUP is asked with for one category: the system prompt and the task with no facts."""
+    return _ids.prompt_hash(GROUP_SYSTEM, group_task(code, [], {}))
+
+
+def _answer_json(code: str, fs: Sequence[Rec], answer: str) -> Rec:
     groups: list[Json] = [{"kind": k, "title": t, "fact_ids": [text(fs[n - 1], "fact_id") for n in ns]}
                           for k, t, ns in parse_groups(answer, len(fs))]
-    return {"fact_ids": [*sorted(text(f, "fact_id") for f in fs)], "groups": groups}
+    return {"fact_ids": [*sorted(text(f, "fact_id") for f in fs)], "groups": groups, "prompt": group_prompt(code)}
 
 
 def _plan(facts: Sequence[Rec], stored: Mapping[str, Json] | None, asking: bool) -> tuple[Rec, list[tuple[str, list[Rec]]]]:
@@ -143,7 +148,7 @@ def _plan(facts: Sequence[Rec], stored: Mapping[str, Json] | None, asking: bool)
 async def group_bid(facts: Sequence[Rec], bid_id: str, client: LLMClient | None, *, cfg: Config | None = None,
                     stored: Mapping[str, Json] | None = None) -> Rec:
     """One GROUP call per eligible category over the bid's facts. Returns what `groups.json` holds:
-    `{"bid_id", "categories": {code: {"fact_ids": [...], "groups": [{"kind", "title", "fact_ids"}]}},
+    `{"bid_id", "categories": {code: {"fact_ids": [...], "groups": [{"kind", "title", "fact_ids"}], "prompt"}},
     "asked": [codes], "calls": [...]}`. A category whose fact IDs are the ones the stored answer was given for is not
     asked again; a call that failed stores nothing, so the next run asks again. With no client nothing is asked and the
     stored answers stay."""
@@ -163,7 +168,7 @@ async def group_bid(facts: Sequence[Rec], bid_id: str, client: LLMClient | None,
     for code, fs, answer, failed in await asyncio.gather(*(ask(c, fs) for c, fs in todo)):
         if not failed:
             asked.append(code)
-            categories[code] = _answer_json(fs, answer)
+            categories[code] = _answer_json(code, fs, answer)
     out["calls"] = [c.to_json() for c in run.records]
     return out
 
@@ -182,4 +187,4 @@ def apply_stored_groups(records: Sequence[Rec], stored: Mapping[str, Json], bid_
     apply_groups(records, found, bid_id)
 
 
-__all__ = ["GROUP_SYSTEM", "apply_groups", "apply_stored_groups", "eligible", "group_bid", "group_task", "parse_groups"]
+__all__ = ["GROUP_SYSTEM", "apply_groups", "apply_stored_groups", "eligible", "group_bid", "group_prompt", "group_task", "parse_groups"]

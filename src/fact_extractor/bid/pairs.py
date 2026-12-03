@@ -183,8 +183,16 @@ def pairs(facts: Sequence[Rec]) -> list[Pair]:
 # --- the pair check ----------------------------------------------------------------------------
 
 
-def _answer(probability: float | None, skipped: str) -> Rec:
-    return {"probability": probability, "at": _now(), "skipped": skipped}
+def pair_prompt(depends: bool) -> str:
+    """Which wording a pair was asked with: the "depends" question or the usual one."""
+    return _ids.prompt_hash(DEPENDS if depends else INSTRUCTIONS)
+
+
+def _answer(probability: float | None, skipped: str, *, prompt: str = "") -> Rec:
+    out: Rec = {"probability": probability, "at": _now(), "skipped": skipped}
+    if prompt:
+        out["prompt"] = prompt
+    return out
 
 
 @dataclass(frozen=True)
@@ -205,14 +213,15 @@ async def _ask_batch(client: DecisionsClient, batch: _Batch, by_id: Mapping[str,
         got = await ask(client, new_text, [by_id[p.old] for p in batch.pairs], instructions=DEPENDS if batch.depends else None)
     except Exception as e:  # the pair stays unanswered and is asked again next time
         return {p.id: _answer(None, f"{type(e).__name__}: {e}"[:300]) for p in batch.pairs}
-    return {p.id: _answer(got.probabilities[p.old], "") if p.old in got.probabilities else _answer(None, "no answer")
+    asked = pair_prompt(batch.depends)
+    return {p.id: _answer(got.probabilities[p.old], "", prompt=asked) if p.old in got.probabilities else _answer(None, "no answer")
             for p in batch.pairs}
 
 
 async def check_pairs(found: Sequence[Pair], facts: Sequence[Rec], client: DecisionsClient | None, *,
                       stored: Mapping[str, Json] | None = None) -> Rec:
     """Ask the Decisions API about every pair not answered in `stored`, in batches by new fact, and return `stored` plus
-    the new answers: `{pair_id: {"probability", "at", "skipped"}}`. `skipped` is "" for an answer, else why there is none
+    the new answers: `{pair_id: {"probability", "at", "skipped", "prompt"}}`. `prompt` is the wording an answer was given with (none when skipped); `skipped` is "" for an answer, else why there is none
     ("no checker", or the error); a skipped pair is asked again next time. The "depends" pairs use the second question."""
     answers: Rec = {k: dict(v) for k, v in (stored or {}).items() if isinstance(v, dict)}
     by_id = {text(f, "fact_id"): f for f in facts}
@@ -363,5 +372,5 @@ def settle(found: Sequence[Pair], answers: Mapping[str, Json], bid: Standing) ->
     return list(conflicts.values())
 
 
-__all__ = ["BATCH", "DEPENDS", "INSTRUCTIONS", "REVIEW_BAND", "THRESHOLD", "Asked", "Pair", "Standing", "ask", "check_pairs",
+__all__ = ["BATCH", "DEPENDS", "INSTRUCTIONS", "REVIEW_BAND", "THRESHOLD", "Asked", "Pair", "Standing", "ask", "check_pairs", "pair_prompt",
            "conflict_for", "pairs", "settle", "settled_by_key"]

@@ -49,8 +49,12 @@ async def test_a_plan_is_checked_against_a_rule_of_a_later_document_and_asked_on
     seen: list[str] = []
     got = await B.check_rules(FACTS, ScriptedClient(answering("P2|R2\nEND|1\n", seen)), cfg=FAST)
     assert got["breaks"] == [{"plan": PLAN["fact_id"], "rules": [RULE["fact_id"]]}] and got["asked"] and len(seen) == 1
+    assert got["prompt"] == B.rules_prompt()
     again = await B.check_rules(FACTS, ScriptedClient(answering("P1|R1\nEND|1\n", seen)), stored=got, cfg=FAST)
     assert again["breaks"] == got["breaks"] and not again["asked"] and len(seen) == 1  # same plans and rules: not asked
+    assert again["prompt"] == got["prompt"]  # a kept answer keeps the wording it was given with
+    old = {k: v for k, v in got.items() if k != "prompt"}  # stored before wordings were recorded
+    assert "prompt" not in await B.check_rules(FACTS, None, stored=old)
     more = [*FACTS, fact(4, "ADD", "p1.1", "No gifts to buyer staff.", cat="X")]
     changed = await B.check_rules(more, ScriptedClient(answering("P2|R2,R4\nEND|1\n", seen)), stored=got, cfg=FAST)
     assert changed["asked"] and len(seen) == 2 and len(changed["breaks"][0]["rules"]) == 2
@@ -61,6 +65,7 @@ async def test_a_failed_call_keeps_the_stored_answer_and_no_client_asks_nothing(
     more = [*FACTS, fact(4, "ADD", "p1.1", "No gifts to buyer staff.", cat="X")]
     failed = await B.check_rules(more, ScriptedClient(lambda r: CallFailed("down")), stored=got, cfg=FAST)
     assert failed["breaks"] == got["breaks"] and failed["rules"] == got["rules"] and not failed["asked"]  # asked next time
+    assert failed["prompt"] == got["prompt"]
     assert (await B.check_rules(more, None, stored=got))["breaks"] == got["breaks"]
     assert (await B.check_rules([PLAN, OTHER], None))["breaks"] == []  # no rule: nothing to ask
 

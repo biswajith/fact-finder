@@ -9,7 +9,7 @@ from fact_extractor.domain.units import Unit
 from fact_extractor.llm import Scripted
 from fact_extractor.store import Layout
 from fact_extractor.summaries.compare import Comparison, recompute
-from fact_extractor.summaries.writeup import Ask, write_up
+from fact_extractor.summaries.writeup import Ask, write_up, writeup_prompt
 
 UNITS = [
     Unit("p4.12", "sentence", "The operating model sets the scope.", 4, "4", "Purpose"),
@@ -136,3 +136,13 @@ def test_the_chat_is_told_which_facts_were_read_off_a_picture() -> None:
 
     assert fact_row(None, f("p4.f1.3"), {})["from_picture"] is True and "from_picture" not in fact_row(None, f("p4.3"), {})
     assert fact_full(f("p4.f1.3"))["from_picture"] is True
+
+
+async def test_a_writeup_records_its_wording_outside_its_id(run):
+    import hashlib
+
+    client, paths = run
+    out = await write_up(client, paths, Ask("the ERP scope", FACTS, lambda no: UNITS))
+    assert out["prompt"] == writeup_prompt()
+    rest = {k: v for k, v in out.items() if k not in ("id", "prompt")}
+    assert out["id"] == "w_" + hashlib.sha1(json.dumps(rest, sort_keys=True).encode()).hexdigest()[:10]

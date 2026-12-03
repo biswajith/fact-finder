@@ -193,7 +193,8 @@ async def test_settle_stores_the_answers_and_build_applies_them_without_a_model(
     facts = await process.settle(bid, client, checker, say=lambda e: steps.append((e.step, e.status)))
     assert client.requests == [] and ("group", "done") in steps and ("pairs", "done") in steps
     stored = json.loads(bid.paths.pairs.read_text())
-    assert len(stored) == 4 and all(set(a) == {"probability", "at", "skipped"} for a in stored.values())
+    assert len(stored) == 4 and all(set(a) == {"probability", "at", "skipped", "prompt"} for a in stored.values())
+    assert {a["prompt"] for a in stored.values()} == {P.pair_prompt(False), P.pair_prompt(True)}
     assert json.loads(bid.paths.groups.read_text())["categories"] == {}
     conflicts = json.loads(bid.paths.conflicts.read_text())
     assert {(c["reason"], c["fact_ids"][0]) for c in conflicts} == {("old value elsewhere", "f_RFP_p1.2"), ("depends on changed value", "f_RFP_p1.4")}

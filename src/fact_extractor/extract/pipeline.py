@@ -13,6 +13,7 @@ shown again, not regenerated.
 from __future__ import annotations
 
 import hashlib
+import json
 import time
 import uuid
 from collections import Counter
@@ -20,6 +21,7 @@ from collections.abc import Callable, Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
+from ..domain.ids import prompt_hash
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged, Unit
 from ..llm import CallLog, LLMClient
@@ -89,6 +91,8 @@ class Result:
     held_refs: list[dict[str, Json]] = field(default_factory=list)  # {unit, text, rule}: held back for RELATE
     section_units: list[str] = field(default_factory=list)  # units with a reference to a section (RELATE candidates)
     alignment: dict[str, Json] = field(default_factory=dict)  # a reissue's `alignment.json`; empty for any other run
+    prompts: dict[str, str] = field(default_factory=dict)  # which wording of each call gave the answers (`prompt_hashes`)
+    carried_prompts: dict[str, list[str]] = field(default_factory=dict)  # a reissue: the wordings the votes it kept came from
 
 
 # --- the plan: which calls ------------------------------------------------------------------
@@ -179,6 +183,29 @@ def _state_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> list
         CallSpec(f"STATE{k}", "state", state_task(ids, pb), job.cfg.state_max_output_tokens, tuple(ids), cover=state_covered)
         for k, ids in enumerate(parts, start=1)
     ]
+
+
+STAND_IN_IDS = ("p1.1", "p1.2")
+STAND_IN_KEYS = {"proposal.due": "2027-01-01"}
+
+
+def prompt_hashes(pb: Playbook, job: Job) -> dict[str, str]:
+    """Which wording each kind of call of this run is sent: the system prompt, and each task rendered for stand-in units
+    (and a stand-in known key, so the sentence that lists them counts) with the run's settings. Recorded in the result's
+    `meta.json`; the same for every document read with the same playbook, settings and prompts."""
+    cfg = job.cfg
+    stand_in = Job(job.deal_id, cfg, known_keys=STAND_IN_KEYS)
+    out = {"system": prompt_hash(pb.system())}
+    for layer in _layers(pb, stand_in):
+        schema = layer.schema(STAND_IN_IDS) if layer.schema else None
+        out[layer.name.lower()] = prompt_hash(layer.task(STAND_IN_IDS), *([json.dumps(schema)] if schema else []))
+    if cfg.statements and "STATE" in pb.calls:
+        out["state"] = prompt_hash(state_task(STAND_IN_IDS, pb))
+    if cfg.check and "CHECK" in pb.calls:
+        out["check"] = prompt_hash(CHECK_TASK)
+    if cfg.xref and "XREF" in pb.calls:
+        out["xref"] = prompt_hash(xref.TASK)
+    return out
 
 
 def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
@@ -397,4 +424,5 @@ async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> 
     report.update(_call_report(ex, results, time.monotonic() - t0, model=job.model, split=job.cfg.layers == "split"))
     report["xref"] = answers.xres.report()
     report["xref_conflicts"] = len(answers.xres.problems)
-    return Result(run_id, facts, report, doc, _label_rows(doc, voted), held, list(answers.xres.section_units))
+    return Result(run_id, facts, report, doc, _label_rows(doc, voted), held, list(answers.xres.section_units),
+                  prompts=prompt_hashes(pb, job))

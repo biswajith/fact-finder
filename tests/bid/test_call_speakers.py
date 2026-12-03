@@ -7,7 +7,9 @@ from conftest import ScriptedClient, who_answer
 from fact_extractor import playbooks
 from fact_extractor.bid import intake, process
 from fact_extractor.bid.levels import level_of
+from fact_extractor.api.views import document_view
 from fact_extractor.bid.manifest import BidDocument, Speaker
+from fact_extractor.extract import speakers
 
 HEADER = """Meeting: Kickoff
 Date: 2026-03-02
@@ -65,7 +67,9 @@ async def test_the_stored_answer_re_proposes_and_a_confirmed_call_is_never_chang
     intake.update_document(bid, doc.no, playbook="call-transcript")
     assert intake.ready(bid.document(doc.no))[:1] == ["type not confirmed"] and bid.document(doc.no).voices is None
     doc = await process.read_voices(bid, doc.no, ScriptedClient(who_answer))
-    assert all(s.proposed == "unknown" for s in doc.speakers)
+    assert all(s.proposed == "unknown" for s in doc.speakers) and doc.prompts == {"who": speakers.who_prompt()}
+    assert "prompts" not in document_view(doc).model_dump()  # an internal record, not part of the API
+    assert bid.document(doc.no).prompts == {"who": speakers.who_prompt()}  # kept by the manifest
     doc = intake.set_speaker_model(bid, doc.no, MODEL)
     got = {s.name: s for s in doc.speakers}
     assert got["Ann Lee"].proposed == "other" and got["Ann Lee"].organisation == "Fenwick Advisory"

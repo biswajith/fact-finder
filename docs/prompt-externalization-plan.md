@@ -257,6 +257,10 @@ only byte pins of the chat texts. The snapshot run in the redo worktree has 230 
 
 ### Phase 1: record which prompt gave each stored answer
 
+Done 2026-12-03 (one commit on the redo worktree). Where the text above says a function, it is: `prompt_hashes` (pipeline),
+`carried_prompts` (reissue), `reading_prompt`, `relate_prompt`, `group_prompt`, `pair_prompt`, `rules_prompt`, `summary_prompt`,
+`writeup_prompt`, `classify_prompt`, `who_prompt`, `speakers_prompt`, `annotate_prompt`; the matrix hashes `SYSTEM` inline.
+
 Record only. Nothing is re-asked, no cache key, storage key or ID changes, and a record without the field reads as
 unknown.
 
@@ -282,8 +286,9 @@ phases 2 to 5.
 | Annotator | `system_prompt(pb)` and a dummy task | label file metadata line `# annotator_prompt: <hash>`, set in `cli.py` `run_eval_label_annotate` next to `annotator` and `annotator_effort` |
 
 For classify and speakers the inline task strings become small functions so they can be rendered. `report.json`,
-facts, `input_hash` and the matrix `input` hash do not change. Chat replies and the add/edit consistency check are
-not recorded.
+facts, `input_hash` and the matrix `input` hash do not change. Chat replies, the add/edit consistency check and the chat's
+question-breakdown (`chat/breakdown.py`) and winning-fact (`chat/winners.py`) calls are not recorded: their output is not
+stored as an answer, it lives only in the session log.
 
 `BidDocument.prompts` is an internal record. `DocumentView` passes unknown fields through (`api/wire.py`, `Open`), so
 `api/views.py` `document_view` drops the key. The OpenAPI file does not change.
@@ -291,8 +296,9 @@ not recorded.
 Tests: for each row, a changed constant gives a different stored hash; old fixtures without the field still load; the
 document view has no `prompts` key; a stored picture reading without `prompt` is still reused; a write-up made by
 `write_up()` is fetched through the API (`GET .../chat/writeups/{id}`) without error. The existing API test writes its
-own fixture without `prompt`, so it would not catch that. Add the hashes to the
-phase 0 snapshot. One existing assertion changes: `tests/bid/test_pairs.py` expects the keys of a stored pair answer
+own fixture without `prompt`, so it would not catch that. The hashes are in the
+phase 0 snapshot as one added entry, `hashes/all` (`tests/prompt_snapshot/build.py` `_hashes`), so phases 2 to 5 must leave every
+hash unchanged. One existing assertion changes: `tests/bid/test_pairs.py` expects the keys of a stored pair answer
 to be `probability`, `at`, `skipped`; answered pairs now also have `prompt`. Look for other exact-dictionary
 assertions on these files (`tests/bid/test_matrix.py`, `tests/summaries/test_writeup.py`,
 `tests/extract/test_picture_reading.py`) and update them in the same commit.

@@ -18,7 +18,8 @@ from .wire import BidView, DocumentView, FactDocument, FactView
 
 def document_view(d: BidDocument) -> DocumentView:
     """A document of the manifest with what is still missing before it may be read."""
-    return DocumentView.model_validate({**d.to_json(), "run": d.result, "missing": intake.ready(d)})
+    shown = {k: v for k, v in d.to_json().items() if k != "prompts"}  # an internal record, not part of the API
+    return DocumentView.model_validate({**shown, "run": d.result, "missing": intake.ready(d)})
 
 
 def bid_view(bid: Bid) -> BidView:

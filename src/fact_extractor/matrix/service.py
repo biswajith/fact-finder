@@ -20,6 +20,7 @@ from dataclasses import dataclass, field, replace
 from ..bid.manifest import Bid, BidDocument
 from ..bid.order import authority, issue_order, role
 from ..bid.stored import stored_of
+from ..domain.ids import prompt_hash
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, rec_list, strs, sub, text
 from ..domain.types import Json
@@ -225,7 +226,7 @@ class MatrixService:
             return
         raw, error = await self._ask(blocks_step.SYSTEM, blocks_step.user_message(doc.label, tagged.text),
                                      f"MATRIX BLOCKS d{doc.no}")
-        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": raw}
+        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": raw, "prompt": prompt_hash(blocks_step.SYSTEM)}
         if error:  # keep what the last good answer gave; the error shows on the page
             got = {**sub(sub(self.stored(bid), "docs"), str(doc.no)), "error": error}
         else:
@@ -244,7 +245,8 @@ class MatrixService:
         labels = {d.no: d.label for d in docs}
         raw, error = await self._ask(crosswalk.SYSTEM, crosswalk.user_message(ch, evidence, first_words=words, doc_labels=labels),
                                      "MATRIX CROSSWALK")
-        got: Rec = {"at": ledger_entries.now(), "input": self._cross_input(blocks, parts), "raw": raw}
+        got: Rec = {"at": ledger_entries.now(), "input": self._cross_input(blocks, parts), "raw": raw,
+                    "prompt": prompt_hash(crosswalk.SYSTEM)}
         if error:  # keep the last good places
             got = {**sub(self.stored(bid), "crosswalk"), "error": error}
         else:
@@ -308,7 +310,8 @@ def _places_saver(placed: Mapping[str, Place], *, error: str, problems: list[str
         assert isinstance(got, dict)
         rows_got = got.setdefault("rows", {})
         assert isinstance(rows_got, dict)
-        rows_got.update({k: {"targets": [*p.targets]} for k, p in placed.items()})
+        asked = prompt_hash(places.SYSTEM)
+        rows_got.update({k: {"targets": [*p.targets], "prompt": asked} for k, p in placed.items()})
         got |= {"at": ledger_entries.now(), "error": error or None, "problems": [*strs(got, "problems"), *problems]}
     return save
 

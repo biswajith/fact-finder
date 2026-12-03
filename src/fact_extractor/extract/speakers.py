@@ -13,6 +13,7 @@ import asyncio
 from collections.abc import Mapping, Sequence
 from typing import Protocol
 
+from ..domain.ids import prompt_hash
 from ..domain.types import Json
 from ..domain.units import Tagged
 from ..llm import LLMClient, Request
@@ -50,6 +51,23 @@ Use the attendee list's organisations and notes first, then the team list, then 
 Answer with one line per person and nothing else, in this format:
 ID|SIDE|organisation|acts for (BUYER, OURS or -)|reason in under 15 words
 Then a last line: END|n, where n is the number of lines above. Write the organisation as the attendee list or the call gives it, or - when none is shown."""
+
+
+SPEAKERS_TASK = "TASK SPEAKERS\nSay which side each person is on.\nFormat: ID|SIDE|organisation|acts for (BUYER, OURS or -)|reason"
+
+
+def who_task(first: str, last: str) -> str:
+    return f"TASK WHO\nSay who speaks each line from {first} to {last}.\nFormat: ID|name or -"
+
+
+def who_prompt() -> str:
+    """Which wording WHO is asked with: the system prompt and the task for stand-in lines."""
+    return prompt_hash(WHO_SYSTEM, who_task("p1.1", "p1.2"))
+
+
+def speakers_prompt() -> str:
+    """Which wording SPEAKERS is asked with."""
+    return prompt_hash(SYSTEM, SPEAKERS_TASK)
 
 
 class Spoken(Protocol):
@@ -131,8 +149,7 @@ async def by_model(info: Mapping[str, Json], opening: str, context: Mapping[str,
     if not speakers:
         return {}
     document, attendees = _message(rows, opening, context)
-    task = "TASK SPEAKERS\nSay which side each person is on.\nFormat: ID|SIDE|organisation|acts for (BUYER, OURS or -)|reason"
-    request = Request(SYSTEM, document, task, effort="low", max_output_tokens=min(2000, 150 + 90 * len(speakers)))
+    request = Request(SYSTEM, document, SPEAKERS_TASK, effort="low", max_output_tokens=min(2000, 150 + 90 * len(speakers)))
     text = await ask(client, request)
     if text is None:
         return None
@@ -166,8 +183,7 @@ def _who_names(text: str, ids: set[str], haystack: str) -> dict[str, str]:
 async def _who_batch(client: LLMClient, lines: Sequence[tuple[str, str]], start: int, *, opening: str,
                      haystack: str) -> dict[str, str] | None:
     end = min(start + WHO_BATCH, len(lines))
-    task = (f"TASK WHO\nSay who speaks each line from {lines[start][0]} to {lines[end - 1][0]}.\n"
-            "Format: ID|name or -")
+    task = who_task(lines[start][0], lines[end - 1][0])
     request = Request(WHO_SYSTEM, _who_message(lines, range(start, end), opening), task, effort="low",
                       max_output_tokens=200 + 25 * (end - start))
     text = await ask(client, request)

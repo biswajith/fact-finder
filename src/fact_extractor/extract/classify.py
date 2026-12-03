@@ -16,6 +16,7 @@ from collections.abc import Mapping, Sequence
 from typing import Protocol
 
 from .. import playbooks
+from ..domain.ids import prompt_hash
 from ..domain.types import Json
 from ..llm import LLMClient, Request
 from ..read import plain_text
@@ -95,13 +96,21 @@ def _checked_date(date: str, text: str) -> str | None:
     return None
 
 
+def classify_task(file_name: str) -> str:
+    return f"TASK CLASSIFY\nFile name: {file_name}\nSay what kind of document this is.\nFormat: {CLASSIFY_FORMAT}"
+
+
+def classify_prompt() -> str:
+    """Which wording CLASSIFY is asked with: the system prompt and the task for a stand-in file name."""
+    return prompt_hash(system(), classify_task("document.pdf"))
+
+
 async def by_model(file_name: str, text: str, client: LLMClient, *, rules: Mapping[str, Json] | None = None) -> dict[str, Json] | None:
     """The CLASSIFY call. `text` is the start of the document. Code keeps the playbook only if it exists, the
     number only if it is on the pages read, the date only if `values` finds that date in the text read, or the
     text writes it as YYYY-MM-DD (also inside a time stamp). A part that fails keeps the value in `rules` (what
     `by_rules` gave) and sets `checked` false. None when the call fails."""
-    task = f"TASK CLASSIFY\nFile name: {file_name}\nSay what kind of document this is.\nFormat: {CLASSIFY_FORMAT}"
-    answer = await ask(client, Request(system(), text, task, "low", 300))
+    answer = await ask(client, Request(system(), text, classify_task(file_name), "low", 300))
     return None if answer is None else parse_classification(answer, text, rules or {})
 
 

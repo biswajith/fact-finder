@@ -73,7 +73,7 @@ async def read_voices(bid: Bid, no: int, client: LLMClient) -> BidDocument | Non
     d = bid.document(no)
     tagged = tag(await asyncio.to_thread(read_bytes, bid.data(d), d.file_name, d.doc_id))
     voices = await speakers.find_voices(tagged, client)
-    return None if voices is None else intake.set_voices(bid, no, voices)
+    return None if voices is None else intake.set_voices(bid, no, voices, prompt=speakers.who_prompt())
 
 
 async def suggest_speakers(bid: Bid, no: int, client: LLMClient) -> BidDocument | None:
@@ -87,7 +87,8 @@ async def suggest_speakers(bid: Bid, no: int, client: LLMClient) -> BidDocument 
     said = d.voices or {}
     units = [dataclasses.replace(u, speaker=said.get(u.id, "")) for u in tagged.anchors.values()]
     answer = await speakers.by_model(info, speakers.opening_text(units), intake.speakers_context(bid, no), client=client)
-    return None if answer is None else intake.set_speaker_model(bid, no, {k: dict(v) for k, v in answer.items()})
+    return None if answer is None else intake.set_speaker_model(bid, no, {k: dict(v) for k, v in answer.items()},
+                                                               prompt=speakers.speakers_prompt())
 
 
 # --- what a document is read against ------------------------------------------------------
@@ -261,6 +262,10 @@ class Reader:
             documents["alignment"] = result.alignment
         meta: dict[str, Json] = {"deal_id": text(result.report, "deal_id"), "run_id": result.run_id, "facts": len(result.facts),
                                  "pages": tagged.pages, "playbook": pb.key}
+        if result.prompts:
+            meta["prompts"] = dict(result.prompts)
+        if result.carried_prompts:
+            meta["carried_prompts"] = {k: [*v] for k, v in result.carried_prompts.items()}
         key = ResultKey(d.doc_id, d.sha256, version_of(version_for(config_for(pb, self.opts)), pb.key))
         return self.store.save(key, meta=meta, documents=documents, source=(d.file_name, self.bid.data(d)))
 

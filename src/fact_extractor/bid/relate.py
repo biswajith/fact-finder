@@ -32,6 +32,7 @@ from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass
 from typing import NamedTuple
 
+from ..domain.ids import prompt_hash
 from ..domain.records import Rec, as_list, is_q, items, rec_list, strs, text
 from ..domain.types import Json, UnitId
 from ..domain.units import Tagged, Unit
@@ -383,11 +384,28 @@ def _unit_json(row: Row, answer: tuple[str, list[Target]], names: Mapping[int, s
     return out
 
 
+def relate_prompt(kinds: Iterable[str]) -> str:
+    """Which wording RELATE is asked with: the system prompt for these kinds and the task for one stand-in unit."""
+    cand = Candidate("d1:p1.1", 1, "p1.1", "An earlier unit.", False)
+    return prompt_hash(system(kinds), relate_task([Row("p1.1", "d2:p1.1", "A unit.", (cand,), (cand,))]))
+
+
+def _prompts(job: Relating, asked: bool, keep: Mapping[str, Rec]) -> list[str]:
+    """The wordings the stored answers came from: this one when anything was asked, and the stored ones (or `unknown`) of
+    the answers kept from an earlier run."""
+    out = set(strs(job.stored, "prompts") or ["unknown"]) if keep and job.stored is not None else set()
+    if asked:
+        out.add(relate_prompt(job.pb.relations or ALL_KINDS))
+    return sorted(out)
+
+
 def _nothing_to_ask(job: Relating, out: Rec) -> Rec:
     """A document with nothing earlier to compare with makes no call; asking again keeps what was stored."""
     if job.only is not None and job.stored:
         out["units"] = items(job.stored, "units")
         out["incomplete"] = as_list(strs(job.stored, "incomplete"))
+        if job.stored.get("prompts"):
+            out["prompts"] = as_list(strs(job.stored, "prompts"))
     return out
 
 
@@ -425,7 +443,11 @@ async def relate(job: Relating, client: LLMClient, cfg: Config | None = None) ->
     keep = {text(u, "unit"): u for u in kept if u.get("kind")}
     asked = [r for r in rows.values() if job.only is None or r.unit in set(job.only)]
     answers, breaks = await _ask_rows(run, asked, job.pb, cfg=cfg)
-    return _assemble(job, rows, answers, run=run, keep=keep, breaks=breaks)
+    out = _assemble(job, rows, answers, run=run, keep=keep, breaks=breaks)
+    prompts = _prompts(job, bool(asked), keep)
+    if prompts:
+        out["prompts"] = as_list(prompts)
+    return out
 
 
 # --- references held back for RELATE ---------------------------------------------------------
