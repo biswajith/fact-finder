@@ -111,7 +111,7 @@ the model writes one row per event, and code checks its date and time against th
      missing from the PDF, is never an error (D 6.7): if one was flagged, **APP**. A real contradiction inside the
      document: **NOT APP: the document.**
    - **pair**: `answers/pairs.json` has the probability. 0.7 or more makes a conflict; 0.5 to 0.7 only marks the fact
-     `stale = "may conflict"` (`src/fact_extractor/bid/pairs.py:38-39` `REVIEW_BAND = 0.5`). The thresholds are
+     `stale = "may conflict"` (`src/fact_extractor/bid/pairs.py:39-40` `REVIEW_BAND = 0.5`). The thresholds are
      unmeasured (D 7.19, E30): a wrong one is **APP (known weak area)**.
    - **consistency**: raised when a fact was added or edited, at 0.7 or more against the 8 closest facts
      (`src/fact_extractor/ledger/consistency.py:32` `MAX_RELATED = 8`; D 11.1). Same rule as pair.

@@ -28,7 +28,7 @@ Use an entry only when the evidence matches it. An entry explains a BY DESIGN ve
 | E21 | The chat refuses an edit that drops figures | Unless the correction says it removes them | D 9.13; `src/fact_extractor/chat/guards.py:85-87` `def check_figures_kept` | Say that the figure should go |
 | E22 | A follow-up question makes the chat search again | The history holds only question and answer text | D 9.29; `src/fact_extractor/chat/history.py:4-5` `never tool results` | Nothing |
 | E23 | A summary row shows its facts marked "Not verified" | A figure in the row was not in the facts it cites, so the row's text is not shown | D 10.3; `src/fact_extractor/summaries/check.py:3-5` `Not verified` | Read the cited facts; Generate again |
-| E24 | A summary section is empty after a read | Its call failed (the error is stored) or it has no facts | `src/fact_extractor/summaries/sections.py:84` `ON_READ` | Press Generate |
+| E24 | A summary section is empty after a read | Its call failed (the error is stored) or it has no facts | `src/fact_extractor/summaries/sections.py:62` `ON_READ` | Press Generate |
 | E25 | A summary stays stale after a restart | The rebuild queue is in memory; a restart loses it | D 10.6 | Press Generate |
 | E26 | The first call of a reading shows 0 cached tokens | It warms the cache for the others | D 13.2 | Nothing |
 | E27 | Two documents dropped together: the second waits | One job at a time per bid | D 7.27; `src/fact_extractor/bid/jobs.py:1-2` `run one at a time` | Wait |

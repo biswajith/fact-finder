@@ -1,0 +1,1 @@
+When a row cannot hold every item in under 60 words, keep the figures (amounts, limits, dates, durations, counts, percentages) and shorten the words around them; never replace a figure with a general word such as 'specified' or 'required'.
