@@ -16,6 +16,7 @@ from __future__ import annotations
 
 from ..domain.records import Rec, strs, sub, text
 from ..text import missing_values
+from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
 from .points import doc_no
@@ -45,7 +46,7 @@ def warn_once_in_conflict(ctx: Ctx, fact_id: str) -> None:
     conflict = open_conflict(ctx, fact_id)
     if conflict is not None and fact_id not in ctx.conflict_warned:
         ctx.conflict_warned.add(fact_id)
-        raise ToolError(IN_CONFLICT.format(fact_id=fact_id, conflict_id=conflict["id"], title=text(conflict, "title")[:120]))
+        raise ToolError(fill(IN_CONFLICT, fact_id=fact_id, conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120]))
 
 
 def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
@@ -71,7 +72,7 @@ def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
     if known is None:
         return  # the tool reports an ID it does not know
     if target not in ctx.plan_changes:
-        raise ToolError(NOT_IN_PLAN.format(id=target))
+        raise ToolError(fill(NOT_IN_PLAN, id=target))
     if name == "edit_fact" and "text" in args:
         warn_once_in_conflict(ctx, target)
 
@@ -81,7 +82,7 @@ def check_rows_listed(listed: set[str], args: Rec) -> None:
     rows = args.get("row_ids")
     left = [r for r in rows if isinstance(r, str) and r not in listed] if isinstance(rows, list) else []
     if left:
-        raise ToolError(NOT_IN_PLAN.format(id=left[0]))
+        raise ToolError(fill(NOT_IN_PLAN, id=left[0]))
 
 
 def check_figures_kept(current: str, new: str) -> None:

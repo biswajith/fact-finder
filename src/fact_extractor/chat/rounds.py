@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec
 from ..llm import ToolCall, ToolSpec
+from ..text.templates import fill
 from .calls import CallPlan, assistant_calls, assistant_msg, stream_logged, system_msg, tool_msg, user_msg
 from .guards import unmade
 from .plan import Step, change_ids
@@ -155,7 +156,7 @@ def _send_back(s: TurnState, r: Round) -> bool:
         return False
     s.ctx.unmade_sent = True
     s.tlog.log("unmade_changes", ids=[*left], sent_back=True)
-    s.messages += [assistant_msg("".join(r.said)), system_msg(NOT_MADE.format(ids=", ".join(left)))]
+    s.messages += [assistant_msg("".join(r.said)), system_msg(fill(NOT_MADE, ids=", ".join(left)))]
     return True
 
 

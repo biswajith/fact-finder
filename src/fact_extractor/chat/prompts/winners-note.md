@@ -1,0 +1,1 @@
+A fact you found is no longer current: {pairs}. What the winning fact points to was searched (the search above): {questions}. Read what it found before you plan: plan the answer from the current facts.

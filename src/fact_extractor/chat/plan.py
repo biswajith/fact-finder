@@ -24,6 +24,7 @@ from typing import Protocol
 
 from ..domain.records import Rec, flag, recs, text
 from ..domain.types import Json
+from ..text.templates import fill
 from .planprompts import ASK_APPROVAL, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS
 
 VERDICTS = ("approve", "revise", "cancel", "new_request")
@@ -192,7 +193,7 @@ def ask_text(route: Route) -> str:
 
 def execute_prompt(steps: Sequence[Step], findings: str = "") -> str:
     """The plan to carry out, with what the lookups before it found."""
-    body = EXECUTE_PROMPT.format(steps=numbered(steps))
+    body = fill(EXECUTE_PROMPT, steps=numbered(steps))
     return f"{body}\n\nWhat you found while planning:\n{findings}" if findings else body
 
 

@@ -34,10 +34,10 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py` | The tool handlers |
 | `charts.py` | A chart's check against the facts it cites, and the stored charts |
 | `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
-| `tooltext.py` | Each tool's description (measured wording) |
+| `tooltext.py` | Each tool's description (measured wording): the constants load the entries of `prompts/tools.md` |
 | `guards.py` | The rules that refuse a tool call before or while it runs |
 | `search.py`, `points.py` | The ranked search over units and facts, and the "whole point" each hit comes with |
-| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 18), the state message, the compose and wrap-up prompts; the planning and judge prompts |
+| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 18), the state message, the compose and wrap-up prompts; the planning and judge prompts. Their words are the markdown files in `prompts/` (`system.md`, `answer-form.md`, `compose.md`, `wrap-up.md`, `plan-*.md`, `feedback*.md`); `breakdown.py` and `winners.py` load `breakdown-*.md` and `winners-*.md` the same way |
 | `history.py` | What is sent of the earlier conversation, and the prompt-cache key |
 | `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]` and `[[chart:]]` marker lines of a reply |
 | `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
@@ -63,7 +63,7 @@ The server builds the services once (`api/services.py`): the chat model (`llm/ch
 - **One cached prefix.** The system prompt is static, the history is cut in blocks, every call of a turn sends the same tool
   list, and all calls about one bid share a `cache_key`. Change any of these only with the cache in mind.
 - **Wording is measured.** The system prompt, the tool descriptions and the planning prompts were tuned with `fact-extractor eval
-  chat`; the prompt bytes are pinned by `tests/chat/test_chat_bytes.py`. Change them only with a measurement.
+  chat`; the prompt bytes are pinned by the prompt snapshot (`tests/test_prompt_snapshot.py`). Change them only with a measurement.
 
 ## 3. The turn
 
@@ -181,7 +181,7 @@ and each result goes back as a tool message. The loop ends when the model answer
 
 | Message | Content |
 | --- | --- |
-| System prompt | `prompt.SYSTEM_PROMPT`: rules 1 to 18 (below), the category and flag lists, how to write the answer, the two markers. Static |
+| System prompt | `prompt.SYSTEM_PROMPT` (`prompts/system.md`): rules 1 to 18 (below), the category and flag lists, how to write the answer, the two markers. Static |
 | History | The text of earlier questions and answers only, never tool results: a follow-up must search again. Up to 40 messages whole; past that the start moves in blocks of 20, always to a user message (`history.py`), so the prefix stays cached |
 | State | "Current state": fact counts by category, open conflicts, keyed values and how many need a person, and the answer-form reminder (`ANSWER_FORM`) |
 | The message | The customer's text |
@@ -209,7 +209,7 @@ and moves a marker written inside a sentence to its own line.
 
 ## 7. The tools
 
-The table is `tools.TOOLS`; descriptions are in `tooltext.py`, arguments in `args.py`. Every call of a turn sends the same list
+The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `tooltext.py`), arguments in `args.py`. Every call of a turn sends the same list
 (`PLAN_TOOL_SPECS`: the tools plus `update_plan` and `propose_plan`), and code decides what may run when.
 
 | Tool | Kind | Does |
@@ -288,7 +288,7 @@ It reports per case the messages, plans that waited, questions, model calls, too
 | --- | --- | --- |
 | What a tool does | its handler in `tools_read.py` / `tools_write.py` | `tests/chat/` for the tool |
 | A tool's arguments | `args.py` (the schema follows) | |
-| A tool's description, a rule, a planning prompt | `tooltext.py`, `prompt.py`, `planprompts.py` | measure with `eval chat`; update `tests/chat/test_chat_bytes.py` |
+| A tool's description, a rule, a planning prompt | `prompts/tools.md`, `prompts/system.md`, `prompts/plan-*.md` and the other files in `chat/prompts/` | measure with `eval chat`; regenerate the prompt snapshot (`tests/test_prompt_snapshot.py`) |
 | When a plan waits | `plan.why_ask` | DECISIONS 9.23 |
 | A new refusal | `guards.py`, with the reason in its docstring | |
 | Round limits | `EXPLORE_ROUNDS` (`explore.py`), `MAX_ROUNDS`, `PLAN_ROUNDS` (`rounds.py`) | |

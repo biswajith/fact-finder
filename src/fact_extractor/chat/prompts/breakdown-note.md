@@ -1,0 +1,1 @@
+Before your lookups the question was broken into the parts its answer is made of, and the question and each part were searched (the search above): {parts}. Read what it found before you look further: a fact that gives a part may answer the question, or be what the answer is computed from. Look up a part again only to read more of it.

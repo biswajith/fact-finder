@@ -487,7 +487,7 @@ Per-type reading rules (`playbooks/*.md`):
       covers it, it raises one in that turn, and it never gives a reason for a missed conflict it cannot see. On Caldera it
       agreed with the customer, raised nothing, and then said it had "not registered" the conflict, a step that does not
       exist.
-    - Sources: `bid/breaches.py`; `bid/process.py` `settle`; `bid/build.py` `_apply_answers`; `chat/prompt.py` rule 3.
+    - Sources: `bid/breaches.py`; `bid/process.py` `settle`; `bid/build.py` `_apply_answers`; `chat/prompts/system.md` rule 3.
 34. **RELATE sees who said a spoken unit, and their side.** (2026-12-02)
     - A unit from a call, the newer one or a candidate, is shown as `(name, side) text`, the side as buyer, buyer's
       adviser, bidder, another party or side not known. The prompt says to read we, our and us as the speaker's side.
@@ -498,7 +498,7 @@ Per-type reading rules (`playbooks/*.md`):
     - The chat, same ticket: it named Elena Ortiz for a line Tom Kessler said, the name taken from the fact next to it.
       A call fact's `source` now names each speaker with their side (`Tom Kessler (buyer) speaking`), and rule 11 says
       to name a speaker only as that fact's own source or cited text does.
-    - Sources: `bid/relate.py` `said`; `chat/points.py` `_speaking`; `chat/prompt.py` rule 11.
+    - Sources: `bid/relate.py` `said`; `chat/points.py` `_speaking`; `chat/prompts/system.md` rule 11.
 
 ## 8. Keyed values (b0103bf, units-9)
 
@@ -564,7 +564,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Restore writes an undo for each live change.
    - Reopening a conflict undoes its resolve, and the conflict's changes go with it.
    - Sources: `ledger/entries.py:1`; `ledger/service.py:155`; `ledger/service.py:146`; `ledger/service.py:320`; how-the-chat-works.html:335.
-3. **System prompt rules 1–15** (`chat/prompt.py:21-36`; the prompt bytes are pinned by `tests/chat/test_chat_bytes.py`):
+3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py`):
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.
    3. Never resolve a conflict without the customer's stated choice. A changed value updates every fact that states it.
@@ -582,20 +582,21 @@ Per-type reading rules (`playbooks/*.md`):
    15. A write-up the customer asks for is one `summarise` call; the reply carries its `[[summary:ID]]` marker (1.18).
    16. The compliance matrix's rows change only through its tools.
    17. A chart the customer asks for is one `chart` call, made after the facts it shows were read; the reply carries its `[[chart:ID]]` marker (1.19).
+   18. A fact marked replaced is not current: the answer says it was replaced and by what, citing both, and never gives it as what holds now (9.34).
 4. **Evidence behind the rules:**
    - Rule 2: a clarification merged into an extracted fact broke its citation, and the rebuilt summary replaced dollar limits with "specified" (1141f04).
    - Rule 3: "due date moved" handled as one edit left two facts stale (ddbd34a).
    - Rule 9: one search per round meant 9 to 11 calls; after the change, 3 to 6 (097a313).
    - Rule 10: "be brief" turned an outline into one sentence (f8001d9, 1a92a1a).
    - Note placement: "add a note" became a new fact in 3 of 5 runs, then 5 of 5 after the fix (2237cc1).
-5. **The answer-form rule is repeated next to each user message.** The model runs without reasoning and ignored a rule that sat only in the long prompt. Sources: `chat/prompt.py:64`; `chat/prompt.py:87`; 1a92a1a.
+5. **The answer-form rule is repeated next to each user message.** The model runs without reasoning and ignored a rule that sat only in the long prompt. Sources: `chat/prompts/answer-form.md`; `chat/prompt.py` `state_message`; 1a92a1a.
 6. **No reasoning in the tool loop.** gpt-6-luna returns HTTP 400 for tools plus reasoning effort.
    - The final reply is written by a separate compose call with no tools and low effort; the draft is the fallback.
-   - Sources: `llm/chat.py:25`; `chat/rounds.py:40`; b862976.
+   - Sources: `llm/chat.py:25`; `chat/rounds.py:41`; b862976.
 7. **Round limits.** Up to 8 rounds (16 heavy).
    - On the last round the tools are still sent but switched off, so the cache prefix matches.
    - A WRAP_UP prompt says what couldn't be confirmed.
-   - Sources: `chat/rounds.py:23-24`; `chat/prompt.py:78`.
+   - Sources: `chat/rounds.py:28-29`; `chat/prompts/wrap-up.md`.
 8. **Tool errors go back to the model as results; the loop never raises.** The stream always ends with `done`. Sources: `chat/tools.py:144`; `chat/turn.py:161`; how-the-chat-works.html:492.
 9. **The user message is stored before the loop**, so a dropped connection loses nothing. Sources: `chat/turn.py:124`; how-the-chat-works.html.
 10. **Search.**
@@ -610,9 +611,9 @@ Per-type reading rules (`playbooks/*.md`):
     - Why: the model must never answer from one row of eight, or one side of a disagreement.
     - Sources: 7e5e10b; `chat/points.py:29`; `chat/search.py:254`.
 12. **`get_fact` takes up to 20 IDs**; empty fields are omitted. Sources: 521e118; `chat/tools_read.py:20`.
-13. **`edit_fact` refuses an edit that drops more figures than it adds**, unless `values_removed` says the correction removes them. Amounts are compared by value. Source: `chat/guards.py:85`; `chat/tools_write.py:39`.
+13. **`edit_fact` refuses an edit that drops more figures than it adds**, unless `values_removed` says the correction removes them. Amounts are compared by value. Source: `chat/guards.py:86`; `chat/tools_write.py:39`.
 14. **`raise_conflict`:** each option's changes must do everything its text promises (an option promising a note carried no change). Sources: c7c22e6; `ledger/service.py:252`.
-15. **A fact in an open conflict.** An edit to it is sent back once, pointing to `resolve_conflict`. Why: the agent edited and left the conflict open. Source: `chat/guards.py:40`.
+15. **A fact in an open conflict.** An edit to it is sent back once, pointing to `resolve_conflict`. Why: the agent edited and left the conflict open. Source: `chat/guards.py:41`.
 16. **`[[source:ID]]` and `[[timeline:IDs]]` markers** are drawn from stored data.
     - Unknown IDs are dropped; a timeline needs 2 to 12 IDs; a marker inside a sentence is moved to its own line.
     - A third marker, `[[summary:ID]]`, names a write-up the `summarise` tool stored; one the bid does not have is dropped (1.18).
@@ -621,8 +622,8 @@ Per-type reading rules (`playbooks/*.md`):
     - Below 0.6 confidence, light is used; a failed call falls back to direct.
     - Clear-pick exception: a pick holding at least 0.60 and leading by 0.25 within 0.10 of the cut-off stands (direct 0.72 vs 0.25 at 0.58 confidence had forced approval of a plain lookup).
     - Sources: 84f1fe8; `web/planning.py` at caf54ab.
-18. **Plan feedback judge:** approve, revise, cancel or new_request. Anything short of a confident approve counts as revise, so no plan runs without a clear yes. Sources: `chat/judge.py:1`; `chat/judge.py:17`; `chat/plan.py:29`.
-19. **Plan output as JSON.** The light mode wrote its plan as JSON, not one run-on line (b715ab1); light is gone, and the JSON survives as the fallback when a plan is not proposed through the tool: `chat/planprompts.py:57`; `chat/explore.py:70`.
+18. **Plan feedback judge:** approve, revise, cancel or new_request. Anything short of a confident approve counts as revise, so no plan runs without a clear yes. Sources: `chat/judge.py:1`; `chat/judge.py:17`; `chat/plan.py:30`.
+19. **Plan output as JSON.** The light mode wrote its plan as JSON, not one run-on line (b715ab1); light is gone, and the JSON survives as the fallback when a plan is not proposed through the tool: `chat/prompts/plan-json.md`; `chat/explore.py:70`.
 20. **Heavy mode looks before it plans.**
     - Up to 4 read-only rounds, then a round where only `propose_plan` runs.
     - Steps name at most 4 facts by IDs a tool returned. A step naming more keeps its first 4; the rest go into the
@@ -634,11 +635,11 @@ Per-type reading rules (`playbooks/*.md`):
       named, so the next try writes it right.
     - Findings are kept for execution; an ambiguous message gets a question.
     - Why: "a model does not count its rounds".
-    - Sources: 28d4779; `chat/explore.py:1`; `chat/explore.py:4`; `chat/planprompts.py:8`.
-21. **An approved plan can't be reworded** until a tool result shows a step is wrong. An empty revise list means "no revision" (it must not drop the steps). Sources: `chat/tools_plan.py:98`; `chat/plan.py:199`.
+    - Sources: 28d4779; `chat/explore.py:1`; `chat/explore.py:4`; `chat/prompts/plan-rules.md`.
+21. **An approved plan can't be reworded** until a tool result shows a step is wrong. An empty revise list means "no revision" (it must not drop the steps). Sources: `chat/tools_plan.py:98`; `chat/plan.py:200`.
 22. **Plans list their changes, and unlisted changes are refused.** A plan's own text did not stop the model editing more than it said.
     - A running plan may be proposed again when a needed change wasn't listed; the new plan waits if risky.
-    - Sources: 60692ab, caf54ab; `chat/guards.py:57`; `chat/plan.py:31`; `chat/rounds.py:109`.
+    - Sources: 60692ab, caf54ab; `chat/guards.py:58`; `chat/plan.py:32`; `chat/rounds.py:110`.
     - The other way round too (2026-12-02): an answer that ends the plan while a listed change has no entry in the
       correction log this turn is sent back once (`NOT_MADE`); if the change is still not made when the loop ends, the
       reply ends with a line naming it (`NOT_MADE_NOTE`; matrix rows by the buyer's ID). Why: in eval case matrix-confirm
@@ -647,7 +648,7 @@ Per-type reading rules (`playbooks/*.md`):
       resolve makes count too. The first round of a plan that lists changes is held as a draft (like rounds after a tool
       round), so a false answer is never shown before it is sent back. Sources: `chat/guards.py` `unmade`;
       `chat/rounds.py` `_send_back`, `_not_made_note`.
-23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or rest on an `assumed` field. Sources: `chat/plan.py:62`; 2237cc1.
+23. **When asking matters (default "risky"):** the plan would change a record (a call or notes fact), change more than one fact, resolve a conflict, or rest on an `assumed` field. Sources: `chat/plan.py:63`; 2237cc1.
     - A plan that only reads but rests on an assumption waits too (2026-12-01). It used to answer at once and only say "I am assuming: …"; on Caldera, "all the requirements" was taken to mean Attachment A and proposal content, not every submission, commercial and contract term, and the customer wanted to confirm that reading before the answer, not read it afterwards.
 24. **Chat eval (25 cases × 3 runs).**
     - Plan with no stop: 68 of 75; plan with stop: 67; direct: 65; auto: 60 (worst).
@@ -685,7 +686,7 @@ Per-type reading rules (`playbooks/*.md`):
     - Every chat call logs `first_token_seconds`, so a slow start can be told from a slow stream.
     - Deferred: a stall retry (wait for first-token data; the 24 s call was a slow stream, which it would not have caught) and a leaner breakdown (the search is 0.5 s whatever its size, and 32 is tuned on one question only).
     - Unmeasured: the user tests by hand; the chat eval has not been run on these changes (0.6, 25: measure before relying on it).
-    - Sources: `chat/fastpath.py`; `chat/turn.py` `_show`; `chat/rounds.py` `_all_ticked`, `answer`; `chat/calls.py` `stream_logged`; `chat/planprompts.py` `ANSWER_NOW`.
+    - Sources: `chat/fastpath.py`; `chat/turn.py` `_show`; `chat/rounds.py` `_all_ticked`, `answer`; `chat/calls.py` `stream_logged`; `chat/prompts/plan-answer-now.md`.
 
 34. **A replaced fact names what replaced it, and the chat never gives it as current** (2026-12-02). On Caldera the user resolved "our notes plan to send Neil the SOC 2 report" against the RFP rule that all contact goes through procurement, choosing "Follow the rule (mark the plan replaced)". Two minutes later the chat answered "how are we sending the SOC 2 report?" with "Our deal notes say to send Neil…", from the replaced plan. The option had promised "a link to this one", but the choice set only the flag: `replaced_by` stayed empty, so neither the fact page nor the chat could say what replaced it.
     - **The link is derived on replay** (`ledger/replay.py` `_replacer`): an edit a conflict's choice makes that adds `replaced` sets `replaced_by` to that conflict's one other fact (every `replace_change` option is in a two-fact conflict). Derived, not stored, so choices made before this work too and nothing is rebuilt; a hand edit names no replacement, and removing the flag clears it. Undo and reopen drop it with the choice.
@@ -693,7 +694,7 @@ Per-type reading rules (`playbooks/*.md`):
     - `domain/words.py`: only a `replaced` mark promises the dimmed row and the link; "mark for review" (`unclear`) no longer does.
     - Measured (`evals/chat/caldera.yaml`, whose new `given` field makes the conflict choice before the conversation; 5 runs each): 10 of 10 answers say the plan was replaced, quote the rule with its penalty ("may result in disqualification") and cite the rule's ID. Before the consequence-and-ID wording, a re-ask on a copy dropped both. "How are we sending the SOC 2 report?" names the channel (procurement) in 2 of 5: the agent stops at the replacing rule and does not look up the rule on who to contact. Open.
     - Not attributed: the 20 resolvable Durham cases passed 14/20 on `runs-live` (19/20 on 2026-11-30). That bid has no replaced fact, so rule 18 cannot fire there; the other chat changes since 11-30 and run-to-run noise are untested.
-    - Sources: `ledger/replay.py` `_edit`, `_replacer`; `chat/prompt.py` rule 18; `chat/points.py` `mark_replaced`.
+    - Sources: `ledger/replay.py` `_edit`, `_replacer`; `chat/prompts/system.md` rule 18; `chat/points.py` `mark_replaced`.
 
 35. **When a lookup returns a replaced fact, one reasoning call writes what the winning fact points to, and that is searched before the planner goes on** (2026-12-02). After 34 the Caldera answer to "how are we sending the SOC 2 report?" said the plan was replaced by the rule "contacting other employees may disqualify", but named the one allowed contact in 0 to 2 of 5 runs. The planner (no reasoning, 6) read the winning rule and planned at once; told in its prompt to work out what the rule points to and look it up, it did so in 1 of 5. The judge cannot help: it only classifies the customer's reply to a shown plan.
     - `chat/winners.py`, called from `explore.lookups`: after the first lookup round whose results name a replaced fact with a winner (while rounds remain), one call with reasoning and no tools gets the question and each replaced/winning pair, and writes up to 4 short questions for what the winning fact requires, forbids or points to. They run as one search, added to the planner's conversation with a note, as the breakdown's are (32). Once a turn; a failed call or no questions leaves the planner as it was.
@@ -701,7 +702,7 @@ Per-type reading rules (`playbooks/*.md`):
     - With more facts to report, compose dropped the winning rule's penalty ("may result in disqualification") in 3 of 5 answers, despite rule 18. `COMPOSE_INSTRUCTION` now has compose work out, for each rule the reply uses, what the rule says happens when it is broken, and keep that with the rule. This holds for every answer, not only replaced facts.
     - Measured (`evals/chat/caldera.yaml`, 5 runs each): 10 of 10 pass. Every "how are we sending it" answer names the channel, keeps the penalty and cites the rule. The 20 resolvable Durham cases on `runs-live`: 16/20 (14/20 before the compose change, 19/20 on 2026-11-30); none of the four failures is about a rule's consequence, and the failing cases change between runs.
     - Replaces the sentences 34 had added to the explore prompt, which did not change what the planner looked up.
-    - Sources: `chat/winners.py`; `chat/explore.py` `lookups`; `chat/prompt.py` `COMPOSE_INSTRUCTION`; tests `tests/chat/test_chat_winners.py`.
+    - Sources: `chat/winners.py`; `chat/explore.py` `lookups`; `chat/prompts/compose.md`; tests `tests/chat/test_chat_winners.py`.
 
 36. **A disputed keyed value is not called current, and the answer names what a fact gives only by its role** (2026-12-02). Asked "how do you deliver the SOC 2 report?" on Caldera, the chat read the rule "all communication must go to the procurement contact below" and a fact naming Grace Liu, and answered "the procurement contact" without naming her. Every fact naming her carried `current_value: "(303) 555-0148 (this fact states Grace Liu…)"`: the `buyer.contact` key holds a name, a phone, an email and five other people, and while it is in an open conflict (needs_review) the value picked for now was shown as current, so the RFP's own statement read as replaced.
     - `chat/points.add_value` (once, for search, get_fact and about; it was in `search.py` and `tools_read.py`): when the key's status is needs_review, the fact gets `disputed_value` ("sources disagree on <key>: this fact states X, another states Y; a person must choose, so neither replaces the other"), not `current_value`. A settled value is still shown as current.
@@ -710,7 +711,7 @@ Per-type reading rules (`playbooks/*.md`):
     - Measured (`evals/chat/caldera.yaml`, new case `replaced-plan-deliver` with the customer's own words, 5 runs): Grace named in 3 of 5, from 0 of 5.
     - The follow-up of 35 now also runs on the breakdown's search: there it found the replaced plan and the planner proposed at once, with no lookup round of its own, so nothing followed the winning rule (1 of 5 runs). `winners_found` logs which facts the follow-up's search showed, since tool results are not logged: it showed a fact naming Grace in 4 of 4 runs where the step ran, so the remaining misses are in the answer, not the lookup.
     - Measured after (5 runs each): `replaced-plan-deliver` 4/5 (the step ran in 5 of 5; the miss had a Grace fact in its search and did not use it), `replaced-plan-how` 4/5, `replaced-plan-notes` 5/5.
-    - Sources: `chat/points.py` `add_value`; `chat/prompt.py` `COMPOSE_INSTRUCTION`; `chat/explore.py` `explore`; `chat/winners.py`; tests `tests/chat/test_chat_points.py`, `tests/chat/test_chat_winners.py`.
+    - Sources: `chat/points.py` `add_value`; `chat/prompts/compose.md`; `chat/explore.py` `explore`; `chat/winners.py`; tests `tests/chat/test_chat_points.py`, `tests/chat/test_chat_winners.py`.
 
 ## 10. Summaries
 
@@ -873,12 +874,12 @@ Per-type reading rules (`playbooks/*.md`):
 5. Run data is not tracked in git. Source: e1495e3.
 6. A failed log or check must not break the chat or the run. Sources: `chat/log.py:83`; `extract/pipeline.py:174`.
 7. The Playwright tests share one server for the whole run, so a test passes whatever ran before it, itself included: a test clears what it names before it makes it (`removeBid`, `resetChat`), and the e2e chat model answers by the customer's message, not by position. A script played in order was used up by the first test that chatted, and a later test passed on the reply an earlier one had left. Checked with `--repeat-each=3` and `--workers=3`. Sources: `web/e2e/helpers.ts:1`; `web/e2e/server.py:53`.
-8. **Every instruction written for a model lives in a markdown file next to the code that sends it** (2026-12-03, `docs/prompt-externalization-plan.md`; moved package by package, no byte sent to a model changes: `tests/test_prompt_snapshot.py` pins every text). So far: the playbooks' shared words (`playbooks/shared/`: `categories.md`, `flags.md`, `frame.md`) and every reading prompt (`extract/prompts/`: LABEL with its key and mention rules, split layers and JSON task, STATE, CHECK, XREF, CLASSIFY, WHO, SPEAKERS, PICTURE); the bid's (`bid/prompts/`: RELATE's system, kind lines and task frame, GROUP, the two pair-check questions, RULES) and the summaries' (`summaries/prompts/`: the fixed-row and key-dates systems, the rules on figures and pictures, the decisions preamble, each section's `about` text and row guides in `sections.md` as one `about:` line then `Row: guide` lines, the write-up's PLAN and WRITE).
+8. **Every instruction written for a model lives in a markdown file next to the code that sends it** (2026-12-03, `docs/prompt-externalization-plan.md`; moved package by package, no byte sent to a model changes: `tests/test_prompt_snapshot.py` pins every text). So far: the playbooks' shared words (`playbooks/shared/`: `categories.md`, `flags.md`, `frame.md`) and every reading prompt (`extract/prompts/`: LABEL with its key and mention rules, split layers and JSON task, STATE, CHECK, XREF, CLASSIFY, WHO, SPEAKERS, PICTURE); the bid's (`bid/prompts/`: RELATE's system, kind lines and task frame, GROUP, the two pair-check questions, RULES) and the summaries' (`summaries/prompts/`: the fixed-row and key-dates systems, the rules on figures and pictures, the decisions preamble, each section's `about` text and row guides in `sections.md` as one `about:` line then `Row: guide` lines, the write-up's PLAN and WRITE); the chat's (`chat/prompts/`: the system prompt's 18 rules, the answer form, the compose and wrap-up texts, the planning texts and refusals, the feedback judge, the 23 tool descriptions in `tools.md`, and the question breakdown's and the winning-fact lookups' systems and notes). The chat's state message and the texts shown to the customer or replayed as history (`ASK_APPROVAL`, `ASSUMING`, `CANCELLED`, `NO_PLAN`, `NOT_MADE_NOTE`) stay in code.
     - A file is the prompt byte for byte plus exactly one final newline: no front matter, no rewrapping, a text written with a backslash at the end of a line is one long line. A slot is `{name}` with a lower-case name; JSON braces are not slots. `text/templates.py` `load` fails at import unless the slots in the file are the ones the code names; `fill` replaces them in one pass, so braces or backslashes inside a value (a fact, a playbook body) are never expanded, and it refuses a missing or unused value or one that is not text. A file of several short texts has a `## NAME` line before each; the code names the entries and their order, because the order of a dict reaches the model.
     - What stays in Python: conditions, loops and parsing; whatever is also a contract with code (category codes, flag names, `CLASSIFY_FORMAT`, `STANDARD_KEYS`, the JSON field names and schemas); the spaces and newlines that join fragments; texts built from data.
     - A prompt edit changes the hash recorded with each stored answer (3.17) and the snapshot test; it does not re-read anything. A reading prompt edit still bumps `extract.VERSION` (3.12).
     - `tests/foundation/test_templates.py` also walks every `prompts/` and `shared/` folder: LF only, one final newline, no trailing spaces, and every file is loaded by some module. The wheel ships the markdown (`pyproject.toml` `artifacts`).
-    - Sources: `text/templates.py:1`; `playbooks/__init__.py:74`; `playbooks/definitions.py:1`; `extract/label.py:46`; `tests/foundation/test_templates.py:1`.
+    - Sources: `text/templates.py:1`; `playbooks/__init__.py:74`; `playbooks/definitions.py:1`; `extract/label.py:46`; `bid/prompts/`; `summaries/prompts/`; `chat/prompts/`; `tests/foundation/test_templates.py:1`.
 
 ## 16. Added in phase 0, from code the prune deleted
 
@@ -1020,7 +1021,7 @@ evidence were written before the work (PLAN.md, 2026-11-25) and held up.
    the clear-pick rule and the heavy-to-light fallback are deleted. The approval policy (`risky`, `always`, `never`) and the
    approval judge (approve, revise, cancel, new_request) are kept, because the plan path needs them.
    - Evidence: chat-eval, plan 146 to 150 of 170, auto 126 to 143, direct 115 (9.24, 9.25).
-   - Sources: `chat/turn.py:101`; `chat/plan.py:32`; `settings.py:19`.
+   - Sources: `chat/turn.py:101`; `chat/plan.py:33`; `settings.py:19`.
 3. **[REWRITE] `FACT_EXTRACTOR_CHAT_PLANNING` is refused unless it is `plan`**, and `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` takes only
    `risky`, `always` and `never` (16.4). Source: `settings.py:81`.
 4. **[REWRITE] BRIEF moves out of extraction into `summaries/`, at bid level.** One summary pipeline, run after the bid is built.
@@ -1110,7 +1111,7 @@ found little (one duplicated helper, two dead functions, 11 unused imports). Get
 those rules or removing features.
 
 **What phase gates showed** (against golden outputs captured from the old code): tagged text and anchors byte-identical; prompt
-bytes of every call kind identical (`tests/extract/test_prompt_bytes.py`, `tests/chat/test_chat_bytes.py`); IDs pinned; the
+bytes of every call kind identical (`tests/extract/test_prompt_bytes.py`, then `tests/chat/test_chat_bytes.py`, since replaced by the prompt snapshot `tests/test_prompt_snapshot.py`); IDs pinned; the
 Durham build and the ledger replay equal to the old output, except the one `key` conflict that is now emitted (Durham has one
 `needs_review` value), recorded as an intended difference; every route tested.
 

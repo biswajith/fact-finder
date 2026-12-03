@@ -1,0 +1,1 @@
+[{id}] is not in the changes the plan lists, so it was not changed. If the customer asked for this change, call propose_plan again with the steps not yet done and every change still to make listed, this one included; the customer may be asked first. Otherwise leave it, and say in your answer that you left it unchanged.
