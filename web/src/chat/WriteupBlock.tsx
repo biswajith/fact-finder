@@ -8,6 +8,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import { Chip } from '../ui/Chip';
 import { PictureCard, PictureImage, TableFigure } from '../ui/Exhibits';
 import { CiteChip } from './CiteChip';
+import { PinActions } from './PinActions';
 import styles from './WriteupBlock.module.css';
 
 type Section = Writeup['sections'][number];
@@ -55,8 +56,15 @@ function Checks({ w }: { w: Writeup }) {
 
 const plainText = (w: Writeup): string => [w.title, ...w.sections.flatMap((s) => ['', s.heading, s.text])].join('\n');
 
-/** The summary `writeupId` of the bid; `wide` when it has the whole page (pictures shown large). */
-export function WriteupBlock({ bid, writeupId, wide = false }: { bid: string; writeupId: string; wide?: boolean }) {
+interface BlockProps {
+  bid: string; writeupId: string;
+  wide?: boolean; // it has the whole page: pictures shown large
+  pinnable?: boolean; // in the chat: it can be pinned to the Overview or kept in the library
+  inCard?: boolean; // on an Overview widget, under the card's own title
+}
+
+/** The summary `writeupId` of the bid. */
+export function WriteupBlock({ bid, writeupId, wide = false, pinnable = false, inCard = false }: BlockProps) {
   const q = useWriteup(bid, writeupId);
   const labels = docLabels(useCurrentBid().documents);
   if (q.isPending) return <p className={styles.muted}>Loading the summary…</p>;
@@ -64,11 +72,12 @@ export function WriteupBlock({ bid, writeupId, wide = false }: { bid: string; wr
   const w = q.data;
   return (
     <article className={styles.writeup} aria-label={`Summary: ${w.title}`}>
-      <h3 className={styles.title}>{w.title}</h3>
+      {!inCard && <h3 className={styles.title}>{w.title}</h3>}
       {w.sections.map((s) => <OneSection key={s.heading} bid={bid} s={s} labels={labels} wide={wide} />)}
       <footer className={styles.foot}>
         <Checks w={w} />
         <span className={styles.actions}>
+          {pinnable && <PinActions bid={bid} stored={{ writeup_id: w.id }} />}
           {!wide && <Link to={`/bids/${bid}/summaries/${w.id}`}>Open as a page</Link>}
           <button type="button" className={styles.copy} onClick={() => void navigator.clipboard.writeText(plainText(w))}>Copy</button>
         </span>

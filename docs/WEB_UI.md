@@ -13,7 +13,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `src/fact_extractor/api/` | One router per area, the services they share, the wire models (`wire.py`) and the error handlers. No logic of its own |
 | `src/fact_extractor/ledger/` | The corrections log and what is replayed from it (section 5) |
 | `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log ([CHAT.md](CHAT.md)) |
-| `src/fact_extractor/summaries/` | The summaries behind the Overview, and the write-ups the chat writes on request |
+| `src/fact_extractor/summaries/` | The summaries behind the Overview, the Overview widgets (DEFINE, REFINE, writing them), and the write-ups the chat writes on request |
 | `src/fact_extractor/matrix/` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions (ledger `matrix` entries), the buyer's workbook. Design: `compliance-matrix-proposal.md` |
 | `web/src/` | The app: one folder per page (`overview/`, `facts/`, `matrix/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
@@ -37,7 +37,7 @@ React Router URLs. The server serves `index.html` for any path that is not under
 | `/` | Bids | The bids in a table: name, customer, due, documents, facts, status (Documents or Read), changed. Search. New bid |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
-| `/bids/:bid/overview` | Overview | Four tiles (open conflicts, risks, mandatory, unclear), a Key dates timeline, then a card for each summary section. Key dates, Submission and Go/no-go start open. A view picker (All, Bid, After award) and Update summaries. Each card shows the pictures and tables its rows rest on and ends in a link to the facts of its categories. Customize lets the team drag, resize, hide and add back cards; the layout is kept per bid |
+| `/bids/:bid/overview` | Overview | Four tiles (open conflicts, risks, mandatory, unclear), a Key dates timeline, then a card for each summary section. Key dates, Submission and Go/no-go start open. A view picker (All, Bid, After award) and Update summaries. Each card shows the pictures and tables its rows rest on and ends in a link to the facts of its categories. Customize lets the team drag, resize, hide and add back cards; the layout is kept per bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses and corrects them in words) or take one from the library. A widget card shows its write-up or pinned chart, says when it is being written or out of date, and how it is made (DECISIONS 10.12) |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
 | `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
 | `/bids/:bid/conflicts` | Conflicts | One inbox for every origin |
@@ -161,7 +161,12 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/summaries`, `POST .../summaries/generate` | The summaries (and whether they are being written); queue sections to be written again |
 | `GET /bids/{bid}/timeline?fact_ids=` | 1 to 12 facts as dated rows in time order |
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |
-| `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview card layout (or the default, `saved` false); save it; reset it |
+| `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview card layout (or the default, `saved` false); save it; reset it. The bid's widgets are cards too, by ID |
+| `GET /bids/{bid}/widgets`, `POST .../widgets` | The bid's widgets with what was written for each; add one (its own, or in the library and shown here), written in the background |
+| `POST /bids/{bid}/widgets/propose`, `/refine`, `/preview` | DEFINE a description; REFINE the facts in words; the facts a scope selects. Nothing is stored |
+| `PUT /bids/{bid}/widgets/{id}`, `POST .../{id}/write`, `POST .../{id}/library`, `DELETE .../{id}` | Edit a widget (a library one on every bid); write it again; keep it in the library; take it off the bid |
+| `POST /bids/{bid}/widgets/pin` | Pin a write-up (`writeup_id`) or chart (`chart_id`) the chat stored |
+| `GET /bids/{bid}/widgets/library`, `POST .../widgets/library/{id}`, `DELETE /widgets/library/{id}` | The library with the facts each would use here; show one on the bid; delete one from every bid |
 | `GET/DELETE /bids/{bid}/chat` | The conversation; clear it |
 | `POST /bids/{bid}/chat` | One customer message; the reply is a `text/event-stream` (section 4) |
 | `GET/DELETE /bids/{bid}/chat/sessions`, `.../sessions/{id}` | The session logs; delete one or all |
@@ -258,6 +263,8 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) and `summaries.json` |
 | `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, and `writeups/w_<hash>.json` (the stored write-ups) |
 | `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
+| `_bids/<bid>/widgets.json` | The bid's Overview widgets: its own definitions, the library widgets it shows, and what was written for each |
+| `_widgets/library.json` | The Overview widgets every bid can add |
 | `_docs/index.json` | Result key (document ID, file hash, pipeline version, playbook) to result folder |
 | `_pictures/<version>/<hash>.json` | One stored reading per image, by the image's hash: a picture is read once |
 | `_docs/<doc>/<result>/` | `meta.json`, `units.json`, `labels.json`, `facts.json`, `report.json`, `relations.json`, `alignment.json`, the source file |

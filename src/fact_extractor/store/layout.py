@@ -4,6 +4,7 @@
       _bids/<bid>/
         bid.json            the manifest: documents, speakers, order
         overview.json       the Overview card layout, once the team customised it
+        widgets.json        the Overview widgets of this bid: its own, the library's it shows, what was written for each
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
@@ -16,6 +17,8 @@
                             alignment.json, source.<ext>
       _pictures/
         <version>/<hash>.json   the model's reading of one picture, by the hash of its image: read once, reused
+      _widgets/
+        library.json        the Overview widgets every bid can add
 
 Every name that comes from outside is checked: one that would leave its folder raises `UnsafePath`.
 """
@@ -30,6 +33,7 @@ from .fs import check_name, safe_join, safe_name
 BIDS = "_bids"
 DOCS = "_docs"
 PICTURES = "_pictures"
+WIDGETS = "_widgets"
 
 
 @dataclass(frozen=True)
@@ -44,6 +48,11 @@ class BidPaths:
     def overview(self) -> Path:
         """How the bid's Overview is laid out: a view preference kept apart from the manifest."""
         return self.folder / "overview.json"
+
+    @property
+    def widgets(self) -> Path:
+        """The bid's Overview widgets: its own definitions, the library ones it shows, and what was written for each."""
+        return self.folder / "widgets.json"
 
     @property
     def files(self) -> Path:
@@ -193,6 +202,11 @@ class Layout:
     @property
     def index(self) -> Path:
         return self.docs / "index.json"
+
+    @property
+    def library(self) -> Path:
+        """The Overview widgets every bid can add."""
+        return self.root / WIDGETS / "library.json"
 
     def picture_reading(self, version: str, image_hash: str) -> Path:
         """Where the reading of one picture is kept, by the reading version and the hash of the image."""

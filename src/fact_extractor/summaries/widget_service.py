@@ -1,0 +1,142 @@
+"""Writing the Overview widgets of every bid (docs/overview-widgets-proposal.md).
+
+A widget is written with the chat's write-up pipeline (plan, check, write: DECISIONS 1.18) from the facts its scope
+selects, and what was written is kept with a fingerprint of those facts and the definition's version. Either changing
+makes it out of date. Widgets are written one at a time for each bid, in the background; a failed write keeps what was
+written before and records the error. A widget pinned from the chat keeps the write-up or chart it was pinned with.
+No FastAPI import here.
+"""
+
+from __future__ import annotations
+
+import asyncio
+from collections.abc import Sequence
+from dataclasses import dataclass, field
+
+from ..bid.manifest import Bid
+from ..bid.stored import units_by_no
+from ..domain.records import Rec, number, sub, text
+from ..domain.types import Json
+from ..ledger import BadRequest, Ledger, NotFound, State
+from ..llm import CompletionClient, ModelUnavailable
+from . import widgets as w
+from .fingerprint import decisions, input_hash
+from .writeup import Ask, write_up
+
+
+@dataclass
+class _Queue:
+    queued: list[str] = field(default_factory=list)
+    running: str | None = None
+    task: asyncio.Task[None] | None = None
+
+
+def _fingerprint(state: State, facts: Sequence[Rec]) -> str:
+    return input_hash(facts, decisions(state, facts))
+
+
+class WidgetService:
+    """The widgets of every bid: what each shows now, and writing them. One background task for each bid."""
+
+    def __init__(self, model: CompletionClient) -> None:
+        self.model = model
+        self._queues: dict[str, _Queue] = {}
+
+    def _queue(self, bid: Bid) -> _Queue:
+        return self._queues.setdefault(str(bid.paths.folder), _Queue())
+
+    # --- reading -----------------------------------------------------------------------------------
+
+    def _view(self, d: Rec, state: State, *, written: Rec, queue: _Queue) -> Rec:
+        facts = w.select(sub(d, "scope"), state.facts)
+        has = bool(text(written, "writeup_id") or text(written, "chart_id"))
+        stale = has and (text(written, "input_hash") != _fingerprint(state, facts) or number(written, "version", 1) != number(d, "version", 1))
+        error = written.get("error")
+        return {
+            **d, "writeup_id": text(written, "writeup_id"), "chart_id": text(written, "chart_id"),
+            "generated_at": text(written, "generated_at"), "stale": stale, "error": error if isinstance(error, str) else None,
+            "writing": text(d, "id") in queue.queued or queue.running == text(d, "id"),
+            "fact_count": len(facts), "sources": w.sources(facts),
+        }
+
+    def view(self, ledger: Ledger) -> list[Rec]:
+        state, bid = ledger.state(), ledger.bid
+        written = sub(w.read_bid(bid), "written")
+        queue = self._queue(bid)
+        return [self._view(d, state, written=sub(written, text(d, "id")), queue=queue) for d in w.on_bid(bid)]
+
+    def one(self, ledger: Ledger, widget_id: str) -> Rec:
+        found = next((v for v in self.view(ledger) if text(v, "id") == widget_id), None)
+        if found is None:
+            raise NotFound(f"no widget {widget_id} on this bid")
+        return found
+
+    # --- pinning ------------------------------------------------------------------------------------
+
+    def pin(self, ledger: Ledger, *, fields: Rec, shape: str, made: str, kept: Rec) -> Rec:
+        """A widget of this bid made from a write-up or chart the chat stored (`kept`: its `writeup_id` or `chart_id`),
+        written only when asked, from the facts the write-up or chart cites."""
+        d = {**w.definition({**fields, "refresh": "by_hand"}, shape=shape, made=made),
+             "pinned_from": text(kept, "writeup_id") or text(kept, "chart_id")}  # the chat's block knows it is pinned
+        state = ledger.state()
+        facts = w.select(sub(d, "scope"), state.facts)
+        w.add_own(ledger.bid, d)
+        w.save_written(ledger.bid, text(d, "id"), {**kept, "input_hash": _fingerprint(state, facts), "version": 1,
+                                                   "generated_at": w.now(), "error": None})
+        return self.one(ledger, text(d, "id"))
+
+    # --- scheduling (call from the event loop) -----------------------------------------------------
+
+    def write(self, ledger: Ledger, widget_id: str) -> None:
+        """Queue one widget to be written; it is written in the background."""
+        d = w.find(ledger.bid, widget_id)
+        if text(d, "shape") != "writeup":
+            raise BadRequest("a pinned chart is not written again here: ask the chat to draw it again")
+        queue = self._queue(ledger.bid)
+        if widget_id not in queue.queued:  # one already being written is queued again: it may have started from what changed
+            queue.queued.append(widget_id)
+        if queue.task is None or queue.task.done():
+            queue.task = asyncio.get_running_loop().create_task(self._work(ledger, queue))
+
+    async def _work(self, ledger: Ledger, queue: _Queue) -> None:
+        try:
+            while queue.queued:
+                queue.running = queue.queued.pop(0)
+                try:
+                    await self.build(ledger, queue.running)
+                finally:
+                    queue.running = None
+        finally:
+            queue.task = None
+
+    async def wait_idle(self) -> None:
+        """Return when no bid has a widget queued or being written."""
+        while tasks := [q.task for q in self._queues.values() if q.task is not None and not q.task.done()]:
+            await asyncio.gather(*tasks, return_exceptions=True)
+
+    # --- writing ------------------------------------------------------------------------------------
+
+    async def build(self, ledger: Ledger, widget_id: str) -> None:
+        """Write one widget now. A failure records `error` and keeps what was written before."""
+        bid = ledger.bid
+        try:
+            d = w.find(bid, widget_id)
+        except NotFound:
+            return  # taken off the bid while it waited
+        state = ledger.state()
+        facts = w.select(sub(d, "scope"), state.facts)
+        try:
+            if not facts:
+                raise ValueError("no fact fits this widget: change what it uses")
+            out = await write_up(self.model, bid.paths, Ask(text(d, "about"), facts, units_by_no(bid)))
+            result: Rec = {"writeup_id": text(out, "id"), "chart_id": "", "input_hash": _fingerprint(state, facts),
+                           "version": number(d, "version", 1), "generated_at": w.now(), "error": None}
+        except Exception as e:  # a failed write must not kill the queue
+            result = {"error": str(e) if isinstance(e, (ModelUnavailable, ValueError)) else f"{type(e).__name__}: {e}"}
+        w.save_written(bid, widget_id, result)
+
+
+def scope_from_cited(fact_ids: Sequence[str]) -> Rec:
+    """The scope of a pinned widget: exactly the facts the write-up or chart cites."""
+    ids: list[Json] = [*dict.fromkeys(fact_ids)]
+    return w.scope_of({"fact_ids": ids})

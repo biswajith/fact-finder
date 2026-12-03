@@ -1719,6 +1719,85 @@
         "title": "JobView",
         "type": "object"
       },
+      "LibraryView": {
+        "additionalProperties": false,
+        "properties": {
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/LibraryWidgetView"
+            },
+            "title": "Widgets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "widgets"
+        ],
+        "title": "LibraryView",
+        "type": "object"
+      },
+      "LibraryWidgetView": {
+        "additionalProperties": false,
+        "description": "A library widget, with the facts it would use on this bid.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "made": {
+            "title": "Made",
+            "type": "string"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/WidgetPreview"
+          },
+          "refresh": {
+            "enum": [
+              "on_open",
+              "by_hand"
+            ],
+            "title": "Refresh",
+            "type": "string"
+          },
+          "shape": {
+            "enum": [
+              "writeup",
+              "chart"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "shown": {
+            "title": "Shown",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "about",
+          "shape",
+          "refresh",
+          "made",
+          "version",
+          "shown",
+          "preview"
+        ],
+        "title": "LibraryWidgetView",
+        "type": "object"
+      },
       "LineView": {
         "additionalProperties": false,
         "properties": {
@@ -3369,6 +3448,462 @@
           "values"
         ],
         "title": "ValuesView",
+        "type": "object"
+      },
+      "WidgetFields": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "refresh": {
+            "default": "on_open",
+            "enum": [
+              "on_open",
+              "by_hand"
+            ],
+            "title": "Refresh",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "about",
+          "scope"
+        ],
+        "title": "WidgetFields",
+        "type": "object"
+      },
+      "WidgetIn": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "library": {
+            "default": false,
+            "title": "Library",
+            "type": "boolean"
+          },
+          "refresh": {
+            "default": "on_open",
+            "enum": [
+              "on_open",
+              "by_hand"
+            ],
+            "title": "Refresh",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "about",
+          "scope"
+        ],
+        "title": "WidgetIn",
+        "type": "object"
+      },
+      "WidgetPinIn": {
+        "additionalProperties": false,
+        "description": "A write-up or a chart the chat stored, to pin to the Overview: name one.",
+        "properties": {
+          "chart_id": {
+            "default": "",
+            "title": "Chart Id",
+            "type": "string"
+          },
+          "writeup_id": {
+            "default": "",
+            "title": "Writeup Id",
+            "type": "string"
+          }
+        },
+        "title": "WidgetPinIn",
+        "type": "object"
+      },
+      "WidgetPreview": {
+        "additionalProperties": false,
+        "description": "The facts a scope selects on this bid: how many, from where, and the first few.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "samples": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetSample"
+            },
+            "title": "Samples",
+            "type": "array"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          }
+        },
+        "required": [
+          "count",
+          "sources",
+          "samples"
+        ],
+        "title": "WidgetPreview",
+        "type": "object"
+      },
+      "WidgetPreviewIn": {
+        "additionalProperties": false,
+        "properties": {
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          }
+        },
+        "required": [
+          "scope"
+        ],
+        "title": "WidgetPreviewIn",
+        "type": "object"
+      },
+      "WidgetProposal": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/WidgetPreview"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "about",
+          "scope",
+          "preview"
+        ],
+        "title": "WidgetProposal",
+        "type": "object"
+      },
+      "WidgetProposeIn": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "title": "Description",
+            "type": "string"
+          }
+        },
+        "required": [
+          "description"
+        ],
+        "title": "WidgetProposeIn",
+        "type": "object"
+      },
+      "WidgetRefineIn": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          }
+        },
+        "required": [
+          "about",
+          "scope",
+          "said"
+        ],
+        "title": "WidgetRefineIn",
+        "type": "object"
+      },
+      "WidgetRefined": {
+        "additionalProperties": false,
+        "properties": {
+          "did": {
+            "title": "Did",
+            "type": "string"
+          },
+          "preview": {
+            "$ref": "#/components/schemas/WidgetPreview"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          }
+        },
+        "required": [
+          "scope",
+          "did",
+          "preview"
+        ],
+        "title": "WidgetRefined",
+        "type": "object"
+      },
+      "WidgetSample": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "text",
+          "level"
+        ],
+        "title": "WidgetSample",
+        "type": "object"
+      },
+      "WidgetScope": {
+        "additionalProperties": false,
+        "description": "Which facts a widget is written from. Kept so it runs on any bid; the page shows the facts it selects, not this.",
+        "properties": {
+          "codes": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Codes",
+            "type": "array"
+          },
+          "fact_ids": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "skip_levels": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Skip Levels",
+            "type": "array"
+          },
+          "without": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Without",
+            "type": "array"
+          },
+          "words": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Words",
+            "type": "array"
+          }
+        },
+        "title": "WidgetScope",
+        "type": "object"
+      },
+      "WidgetSource": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "level",
+          "label",
+          "count"
+        ],
+        "title": "WidgetSource",
+        "type": "object"
+      },
+      "WidgetView": {
+        "additionalProperties": false,
+        "description": "A widget on this bid: its definition, and what was written for it.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "chart_id": {
+            "title": "Chart Id",
+            "type": "string"
+          },
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "fact_count": {
+            "title": "Fact Count",
+            "type": "integer"
+          },
+          "generated_at": {
+            "title": "Generated At",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "made": {
+            "title": "Made",
+            "type": "string"
+          },
+          "origin": {
+            "enum": [
+              "bid",
+              "library"
+            ],
+            "title": "Origin",
+            "type": "string"
+          },
+          "pinned_from": {
+            "default": "",
+            "title": "Pinned From",
+            "type": "string"
+          },
+          "refresh": {
+            "enum": [
+              "on_open",
+              "by_hand"
+            ],
+            "title": "Refresh",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "enum": [
+              "writeup",
+              "chart"
+            ],
+            "title": "Shape",
+            "type": "string"
+          },
+          "sources": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetSource"
+            },
+            "title": "Sources",
+            "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "writeup_id": {
+            "title": "Writeup Id",
+            "type": "string"
+          },
+          "writing": {
+            "title": "Writing",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "about",
+          "scope",
+          "shape",
+          "refresh",
+          "origin",
+          "version",
+          "made",
+          "created",
+          "writeup_id",
+          "chart_id",
+          "generated_at",
+          "stale",
+          "writing",
+          "error",
+          "fact_count",
+          "sources"
+        ],
+        "title": "WidgetView",
+        "type": "object"
+      },
+      "WidgetsView": {
+        "additionalProperties": false,
+        "properties": {
+          "widgets": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetView"
+            },
+            "title": "Widgets",
+            "type": "array"
+          }
+        },
+        "required": [
+          "widgets"
+        ],
+        "title": "WidgetsView",
         "type": "object"
       },
       "WriteupChecksView": {
@@ -6397,6 +6932,587 @@
         "summary": "Set Value"
       }
     },
+    "/api/bids/{bid}/widgets": {
+      "get": {
+        "description": "The bid's widgets, its own and the library's it shows, each with what was written for it.",
+        "operationId": "list_widgets_api_bids__bid__widgets_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Widgets"
+      },
+      "post": {
+        "description": "A new widget, this bid's own or in the library (and shown here). It is written in the background.",
+        "operationId": "create_api_bids__bid__widgets_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Create"
+      }
+    },
+    "/api/bids/{bid}/widgets/library": {
+      "get": {
+        "description": "The library, each widget with the facts it would use on this bid.",
+        "operationId": "library_api_bids__bid__widgets_library_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LibraryView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Library"
+      }
+    },
+    "/api/bids/{bid}/widgets/library/{widget_id}": {
+      "post": {
+        "description": "Show a library widget on this bid; it is written from this bid's facts.",
+        "operationId": "add_from_library_api_bids__bid__widgets_library__widget_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add From Library"
+      }
+    },
+    "/api/bids/{bid}/widgets/pin": {
+      "post": {
+        "description": "A write-up or chart the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written.",
+        "operationId": "pin_api_bids__bid__widgets_pin_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetPinIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Pin"
+      }
+    },
+    "/api/bids/{bid}/widgets/preview": {
+      "post": {
+        "description": "The facts a scope selects on this bid.",
+        "operationId": "preview_api_bids__bid__widgets_preview_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetPreviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetPreview"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Preview"
+      }
+    },
+    "/api/bids/{bid}/widgets/propose": {
+      "post": {
+        "description": "What the reader asked to see, as a widget to check before it is made: one model call. Nothing is stored.",
+        "operationId": "propose_api_bids__bid__widgets_propose_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetProposeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetProposal"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Propose"
+      }
+    },
+    "/api/bids/{bid}/widgets/refine": {
+      "post": {
+        "description": "The facts a widget uses, corrected in the reader's words: one model call. Nothing is stored.",
+        "operationId": "refine_scope_api_bids__bid__widgets_refine_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetRefineIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetRefined"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refine Scope"
+      }
+    },
+    "/api/bids/{bid}/widgets/{widget_id}": {
+      "delete": {
+        "description": "Take a widget off this bid. A library widget stays in the library.",
+        "operationId": "remove_api_bids__bid__widgets__widget_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove"
+      },
+      "put": {
+        "description": "Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it.",
+        "operationId": "edit_api_bids__bid__widgets__widget_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetFields"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Edit"
+      }
+    },
+    "/api/bids/{bid}/widgets/{widget_id}/library": {
+      "post": {
+        "description": "Keep one of this bid's widgets in the library, for every bid. A widget pinned from the chat names this bid's facts,\nso its facts are first chosen by kind from what it shows (one model call).",
+        "operationId": "to_library_api_bids__bid__widgets__widget_id__library_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "To Library"
+      }
+    },
+    "/api/bids/{bid}/widgets/{widget_id}/write": {
+      "post": {
+        "description": "Write a widget again, now, from its facts as they are.",
+        "operationId": "write_api_bids__bid__widgets__widget_id__write_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write"
+      }
+    },
     "/api/jobs/{job}": {
       "get": {
         "operationId": "job_route_api_jobs__job__get",
@@ -6453,6 +7569,46 @@
           }
         },
         "summary": "Status"
+      }
+    },
+    "/api/widgets/library/{widget_id}": {
+      "delete": {
+        "description": "Delete a library widget: every bid that showed it drops it.",
+        "operationId": "delete_from_library_api_widgets_library__widget_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "widget_id",
+            "required": true,
+            "schema": {
+              "title": "Widget Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete From Library"
       }
     }
   }

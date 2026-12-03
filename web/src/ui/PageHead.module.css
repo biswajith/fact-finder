@@ -1,5 +1,6 @@
-.head { display: flex; align-items: flex-end; gap: var(--space-4); margin-bottom: var(--space-4); }
-.text { flex: 1; min-width: 0; }
+/* When the page is narrow (the assistant open beside it), the buttons go under the title rather than squeezing it away. */
+.head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.text { flex: 1 1 240px; min-width: 0; }
 .title { margin: 0; font-size: var(--font-xl); font-weight: 700; }
 .sub { margin-top: var(--space-1); color: var(--text-muted); font-size: var(--font-md); }
-.actions { display: flex; align-items: center; gap: var(--space-2); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); }

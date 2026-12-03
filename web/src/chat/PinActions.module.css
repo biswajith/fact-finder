@@ -1,0 +1,4 @@
+.actions { display: inline-flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.button { border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-weight: 600; cursor: pointer; }
+.button:hover:not(:disabled) { text-decoration: underline; }
+.button:disabled { color: var(--text-faint); cursor: default; }

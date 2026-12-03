@@ -1,0 +1,25 @@
+CATEGORIES
+B: buyer information (0 facts on this bid)
+C: contract details (0 facts on this bid)
+G: go/no-go gate (0 facts on this bid)
+X: disqualification criterion (0 facts on this bid)
+D: date (1 fact on this bid)
+S: submission delivery (0 facts on this bid)
+E: evaluation criterion (0 facts on this bid)
+R: requirement (0 facts on this bid)
+Q: contradiction (0 facts on this bid)
+PRIORITY: buyer priority (0 facts on this bid)
+DECIDER: decider or influencer (0 facts on this bid)
+BUDGET: buyer budget (0 facts on this bid)
+QUESTION: open question (0 facts on this bid)
+COMPETITOR: competitor intelligence (0 facts on this bid)
+ACTION: action for our team (0 facts on this bid)
+
+THE WIDGET SHOWS
+The dates
+
+ITS FACTS ARE PICKED BY
+{"codes": ["D"], "words": ["due"], "skip_levels": [], "without": []}
+
+THE READER SAYS
+leave out the call

@@ -684,3 +684,127 @@ class MatrixView(Wire):
     redo_calls: int  # at most this many to draft everything again
     problems: list[str]
     documents: list[FactDocument]
+
+
+# --- the Overview's widgets (docs/overview-widgets-proposal.md) -------------------------------------
+
+
+class WidgetScope(Wire):
+    """Which facts a widget is written from. Kept so it runs on any bid; the page shows the facts it selects, not this."""
+
+    codes: list[str] = []
+    words: list[str] = []
+    skip_levels: list[int] = []  # sources left out: 1 the RFP and addenda, 2 the call, 3 the team, 4 our notes
+    without: list[str] = []
+    fact_ids: list[str] = []  # a pinned widget: exactly these facts, on this bid only
+
+
+class WidgetSource(Wire):
+    level: int
+    label: str  # "the RFP and addenda", "the call", "the team", "our notes"
+    count: int
+
+
+class WidgetSample(Wire):
+    fact_id: str
+    text: str
+    level: int
+
+
+class WidgetPreview(Wire):
+    """The facts a scope selects on this bid: how many, from where, and the first few."""
+
+    count: int
+    sources: list[WidgetSource]
+    samples: list[WidgetSample]
+
+
+class WidgetFields(Wire):
+    title: str
+    about: str  # what the widget should show: the task the writer is given
+    scope: WidgetScope
+    refresh: Literal["on_open", "by_hand"] = "on_open"
+
+
+class WidgetIn(WidgetFields):
+    library: bool = False  # in the library for every bid (and shown on this one), or this bid's own
+
+
+class WidgetProposeIn(Wire):
+    description: str
+
+
+class WidgetRefineIn(Wire):
+    about: str
+    scope: WidgetScope
+    said: str  # the reader's correction, in words
+
+
+class WidgetPreviewIn(Wire):
+    scope: WidgetScope
+
+
+class WidgetPinIn(Wire):
+    """A write-up or a chart the chat stored, to pin to the Overview: name one."""
+
+    writeup_id: str = ""
+    chart_id: str = ""
+
+
+class WidgetProposal(Wire):
+    title: str
+    about: str
+    scope: WidgetScope
+    preview: WidgetPreview
+
+
+class WidgetRefined(Wire):
+    scope: WidgetScope
+    did: str  # what changed, for the reader
+    preview: WidgetPreview
+
+
+class WidgetView(Wire):
+    """A widget on this bid: its definition, and what was written for it."""
+
+    id: str
+    title: str
+    about: str
+    scope: WidgetScope
+    shape: Literal["writeup", "chart"]
+    refresh: Literal["on_open", "by_hand"]
+    origin: Literal["bid", "library"]
+    version: int
+    made: str
+    created: str
+    pinned_from: str = ""  # the write-up or chart of the chat it was pinned from
+    writeup_id: str  # what was written, empty until it is
+    chart_id: str  # a pinned chart
+    generated_at: str
+    stale: bool  # its facts or its definition changed after it was written
+    writing: bool
+    error: str | None
+    fact_count: int
+    sources: list[WidgetSource]
+
+
+class WidgetsView(Wire):
+    widgets: list[WidgetView]
+
+
+class LibraryWidgetView(Wire):
+    """A library widget, with the facts it would use on this bid."""
+
+    id: str
+    title: str
+    about: str
+    shape: Literal["writeup", "chart"]
+    refresh: Literal["on_open", "by_hand"]
+    made: str
+    version: int
+    shown: bool  # this bid already shows it
+    preview: WidgetPreview
+
+
+class LibraryView(Wire):
+    widgets: list[LibraryWidgetView]

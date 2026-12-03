@@ -1,7 +1,7 @@
 # Overview widgets: design
 
-First version, 2026-12-03; revised the same day so the reader sees the facts a widget uses, not its filter. A proposal,
-not accepted. A clickable mock is in `web/mock` (`/bids/durham/board`, `/library`).
+First version, 2026-12-03; revised the same day so the reader sees the facts a widget uses, not its filter. Accepted the
+same day; the first slice is built (see "Build plan"). A clickable mock is in `web/mock` (`/bids/durham/board`, `/library`).
 
 ## The idea
 
@@ -166,6 +166,33 @@ until after the port's baseline.
 6. **Suggestions** (optional). The model proposes widgets for a bid; the reader accepts.
 
 Phases 1 and 2 mostly join existing parts. Phases 3 and 4 are the real new work. Phase 6 should wait until 1 to 5 are used.
+
+## Build plan: the first slice (2026-12-03)
+
+Accepted to build. The first slice gets widgets working end to end; the rest of the phases follow. Built 2026-12-03:
+DECISIONS 10.12 records what was built and why.
+
+**Parity first.** The built-in cards stay on today's code path: `SummaryService`, its prompts and `summaries.json` are not
+touched, so phase 1's refactor is not needed for parity and is dropped. Widgets are a layer beside the summaries. A bid
+with no widget reads and shows exactly as before; the prompt snapshot test proves no existing prompt changed.
+
+**In this slice**
+
+| Part | What |
+| --- | --- |
+| Storage | `_bids/<bid>/widgets.json`: the bid's own definitions, the library widgets it shows, and what was written for each. `<runs>/_widgets/library.json`: the library |
+| `summaries/widgets.py` | Definitions, scope selection (categories, words, sources left out, or a fact list for a pinned widget), sources, the stores |
+| `summaries/define.py` + `prompts/widget-define.md`, `prompts/widget-refine.md` | DEFINE (a description to a definition) and REFINE (a correction in words to a new scope) |
+| `summaries/widget_service.py` | Writes a widget with the chat's write-up pipeline (plan, check, write), one at a time per bid in the background; stale by fingerprint or definition version |
+| `summaries/layout.py` | A layout may name the bid's widgets as cards; old layouts read as before |
+| `api/widgets.py` | List, propose, refine, preview, create, edit, write, pin a write-up or chart, save to the library, add from it, remove, delete from it |
+| Overview | A widget card (status, menu, "How this is made"), the Add widget dialog (describe, check the facts, correct in words; or from the library), the edit dialog |
+| Chat | "Pin to Overview" and "Save to library" on a write-up; "Pin to Overview" on a chart |
+| Tests | Unit and API tests with scripted model answers; Playwright: add from a description, pin from the chat, save to and add from the library |
+
+**Not in this slice:** profiles, suggestions, a library page of its own (the Add dialog holds it), shapes the model writes
+other than a write-up (table, list, chart), and selection by meaning (DEFINE picks categories and words; the reader checks
+the facts). A pinned chart is kept as drawn: out of date when its facts change, redrawn by asking the chat again.
 
 ## Questions, with recommended answers
 

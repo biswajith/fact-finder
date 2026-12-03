@@ -1,0 +1,69 @@
+"""DEFINE and REFINE: the two model calls that let a reader make a widget in words.
+
+DEFINE turns what the reader asks to see into a title, a task for the writer and a scope (categories and words). REFINE
+turns a correction in words ("also include cyber insurance", "leave out our notes") into a new scope. The reader never
+edits a scope directly: they see the facts it selects (`widgets.preview`) and correct them.
+"""
+
+from __future__ import annotations
+
+import json
+import re
+from collections import Counter
+from collections.abc import Sequence
+
+from ..domain.categories import CATEGORIES
+from ..domain.records import Rec, text
+from ..domain.types import Json
+from ..llm import CompletionClient
+from ..text.templates import load
+from .widgets import MAX_TITLE, scope_of
+
+DEFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-define.md")
+REFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-refine.md")
+MAX_SAID = 600
+
+
+def json_object(raw: str) -> Rec:
+    """The JSON object of an answer (a ```json fence is allowed); ValueError when there is none."""
+    m = re.search(r"\{.*\}", raw, re.S)
+    try:
+        data: Json = json.loads(m.group(0)) if m else None
+    except json.JSONDecodeError as e:
+        raise ValueError("the model's answer is not JSON") from e
+    if not isinstance(data, dict):
+        raise ValueError("the model's answer is not a JSON object")
+    return data
+
+
+def categories_block(facts: Sequence[Rec]) -> str:
+    """The categories the model may pick, with how many of the bid's facts each has."""
+    counts = Counter(text(f, "category") for f in facts if not f.get("deleted"))
+    return "\n".join(f"{code}: {name} ({counts.get(code, 0)} {'fact' if counts.get(code, 0) == 1 else 'facts'} on this bid)"
+                     for code, name in CATEGORIES.items())
+
+
+def _said(value: str, what: str) -> str:
+    out = value.strip()
+    if not out or len(out) > MAX_SAID:
+        raise ValueError(f"{what} must be 1 to {MAX_SAID} characters")
+    return out
+
+
+async def define(client: CompletionClient, description: str, facts: Sequence[Rec]) -> Rec:
+    """A proposed definition from what the reader asked for: title, about and scope. Nothing is stored."""
+    asked = _said(description, "the description")
+    raw = json_object(await client.ask(DEFINE_SYSTEM, f"CATEGORIES\n{categories_block(facts)}\n\nREQUEST\n{asked}", "WIDGET_DEFINE"))
+    title = (text(raw, "title").strip() or asked)[:MAX_TITLE]
+    return {"title": title, "about": text(raw, "about").strip() or asked, "scope": scope_of(raw)}
+
+
+async def refine(client: CompletionClient, *, about: str, scope: Rec, said: str, facts: Sequence[Rec]) -> Rec:
+    """The scope after the reader's correction, and one sentence saying what changed."""
+    correction = _said(said, "the correction")
+    now = scope_of(scope)
+    current = json.dumps({k: now[k] for k in ("codes", "words", "skip_levels", "without")})
+    user = (f"CATEGORIES\n{categories_block(facts)}\n\nTHE WIDGET SHOWS\n{about.strip()}\n\nITS FACTS ARE PICKED BY\n{current}"
+            f"\n\nTHE READER SAYS\n{correction}")
+    raw = json_object(await client.ask(REFINE_SYSTEM, user, "WIDGET_REFINE"))
+    return {"scope": {**scope_of(raw), "fact_ids": []}, "did": text(raw, "did").strip() or "Changed which facts it uses."}

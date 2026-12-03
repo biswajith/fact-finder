@@ -79,8 +79,31 @@ def _writeup_plan(user: str) -> str:
     return json.dumps({"title": "Summary of the bid", "sections": sections})
 
 
+def _define(user: str) -> str:
+    """DEFINE (Overview widgets): insurance asked for is the contract's insurance facts; anything else, the dates."""
+    asked = user.rsplit("REQUEST\n", 1)[-1].strip()
+    if "insurance" in asked.lower():
+        return json.dumps({"title": "Insurance requirements", "about": asked, "codes": ["C"], "words": ["insur"]})
+    return json.dumps({"title": "Key deadlines", "about": asked, "codes": ["D"], "words": ["due"]})
+
+
+def _refine(user: str) -> str:
+    """REFINE: "leave out our notes" leaves out level 4; "also include <word>" adds the word; the rest is kept."""
+    now = json.loads(user.split("ITS FACTS ARE PICKED BY\n", 1)[1].split("\n\nTHE READER SAYS", 1)[0])
+    said = user.rsplit("THE READER SAYS\n", 1)[-1].strip().lower()
+    if "our notes" in said:
+        return json.dumps({**now, "skip_levels": [4], "did": "Left out our own notes."})
+    word = said.removeprefix("also include").strip()
+    return json.dumps({**now, "words": [*now["words"], word], "did": f"Also took facts about {word}."})
+
+
 def summaries_model(system: str, user: str) -> str:
-    """The summaries model: the Overview's rows as the tests always had them, and the chat's write-ups (DECISIONS 1.18)."""
+    """The summaries model: the Overview's rows as the tests always had them, the chat's write-ups (DECISIONS 1.18), and
+    the Overview widgets' DEFINE and REFINE."""
+    if system.startswith("You turn what a member of a bid team asks to see"):
+        return _define(user)
+    if system.startswith("You correct which facts a widget"):
+        return _refine(user)
     if system.startswith("You plan a summary"):
         return _writeup_plan(user)
     if system.startswith("You write a summary"):

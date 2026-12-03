@@ -1,0 +1,186 @@
+// Making and changing a widget (docs/overview-widgets-proposal.md). The reader says what they want in words; the model
+// proposes it; the reader checks the facts it would use (how many, from where, a few of them) and corrects them in words.
+// The categories and words behind them are never shown. Or the reader adds one the team kept in the library.
+import {
+  ActionButton, AlertDialog, Button, ButtonGroup, Content, Dialog, DialogTrigger, Divider, Heading, Item, Radio, RadioGroup,
+  TabList, TabPanels, Tabs, Text, TextArea, TextField,
+} from '@adobe/react-spectrum';
+import { useState } from 'react';
+import type { LibraryWidget, Widget, WidgetPreview, WidgetScope } from '../api/types';
+import {
+  useAddFromLibrary, useCreateWidget, useDeleteFromLibrary, useEditWidget, useLibrary, usePreview, usePropose, useRefine,
+} from '../api/widgetQueries';
+import { usesText } from '../lib/widgetsView';
+import { LevelChip } from '../ui/Chip';
+import { InlineError } from '../ui/InlineError';
+import styles from './WidgetDialogs.module.css';
+
+interface Draft { title: string; about: string; scope: WidgetScope; preview: WidgetPreview }
+
+/** The facts a widget would use, and a box to correct them in words. */
+function FactsCheck({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
+  const refine = useRefine(bid);
+  const [said, setSaid] = useState('');
+  const [log, setLog] = useState<string[]>([]);
+  const p = draft.preview;
+  const apply = () => refine.mutate({ about: draft.about, scope: draft.scope, said }, {
+    onSuccess: (r) => {
+      setLog([...log, `${r.did} (${p.count} → ${r.preview.count} facts)`]);
+      onChange({ ...draft, scope: r.scope, preview: r.preview });
+      setSaid('');
+    },
+  });
+  return (
+    <section className={styles.facts} aria-label="The facts it uses">
+      <p className={styles.uses}><strong>{usesText(p.count, p.sources)}</strong></p>
+      {p.count === 0 && <p className={styles.warn}>No fact fits yet, so nothing would be written. Say below what it should take in.</p>}
+      <ul className={styles.samples}>
+        {p.samples.map((f) => <li key={f.fact_id}><LevelChip level={f.level} /> {f.text}</li>)}
+      </ul>
+      {p.count > p.samples.length && <p className={styles.more}>and {p.count - p.samples.length} more</p>}
+      {log.length > 0 && <ul className={styles.log} aria-label="Corrections">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      <form className={styles.refine} onSubmit={(e) => { e.preventDefault(); if (said.trim()) apply(); }}>
+        <TextField label="Not quite? Say what to add or leave out" value={said} onChange={setSaid} width="100%"
+          placeholder="For example: also include cyber insurance; leave out our own notes" />
+        <Button type="submit" variant="secondary" isDisabled={!said.trim() || refine.isPending}>Apply</Button>
+      </form>
+      {refine.isError && <InlineError title="The correction could not be made" error={refine.error} />}
+    </section>
+  );
+}
+
+function DraftFields({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
+  return (
+    <div className={styles.form}>
+      <TextField label="Title" value={draft.title} onChange={(title) => onChange({ ...draft, title })} width="100%" />
+      <TextArea label="What it should show" value={draft.about} onChange={(about) => onChange({ ...draft, about })} width="100%" />
+      <FactsCheck bid={bid} draft={draft} onChange={onChange} />
+    </div>
+  );
+}
+
+function Describe({ bid, close }: { bid: string; close: () => void }) {
+  const propose = usePropose(bid);
+  const create = useCreateWidget(bid);
+  const [asked, setAsked] = useState('');
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const [keep, setKeep] = useState<'bid' | 'library'>('bid');
+  const add = () => draft && create.mutate({ title: draft.title, about: draft.about, scope: draft.scope, refresh: 'on_open', library: keep === 'library' },
+    { onSuccess: close });
+  return (
+    <div className={styles.tab}>
+      {!draft ? (
+        <>
+          <TextArea label="What should it show?" value={asked} onChange={setAsked} width="100%" autoFocus
+            placeholder="For example: each insurance cover the contract asks for, with its minimum limit" />
+          {propose.isError && <InlineError title="It could not be proposed" error={propose.error} />}
+          <ButtonGroup align="end">
+            <Button variant="secondary" onPress={close}>Cancel</Button>
+            <Button variant="accent" isPending={propose.isPending} isDisabled={!asked.trim()}
+              onPress={() => propose.mutate(asked, { onSuccess: (p) => setDraft(p) })}>Propose</Button>
+          </ButtonGroup>
+        </>
+      ) : (
+        <>
+          <p className={styles.lead}>Proposed from your words. Check the facts it would use before it is written.</p>
+          <DraftFields bid={bid} draft={draft} onChange={setDraft} />
+          <RadioGroup label="Keep it" orientation="horizontal" value={keep} onChange={(v) => setKeep(v as 'bid' | 'library')}>
+            <Radio value="bid">On this bid only</Radio>
+            <Radio value="library">In the library, for every bid</Radio>
+          </RadioGroup>
+          {create.isError && <InlineError title="The widget could not be added" error={create.error} />}
+          <ButtonGroup align="end">
+            <Button variant="secondary" onPress={() => setDraft(null)}>Start again</Button>
+            <Button variant="accent" isPending={create.isPending} isDisabled={!draft.title.trim() || draft.preview.count === 0} onPress={add}>Add and write it</Button>
+          </ButtonGroup>
+        </>
+      )}
+    </div>
+  );
+}
+
+function LibraryItem({ bid, x, close }: { bid: string; x: LibraryWidget; close: () => void }) {
+  const add = useAddFromLibrary(bid);
+  const del = useDeleteFromLibrary(bid);
+  return (
+    <li className={styles.libItem} aria-label={x.title}>
+      <div className={styles.libText}>
+        <div className={styles.libTitle}>{x.title}</div>
+        <div className={styles.hint}>{x.about}</div>
+        <div className={styles.faint}>{usesText(x.preview.count, x.preview.sources)} · {x.made}</div>
+        {(add.error ?? del.error) && <InlineError title="That did not work" error={add.error ?? del.error} />}
+      </div>
+      <div className={styles.libButtons}>
+        <Button variant="secondary" isPending={add.isPending} onPress={() => add.mutate(x.id, { onSuccess: close })}>Add</Button>
+        <DialogTrigger>
+          <ActionButton isQuiet aria-label={`Delete ${x.title} from the library`}>Delete</ActionButton>
+          <AlertDialog variant="destructive" title={`Delete “${x.title}”?`} primaryActionLabel="Delete" cancelLabel="Cancel"
+            onPrimaryAction={() => del.mutate(x.id)}>
+            It goes from the library and from every bid that shows it. What was written for it stays in each bid’s chat folder.
+          </AlertDialog>
+        </DialogTrigger>
+      </div>
+    </li>
+  );
+}
+
+function FromLibrary({ bid, close }: { bid: string; close: () => void }) {
+  const library = useLibrary(bid);
+  const items = (library.data ?? []).filter((x) => !x.shown);
+  return (
+    <div className={styles.tab}>
+      {library.isError && <InlineError title="The library could not be loaded" error={library.error} />}
+      {library.data && items.length === 0 && <p className={styles.hint}>Nothing to add: the library is empty, or every widget in it is already on this bid.</p>}
+      <ul className={styles.libList}>{items.map((x) => <LibraryItem key={x.id} bid={bid} x={x} close={close} />)}</ul>
+      <ButtonGroup align="end"><Button variant="secondary" onPress={close}>Close</Button></ButtonGroup>
+    </div>
+  );
+}
+
+/** Add a widget: describe one, or take one from the library. */
+export function AddWidgetDialog({ bid, close }: { bid: string; close: () => void }) {
+  return (
+    <Dialog size="L">
+      <Heading>Add a widget</Heading>
+      <Divider />
+      <Content>
+        <Tabs aria-label="How to add a widget">
+          <TabList>
+            <Item key="describe"><Text>Describe one</Text></Item>
+            <Item key="library"><Text>From the library</Text></Item>
+          </TabList>
+          <TabPanels>
+            <Item key="describe"><Describe bid={bid} close={close} /></Item>
+            <Item key="library"><FromLibrary bid={bid} close={close} /></Item>
+          </TabPanels>
+        </Tabs>
+      </Content>
+    </Dialog>
+  );
+}
+
+/** Change a widget's title, what it shows, or the facts it uses. */
+export function EditWidgetDialog({ bid, w, close }: { bid: string; w: Widget; close: () => void }) {
+  const preview = usePreview(bid, w.scope, true);
+  const edit = useEditWidget(bid);
+  const [draft, setDraft] = useState<Draft | null>(null);
+  const current = draft ?? (preview.data ? { title: w.title, about: w.about, scope: w.scope, preview: preview.data } : null);
+  const save = () => current && edit.mutate({ id: w.id, fields: { title: current.title, about: current.about, scope: current.scope, refresh: w.refresh } },
+    { onSuccess: close });
+  return (
+    <Dialog size="L">
+      <Heading>Edit “{w.title}”</Heading>
+      <Divider />
+      <Content>
+        {w.origin === 'library' && <p className={styles.lead}>A library widget: a change shows on every bid that has it, and each is written again.</p>}
+        {preview.isError && <InlineError title="Its facts could not be loaded" error={preview.error} />}
+        {current && <DraftFields bid={bid} draft={current} onChange={setDraft} />}
+        {edit.isError && <InlineError title="The widget could not be saved" error={edit.error} />}
+      </Content>
+      <ButtonGroup>
+        <Button variant="secondary" onPress={close}>Cancel</Button>
+        <Button variant="accent" isPending={edit.isPending} isDisabled={!current || !current.title.trim()} onPress={save}>Save</Button>
+      </ButtonGroup>
+    </Dialog>
+  );
+}

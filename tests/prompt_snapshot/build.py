@@ -29,6 +29,7 @@ from fact_extractor.matrix import crosswalk, places
 from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.read import Heading, Page, Paragraph, cut_pages, tag
 from fact_extractor.summaries import prompt as s_prompt
+from fact_extractor.summaries import define as w_define
 from fact_extractor.summaries import writeup
 from fact_extractor.summaries.sections import SECTIONS
 
@@ -183,6 +184,18 @@ def _summaries(out: dict[str, str]) -> None:
     out["writeup/catalogue"] = writeup.catalogue(wfacts, shown)
     sections = [writeup.Section("Dates", ["P1"], "Due in March", [writeup.Claim("Proposals are due 2027-03-03", ["f_1"], [])])]
     out["writeup/writer-input"] = writeup.writer_input("The bid", sections, {"P1": shown[0]})
+    _widgets(out, wfacts)
+
+
+def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
+    """DEFINE and REFINE (Overview widgets): the systems, and each user message as sent."""
+    client = Scripted(completions=lambda _s, _u: '{"title": "Dates", "about": "The dates", "did": "Left out the call."}')
+    asyncio.run(w_define.define(client, "Every deadline, with its date", facts))  # type: ignore[arg-type]
+    asyncio.run(w_define.refine(client, about="The dates", scope={"codes": ["D"], "words": ["due"]}, said="leave out the call",
+                                facts=facts))  # type: ignore[arg-type]
+    (define_system, define_user), (refine_system, refine_user) = client.asked
+    out["widgets/define-system"], out["widgets/define-user"] = define_system, define_user
+    out["widgets/refine-system"], out["widgets/refine-user"] = refine_system, refine_user
 
 
 # --- the compliance matrix ----------------------------------------------------------------------

@@ -6,6 +6,7 @@ import type { Chart } from '../api/types';
 import { Chip } from '../ui/Chip';
 import { axes, gantt, tickText, ticks, valueAt, valueText, whenText } from '../lib/chartView';
 import { CiteChip } from './CiteChip';
+import { PinActions } from './PinActions';
 import styles from './ChartBlock.module.css';
 
 const COLOURS = ['blue', 'orange', 'green', 'purple', 'seafoam', 'magenta'].map((c) => `var(--spectrum-global-color-${c}-600)`);
@@ -135,15 +136,15 @@ function Values({ bid, c }: { bid: string; c: Chart }) {
   );
 }
 
-/** The chart `chartId` of the bid. */
-export function ChartBlock({ bid, chartId }: { bid: string; chartId: string }) {
+/** The chart `chartId` of the bid; `pinnable` in the chat, where it can be pinned to the Overview. */
+export function ChartBlock({ bid, chartId, pinnable = false }: { bid: string; chartId: string; pinnable?: boolean }) {
   const q = useChart(bid, chartId);
   if (q.isPending) return <p className={styles.muted}>Loading the chart…</p>;
   if (!q.data) return <p className={styles.muted}>This chart is not available.</p>;
-  return <Drawn bid={bid} c={q.data} />;
+  return <Drawn bid={bid} c={q.data} pinnable={pinnable} />;
 }
 
-function Drawn({ bid, c }: { bid: string; c: Chart }) {
+function Drawn({ bid, c, pinnable }: { bid: string; c: Chart; pinnable: boolean }) {
   const [ref, W] = useWidth();
   return (
     <figure className={styles.chart} aria-label={`Chart: ${c.title}`}>
@@ -158,6 +159,7 @@ function Drawn({ bid, c }: { bid: string; c: Chart }) {
           <ul>{c.dropped.map((d) => <li key={d}>{d}</li>)}</ul>
         </details>
       )}
+      {pinnable && <p className={styles.pin}><PinActions bid={bid} stored={{ chart_id: c.id }} /></p>}
     </figure>
   );
 }

@@ -1,0 +1,117 @@
+import { expect, test } from '@playwright/test';
+import { askChat, resetChat, resetWidgets } from './helpers';
+
+// Overview widgets (docs/overview-widgets-proposal.md). The scripted model proposes insurance widgets from the contract's
+// insurance facts and anything else from the dates, leaves out our notes when asked, and writes every summary from the
+// first facts it is given ("Summary of the bid").
+
+const INSURANCE = 'Each insurance cover the contract asks for, with its minimum limit';
+
+test.afterEach(async ({ request }) => resetWidgets(request, 'durham')); // Durham keeps only its built-in cards for the tests after
+
+test('a widget described in words is proposed with the facts it would use, corrected in words, and written on the Overview', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Add widget' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a widget' });
+  await dialog.getByRole('textbox', { name: 'What should it show?' }).fill(INSURANCE);
+  await dialog.getByRole('button', { name: 'Propose' }).click();
+
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('Insurance requirements');
+  const facts = dialog.getByRole('region', { name: 'The facts it uses' });
+  await expect(facts.getByText(/^Uses \d+ facts: \d+ from the RFP and addenda/)).toBeVisible(); // facts by source, never by category
+  await expect(facts.getByRole('listitem').first()).toContainText('insurance');
+
+  await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('leave out our notes');
+  await facts.getByRole('button', { name: 'Apply' }).click();
+  await expect(facts.getByRole('list', { name: 'Corrections' }).getByRole('listitem')).toHaveText([/^Left out our own notes\. \(\d+ → \d+ facts\)$/]);
+
+  await dialog.getByRole('button', { name: 'Add and write it' }).click();
+  await expect(dialog).toHaveCount(0);
+  const card = page.getByRole('region', { name: 'Insurance requirements' });
+  await expect(card.getByText('This bid', { exact: true })).toBeVisible();
+  await expect(card.getByRole('article', { name: 'Summary: Summary of the bid' }).getByText('✓ Checked: every figure is in the facts cited')).toBeVisible();
+
+  await card.getByRole('button', { name: 'How this is made' }).click();
+  const how = card.getByRole('definition').filter({ hasText: INSURANCE });
+  await expect(how).toBeVisible();
+  await expect(card.getByRole('term').filter({ hasText: 'Written' })).toBeVisible();
+});
+
+test('a summary from the chat is pinned to the Overview and kept in the library', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await resetChat(request, 'durham');
+  const chat = await askChat(page, 'Summarise the bid');
+  const summary = chat.getByRole('article', { name: 'Summary: Summary of the bid' });
+  await expect(summary.getByText('✓ Checked: every figure is in the facts cited')).toBeVisible();
+
+  await summary.getByRole('button', { name: 'Pin to Overview' }).click();
+  await expect(summary.getByRole('link', { name: 'On the Overview' })).toBeVisible();
+  await summary.getByRole('button', { name: 'Save to library' }).click();
+  await expect(summary.getByRole('link', { name: 'On the Overview and in the library' })).toBeVisible();
+  await expect(summary.getByRole('button', { name: 'Save to library' })).toHaveCount(0);
+
+  await summary.getByRole('link', { name: 'On the Overview and in the library' }).click();
+  await expect(page).toHaveURL(/\/bids\/durham\/overview$/);
+  const card = page.getByRole('region', { name: 'Summary of the bid' });
+  await expect(card.getByText('Library', { exact: true })).toBeVisible();
+  await expect(card.getByRole('article', { name: /^Summary: / })).toBeVisible();
+});
+
+test('a chart from the chat is pinned to the Overview as it was drawn', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await resetChat(request, 'durham');
+  const chat = await askChat(page, 'Chart the employees by type');
+  const chart = chat.getByRole('figure', { name: 'Chart: Employees by type' });
+  await chart.getByRole('button', { name: 'Pin to Overview' }).click();
+  await expect(chart.getByRole('link', { name: 'On the Overview' })).toBeVisible();
+  await expect(chart.getByRole('button', { name: 'Save to library' })).toHaveCount(0); // a chart is drawn by the chat, not written
+
+  await page.goto('/bids/durham/overview');
+  const card = page.getByRole('region', { name: 'Employees by type' });
+  await expect(card.getByRole('figure', { name: 'Chart: Employees by type' }).getByRole('img', { name: 'bar chart: Employees by type' })).toBeVisible();
+  await card.getByRole('button', { name: 'Actions for Employees by type' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Remove from this bid']);
+  await page.keyboard.press('Escape');
+});
+
+test('a library widget is added to the bid, edited, taken off it, and is still in the library', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  const made = await request.post('/api/bids/durham/widgets', {
+    data: { title: 'Key deadlines', about: 'Every deadline, with its date', scope: { codes: ['D'], words: ['due'] }, library: true },
+  });
+  expect(made.ok()).toBeTruthy();
+  const { id } = (await made.json()) as { id: string };
+  expect((await request.delete(`/api/bids/durham/widgets/${id}`)).ok()).toBeTruthy(); // in the library, not on the bid
+
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Add widget' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a widget' });
+  await dialog.getByRole('tab', { name: 'From the library' }).click();
+  const item = dialog.getByRole('listitem', { name: 'Key deadlines' });
+  await expect(item.getByText(/^Uses \d+ facts: /)).toBeVisible();
+  await item.getByRole('button', { name: 'Add' }).click();
+  await expect(dialog).toHaveCount(0);
+
+  const card = page.getByRole('region', { name: 'Key deadlines' });
+  await expect(card.getByText('Library', { exact: true })).toBeVisible();
+  await expect(card.getByRole('article', { name: 'Summary: Summary of the bid' })).toBeVisible();
+  await card.getByRole('button', { name: 'Actions for Key deadlines' }).click();
+  await page.getByRole('menuitem', { name: 'Edit…' }).click();
+  const edit = page.getByRole('dialog', { name: 'Edit “Key deadlines”' });
+  await expect(edit.getByText('A library widget: a change shows on every bid that has it, and each is written again.')).toBeVisible();
+  await edit.getByRole('textbox', { name: 'Title' }).fill('All deadlines');
+  await edit.getByRole('button', { name: 'Save' }).click();
+  const renamed = page.getByRole('region', { name: 'All deadlines' });
+  await expect(renamed.getByRole('article', { name: 'Summary: Summary of the bid' })).toBeVisible();
+  await renamed.getByRole('button', { name: 'How this is made' }).click();
+  await expect(renamed.getByRole('definition').filter({ hasText: 'version 2' })).toBeVisible();
+
+  await renamed.getByRole('button', { name: 'Actions for All deadlines' }).click();
+  await page.getByRole('menuitem', { name: 'Remove from this bid' }).click();
+  await expect(page.getByRole('region', { name: 'Submission instructions' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'All deadlines' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Add widget' }).click();
+  await page.getByRole('dialog', { name: 'Add a widget' }).getByRole('tab', { name: 'From the library' }).click();
+  await expect(page.getByRole('dialog', { name: 'Add a widget' }).getByRole('listitem', { name: 'All deadlines' })).toBeVisible();
+});

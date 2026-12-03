@@ -21,7 +21,7 @@ from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, 
 from ..read import mupdf
 from ..settings import Settings
 from ..store import Layout
-from ..summaries import SummaryService
+from ..summaries import SummaryService, WidgetService
 
 STATIC = Path(__file__).parent / "static"
 
@@ -123,10 +123,12 @@ class Services:
     static: Path = STATIC
     vectors: Vectors | None = None  # the chat's search by meaning; None: words only
     ledgers: Ledgers = field(init=False)
+    widgets: WidgetService = field(init=False)  # the Overview's widgets, written with the summaries' model
     pages: PageCache = field(default_factory=PageCache)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
+        object.__setattr__(self, "widgets", WidgetService(self.summaries.model))
 
 
 def real_services(settings: Settings) -> Services:

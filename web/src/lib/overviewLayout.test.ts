@@ -62,3 +62,8 @@ it('starts with the counts and Key dates full width, and draws only the sections
   expect(DEFAULT_LAYOUT.cards.slice(0, 3)).toEqual([{ key: 'tiles', width: 'full' }, { key: 'dates', width: 'full' }, { key: 'submission', width: 'half' }]);
   expect(drawn(DEFAULT_LAYOUT, [{ key: 'gates' }, { key: 'dates' }]).map((c) => c.key)).toEqual(['tiles', 'dates', 'gates']);
 });
+
+it('draws a widget card the bid has, and not one it no longer has', () => {
+  const l: Layout = { cards: [{ key: 'tiles', width: 'full' }, { key: 'wg_1', width: 'half' }, { key: 'wg_2', width: 'half' }], hidden: [] };
+  expect(drawn(l, [], [{ id: 'wg_2' }]).map((c) => c.key)).toEqual(['tiles', 'wg_2']);
+});

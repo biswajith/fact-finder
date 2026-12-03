@@ -19,9 +19,9 @@ export const DEFAULT_LAYOUT: Layout = {
   hidden: [],
 };
 
-/** The cards to draw: the counts always, a summary card only when the server sent that section. */
-export const drawn = (l: Layout, sections: { key: string }[]): LayoutCard[] =>
-  l.cards.filter((c) => c.key === TILES || sections.some((s) => s.key === c.key));
+/** The cards to draw: the counts always, a summary card only when the server sent that section, a widget when the bid has it. */
+export const drawn = (l: Layout, sections: { key: string }[], widgets: { id: string }[] = []): LayoutCard[] =>
+  l.cards.filter((c) => c.key === TILES || sections.some((s) => s.key === c.key) || widgets.some((w) => w.id === c.key));
 
 const indexOf = (l: Layout, key: string): number => l.cards.findIndex((c) => c.key === key);
 

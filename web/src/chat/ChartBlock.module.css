@@ -18,3 +18,4 @@
 .values th { background: var(--sunken); font-weight: 600; }
 .note { margin: var(--space-1) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
 .muted { color: var(--text-muted); font-size: var(--font-sm); }
+.pin { margin: var(--space-2) 0 0; font-size: var(--font-sm); }

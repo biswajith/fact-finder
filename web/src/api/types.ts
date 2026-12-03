@@ -39,6 +39,13 @@ export type Value = S['ValueView'];
 export type ValueBody = S['ValueIn'];
 export type Change = S['ChangeView'];
 export type Overview = S['OverviewView'];
+export type Widget = S['WidgetView'];
+export type WidgetScope = S['WidgetScope'];
+export type WidgetPreview = S['WidgetPreview'];
+export type WidgetProposal = S['WidgetProposal'];
+export type WidgetRefined = S['WidgetRefined'];
+export type WidgetFields = S['WidgetFields'];
+export type LibraryWidget = S['LibraryWidgetView'];
 export type SessionDeleted = S['SessionsDeleted'];
 
 export type MatrixView = S['MatrixView'];

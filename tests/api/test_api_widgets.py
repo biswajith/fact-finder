@@ -1,0 +1,126 @@
+"""The widget routes of a bid (docs/overview-widgets-proposal.md): propose, refine, preview, create, write, edit, pin from
+the chat, the library, and the Overview layout with widgets among its cards. The model is scripted."""
+
+import pytest
+from apikit import client, create_app, make_services, settings_for
+from ledger_kit import MORE, make_bid
+from widgetkit import DEFINED, REFINED, widget_model
+
+from fact_extractor.store import write_json
+from fact_extractor.summaries import SummaryService
+
+BID = "/api/bids/b1"
+SCOPE = {"codes": ["D"], "words": ["due"]}
+NEW = {"title": "Deadlines", "about": "Every deadline, with its date", "scope": SCOPE}
+
+
+@pytest.fixture
+def app(root):
+    make_bid(root.parent, MORE, name="b2", runs=root)
+    return create_app(settings_for(root), make_services(root, summaries=SummaryService(widget_model())))
+
+
+@pytest.fixture
+async def c(app):
+    async with client(app) as c:
+        yield c
+    await app.state.services.widgets.wait_idle()
+
+
+async def settled(app, c, wid, bid=BID):
+    await app.state.services.widgets.wait_idle()
+    return next(x for x in (await c.get(f"{bid}/widgets")).json()["widgets"] if x["id"] == wid)
+
+
+async def test_a_bid_starts_with_no_widget_and_its_layout_as_before(c):
+    assert (await c.get(f"{BID}/widgets")).json() == {"widgets": []}
+    assert [x["key"] for x in (await c.get(f"{BID}/overview/layout")).json()["cards"]][-1] == "questions"
+
+
+async def test_a_description_becomes_a_proposal_with_the_facts_it_would_use(c):
+    r = await c.post(f"{BID}/widgets/propose", json={"description": "the deadlines"})
+    assert r.status_code == 200
+    p = r.json()
+    assert p["title"] == DEFINED["title"] and p["scope"]["codes"] == ["D"] and p["preview"]["count"] == 3
+    assert p["preview"]["sources"] == [{"level": 1, "label": "the RFP and addenda", "count": 3}]
+    assert (await c.post(f"{BID}/widgets/propose", json={"description": " "})).status_code == 400
+
+
+async def test_a_correction_in_words_changes_the_facts(c):
+    r = (await c.post(f"{BID}/widgets/refine", json={"about": "Deadlines", "scope": SCOPE, "said": "not the questions one"})).json()
+    assert r["did"] == REFINED["did"] and r["scope"]["without"] == ["questions"] and r["preview"]["count"] == 2
+    assert (await c.post(f"{BID}/widgets/preview", json={"scope": {"codes": ["S"]}})).json()["count"] == 1
+
+
+async def test_a_new_widget_is_written_in_the_background_and_is_a_card(app, c):
+    r = await c.post(f"{BID}/widgets", json=NEW)
+    assert r.status_code == 200
+    v = r.json()
+    assert v["origin"] == "bid" and v["shape"] == "writeup" and v["writing"] is True and v["fact_count"] == 3
+    done = await settled(app, c, v["id"])
+    assert done["writeup_id"].startswith("w_") and not done["writing"] and not done["stale"] and done["error"] is None
+    writeup = (await c.get(f"{BID}/chat/writeups/{done['writeup_id']}")).json()
+    assert writeup["about"] == NEW["about"] and writeup["sections"][0]["fact_ids"] == ["f_d1", "f_d3"]  # facts it selected
+    layout = (await c.get(f"{BID}/overview/layout")).json()
+    assert layout["cards"][-1] == {"key": v["id"], "width": "half"}
+    assert (await c.put(f"{BID}/overview/layout", json={"cards": [{"key": v["id"], "width": "full"}], "hidden": []})).json()["cards"][0]["width"] == "full"
+
+
+async def test_an_edit_raises_the_version_and_writes_it_again(app, c):
+    v = (await c.post(f"{BID}/widgets", json=NEW)).json()
+    first = await settled(app, c, v["id"])
+    edited = (await c.put(f"{BID}/widgets/{v['id']}", json={**NEW, "title": "Due dates", "scope": {"codes": ["S"]}})).json()
+    assert edited["version"] == 2 and edited["title"] == "Due dates" and edited["fact_count"] == 1
+    again = await settled(app, c, v["id"])
+    assert again["writeup_id"] != first["writeup_id"] and not again["stale"]
+
+
+async def test_a_write_up_from_the_chat_is_pinned_as_it_was_written(app, c):
+    v = (await c.post(f"{BID}/widgets", json=NEW)).json()
+    writeup_id = (await settled(app, c, v["id"]))["writeup_id"]
+    await c.delete(f"{BID}/widgets/{v['id']}")
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"writeup_id": writeup_id})).json()
+    assert pinned["writeup_id"] == writeup_id and pinned["refresh"] == "by_hand" and pinned["made"] == "Pinned from the chat"
+    assert pinned["pinned_from"] == writeup_id
+    assert pinned["scope"]["fact_ids"] == ["f_d1", "f_d3"] and pinned["fact_count"] == 2 and not pinned["stale"] and not pinned["writing"]
+    assert (await c.post(f"{BID}/widgets/pin", json={"writeup_id": "w_0000000000"})).status_code == 404
+    assert (await c.post(f"{BID}/widgets/pin", json={})).status_code == 400
+
+
+async def test_a_chart_from_the_chat_is_pinned_and_not_written_again(app, c, root):
+    chart = {"id": "c_0123456789", "kind": "bar", "title": "Due dates", "unit": "", "created": "2026-12-03T00:00:00+00:00",
+             "points": [{"label": "Bids", "value": 3, "series": "", "fact_ids": ["f_d1"]}], "tasks": [], "dropped": []}
+    write_json(root / "_bids" / "b1" / "chat" / "charts" / "c_0123456789.json", chart)
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"chart_id": "c_0123456789"})).json()
+    assert pinned["shape"] == "chart" and pinned["chart_id"] == "c_0123456789" and pinned["title"] == "Due dates"
+    r = await c.post(f"{BID}/widgets/{pinned['id']}/write")
+    assert r.status_code == 400 and "ask the chat" in r.json()["detail"]
+
+
+async def test_a_pinned_widget_goes_to_the_library_with_its_facts_chosen_by_kind(app, c):
+    v = (await c.post(f"{BID}/widgets", json=NEW)).json()
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"writeup_id": (await settled(app, c, v["id"]))["writeup_id"]})).json()
+    moved = (await c.post(f"{BID}/widgets/{pinned['id']}/library")).json()
+    assert moved["origin"] == "library" and moved["scope"]["fact_ids"] == [] and moved["scope"]["codes"] == ["D"]  # DEFINE
+    assert (await c.post(f"{BID}/widgets/{pinned['id']}/library")).status_code == 400  # already there
+    library = (await c.get("/api/bids/b2/widgets/library")).json()["widgets"]
+    assert [(x["id"], x["shown"], x["preview"]["count"]) for x in library] == [(pinned["id"], False, 3)]
+
+
+async def test_a_library_widget_is_added_to_another_bid_written_there_and_deleted_everywhere(app, c):
+    v = (await c.post(f"{BID}/widgets", json={**NEW, "library": True})).json()
+    assert v["origin"] == "library"
+    added = (await c.post(f"/api/bids/b2/widgets/library/{v['id']}")).json()
+    assert added["origin"] == "library" and added["writing"] is True
+    assert (await settled(app, c, v["id"], "/api/bids/b2"))["writeup_id"].startswith("w_")
+    assert (await c.delete(f"/api/bids/b2/widgets/{v['id']}")).json() == {"ok": True}  # off b2, still in the library
+    assert [x["id"] for x in (await c.get(f"{BID}/widgets/library")).json()["widgets"]] == [v["id"]]
+    assert (await c.delete(f"/api/widgets/library/{v['id']}")).json() == {"ok": True}
+    assert (await c.get(f"{BID}/widgets")).json() == {"widgets": []}
+    assert (await c.delete(f"/api/widgets/library/{v['id']}")).status_code == 404
+
+
+async def test_an_unknown_widget_is_not_found(c):
+    for r in (await c.post(f"{BID}/widgets/wg_0000000000/write"), await c.delete(f"{BID}/widgets/nope"),
+              await c.post(f"{BID}/widgets/library/nope"), await c.put(f"{BID}/widgets/nope", json=NEW)):
+        assert r.status_code == 404

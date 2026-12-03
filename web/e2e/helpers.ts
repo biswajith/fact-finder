@@ -56,3 +56,15 @@ export async function undoFact(request: APIRequestContext, bid: string, factId: 
     expect((await request.post(`/api/bids/${bid}/changes/${c.id}/undo`)).ok(), `undoing the change ${c.id} to ${factId}`).toBeTruthy();
   }
 }
+
+/** Takes every widget off a bid and empties the library, so a widget test starts from the built-in cards only. */
+export async function resetWidgets(request: APIRequestContext, bid: string): Promise<void> {
+  const shown = (await (await request.get(`/api/bids/${bid}/widgets`)).json()) as { widgets: { id: string }[] };
+  for (const w of shown.widgets) {
+    expect((await request.delete(`/api/bids/${bid}/widgets/${w.id}`)).ok(), `taking the widget ${w.id} off ${bid}`).toBeTruthy();
+  }
+  const library = (await (await request.get(`/api/bids/${bid}/widgets/library`)).json()) as { widgets: { id: string }[] };
+  for (const w of library.widgets) {
+    expect((await request.delete(`/api/widgets/library/${w.id}`)).ok(), `deleting the library widget ${w.id}`).toBeTruthy();
+  }
+}

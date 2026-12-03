@@ -43,8 +43,8 @@ export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; te
       {splitBlocks(text, { streaming }).map((p, i) =>
         p.kind === 'text' ? <Markdown key={i} bid={bid} text={p.text} />
           : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
-            : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} />
-              : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} />
+            : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} pinnable />
+              : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} pinnable />
               : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>
   );

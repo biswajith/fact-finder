@@ -772,6 +772,215 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/widgets": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Widgets
+         * @description The bid's widgets, its own and the library's it shows, each with what was written for it.
+         */
+        get: operations["list_widgets_api_bids__bid__widgets_get"];
+        put?: never;
+        /**
+         * Create
+         * @description A new widget, this bid's own or in the library (and shown here). It is written in the background.
+         */
+        post: operations["create_api_bids__bid__widgets_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Library
+         * @description The library, each widget with the facts it would use on this bid.
+         */
+        get: operations["library_api_bids__bid__widgets_library_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/library/{widget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add From Library
+         * @description Show a library widget on this bid; it is written from this bid's facts.
+         */
+        post: operations["add_from_library_api_bids__bid__widgets_library__widget_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/pin": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Pin
+         * @description A write-up or chart the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written.
+         */
+        post: operations["pin_api_bids__bid__widgets_pin_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/preview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Preview
+         * @description The facts a scope selects on this bid.
+         */
+        post: operations["preview_api_bids__bid__widgets_preview_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/propose": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Propose
+         * @description What the reader asked to see, as a widget to check before it is made: one model call. Nothing is stored.
+         */
+        post: operations["propose_api_bids__bid__widgets_propose_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/refine": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Refine Scope
+         * @description The facts a widget uses, corrected in the reader's words: one model call. Nothing is stored.
+         */
+        post: operations["refine_scope_api_bids__bid__widgets_refine_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/{widget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit
+         * @description Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it.
+         */
+        put: operations["edit_api_bids__bid__widgets__widget_id__put"];
+        post?: never;
+        /**
+         * Remove
+         * @description Take a widget off this bid. A library widget stays in the library.
+         */
+        delete: operations["remove_api_bids__bid__widgets__widget_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/{widget_id}/library": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * To Library
+         * @description Keep one of this bid's widgets in the library, for every bid. A widget pinned from the chat names this bid's facts,
+         *     so its facts are first chosen by kind from what it shows (one model call).
+         */
+        post: operations["to_library_api_bids__bid__widgets__widget_id__library_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/widgets/{widget_id}/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write
+         * @description Write a widget again, now, from its facts as they are.
+         */
+        post: operations["write_api_bids__bid__widgets__widget_id__write_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job}": {
         parameters: {
             query?: never;
@@ -804,6 +1013,26 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/widgets/library/{widget_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete From Library
+         * @description Delete a library widget: every bid that showed it drops it.
+         */
+        delete: operations["delete_from_library_api_widgets_library__widget_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1550,6 +1779,40 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["StepView"][];
         };
+        /** LibraryView */
+        LibraryView: {
+            /** Widgets */
+            widgets: components["schemas"]["LibraryWidgetView"][];
+        };
+        /**
+         * LibraryWidgetView
+         * @description A library widget, with the facts it would use on this bid.
+         */
+        LibraryWidgetView: {
+            /** About */
+            about: string;
+            /** Id */
+            id: string;
+            /** Made */
+            made: string;
+            preview: components["schemas"]["WidgetPreview"];
+            /**
+             * Refresh
+             * @enum {string}
+             */
+            refresh: "on_open" | "by_hand";
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "writeup" | "chart";
+            /** Shown */
+            shown: boolean;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+        };
         /** LineView */
         LineView: {
             /** Id */
@@ -2173,6 +2436,209 @@ export interface components {
         ValuesView: {
             /** Values */
             values: components["schemas"]["ValueView"][];
+        };
+        /** WidgetFields */
+        WidgetFields: {
+            /** About */
+            about: string;
+            /**
+             * Refresh
+             * @default on_open
+             * @enum {string}
+             */
+            refresh: "on_open" | "by_hand";
+            scope: components["schemas"]["WidgetScope"];
+            /** Title */
+            title: string;
+        };
+        /** WidgetIn */
+        WidgetIn: {
+            /** About */
+            about: string;
+            /**
+             * Library
+             * @default false
+             */
+            library: boolean;
+            /**
+             * Refresh
+             * @default on_open
+             * @enum {string}
+             */
+            refresh: "on_open" | "by_hand";
+            scope: components["schemas"]["WidgetScope"];
+            /** Title */
+            title: string;
+        };
+        /**
+         * WidgetPinIn
+         * @description A write-up or a chart the chat stored, to pin to the Overview: name one.
+         */
+        WidgetPinIn: {
+            /**
+             * Chart Id
+             * @default
+             */
+            chart_id: string;
+            /**
+             * Writeup Id
+             * @default
+             */
+            writeup_id: string;
+        };
+        /**
+         * WidgetPreview
+         * @description The facts a scope selects on this bid: how many, from where, and the first few.
+         */
+        WidgetPreview: {
+            /** Count */
+            count: number;
+            /** Samples */
+            samples: components["schemas"]["WidgetSample"][];
+            /** Sources */
+            sources: components["schemas"]["WidgetSource"][];
+        };
+        /** WidgetPreviewIn */
+        WidgetPreviewIn: {
+            scope: components["schemas"]["WidgetScope"];
+        };
+        /** WidgetProposal */
+        WidgetProposal: {
+            /** About */
+            about: string;
+            preview: components["schemas"]["WidgetPreview"];
+            scope: components["schemas"]["WidgetScope"];
+            /** Title */
+            title: string;
+        };
+        /** WidgetProposeIn */
+        WidgetProposeIn: {
+            /** Description */
+            description: string;
+        };
+        /** WidgetRefineIn */
+        WidgetRefineIn: {
+            /** About */
+            about: string;
+            /** Said */
+            said: string;
+            scope: components["schemas"]["WidgetScope"];
+        };
+        /** WidgetRefined */
+        WidgetRefined: {
+            /** Did */
+            did: string;
+            preview: components["schemas"]["WidgetPreview"];
+            scope: components["schemas"]["WidgetScope"];
+        };
+        /** WidgetSample */
+        WidgetSample: {
+            /** Fact Id */
+            fact_id: string;
+            /** Level */
+            level: number;
+            /** Text */
+            text: string;
+        };
+        /**
+         * WidgetScope
+         * @description Which facts a widget is written from. Kept so it runs on any bid; the page shows the facts it selects, not this.
+         */
+        WidgetScope: {
+            /**
+             * Codes
+             * @default []
+             */
+            codes: string[];
+            /**
+             * Fact Ids
+             * @default []
+             */
+            fact_ids: string[];
+            /**
+             * Skip Levels
+             * @default []
+             */
+            skip_levels: number[];
+            /**
+             * Without
+             * @default []
+             */
+            without: string[];
+            /**
+             * Words
+             * @default []
+             */
+            words: string[];
+        };
+        /** WidgetSource */
+        WidgetSource: {
+            /** Count */
+            count: number;
+            /** Label */
+            label: string;
+            /** Level */
+            level: number;
+        };
+        /**
+         * WidgetView
+         * @description A widget on this bid: its definition, and what was written for it.
+         */
+        WidgetView: {
+            /** About */
+            about: string;
+            /** Chart Id */
+            chart_id: string;
+            /** Created */
+            created: string;
+            /** Error */
+            error: string | null;
+            /** Fact Count */
+            fact_count: number;
+            /** Generated At */
+            generated_at: string;
+            /** Id */
+            id: string;
+            /** Made */
+            made: string;
+            /**
+             * Origin
+             * @enum {string}
+             */
+            origin: "bid" | "library";
+            /**
+             * Pinned From
+             * @default
+             */
+            pinned_from: string;
+            /**
+             * Refresh
+             * @enum {string}
+             */
+            refresh: "on_open" | "by_hand";
+            scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "writeup" | "chart";
+            /** Sources */
+            sources: components["schemas"]["WidgetSource"][];
+            /** Stale */
+            stale: boolean;
+            /** Title */
+            title: string;
+            /** Version */
+            version: number;
+            /** Writeup Id */
+            writeup_id: string;
+            /** Writing */
+            writing: boolean;
+        };
+        /** WidgetsView */
+        WidgetsView: {
+            /** Widgets */
+            widgets: components["schemas"]["WidgetView"][];
         };
         /** WriteupChecksView */
         WriteupChecksView: {
@@ -4016,6 +4482,407 @@ export interface operations {
             };
         };
     };
+    list_widgets_api_bids__bid__widgets_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_api_bids__bid__widgets_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    library_api_bids__bid__widgets_library_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LibraryView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_from_library_api_bids__bid__widgets_library__widget_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    pin_api_bids__bid__widgets_pin_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetPinIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    preview_api_bids__bid__widgets_preview_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetPreviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetPreview"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_api_bids__bid__widgets_propose_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetProposeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetProposal"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refine_scope_api_bids__bid__widgets_refine_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetRefineIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetRefined"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_api_bids__bid__widgets__widget_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetFields"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_api_bids__bid__widgets__widget_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    to_library_api_bids__bid__widgets__widget_id__library_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_api_bids__bid__widgets__widget_id__write_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     job_route_api_jobs__job__get: {
         parameters: {
             query?: never;
@@ -4063,6 +4930,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusView"];
+                };
+            };
+        };
+    };
+    delete_from_library_api_widgets_library__widget_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                widget_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
