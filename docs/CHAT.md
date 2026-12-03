@@ -27,7 +27,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
 | `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.33) |
 | `breakdown.py` | A new question's parts: what its answer is made of, searched before the first lookup |
-| `winners.py` | When a lookup returns a replaced fact, what the fact that won points to (a contact, a channel, a form), searched before the planner goes on (DECISIONS 9.35) |
+| `winners.py` | When a lookup returns a replaced fact, what the fact that won points to (a contact, a channel, a form), searched before the planner goes on (DECISIONS 9.35); facts that only came as a fact's `same_section` are not followed |
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
@@ -108,6 +108,9 @@ that changes something is refused with "put this change in the plan as a step").
 (`EXPLORE_ROUNDS`); in one more round only `propose_plan` runs, because a model does not count its rounds. If the model writes
 a plan as text instead, it is parsed as JSON or numbered lines (`plan.parse_plan`). Failing both, one more call with tools
 switched off must write the plan as JSON. No plan at all: the turn runs as the plain tool loop and the plan record says so.
+A fact read while exploring brings the other facts of its section (section 7), and the `get_fact` description tells the
+model to read the items a fact points to there, and to search the section before it plans an answer that says they are not
+in the facts (DECISIONS 9.37).
 
 ### What a plan holds
 
@@ -237,6 +240,10 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 other documents linked to it (disagreements and replacements first, at most 12), with its open conflicts, and with its source
 document and, for a call, the speaker and side. So the model never answers from one row of eight or from one side of a
 disagreement.
+
+**A fact read brings its section** (`tools_read.section_facts`, DECISIONS 9.37): `get_fact` also returns the other facts
+cited in the same section of the same document (`same_section`, in document order, at most 12, the nearest), so a fact that
+counts or names items ("all five mandatory requirements") comes with the items. `search` hits do not carry it.
 
 **Search ranking** (`search.py`, pinned by `tests/chat/test_search_ranking.py`): a term counts once, by the square of its rarity
 among the searched rows; a term in the fact line counts a quarter more; the section heading and the cited text are searched
