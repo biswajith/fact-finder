@@ -22,6 +22,7 @@ from ..llm.picture import PictureCall, PictureClient
 from ..read.pictures import picture_image
 from ..store.fs import read_json_or, write_json
 from ..store.layout import Layout
+from ..text.templates import fill, load, load_sections
 
 # Change it when the prompt or the schema changes: a reading stored under another is not reused.
 # pic-2: items set apart by space are separate items; no lines that only say where something sits.
@@ -33,26 +34,7 @@ MAX_LINES = 80
 CONTEXT_CHARS = 400
 KINDS = ("diagram", "chart", "table", "plan_or_map", "screenshot", "photo", "logo_or_decoration", "signature", "other")
 
-SYSTEM = """You read one picture from a document a bid team must answer: a request for proposals, an addendum, a \
-form, or the team's own notes. Your reading takes the place of the picture for a reader who cannot see it, and each \
-line you write may become a requirement, a date, a number or a scope item the team relies on.
-
-Say what kind of picture it is, and whether it carries information. A logo, a seal, a signature, a decorative image \
-or a stock photo carries none: write no lines for it.
-
-For a picture that carries information, write one line per piece of information, in the order a reader would take \
-them in:
-- A table: one line per row, each cell as "column header: value".
-- A chart: what it measures, then each labelled value with its series and point. Give a value that is not labelled \
-only as "about" a number read off the axis, and only when it matters.
-- A diagram: one line per element with what it contains, and one per connection ("A sends X to B").
-- A plan, a map or a screenshot: one line per labelled part and what the labels say.
-Keep a group's items on the group's line, separated by semicolons. Items set apart by space, a line or a box are \
-separate items, even on one row: never join two into one name. Write no line that only says where something sits \
-or what shape it has ("left side", "top bar", "label"): say what it is and what it contains or connects.
-Copy names, numbers, dates and units exactly as the picture writes them. Write nothing the picture does not show: \
-the surrounding text is there to help you understand the picture, not to be repeated. Text you cannot read is \
-"illegible", never a guess."""
+SYSTEM = load("fact_extractor.extract", "prompts/picture-system.md")
 
 SCHEMA: dict[str, object] = {
     "type": "object",
@@ -152,16 +134,22 @@ def _near(units: Sequence[Unit], i: int, step: int) -> str:
     return units[j].text[:CONTEXT_CHARS] if 0 <= j < len(units) else ""
 
 
+_TASK = load_sections("fact_extractor.extract", "prompts/picture-task.md",
+                      names=("OPENING", "IN_SECTION", "NO_SECTION", "ALT", "BEFORE", "AFTER"),
+                      slots={"OPENING": ("page", "where"), "IN_SECTION": ("section",), "ALT": ("alt",),
+                             "BEFORE": ("text",), "AFTER": ("text",)})
+
+
 def task_for(units: Sequence[Unit], i: int) -> str:
     """What is sent with the picture: where it is, and the text around it."""
     u = units[i]
-    where = f", in the section \"{u.section}\"." if u.section else "."
-    parts = [f"Read this picture. It is on page {u.page_label or u.page} of the document{where}"]
+    where = fill(_TASK["IN_SECTION"], section=u.section) if u.section else _TASK["NO_SECTION"]
+    parts = [fill(_TASK["OPENING"], page=u.page_label or str(u.page), where=where)]
     if u.text.startswith("(picture: "):  # the alt text the file gives (domain/units.py picture_text)
-        parts.append(f"Its alt text: {u.text.removeprefix('(picture: ').removesuffix(')')}")
-    for label, text in (("The text just before it", _near(units, i, -1)), ("The text just after it", _near(units, i, 1))):
+        parts.append(fill(_TASK["ALT"], alt=u.text.removeprefix("(picture: ").removesuffix(")")))
+    for key, text in (("BEFORE", _near(units, i, -1)), ("AFTER", _near(units, i, 1))):
         if text:
-            parts.append(f"{label}: {text}")
+            parts.append(fill(_TASK[key], text=text))
     return "\n".join(parts)
 
 

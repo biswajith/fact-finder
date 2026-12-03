@@ -22,6 +22,7 @@ from ..llm import LLMClient, Request
 from ..read import plain_text
 from ..text import first_words, values
 from ..text.normalize import DATE_PATTERNS
+from ..text.templates import fill, load
 from .calls import ask
 
 FIRST_WORDS = 3000  # how much of the document the model reads
@@ -69,17 +70,14 @@ def by_rules(file_name: str, data: bytes) -> dict[str, Json]:
             "by": "rules", "checked": True}
 
 
+_SYSTEM = load("fact_extractor.extract", "prompts/classify-system.md", slots=("kinds", "format"))
+_TASK = load("fact_extractor.extract", "prompts/classify-task.md", slots=("file_name", "format"))
+
+
 def system() -> str:
     """The CLASSIFY system prompt: every playbook with its description."""
     kinds = "\n".join(f"- {pb.name}: {pb.description}" for pb in playbooks.all())
-    return f"""You sort the documents of one bid. You are shown the start of one document and say what kind it is.
-
-KINDS OF DOCUMENT
-{kinds}
-
-Answer with one line and nothing else, in this format:
-PLAYBOOK|issue number or -|date as YYYY-MM-DD or -
-PLAYBOOK is one kind from the list, written exactly as above. The issue number is the number the document gives itself within a series (for example the number of an addendum); write - when it states none. The date is the date the document says it was issued or written; write - when it states none. Use only what the text says. Do not guess."""
+    return fill(_SYSTEM, kinds=kinds, format=CLASSIFY_FORMAT)
 
 
 def _checked_number(number: str, text: str) -> int | None:
@@ -97,7 +95,7 @@ def _checked_date(date: str, text: str) -> str | None:
 
 
 def classify_task(file_name: str) -> str:
-    return f"TASK CLASSIFY\nFile name: {file_name}\nSay what kind of document this is.\nFormat: {CLASSIFY_FORMAT}"
+    return fill(_TASK, file_name=file_name, format=CLASSIFY_FORMAT)
 
 
 def classify_prompt() -> str:

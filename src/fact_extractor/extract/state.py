@@ -13,6 +13,7 @@ import re
 from collections.abc import Mapping, Sequence
 
 from ..playbooks import Playbook
+from ..text.templates import fill, load
 from ..text import STOP, missing_values, words
 from .label import NOTHING
 
@@ -28,17 +29,11 @@ _QUALIFIERS = {
 _MARKER = re.compile(r"(?:(?<=\s)|^)\(?([a-zA-Z]|\d{1,2})[.)]\s+(?=[A-Z])")
 
 
-def state_task(ids: Sequence[str], pb: Playbook) -> str:
-    noun = pb.noun
-    return f"""TASK STATE
-Write exactly one line for each of these {len(ids)} units, in this order:
-{", ".join(ids)}
+_TASK = load("fact_extractor.extract", "prompts/state-task.md", slots=("count", "ids", "noun", "nothing"))
 
-Line format: ID|statement
-The statement says the unit's point in plain words, under 30 words, for a reader who will not see {noun}. Say what {noun} says, no more: keep who must act, how binding it is (must, should, may), and its conditions. Name the form, the number, the deadline, the person. Copy numbers, amounts, and units exactly. Write dates as YYYY-MM-DD, with the time and time zone if {noun} gives them. Start a requirement with what the bidder must do. A statement is a sentence only: no category code, no flag, and never the | character.
-If the unit only continues or qualifies the unit before it, state the whole point the two make together.
-If the unit states no point, write: ID|{NOTHING}
-After the last line write: END|number of lines"""
+
+def state_task(ids: Sequence[str], pb: Playbook) -> str:
+    return fill(_TASK, count=str(len(ids)), ids=", ".join(ids), noun=pb.noun, nothing=NOTHING)
 
 
 # --- parsing ------------------------------------------------------------------------------

@@ -15,7 +15,7 @@ cached prefix (system prompt and document):
 | KEY | `ID\|key=value` | `key_votes` (3) | `KEY_LAYER = "key-1"` |
 | MENTIONS | `ID\|mentions` | `mention_votes` (3) | `MENTIONS_LAYER = "mentions-1"` |
 
-The constants are in `extract/label.py`, beside the task texts. The voters and parsers are the ones joined mode uses
+The constants are in `extract/label.py`; the task texts are in `extract/prompts/` (`layer-task.md`, `label-keys.md`, `label-mentions.md`). The voters and parsers are the ones joined mode uses
 (`parse_labels`, `parse_keys`, `parse_mentions`, `vote`, `vote_key`, `vote_mentions`); the parsers take the field of the line to
 read (`at=`; the defaults are the joined line's fields), so the voted result is the same `Voted` and everything after the vote
 (facts, `labels.json`, the report's counts) is unchanged. The KEY and MENTIONS calls do not see the label, so the code applies the

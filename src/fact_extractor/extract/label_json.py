@@ -15,6 +15,7 @@ from collections.abc import Iterator, Mapping, Sequence
 from typing import Literal
 
 from ..playbooks import Playbook
+from ..text.templates import fill, load, load_sections
 from .label import (CONTINUES, NOTHING, KeyValue, Label, Names, _names_of, clean_key, key_rules, label_of, mention_rules)
 
 Shape = Literal["array", "object"]
@@ -50,26 +51,20 @@ def label_schema(ids: Sequence[str], pb: Playbook, shape: Shape, *, keys: bool =
     return _closed({"units": {"type": "array", "items": entry}})
 
 
+_PACKAGE = "fact_extractor.extract"
+_TASK = load(_PACKAGE, "prompts/label-task-json.md",
+             slots=("count", "ids", "who", "fields", "continues", "nothing", "flags", "more", "rules"))
+_PARTS = load_sections(_PACKAGE, "prompts/label-json-parts.md", names=("ARRAY", "OBJECT", "MORE"))
+
+
 def label_task_json(ids: Sequence[str], pb: Playbook, shape: Shape, *, keys: bool = True,
                     known: Mapping[str, str] | None = None) -> str:
     """The LABEL task for JSON output: the line task's rules, with the answer format described as JSON fields."""
-    who = ('"units" is an array with one object for each unit, in this order, each with the unit\'s "id" and' if shape == "array"
-           else "The answer has one property for each unit ID, in this order, and each holds")
     fields = '"label", "also", "flags"' + (', "key", "value", "mentions"' if keys else "")
-    more = ('\nkey and value are the two parts of key=value, both empty when the unit has none. mentions is a list with one name '
-            'to an item, empty when there are none.\n' if keys else "\n")
+    more = "\n" + _PARTS["MORE"] + "\n" if keys else "\n"
     rules = f"{key_rules(pb, known)}\n{mention_rules()}\n" if keys else ""
-    return f"""TASK LABEL
-Answer for each of these {len(ids)} units, in this order:
-{", ".join(ids)}
-
-Answer format: JSON that follows the schema you were given. {who} these fields: {fields}.
-label is one of:
-- a category code, when the unit states a point;
-- {CONTINUES} when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
-- {NOTHING} when the unit states no point.
-A unit that makes two separate points of two categories gets the main one in label and the other in also. This is rare; also is empty otherwise.
-flags is a list of any of: {", ".join(pb.flags)}. Decide each flag for each unit on its own. Units labelled {CONTINUES} or {NOTHING} carry no flags.{more}{rules}Read each unit with the units around it before you label it."""
+    return fill(_TASK, count=str(len(ids)), ids=", ".join(ids), who=_PARTS["ARRAY" if shape == "array" else "OBJECT"],
+                fields=fields, continues=CONTINUES, nothing=NOTHING, flags=", ".join(pb.flags), more=more, rules=rules)
 
 
 # --- reading an answer --------------------------------------------------------------------

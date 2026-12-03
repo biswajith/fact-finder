@@ -94,7 +94,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Original: parse Gong JSON plus `[hh:mm:ss] Name:` lines. **[REVERSED → 75ccfe0]**
     - Now: a WHO model call says who speaks each line, in batches of 80 lines with 6 lines of context and 300 opening words.
     - Code keeps a name only if the document writes it.
-    - Sources: `extract/speakers.py:25`; `extract/speakers.py:205`; multi-document-build-plan.md:5.
+    - Sources: `extract/speakers.py:26`; `extract/speakers.py:186`; multi-document-build-plan.md:5.
 14. **Store `units.json` with every result.** The workspace used to rebuild units from the PDF, which fails for non-PDF forms. Sources: multi-document-build-plan.md:100-102; `store/layout.py:13`.
 15. **A picture is a unit** (x-3, 2026-12-01). Before, a reader dropped every picture, so nothing a diagram, chart or table drawn as an image said could become a fact or be shown.
     - IDs: `p3.f1`, from their own counter, so a picture never moves the ID of the text around it and no fact ID changes.
@@ -156,10 +156,10 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
 3. **Three separate kinds of call** (label, wording, contradictions). Mixing them lets one answer bend another; the statement can't influence the category. Source: fact-extraction-explained.html:259.
 4. **Label vocabulary:** a category code, `=` (continuation), `-` (no point), `?` (no answer).
    - A rare second code joined with `+` (e.g. `X+D`) becomes the fact's `also` category.
-   - Sources: `extract/label.py:19`; `extract/label.py:81`; `extract/label.py:169`.
+   - Sources: `extract/label.py:19`; `extract/prompts/label-task.md`; `extract/label.py:154`.
 5. **Majority vote.** With no majority, the category earliest in the precedence order wins.
    - Why: a missed fact costs more than an extra one; X and G are the costliest to miss.
-   - Sources: `extract/label.py:158`; fact-extraction-explained.html:269.
+   - Sources: `extract/label.py:143`; fact-extraction-explained.html:269.
 6. **Three votes.**
    - Why: one labelling is unstable, and two runs still differ on about 1 unit in 10.
    - Voting lifts code agreement from 0.84 to 0.90 and no further, so the 97% target failed.
@@ -174,7 +174,7 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
    - Why: model flags don't settle by vote. Mandatory agreed on 96 of 146 units; post-award on 28 of 57.
    - Cost: narrower than the model's flag (66 facts vs 140-250), because "Describe your approach" has no modal verb.
    - Sources: REV:238-240, 259, 292-295; `text/modal.py:7`; `extract/facts.py:136`.
-10. **Model flags** (post-award, risk, unclear, and per playbook tentative and precedence) are kept only if most agreeing votes set them. Source: `extract/label.py:170`.
+10. **Model flags** (post-award, risk, unclear, and per playbook tentative and precedence) are kept only if most agreeing votes set them. Source: `extract/label.py:155`.
 11. **"Judge every unit by the same standard, whatever the units around it got."** Source: `playbooks/rfp.md:38`.
 12. **Incomplete answers are not successes.**
     - A call covering fewer units than asked is re-sent once and the fuller answer is kept; if still short, the call is marked `incomplete`.
@@ -186,13 +186,13 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - Error or 120 s timeout: retry once; if it still fails, the call is marked failed and its units have one vote fewer.
     - Cut at the length limit: keep the lines written; the call is marked partial.
     - Sources: fact-extraction-explained.html:380; `extract/config.py:17`; `extract/calls.py:104`; `llm/retry.py:20`.
-15. **A label written in front of a statement** ("X: The City…") is ignored; the label always comes from the votes. Source: `extract/state.py:18`.
+15. **A label written in front of a statement** ("X: The City…") is ignored; the label always comes from the votes. Source: `extract/state.py:19`.
 16. **Hidden reasoning makes a label pass about 11k output tokens** (an estimate of 5k was wrong). Source: REV:241-242.
 17. **Playbooks.**
     - A playbook is a markdown file: a header that code reads (codes, flags, precedence, calls, relations, votes, level, visibility, sections, version) and a body that the model reads.
     - Parsed by a small parser; no YAML dependency.
     - Unknown keys raise `ValueError` naming the file.
-    - Sources: `playbooks/__init__.py:1`; `playbooks/__init__.py:142`; multi-document-design.html:512.
+    - Sources: `playbooks/__init__.py:1`; `playbooks/__init__.py:121`; multi-document-design.html:512.
 18. **One `ingest_document(…, playbook)`**, not per-type skills. The playbook is the parameter and the orchestration lives in code (proposed, not built; what was built is `bid/process.py:168`). Source: ingest-document-design.html:77.
 19. **Playbook refactor test.** The assembled prompt had to be byte-identical (snapshot test).
     - Why: a score comparison is unusable as a test because labels vary between runs.
@@ -247,19 +247,19 @@ Per-type reading rules (`playbooks/*.md`):
     - Bump the version whenever prompts or cutting change; a stored result under another version is not reused.
     - **[REWRITE]** The rewrite's pipeline is `x-1`: its prompts are those of units-9 byte for byte, and a result stores `origin` where it stored `source_call`. The counter restarts; units-2 to units-9 exist only in git history.
     - Source: `extract/pipeline.py:39`.
-13. **Statement from all units of a fact** (units-7), not the first unit alone. Sources: `extract/state.py:86`; `extract/state.py:140`.
+13. **Statement from all units of a fact** (units-7), not the first unit alone. Sources: `extract/state.py:81`; `extract/state.py:135`.
 14. **A statement that drops a qualifier or list item falls back to the source words** (units-8).
     - Qualifiers: exception, "either way", preference, optional.
     - Why: a reader must never see a rule without its exception or a list missing an item.
-    - Sources: `extract/state.py:22`; `extract/state.py:127`; `extract/state.py:140`.
-15. **Source words drop markdown emphasis**; the citation keeps the words as written (units-6). Sources: `extract/state.py:19`; `extract/state.py:146`; 18c4d00.
+    - Sources: `extract/state.py:23`; `extract/state.py:122`; `extract/state.py:135`.
+15. **Source words drop markdown emphasis**; the citation keeps the words as written (units-6). Sources: `extract/state.py:20`; `extract/state.py:141`; 18c4d00.
 16. **[REWRITE] `source_call` is now `origin`** on facts (pipeline version `x-1`). The value is the same: `LABEL` for a coded unit; `CHECK`, `XREF`, `CHECK,XREF` or `RELATE` for a contradiction; `user` for a fact a person adds. Nothing reads `source_call` any more. Source: `extract/facts.py:92`.
 17. **Each stored model answer records the hash of the prompt wording that gave it** (2026-12-03). A prompt edit never reaches what is already stored (3.12; the three hand-bumped versions `extract.VERSION`, `READ_VERSION` and the split layers' versions), and nothing said which wording a stored answer came from. `prompt_hash(*parts)` is the first 12 hex of SHA-256 over the parts as a JSON list; each module renders its own prompt with fixed stand-in inputs, at the time the answer is recorded (not at import, so a test can patch a constant), and hashes it. The hash covers the wording code adds and nothing of the document or the bid, so it changes with a prompt and with nothing else. Where it is kept:
     - the result's `meta.json`, `prompts`: `system`, `label` (and `key`, `mentions` in split mode), `state`, `check`, `xref`, for the kinds that ran; a reissue also writes `carried_prompts`, the distinct hashes of the votes it kept (`unknown` for a previous result with none);
     - a picture reading's `prompt`; `relations.json` `prompts` (the distinct hashes that contributed; `unknown` for answers kept from before); each category of `groups.json`, each answered entry of `pairs.json` and `answers/breaches.json` (RULES), each summary section, each write-up, and the matrix's BLOCKS, crosswalk and PLACE answers: `prompt`;
     - the manifest document's `prompts` (`classify`, `who`, `speakers`), written only when not empty; the annotator's label file line `# annotator_prompt`.
     - **Record only.** Nothing is asked again because a hash differs, no cache key, storage key, result key, fact ID or input hash changes, and a record without the field loads and reads as unknown. The write-up's `prompt` is added after its ID is computed. The chat's replies, the add/edit consistency check and the chat's breakdown and winner lookups are not recorded: their output lives only in the session log, not in a stored answer. The API leaves the record out (the write-up and document views drop it); the OpenAPI file does not change.
-    - Sources: `domain/ids.py:43`; `extract/pipeline.py:192`; `bid/process.py:266`; `bid/reissue.py:163`; `extract/pictures.py:180`; `bid/relate.py:387`; `bid/group.py:122`; `bid/pairs.py:186`; `bid/breaches.py:79`; `summaries/prompt.py:81`; `summaries/writeup.py:308`; `matrix/service.py:229`; `extract/classify.py:103`; `eval/annotate.py:63`; `api/views.py:21`; `api/chat.py:74`; `tests/foundation/test_prompt_records.py:1`; `docs/prompt-externalization-plan.md`.
+    - Sources: `domain/ids.py:43`; `extract/pipeline.py:192`; `bid/process.py:266`; `bid/reissue.py:163`; `extract/pictures.py:168`; `bid/relate.py:387`; `bid/group.py:122`; `bid/pairs.py:186`; `bid/breaches.py:79`; `summaries/prompt.py:81`; `summaries/writeup.py:308`; `matrix/service.py:229`; `extract/classify.py:101`; `eval/annotate.py:63`; `api/views.py:21`; `api/chat.py:74`; `tests/foundation/test_prompt_records.py:1`; `docs/prompt-externalization-plan.md`.
 
 ## 4. Citations and IDs
 
@@ -287,7 +287,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Why: asking for YYYY-MM-DD reformatting and also requiring the number to "appear in the cited text" failed correct facts.
    - Sources: REV:10-18; `text/normalize.py:1`.
 2. **The fact is parsed strictly; the source generously.** A date also yields its year, day and month, and number words count. Source: `text/normalize.py:1`.
-3. **Cited text includes the section heading of each cited ID**, so "Section 4.2" passes. Sources: REV:16-18; `extract/state.py:149`.
+3. **Cited text includes the section heading of each cited ID**, so "Section 4.2" passes. Sources: REV:16-18; `extract/state.py:144`.
 4. **Glued PDF text is re-spaced, source side only.** Letter or underscore → digit, and lower → upper case, get a space; digit → letter does not (so 10k and 1st survive).
    - Evidence: cleared all 8 false flags on Durham and 3 on Ulster.
    - Sources: 4ef6229; `text/normalize.py:261`; `text/normalize.py:264`.
@@ -296,9 +296,9 @@ Per-type reading rules (`playbooks/*.md`):
    - Sources: 18c4d00; `text/normalize.py:30`.
 6. **Spelled-out numbers are read whole** ("ninety-five thousand" = 95000), but separate words aren't joined ("three and two"). Sources: 0d93efc; `text/normalize.py:113`.
 7. **Time edge cases.** "4.2" and "3:1" are not times (a 2-digit minute is required); noon and midnight may appear as 12:00. Sources: `text/normalize.py:35`; `text/normalize.py:40`.
-8. **STATE text is used only when every figure is in the fact's units**; otherwise the source words are shown. A wrong figure is never shown as the RFP's. Sources: `extract/state.py:140`; fact-extraction-explained.html:288.
-9. **The same figure check applies to** summary rows, Key dates rows, CHECK lines and CLASSIFY date and number answers. Sources: `summaries/check.py:21`; `extract/check.py:88`; `extract/classify.py:95`; multi-document-design.html:595.
-10. **Lenient parsing of model output lines** (`validate.py`, deleted in the rewrite; the rules live on in `extract/check.py:54` and `extract/label.py:71`):
+8. **STATE text is used only when every figure is in the fact's units**; otherwise the source words are shown. A wrong figure is never shown as the RFP's. Sources: `extract/state.py:135`; fact-extraction-explained.html:288.
+9. **The same figure check applies to** summary rows, Key dates rows, CHECK lines and CLASSIFY date and number answers. Sources: `summaries/check.py:21`; `extract/check.py:74`; `extract/classify.py:93`; multi-document-design.html:595.
+10. **Lenient parsing of model output lines** (`validate.py`, deleted in the rewrite; the rules live on in `extract/check.py:40` and `extract/label.py:104`):
     - "S|END|39" (code before END) is accepted.
     - A `|` inside the fact is recovered.
     - A flag written in the IDs field is moved to the note.
@@ -325,19 +325,19 @@ Per-type reading rules (`playbooks/*.md`):
    - attachments named differently across places
 
    Source: docs/xref-measurement.md:152-158.
-5. **Verification rules a-f** (REV:123-133; code: `extract/xref.py:337` rules a to c, `extract/xref.py:348` d, `extract/xref.py:359` e, `extract/xref.py:568` f):
+5. **Verification rules a-f** (REV:123-133; code: `extract/xref.py:314` rules a to c, `extract/xref.py:325` d, `extract/xref.py:336` e, `extract/xref.py:545` f):
    - a: the target is missing.
    - b: the target is blank or "intentionally left blank".
    - c: the reference has no target or is blank.
    - d: fewer than half of a quoted title's words are in the target.
    - e: the above/below direction is wrong.
    - f: one attachment identifier has two names, or one name has two identifiers, across the whole document.
-6. **Lines are dropped** when the unit is unknown or the reference text is not in the unit. Source: `extract/xref.py:313`.
+6. **Lines are dropped** when the unit is unknown or the reference text is not in the unit. Source: `extract/xref.py:290`.
 7. **What is never an error:**
    - External references (laws, statutes).
    - An attachment missing from the PDF; it is often supplied separately and should be listed as "files to obtain".
    - Source: docs/xref-measurement.md:92-95.
-8. **Rule f reads identifiers from every unit**, not only the ones the model listed, because the model copies short references and misses list entries. Source: `extract/xref.py:476`.
+8. **Rule f reads identifiers from every unit**, not only the ones the model listed, because the model copies short references and misses list entries. Source: `extract/xref.py:453`.
 9. **Merging with CHECK.** A verified problem merges with a CHECK line when they overlap on units or the CHECK wording names its subject, giving one Q fact with source `CHECK,XREF` and the CHECK wording. Source: `extract/facts.py:154`.
 10. **XREF never fails the run**; a bug in verification must not cost the run. Source: `extract/pipeline.py:167`.
 11. **XREF output cap is 12000 tokens.** Reasoning counts against it, and 8000 was cut once. Source: `extract/config.py:25`.
@@ -346,7 +346,7 @@ Per-type reading rules (`playbooks/*.md`):
     - Decided by the manifest, not by what is read yet; a reference held before its target is read is settled when RELATE runs again.
     - Code settles a held reference first, with no model: an earlier buyer document has a heading, list item or table row (its first cell) that starts with the reference's identifier ("C-4", "1.4", or the identifier after a kind word, as in "Section L"). A reference with no identifier ("Volume 1") is left to RELATE. On Caldera this settled 23 of the 24, all to the right heading.
     - It becomes a Q fact only if neither code nor RELATE finds a target.
-    - Sources: multi-document-design.html:335; `extract/xref.py:661`; `bid/process.py:108`; `bid/relate.py:469`; `bid/relate.py:483`.
+    - Sources: multi-document-design.html:335; `extract/xref.py:638`; `bid/process.py:108`; `bid/relate.py:469`; `bid/relate.py:483`.
 13. **Not measured:** how many of the 9 known mistakes the new XREF finds. Source: REV:149-150.
 14. **The report keeps what the check did:** `xref` has a status (ok, failed, unparseable, off), the references found, dropped, external, checked and verified, and the problems. A failed call leaves the run intact with no XREF facts. `--no-xref` skips the call. Sources: REV:134-147; `extract/pipeline.py:313`; `cli.py` `--no-xref`.
 
@@ -381,7 +381,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Rules only tell an addendum or Q&A by its own words; anything else is an RFP. **[SUPERSEDES]** rules that mapped transcript and notes types by form.
    - The model's answer is checked part by part: the playbook must exist, the number must be on the pages, the date must be found by `normalize`. A part that fails keeps the rules' value and sets `checked: false`.
    - The user confirms.
-   - Sources: `extract/classify.py:1`; `extract/classify.py:95`; 75ccfe0.
+   - Sources: `extract/classify.py:1`; `extract/classify.py:93`; 75ccfe0.
 8. **Readiness gate before spending tokens:** type confirmed, issue date (change and context documents), issue number (change), speakers confirmed with sides, previous version (reissue). Sources: multi-document-build-plan.md:319-322; `bid/intake.py:323`.
 9. **The same sha256 twice in one bid is refused**, and doc IDs are made unique (`-2`, `-3`). Sources: multi-document-build-plan.md:308-310; `bid/intake.py:25`; `bid/intake.py:41`.
 10. **RELATE: one closed answer per unit**: `ID|KIND|targets`. Kinds are REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES, NONE; the playbook limits which apply.
@@ -504,15 +504,15 @@ Per-type reading rules (`playbooks/*.md`):
 
 1. **LABEL gives each unit that states a value a key and value**, as `thing.attribute=value`, voted like the label.
    - Why: a value stated in many facts and documents had to be found and changed everywhere.
-   - Sources: `extract/label.py:23-51`; `bid/keys.py:1`.
+   - Sources: `extract/label.py:24-62`; `extract/prompts/label-keys.md`; `bid/keys.py:1`.
 2. **Key rules.**
    - Only for a value another place could state differently.
    - Name the value, not the sentence; no buyer name, value, speaker or source in the key.
    - Use STANDARD_KEYS when one fits; a module, site or phase becomes the thing.
    - The value is in digits; dates are YYYY-MM-DD with time and zone; "TBD" is kept.
-   - Source: `extract/label.py:37`.
-3. **Later documents are shown the keys the bid already uses**, so they name the same value the same way. Sources: `extract/label.py:43`; `bid/process.py:104`.
-4. **Key vote.** A key needs a majority of passes; the value is the most common (longest on a tie, so a date keeps its time). Source: `extract/label.py:144`.
+   - Source: `extract/label.py:38`.
+3. **Later documents are shown the keys the bid already uses**, so they name the same value the same way. Sources: `extract/label.py:44`; `bid/process.py:104`.
+4. **Key vote.** A key needs a majority of passes; the value is the most common (longest on a tie, so a date keeps its time). Source: `extract/label.py:129`.
 5. **Settled in code.**
    - Same value when: the text cleans to the same thing, one value's figures are contained in the other's, the largest numbers are equal, or an "about" value is within 2%.
    - Ranking: level first, then the later document within a level.
@@ -546,7 +546,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Rule: `Config(layers="split")` asks LABEL (`ID|LABEL|flags`), KEY (`ID|key=value`) and MENTIONS (`ID|mentions`) as separate calls over the same units, in the one round on the one cached prefix. The key and the names of a `-` or `=` unit are dropped in code after the vote. The default is `joined`, which sends what it always sent; a split result is stored under the version `x-2+split`.
    - Why: a change to the key or the names no longer has to change the label prompt; that one line grew in x-1 and x-2, and each growth made every stored result stale.
    - Measured once on the two RFPs (`docs/split-layers.md`): 1.9 times the cost of the cold joined run, same wall time, keys and values about as stable as joined against joined, names much looser, recall by ID 1 to 2 points lower. Not adopted: no per-layer version in the cache key, no re-run of one layer, no stored bid extracted in split mode.
-   - Sources: `extract/config.py:25`; `extract/label.py:42`; `extract/pipeline.py:112`; `docs/split-layers.md:1`.
+   - Sources: `extract/config.py:25`; `extract/label.py:43`; `extract/pipeline.py:112`; `docs/split-layers.md:1`.
 13. **LABEL can answer as schema-constrained JSON** (2026-11-30). **[REWRITE]**
    - Rule: `Config(output="json", json_shape="array"|"object")` sends the LABEL call with a strict JSON schema (`Request.schema`, Chat Completions `response_format`) instead of asking for pipe-delimited lines; the answer is read back into the same `Label`, `KeyValue` and `Names` values, so the vote is unchanged. The default is `lines`, which sends what it always sent, byte for byte; a JSON result is stored under `x-2+json-array` or `x-2+json-object`; JSON with `layers="split"` is refused. Nothing was removed: the line parsers, the END handling, the re-ask and the ` | ` replacement all stay.
    - Why: to find out whether JSON would make that machinery unnecessary. Measured once on the two RFPs (`docs/structured-output.md`): no unit dropped in either shape (lines: 1 of 8,526), LABEL output tokens about 1.8 to 2.0 times, cost about 9 to 15% more with a cold cache, labels within noise to 3 points below, names much looser in Ulster, same-code recall 1 to 2.5 points lower. STATE, CHECK and XREF were not tried. Not adopted.
@@ -873,6 +873,12 @@ Per-type reading rules (`playbooks/*.md`):
 5. Run data is not tracked in git. Source: e1495e3.
 6. A failed log or check must not break the chat or the run. Sources: `chat/log.py:83`; `extract/pipeline.py:174`.
 7. The Playwright tests share one server for the whole run, so a test passes whatever ran before it, itself included: a test clears what it names before it makes it (`removeBid`, `resetChat`), and the e2e chat model answers by the customer's message, not by position. A script played in order was used up by the first test that chatted, and a later test passed on the reply an earlier one had left. Checked with `--repeat-each=3` and `--workers=3`. Sources: `web/e2e/helpers.ts:1`; `web/e2e/server.py:53`.
+8. **Every instruction written for a model lives in a markdown file next to the code that sends it** (2026-12-03, `docs/prompt-externalization-plan.md`; moved package by package, no byte sent to a model changes: `tests/test_prompt_snapshot.py` pins every text). So far: the playbooks' shared words (`playbooks/shared/`: `categories.md`, `flags.md`, `frame.md`) and every reading prompt (`extract/prompts/`: LABEL with its key and mention rules, split layers and JSON task, STATE, CHECK, XREF, CLASSIFY, WHO, SPEAKERS, PICTURE).
+    - A file is the prompt byte for byte plus exactly one final newline: no front matter, no rewrapping, a text written with a backslash at the end of a line is one long line. A slot is `{name}` with a lower-case name; JSON braces are not slots. `text/templates.py` `load` fails at import unless the slots in the file are the ones the code names; `fill` replaces them in one pass, so braces or backslashes inside a value (a fact, a playbook body) are never expanded, and it refuses a missing or unused value or one that is not text. A file of several short texts has a `## NAME` line before each; the code names the entries and their order, because the order of a dict reaches the model.
+    - What stays in Python: conditions, loops and parsing; whatever is also a contract with code (category codes, flag names, `CLASSIFY_FORMAT`, `STANDARD_KEYS`, the JSON field names and schemas); the spaces and newlines that join fragments; texts built from data.
+    - A prompt edit changes the hash recorded with each stored answer (3.17) and the snapshot test; it does not re-read anything. A reading prompt edit still bumps `extract.VERSION` (3.12).
+    - `tests/foundation/test_templates.py` also walks every `prompts/` and `shared/` folder: LF only, one final newline, no trailing spaces, and every file is loaded by some module. The wheel ships the markdown (`pyproject.toml` `artifacts`).
+    - Sources: `text/templates.py:1`; `playbooks/__init__.py:74`; `playbooks/definitions.py:1`; `extract/label.py:46`; `tests/foundation/test_templates.py:1`.
 
 ## 16. Added in phase 0, from code the prune deleted
 

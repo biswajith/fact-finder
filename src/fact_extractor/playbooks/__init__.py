@@ -19,6 +19,7 @@ from dataclasses import dataclass
 from functools import lru_cache
 from importlib import resources
 
+from ..text.templates import fill, load as load_text
 from .definitions import FLAG_TESTS, definition
 
 AUTHORITIES = ("buyer", "speaker", "notes")
@@ -35,6 +36,7 @@ _LISTS = {"codes", "flags", "precedence", "calls", "relations"}
 _INTS = {"version", "votes"}
 _REQUIRED = ("name", "description", "authority", "role", "codes", "calls")
 _RFP_WORDING = ("rfp", "reissued-rfp")  # the two playbooks that keep the exact RFP wording
+_FRAME = load_text(__name__, "shared/frame.md", slots=("reads", "body", "categories", "precedence", "flag_tests"))
 
 
 @dataclass(frozen=True)
@@ -72,35 +74,12 @@ class Playbook:
     def system(self) -> str:
         """The system prompt of the label round."""
         categories = "\n".join(definition(c) for c in self.codes)
+        precedence = ", ".join(self.precedence)
         flag_tests = "\n".join("- " + FLAG_TESTS[f] for f in self.flags)
         if "{categories}" in self.body:
-            return (
-                self.body.replace("{categories}", categories)
-                .replace("{precedence}", ", ".join(self.precedence))
-                .replace("{flag_tests}", flag_tests)
-            )
-        return f"""You read {self.reads} for a bid manager, unit by unit.
-
-THE READER
-The bid manager uses your work at three moments:
-- Deciding whether to bid: can we qualify, can we win, what will it cost, what risk do we take on.
-- Writing and submitting the proposal: what it must contain and answer, in what form, by when, and how it is scored.
-- After winning: what the contract obliges the winner to do.
-The bid manager reads your work instead of the source, and must not miss a deadline, a mandatory item, or a risky contract term.
-
-INPUT
-The user sends {self.reads} as tagged text. Each line is one unit and starts with its ID in brackets, for example [p12.4]. A second message gives your task and its output format. Write nothing but that output.
-
-{self.body}
-
-CATEGORIES
-{categories}
-When a point fits more than one code, use the first that fits in this order: {", ".join(self.precedence)}.
-
-FLAGS
-{flag_tests}
-
-Judge every unit by the same standard, whatever the units around it got."""
+            return fill(self.body, categories=categories, precedence=precedence, flag_tests=flag_tests)
+        return fill(_FRAME, reads=self.reads, body=self.body, categories=categories, precedence=precedence,
+                    flag_tests=flag_tests)
 
 
 @dataclass(frozen=True)

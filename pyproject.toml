@@ -38,6 +38,9 @@ build-backend = "hatchling.build"
 
 [tool.hatch.build.targets.wheel]
 packages = ["src/fact_extractor"]
+# The prompts are markdown files next to the code that sends them (prompts/ and playbooks/shared/): they must ship in the
+# wheel even if a .gitignore rule would hide one (DECISIONS 15.8).
+artifacts = ["src/fact_extractor/**/*.md"]
 
 [tool.pytest.ini_options]
 asyncio_mode = "auto"

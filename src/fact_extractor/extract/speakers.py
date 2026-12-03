@@ -18,6 +18,7 @@ from ..domain.types import Json
 from ..domain.units import Tagged
 from ..llm import LLMClient, Request
 from ..text import first_words
+from ..text.templates import fill, load
 from .calls import ask
 from .classify import first_text
 
@@ -29,35 +30,15 @@ WHO_OPENING = 300  # words of the document's start shown with every batch
 _REASON_MAX = 120
 _ATTENDEE_FIELDS = ("id", "name", "organisation", "title", "note", "email")
 
-WHO_SYSTEM = """You are given numbered lines of a document that records people speaking: a call, a meeting or an interview, saved in whatever layout the tool that made it uses. For each numbered line, say who speaks the words on it.
-
-- Write the person's name as the document writes it, in the fullest form the document gives, and the same form every time.
-- A line that carries on what someone was saying is theirs, also after a page break.
-- A line that no one speaks (a title, a date, an attendee list, a time stamp alone, a page header or footer) gets -.
-- When the document does not show who speaks a line, write -. Do not guess from what is said.
-
-Answer with one line per numbered line and nothing else, in this format:
-ID|name or -
-Then a last line: END|n, where n is the number of lines above."""
-
-SYSTEM = """You are given the people on a call about a bid. For each one, say which side they are on:
-- BUYER: works for the organisation that issued the RFP and will buy.
-- OURS: works for the bidder whose team is preparing this bid.
-- OTHER: works for any other organisation: an advisor to either side, a partner, a subcontractor, a competitor.
-- UNKNOWN: nothing shows it.
-
-Use the attendee list's organisations and notes first, then the team list, then what people say in the opening of the call. People from the same organisation are on the same side. An adviser hired by the buyer is OTHER, not BUYER, and the reason says whom they act for. Do not guess from a name alone.
-
-Answer with one line per person and nothing else, in this format:
-ID|SIDE|organisation|acts for (BUYER, OURS or -)|reason in under 15 words
-Then a last line: END|n, where n is the number of lines above. Write the organisation as the attendee list or the call gives it, or - when none is shown."""
-
-
-SPEAKERS_TASK = "TASK SPEAKERS\nSay which side each person is on.\nFormat: ID|SIDE|organisation|acts for (BUYER, OURS or -)|reason"
+_PACKAGE = "fact_extractor.extract"
+WHO_SYSTEM = load(_PACKAGE, "prompts/who-system.md")
+SYSTEM = load(_PACKAGE, "prompts/speakers-system.md")
+SPEAKERS_TASK = load(_PACKAGE, "prompts/speakers-task.md")
+_WHO_TASK = load(_PACKAGE, "prompts/who-task.md", slots=("first", "last"))
 
 
 def who_task(first: str, last: str) -> str:
-    return f"TASK WHO\nSay who speaks each line from {first} to {last}.\nFormat: ID|name or -"
+    return fill(_WHO_TASK, first=first, last=last)
 
 
 def who_prompt() -> str:

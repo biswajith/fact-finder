@@ -17,6 +17,7 @@ from dataclasses import dataclass, field
 
 from ..domain.names import mention_key
 from ..playbooks import Playbook
+from ..text.templates import fill, load, load_sections
 
 CONTINUES, NOTHING, NO_ANSWER = "=", "-", "?"
 
@@ -42,55 +43,39 @@ Names = tuple[str, ...]
 LABEL_LAYER, KEY_LAYER, MENTIONS_LAYER = "label-1", "key-1", "mentions-1"
 
 
+_PACKAGE = "fact_extractor.extract"
+_TASK = load(_PACKAGE, "prompts/label-task.md",
+             slots=("count", "ids", "tail", "continues", "nothing", "flags", "rules"))
+_LAYER_TASK = load(_PACKAGE, "prompts/layer-task.md", slots=("name", "count", "ids", "line", "rules"))
+_KEYS = load_sections(_PACKAGE, "prompts/label-keys.md", names=("NONE", "NONE_ALONE", "RULES"),
+                      slots={"NONE": ("continues", "nothing"), "RULES": ("none", "noun", "keys")})
+_USED_KEYS = load(_PACKAGE, "prompts/label-used-keys.md", slots=("known",))
+_MENTIONS = load_sections(_PACKAGE, "prompts/label-mentions.md", names=("LAST", "LAST_ALONE", "RULES"),
+                          slots={"LAST": ("continues", "nothing"), "RULES": ("last",)})
+
+
 def key_rules(pb: Playbook, known: Mapping[str, str] | None = None, *, alone: bool = False) -> str:
     """`known`: the keys the bid's other documents already use, each with a value it was given, so this
     document names the same value the same way. `alone`: the unit's label is not shown (the KEY layer)."""
-    noun = pb.noun
-    none = ("A unit that only continues the point of the unit before it, or states no point, gets none." if alone
-            else f"Units labelled {CONTINUES} or {NOTHING} get none.")
-    used = ""
-    if known:
-        used = ("\nThe other documents of this bid already use the keys below, each shown with a value it was given. "
-                "When the unit states that same value, or a different figure for it, use that key: "
-                + "; ".join(f"{k}={v}" for k, v in known.items()) + ".")
-    return f"""key=value is empty for most units. Fill it only when the unit states one value that another document, or another place in this one, could state differently: a date or deadline, an amount of money, a count, a duration, a rate or weight, a limit, or the person or organisation in a named role. A unit that states a rule, a description or a list gets none. When a unit states several such values, give the one the unit is mainly about. {none}
-key names what the value is the value of, as thing.attribute, in lowercase English words joined by hyphens: first the thing, as {noun} names it and without the buyer's name, then what is measured or dated. Two statements of the same value must get the same key, whatever their wording and whoever makes them: name the value, not the sentence, and never put the value itself, a speaker or a source in the key. Use one of these keys when it fits: {", ".join(STANDARD_KEYS)}. Otherwise make one the same way. A value of one module, site, phase, lot or role takes that name as its thing, for example warehouse-module.users.
-value is the value alone with its unit of measure, as {noun} gives it but with every number in digits (sixty users is 60 users); a date as YYYY-MM-DD, with the time and time zone when given. When the unit says the value is not yet set, write what it says, for example TBD. Never use the | character in it.{used}"""
+    none = _KEYS["NONE_ALONE"] if alone else fill(_KEYS["NONE"], continues=CONTINUES, nothing=NOTHING)
+    used = "\n" + fill(_USED_KEYS, known="; ".join(f"{k}={v}" for k, v in known.items())) if known else ""
+    return fill(_KEYS["RULES"], none=none, noun=pb.noun, keys=", ".join(STANDARD_KEYS)) + used
 
 
 def mention_rules(*, alone: bool = False) -> str:
     """`alone`: the unit's label is not shown (the MENTIONS layer)."""
-    last = (f"A unit labelled {NOTHING} gets none; a unit labelled {CONTINUES} gets the names it adds." if not alone else
-            "A unit that states no point gets none; a unit that only continues the point of the unit before it gets the names it adds.")
-    return f"""mentions is empty or the names the unit refers to, separated by ;. A name is a particular person, organisation, team, department, office, product, system or site, and a module, workstream, function or phase of the work, also when it is written in lowercase as a common noun (for example the fleet maintenance workstream, or permitting when the scope has a permitting module). Name the bidder's own staff, partners and competitors too. Give every such name the unit refers to, also one it mentions only in passing while it is about something else. Write each name as fully as the unit or the units just before it give it, so a person named in full once is named in full again, and keep the words of the source otherwise. Leave out the buyer and the bidder when they appear only as the two parties (the buyer, the city, we, the proponent), and leave out roles that name no one in particular (the contractor, evaluators, staff). {last}"""
+    last = _MENTIONS["LAST_ALONE"] if alone else fill(_MENTIONS["LAST"], continues=CONTINUES, nothing=NOTHING)
+    return fill(_MENTIONS["RULES"], last=last)
 
 
 def label_task(ids: Sequence[str], pb: Playbook, *, keys: bool = True, known: Mapping[str, str] | None = None) -> str:
-    flags = pb.flags
-    return f"""TASK LABEL
-Write exactly one line for each of these {len(ids)} units, in this order:
-{", ".join(ids)}
-
-Line format: ID|LABEL|flags{"|key=value|mentions" if keys else ""}
-LABEL is one of:
-- a category code, when the unit states a point;
-- {CONTINUES} when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
-- {NOTHING} when the unit states no point.
-A unit that makes two separate points of two categories gets both codes joined by +, the main one first, for example X+D. This is rare.
-flags is empty or a comma-separated list of: {", ".join(flags)}. Decide each flag for each unit on its own. Units labelled {CONTINUES} or {NOTHING} carry no flags.
-{key_rules(pb, known) + chr(10) + mention_rules() + chr(10) if keys else ""}Read each unit with the units around it before you label it.
-After the last line write: END|number of lines"""
+    rules = key_rules(pb, known) + "\n" + mention_rules() + "\n" if keys else ""
+    return fill(_TASK, count=str(len(ids)), ids=", ".join(ids), tail="|key=value|mentions" if keys else "",
+                continues=CONTINUES, nothing=NOTHING, flags=", ".join(pb.flags), rules=rules)
 
 
 def _layer_task(name: str, ids: Sequence[str], *, line: str, rules: str) -> str:
-    return f"""TASK {name}
-Write exactly one line for each of these {len(ids)} units, in this order:
-{", ".join(ids)}
-
-Line format: {line}
-{rules}
-Read each unit with the units around it before you answer.
-After the last line write: END|number of lines"""
+    return fill(_LAYER_TASK, name=name, count=str(len(ids)), ids=", ".join(ids), line=line, rules=rules)
 
 
 def key_task(ids: Sequence[str], pb: Playbook, *, known: Mapping[str, str] | None = None) -> str:
