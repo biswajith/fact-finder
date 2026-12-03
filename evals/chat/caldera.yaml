@@ -33,3 +33,10 @@ cases:
     say: "how to you deliever the soc2 report?"
     expect:
       answer: ['replac|no longer', 'disqualif', 'Grace']
+
+  # --- a fact that counts or names a list: the answer gives the items, not a pointer (DECISIONS 9.37) ---
+  - id: mandatory-list
+    kind: list
+    say: "Which requirements are mandatory?"
+    expect:
+      answer: ['SaaS|software-as-a-service', 'SOC 2', 'Entra|single sign-on|SSO', 'train', 'March 31, 2027|2027-03-31']

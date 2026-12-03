@@ -8,7 +8,7 @@ from ..domain import names as N
 from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, text
 from ..domain.types import Json
-from ..ledger import State
+from ..ledger import State, document_order
 from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
@@ -20,6 +20,7 @@ from .search import Corpus, Query, documents_of, load_corpus, search
 from .vectors import Near
 
 MAX_FACTS_PER_GET = 20
+MAX_SECTION_FACTS = 12  # the facts nearest the one read, when its section has more
 MAX_NAMES = 80
 ABOUT_LIMIT = 40
 MAX_VALUES = 40
@@ -80,14 +81,48 @@ def fact_full(f: Rec, state: State | None = None, documents: Documents | None = 
     return out
 
 
+def _section_of(f: Rec) -> tuple[int, str]:
+    """The document and the section of a fact's first citation; the section is "" when it has no citation."""
+    cites = recs(f, "citations")
+    return points.doc_no(f), text(cites[0], "section") if cites else ""
+
+
+def section_facts(read: Sequence[Rec], state: State) -> list[Json]:
+    """For each section the facts read are cited in, the other facts of that section of that document, in document order:
+    a fact that counts or names a list ("the five mandatory requirements") brings the list with it. At most
+    MAX_SECTION_FACTS per section, the nearest to the facts read; `more` says how many were left out."""
+    ids = {text(f, "fact_id") for f in read}
+    out: list[Json] = []
+    for doc, title in dict.fromkeys(k for k in map(_section_of, read) if k[1]):
+        same = document_order([f for f in state.facts if not f.get("deleted") and _section_of(f) == (doc, title)])
+        at = [i for i, f in enumerate(same) if text(f, "fact_id") in ids]
+        others = [f for f in same if text(f, "fact_id") not in ids]
+        if not others:
+            continue
+        mid = (at[0] + at[-1]) // 2 if at else 0
+        nearest = sorted(range(len(others)), key=lambda i: abs(same.index(others[i]) - mid))[:MAX_SECTION_FACTS]
+        items: list[Json] = [{"fact_id": text(f, "fact_id"), "category": text(f, "category"), "text": text(f, "text")}
+                             for f in (others[i] for i in sorted(nearest))]
+        row: Rec = {"title": title, "items": items}
+        if len(others) > MAX_SECTION_FACTS:
+            row["more"] = len(others) - MAX_SECTION_FACTS
+        out.append(row)
+    return out
+
+
 async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
-    """One fact (`fact_id`), or several in one call (`fact_ids`, up to 20)."""
+    """One fact (`fact_id`), or several in one call (`fact_ids`, up to 20). Each section they are cited in comes with its
+    other facts (`same_section`: one section, or a list of them for several)."""
     state, documents = ctx.ledger.state(), documents_of(ctx.ledger)
     if a.fact_ids is None:
         f = state.get(a.fact_id or "")
         if f is None:
             raise ToolError(f"no fact {a.fact_id}")
-        return fact_full(f, state, documents)
+        one = fact_full(f, state, documents)
+        nearby = section_facts([f], state)
+        if nearby:
+            one["same_section"] = nearby[0]
+        return one
     if not a.fact_ids:
         raise ToolError("fact_ids must be a non-empty list of fact IDs")
     found: list[Json] = []
@@ -99,6 +134,9 @@ async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
         else:
             found.append(fact_full(f, state, documents))
     out: Rec = {"facts": found}
+    nearby = section_facts([f for i in dict.fromkeys(a.fact_ids[:MAX_FACTS_PER_GET]) if (f := state.get(i)) is not None], state)
+    if nearby:
+        out["same_section"] = nearby
     if missing:
         out["not_found"] = missing
     if len(a.fact_ids) > MAX_FACTS_PER_GET:

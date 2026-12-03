@@ -33,7 +33,22 @@ _FACT_ID = re.compile(r"\bf_[0-9a-f]{10}\b")
 
 WINNERS_SYSTEM = load("fact_extractor.chat", "prompts/winners-system.md")
 
+SAME_SECTION = "same_section"  # the key get_fact puts a fact's section neighbours under
 NOTE = load("fact_extractor.chat", "prompts/winners-note.md", slots=("pairs", "questions"))
+
+
+def _read_only(result: Json) -> Json:
+    """A tool result (a record, or its JSON as the model was sent it) without get_fact's `same_section`: those facts were
+    shown, not read, so a replaced one among them is not followed."""
+    data: Json = result
+    if isinstance(result, str) and SAME_SECTION in result:
+        try:
+            data = json.loads(result)
+        except ValueError:
+            return result
+    if isinstance(data, dict) and SAME_SECTION in data:
+        return {k: v for k, v in data.items() if k != SAME_SECTION}
+    return data
 
 
 def pairs_in(s: TurnState, results: Sequence[Json], seen: set[str]) -> list[tuple[Rec, Rec]]:
@@ -41,7 +56,7 @@ def pairs_in(s: TurnState, results: Sequence[Json], seen: set[str]) -> list[tupl
     `seen` are left out, and the ones returned are added to it."""
     state = s.ctx.ledger.state()
     out: list[tuple[Rec, Rec]] = []
-    named = _FACT_ID.findall(json.dumps(results, ensure_ascii=False))
+    named = _FACT_ID.findall(json.dumps([_read_only(r) for r in results], ensure_ascii=False))
     for fid in dict.fromkeys(named):
         f = state.get(fid)
         if fid in seen or f is None or "replaced" not in strs(f, "flags") or not text(f, "replaced_by"):

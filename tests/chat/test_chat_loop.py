@@ -662,3 +662,35 @@ async def test_about_lists_names_and_finds_every_fact_naming_one(tmp_path):
     again = await about(ctx, {"name": "Roe"})
     assert again["facts"][0] == {"fact_id": "f_b1", "sent_before": True}
     assert "note" in (await about(ctx, {"name": "nobody"}))
+
+
+# --- get_fact brings the other facts of its section (DECISIONS 9.37) ---------------------------------------------------
+
+def _section_bid(tmp_path, n=4):
+    from ledger_kit import cite, fact
+    head = fact("f_all", "X", "Proposals must meet all mandatory requirements", [cite("p7.1", 7, "Meet all of them.", "4.2 Musts")])
+    items = [fact(f"f_m{i}", "G", f"Requirement {i}", [cite(f"p7.{i + 1}", 7, f"M-{i}.", "4.2 Musts")]) for i in range(1, n + 1)]
+    other = fact("f_far", "D", "Bids due March 3", [cite("p9.1", 9, "Due March 3.", "5 Schedule")])
+    return make_ledger(tmp_path, [head, *items, other])
+
+
+async def test_get_fact_gives_the_rest_of_its_section(tmp_path, svc):
+    ctx = ctx_of(_section_bid(tmp_path), svc)
+    one = await use(ctx, "get_fact", fact_id="f_all")
+    near = one["same_section"]
+    assert near["title"] == "4.2 Musts" and "more" not in near
+    assert [i["fact_id"] for i in near["items"]] == ["f_m1", "f_m2", "f_m3", "f_m4"]  # document order, not the fact read
+    assert near["items"][0] == {"fact_id": "f_m1", "category": "G", "text": "Requirement 1"}
+    many = await use(ctx, "get_fact", fact_ids=["f_all", "f_m2", "f_far"])
+    assert [s["title"] for s in many["same_section"]] == ["4.2 Musts"]  # one entry per section; a section alone gives none
+    assert [i["fact_id"] for i in many["same_section"][0]["items"]] == ["f_m1", "f_m3", "f_m4"]  # the facts read are left out
+
+
+async def test_a_long_section_gives_the_nearest_facts_and_counts_the_rest(tmp_path, svc):
+    from fact_extractor.chat.tools_read import MAX_SECTION_FACTS
+    ctx = ctx_of(_section_bid(tmp_path, MAX_SECTION_FACTS + 5), svc)
+    near = (await use(ctx, "get_fact", fact_id="f_m9"))["same_section"]
+    ids = [i["fact_id"] for i in near["items"]]
+    assert len(ids) == MAX_SECTION_FACTS and near["more"] == 5
+    assert "f_m8" in ids and "f_m10" in ids and "f_m17" not in ids  # nearest to the fact read, in document order
+    assert ids == sorted(ids, key=lambda i: 0 if i == "f_all" else int(i[3:]))

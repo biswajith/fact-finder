@@ -215,7 +215,7 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | Tool | Kind | Does |
 | --- | --- | --- |
 | `search` | read | Ranks the labelled units and the facts by words and, with a key, by meaning (`chat/vectors.py`: OpenAI embeddings held in memory, merged by reciprocal rank fusion) for one query or up to 10 (`queries`). Filters: section, unit label, category, flag, status, edited. A hit is its whole point (below). A row already sent this turn comes back as `sent_before`; `more` counts what was not shown. Naming a section returns the whole section in document order |
-| `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point |
+| `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point, and the other facts of each one's section (`same_section`, DECISIONS 9.37) |
 | `get_values` | read | The current value of each key (`thing.attribute`), how it was settled, what other sources say and the facts behind it. By `query`, exact `keys`, or `open` for those a person must settle |
 | `about` | read | Every fact that names a person, organisation, team, system, module, site or phase, even in passing, and under `same_values` the facts that state one of their values. With no name, the names and their counts |
 | `list_conflicts` | read | The conflicts with their options; `status` open or resolved |

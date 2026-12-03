@@ -713,6 +713,13 @@ Per-type reading rules (`playbooks/*.md`):
     - Measured after (5 runs each): `replaced-plan-deliver` 4/5 (the step ran in 5 of 5; the miss had a Grace fact in its search and did not use it), `replaced-plan-how` 4/5, `replaced-plan-notes` 5/5.
     - Sources: `chat/points.py` `add_value`; `chat/prompts/compose.md`; `chat/explore.py` `explore`; `chat/winners.py`; tests `tests/chat/test_chat_points.py`, `tests/chat/test_chat_winners.py`.
 
+37. **Reading a fact brings the other facts of its section** (2026-12-03). Asked "Which requirements are mandatory?" on Caldera, the chat searched once, read four facts that say "all five mandatory requirements" and name M-1 to M-5 without stating them, and planned an answer that said the list "is not present in the facts read". The five were facts of the same section (4.2), one lookup away; nothing led the model there, and a fact that only points at a list is no answer.
+    - `get_fact` adds `same_section`: the other facts cited in the same section of the same document, in document order, at most 12 (the nearest to the facts read; `more` counts the rest). Several facts give one entry per section, with the facts read left out. `search` hits do not carry it, to keep results short.
+    - The tool's description says to read the items there, and to search the section before saying the items are not in the facts. No rule of the system prompt changed.
+    - The replaced-fact follow-up (35) skips `same_section`: those facts were shown, not read.
+    - Measured: not yet. New case `mandatory-list` in `evals/chat/caldera.yaml`; it calls a model, so it runs only with a yes.
+    - Sources: `chat/tools_read.py` `section_facts`, `get_fact_tool`; `chat/prompts/tools.md` (GET_FACT); `chat/winners.py` `_read_only`; tests `tests/chat/test_chat_loop.py`.
+
 ## 10. Summaries
 
 1. **Fixed rows per section, the same shape for every RFP.** Each row cites fact numbers. Text is under 60 words with figures copied; "not stated" if unsupported.

@@ -674,6 +674,7 @@ def _with_matrix(obj):
 _RULE3_ADDED = " When the customer shows" + prompt.SYSTEM_PROMPT.split("say which facts you updated. When the customer shows", 1)[1].split("\n", 1)[0]
 _ANSWER_ONLY_ADDED = " When the message only asks" + planprompts.EXPLORE_PROMPT.split("you do not need to find the answer yet. When the message only asks", 1)[1].split("\n", 1)[0]
 _SEARCH_ADDED = tools.BY_NAME["search"].description.split("Search the labelled text of the whole document.", 1)[1].split(" Each hit", 1)[0]
+_GET_FACT_ADDED = tools.BY_NAME["get_fact"].description.split("and any open conflict (conflicts).", 1)[1]
 _COMPOSE_ADDED = prompt.COMPOSE_INSTRUCTION.split("which sources disagree", 1)[1].split(" Leave out", 1)[0]
 _RULE17 = "\n17. " + prompt.SYSTEM_PROMPT.split("\n17. ", 1)[1].split("\n", 1)[0]
 _RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.34)
@@ -688,7 +689,10 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + "\n\nFact categories:
               ("silent on; and which sources disagree. Leave out",
                "silent on; which sources disagree" + _COMPOSE_ADDED + " Leave out"),
               # search matches meaning too (DECISIONS 9.31)
-              ("Search the labelled text of the whole document.", "Search the labelled text of the whole document." + _SEARCH_ADDED))
+              ("Search the labelled text of the whole document.", "Search the labelled text of the whole document." + _SEARCH_ADDED),
+              # get_fact brings the other facts of each fact's section (DECISIONS 9.37)
+              ("and how (linked), and any open conflict (conflicts).",
+               "and how (linked), and any open conflict (conflicts)." + _GET_FACT_ADDED))
 
 
 def _with_chart(obj):
