@@ -8,7 +8,9 @@ export type Origin = 'builtin' | 'library' | 'bid';
 export type Refresh = 'on_read' | 'on_open' | 'by_hand';
 export type Width = 'half' | 'full';
 
-export interface Scope { codes: string[]; words: string[]; flags: string[] }
+/** Which facts a widget is written from. Saved with the definition so it can run on any bid, but never shown to the
+ *  reader as such: the reader sees the facts it selects and corrects them in words (`refine`). */
+export interface Scope { codes: string[]; words: string[]; flags: string[]; without?: string[]; skipLevels?: number[] }
 
 export interface WidgetDef {
   id: string; title: string; about: string; scope: Scope; shape: Shape; rows?: string[]; refresh: Refresh; origin: Origin;
@@ -70,7 +72,9 @@ export function select(scope: Scope): Fact[] {
   return allFacts.filter((f) => live(f)
     && (scope.codes.length === 0 || scope.codes.includes(f.category) || (typeof f.also === 'string' && scope.codes.includes(f.also)))
     && (words.length === 0 || words.some((w) => f.text.toLowerCase().includes(w)))
-    && scope.flags.every((fl) => (f.flags ?? []).includes(fl)));
+    && scope.flags.every((fl) => (f.flags ?? []).includes(fl))
+    && !(scope.without ?? []).some((w) => f.text.toLowerCase().includes(w.toLowerCase()))
+    && !(scope.skipLevels ?? []).includes(f.level ?? 1));
 }
 
 export const pagesOf = (ids: string[]) => {
@@ -85,6 +89,37 @@ export const scopeText = (s: Scope) => {
   if (s.flags.length) parts.push(`flagged ${s.flags.join(', ')}`);
   return parts.join(', ');
 };
+
+const SOURCE: Record<number, string> = { 1: 'the RFP and addenda', 2: 'the call', 3: 'the team', 4: 'our notes' };
+
+/** Where the facts come from, as the reader thinks of it: "12 from the RFP and addenda, 3 from the call". */
+export function sourcesOf(facts: Fact[]): string {
+  const n = new Map<number, number>();
+  for (const f of facts) n.set(f.level ?? 1, (n.get(f.level ?? 1) ?? 0) + 1);
+  return [...n.entries()].sort((a, b) => a[0] - b[0]).map(([l, c]) => `${c} from ${SOURCE[l] ?? 'other sources'}`).join(', ');
+}
+
+/** A correction in the reader's words ("also include cyber insurance", "leave out our notes") applied to a scope. The
+ *  real app would ask the model, which also uses the chat's search by meaning; the mock reads a few phrasings. */
+export function refine(scope: Scope, said: string): { scope: Scope; did: string } {
+  const t = said.toLowerCase().trim();
+  const next: Scope = structuredClone({ ...scope, without: scope.without ?? [], skipLevels: scope.skipLevels ?? [] });
+  const stop = new Set(['the', 'a', 'an', 'of', 'and', 'or', 'to', 'for', 'with', 'in', 'on', 'any', 'all', 'about', 'facts', 'fact', 'anything', 'also', 'include', 'add', 'plus', 'leave', 'out', 'without', 'exclude', 'drop', 'remove', 'not', 'those', 'that', 'mention', 'mentioning', 'from']);
+  const keywords = (x: string) => x.split(/[^a-z0-9$]+/).filter((w) => w.length > 2 && !stop.has(w));
+  if (/leave out|without|exclude|drop|remove|\bno\b|\bnot\b/.test(t)) {
+    if (/note|internal|our own/.test(t)) { next.skipLevels!.push(4); return { scope: next, did: 'Left out our own notes' }; }
+    if (/call|transcript|meeting/.test(t)) { next.skipLevels!.push(2); return { scope: next, did: 'Left out what was said on the call' }; }
+    const ws = keywords(t.replace(/.*?(leave out|without|exclude|drop|remove|\bno\b|\bnot\b)/, ''));
+    next.without!.push(...ws);
+    return { scope: next, did: ws.length ? `Left out facts about ${ws.map((w) => `“${w}”`).join(', ')}` : 'Nothing to leave out' };
+  }
+  const rule = RULES.find((r) => r.test.test(t));
+  const ws = keywords(t);
+  if (rule) for (const c of rule.codes) if (next.codes.length && !next.codes.includes(c)) next.codes.push(c);
+  for (const w of ws) if (!next.words.includes(w)) next.words.push(w);
+  next.without = next.without!.filter((w) => !ws.includes(w));
+  return { scope: next, did: ws.length ? `Also took facts about ${ws.map((w) => `“${w}”`).join(', ')}` : 'Nothing to add' };
+}
 
 // --- the built-ins: today's eight sections and the counts ----------------------------------------------------
 

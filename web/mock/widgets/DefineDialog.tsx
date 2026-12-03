@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import {
-  Button, ButtonGroup, Checkbox, CheckboxGroup, Content, Dialog, Divider, Footer, Heading, Item, Picker, ProgressCircle,
+  Button, ButtonGroup, Content, Dialog, Divider, Footer, Heading, Item, Picker, ProgressCircle,
   Radio, RadioGroup, TabList, TabPanels, Tabs, TextArea, TextField,
 } from '@adobe/react-spectrum';
 import { Chip } from '../ui/Chip';
-import { CATEGORIES, REFRESH, SHAPES, define, scopeText, select, shapeLabel, type Refresh, type Scope, type Shape, type WidgetDef } from './model';
+import { REFRESH, SHAPES, define, refine, scopeText, select, shapeLabel, sourcesOf, type Refresh, type Scope, type Shape, type WidgetDef } from './model';
 import { useWidgets } from './store';
 import styles from './Dialogs.module.css';
 
@@ -13,26 +13,56 @@ interface Draft { title: string; about: string; scope: Scope; shape: Shape; rows
 const toDraft = (d: Pick<WidgetDef, 'title' | 'about' | 'scope' | 'shape' | 'rows' | 'refresh'>): Draft =>
   ({ title: d.title, about: d.about, scope: structuredClone(d.scope), shape: d.shape, rows: (d.rows ?? []).join('\n'), refresh: d.refresh });
 
-/** The fields of a definition, with the facts it would use right now. */
-function DraftForm({ draft, set, readOnly }: { draft: Draft; set: (d: Draft) => void; readOnly?: boolean }) {
+const LEVEL: Record<number, { label: string; tone: 'accent' | 'info' | 'internal' }> = {
+  1: { label: 'RFP', tone: 'accent' }, 2: { label: 'Call', tone: 'info' }, 3: { label: 'Team', tone: 'info' }, 4: { label: 'Our notes', tone: 'internal' },
+};
+
+/** What the reader checks: the facts the widget would use, where they come from, and a way to correct them in words. */
+function FactsPreview({ draft, set, readOnly }: { draft: Draft; set: (d: Draft) => void; readOnly?: boolean }) {
   const facts = useMemo(() => select(draft.scope), [draft.scope]);
+  const [said, setSaid] = useState('');
+  const [log, setLog] = useState<string[]>([]);
+  const [all, setAll] = useState(false);
+  const apply = () => {
+    const before = facts.length;
+    const r = refine(draft.scope, said);
+    const after = select(r.scope).length;
+    setLog([...log, `${r.did}: ${before} → ${after} facts`]);
+    set({ ...draft, scope: r.scope });
+    setSaid('');
+  };
+  return (
+    <div className={styles.preview} role="group" aria-label="The facts it will use">
+      <div className={styles.previewHead}>
+        <strong>Uses {facts.length} {facts.length === 1 ? 'fact' : 'facts'} on Durham</strong>
+        {facts.length > 0 && <span className={styles.hint}>{sourcesOf(facts)}</span>}
+      </div>
+      {facts.length === 0 && <div className={styles.warn}>No fact fits yet, so nothing would be written. Say what it should take in below.</div>}
+      <ul className={styles.sample}>
+        {facts.slice(0, all ? 40 : 4).map((f) => (
+          <li key={f.fact_id}><Chip tone={LEVEL[f.level ?? 1]?.tone ?? 'neutral'}>{LEVEL[f.level ?? 1]?.label ?? 'Other'}</Chip> {f.text.length > 130 ? `${f.text.slice(0, 127)}…` : f.text}</li>
+        ))}
+      </ul>
+      {facts.length > 4 && <button type="button" className={styles.more} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${Math.min(facts.length, 40)}${facts.length > 40 ? ' of ' + facts.length : ''}`}</button>}
+      {log.length > 0 && <ul className={styles.log}>{log.map((l, i) => <li key={i}>✓ {l}</li>)}</ul>}
+      {!readOnly && (
+        <form className={styles.refine} onSubmit={(e) => { e.preventDefault(); if (said.trim()) apply(); }}>
+          <TextField aria-label="Correct the facts" value={said} onChange={setSaid} width="100%" placeholder="Not quite? Say so: “also include cyber insurance”, “leave out our notes”" />
+          <Button type="submit" variant="secondary" isDisabled={!said.trim()}>Apply</Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+/** The fields of a definition. The filter behind the facts is saved, not shown; whoever looks after the library can open it. */
+function DraftForm({ draft, set, readOnly, advanced }: { draft: Draft; set: (d: Draft) => void; readOnly?: boolean; advanced?: boolean }) {
+  const [filter, setFilter] = useState(false);
   return (
     <div className={styles.form}>
       <TextField label="Title" value={draft.title} onChange={(title) => set({ ...draft, title })} width="100%" isReadOnly={readOnly} />
-      <TextArea label="What to summarise (the prompt’s task)" value={draft.about} onChange={(about) => set({ ...draft, about })} width="100%" isReadOnly={readOnly} />
-      <CheckboxGroup label="From facts in these categories (none = every category)" orientation="horizontal" value={draft.scope.codes}
-        onChange={(codes) => set({ ...draft, scope: { ...draft.scope, codes } })} isReadOnly={readOnly}>
-        {CATEGORIES.map((c) => <Checkbox key={c.code} value={c.code}>{c.label}</Checkbox>)}
-      </CheckboxGroup>
-      <TextField label="That mention any of these words (comma-separated, optional)" value={draft.scope.words.join(', ')} width="100%" isReadOnly={readOnly}
-        onChange={(v) => set({ ...draft, scope: { ...draft.scope, words: v.split(',').map((x) => x.trim()).filter(Boolean) } })} />
-      <div className={styles.preview} role="status">
-        <strong>{facts.length} facts on Durham</strong> match: {scopeText(draft.scope)}.
-        {facts.length > 0 && (
-          <ul className={styles.sample}>{facts.slice(0, 3).map((f) => <li key={f.fact_id}>{f.text.length > 120 ? `${f.text.slice(0, 117)}…` : f.text}</li>)}</ul>
-        )}
-        {facts.length === 0 && <div className={styles.warn}>Nothing would be written: widen the categories or the words.</div>}
-      </div>
+      <TextArea label="What it should show" value={draft.about} onChange={(about) => set({ ...draft, about })} width="100%" isReadOnly={readOnly} />
+      <FactsPreview draft={draft} set={set} readOnly={readOnly} />
       <div className={styles.twoCols}>
         <Picker label="Drawn as" selectedKey={draft.shape} onSelectionChange={(k) => set({ ...draft, shape: k as Shape })} width="100%" isDisabled={readOnly}>
           {SHAPES.map((s) => <Item key={s.key} textValue={s.label}>{s.label}</Item>)}
@@ -44,6 +74,12 @@ function DraftForm({ draft, set, readOnly }: { draft: Draft; set: (d: Draft) => 
       <p className={styles.hint}>{SHAPES.find((s) => s.key === draft.shape)?.hint}. The model fills it; every figure is checked against the facts it cites.</p>
       {draft.shape === 'rows' && (
         <TextArea label="Row names, one per line" value={draft.rows} onChange={(rows) => set({ ...draft, rows })} width="100%" isReadOnly={readOnly} />
+      )}
+      {advanced && (
+        <div>
+          <button type="button" className={styles.more} aria-expanded={filter} onClick={() => setFilter(!filter)}>{filter ? 'Hide' : 'Show'} the filter it runs on every bid</button>
+          {filter && <p className={styles.filter}>{scopeText(draft.scope)}{draft.scope.without?.length ? `; not mentioning ${draft.scope.without.join(', ')}` : ''}{draft.scope.skipLevels?.length ? '; leaving out ' + draft.scope.skipLevels.map((l) => LEVEL[l]?.label ?? l).join(', ') : ''}.</p>}
+        </div>
       )}
     </div>
   );
@@ -97,7 +133,7 @@ export function AddDialog({ close, onAdded }: { close: () => void; onAdded: (id:
                 )}
                 {draft && (
                   <>
-                    <p className={styles.lead}>The model proposed this from your words. Check which facts it would use before anything is written.</p>
+                    <p className={styles.lead}>The model proposed this from your words. Check the facts it would use before anything is written, and correct them in words if they are not right.</p>
                     <DraftForm draft={draft} set={setDraft} />
                     <RadioGroup label="Keep it" value={where} onChange={(v) => setWhere(v as 'bid' | 'library')} orientation="horizontal">
                       <Radio value="bid">On Durham only</Radio>
@@ -116,7 +152,7 @@ export function AddDialog({ close, onAdded }: { close: () => void; onAdded: (id:
                       <div>
                         <div className={styles.libTitle}>{d.title} <Chip tone="neutral">{shapeLabel(d.shape)}</Chip></div>
                         <div className={styles.hint}>{d.about}</div>
-                        <div className={styles.faint}>{select(d.scope).length} facts on Durham · {d.made}</div>
+                        <div className={styles.faint}>Would use {select(d.scope).length} facts on Durham: {sourcesOf(select(d.scope))} · {d.made}</div>
                       </div>
                       <Button variant="secondary" onPress={() => { w.add(d.id); close(); onAdded(d.id); }}>Add</Button>
                     </li>
@@ -150,7 +186,7 @@ export function EditDialog({ id, close, onCopied }: { id: string; close: () => v
       <Content>
         {builtin && <p className={styles.lead}>Built-in widgets are the same on every bid and are not edited. Copy one to change its prompt, facts or shape.</p>}
         {d.origin === 'library' && <p className={styles.lead}>This is a library widget: a change applies to every bid that shows it, and marks them out of date.</p>}
-        <DraftForm draft={draft} set={setDraft} readOnly={builtin} />
+        <DraftForm draft={draft} set={setDraft} readOnly={builtin} advanced={d.origin === 'library'} />
       </Content>
       <Footer><span className={styles.faint}>{d.made} · version {d.version}</span></Footer>
       <ButtonGroup>
@@ -174,10 +210,10 @@ export function SaveDialog({ id, close }: { id: string; close: () => void }) {
       <Content>
         <p>Every bid can then add it. On another bid it is written again from that bid’s own facts.</p>
         <ul className={styles.kept}>
-          <li><strong>Kept:</strong> what it asks for, its categories and words, how it is drawn.</li>
+          <li><strong>Kept:</strong> what it asks for, how it picks its facts, and how it is drawn.</li>
           <li><strong>Not kept:</strong> Durham’s facts and what was written from them.</li>
         </ul>
-        {twin && <p className={styles.warn}>The library already has “{twin.title}” ({shapeLabel(twin.shape)}, {scopeText(twin.scope)}). Saving keeps both.</p>}
+        {twin && <p className={styles.warn}>The library already has “{twin.title}” ({shapeLabel(twin.shape)}, {select(twin.scope).length} facts on Durham). Saving keeps both.</p>}
       </Content>
       <ButtonGroup>
         <Button variant="secondary" onPress={close}>Cancel</Button>

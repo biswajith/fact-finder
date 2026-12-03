@@ -4,7 +4,7 @@ import Close from '@spectrum-icons/workflow/Close';
 import { Chip } from '../ui/Chip';
 import { sections } from '../durham';
 import { BodyView, ChecksLine } from './WidgetCard';
-import { scopeText, shapeLabel, write, type Refresh, type Scope, type Shape, type WidgetDef, type Written } from './model';
+import { select, shapeLabel, sourcesOf, write, type Refresh, type Scope, type Shape, type WidgetDef, type Written } from './model';
 import { useWidgets } from './store';
 import styles from './WidgetChat.module.css';
 
@@ -106,7 +106,7 @@ function AttachView({ a, update, onFocus }: { a: Attach; update: (a: Attach) => 
         {a.saved || w.def(a.draft.id)?.origin === 'library' ? <span className={styles.done}>✓ In the library</span>
           : <Button variant="secondary" style="outline" onPress={save}>Save to library</Button>}
       </div>
-      <div className={styles.scope}>From: {scopeText(a.draft.scope)}</div>
+      <div className={styles.scope}>Uses {select(a.draft.scope).length} facts: {sourcesOf(select(a.draft.scope))}</div>
     </div>
   );
 }

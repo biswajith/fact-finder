@@ -1,6 +1,7 @@
 # Overview widgets: design
 
-First version, 2026-12-03. A proposal, not accepted. Nothing here is built.
+First version, 2026-12-03; revised the same day so the reader sees the facts a widget uses, not its filter. A proposal,
+not accepted. A clickable mock is in `web/mock` (`/bids/durham/board`, `/library`).
 
 ## The idea
 
@@ -40,7 +41,7 @@ What a widget is, with nothing from any one bid in it. Stored as JSON.
 | `id` | `wd_<hash>`; the built-in ones keep today's keys (`buyer`, `submission`, ... `dates`) |
 | `title` | The card's heading |
 | `about` | What to summarise, in the reader's words: the prompt's task |
-| `scope` | Which facts it is written from: categories and flags (as `Section.codes`, `unclear_too`), or a search query, or one document |
+| `scope` | Which facts it is written from: categories and flags as a coarse first cut (as `Section.codes`, `unclear_too`), a search by meaning (the chat's search), facts or sources left out, or one document. Saved so it runs on any bid; never shown to the reader as such (see below) |
 | `shape` | `rows` (fixed row names, as today), `list`, `dates`, `writeup`, `chart` or `table` |
 | `rows` | For `rows` only: the row names and what goes in each, as `sections.md` gives them |
 | `refresh` | `on_read` (written as part of reading a bid, as today), `on_open` (written the first time it is shown) or `by_hand` |
@@ -73,9 +74,29 @@ query or categories first.
 2. **Save to the library.** From a pinned or custom widget: "Use on every bid". The definition is copied with its scope
    made portable (see above).
 3. **Add from a description.** "Add widget" on the Overview: the reader says what they want. One model call (DEFINE)
-   proposes a definition (title, scope, shape); the page shows it, the reader edits or accepts, and only then is it written.
-   The reader sees which facts it would use before any money is spent on writing.
+   proposes a definition (title, scope, shape); the page shows it, the reader corrects or accepts, and only then is it
+   written. The reader sees which facts it would use before any money is spent on writing.
 4. **Add from the library.** A picker lists the library's definitions; adding one writes it for this bid.
+
+## What the reader sees of the scope
+
+The facts, never the filter. Categories, codes and keywords are how the app selects facts, not how a bid manager or writer
+thinks: asking for them makes the reader say twice what they already said in words, in labels that are ours ("Exclusions"
+or "Gates"?), and keywords miss the fact that says "fees" where the reader thought "price". What a reader can judge is the
+result. So the add and edit dialogs show:
+
+- **What it uses**: "Uses 16 facts on Durham", with a few of them and a way to see all;
+- **Where they come from**: "12 from the RFP and addenda, 3 from the call, 1 from our notes", since whether a point is the
+  buyer's word or our own note does matter to them, and each sample fact carries its source;
+- **A correction in words**: "also include cyber insurance", "leave out our notes". One model call (REFINE) turns it into
+  a change of scope; the count and the samples update, and each correction is listed with its effect ("16 → 17 facts").
+
+The card's "How this is made" says the same: what it asks for, how many facts it uses and from where. The filter itself is
+shown only to whoever looks after the library, behind "Show the filter it runs on every bid", because a library widget
+runs it on bids nobody has checked yet.
+
+Selection leans on the chat's search by meaning, with the categories as a coarse first cut, not on keyword matching: that is
+what makes it reasonable to hide the filter.
 
 ## How the Overview is planned
 
@@ -90,8 +111,8 @@ The model does not rearrange the Overview per bid. Fixed rows were chosen so the
 
 One path for every shape, generalising `SummaryService`:
 
-1. **Select** the facts: by scope. Categories and flags as `section_facts`; a query through the chat's search; a
-   document as `writeup.select`. Deleted and replaced facts never join (DECISIONS 10.8). Capped as write-ups are.
+1. **Select** the facts: by scope. Categories and flags as `section_facts`; a query through the chat's search by
+   meaning; facts or sources left out; a document as `writeup.select`. Deleted and replaced facts never join (DECISIONS 10.8). Capped as write-ups are.
 2. **Write**: `rows` and `dates` use today's prompts and parsers; `writeup` uses today's plan, check and write; `chart`
    and `table` use the chat's chart tool rules (each value cites facts holding its figures).
 3. **Check**: the figure check for every shape. A row that fails shows its facts as "Not verified", as today; a write-up
@@ -112,7 +133,7 @@ developer report counts each widget's calls, as it does the summaries' cost now.
 | `summaries/service.py` | Builds instances by definition, not by `SECTIONS`; scope selection and shape dispatch |
 | `summaries/layout.py` | Cards are instance IDs; the known set comes from the bid's definitions, not `CARDS` |
 | `summaries/widgets.py` (new) | Definitions: read, save, check, copy to the library, make portable |
-| `summaries/define.py` + `prompts/define.md` (new) | DEFINE: a description to a proposed definition |
+| `summaries/define.py` + `prompts/define.md`, `prompts/refine.md` (new) | DEFINE: a description to a proposed definition; REFINE: a correction in words to a change of scope |
 | `store/layout.py` | `_widgets/` in the workspace; `widgets/` in the bid folder |
 | `api/` | List, create, update, delete definitions; pin from a write-up or chart; add from the library; profiles |
 | `web/src/overview/` | One card component per shape (reusing `SectionCard`, `WriteupBlock`, `ChartBlock`, `Timeline`); "Add widget"; the library picker |
@@ -140,7 +161,7 @@ until after the port's baseline.
    change. Done when the parity replay gives the same Overview on all three bids.
 2. **Pin from the chat.** Write-ups, charts and timelines can be pinned to a bid's Overview. No new model call.
 3. **The library.** Save a definition for every bid; add one from the library; `on_open` writing.
-4. **Add from a description.** DEFINE, with the reader confirming scope and shape before writing.
+4. **Add from a description.** DEFINE and REFINE, with the reader checking the facts and shape before writing.
 5. **Profiles.** Bid manager and bid writer layouts; a saved team profile.
 6. **Suggestions** (optional). The model proposes widgets for a bid; the reader accepts.
 

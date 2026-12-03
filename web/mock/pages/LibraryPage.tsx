@@ -5,7 +5,7 @@ import { Chip } from '../ui/Chip';
 import page from '../ui/Page.module.css';
 import { PageHead } from '../ui/PageHead';
 import { EditDialog } from '../widgets/DefineDialog';
-import { BUILTINS, REFRESH, scopeText, select, shapeLabel, type WidgetDef } from '../widgets/model';
+import { BUILTINS, REFRESH, select, shapeLabel, sourcesOf, type WidgetDef } from '../widgets/model';
 import { useWidgets } from '../widgets/store';
 import styles from './LibraryPage.module.css';
 
@@ -16,9 +16,8 @@ function Row({ d, onEdit }: { d: WidgetDef; onEdit: (id: string) => void }) {
     <tr>
       <td><div className={styles.title}>{d.title}</div><div className={styles.about}>{d.about}</div></td>
       <td><Chip tone="neutral">{shapeLabel(d.shape)}</Chip></td>
-      <td className={styles.small}>{d.shape === 'tiles' ? 'Counted by code' : scopeText(d.scope)}</td>
       <td className={styles.small}>{REFRESH.find((r) => r.key === d.refresh)?.label}</td>
-      <td className={styles.small}>{d.shape === 'tiles' ? '—' : `${select(d.scope).length} facts`}{on ? ' · shown' : ''}</td>
+      <td className={styles.small}>{d.shape === 'tiles' ? 'Counted by code' : `${select(d.scope).length} facts: ${sourcesOf(select(d.scope))}`}{on ? ' · shown' : ''}</td>
       <td className={styles.small}>{d.made}{d.version > 1 ? ` · version ${d.version}` : ''}</td>
       <td className={styles.btns}>
         {d.origin !== 'builtin' && !on && <Button variant="secondary" onPress={() => w.add(d.id)}>Add to Durham</Button>}
@@ -33,7 +32,7 @@ function Table({ defs, onEdit }: { defs: WidgetDef[]; onEdit: (id: string) => vo
   return (
     <div className={page.card}>
       <table className={styles.table}>
-        <thead><tr><th>Widget</th><th>Drawn as</th><th>Facts</th><th>Written</th><th>On Durham</th><th>From</th><th><span className={styles.sr}>Actions</span></th></tr></thead>
+        <thead><tr><th>Widget</th><th>Drawn as</th><th>Written</th><th>On Durham</th><th>From</th><th><span className={styles.sr}>Actions</span></th></tr></thead>
         <tbody>{defs.map((d) => <Row key={d.id} d={d} onEdit={onEdit} />)}</tbody>
       </table>
     </div>

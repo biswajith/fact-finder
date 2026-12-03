@@ -4,7 +4,7 @@ import { conflicts, overviews } from '../durham';
 import { Link, href } from '../router';
 import { Chip } from '../ui/Chip';
 import page from '../ui/Page.module.css';
-import { REFRESH, pagesOf, scopeText, select, shapeLabel, type Body, type Checks, type WidgetDef, type Width } from './model';
+import { REFRESH, pagesOf, select, sourcesOf, shapeLabel, type Body, type Checks, type WidgetDef, type Width } from './model';
 import { useWidgets } from './store';
 import styles from './Widget.module.css';
 
@@ -221,7 +221,7 @@ export function WidgetCard({ d, width, first, last, flash, onEdit, onSave }: Car
       {how && (
         <dl className={styles.how}>
           <div><dt>Asks for</dt><dd>{d.about}</dd></div>
-          <div><dt>Facts</dt><dd>{scopeText(d.scope)} · {facts.length} now</dd></div>
+          <div><dt>Uses</dt><dd>{facts.length} facts now: {sourcesOf(facts)}</dd></div>
           <div><dt>Drawn as</dt><dd>{shapeLabel(d.shape)}{d.rows?.length ? `: ${d.rows.join(', ')}` : ''}</dd></div>
           <div><dt>Written</dt><dd>{REFRESH.find((r) => r.key === d.refresh)?.label}</dd></div>
           <div><dt>From</dt><dd>{d.made} · version {d.version}</dd></div>
