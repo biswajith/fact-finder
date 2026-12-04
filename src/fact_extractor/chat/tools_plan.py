@@ -12,13 +12,9 @@ from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
-from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, numbered, step_id_problems, trim_step_ids, update_steps
+from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEPS
 from .tools_matrix import rows_of
-
-NO_CHANGES = ("give changes: the facts the plan will edit or delete, the conflicts it will resolve and the matrix rows it "
-              "will change, each as {op, id}; an empty list when the plan changes nothing")
-
 
 def _row_change(cid: str, rows: set[str]) -> Change:
     if cid not in rows:
@@ -52,11 +48,9 @@ def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
 
 
 def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
-    """The changes a plan lists, checked against the bid. With `strict` off (a plan written as text), an entry that is wrong is
-    left out instead of sent back."""
+    """The changes a plan lists, checked against the bid; no list means none. With `strict` off (a plan written as text), an
+    entry that is wrong is left out instead of sent back."""
     if not isinstance(raw, list):
-        if strict:
-            raise ToolError(NO_CHANGES)
         return []
     out: list[Change] = []
     rows = set(rows_of(ctx)) if any(rec_of(c).get("op") == "matrix" for c in raw) else set()
@@ -105,8 +99,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     extra = [i for i in moved if i not in findings]
     if extra:
         findings = f"{findings}\nAlso relevant: {', '.join(f'[{i}]' for i in extra)}".strip()
-    listed: Json = None if a.changes is None else [{"op": c.op, "id": c.id} for c in a.changes]
-    changes = plan_changes(ctx, listed)
+    changes = plan_changes(ctx, [{"op": c.op, "id": c.id} for c in a.changes or []])
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
     ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:2000],
@@ -118,11 +111,12 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
 async def update_plan_tool(ctx: Ctx, a: UpdatePlanArgs) -> Rec:
     if ctx.plan is None:
         raise ToolError("there is no plan in this turn")
-    if a.revise and ctx.tools_run == 0:
+    revise = None if is_no_revision(ctx.plan, a.done, a.revise) else a.revise
+    if revise and ctx.tools_run == 0:
         # A revision must come from something a tool found, not from rewording the plan the customer saw.
         raise ToolError("revise only after a tool result shows a step is wrong; start with step 1 as written")
     try:
-        update_steps(ctx.plan, a.done, a.revise)
+        update_steps(ctx.plan, a.done, revise)
     except ValueError as e:
         raise ToolError(str(e)) from e
     left = [i for i, s in enumerate(ctx.plan, start=1) if not s.done]
