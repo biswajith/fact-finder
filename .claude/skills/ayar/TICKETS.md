@@ -293,7 +293,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    - No restart, and a change was made through the app: the rebuild should have run. **UNCLEAR**; there is no history
      of rebuilds (G8). Leaning **APP**. Owner: `summaries`.
    - A section that is stale with no ledger entry after its `generated_at` was not made stale by a user's change. The
-     Durham bid in `runs/` has 7 of 8 sections like that (G9).
+     Durham test bid has 7 of 8 sections like that (G9).
    - Before you promise that Generate fixes it: if the user edited the text of a fact that has a `key`, the key's
      value did not change (T3 step 3). Compare the fact's text with `state.py ... values <key>` and say what you find.
 4. **Fresh (not stale), yet a change the user made is not reflected.** Deleted and replaced facts are left out of
@@ -332,5 +332,5 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
      from the stored result.
    - The document is a .txt, .md or .docx: it has no pages to draw. How the code works; the text shows instead.
    - The file is there and is a PDF: 404 "no page N" means the fact cites a page the PDF does not have: **APP.** Owner: `api`.
-   - **The Durham bid in `runs/` has this today:** `bid.json` names the RFP's PDF, which is not in `files/` (G9). The same
+   - **The Durham test bid has this:** `bid.json` names the RFP's PDF, which is not in the fixture's `files/` (G9). The same
      PDF is at the repository root.

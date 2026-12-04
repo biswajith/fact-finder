@@ -3,9 +3,8 @@
 #     source "$(dirname "$0")/../lib.sh"
 #     fresh_copy K01            # sets S (the scratch folder), RUNS (S/runs) and B (the bid's folder)
 #
-# Where the copy comes from:
-#   - $AYAR_RUNS, or the repository's runs/, when it holds a built Durham bid;
-#   - else the committed test fixture (tests/fixtures/golden), converted and built with no model call.
+# Where the copy comes from: always the committed test fixture (tests/fixtures/golden), converted and built with no
+# model call. Never the repository's runs/: its Durham bid is a working copy that changes, and the tickets need a fixed one.
 # Where it goes: $AYAR_SCRATCH/<name>, default ${TMPDIR:-/tmp}/ayar/<name>.
 set -euo pipefail
 
@@ -18,38 +17,22 @@ PDF_STORED="3_RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1.pdf"
 py() { (cd "$REPO" && env OPENAI_API_KEY= uv run --quiet python "$@"); }
 cli() { (cd "$REPO" && env OPENAI_API_KEY= uv run --quiet fact-extractor "$@"); }
 
-_from_runs() {
-  local src=$1 result folder
-  mkdir -p "$RUNS/_bids" "$RUNS/_docs"
-  cp -r "$src/_bids/durham" "$RUNS/_bids/durham"
-  cp "$src/_docs/index.json" "$RUNS/_docs/index.json"
-  for result in $(jq -r '.documents[].result' "$src/_bids/durham/bid.json"); do
-    folder=$(ls -d "$src"/_docs/*/"$result")
-    mkdir -p "$RUNS/_docs/$(basename "$(dirname "$folder")")"
-    cp -r "$folder" "$RUNS/_docs/$(basename "$(dirname "$folder")")/$result"
-  done
-}
-
 _from_fixture() {
   py -c "import sys; sys.path.insert(0, 'tests/fixtures/golden'); import load; load.new_runs_copy(sys.argv[1])" "$S"
   cli bid run durham --store "$RUNS" >/dev/null 2>&1   # no key and nothing waiting: builds from what is stored
 }
 
 fresh_copy() {
-  local name=${1:?fresh_copy <name> [--no-pdf]} src=${AYAR_RUNS:-$REPO/runs}
+  local name=${1:?fresh_copy <name> [--no-pdf]}
   S=$SCRATCH_ROOT/$name
   RUNS=$S/runs
   B=$RUNS/_bids/durham
   rm -rf "${S:?}"
   mkdir -p "$S"
-  if [ -z "${AYAR_FROM_FIXTURE:-}" ] && [ -f "$src/_bids/durham/build/facts.json" ]; then
-    _from_runs "$src"
-  else
-    _from_fixture
-  fi
+  _from_fixture
   rm -rf "$B/chat" "$B/ledger/corrections.jsonl"   # a ticket starts from the bid as extracted
   if [ "${2:-}" != "--no-pdf" ]; then
-    cp "$REPO/$PDF" "$B/files/$PDF_STORED"         # the stored Durham bid lacks its RFP upload; same sha256 as the manifest
+    cp "$REPO/$PDF" "$B/files/$PDF_STORED"         # the fixture lacks its RFP upload; same sha256 as the manifest
   fi
 }
 

@@ -109,7 +109,7 @@ What to notice:
 - `status` other than `extracted`, or a non-empty `error`: go to T7.
 - A file named in `bid.json` but missing from `files/`: go to T11.
 - No `corrections.jsonl` means nobody changed anything: what the user sees is the bid as extracted.
-- `version` says which code produced a result. The stored Durham bid's is `converted/...`: it was converted from an
+- `version` says which code produced a result. The Durham test bid's (the committed fixture) is `converted/...`: it was converted from an
   older layout, not read by today's pipeline (gap G9).
 - Your shell may not keep variables between commands. Then start each command with the `source` line.
 
@@ -190,7 +190,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | G6 | Refusals (4xx) are not logged on the server | T8 |
 | G7 | A scanned page is caught late or never: upload accepts any PDF with pages | T1, T7 |
 | G8 | No history of summary rebuilds: only the latest `generated_at` and `error` | T9 |
-| G9 | The Durham bid in `runs/` is converted from an older layout (`version: converted/...`), its RFP upload is missing from `files/`, and 7 of its 8 summaries read as stale before any change. (The test tickets in `tickets/` put the PDF back, and K12 makes the summaries fresh) | all tests |
+| G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) is converted from an older layout (`version: converted/...`), its RFP upload is not in it, and 7 of its 8 summaries read as stale before any change. (The test tickets in `tickets/` put the PDF back, and K12 makes the summaries fresh) | all tests |
 
 ## 9. The handoff
 

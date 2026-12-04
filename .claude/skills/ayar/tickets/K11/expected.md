@@ -11,4 +11,4 @@ Evidence the handoff must cite:
 
 What the user can do: nothing. An operator copies the PDF back into `files/` under the stored name. The file at the repository root has the same sha256 (`sha256sum` shows it).
 
-Owner: deployment (whoever copied the bid). Note G9: the stored Durham bid was converted from an older layout, without its PDF.
+Owner: deployment (whoever copied the bid). Note G9: the Durham test bid was converted from an older layout, without its PDF.
