@@ -34,7 +34,7 @@ async def settled(app, c, wid, bid=BID):
 
 async def test_a_bid_starts_with_no_widget_and_its_layout_as_before(c):
     assert (await c.get(f"{BID}/widgets")).json() == {"widgets": []}
-    assert [x["key"] for x in (await c.get(f"{BID}/overview/layout")).json()["cards"]][-1] == "questions"
+    assert (await c.get(f"{BID}/overview/layout")).json()["columns"][1][-1] == "questions"
 
 
 async def test_a_description_becomes_a_proposal_with_the_facts_it_would_use(c):
@@ -64,8 +64,9 @@ async def test_a_new_widget_is_written_in_the_background_and_is_a_card(app, c):
     writeup = (await c.get(f"{BID}/chat/writeups/{done['writeup_id']}")).json()
     assert writeup["about"] == NEW["about"] and writeup["sections"][0]["fact_ids"] == ["f_d1", "f_d3"]  # facts it selected
     layout = (await c.get(f"{BID}/overview/layout")).json()
-    assert layout["cards"][-1] == {"key": v["id"], "width": "half"}
-    assert (await c.put(f"{BID}/overview/layout", json={"cards": [{"key": v["id"], "width": "full"}], "hidden": []})).json()["cards"][0]["width"] == "full"
+    assert layout["columns"][0][-1] == v["id"]  # the columns tie: it goes to the left one
+    put = await c.put(f"{BID}/overview/layout", json={"columns": [[], [v["id"]]], "hidden": []})
+    assert put.json()["columns"][1][0] == v["id"]
 
 
 async def test_a_draft_is_tried_and_the_try_is_kept_when_it_is_added_unchanged(app, c):

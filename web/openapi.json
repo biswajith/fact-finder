@@ -2430,38 +2430,18 @@
         "title": "OptionView",
         "type": "object"
       },
-      "OverviewCard": {
-        "additionalProperties": false,
-        "properties": {
-          "key": {
-            "title": "Key",
-            "type": "string"
-          },
-          "width": {
-            "enum": [
-              "half",
-              "full"
-            ],
-            "title": "Width",
-            "type": "string"
-          }
-        },
-        "required": [
-          "key",
-          "width"
-        ],
-        "title": "OverviewCard",
-        "type": "object"
-      },
       "OverviewLayoutIn": {
         "additionalProperties": false,
-        "description": "The Overview's cards in order, and the cards hidden. Every card is named once in one of the two.",
+        "description": "The Overview's two columns of cards, each in order, and the cards hidden. Every card is named once.",
         "properties": {
-          "cards": {
+          "columns": {
             "items": {
-              "$ref": "#/components/schemas/OverviewCard"
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
-            "title": "Cards",
+            "title": "Columns",
             "type": "array"
           },
           "hidden": {
@@ -2474,7 +2454,7 @@
           }
         },
         "required": [
-          "cards"
+          "columns"
         ],
         "title": "OverviewLayoutIn",
         "type": "object"
@@ -2482,11 +2462,14 @@
       "OverviewLayoutView": {
         "additionalProperties": false,
         "properties": {
-          "cards": {
+          "columns": {
             "items": {
-              "$ref": "#/components/schemas/OverviewCard"
+              "items": {
+                "type": "string"
+              },
+              "type": "array"
             },
-            "title": "Cards",
+            "title": "Columns",
             "type": "array"
           },
           "hidden": {
@@ -2502,7 +2485,7 @@
           }
         },
         "required": [
-          "cards",
+          "columns",
           "hidden",
           "saved"
         ],

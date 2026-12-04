@@ -36,12 +36,12 @@ export async function streamChat(bid: string, message: string, onEvent: (e: Chat
 }
 
 /** A summary the chat wrote, as the server checked and stored it (DECISIONS 1.18). A stored write-up never changes. */
-export const useWriteup = (bid: string, writeupId: string) =>
-  useQuery({ queryKey: keys.writeup(bid, writeupId), queryFn: () => getJson<Writeup>(`/bids/${bid}/chat/writeups/${writeupId}`), staleTime: Infinity });
+export const useWriteup = (bid: string, writeupId: string, enabled = true) =>
+  useQuery({ queryKey: keys.writeup(bid, writeupId), queryFn: () => getJson<Writeup>(`/bids/${bid}/chat/writeups/${writeupId}`), staleTime: Infinity, enabled });
 
 /** A table written for an Overview widget, as the server checked and stored it. A stored table never changes. */
-export const useTable = (bid: string, tableId: string) =>
-  useQuery({ queryKey: keys.writtenTable(bid, tableId), queryFn: () => getJson<WrittenTable>(`/bids/${bid}/chat/tables/${tableId}`), staleTime: Infinity });
+export const useTable = (bid: string, tableId: string, enabled = true) =>
+  useQuery({ queryKey: keys.writtenTable(bid, tableId), queryFn: () => getJson<WrittenTable>(`/bids/${bid}/chat/tables/${tableId}`), staleTime: Infinity, enabled });
 
 /** A chart the chat drew, as the server checked and stored it (DECISIONS 1.19). A stored chart never changes. */
 export const useChart = (bid: string, chartId: string) =>

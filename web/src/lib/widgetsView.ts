@@ -17,7 +17,6 @@ export const REFRESH_LABEL: Record<Widget['refresh'], string> = {
   by_hand: 'Only when asked',
 };
 
-export const ORIGIN_LABEL: Record<Widget['origin'], string> = { bid: 'This bid', library: 'Library' };
 
 /** A widget written when it is first shown: one with nothing written, or out of date, and nothing failing. A widget written
  * only when asked, a chart pinned from the chat, or one whose last write failed is left as it is. */

@@ -1,4 +1,6 @@
 .writeup { margin: var(--space-2) 0; }
+.inCard > .section:first-child { margin-top: 0; }
+.inCard .text { margin-bottom: 0; }
 .title { font-size: var(--font-lg); margin: 0 0 var(--space-2); }
 .section { margin-top: var(--space-3); }
 .h { font-size: 15px; margin: 0 0 var(--space-1); }

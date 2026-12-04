@@ -864,14 +864,18 @@ Per-type reading rules (`playbooks/*.md`):
     - `index.html` is served with no-cache.
     - React Spectrum `Item` needs `<Text>` slots.
     - Status goes under the file name so it fits 1280 px.
-    - Overview opens only key dates, submission and go/no-go.
+    - An Overview card shows four rows, then "Show N more rows"; nothing folds (2026-12-04).
     - Facts page shows 60 rows.
     - Sources: 1651451; eff89fa; 1891a98; `api/static.py:18`.
-11. **The Overview is laid out per bid.** Customize lets the reader drag the cards (the counts are a card too), set each half or full width, hide one and add it back, or reset to the default.
-    - The layout is a view preference, so it is its own file, `overview.json` in the bid folder, not part of `bid.json`: saving it never rebuilds anything.
-    - A card the app adds later is shown at the end of a saved layout, so nobody loses a new card they never chose to hide; a card the app drops is dropped on read.
+11. **The Overview is laid out per bid, in two columns, every card drawn the same way** (2026-12-04; mock: the "Overview redesign mockup (Caldera)" artifact).
+    - Every card, summary or widget, is one shell (`web/src/overview/OverviewCard.tsx`): title and at most one status chip, the same ⋯ menu, the body, and one footer line ("From N facts · ✓ Checked", then the card's one link). Before, summaries were fold-outs and widgets had their own header, footer, link style and check line, so the page read as parts bolted together.
+    - A summary row of three or more items joined by "; " is drawn as a list. The tables and pictures a card's rows cite are listed once under the card and open in a dialog; before, the same table was drawn whole under every row that cited it.
+    - Two columns, each a stack of its own, so a short card never leaves a gap beside a tall one. Half and full width are gone: in one list flowing into a grid, a half card before a full one left half a row empty, and "move earlier" could jump across columns.
+    - The counts are a bar above the columns, not a card: they cannot be moved or hidden.
+    - Customize shows the two columns with each card cut to its title and one line; a card is dragged within or across the columns, or moved with the arrow keys (up and down its column, left and right across). Changes are kept until Done; Cancel drops them. A card is also hidden from its own menu. A card shown again, a widget added, or a card the app adds later goes to the foot of the column with fewer cards.
+    - The layout is a view preference, so it is its own file, `overview.json` in the bid folder, not part of `bid.json`: saving it never rebuilds anything. A layout saved before the columns (one list with widths) is read by dealing its cards, in order, into the column with fewer cards; a card the app drops is dropped on read.
     - Saves go one at a time in the order they were made, so a slow save never lands after a later one.
-    - Sources: `summaries/layout.py`; `web/src/lib/overviewLayout.ts`; `web/src/overview/LayoutEditor.tsx`.
+    - Sources: `summaries/layout.py`; `web/src/lib/overviewLayout.ts`; `web/src/overview/OverviewCard.tsx`, `SectionCard.tsx`, `WidgetCard.tsx`, `LayoutEditor.tsx`; tests `tests/summaries/test_overview_layout.py`, `web/e2e/pages.spec.ts`.
 12. **Overview widgets: a card the reader adds, written from a prompt** (2026-12-03; docs/overview-widgets-proposal.md, mock in `web/mock`). The built-in cards stay the summary sections, on their own code path and prompts, so a bid with no widget shows and stores exactly what it did (the prompt snapshot only gained entries).
     - A definition holds nothing of one bid: title, what it shows (`about`, the writer's task), a scope (categories, words, sources left out, words a fact must not hold; or the facts a pinned widget cites), how it is drawn (`writeup`, or a `chart` pinned from the chat) and when it is written (`on_open`, `by_hand`). The bid's own are in `_bids/<bid>/widgets.json`, the library's in `<runs>/_widgets/library.json`; a bid lists the library widgets it shows. What was written is kept under the widget's ID with the facts' fingerprint and the definition's version: either changing makes it out of date.
     - A widget is written with the chat's write-up pipeline (plan, check, write: 1.18), so every figure is checked against the facts it cites. Written one at a time per bid in the background; a failed write keeps what was written and says why. One asked for while it is being written is written again after.

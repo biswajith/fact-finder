@@ -68,3 +68,9 @@ export async function resetWidgets(request: APIRequestContext, bid: string): Pro
     expect((await request.delete(`/api/widgets/library/${w.id}`)).ok(), `deleting the library widget ${w.id}`).toBeTruthy();
   }
 }
+
+/** Picks `action` from the menu of the Overview card titled `title`. */
+export async function cardAction(page: Page, title: string, action: string): Promise<void> {
+  await page.getByRole('region', { name: title }).getByRole('button', { name: `Actions for ${title}` }).click();
+  await page.getByRole('menuitem', { name: action }).click();
+}

@@ -1,69 +1,75 @@
-// The Overview's layout: its cards in order, each half or full width, and the ones hidden. Every change here returns a new
-// layout; the page saves it to the bid. Nothing here knows about React.
+// The Overview's layout: its cards in two columns, each in order, and the ones hidden. Every change here returns a new
+// layout; the page saves it to the bid. Nothing here knows about React. The counts are not a card: they stay on top.
 
-export type Width = 'half' | 'full';
-export interface LayoutCard { key: string; width: Width }
-export interface Layout { cards: LayoutCard[]; hidden: string[] }
+export type Columns = [string[], string[]];
+export interface Layout { columns: Columns; hidden: string[] }
+export type Step = 'up' | 'down' | 'left' | 'right';
 
-/** The four count tiles are a card like the summaries; this is the name the editor gives them. */
-export const TILES = 'tiles';
-const TITLES: Record<string, string> = { [TILES]: 'Counts', dates: 'Key dates' };
+const TITLES: Record<string, string> = { dates: 'Key dates' };
 
 /** The card's name in the editor: the summary's own title when there is one. */
 export const cardTitle = (key: string, titles: Map<string, string>): string => titles.get(key) ?? TITLES[key] ?? key;
 
-/** Until the bid's layout arrives: the counts and Key dates across the top, then the cards in the order a bid manager reads them. */
+/** Until the bid's layout arrives: the same default as the server's (`summaries/layout.py`). */
 export const DEFAULT_LAYOUT: Layout = {
-  cards: [TILES, 'dates', 'submission', 'gates', 'buyer', 'scoring', 'contract', 'requirements', 'questions']
-    .map((key): LayoutCard => ({ key, width: key === TILES || key === 'dates' ? 'full' : 'half' })),
+  columns: [['dates', 'gates', 'buyer', 'scoring'], ['submission', 'requirements', 'contract', 'questions']],
   hidden: [],
 };
 
-/** The cards to draw: the counts always, a summary card only when the server sent that section, a widget when the bid has it. */
-export const drawn = (l: Layout, sections: { key: string }[], widgets: { id: string }[] = []): LayoutCard[] =>
-  l.cards.filter((c) => c.key === TILES || sections.some((s) => s.key === c.key) || widgets.some((w) => w.id === c.key));
-
-const indexOf = (l: Layout, key: string): number => l.cards.findIndex((c) => c.key === key);
-
-/** Put `key` where `before` is now (the end when `before` is null). Dropping a card on itself changes nothing. */
-export function moveBefore(l: Layout, key: string, before: string | null): Layout {
-  const card = l.cards[indexOf(l, key)];
-  if (!card || key === before) return l;
-  const rest = l.cards.filter((c) => c.key !== key);
-  const at = before === null ? rest.length : rest.findIndex((c) => c.key === before);
-  if (at < 0) return l;
-  return { ...l, cards: [...rest.slice(0, at), card, ...rest.slice(at)] };
+/** The cards to draw in each column: a summary card only when the server sent that section, a widget when the bid has it. */
+export function drawn(l: Layout, sections: { key: string }[], widgets: { id: string }[] = []): Columns {
+  const has = (k: string) => sections.some((s) => s.key === k) || widgets.some((w) => w.id === k);
+  return [l.columns[0].filter(has), l.columns[1].filter(has)];
 }
 
-/** One step earlier (-1) or later (+1); at either end it stays. */
-export function moveBy(l: Layout, key: string, step: -1 | 1): Layout {
-  const i = indexOf(l, key);
-  const j = i + step;
-  if (i < 0 || j < 0 || j >= l.cards.length) return l;
-  const cards = [...l.cards];
-  [cards[i], cards[j]] = [cards[j], cards[i]];
-  return { ...l, cards };
+/** Which column the card is in, and where; null when it is not shown. */
+export function find(l: Layout, key: string): { col: 0 | 1; at: number } | null {
+  for (const col of [0, 1] as const) {
+    const at = l.columns[col].indexOf(key);
+    if (at >= 0) return { col, at };
+  }
+  return null;
 }
 
-export const canMove = (l: Layout, key: string, step: -1 | 1): boolean => {
-  const j = indexOf(l, key) + step;
-  return indexOf(l, key) >= 0 && j >= 0 && j < l.cards.length;
-};
+/** Put `key` in column `col` at `at` (counted without the card itself; past the end means the foot). */
+export function moveTo(l: Layout, key: string, col: 0 | 1, at: number): Layout {
+  const from = find(l, key);
+  if (!from) return l;
+  const cols: Columns = [l.columns[0].filter((k) => k !== key), l.columns[1].filter((k) => k !== key)];
+  const i = Math.max(0, Math.min(at, cols[col].length));
+  if (from.col === col && from.at === i) return l;
+  cols[col] = [...cols[col].slice(0, i), key, ...cols[col].slice(i)];
+  return { ...l, columns: cols };
+}
 
-export const setWidth = (l: Layout, key: string, width: Width): Layout =>
-  ({ ...l, cards: l.cards.map((c) => (c.key === key ? { ...c, width } : c)) });
+/** One step: up or down its column, or across to the other column at the same height. At an edge it stays. */
+export function moveBy(l: Layout, key: string, step: Step): Layout {
+  const from = find(l, key);
+  if (!from) return l;
+  if (step === 'up') return from.at === 0 ? l : moveTo(l, key, from.col, from.at - 1);
+  if (step === 'down') return from.at === l.columns[from.col].length - 1 ? l : moveTo(l, key, from.col, from.at + 1);
+  const col = step === 'left' ? 0 : 1;
+  return col === from.col ? l : moveTo(l, key, col, from.at);
+}
+
+export const canMove = (l: Layout, key: string, step: Step): boolean => moveBy(l, key, step) !== l;
+
+/** The column a card shown again, or a new one, goes to: the one with fewer cards (the left on a tie). */
+const shorter = (l: Layout): 0 | 1 => (l.columns[1].length < l.columns[0].length ? 1 : 0);
 
 export function hide(l: Layout, key: string): Layout {
-  if (indexOf(l, key) < 0) return l;
-  return { cards: l.cards.filter((c) => c.key !== key), hidden: [...l.hidden, key] };
+  if (!find(l, key)) return l;
+  return { columns: [l.columns[0].filter((k) => k !== key), l.columns[1].filter((k) => k !== key)], hidden: [...l.hidden, key] };
 }
 
-/** A hidden card comes back at the end, half width (the counts and the dates full, as they start). */
+/** A hidden card comes back at the foot of the shorter column. */
 export function show(l: Layout, key: string): Layout {
   if (!l.hidden.includes(key)) return l;
-  const width = DEFAULT_LAYOUT.cards.find((c) => c.key === key)?.width ?? 'half';
-  return { cards: [...l.cards, { key, width }], hidden: l.hidden.filter((k) => k !== key) };
+  const col = shorter(l);
+  const columns: Columns = [[...l.columns[0]], [...l.columns[1]]];
+  columns[col].push(key);
+  return { columns, hidden: l.hidden.filter((k) => k !== key) };
 }
 
-/** What the server is sent: only the order, the widths and the hidden list. */
-export const toBody = (l: Layout): Layout => ({ cards: l.cards.map(({ key, width }) => ({ key, width })), hidden: [...l.hidden] });
+/** What the server is sent: only the columns and the hidden list. */
+export const toBody = (l: Layout): Layout => ({ columns: [[...l.columns[0]], [...l.columns[1]]], hidden: [...l.hidden] });

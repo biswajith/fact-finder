@@ -11,7 +11,7 @@ import { useGenerate, useOverview, useOverviewLayout, useSaveLayout, useSummarie
 import { useStatus } from '../api/queries';
 import { VIEWS, parseFilters, viewLabel, type ViewName } from '../lib/factsView';
 import { openCount } from '../lib/conflictsView';
-import { DEFAULT_LAYOUT, TILES, cardTitle, drawn, type Layout, type LayoutCard } from '../lib/overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, drawn, hide, type Layout } from '../lib/overviewLayout';
 import { needsWriting, tilesOf, type Tile } from '../lib/overviewView';
 import { widgetPreview } from '../lib/widgetsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -19,7 +19,7 @@ import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
 import { useParam } from '../ui/useParam';
-import { EditBar, EditFrame, useDrag } from './LayoutEditor';
+import { LayoutEditor } from './LayoutEditor';
 import styles from './OverviewPage.module.css';
 import { DatesCard, SectionCard } from './SectionCard';
 import { WidgetCard } from './WidgetCard';
@@ -39,77 +39,60 @@ function SummaryStatus({ bid, sections, busy }: { bid: string; sections: Section
   );
 }
 
-function Tiles({ tiles }: { tiles: Tile[] }) {
+/** The counts, as one bar above the cards: open conflicts and risks in their colours when there are any. */
+function Counts({ tiles }: { tiles: Tile[] }) {
+  const tone = (t: Tile) => (t.n === 0 ? '' : t.to.endsWith('/conflicts') ? styles.bad : t.to.includes('flag=risk') ? styles.warn : '');
   return (
-    <div className={styles.tiles}>
-      {tiles.map((t) => <Link key={t.label} to={t.to} className={styles.tile}><span className={styles.n}>{t.n}</span><span className={styles.tl}>{t.label}</span></Link>)}
-    </div>
+    <nav className={styles.counts} aria-label="Counts">
+      {tiles.map((t) => <Link key={t.label} to={t.to} className={styles.count}><span className={`${styles.n} ${tone(t)}`}>{t.n}</span><span className={styles.tl}>{t.label}</span></Link>)}
+    </nav>
   );
 }
 
-/** What a card says while the layout is edited: enough to know which it is, short enough to drag. */
-function preview(key: string, sections: Section[], widgets: Widget[]): string {
-  if (key === TILES) return 'Open conflicts, risks, mandatory and unclear facts';
+/** The one line a card shows while the layout is edited: enough to know which it is. */
+function lineOf(key: string, sections: Section[], widgets: Widget[]): string {
   const w = widgets.find((x) => x.id === key);
   if (w) return widgetPreview(w);
   const s = sections.find((x) => x.key === key);
   if (!s || s.rows.length === 0) return 'Not written yet';
-  return `${s.rows.length} rows from ${s.fact_count} facts`;
+  return `${s.rows.length} ${key === 'dates' ? 'dates' : 'rows'} · from ${s.fact_count} facts`;
 }
 
 interface CardsProps {
-  bid: string; view: ViewName; layout: Layout; sections: Section[]; widgets: Widget[]; tiles: Tile[]; editing: boolean;
-  onChange: (l: Layout) => void; onEdit: (w: Widget) => void;
+  bid: string; view: ViewName; layout: Layout; sections: Section[]; widgets: Widget[];
+  onHide: (key: string) => void; onEdit: (w: Widget) => void;
 }
 
-/** The titles the layout editor gives the cards: the summaries' and the widgets'. */
+/** The titles the cards are named by: the summaries' and the widgets'. */
 const titlesOf = (sections: Section[], widgets: Widget[]) =>
   new Map([...sections.map((s): [string, string] => [s.key, s.title]), ...widgets.map((w): [string, string] => [w.id, w.title])]);
 
-/** The cards in the bid's order, each half or full width; while editing, each in a frame to drag, move, resize or hide. */
-function Cards({ bid, view, layout, sections, widgets, tiles, editing, onChange, onEdit }: CardsProps) {
-  const drag = useDrag(layout, onChange);
-  const titles = titlesOf(sections, widgets);
-  const body = (c: LayoutCard) => {
-    if (c.key === TILES) return <Tiles tiles={tiles} />;
-    const w = widgets.find((x) => x.id === c.key);
-    if (w) return <WidgetCard bid={bid} w={w} onEdit={onEdit} />;
-    const s = sections.find((x) => x.key === c.key);
+/** The cards in the bid's two columns, each column a stack of its own: a short card never leaves a gap beside a tall one. */
+function Cards({ bid, view, layout, sections, widgets, onHide, onEdit }: CardsProps) {
+  const card = (key: string) => {
+    const hideIt = () => onHide(key);
+    const w = widgets.find((x) => x.id === key);
+    if (w) return <WidgetCard key={key} bid={bid} w={w} onEdit={onEdit} onHide={hideIt} />;
+    const s = sections.find((x) => x.key === key);
     if (!s) return null;
-    return c.key === 'dates' ? <DatesCard bid={bid} s={s} view={view} /> : <SectionCard bid={bid} s={s} view={view} />;
+    return key === 'dates' ? <DatesCard key={key} bid={bid} s={s} view={view} onHide={hideIt} /> : <SectionCard key={key} bid={bid} s={s} view={view} onHide={hideIt} />;
   };
+  const [left, right] = drawn(layout, sections, widgets);
   return (
-    <div className={`${styles.grid} ${editing ? styles.editing : ''}`}>
-      {drawn(layout, sections, widgets).map((c) => (
-        <div key={c.key} className={c.width === 'full' ? styles.full : styles.half}>
-          {editing
-            ? <EditFrame card={c} layout={layout} title={cardTitle(c.key, titles)} drag={drag} onChange={onChange}>{preview(c.key, sections, widgets)}</EditFrame>
-            : body(c)}
-        </div>
-      ))}
-      {editing && layout.cards.length === 0 && <p className={page.empty}>Every card is hidden. Add one back with Add card.</p>}
+    <div className={styles.columns}>
+      <div className={styles.column}>{left.map(card)}</div>
+      <div className={styles.column}>{right.map(card)}</div>
+      {left.length + right.length === 0 && <p className={page.empty}>Every card is hidden. Bring one back with Customize.</p>}
     </div>
   );
 }
 
-interface HeadProps {
-  bid: string; view: ViewName; sections: Section[]; widgets: Widget[]; editing: boolean; setEditing: (e: boolean) => void;
-  onLayout: (l: Layout | null) => void; onAdd: () => void;
-}
+interface HeadProps { bid: string; view: ViewName; sections: Section[]; onCustomize: () => void; onAdd: () => void }
 
-/** The title and its buttons: the summaries, the view, Add widget and Customize; while editing, the layout's own buttons. */
-function Head({ bid, view, sections, widgets, editing, setEditing, onLayout, onAdd }: HeadProps) {
+/** The title and its buttons: the summaries, the view, Add widget and Customize. */
+function Head({ bid, view, sections, onCustomize, onAdd }: HeadProps) {
   const [, setView] = useParam('view');
   const summaries = useSummaries(bid);
-  const layoutQ = useOverviewLayout(bid);
-  if (editing) {
-    return (
-      <PageHead title="Overview" sub="Drag the cards into the order you want. The layout is saved for this bid.">
-        <EditBar layout={layoutQ.data ?? DEFAULT_LAYOUT} titles={titlesOf(sections, widgets)} saved={layoutQ.data?.saved === true}
-          onChange={onLayout} onReset={() => onLayout(null)} onDone={() => setEditing(false)} />
-      </PageHead>
-    );
-  }
   return (
     <PageHead title="Overview" sub="What the documents say, in the order a bid manager needs it.">
       <SummaryStatus bid={bid} sections={sections} busy={summaries.data?.updating === true} />
@@ -118,7 +101,7 @@ function Head({ bid, view, sections, widgets, editing, setEditing, onLayout, onA
         {VIEWS.map((v) => <Item key={v}>{viewLabel(v)}</Item>)}
       </Picker>
       <ActionButton onPress={onAdd}><Add /><Text>Add widget</Text></ActionButton>
-      <ActionButton onPress={() => setEditing(true)}><ViewGrid /><Text>Customize</Text></ActionButton>
+      <ActionButton onPress={onCustomize}><ViewGrid /><Text>Customize</Text></ActionButton>
     </PageHead>
   );
 }
@@ -147,7 +130,8 @@ function WidgetDialog({ bid, open, close }: { bid: string; open: Open; close: ()
   );
 }
 
-/** What the documents say, in the order a bid manager needs it. The cards are laid out per bid: drag, resize, hide, add back. */
+/** What the documents say, in the order a bid manager needs it. The cards are laid out per bid in two columns: drag them
+ * within or across the columns, hide one and show it again, or reset to the default. */
 export function OverviewPage() {
   const bid = useCurrentBid();
   const [params] = useSearchParams();
@@ -155,16 +139,25 @@ export function OverviewPage() {
   const [editing, setEditing] = useState(false);
   const [dialog, setDialog] = useState<Open>(null);
   const { sections, widgets, tiles, loadError } = useOverviewData(bid.bid_id, view);
-  const layout = useOverviewLayout(bid.bid_id).data ?? DEFAULT_LAYOUT;
+  const layoutQ = useOverviewLayout(bid.bid_id);
+  const layout = layoutQ.data ?? DEFAULT_LAYOUT;
   const save = useSaveLayout(bid.bid_id);
+  const counts = <Counts tiles={tiles} />;
   return (
     <div className={page.page}>
-      <Head bid={bid.bid_id} view={view} sections={sections} widgets={widgets} editing={editing} setEditing={setEditing}
-        onLayout={(l) => save.mutate(l)} onAdd={() => setDialog({ add: true })} />
-      {loadError && <InlineError title="Part of the overview could not be loaded" error={loadError} />}
-      {save.isError && <InlineError title="The layout could not be saved" error={save.error} />}
-      <Cards bid={bid.bid_id} view={view} layout={layout} sections={sections} widgets={widgets} tiles={tiles} editing={editing}
-        onChange={(l) => save.mutate(l)} onEdit={(w) => setDialog({ edit: w })} />
+      {editing
+        ? <LayoutEditor initial={layout} title={(k) => cardTitle(k, titlesOf(sections, widgets))} lineOf={(k) => lineOf(k, sections, widgets)} counts={counts}
+            saved={layoutQ.data?.saved === true}
+            onDone={(l) => { save.mutate(l); setEditing(false); }} onCancel={() => setEditing(false)}
+            onReset={() => { save.mutate(null); setEditing(false); }} />
+        : <>
+          <Head bid={bid.bid_id} view={view} sections={sections} onCustomize={() => setEditing(true)} onAdd={() => setDialog({ add: true })} />
+          {loadError && <InlineError title="Part of the overview could not be loaded" error={loadError} />}
+          {save.isError && <InlineError title="The layout could not be saved" error={save.error} />}
+          {counts}
+          <Cards bid={bid.bid_id} view={view} layout={layout} sections={sections} widgets={widgets}
+            onHide={(k) => save.mutate(hide(layout, k))} onEdit={(w) => setDialog({ edit: w })} />
+        </>}
       <WidgetDialog bid={bid.bid_id} open={dialog} close={() => setDialog(null)} />
     </div>
   );

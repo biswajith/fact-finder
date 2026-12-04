@@ -29,8 +29,8 @@ function Uncovered({ bid, t }: { bid: string; t: WrittenTable }) {
   );
 }
 
-/** The table `tableId` of the bid. */
-export function TableBlock({ bid, tableId }: { bid: string; tableId: string }) {
+/** The table `tableId` of the bid. On an Overview card (`inCard`) the card says what was checked and copies it. */
+export function TableBlock({ bid, tableId, inCard = false }: { bid: string; tableId: string; inCard?: boolean }) {
   const q = useTable(bid, tableId);
   if (q.isPending) return <p className={styles.muted}>Loading the table…</p>;
   if (!q.data) return <p className={styles.muted}>This table is not available.</p>;
@@ -51,12 +51,12 @@ export function TableBlock({ bid, tableId }: { bid: string; tableId: string }) {
         </table>
       </div>
       <Uncovered bid={bid} t={t} />
-      <footer className={styles.foot}>
+      {!inCard && <footer className={styles.foot}>
         <Checks t={t} />
         <button type="button" className={styles.copy} onClick={() => void navigator.clipboard.writeText(tableCsv(t.columns, t.rows.map((r) => r.cells)))}>
           Copy as CSV
         </button>
-      </footer>
+      </footer>}
     </article>
   );
 }

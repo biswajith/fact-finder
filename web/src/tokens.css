@@ -18,7 +18,8 @@
   --shadow-panel: -8px 0 24px rgba(0, 0, 0, 0.12);
 }
 
-/* The colour tokens point at Spectrum's variables, which exist only inside its Provider, so they are defined there. */
+/* The colour tokens point at Spectrum's variables, which exist only inside its Provider, so they are defined there. Spectrum
+   has no -100 or -200 tints of its colours, so the soft fills are mixed from the strong colour and white. */
 [class*='spectrum--light'] {
   --canvas: var(--spectrum-global-color-gray-75);
   --surface: var(--spectrum-global-color-gray-50);
@@ -30,20 +31,20 @@
   --text-muted: var(--spectrum-global-color-gray-700);
   --text-faint: var(--spectrum-global-color-gray-600);
   --accent: var(--spectrum-global-color-blue-600);
-  --accent-soft: var(--spectrum-global-color-blue-100);
+  --accent-soft: color-mix(in srgb, var(--accent) 12%, white);
   --accent-line: var(--spectrum-global-color-blue-400);
   --ok: var(--spectrum-global-color-green-600);
-  --ok-soft: var(--spectrum-global-color-green-100);
+  --ok-soft: color-mix(in srgb, var(--ok) 12%, white);
   --warn: var(--spectrum-global-color-orange-600);
-  --warn-soft: var(--spectrum-global-color-orange-100);
+  --warn-soft: color-mix(in srgb, var(--warn) 12%, white);
   --bad: var(--spectrum-global-color-red-600);
-  --bad-soft: var(--spectrum-global-color-red-100);
+  --bad-soft: color-mix(in srgb, var(--bad) 10%, white);
   --info: var(--spectrum-global-color-indigo-600);
-  --info-soft: var(--spectrum-global-color-indigo-100);
+  --info-soft: color-mix(in srgb, var(--info) 12%, white);
   --internal: var(--spectrum-global-color-purple-600);
-  --internal-soft: var(--spectrum-global-color-purple-100);
-  --ins: var(--spectrum-global-color-green-200);
-  --del: var(--spectrum-global-color-red-200);
+  --internal-soft: color-mix(in srgb, var(--internal) 12%, white);
+  --ins: color-mix(in srgb, var(--ok) 22%, white);
+  --del: color-mix(in srgb, var(--bad) 20%, white);
 }
 
 html, body, #root { height: 100%; margin: 0; }

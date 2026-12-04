@@ -2117,23 +2117,13 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** OverviewCard */
-        OverviewCard: {
-            /** Key */
-            key: string;
-            /**
-             * Width
-             * @enum {string}
-             */
-            width: "half" | "full";
-        };
         /**
          * OverviewLayoutIn
-         * @description The Overview's cards in order, and the cards hidden. Every card is named once in one of the two.
+         * @description The Overview's two columns of cards, each in order, and the cards hidden. Every card is named once.
          */
         OverviewLayoutIn: {
-            /** Cards */
-            cards: components["schemas"]["OverviewCard"][];
+            /** Columns */
+            columns: string[][];
             /**
              * Hidden
              * @default []
@@ -2142,8 +2132,8 @@ export interface components {
         };
         /** OverviewLayoutView */
         OverviewLayoutView: {
-            /** Cards */
-            cards: components["schemas"]["OverviewCard"][];
+            /** Columns */
+            columns: string[][];
             /** Hidden */
             hidden: string[];
             /** Saved */

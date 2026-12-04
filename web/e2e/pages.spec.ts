@@ -1,48 +1,111 @@
-import { expect, test } from '@playwright/test';
-import { undoValue } from './helpers';
+import { type Page, expect, test } from '@playwright/test';
+import { cardAction, undoValue } from './helpers';
 
-test('the overview opens three cards, folds the rest, and links each to its facts', async ({ page, request }) => {
+test('every overview card is drawn the same way: rows, a menu, one footer link, and nothing folded', async ({ page, request }) => {
+  await request.delete('/api/bids/durham/overview/layout');
   await page.goto('/bids/durham/overview');
   await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
-  await expect(page.getByRole('link', { name: /Open conflicts/ })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Counts' }).getByRole('link', { name: /Open conflicts/ })).toBeVisible();
 
-  // Key dates is a timeline; Submission and Go/no-go are open; the rest are folded
+  const sections: { key: string; title: string; rows: { row: string }[] }[] = (await (await request.get('/api/bids/durham/summaries')).json()).sections;
+  for (const s of sections) {
+    const card = page.getByRole('region', { name: s.title });
+    await expect(card.getByRole('heading', { name: s.title, level: 2 })).toBeVisible();
+    await expect(card.getByRole('button', { name: `Actions for ${s.title}` })).toBeVisible();
+    await expect(card.getByRole('link', { name: 'Show the facts' })).toBeVisible();
+    await expect(card.getByRole('button', { expanded: false, name: s.title, exact: true })).toHaveCount(0); // no card is folded away
+  }
+
+  // Key dates is a timeline, one stop for each row with a day
   const dates = page.getByRole('region', { name: 'Key dates' });
-  const rows: { row: string }[] = (await (await request.get('/api/bids/durham/summaries')).json()).sections.find((x: { key: string }) => x.key === 'dates').rows;
-  await expect(dates.getByRole('listitem')).toHaveCount(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.row)).length); // the rows with a day, one stop each
-  const submission = page.getByRole('region', { name: 'Submission' });
-  await expect(submission.getByRole('button', { expanded: true })).toBeVisible();
-  const contract = page.getByRole('region', { name: 'Contract' });
-  await expect(contract.getByRole('button', { expanded: false })).toBeVisible();
+  const rows = sections.find((x) => x.key === 'dates')!.rows;
+  await expect(dates.getByRole('listitem')).toHaveCount(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.row)).length);
 
-  // one "Show the facts" link goes to the facts of the card's categories
-  await submission.getByRole('link', { name: /Show the facts/ }).click();
+  // a long card shows four rows, then the rest on request
+  const contract = page.getByRole('region', { name: 'Contract terms and risks' });
+  const contractRows = sections.find((x) => x.key === 'contract')!.rows.length;
+  await expect(contract.getByRole('term')).toHaveCount(4);
+  await contract.getByRole('button', { name: `Show ${contractRows - 4} more rows` }).click();
+  await expect(contract.getByRole('term')).toHaveCount(contractRows);
+  await expect(contract.getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
+
+  // a table the rows cite is a link under the card that opens it whole
+  const scoring = page.getByRole('region', { name: 'Scoring criteria' });
+  await scoring.getByRole('group', { name: 'From the documents' }).getByRole('button', { name: 'RFP p. 15 table' }).click();
+  const shown = page.getByRole('dialog', { name: 'RFP p. 15 table' });
+  await expect(shown.getByRole('table')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(shown).toHaveCount(0);
+
+  // the card's one link goes to the facts of its categories
+  await page.getByRole('region', { name: 'Submission instructions' }).getByRole('link', { name: 'Show the facts' }).click();
   await expect(page).toHaveURL(/\/bids\/durham\/facts\?cats=/);
   await expect(page.getByRole('button', { name: 'Submission delivery' })).toHaveAttribute('aria-pressed', 'true');
 });
 
-test('the overview layout is edited per bid: a card hidden stays hidden after a reload, comes back, and resets', async ({ page, request }) => {
+/** The cards of one column of the editor, in order. */
+const lane = (page: Page, name: string) => page.getByRole('list', { name }).getByRole('listitem');
+/** Each card's text starts with its title. */
+const titled = (titles: string[]) => titles.map((t) => new RegExp(`^${t}`));
+
+test('the overview layout is two columns edited per bid: moved by keys, hidden and shown, cancelled, saved and reset', async ({ page, request }) => {
   await request.delete('/api/bids/durham/overview/layout');
   await page.goto('/bids/durham/overview');
   await page.getByRole('button', { name: 'Customize' }).click();
-  const contract = page.getByRole('region', { name: 'Contract' });
-  await contract.getByRole('button', { name: 'Full width' }).click();
-  await expect(contract.getByRole('button', { name: 'Half width' })).toBeVisible();
-  await contract.getByRole('button', { name: 'Hide this card' }).click();
-  await expect(contract).toHaveCount(0);
-  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('heading', { name: 'Customize the Overview', level: 1 })).toBeVisible();
+  const left = lane(page, 'Left column');
+  const right = lane(page, 'Right column');
+  await expect(left).toHaveText(titled(['Key dates', 'Go/no-go gates', 'Buyer information', 'Scoring criteria']));
 
-  await page.reload();
-  await expect(page.getByRole('region', { name: 'Submission' })).toBeVisible();
-  await expect(page.getByRole('region', { name: 'Contract' })).toHaveCount(0);
+  // the arrow keys move the focused card: down its column, then across to the other
+  const gates = page.getByRole('listitem', { name: 'Go/no-go gates' });
+  await gates.focus();
+  await page.keyboard.press('ArrowUp');
+  await expect(left).toHaveText(titled(['Go/no-go gates', 'Key dates', 'Buyer information', 'Scoring criteria']));
+  await page.keyboard.press('ArrowRight');
+  await expect(right).toHaveText(titled(['Go/no-go gates', 'Submission instructions', 'Requirements', 'Contract terms and risks', 'Clarifications']));
+  await expect(left).toHaveText(titled(['Key dates', 'Buyer information', 'Scoring criteria']));
+  await expect(gates).toBeFocused();
 
-  await page.getByRole('button', { name: 'Customize' }).click();
-  await page.getByRole('button', { name: 'Add a hidden card back' }).click();
-  await page.getByRole('menuitem', { name: /Contract/ }).click();
-  await expect(page.getByRole('region', { name: 'Contract' })).toBeVisible();
-  await page.getByRole('button', { name: 'Reset to default' }).click();
-  await expect(page.getByRole('button', { name: 'Reset to default' })).toBeDisabled();
+  // a card hidden here goes to the Hidden row; Cancel keeps nothing
+  await page.getByRole('button', { name: 'Hide Contract terms and risks' }).click();
+  await expect(page.getByRole('region', { name: 'Hidden cards' }).getByRole('button', { name: 'Show Contract terms and risks' })).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await expect(page.getByRole('region', { name: 'Contract terms and risks' })).toBeVisible();
   expect((await (await request.get('/api/bids/durham/overview/layout')).json()).saved).toBe(false);
+
+  // the same changes with Done are saved for the bid
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('listitem', { name: 'Go/no-go gates' }).focus();
+  await page.keyboard.press('ArrowRight');
+  await page.getByRole('button', { name: 'Hide Contract terms and risks' }).click();
+  await page.getByRole('button', { name: 'Done' }).click();
+  await expect(page.getByRole('region', { name: 'Submission instructions' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Contract terms and risks' })).toHaveCount(0);
+  // the page shows the layout at once and saves it behind: wait for the save
+  await expect.poll(async () => (await (await request.get('/api/bids/durham/overview/layout')).json()).hidden).toEqual(['contract']);
+  expect((await (await request.get('/api/bids/durham/overview/layout')).json()).columns[1]).toContain('gates');
+
+  // after a reload it is still hidden; shown again, it goes to the foot of the shorter column
+  await page.reload();
+  await expect(page.getByRole('region', { name: 'Submission instructions' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Contract terms and risks' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Customize' }).click();
+  await page.getByRole('button', { name: 'Show Contract terms and risks' }).click();
+  await expect(left).toHaveText(titled(['Key dates', 'Buyer information', 'Scoring criteria', 'Contract terms and risks']));
+  await page.getByRole('button', { name: 'Reset to default' }).click();
+  await expect(page.getByRole('region', { name: 'Contract terms and risks' })).toBeVisible();
+  await expect.poll(async () => (await (await request.get('/api/bids/durham/overview/layout')).json()).saved).toBe(false);
+});
+
+test('a card is hidden from its own menu, without opening Customize', async ({ page, request }) => {
+  await request.delete('/api/bids/durham/overview/layout');
+  await page.goto('/bids/durham/overview');
+  await cardAction(page, 'Clarifications', 'Hide from the Overview');
+  await expect(page.getByRole('region', { name: 'Submission instructions' })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Clarifications' })).toHaveCount(0);
+  await expect.poll(async () => (await (await request.get('/api/bids/durham/overview/layout')).json()).hidden).toEqual(['questions']);
+  expect((await request.delete('/api/bids/durham/overview/layout')).ok()).toBeTruthy();
 });
 
 test('the overview filter changes the view in the URL and the counts', async ({ page }) => {

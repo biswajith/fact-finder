@@ -1,16 +1,18 @@
 // A widget on the Overview (docs/overview-widgets-proposal.md): a summary or a table written from a prompt, or a chart pinned from the
 // chat. It shows what was written and checked, says when it is being written or out of date, and how it is made: what it
 // asks for and the facts it uses, never the categories behind them.
-import { ActionMenu, Button, Item, ProgressCircle } from '@adobe/react-spectrum';
+import { Button, ProgressCircle } from '@adobe/react-spectrum';
 import { useEffect, useRef, useState } from 'react';
+import { Link } from 'react-router';
+import { useTable, useWriteup } from '../api/chatQueries';
 import type { Widget } from '../api/types';
 import { useRemoveWidget, useToLibrary, useWriteWidget } from '../api/widgetQueries';
 import { ChartBlock } from '../chat/ChartBlock';
-import { WriteupBlock } from '../chat/WriteupBlock';
-import { ORIGIN_LABEL, REFRESH_LABEL, formText, usesText, wantsWriting } from '../lib/widgetsView';
+import { WriteupBlock, writeupText } from '../chat/WriteupBlock';
+import { REFRESH_LABEL, formText, tableCsv, usesText, wantsWriting } from '../lib/widgetsView';
 import { Chip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
-import page from '../ui/Page.module.css';
+import { CheckedText, OverviewCard, footLink, type MenuAction } from './OverviewCard';
 import { TableBlock } from './TableBlock';
 import styles from './WidgetCard.module.css';
 
@@ -36,7 +38,7 @@ function Status({ w }: { w: Widget }) {
 
 function Body({ bid, w }: { bid: string; w: Widget }) {
   if (w.chart_id) return <ChartBlock bid={bid} chartId={w.chart_id} />;
-  if (w.table_id) return <TableBlock bid={bid} tableId={w.table_id} />;
+  if (w.table_id) return <TableBlock bid={bid} tableId={w.table_id} inCard />;
   if (w.writeup_id) return <WriteupBlock bid={bid} writeupId={w.writeup_id} inCard />;
   return <p className={styles.empty}>{w.writing ? 'It is being written from its facts.' : 'Not written yet.'}</p>;
 }
@@ -53,17 +55,16 @@ function How({ w }: { w: Widget }) {
   );
 }
 
-interface Props { bid: string; w: Widget; onEdit: (w: Widget) => void }
-
-/** What the card's menu offers: a chart pinned from the chat is only ever removed. */
-function menuItems(w: Widget) {
-  const written = w.shape !== 'chart';
-  return [
-    ...(written ? [<Item key="write">Write again</Item>, <Item key="edit">Edit…</Item>] : []),
-    ...(written && w.origin === 'bid' ? [<Item key="library">Save to library</Item>] : []),
-    <Item key="remove">Remove from this bid</Item>,
-  ];
+/** What was written and checked: the stored write-up or table, read once (the body reads the same). */
+function useWritten(bid: string, w: Widget) {
+  const writeup = useWriteup(bid, w.writeup_id, !!w.writeup_id && !w.table_id && !w.chart_id).data;
+  const table = useTable(bid, w.table_id, !!w.table_id).data;
+  const unchecked = writeup ? writeup.sections.filter((s) => !s.checked).length : table ? table.checks.dropped : 0;
+  const copy = writeup ? () => writeupText(writeup) : table ? () => tableCsv(table.columns, table.rows.map((r) => r.cells)) : null;
+  return { known: !!(writeup ?? table), unchecked, copy, isTable: !!table };
 }
+
+interface Props { bid: string; w: Widget; onEdit: (w: Widget) => void; onHide: () => void }
 
 function ErrorBar({ w, onRetry }: { w: Widget; onRetry: () => void }) {
   return (
@@ -74,32 +75,54 @@ function ErrorBar({ w, onRetry }: { w: Widget; onRetry: () => void }) {
   );
 }
 
-export function WidgetCard({ bid, w, onEdit }: Props) {
+type Written = ReturnType<typeof useWritten>;
+
+/** What the card's menu offers. A chart pinned from the chat is not written here: it is only hidden or removed. */
+function menu(w: Widget, written: Written, how: boolean, run: { write: () => void; edit: () => void; library: () => void; how: () => void; hide: () => void; remove: () => void }): MenuAction[] {
+  const byWriting = w.shape !== 'chart';
+  const copy = written.copy;
+  return [
+    ...(byWriting ? [{ key: 'write', label: 'Write again', run: run.write }, { key: 'edit', label: 'Edit…', run: run.edit }] : []),
+    ...(byWriting && w.origin === 'bid' ? [{ key: 'library', label: 'Save to library', run: run.library }] : []),
+    { key: 'how', label: how ? 'Hide how this is made' : 'How this is made', run: run.how },
+    ...(copy ? [{ key: 'copy', label: written.isTable ? 'Copy as CSV' : 'Copy', run: () => void navigator.clipboard.writeText(copy()) }] : []),
+    { key: 'hide', label: 'Hide from the Overview', run: run.hide },
+    { key: 'remove', label: 'Remove from this bid', run: run.remove },
+  ];
+}
+
+/** The footer's left: what kind of widget, the facts it uses, and what was checked. */
+function Meta({ w, written }: { w: Widget; written: Written }) {
+  return (
+    <>
+      <Chip tone="neutral" title={w.made}>{w.origin === 'library' ? 'Library widget' : 'Widget'}</Chip>
+      <span title={usesText(w.fact_count, w.sources)}>From {w.fact_count} {w.fact_count === 1 ? 'fact' : 'facts'}</span>
+      {written.known && <> · <CheckedText unchecked={written.unchecked} what={written.isTable ? 'row' : 'section'} /></>}
+    </>
+  );
+}
+
+/** A widget in the Overview's one card. Its menu holds what the reader does with it: write it again, edit it, keep it in
+ * the library, see how it is made, copy it, hide it, or take it off the bid. */
+export function WidgetCard({ bid, w, onEdit, onHide }: Props) {
   const write = useWriteWhenShown(bid, w);
   const toLibrary = useToLibrary(bid);
   const remove = useRemoveWidget(bid);
+  const written = useWritten(bid, w);
   const [how, setHow] = useState(false);
   const failed = write.error ?? toLibrary.error ?? remove.error;
-  const actions: Record<string, () => void> = {
-    write: () => write.mutate(w.id), edit: () => onEdit(w), library: () => toLibrary.mutate(w.id), remove: () => remove.mutate(w.id),
-  };
+  const actions = menu(w, written, how, {
+    write: () => write.mutate(w.id), edit: () => onEdit(w), library: () => toLibrary.mutate(w.id), how: () => setHow(!how),
+    hide: onHide, remove: () => remove.mutate(w.id),
+  });
+  const page = w.writeup_id && !w.table_id && !w.chart_id;
   return (
-    <section className={`${page.card} ${styles.card}`} aria-label={w.title}>
-      <header className={styles.head}>
-        <h2 className={styles.h}>{w.title}</h2>
-        <Chip tone={w.origin === 'library' ? 'info' : 'accent'} title={w.made}>{ORIGIN_LABEL[w.origin]}</Chip>
-        <Status w={w} />
-        <span className={styles.spacer} />
-        <ActionMenu isQuiet aria-label={`Actions for ${w.title}`} onAction={(k) => actions[String(k)]?.()} align="end">{menuItems(w)}</ActionMenu>
-      </header>
+    <OverviewCard title={w.title} status={<Status w={w} />} actions={actions} meta={<Meta w={w} written={written} />}
+      link={page ? <Link className={footLink} to={`/bids/${bid}/summaries/${w.writeup_id}`}>Open as a page</Link> : undefined}>
       {w.error && <ErrorBar w={w} onRetry={() => write.mutate(w.id)} />}
       {failed && <InlineError title="That did not work" error={failed} />}
       <div className={w.writing ? styles.dim : undefined}><Body bid={bid} w={w} /></div>
-      <footer className={styles.foot}>
-        <span>{usesText(w.fact_count, w.sources)}</span>
-        <button type="button" className={styles.link} aria-expanded={how} onClick={() => setHow(!how)}>How this is made</button>
-      </footer>
       {how && <How w={w} />}
-    </section>
+    </OverviewCard>
   );
 }

@@ -151,15 +151,16 @@ def test_taking_a_widget_off_a_bid_and_deleting_one_from_the_library(bid):
 # --- the layout ----------------------------------------------------------------------------------------------------
 
 
-def test_a_widget_is_a_card_at_the_end_and_dropped_when_taken_off(bid):
+def test_a_widget_is_a_card_in_the_shorter_column_and_dropped_when_taken_off(bid):
     v = L.read(bid.paths, ["wg_aaaaaaaaaa"])
-    assert v["cards"][-1] == {"key": "wg_aaaaaaaaaa", "width": "half"} and v["saved"] is False
-    L.save(bid.paths, [{"key": "wg_aaaaaaaaaa", "width": "full"}], ["tiles"], widgets=["wg_aaaaaaaaaa"])
+    assert v["columns"][0][-1] == "wg_aaaaaaaaaa" and v["saved"] is False  # a tie: the left column
+    L.save(bid.paths, [["wg_aaaaaaaaaa"], []], ["dates"], widgets=["wg_aaaaaaaaaa"])
     saved = L.read(bid.paths, ["wg_aaaaaaaaaa", "wg_bbbbbbbbbb"])
-    assert saved["cards"][0] == {"key": "wg_aaaaaaaaaa", "width": "full"} and saved["cards"][-1]["key"] == "wg_bbbbbbbbbb"
-    assert [c["key"] for c in L.read(bid.paths)["cards"]] == [k for k in L.CARDS if k != "tiles"]  # taken off: dropped
+    assert saved["columns"][0][0] == "wg_aaaaaaaaaa" and "wg_bbbbbbbbbb" in [k for col in saved["columns"] for k in col]
+    gone = L.read(bid.paths)  # taken off: dropped
+    assert sorted(k for col in gone["columns"] for k in col) == sorted(k for k in L.CARDS if k != "dates")
     with pytest.raises(BadRequest):
-        L.check([{"key": "wg_cccccccccc", "width": "half"}], [], ["wg_aaaaaaaaaa"])
+        L.check([["wg_cccccccccc"], []], [], ["wg_aaaaaaaaaa"])
 
 
 # --- DEFINE and REFINE ---------------------------------------------------------------------------------------------

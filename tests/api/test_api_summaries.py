@@ -6,6 +6,8 @@ from apikit_facts import post_award_fact
 from ledger_kit import MORE, make_bid
 
 from fact_extractor.ledger import Ledger
+from fact_extractor.store.fs import write_json
+from fact_extractor.summaries import layout as L
 from fact_extractor.llm import Scripted
 from fact_extractor.summaries import (
     BY_KEY,
@@ -221,21 +223,38 @@ async def test_overview_and_the_fact_list_agree_per_view(rc, view):
 
 async def test_the_overview_layout_starts_as_the_default_then_saves_and_resets(c):
     v = (await c.get(f"{BID}/overview/layout")).json()
-    assert v["saved"] is False and v["cards"][0] == {"key": "tiles", "width": "full"} and v["hidden"] == []
-    body = {"cards": [{"key": "gates", "width": "full"}, {"key": "tiles", "width": "full"}], "hidden": ["contract"]}
+    assert v["saved"] is False and v["columns"][0][0] == "dates" and v["hidden"] == [] and len(v["columns"]) == 2
+    body = {"columns": [["gates", "dates"], ["buyer"]], "hidden": ["contract"]}
     put = await c.put(f"{BID}/overview/layout", json=body)
     assert put.status_code == 200 and put.json()["saved"] is True and put.json()["hidden"] == ["contract"]
     got = (await c.get(f"{BID}/overview/layout")).json()
-    assert got["cards"][:2] == body["cards"] and "contract" not in [x["key"] for x in got["cards"]]
+    assert got["columns"][0][:2] == ["gates", "dates"] and got["columns"][1][0] == "buyer"
+    assert "contract" not in [k for col in got["columns"] for k in col]
+    # the cards the page left out go where there is room, so none is lost
+    assert sorted(k for col in got["columns"] for k in col) == sorted(set(L.CARDS) - {"contract"})
+    assert abs(len(got["columns"][0]) - len(got["columns"][1])) <= 1
     assert (await c.delete(f"{BID}/overview/layout")).json()["saved"] is False
     assert (await c.get(f"{BID}/overview/layout")).json()["saved"] is False
 
 
+async def test_a_layout_saved_before_the_columns_is_dealt_into_them(c, app):
+    paths = app.state.services.layout.bid("b1")
+    old = [{"key": "tiles", "width": "full"}, {"key": "buyer", "width": "half"}, {"key": "dates", "width": "full"},
+           {"key": "submission", "width": "half"}]
+    write_json(paths.overview, {"cards": old, "hidden": ["questions", "tiles"]})
+    got = (await c.get(f"{BID}/overview/layout")).json()
+    assert got["saved"] is True and got["hidden"] == ["questions"]
+    assert got["columns"][0][:2] == ["buyer", "submission"] and got["columns"][1][0] == "dates"
+    assert "tiles" not in [k for col in got["columns"] for k in col]
+    await c.delete(f"{BID}/overview/layout")
+
+
 @pytest.mark.parametrize("body", [
-    {"cards": [{"key": "nope", "width": "half"}]},
-    {"cards": [{"key": "buyer", "width": "half"}], "hidden": ["buyer"]},
-    {"cards": [{"key": "buyer", "width": "wide"}]},
-    {"cards": [], "extra": 1},
+    {"columns": [["nope"], []]},
+    {"columns": [["buyer"], []], "hidden": ["buyer"]},
+    {"columns": [["buyer"], ["buyer"]]},
+    {"columns": [["buyer"]]},
+    {"columns": [[], []], "extra": 1},
 ])
 async def test_a_bad_overview_layout_is_refused(c, body):
     r = await c.put(f"{BID}/overview/layout", json=body)

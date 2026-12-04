@@ -1,45 +1,46 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, canMove, cardTitle, drawn, hide, moveBefore, moveBy, setWidth, show, toBody, type Layout } from './overviewLayout';
+import { DEFAULT_LAYOUT, canMove, cardTitle, drawn, find, hide, moveBy, moveTo, show, toBody, type Layout } from './overviewLayout';
 
-const L: Layout = {
-  cards: [{ key: 'tiles', width: 'full' }, { key: 'dates', width: 'full' }, { key: 'submission', width: 'half' }, { key: 'gates', width: 'half' }],
-  hidden: ['contract'],
-};
-const order = (l: Layout) => l.cards.map((c) => c.key);
+const L: Layout = { columns: [['dates', 'gates', 'buyer'], ['submission', 'scoring']], hidden: ['contract'] };
 
 describe('moving a card', () => {
-  it('drops it before another card', () => {
-    expect(order(moveBefore(L, 'gates', 'tiles'))).toEqual(['gates', 'tiles', 'dates', 'submission']);
-    expect(order(moveBefore(L, 'tiles', 'gates'))).toEqual(['dates', 'submission', 'tiles', 'gates']);
+  it('drops it at a place in either column', () => {
+    expect(moveTo(L, 'buyer', 0, 0).columns).toEqual([['buyer', 'dates', 'gates'], ['submission', 'scoring']]);
+    expect(moveTo(L, 'gates', 1, 1).columns).toEqual([['dates', 'buyer'], ['submission', 'gates', 'scoring']]);
   });
-  it('drops it at the end', () => {
-    expect(order(moveBefore(L, 'tiles', null))).toEqual(['dates', 'submission', 'gates', 'tiles']);
+  it('drops it at the foot of a column', () => {
+    expect(moveTo(L, 'dates', 1, 99).columns).toEqual([['gates', 'buyer'], ['submission', 'scoring', 'dates']]);
+    expect(moveTo(L, 'dates', 0, 99).columns).toEqual([['gates', 'buyer', 'dates'], ['submission', 'scoring']]);
   });
-  it('changes nothing when dropped on itself or with an unknown key', () => {
-    expect(moveBefore(L, 'dates', 'dates')).toBe(L);
-    expect(moveBefore(L, 'nope', 'dates')).toBe(L);
-    expect(moveBefore(L, 'dates', 'nope')).toBe(L);
+  it('changes nothing when dropped where it is, or with an unknown key', () => {
+    expect(moveTo(L, 'gates', 0, 1)).toBe(L);
+    expect(moveTo(L, 'nope', 0, 0)).toBe(L);
   });
-  it('moves one step and stays at the ends', () => {
-    expect(order(moveBy(L, 'submission', -1))).toEqual(['tiles', 'submission', 'dates', 'gates']);
-    expect(moveBy(L, 'tiles', -1)).toBe(L);
-    expect(moveBy(L, 'gates', 1)).toBe(L);
-    expect([canMove(L, 'tiles', -1), canMove(L, 'tiles', 1), canMove(L, 'gates', 1)]).toEqual([false, true, false]);
+  it('steps up and down its column and stays at the ends', () => {
+    expect(moveBy(L, 'gates', 'up').columns[0]).toEqual(['gates', 'dates', 'buyer']);
+    expect(moveBy(L, 'gates', 'down').columns[0]).toEqual(['dates', 'buyer', 'gates']);
+    expect(moveBy(L, 'dates', 'up')).toBe(L);
+    expect(moveBy(L, 'scoring', 'down')).toBe(L);
+  });
+  it('steps across to the other column at the same height', () => {
+    expect(moveBy(L, 'gates', 'right').columns).toEqual([['dates', 'buyer'], ['submission', 'gates', 'scoring']]);
+    expect(moveBy(L, 'buyer', 'right').columns[1]).toEqual(['submission', 'scoring', 'buyer']);
+    expect(moveBy(L, 'gates', 'left')).toBe(L);
+    expect([canMove(L, 'dates', 'up'), canMove(L, 'dates', 'right'), canMove(L, 'scoring', 'right')]).toEqual([false, true, false]);
+  });
+  it('finds a card', () => {
+    expect([find(L, 'scoring'), find(L, 'contract')]).toEqual([{ col: 1, at: 1 }, null]);
   });
 });
 
-describe('width, hiding and showing', () => {
-  it('sets one card full width', () => {
-    expect(setWidth(L, 'gates', 'full').cards[3]).toEqual({ key: 'gates', width: 'full' });
-  });
-  it('hides a card and brings it back at the end', () => {
+describe('hiding and showing', () => {
+  it('hides a card and brings it back at the foot of the shorter column', () => {
     const h = hide(L, 'submission');
-    expect(order(h)).toEqual(['tiles', 'dates', 'gates']);
+    expect(h.columns).toEqual([['dates', 'gates', 'buyer'], ['scoring']]);
     expect(h.hidden).toEqual(['contract', 'submission']);
     const s = show(h, 'contract');
-    expect(s.cards.at(-1)).toEqual({ key: 'contract', width: 'half' });
+    expect(s.columns[1]).toEqual(['scoring', 'contract']);
     expect(s.hidden).toEqual(['submission']);
-    expect(show(hide(L, 'tiles'), 'tiles').cards.at(-1)).toEqual({ key: 'tiles', width: 'full' });
   });
   it('ignores a card that is not there', () => {
     expect(hide(L, 'contract')).toBe(L);
@@ -49,21 +50,20 @@ describe('width, hiding and showing', () => {
 
 it('names a card by its summary title, else its own name', () => {
   const titles = new Map([['gates', 'Go/no-go gates']]);
-  expect([cardTitle('gates', titles), cardTitle('tiles', titles), cardTitle('dates', titles), cardTitle('x', titles)])
-    .toEqual(['Go/no-go gates', 'Counts', 'Key dates', 'x']);
+  expect([cardTitle('gates', titles), cardTitle('dates', titles), cardTitle('x', titles)]).toEqual(['Go/no-go gates', 'Key dates', 'x']);
 });
 
 it('sends only the layout', () => {
   const extra = { ...L, saved: true } as Layout;
-  expect(toBody(extra)).toEqual({ cards: L.cards, hidden: ['contract'] });
+  expect(toBody(extra)).toEqual({ columns: L.columns, hidden: ['contract'] });
 });
 
-it('starts with the counts and Key dates full width, and draws only the sections the server sent', () => {
-  expect(DEFAULT_LAYOUT.cards.slice(0, 3)).toEqual([{ key: 'tiles', width: 'full' }, { key: 'dates', width: 'full' }, { key: 'submission', width: 'half' }]);
-  expect(drawn(DEFAULT_LAYOUT, [{ key: 'gates' }, { key: 'dates' }]).map((c) => c.key)).toEqual(['tiles', 'dates', 'gates']);
+it('starts with Key dates and Submission at the top, and draws only the sections the server sent', () => {
+  expect([DEFAULT_LAYOUT.columns[0][0], DEFAULT_LAYOUT.columns[1][0]]).toEqual(['dates', 'submission']);
+  expect(drawn(DEFAULT_LAYOUT, [{ key: 'gates' }, { key: 'dates' }, { key: 'contract' }])).toEqual([['dates', 'gates'], ['contract']]);
 });
 
 it('draws a widget card the bid has, and not one it no longer has', () => {
-  const l: Layout = { cards: [{ key: 'tiles', width: 'full' }, { key: 'wg_1', width: 'half' }, { key: 'wg_2', width: 'half' }], hidden: [] };
-  expect(drawn(l, [], [{ id: 'wg_2' }]).map((c) => c.key)).toEqual(['tiles', 'wg_2']);
+  const l: Layout = { columns: [['wg_1'], ['wg_2']], hidden: [] };
+  expect(drawn(l, [], [{ id: 'wg_2' }])).toEqual([[], ['wg_2']]);
 });

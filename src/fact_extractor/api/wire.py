@@ -117,20 +117,15 @@ class ValueIn(Wire):
     new: bool = False
 
 
-class OverviewCard(Wire):
-    key: str
-    width: Literal["half", "full"]
-
-
 class OverviewLayoutIn(Wire):
-    """The Overview's cards in order, and the cards hidden. Every card is named once in one of the two."""
+    """The Overview's two columns of cards, each in order, and the cards hidden. Every card is named once."""
 
-    cards: list[OverviewCard]
+    columns: list[list[str]]
     hidden: list[str] = []
 
 
 class OverviewLayoutView(Wire):
-    cards: list[OverviewCard]
+    columns: list[list[str]]
     hidden: list[str]
     saved: bool  # false: the bid has no layout of its own and this is the default
 

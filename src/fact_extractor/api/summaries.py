@@ -87,8 +87,7 @@ async def get_layout(bid: BidDep) -> OverviewLayoutView:
 
 @router.put("/api/bids/{bid}/overview/layout")
 async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
-    cards = [c.model_dump() for c in body.cards]
-    return OverviewLayoutView.model_validate(overview_layout.save(bid.paths, cards, body.hidden, widgets=card_ids(bid)))
+    return OverviewLayoutView.model_validate(overview_layout.save(bid.paths, body.columns, body.hidden, widgets=card_ids(bid)))
 
 
 @router.delete("/api/bids/{bid}/overview/layout")
