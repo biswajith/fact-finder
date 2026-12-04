@@ -1,0 +1,685 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How the chat works</title>
+<style>
+/* One reading column. Palette of the earlier explainers: cool paper, ink, teal for "the code decides",
+   amber for "a model call". No network fonts, no scripts. */
+:root {
+  --bg: #f6f7f9; --surface: #ffffff; --surface-2: #eef1f5; --fg: #17202a; --muted: #5b6776; --line: #d9dee6;
+  --accent: #14667f; --accent-soft: #dcecf1; --warn: #9a5b00; --warn-soft: #fbeccd; --ok: #1d6b3f; --ok-soft: #dcf0e3;
+  --bad: #a3322b; --bad-soft: #f8dedb;
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --bg: #11161c; --surface: #1a212a; --surface-2: #232c37; --fg: #e8edf3; --muted: #9aa7b6; --line: #2f3a47;
+  --accent: #6cc3dc; --accent-soft: #1c3640; --warn: #f0b861; --warn-soft: #3b2f17; --ok: #7fd3a2; --ok-soft: #1b3326;
+  --bad: #f09a92; --bad-soft: #40211f; color-scheme: dark; } }
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--fg); font: 400 16px/1.65 var(--font-body); padding: 24px 16px 72px; }
+.wrap { max-width: 900px; margin: 0 auto; }
+h1, h2, h3 { font-weight: 650; line-height: 1.2; margin: 0; text-wrap: balance; }
+h1 { font-size: 2rem; }
+h2 { font-size: 1.45rem; margin-top: 60px; padding-top: 8px; border-top: 1px solid var(--line); }
+h3 { font-size: 1.08rem; margin-top: 28px; }
+p { margin: 12px 0; max-width: 72ch; }
+ul, ol { max-width: 72ch; padding-left: 22px; }
+li { margin: 6px 0; }
+a { color: var(--accent); }
+code { font-family: var(--font-mono); font-size: 0.86em; background: var(--surface-2); padding: 1px 6px; border-radius: 4px; }
+.lede { font-size: 1.12rem; color: var(--muted); max-width: 66ch; }
+.asof { font-size: 0.88rem; color: var(--muted); border-left: 3px solid var(--line); padding-left: 12px; margin-top: 18px; }
+nav { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 22px 0 0; font-size: 0.92rem; }
+nav a { text-decoration: none; border-bottom: 1px solid transparent; }
+nav a:hover, nav a:focus-visible { border-bottom-color: var(--accent); outline: none; }
+
+.tag { display: inline-block; font: 600 0.74rem var(--font-body); letter-spacing: 0.02em; padding: 2px 9px; border-radius: 999px; white-space: nowrap; vertical-align: 1px; }
+.tag.model { background: var(--warn-soft); color: var(--warn); }
+.tag.code { background: var(--accent-soft); color: var(--accent); }
+.tag.plain { background: var(--surface-2); color: var(--muted); }
+
+.scroll { overflow-x: auto; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); margin: 16px 0; }
+table { border-collapse: collapse; width: 100%; font-size: 0.92rem; }
+th, td { text-align: left; padding: 9px 13px; border-bottom: 1px solid var(--line); vertical-align: top; }
+thead th { font-weight: 600; font-size: 0.78rem; letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); background: var(--surface-2); }
+tbody th { font-weight: 600; }
+tr:last-child td, tr:last-child th { border-bottom: 0; }
+td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+tr.total td, tr.total th { font-weight: 650; background: var(--surface-2); }
+caption { caption-side: bottom; text-align: left; font-size: 0.84rem; color: var(--muted); padding: 8px 13px; }
+
+.box { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 16px 18px; margin: 16px 0; }
+.box.note { border-left: 4px solid var(--accent); }
+.box.care { border-left: 4px solid var(--warn); }
+.box > :first-child { margin-top: 0; } .box > :last-child { margin-bottom: 0; }
+.chat { display: grid; gap: 8px; }
+.bubble { padding: 9px 13px; border-radius: 10px; font-size: 0.93rem; max-width: 92%; }
+.bubble.user { justify-self: end; background: var(--accent); color: #fff; }
+@media (prefers-color-scheme: dark) { .bubble.user { color: #08222b; } }
+.bubble.bot { justify-self: start; background: var(--surface-2); }
+
+/* the flow */
+.flow { display: grid; gap: 6px; margin: 18px 0; }
+.flow .step { display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 12px; align-items: center; border: 1px solid var(--line); border-radius: 10px; padding: 10px 14px; background: var(--surface); }
+.flow .step.m { border-color: var(--warn); background: var(--warn-soft); }
+.flow .step.c { border-color: var(--accent); background: var(--accent-soft); }
+.flow .n { font: 650 0.95rem var(--font-mono); color: var(--muted); }
+.flow .t b { display: block; }
+.flow .t span { font-size: 0.9rem; color: var(--muted); }
+.flow .step.m .t span, .flow .step.c .t span { color: var(--fg); opacity: 0.85; }
+.flow .s { font: 600 0.9rem var(--font-mono); white-space: nowrap; }
+.flow .branch { margin-left: 46px; font-size: 0.9rem; color: var(--muted); }
+@media (max-width: 620px) { .flow .step { grid-template-columns: 26px minmax(0, 1fr); } .flow .s { grid-column: 2; } }
+
+/* the time bar of one turn */
+.bar { display: flex; height: 34px; border-radius: 8px; overflow: hidden; border: 1px solid var(--line); margin: 14px 0 6px; }
+.bar i { display: block; height: 100%; border-right: 2px solid var(--surface); }
+.bar i:last-child { border-right: 0; }
+.k1 { background: #c98a1a; } .k2 { background: #14667f; } .k3 { background: #e0ae52; } .k4 { background: #a86a00; }
+.k5 { background: #edcf95; } .k6 { background: #7a4a00; } .k7 { background: #9aa7b6; }
+.legend { list-style: none; padding: 0; margin: 6px 0 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 4px 18px; font-size: 0.9rem; max-width: none; }
+.legend li { margin: 0; display: flex; gap: 8px; align-items: baseline; }
+.legend .sw { flex: none; width: 12px; height: 12px; border-radius: 3px; position: relative; top: 1px; }
+.legend b { font-variant-numeric: tabular-nums; margin-left: auto; white-space: nowrap; }
+
+/* a stage */
+.stage { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 18px 20px; margin: 18px 0; }
+.stage h3 { margin: 0 0 4px; display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; font-size: 1.15rem; }
+.stage .dev { font-size: 0.85rem; color: var(--muted); margin: 0 0 10px; }
+.stage dl { display: grid; grid-template-columns: 150px minmax(0, 1fr); gap: 8px 16px; margin: 12px 0 0; }
+.stage dt { font: 600 0.8rem var(--font-body); letter-spacing: 0.04em; text-transform: uppercase; color: var(--muted); padding-top: 3px; }
+.stage dd { margin: 0; }
+@media (max-width: 640px) { .stage dl { grid-template-columns: minmax(0, 1fr); gap: 2px; } .stage dd { margin-bottom: 10px; } }
+.sources td:first-child { white-space: nowrap; }
+footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<h1>How the chat works</h1>
+<p class="lede">What happens between sending a question and reading the answer, which parts are a model thinking and which are the app's own code deciding, and where the seconds and the dollars go.</p>
+
+<nav aria-label="On this page">
+  <a href="#short">The short version</a>
+  <a href="#example">One question, start to finish</a>
+  <a href="#stages">The stages</a>
+  <a href="#fast">The short path</a>
+  <a href="#changes">Changes and approvals</a>
+  <a href="#asking">Conflicts and asking back</a>
+  <a href="#extras">Charts, pictures, tables, summaries</a>
+  <a href="#time">Where the time goes</a>
+  <a href="#tried">What was tried</a>
+  <a href="#devpage">Reading the Chat log</a>
+  <a href="#sources">Sources</a>
+</nav>
+
+<p class="asof">This page describes the code as it is on 4 December 2026 (commit <code>0bf61d1</code>). The timings are read from the app's own chat logs of the Caldera and Durham bids, as they stood on 4 December 2026 at 17:54 UTC, grouped with the same code the Developer page uses. Numbers marked "review" come from the chat speed review of 3 December. Nothing here was measured by calling a model for this page. The stage names are the ones the Developer page shows.</p>
+
+<p>Two marks are used throughout:
+  <span class="tag model">A model call</span> means the app waits for the language model to write something.
+  <span class="tag code">The code decides</span> means the app's own rules decide, with no model involved, in a few thousandths of a second.</p>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="short">The short version</h2>
+
+<ul>
+  <li><strong>The model holds no facts.</strong> It knows the rules and nothing about the bid. Everything it says about the bid it has just read through a tool (search, read a fact, read a value), and everything it changes goes through a tool that writes to the Changes log, where it can be undone.</li>
+  <li><strong>Every message gets a plan.</strong> There are no modes. The app first looks things up, then writes a plan, then either answers at once, carries the plan out, or stops and asks for a yes.</li>
+  <li><strong>A turn is a chain of model calls, one after another.</strong> A plain question takes 4 or 5 calls; a change or a chart takes 6 to 9. Each call takes about a second before it starts writing, plus time for every word it writes. That is why most turns take 6 to 15 seconds (36 of the 47 logged on Caldera), and a long table up to 30.</li>
+  <li><strong>The code holds the guard rails.</strong> Whether a plan must wait for a yes, whether a change is allowed, whether a chart value is backed by a fact, whether the reply to "Shall I go ahead?" was a clear enough yes: none of these is left to the answering model's judgement.</li>
+  <li><strong>About 60% of the time passes before the plan exists</strong> (splitting the question, looking things up, writing the plan). Writing the answer is 17% of the time but 37% of the dollars. Dollars are small: about half a cent a question.</li>
+</ul>
+
+<div class="flow" role="list" aria-label="The path of one message">
+  <div class="step c" role="listitem"><span class="n">0</span><span class="t"><b>The message is stored</b><span>Before anything else, so a dropped connection loses nothing.</span></span><span class="tag code">The code decides</span></div>
+  <div class="branch">If the last thing the chat said was a plan with "Shall I go ahead?", the message is first read as the reply to that plan (see <a href="#changes">Changes and approvals</a>). Otherwise:</div>
+  <div class="step m" role="listitem"><span class="n">1</span><span class="t"><b>Splitting the question</b><span>What is the answer made of? Up to 6 smaller questions, all searched at once.</span></span><span class="tag model">A model call</span></div>
+  <div class="step m" role="listitem"><span class="n">2</span><span class="t"><b>Looking things up</b><span>Up to 4 rounds of reading: search, read facts, read values, list conflicts. Nothing can be changed here.</span></span><span class="tag model">A model call per round</span></div>
+  <div class="step m" role="listitem"><span class="n">3</span><span class="t"><b>Writing the plan</b><span>The steps, what was found, every change it will make, anything it assumed. Or a question back.</span></span><span class="tag model">A model call</span></div>
+  <div class="step c" role="listitem"><span class="n">4</span><span class="t"><b>Wait, answer now, or carry out?</b><span>Risky plans stop for a yes. A plain question whose lookups hold the answer skips to step 7. Anything else goes on.</span></span><span class="tag code">The code decides</span></div>
+  <div class="step m" role="listitem"><span class="n">5</span><span class="t"><b>Carrying out the plan</b><span>Rounds of tool calls: more reading, the changes the plan listed, a chart, a summary.</span></span><span class="tag model">A model call per round</span></div>
+  <div class="step m" role="listitem"><span class="n">6</span><span class="t"><b>Only ticking steps off</b><span>A round that does nothing but mark the steps done.</span></span><span class="tag model">A model call</span></div>
+  <div class="step m" role="listitem"><span class="n">7</span><span class="t"><b>Writing the answer</b><span>The only call that thinks before it writes, and the one you watch appear.</span></span><span class="tag model">A model call</span></div>
+  <div class="step c" role="listitem"><span class="n">8</span><span class="t"><b>The reply is cleaned and stored</b><span>Chart, picture and summary markers that name something the bid does not have are dropped.</span></span><span class="tag code">The code decides</span></div>
+</div>
+
+<p>Between those calls run the <strong>Tools</strong>: the code that searches, reads and writes. They are fast (thousandths of a second), except the search, which asks an outside service to turn the query into numbers so it can match by meaning.</p>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="example">One question, start to finish</h2>
+
+<p>The running example is a real turn on the Caldera bid, asked on 4 December 2026 with today's code: <strong>"What are the key dates?"</strong> It took <strong>14.2 seconds</strong>, 5 model calls and 4 tool runs, and cost <strong>$0.0045</strong>. The first words of the answer appeared at 12.0 seconds.</p>
+
+<div class="bar" role="img" aria-label="Where the 14.2 seconds went: Splitting the question 5.2 s, the search 1.3 s, Looking things up 1.3 s, Writing the plan 2.5 s, Only ticking steps off 1.1 s, Writing the answer 2.7 s, between steps 0.1 s">
+  <i class="k1" style="width:36.6%"></i><i class="k2" style="width:9.1%"></i><i class="k3" style="width:9.1%"></i><i class="k4" style="width:17.6%"></i><i class="k5" style="width:7.9%"></i><i class="k6" style="width:19.1%"></i><i class="k7" style="width:0.6%"></i>
+</div>
+<ul class="legend">
+  <li><span class="sw k1"></span>Splitting the question <b>5.2 s · 37%</b></li>
+  <li><span class="sw k2"></span>Tools (the search) <b>1.3 s · 9%</b></li>
+  <li><span class="sw k3"></span>Looking things up <b>1.3 s · 9%</b></li>
+  <li><span class="sw k4"></span>Writing the plan <b>2.5 s · 18%</b></li>
+  <li><span class="sw k5"></span>Only ticking steps off <b>1.1 s · 8%</b></li>
+  <li><span class="sw k6"></span>Writing the answer <b>2.7 s · 19%</b></li>
+  <li><span class="sw k7"></span>Between steps <b>0.1 s · 1%</b></li>
+</ul>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>At</th><th>What happened</th><th>Who</th><th class="num">Took</th><th class="num">Cost</th></tr></thead>
+  <tbody>
+    <tr><td class="num">0.0 s</td><td>The question is stored. The app builds what the model will be sent: the rules, the earlier questions and answers of this conversation (their text only, never earlier lookups), one line on the bid's current state, and the question.</td><td><span class="tag code">Code</span></td><td class="num">-</td><td class="num">-</td></tr>
+    <tr><td class="num">0.0 s</td><td><strong>Splitting the question.</strong> The model is shown the question and the names of the values the bid keeps (not the facts), and thinks about what "key dates" would be made of. It wrote 6 parts: "When is the RFP released, and when is the intent-to-bid deadline?", "When are questions due, and when is the proposal due?", "When is the shortlist notice, and when are presentations?", "When is the award date?", "What is the target contract-signature date?", "When is go-live, and when does the contract end?"</td><td><span class="tag model">Model</span></td><td class="num">5.2 s</td><td class="num">$0.0003</td></tr>
+    <tr><td class="num">5.2 s</td><td><strong>Tools: one search with 7 queries</strong> (the question and its 6 parts), by words and by meaning. Its results go into the conversation as the first lookup, with a note listing the parts.</td><td><span class="tag code">Code</span></td><td class="num">1.3 s</td><td class="num">-</td></tr>
+    <tr><td class="num">6.5 s</td><td><strong>Looking things up, round 1.</strong> The planner reads the search results and asks for one more thing: the bid's kept values for the schedule dates (<code>get_values</code>, which ran in 0.004 s). This call read 17,859 tokens, none of them cached.</td><td><span class="tag model">Model</span></td><td class="num">1.3 s</td><td class="num">$0.0018</td></tr>
+    <tr><td class="num">7.8 s</td><td><strong>Writing the plan, round 2.</strong> One step: "Answer with the key schedule dates and their current keyed values, noting the unresolved go-live wording." It lists no changes, assumes nothing, and says the lookups already hold the answer. It also writes a few lines of findings.</td><td><span class="tag model">Model</span></td><td class="num">2.5 s</td><td class="num">$0.0004</td></tr>
+    <tr><td class="num">10.3 s</td><td><strong>The code checks the plan.</strong> No change, no assumption: it need not wait for a yes. The plan is shown. Could the answer be written at once? Not this time: a fact the plan names had not been returned in full by a lookup, so the plan is carried out (see <a href="#fast">The short path</a>).</td><td><span class="tag code">Code</span></td><td class="num">-</td><td class="num">-</td></tr>
+    <tr><td class="num">10.3 s</td><td><strong>Only ticking steps off.</strong> The model reads the whole conversation again (19,491 tokens, nearly all cached) and writes 17 tokens: "step 1 is done".</td><td><span class="tag model">Model</span></td><td class="num">1.1 s</td><td class="num">$0.0003</td></tr>
+    <tr><td class="num">11.4 s</td><td><strong>Writing the answer.</strong> Every step is ticked, so the code calls the answer writer. It thinks briefly, then writes a one-sentence answer and a table of 11 dated milestones with a Source column, and flags that the go-live date is disputed between the RFP ("2027-03-31") and a buyer call ("end of March"). First words after 0.6 s; it read 15,285 tokens at full price.</td><td><span class="tag model">Model</span></td><td class="num">2.7 s</td><td class="num">$0.0017</td></tr>
+    <tr class="total"><td class="num">14.2 s</td><td>The reply is stored with its plan.</td><td></td><td class="num">14.2 s</td><td class="num">$0.0045</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Three things in this one turn are true of the chat in general:</p>
+<ul>
+  <li><strong>The biggest single piece was thinking, not reading or writing.</strong> Splitting the question took 5.2 s and its first word arrived at 4.8 s: the model spent nearly all of it reasoning before it wrote its 6 lines.</li>
+  <li><strong>One second was spent only to say "done".</strong> The tick round changed nothing the reader sees.</li>
+  <li><strong>The dollars sit in two calls that read a lot at full price:</strong> the first planner round (40% of the turn's cost) and writing the answer (38%). The calls in between re-read the same text from a cache at a tenth of the price.</li>
+</ul>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="stages">The stages, one by one</h2>
+
+<p>Each stage below carries the name the Developer page gives it. "On Caldera" means every chat session logged on that bid: 9 conversations, 47 turns (one of them failed at once on an expired key), 554 seconds, $0.21. Most of those turns were asked on 2 and 3 December, before the latest speed changes; where that matters it is said.</p>
+
+<section class="stage" id="s-split">
+  <h3>Splitting the question <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>breakdown</code></p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>The planner that follows does not reason before it acts, and left alone it searches for the question's own words. This call works out, before anything is looked up, what the answer is <em>made of</em>: the figure itself, each figure it is computed from, each thing that changes it, and where our own side may record it. Each part is then searched, so the planner starts with the right facts in front of it.</dd>
+    <dt>When it runs</dt>
+    <dd>On every new message, a change request included. Not on a reply to a plan that is waiting, and not when a plan is being written again.</dd>
+    <dt>What it reads</dt>
+    <dd>The question, the customer's last 3 questions in this conversation, and the names of the values the bid keeps (up to 200), so it can ask for a figure by the name the bid uses. It does not see any facts.</dd>
+    <dt>What it produces</dt>
+    <dd>Up to 6 short questions, or nothing. The code then runs <strong>one search</strong> with the question and its parts together and adds the results to the conversation as the planner's first lookup. If it writes nothing or fails, the planner simply starts without it.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 43 calls, 115 s, <strong>21% of all chat time</strong>, 3% of the dollars ($0.0002 a call). Typically 2.7 s; from 0.7 s when it writes one line to 5.2 s when it writes six. Almost all of that is reasoning that happens before the first word.</dd>
+    <dt>Without it</dt>
+    <dd>Asked "What is the contract value for the 3 year term?", the chat searched for those words and never found "The target ARR is $168,000", the figure the answer is computed from. And when the parts were cut down to save time (Phase 2, 4 December), answers cited fewer facts: the bid summary went from 118 facts cited to 80, the Gantt chart from 7 to 3. The guessed parts are not waste: their search brings in facts the planner does not look up by itself.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-look">
+  <h3>Looking things up <span class="tag model">A model call per round</span></h3>
+  <p class="dev">In the logs: <code>explore: lookups</code>. Shown as "Looking things up, round 1", "round 2", ...</p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>Finding which facts, values and conflicts the work touches, before any plan is written. A plan written from the message alone was the weakest of the designs measured.</dd>
+    <dt>Who decides what</dt>
+    <dd>The model chooses what to read. The code allows only the reading tools: an attempt to change something here is refused with "Nothing can be changed while you plan. Put this change in the plan as a step". The code also counts the rounds: at most 4 rounds of lookups, then one more in which only the plan may be written, because a model does not count its own rounds.</dd>
+    <dt>What it reads</dt>
+    <dd>The rules, the earlier questions and answers, the bid's state line, the question, the search made for its parts, and the results of its own earlier rounds.</dd>
+    <dt>What it produces</dt>
+    <dd>Requests to read: a search (one query or up to 10), facts in full (up to 20 at once, each with the other facts of its section), kept values, everything said about a named person or system, the open conflicts, a section summary, the compliance matrix. The code runs them and hands the results back.</dd>
+    <dt>One extra call</dt>
+    <dd>When a lookup returns a fact that has been <em>replaced</em> by another, one small reasoning call works out what the winning fact points to (who to contact instead, which channel) and searches for that, once per turn. It shows on the Developer page under its raw name, <code>winners</code>. On Caldera: 3 calls, 5.7 s in all.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 67 rounds, 96 s, <strong>17% of the time</strong>, 26% of the dollars. A round is typically 1.3 s. In 52 of the 67 rounds the model asked for a single tool, although its rules tell it to ask for everything independent at once: each extra round is another second.</dd>
+    <dt>Without it</dt>
+    <dd>The model would plan, and change, facts it has not read. The model is told to name only facts a tool returned, and the code refuses a plan step that names a fact or conflict the bid does not have.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-plan">
+  <h3>Writing the plan <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>explore: propose</code>. Shown as "Writing the plan, round N" (the round after the last lookup).</p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>Saying, before anything is done, what will be done: so that the code can tell whether the customer must agree first, and can later refuse anything the plan did not announce.</dd>
+    <dt>What it produces</dt>
+    <dd>
+      <ul>
+        <li><strong>Steps</strong>, up to 10, in words the customer can read. The last one is the answer.</li>
+        <li><strong>Findings</strong>: a few lines on what the lookups found, so it need not be looked up again.</li>
+        <li><strong>Changes</strong>: every fact it will edit or delete, every conflict it will resolve, every compliance matrix row it will change.</li>
+        <li><strong>Assumed</strong>: one sentence on anything it took for granted that the customer did not say.</li>
+        <li>Or, instead of steps, a <strong>question</strong> to the customer.</li>
+        <li>For a plain question, a mark that the lookups already hold the answer.</li>
+      </ul>
+    </dd>
+    <dt>What the code checks</dt>
+    <dd>Every fact or conflict a step names must exist in the bid; a step that names more than 4 facts keeps 4 and the rest move to the findings; every listed change must exist in the bid, and is marked when it touches a record of what someone said (a fact from a call or from our deal notes). A plan that fails a check is refused and written again, at the cost of a round.</dd>
+    <dt>What happens next</dt>
+    <dd><span class="tag code">The code decides</span> A question is asked. A plan that is risky waits for a yes (<a href="#changes">below</a>). A plain question the lookups answer goes straight to writing the answer (<a href="#fast">below</a>). Anything else is shown and carried out in the same turn.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 46 calls, 122 s, <strong>22% of the time</strong> (the largest stage), 21% of the dollars. Typically 2.5 s, because the steps and the findings are about 240 tokens of writing and time grows with every token written.</dd>
+    <dt>Without it</dt>
+    <dd>In the measurements that led to this design, the chat without a plan rewrote records of what people had said in 5 of 6 runs and picked a side in a disagreement in 3 of 3.</dd>
+    <dt>If no plan comes</dt>
+    <dd>If the model writes the plan as plain text it is read from that. Failing that, one more call must write it (shown on the Developer page under its raw name, <code>plan_heavy</code>). If there is still no plan, the turn runs as a plain loop of up to 8 rounds with no plan, and the reply's record says so.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-run">
+  <h3>Carrying out the plan <span class="tag model">A model call per round</span></h3>
+  <p class="dev">In the logs: <code>loop: tools</code>. Shown as "Carrying out the plan, round N".</p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>Doing the steps: reading more, making the listed changes, drawing a chart, writing a summary.</dd>
+    <dt>What it reads</dt>
+    <dd>When the plan runs in the same turn it was written, the lookups are still in view. When it runs after a yes in a later turn, it gets the stored steps and the findings instead, because earlier lookups are never kept between turns.</dd>
+    <dt>Who decides what</dt>
+    <dd>The model picks the next tool. The code refuses: any edit, delete, restore, conflict resolution or matrix change the plan did not list; rewording the plan before a tool result shows a step is wrong; an edit that drops more figures than it adds. Up to 16 rounds of tools; after that the model must answer with what it has and say what it could not confirm.</dd>
+    <dt>What it produces</dt>
+    <dd>Tool results, and after any change a signal to the page to reload, with the Overview summaries that depend on it marked out of date.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 23 rounds, 39 s, 7% of the time, 5% of the dollars. Typically 1.5 s a round. A plain question answered from its lookups skips this stage completely.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-tick">
+  <h3>Only ticking steps off <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>loop: tick only</code></p>
+  <dl>
+    <dt>What it is</dt>
+    <dd>A round in which the model's only action is to mark steps done. When every step is ticked and every listed change has really been made, the code goes straight to writing the answer.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 31 rounds, 34 s, 6% of the time, 7% of the dollars. About 1.0 s each. It reads the whole conversation (about 23,700 tokens, mostly from the cache) to write about 19 tokens.</dd>
+    <dt>Why it exists</dt>
+    <dd>The model is told to tick steps in the same reply as its next lookup, "never in a reply of its own". It often ticks alone anyway. A stronger wording was tried and did not change that (0 of 4 tries), so the round stays. The tick itself is useful: it is how the code knows the plan is finished, and it is what the customer sees struck off.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-draft">
+  <h3>A draft answer, replaced <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>loop: draft</code></p>
+  <dl>
+    <dt>What it is</dt>
+    <dd>A round of carrying out the plan in which the model starts writing the reply itself instead of calling a tool. The real reply is written by the next stage, so this text is thrown away.</dd>
+    <dt>What it costs now</dt>
+    <dd>Since 3 December (Phase 1) the code stops this call at its first word and moves on, so it costs about the second it takes to start. (One exception: an answer that may have to be sent back because a listed change is not yet made is let finish.) Before that the whole draft was written first: the 7 drafts in the Caldera logs (17 s, 3% of the time) and the 22 in the Durham logs (54 s, 14%) are all from before that change.</dd>
+    <dt>One thing the name hides</dt>
+    <dd>In two cases the "draft" is the answer the customer reads: when the model answers in the very first round of a plan that lists no change, and when the answer writer fails and the round is run again. The Developer page still labels those "A draft answer, replaced". One such turn is in the Caldera logs (2 December).</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-answer">
+  <h3>Writing the answer <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>compose</code></p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>The reply the customer reads. It is the one call in the main chain that reasons before it writes. It is told to work out first what the customer has to decide or do, which of the facts read bear on that (also ones filed under another topic), what the documents are silent on, which sources disagree, what happens when a rule is broken, and who or what a fact means when it names something only by its role ("the procurement contact").</dd>
+    <dt>Why a separate call</dt>
+    <dd>The model refuses to reason and use tools in the same call. So every call that may use a tool runs without reasoning, and the answer gets a call of its own with reasoning on and no tools.</dd>
+    <dt>What it reads</dt>
+    <dd>The same conversation the earlier calls saw, tool results included, plus the instruction above and the answer form: the answer in one sentence, then a table or list when there are three or more items, every row of a list, the source named.</dd>
+    <dt>What it produces</dt>
+    <dd>The answer, shown to the customer as it is written, with facts cited by ID and any chart, picture or summary marker on a line of its own.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 41 calls, 92 s, <strong>17% of the time but 37% of the dollars</strong> ($0.0019 a call). Typically 1.8 s, and it starts writing after 0.7 s. The time is the length of the answer: a short answer is about a second, a table of 996 tokens on Durham took 5.8 s. The dollars are high because it reads the conversation (typically 19,400 tokens) almost entirely at full price: its request has no tool list, so it cannot reuse the cached copy the other calls share.</dd>
+    <dt>Without it</dt>
+    <dd>The reply would come from a call that does not reason. The instructions to keep a rule's penalty with the rule, and to name a contact that a fact gives only by its role, live in this call and were measured with its reasoning on (Caldera test cases, DECISIONS 9.35 and 9.36). It can be switched off by a setting; the model's own unreasoned reply is then the answer.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-tools">
+  <h3>Tools <span class="tag code">The code decides</span></h3>
+  <p class="dev">In the logs: <code>tools</code>. Seconds only; tools cost no model dollars of their own.</p>
+  <dl>
+    <dt>What it is</dt>
+    <dd>The time of the tools themselves, added up. Reading a fact, a value or the conflicts takes thousandths of a second. Checking a plan or a chart, or writing a change, takes about the same.</dd>
+    <dt>The search</dt>
+    <dd>The one slow tool. It ranks facts two ways and merges them: by shared words, and by meaning. For meaning, every fact was turned into a list of numbers once and saved beside the bid; at each search only the queries are sent to an outside service to be turned into numbers the same way (one request per search, however many queries). That request is the wait. A hit comes with its whole point: the other rows of its list or table, linked facts from other documents, its open conflicts, and who said it.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 27.5 s, 5% of the time. Of that, 27.2 s is the 68 searches: typically 0.4 s each, up to 1.5 s. The first search after an edit or a new fact also embeds that fact.</dd>
+    <dt>Two exceptions</dt>
+    <dd>The summary tool contains two model calls of its own, shown as their own stages (below). And when the chat adds or edits a fact, the tool runs a consistency check that asks a model whether the fact contradicts its 8 nearest neighbours; that wait is counted here, under Tools.</dd>
+    <dt>Without the meaning half</dt>
+    <dd>"What is the contract value for the 3-year term" missed "The target ARR is $168,000" through eight lookups, because no word matches. If the outside service is unavailable the search runs by words alone and says so.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-judge">
+  <h3>Reading the reply to a plan <span class="tag model">A model call</span></h3>
+  <p class="dev">In the logs: <code>judge</code></p>
+  <dl>
+    <dt>What it is for</dt>
+    <dd>When a plan is waiting and the customer answers, this sorts the answer into one of four: <strong>approve</strong>, <strong>revise</strong>, <strong>cancel</strong>, or <strong>a new request</strong>. It is a classifier, not a writer: it returns a choice and how sure it is.</dd>
+    <dt>What it reads</dt>
+    <dd>The last 6 messages (each cut to 600 characters), the bid's state line, the plan as shown, and the reply.</dd>
+    <dt>The rule in code</dt>
+    <dd><span class="tag code">The code decides</span> Anything short of a confident yes counts as "revise": a failed call, or a choice made with less than 60% confidence. So no plan runs without a clear yes.</dd>
+    <dt>What it costs</dt>
+    <dd>On Caldera: 4 calls, 1.2 s in all (0.3 s each), $0.0004 in all. All 4, and all 10 on Durham, were "Yes, go ahead." read as approve, at 93% to 100% confidence.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-summary">
+  <h3>Planning a summary, and Writing a summary <span class="tag model">Two model calls</span></h3>
+  <p class="dev">In the logs: <code>writeup plan</code> and <code>writeup write</code>. They run inside the <code>summarise</code> tool, during "Carrying out the plan".</p>
+  <dl>
+    <dt>What they are for</dt>
+    <dd>A summary, overview or write-up the customer asks for: of the whole bid, of one document, or of a topic whose facts the planner found first.</dd>
+    <dt>Planning a summary</dt>
+    <dd>Decides the sections, the claims in each, the facts each claim rests on, and which pictures or tables of the document to show under a section.</dd>
+    <dt>Then the code checks</dt>
+    <dd><span class="tag code">The code decides</span> A claim keeps only facts the planner was shown and must find every figure it states in them, or it is dropped. A comparison ("the highest", "lower than") is worked out again from the table's own cells and corrected if wrong. A picture or table is shown only if one of the cited facts comes from it.</dd>
+    <dt>Writing a summary</dt>
+    <dd>Turns the checked plan into prose. A section is marked checked when every figure in its text is in the facts it cites. The result is stored, and the chat's reply carries a marker that makes the page show the stored summary. Both calls reason at a higher effort (medium) than the other reasoning calls of the chat (low); at low, the writer once turned a correct claim into a wrong one.</dd>
+    <dt>What it costs</dt>
+    <dd>Review, 3 runs a case on Durham: for the whole bid, planning 21 to 28 s and writing 7 to 10 s; for a topic of 13 to 17 facts, planning 5.5 to 7.9 s and writing 3 to 4 s. The summary tool was 9 to 38 s of a 21 to 58 s turn, and nothing is shown while it runs. The only summary in the real logs (Durham, 2 December) took 14.5 s inside a 23.6 s turn; it predates the two calls being logged separately, so the real logs have no rows for these stages yet.</dd>
+  </dl>
+</section>
+
+<section class="stage" id="s-between">
+  <h3>Between steps <span class="tag code">The code decides</span></h3>
+  <p class="dev">In the logs: <code>not in a call or tool</code></p>
+  <dl>
+    <dt>What it is</dt>
+    <dd>The seconds of a turn that no model call and no tool accounts for: the app's own work. On Caldera: 5.1 s of 554 s, 1%. In the example: 0.09 s. There is nothing to optimise here.</dd>
+  </dl>
+</section>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="fast">The short path: answered from the lookups</h2>
+
+<p>A plain question should not pay for "carrying out" a plan whose only step is "answer". So after the plan is written, <span class="tag code">The code decides</span> whether the answer can be written at once. All of these must hold:</p>
+<ul>
+  <li>the planner said the message only asks for information and its lookups hold the answer;</li>
+  <li>the plan is exactly one step, lists no change and assumes nothing;</li>
+  <li>at least one fact was read in full this turn, and <strong>every fact the step and the findings name was read in full</strong> (its text returned by a search hit or by reading the fact; being mentioned inside another result does not count).</li>
+</ul>
+<p>Then the plan is shown, the answer is written immediately, the step is ticked by the code, and the reply's record says "answered from the lookups". Any doubt, and the plan is carried out the long way.</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>Caldera, 4 December 2026</th><th>Path</th><th class="num">Model calls</th><th class="num">Seconds</th><th class="num">First words at</th><th class="num">Dollars</th></tr></thead>
+  <tbody>
+    <tr><td>Are there any geo restrictions on hosting the software?</td><td>Answered from the lookups</td><td class="num">4</td><td class="num">6.3</td><td class="num">5.7 s</td><td class="num">$0.0015</td></tr>
+    <tr><td>What are insurance requirements for this contract ?</td><td>Answered from the lookups</td><td class="num">4</td><td class="num">10.3</td><td class="num">9.9 s</td><td class="num">$0.0024</td></tr>
+    <tr><td>What are the key dates?</td><td>Carried out: one round that only ticked</td><td class="num">5</td><td class="num">14.2</td><td class="num">12.0 s</td><td class="num">$0.0045</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The key dates question met every condition but the last. The planner marked it as answerable, wrote one step, listed no change and assumed nothing; so the check that failed is that a fact its plan named had not been returned in full. The log does not keep what the tools returned, so it cannot say which fact. A likely cause: its second lookup read the bid's kept values, and a fact seen only there does not count as read. The cost of missing the short path was the 1.1 s tick round. The difference between 6.3 s and 10.3 s in the first two rows is mostly the first stage and its search: splitting took 1.0 s for one part and 3.9 s for two, and the search 0.3 s and 1.5 s.</p>
+
+<p>On Caldera, 9 of the 47 turns were answered from the lookups.</p>
+
+<p>The planner is told not to use this mark for a message that asks for a change, a note, a conflict, a chart or a summary. That part is an instruction to the model; the conditions in the list above are what the code enforces.</p>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="changes">Changes and approvals</h2>
+
+<p>The chat can edit, add, delete and restore facts, set a kept value, raise and resolve conflicts, and change compliance matrix rows. Three layers stand between a message and a change.</p>
+
+<h3>1. Nothing changes while it is still looking</h3>
+<p><span class="tag code">The code decides</span> During "Looking things up", every tool that changes something is refused. A change can only happen while a plan is being carried out.</p>
+
+<h3>2. The plan lists its changes, and the code holds it to the list</h3>
+<p>The plan must list every fact it will <strong>edit, delete or restore</strong>, every conflict it will <strong>resolve</strong>, and every matrix row it will change. While the plan runs, the code refuses any of those on something that is not on the list. The model is told to propose the plan again with the missing change, which it may do twice in a turn, and the new plan goes through the same "must it wait?" check.</p>
+<p>Three kinds of change need no entry on the list, because they do not overwrite anything: <strong>adding a fact</strong>, <strong>setting a kept value</strong> (the facts that state the old value stay as records), and <strong>raising a conflict</strong>. So the accurate form of "nothing changes without a listed change" is: nothing is edited, deleted, restored or resolved without being listed.</p>
+<p>The code also checks the other direction. If the model writes its answer while a listed change has not actually been made, the answer is sent back once with "nothing has happened to these yet". If the change is still not made at the end, the reply ends with "Not changed, though the plan listed them: ...". This was added after the chat told a customer four matrix rows were confirmed when no tool had confirmed them.</p>
+
+<h3>3. A risky plan waits for a yes</h3>
+<p><span class="tag code">The code decides</span> from the plan's list, not from the model's opinion. With the default setting ("risky"), a plan waits when it:</p>
+<ul>
+  <li>edits or deletes a <strong>record of what someone said</strong>: a fact from a call or from our deal notes;</li>
+  <li>edits or deletes <strong>more than one fact</strong>, or changes more than one matrix row;</li>
+  <li><strong>resolves a conflict</strong>;</li>
+  <li>rests on an <strong>assumption</strong> about what the customer meant, even when it only reads.</li>
+</ul>
+<p>Any other plan is shown and carried out in the same turn. That includes a single edit to one fact from the buyer's document, an added fact, and a kept value being set. Two other settings exist: every plan waits, or none does.</p>
+
+<div class="box">
+  <p><strong>A real plan that waited</strong> (Caldera, 2 December). It changed nothing, but it guessed what "the timeline" meant.</p>
+  <div class="chat">
+    <div class="bubble user">make a guant chart of the timeline</div>
+    <div class="bubble bot">Plan:<br>1. Use the RFP schedule dates and the go-live date to draw a Gantt chart of the stated procurement and implementation timeline.<br>2. Answer with the chart marker and identify any timeline items the facts do not give as drawable dated activities.<br><br>I am assuming: I take "the timeline" to mean the RFP procurement schedule through required production go-live.<br><br>Shall I go ahead? You can also tell me what to change.</div>
+    <div class="bubble user">Yes, go ahead.</div>
+  </div>
+  <p>The first turn took 10.8 s (splitting 3.6 s, one lookup round 3.3 s, the plan 3.3 s) and stopped. The second took 9.7 s: reading the reply 0.4 s, then two rounds of carrying out (reading the facts again, then drawing the chart), a tick round, and the answer.</p>
+</div>
+
+<div class="box">
+  <p><strong>A real change that did not wait</strong> (Caldera, 2 December): "The annual ARR is now confirmed to be $210k with AI add-on". The plan was "Set the confirmed annual ARR to $210,000 using the opportunity target ARR key" and then answer. Setting a kept value is not on the list of risky changes, so it ran at once: 13.7 s, 8 model calls, $0.0043. The deal note that says $168,000 kept its wording as a record, and the reply said so.</p>
+</div>
+
+<h3>What the reply to a waiting plan does</h3>
+<div class="scroll">
+<table>
+  <thead><tr><th>Read as</th><th>Then</th></tr></thead>
+  <tbody>
+    <tr><th>Approve</th><td>The stored steps are carried out as written, with their findings and their listed changes. No splitting and no new planning. A remark in the reply is taken into account.</td></tr>
+    <tr><th>Revise</th><td>The chat looks things up again, writes the plan again with what the customer said, and asks again. Also the outcome whenever the reading was not a confident yes.</td></tr>
+    <tr><th>Cancel</th><td>"All right, I will not do that. Nothing was changed."</td></tr>
+    <tr><th>A new request</th><td>The plan is dropped and the message goes through the whole path as a new one.</td></tr>
+  </tbody>
+</table>
+</div>
+<p>A plan only counts as waiting while it is the last thing in the conversation. Every change the chat makes is written to the Changes log with the chat as its source, and Undo there takes it back exactly.</p>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="asking">Conflicts and asking back</h2>
+
+<p>The chat is built to stop and ask rather than guess. These are the cases, and who decides in each.</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>Situation</th><th>What happens</th><th>Who decides</th></tr></thead>
+  <tbody>
+    <tr><td>The message could mean different facts or changes, and neither the conversation nor the documents settle which</td><td>The planner gives a question instead of steps. The turn ends with the question. Nothing waits: the customer's answer is handled as a new message.</td><td><span class="tag model">Model</span></td></tr>
+    <tr><td>The plan fits only if a guess about the meaning is right</td><td>The planner writes the guess as "assumed"; the plan is shown with "I am assuming: ..." and waits for a yes.</td><td><span class="tag model">Model</span> writes it, <span class="tag code">code</span> makes it wait</td></tr>
+    <tr><td>A kept value is to be changed, but the customer's words fit several values of the same kind</td><td>The change is refused: "the customer did not name which of these values to change. Change nothing and ask which one", with the candidates listed.</td><td><span class="tag code">Code</span></td></tr>
+    <tr><td>Facts disagree, or a correction could apply to several facts in different ways</td><td>The chat raises a conflict with one option per reading, each option carrying the changes it would make. The customer sees a card and chooses. The chat is told not to resolve it itself.</td><td><span class="tag model">Model</span> raises, customer chooses</td></tr>
+    <tr><td>The chat adds a fact</td><td>A consistency check compares it with its 8 nearest facts. Each likely contradiction (70% or more) becomes a conflict with three options: the new fact applies, the old one stands, or both are true.</td><td><span class="tag code">Code</span>, with one model check</td></tr>
+    <tr><td>The chat edits a fact's text</td><td>The same check runs; facts that may still state the old value are handed back to the chat, which updates them in the same turn or raises a conflict.</td><td><span class="tag code">Code</span> finds, <span class="tag model">model</span> acts</td></tr>
+    <tr><td>The chat tries to edit a fact that sits in an open conflict</td><td>Sent back once: if the customer was choosing a side, resolve the conflict instead; if it is a correction for another reason, try again and it runs.</td><td><span class="tag code">Code</span></td></tr>
+    <tr><td>Resolving a conflict</td><td>Only with the choice the customer stated in this conversation (a rule to the model), and as a listed change that waits for a yes (the code).</td><td>Both</td></tr>
+    <tr><td>An edit would drop an amount or a date the fact states</td><td>Refused unless the chat says the customer's correction removes it.</td><td><span class="tag code">Code</span></td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>When sources disagree on a kept value and no one has chosen yet, the tools show it to the model as disputed, not as current. That is why the key dates answer said the go-live date "needs review" and gave both readings instead of picking one.</p>
+
+<p>When a fact has been replaced (a later document, or the customer's choice on a conflict), the model is told it is not current, what replaced it and that fact's wording, and the rules require the answer to say so and cite both.</p>
+
+<div class="box care">
+  <p><strong>Known weak spots</strong>, from the planning measurements of November (not re-measured since): a corrected value stated in two RFP facts was sometimes changed in only one (1 run in 5), and "resolve all conflicts" sometimes neither changed anything nor asked (2 runs in 5).</p>
+</div>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="extras">Charts, pictures, tables and summaries</h2>
+
+<p>None of these is drawn by the model. The model writes a short marker on a line of its own, and the page draws the block from stored data. When the reply is stored, <span class="tag code">the code</span> drops any marker that names a fact, chart or summary the bid does not have.</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>What you see</th><th>Where it comes from</th><th>What the code checks</th></tr></thead>
+  <tbody>
+    <tr><th>A chart (line, bar, Gantt)</th><td>The <code>chart</code> tool. The model is told to call it only after it has read the facts in an earlier round, and gives each value with the facts that state it. The chart is stored and the reply carries its marker.</td><td>A value is drawn only when the facts it cites hold every figure of it: the number and its label, or the dates. Anything else is dropped and reported with why and what the facts do say. A Gantt task given only as "30 days after ..." is placed by the code, not the model, and drawn as estimated. A real refusal from the Durham logs: "nothing could be drawn: ... 2026-12-02 is not in the facts it cites".</td></tr>
+    <tr><th>A picture or a source quote</th><td>A source marker naming one fact. The page shows that fact's wording in the document, and, when the fact was read off a diagram or image, the picture itself. No tool call and no model call beyond the answer.</td><td>The fact must exist in the bid.</td></tr>
+    <tr><th>A timeline</th><td>A timeline marker naming 2 to 12 facts; the page shows them as dated rows in time order.</td><td>Unknown facts are removed; with fewer than 2 left the block is dropped.</td></tr>
+    <tr><th>A table in the answer</th><td>Written by "Writing the answer" as ordinary text. The answer form asks for a table whenever three or more items share details, with a Source column, and for every row of a list the documents give.</td><td>Nothing: it is the model's text. Its citations link to the facts.</td></tr>
+    <tr><th>A summary (write-up)</th><td>The <code>summarise</code> tool: Planning a summary, the code's check, Writing a summary (<a href="#s-summary">above</a>). Stored; the reply carries its marker and should not repeat its sections.</td><td>Every claim and figure against the facts, every comparison against its table.</td></tr>
+    <tr><th>A picture or table under a summary section</th><td>Chosen by Planning a summary from the document's own pictures and tables, stored with the summary.</td><td>Shown only if a fact the section cites comes from it.</td></tr>
+    <tr><th>The Overview's section summaries</th><td>Not written by the chat. After a change, the code marks the sections that depend on it as out of date and they rebuild on their own. The chat can queue a rewrite when asked.</td><td>-</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>The chart and summary tools change no fact, so the code lets them run in any stage, "Looking things up" included. In the logged turns they ran while the plan was carried out.</p>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="time">Where the time goes</h2>
+
+<h3>Real turns</h3>
+<div class="scroll">
+<table>
+  <thead><tr><th>Question</th><th>Bid, day</th><th>What kind of turn</th><th class="num">Model calls</th><th class="num">Seconds</th><th class="num">Dollars</th></tr></thead>
+  <tbody>
+    <tr><td>Are there any geo restrictions on hosting the software?</td><td>Caldera, 4 Dec</td><td>Answered from the lookups</td><td class="num">4</td><td class="num">6.3</td><td class="num">$0.0015</td></tr>
+    <tr><td>What are insurance requirements for this contract ?</td><td>Caldera, 4 Dec</td><td>Answered from the lookups</td><td class="num">4</td><td class="num">10.3</td><td class="num">$0.0024</td></tr>
+    <tr><td><strong>What are the key dates?</strong></td><td>Caldera, 4 Dec</td><td>Plan carried out, a table of 11 rows</td><td class="num">5</td><td class="num">14.2</td><td class="num">$0.0045</td></tr>
+    <tr><td>how to you deliever the soc2 report?</td><td>Caldera, 2 Dec</td><td>A replaced fact was found, so the extra "winners" call ran; 3 lookup rounds; answered from the lookups</td><td class="num">7</td><td class="num">12.5</td><td class="num">$0.0044</td></tr>
+    <tr><td>The annual ARR is now confirmed to be $210k with AI add-on</td><td>Caldera, 2 Dec</td><td>A kept value changed, no wait; 3 lookup rounds</td><td class="num">8</td><td class="num">13.7</td><td class="num">$0.0043</td></tr>
+    <tr><td>make a guant chart of the timeline</td><td>Caldera, 2 Dec</td><td>Plan waited on an assumption</td><td class="num">3</td><td class="num">10.8</td><td class="num">$0.0023</td></tr>
+    <tr><td>Yes, go ahead. (the chart)</td><td>Caldera, 2 Dec</td><td>Reply read, plan carried out, chart drawn</td><td class="num">5 + 1</td><td class="num">9.7</td><td class="num">$0.0026</td></tr>
+    <tr><td>Yes, go ahead. (Summarise the operating model.)</td><td>Durham, 2 Dec</td><td>A summary: 14.5 s inside the summary tool</td><td class="num">6 + 1</td><td class="num">23.6</td><td class="num">$0.0015 *</td></tr>
+    <tr><td>List all the post award instructions</td><td>Durham, 4 Dec</td><td>4 lookup rounds, a refused plan, a long table (996 tokens, 5.8 s to write)</td><td class="num">9</td><td class="num">29.5</td><td class="num">$0.0082</td></tr>
+  </tbody>
+  <caption>"+ 1" is the call that read the reply to the plan. * The summary's own two model calls were not yet logged on that day, so this figure is too low. The turns of 2 December, and the Durham turn of 4 December (asked a few hours before Phase 1 was merged), ran on earlier code: one refusal seen in the last row no longer exists, and drafts are now cut short.</caption>
+</table>
+</div>
+
+<p>Across all 47 Caldera turns: half took under 10.8 s, the shortest answered turn took 3.0 s, the longest 24.5 s (one more failed after 1.3 s on an expired key); the typical turn made 5 model calls and cost $0.0045. Where the first words were logged (35 turns), they appeared at 9.6 s in the typical turn, and the answer finished about a second later. In other words, almost all of the wait is before the first word.</p>
+
+<h3>All sessions on Caldera</h3>
+<p>9 conversations, 47 turns, 554 seconds, $0.2079. This is the table the Developer page shows under "All sessions of this bid".</p>
+<div class="scroll">
+<table>
+  <thead><tr><th>Stage</th><th class="num">Times</th><th class="num">Seconds</th><th class="num">Share of time</th><th class="num">Dollars</th><th class="num">Share of dollars</th></tr></thead>
+  <tbody>
+    <tr><th>Writing the plan</th><td class="num">46</td><td class="num">121.8</td><td class="num">22%</td><td class="num">$0.0429</td><td class="num">21%</td></tr>
+    <tr><th>Splitting the question</th><td class="num">43</td><td class="num">115.0</td><td class="num">21%</td><td class="num">$0.0071</td><td class="num">3%</td></tr>
+    <tr><th>Looking things up</th><td class="num">67</td><td class="num">96.3</td><td class="num">17%</td><td class="num">$0.0532</td><td class="num">26%</td></tr>
+    <tr><th>Writing the answer</th><td class="num">41</td><td class="num">91.5</td><td class="num">17%</td><td class="num">$0.0761</td><td class="num">37%</td></tr>
+    <tr><th>Carrying out the plan</th><td class="num">23</td><td class="num">38.8</td><td class="num">7%</td><td class="num">$0.0108</td><td class="num">5%</td></tr>
+    <tr><th>Only ticking steps off</th><td class="num">31</td><td class="num">33.5</td><td class="num">6%</td><td class="num">$0.0142</td><td class="num">7%</td></tr>
+    <tr><th>Tools</th><td class="num">-</td><td class="num">27.5</td><td class="num">5%</td><td class="num">-</td><td class="num">-</td></tr>
+    <tr><th>A draft answer, replaced</th><td class="num">7</td><td class="num">17.2</td><td class="num">3%</td><td class="num">$0.0030</td><td class="num">1%</td></tr>
+    <tr><th>winners (the replaced-fact follow-up)</th><td class="num">3</td><td class="num">5.7</td><td class="num">1%</td><td class="num">$0.0004</td><td class="num">0%</td></tr>
+    <tr><th>Between steps</th><td class="num">-</td><td class="num">5.1</td><td class="num">1%</td><td class="num">-</td><td class="num">-</td></tr>
+    <tr><th>Reading the reply to a plan</th><td class="num">4</td><td class="num">1.2</td><td class="num">0%</td><td class="num">$0.0004</td><td class="num">0%</td></tr>
+    <tr class="total"><th>All</th><td class="num">265</td><td class="num">553.6</td><td class="num">100%</td><td class="num">$0.2079</td><td class="num">100%</td></tr>
+  </tbody>
+  <caption>44 of the 47 turns ran before Phase 1 (merged late on 3 December, Pacific time). All 7 drafts, and 4 plan calls refused for a missing list of changes, are from before it; neither can happen that way now. Durham, for comparison: 2 conversations, 33 turns, 389 s, $0.094; only one of its turns ran with "Splitting the question".</caption>
+</table>
+</div>
+
+<p>Read as three blocks: <strong>before the plan exists</strong> (splitting, looking up, writing the plan) is 333 s, 60% of the time. <strong>Carrying the plan out</strong> (rounds with tools, tick rounds, drafts) is 90 s, 16%. <strong>Writing the answer</strong> is 92 s, 17%. Tools and the rest are 7%.</p>
+
+<h3>Why each part costs what it does</h3>
+<ul>
+  <li><strong>The calls run one after another.</strong> Each needs the result of the one before, so nothing runs side by side. Fitted on 319 logged calls (review): a call costs about <strong>1 second before its first word, plus 6 thousandths of a second for every token it writes</strong>. A turn is roughly: number of calls × 1 s, plus what is written, plus the splitting stage's thinking.</li>
+  <li><strong>Reasoning is paid for in tokens you never see.</strong> Splitting the key dates question produced 294 characters of text but was billed 482 output tokens: the rest was thinking, and it all happens before the first word (4.8 of 5.2 s). Only three kinds of call reason: splitting the question, the replaced-fact follow-up, and writing the answer (plus the summary's two). Every call that may use a tool cannot.</li>
+  <li><strong>The plan is slow because it is long.</strong> Steps plus findings are about 240 tokens written out, on top of the 1 s start.</li>
+  <li><strong>The tick round is a full call to write almost nothing.</strong> About 1 s, the start-up cost alone.</li>
+  <li><strong>A long answer takes its own length.</strong> The Durham table: 996 tokens, 5.8 s. It is shown as it is written, starting 0.7 s in.</li>
+  <li><strong>The search waits on an outside service</strong> to turn the queries into numbers: typically 0.4 s, up to 1.5 s.</li>
+  <li><strong>Dollars follow reading at full price, not time.</strong> Every call re-reads the whole conversation so far (15,000 to 25,000 tokens here). The planning and carrying-out calls share a cached beginning and pay a tenth for it. Writing the answer cannot share it (typically 2,900 of its 19,400 tokens were cached), and the first planner call of a turn pays in full for the new search results. "Looking things up" and "Writing the answer" together are 63% of the dollars.</li>
+</ul>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="tried">What was tried to make it faster</h2>
+
+<h3>Kept</h3>
+<div class="scroll">
+<table>
+  <thead><tr><th>Change</th><th>When</th><th>Effect</th></tr></thead>
+  <tbody>
+    <tr><td>A plain question the lookups answer is written at once (the short path)</td><td>2 Dec</td><td>Removes the whole carrying-out stage for those turns; a read-only Caldera question had spent about 4 s of 14 s there.</td></tr>
+    <tr><td>After the last tick, go straight to writing the answer</td><td>2 Dec</td><td>Removes one draft round: 1 to 3 s a turn.</td></tr>
+    <tr><td>Phase 0: measure properly</td><td>3 Dec</td><td>No behaviour change. The stage table of this page, the timed test cases, the summary's calls counted in the turn.</td></tr>
+    <tr><td>Phase 1: stop a draft at its first word</td><td>3 Dec</td><td>Expected saving 1.7 to 8.6 s on the turns where a draft was written (the whole table used to be written twice). Built; not yet measured after landing.</td></tr>
+    <tr><td>Phase 1: three refusals of the plan tools that each cost a round are gone</td><td>3 Dec</td><td>Expected 1 to 2.5 s on about 1 turn in 10. Built; not yet measured after landing. No change runs without its yes: an unlisted change is still refused when tried.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Tried and dropped</h3>
+<div class="scroll">
+<table>
+  <thead><tr><th>Idea</th><th>What happened</th></tr></thead>
+  <tbody>
+    <tr><td><strong>Phase 2: fewer parts when splitting the question</strong></td><td>The split itself got faster (0.9 s instead of 2.2 s) and the median turn went from 9.3 to 8.5 s, but answers cited fewer facts: bid summary 118 to 80, Gantt chart 7 to 3, post-award table 32 to 28, insurance summary 20 to 16, and several cases passed less often. Dropped on 4 December.</td></tr>
+    <tr><td>No parts for a message that asks for a change</td><td>About 2 s saved on change messages in a small test, but it removes the same first search from change and conflict turns, which were among the cases that got worse in Phase 2. Not proposed.</td></tr>
+    <tr><td>Less thinking when splitting the question</td><td>1.0 to 1.5 s instead of 3.2 to 4.3 s, but it lost the part for the target ARR in 2 of 2 tries: the very case the stage was built for.</td></tr>
+    <tr><td>Splitting the question at the same time as the first lookup round</td><td>No gain in seconds, one or two more calls on short turns, and fewer turns answered from the lookups.</td></tr>
+    <tr><td>Telling the planner to write a one-step plan</td><td>Not followed: 0 of 3.</td></tr>
+    <tr><td>Telling the model to tick steps with its last lookup</td><td>Not followed: 0 of 4.</td></tr>
+    <tr><td>Telling the planner to leave the findings empty for read-only plans</td><td>Followed in 1 of 6.</td></tr>
+    <tr><td>Letting the tool-using calls reason</td><td>The model refuses it outright.</td></tr>
+    <tr><td>Skipping the split or the lookups for "simple" questions</td><td>Something would have to decide what is simple. That router existed once, measured worst, and was removed.</td></tr>
+    <tr><td>Fewer lookup rounds</td><td>The limit of 4 was reached in 1 of 25 measured turns; the waste is rounds with one lookup, and wording did not change that.</td></tr>
+    <tr><td>A cheaper model, or a shorter answer</td><td>The chat already uses the cheapest model in the price table. The answer is the product.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<h3>Open, not started</h3>
+<ul>
+  <li><strong>Dollars only:</strong> letting "Writing the answer" share the cached beginning would cut 25 to 30% of a turn's cost and no seconds, but the simple way turns its reasoning off, and the measured answer quality rests on that reasoning.</li>
+  <li><strong>Summaries:</strong> give a topic summary the topic's facts rather than the whole document (about 11 s on the turns where it happens); stop the answer repeating the summary (2 to 3 s in a third of summary turns); a cheaper planning call for the summary (a study).</li>
+</ul>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="devpage">How to read the Developer page's Chat log</h2>
+
+<p>Open a bid, then <strong>Developer</strong> in the side menu, then the <strong>Chat log</strong> tab. The address ends in <code>/bids/&lt;bid&gt;/dev?tab=chat</code>; with the app on its usual port, Caldera's is <code>http://localhost:8765/bids/caldera/dev?tab=chat</code>. Everything on it is read from the same logs this page used, so its numbers will have moved on from the ones printed here.</p>
+
+<div class="scroll">
+<table>
+  <thead><tr><th>Part of the tab</th><th>What it tells you</th></tr></thead>
+  <tbody>
+    <tr><th>All sessions of this bid</th><td>Folded away at the top. Opens to "Where the chat spends its time" for every conversation of the bid: the table printed <a href="#time">above</a>. The biggest stage is first and highlighted. "Times" is how many calls. "Share" is of the turns' own seconds.</td></tr>
+    <tr><th>Worth knowing</th><td>Under that table, only when not zero: how many questions were answered from the lookups alone, how many drafts were written and replaced, how many rounds only ticked steps, and how many plan calls were refused and why. These are the habits that cost a round each.</td></tr>
+    <tr><th>The sessions list</th><td>One row per conversation: when it started, questions answered, model calls, tool calls, time. Pick one to see it below. Clearing the chat starts a new session and keeps the old one here.</td></tr>
+    <tr><th>The strip of tiles</th><td>For the picked session: questions (and how many were not answered), time, cost, tokens in with the share that was cached, tokens out, failed steps.</td></tr>
+    <tr><th>A card per question</th><td>The question, whether it was answered, its seconds and dollars, model calls, tools and tokens. Under it, a coloured bar of where its time went, one sentence naming the biggest stage with its seconds and share and when the first words showed, and each stage's seconds.</td></tr>
+    <tr><th>The steps inside a card</th><td>Open a card to see every event in order: the question, each model call by its stage name and round with the tools it asked for, each tool with a few words on what it returned, each plan, the answer. On the right: seconds, tokens in (and the share cached), tokens out, dollars. A failed step is marked.</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p>Reading it for speed:</p>
+<ul>
+  <li><strong>Count the model calls first.</strong> Three or four is the floor for a question (split, usually one lookup round, the plan, the answer). Each one more is about a second or more.</li>
+  <li><strong>Several "Looking things up" rounds with one tool each</strong> are the planner not batching.</li>
+  <li><strong>"Only ticking steps off" on a plain question</strong> means it missed the short path.</li>
+  <li><strong>A long "Writing the answer"</strong> is a long answer; check tokens out.</li>
+  <li><strong>A low cached share on a call that is not the first of the turn or the answer</strong> is worth a look: the shared beginning was not reused.</li>
+  <li>Two rows appear under raw names because they have no plain label yet: <code>winners</code> (the replaced-fact follow-up) and <code>plan_heavy</code> (the plan written by a fallback call).</li>
+</ul>
+
+<!-- ------------------------------------------------------------------------------------------- -->
+<h2 id="sources">Sources</h2>
+
+<p>For engineers: the reference that is kept in step with the code is <a href="CHAT.md">CHAT.md</a>; why each rule exists is in <a href="DECISIONS.md">DECISIONS.md</a> section 9; the measurements are in <a href="chat-speed-review.md">chat-speed-review.md</a>. Paths below are under <code>src/fact_extractor/chat/</code> unless they say otherwise.</p>
+
+<div class="scroll">
+<table class="sources">
+  <thead><tr><th>Section</th><th>Checked against</th></tr></thead>
+  <tbody>
+    <tr><td>Stage names</td><td><code>timing.py</code> (the <code>GROUPS</code> table, <code>_group</code>, <code>step_label</code>)</td></tr>
+    <tr><td>The path of a message</td><td><code>turn.py</code> (the stages and their order), <code>history.py</code>, <code>prompt.py</code></td></tr>
+    <tr><td>Splitting the question</td><td><code>breakdown.py</code>, <code>prompts/breakdown-system.md</code>, <code>prompts/breakdown-note.md</code>; DECISIONS 9.32; review, Phase 2</td></tr>
+    <tr><td>Looking things up, Writing the plan</td><td><code>explore.py</code>, <code>winners.py</code>, <code>tools_plan.py</code>, <code>plan.py</code>, <code>guards.py</code> (<code>check_phase</code>), <code>prompts/plan-explore.md</code>, <code>plan-rules.md</code>, <code>plan-changes.md</code>, <code>plan-refused.md</code>; DECISIONS 9.20, 9.24, 9.35</td></tr>
+    <tr><td>The short path</td><td><code>fastpath.py</code>, <code>turn.py</code> (<code>_show</code>), <code>prompts/plan-answer-now.md</code>; DECISIONS 9.33</td></tr>
+    <tr><td>Carrying out, ticking, drafts, Writing the answer</td><td><code>rounds.py</code>, <code>calls.py</code>, <code>prompts/plan-execute.md</code>, <code>compose.md</code>, <code>answer-form.md</code>, <code>wrap-up.md</code>; DECISIONS 9.6, 9.33, 9.35, 9.36</td></tr>
+    <tr><td>Tools and the search</td><td><code>tools.py</code>, <code>tools_read.py</code>, <code>search.py</code>, <code>vectors.py</code>, <code>points.py</code>, <code>check.py</code>, <code>ledger/consistency.py</code>; DECISIONS 9.11, 9.31, 9.37</td></tr>
+    <tr><td>Changes and approvals</td><td><code>plan.py</code> (<code>why_ask</code>), <code>guards.py</code>, <code>tools_plan.py</code>, <code>tools_write.py</code>, <code>judge.py</code>, <code>rounds.py</code> (<code>_send_back</code>, <code>_replan</code>), <code>prompts/feedback*.md</code>, <code>plan-not-listed.md</code>, <code>plan-not-made.md</code>; DECISIONS 9.18, 9.22, 9.23</td></tr>
+    <tr><td>Conflicts and asking back</td><td><code>tools_write.py</code> (<code>ambiguous_key</code>, <code>raise_conflict_tool</code>), <code>guards.py</code> (<code>warn_once_in_conflict</code>, <code>check_figures_kept</code>), <code>ledger/consistency.py</code>, <code>prompts/system.md</code> rules 3 and 18, <code>plan-in-conflict.md</code>; DECISIONS 9.27, 9.34, 9.36</td></tr>
+    <tr><td>Charts, pictures, tables, summaries</td><td><code>charts.py</code>, <code>tools_chart.py</code>, <code>tools_writeup.py</code>, <code>blocks.py</code>, <code>summaries/writeup.py</code>, <code>prompts/tools.md</code>, <code>prompts/system.md</code> rules 15 and 17</td></tr>
+    <tr><td>Example turns and totals</td><td>The session logs <code>runs/_bids/caldera/chat/s_*.jsonl</code> and <code>runs/_bids/durham/chat/s_*.jsonl</code>, read on 4 December 2026 at 17:54 UTC with <code>timing.of_events</code>, <code>of_turn</code>, <code>first_words_at</code> and <code>report</code>. The key dates turn is <code>t_38268d84d9</code> in session <code>s_6a79e4e5660c</code>. "Typically" is the median of the logged calls.</td></tr>
+    <tr><td>Why each part costs what it does; what was tried</td><td><code>docs/chat-speed-review.md</code> sections 1, 3, 3a, 4, 6 and 7; <code>llm/cost.py</code> (prices); the logs above</td></tr>
+    <tr><td>The Developer page</td><td><code>api/chat.py</code> (<code>chat_timing</code>), <code>web/src/developer/ChatLog.tsx</code>, <code>ChatTurns.tsx</code>, <code>TimingViews.tsx</code>, <code>web/src/lib/devView.ts</code></td></tr>
+  </tbody>
+</table>
+</div>
+
+<footer>
+  <p>Not covered here: the compliance matrix tools in detail, the Overview widgets that reuse the chat's lookups, and how the page streams events. See CHAT.md and WEB_UI.md.</p>
+</footer>
+
+</div>
+</body>
+</html>
