@@ -149,6 +149,19 @@ async def test_plan_cannot_be_reworded_before_any_tool_result(ws, svc):
     assert "never to reword" in model.seen[0][-1]["content"]
 
 
+async def test_revise_equal_to_the_steps_left_is_no_revision_even_before_a_tool_result(ws, svc):
+    plan = planning("always")
+    await run(ws, svc, Tools([JSON_PLAN]), plan, "Check every deadline")
+    model = Tools([call("update_plan", done=[1], revise=["Check each against the schedule", "Answer"])],
+                  [call("update_plan", "call_2", revise=["Check each against the schedule", "Answer with the one mismatch"])], ["Done."])
+    events = await run(ws, svc, model, plan, "go ahead")
+    plan_tools = [e for e in events if e["type"] == "tool" and e["name"] == "update_plan"]
+    assert [e["ok"] for e in plan_tools] == [True, False]  # the same steps pass; a reworded last step is still refused
+    assert "revise only after" in plan_tools[1]["label"]
+    steps = events[-1]["message"]["planning"]["steps"]
+    assert steps[0] == {"step": "Find the deadlines", "done": True} and len(steps) == 3
+
+
 def test_an_empty_revise_keeps_the_steps_left():
     steps = [Step("a"), Step("b"), Step("c")]
     assert P.update_steps(steps, [1], []) == [Step("a", True), Step("b"), Step("c")]
@@ -535,6 +548,23 @@ async def test_a_listed_plan_must_give_its_changes_and_real_ids(tmp_path, svc):
     tools = [e for e in events if e["type"] == "tool"]
     assert [e["ok"] for e in tools] == [False, False, True]
     assert "give changes" in tools[0]["label"] and "no fact f_nope" in tools[1]["label"]
+
+
+async def test_a_change_written_with_fact_id_or_conflict_id_is_accepted(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    steps = ["Change [f_rfp]", "Answer"]
+    model = Tools([call("propose_plan", "p1", steps=steps, changes=[{"op": "edit", "fact_id": "f_rfp"}])], ["Done."])
+    events = await run(rws, svc, model, listed("never"), "Fix the RFP date")
+    assert [e["ok"] for e in events if e["type"] == "tool"] == [True]
+    assert events[-1]["message"]["planning"]["changes"] == [{"op": "edit", "id": "f_rfp"}]
+
+
+async def test_a_resolve_written_with_conflict_id_is_accepted(ws, svc):
+    cid = open_conflict(ctx_of(ws, svc), "f_d1")["id"]
+    model = Tools([call("propose_plan", "p1", steps=["Resolve [f_d1]", "Answer"], changes=[{"op": "resolve", "conflict_id": cid}])], ["Done."])
+    events = await run(ws, svc, model, listed("never"), "Resolve the deadline conflict")
+    assert [e["ok"] for e in events if e["type"] == "tool"] == [True]
+    assert events[-1]["message"]["planning"]["changes"] == [{"op": "resolve", "id": cid}]
 
 
 async def test_a_plan_written_as_text_keeps_the_changes_that_are_right(tmp_path, svc):

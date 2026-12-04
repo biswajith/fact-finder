@@ -10,7 +10,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, JsonValue
+from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from ..domain.categories import CATEGORIES, FLAGS
 from ..matrix import ANSWERS
@@ -243,6 +243,14 @@ class UpdatePlanArgs(Args):
 
 
 class PlanChange(Args):
+    @model_validator(mode="before")
+    @classmethod
+    def _id_by_its_kind(cls, data: object) -> object:
+        """`{op, fact_id}` and `{op, conflict_id}` name the same thing as `{op, id}`; `tools_plan._change_of` reads all three."""
+        if isinstance(data, dict) and not data.get("id"):
+            return {**data, "id": data.get("fact_id") or data.get("conflict_id") or ""}
+        return data
+
     op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve", "matrix")))]
     id: Annotated[str, Field(description="the fact ID, the conflict ID for resolve, or the matrix row ID for matrix")]
 

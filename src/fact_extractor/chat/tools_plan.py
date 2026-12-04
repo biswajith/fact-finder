@@ -12,7 +12,7 @@ from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
-from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, numbered, step_id_problems, trim_step_ids, update_steps
+from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEPS
 from .tools_matrix import rows_of
 
@@ -118,11 +118,12 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
 async def update_plan_tool(ctx: Ctx, a: UpdatePlanArgs) -> Rec:
     if ctx.plan is None:
         raise ToolError("there is no plan in this turn")
-    if a.revise and ctx.tools_run == 0:
+    revise = None if is_no_revision(ctx.plan, a.done, a.revise) else a.revise
+    if revise and ctx.tools_run == 0:
         # A revision must come from something a tool found, not from rewording the plan the customer saw.
         raise ToolError("revise only after a tool result shows a step is wrong; start with step 1 as written")
     try:
-        update_steps(ctx.plan, a.done, a.revise)
+        update_steps(ctx.plan, a.done, revise)
     except ValueError as e:
         raise ToolError(str(e)) from e
     left = [i for i, s in enumerate(ctx.plan, start=1) if not s.done]
