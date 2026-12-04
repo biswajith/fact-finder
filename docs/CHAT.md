@@ -120,7 +120,7 @@ in the facts (DECISIONS 9.37).
 | --- | --- |
 | `steps` | 2 to 10 short actions, in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs a tool returned. A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
 | `findings` | What the lookups found, up to 2,000 characters. Sent along when the plan is carried out, so it need not look again |
-| `changes` | Every fact it will edit or delete and every conflict it will resolve, as `{op, id}`. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry |
+| `changes` | Every fact it will edit or delete and every conflict it will resolve, as `{op, id}` (`{op, fact_id}` and `{op, conflict_id}` are read the same). Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.22) |
 | `assumed` | What the plan takes for granted that the customer did not say, up to 400 characters |
 | `question` | In place of steps, when the message could mean different facts or changes and nothing settles which |
 
@@ -174,9 +174,11 @@ and each result goes back as a tool message. The loop ends when the model answer
   but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
   could not confirm. Running out of rounds is reported as an error on the reply.
 - **No reasoning in the loop:** the model rejects tools together with a reasoning effort.
-- **Compose:** after any tool round, the reply text is held back as a draft, and a compose call with no tools and reasoning on
-  (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`, default `low`; `off` skips it) writes the reply again from the same messages plus
-  `COMPOSE_INSTRUCTION`. If the compose call fails or writes nothing, the draft is shown.
+- **Compose:** after any tool round, the model's reply is not written out: its stream is closed at the first text piece
+  (`rounds._cuts`), and a compose call with no tools and reasoning on (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`, default `low`;
+  `off` skips it) writes the reply from the same messages plus `COMPOSE_INSTRUCTION`. If the compose call fails or writes
+  nothing, the round is run again and its reply is shown. Not cut: a reply that starts with a tool call, and a plan's answer
+  that may be sent back for listed changes not made (that answer goes into the conversation). A cut call logs no tokens.
 - **After a change:** a tool that changed something emits `changed` (what the page must reload) and marks dependent summary
   sections out of date (`SummaryService.notify_change`); a conflict the agent raised emits `conflict`.
 
@@ -234,7 +236,7 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `resolve_conflict` | change | Choose an option or record the customer's own words. Only with the customer's stated choice |
 | `generate_summary` | change | Queue section summaries to be written again |
 | `propose_plan` | plan | Write the plan (section 4). Refused once a plan runs, except to re-plan |
-| `update_plan` | plan | Mark steps done; replace the steps not yet done |
+| `update_plan` | plan | Mark steps done; replace the steps not yet done. Before the first tool result a rewording is refused; a `revise` equal to the steps left (whitespace aside) is no revision and is never refused (DECISIONS 9.21) |
 
 **A hit is its whole point** (`points.py`): a fact that is one row of a list or table comes with the other rows, with the facts of
 other documents linked to it (disagreements and replacements first, at most 12), with its open conflicts, and with its source
@@ -277,7 +279,7 @@ check is skipped and the fact stays.
 `<bid>/chat/<session>.jsonl` holds the conversation and the turn log side by side; `chat/current.json` names the open session.
 Clearing the chat ends the session and keeps its file. Each event carries the session, turn and sequence number:
 `user_message`, `route`, `feedback` (with the Decisions call), `plan`, `llm_call` (purpose, round, tools offered and allowed,
-tool calls, input, cached and output tokens, seconds), `tool`, `consistency_check`, `assistant_message`, and `turn_end` (totals
+tool calls, input, cached and output tokens, seconds; a write-up's own two calls are `writeup_plan` and `writeup_write`), `tool`, `consistency_check`, `assistant_message`, and `turn_end` (totals
 and an estimated cost from `llm/cost.py`). A failed log write is counted, never raised. The Developer page's Chat log tab reads
 these (`GET /api/bids/{bid}/chat/sessions`).
 
@@ -286,8 +288,16 @@ these (`GET /api/bids/{bid}/chat/sessions`).
 `fact-extractor eval chat evals/chat/durham.yaml` (`eval/chat_eval.py`) plays each case against its own copy of a bid: it sends
 the customer's messages, answers a waiting plan with "Yes, go ahead." and a question with the case's `if_asked`, and checks
 which facts were edited, deleted or added, which conflicts were resolved, whether it had to ask, and what the last reply says.
-It reports per case the messages, plans that waited, questions, model calls, tool runs, seconds and dollars. It spends tokens;
-`--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the spread of one configuration.
+It reports per case the messages, plans that waited, questions, model calls, tool runs, seconds and dollars, and then where the
+time went (`eval/chat_timing.py`, also `timing.txt` next to `results.json`): seconds, dollars and their shares by kind of call
+(breakdown, explore lookups and propose, loop rounds with tools, tick-only rounds and drafts, compose, the judge, the
+write-up's PLAN and WRITE, tools, and time no call or tool accounts for), the turns answered from the lookups, and the refused
+plan-tool calls by reason. Each conversation runs on a copy of the bid that keeps `chat/vectors`, so the first search does not
+embed the facts again, as in the app. The Durham cases number the documents 1 call, 2 deal notes, 3 RFP, the golden
+fixture's numbering: build that bid with `scripts/golden_store.py runs-golden` and pass `--store runs-golden`.
+`evals/chat/speed-*.yaml` are the timed cases (docs/chat-speed-review.md), one per protected feature; `fix-two-notes-waits`
+is the plan that waits. It spends tokens; `--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the
+spread of one configuration.
 
 ## 11. Where to change what
 
