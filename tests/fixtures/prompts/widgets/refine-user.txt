@@ -21,5 +21,8 @@ The dates
 ITS FACTS ARE PICKED BY
 {"codes": ["D"], "words": ["due"], "skip_levels": [], "without": []}
 
+THE FACTS IT PICKS NOW (1 of 1)
+- Proposals due 2027-03-03
+
 THE READER SAYS
 leave out the call

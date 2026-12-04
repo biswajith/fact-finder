@@ -161,6 +161,8 @@ async def test_refine_changes_the_scope_and_says_what_changed():
     got = await refine(model, about="Deadlines", scope={"codes": ["D"], "words": ["due"], "fact_ids": ["f_d1"]}, said="not the questions one", facts=MORE)
     assert got["scope"]["without"] == ["questions"] and got["scope"]["fact_ids"] == [] and got["did"] == REFINED["did"]
     assert '"codes": ["D"]' in model.asked[0][1] and "THE READER SAYS\nnot the questions one" in model.asked[0][1]
+    shown = model.asked[0][1].split("THE FACTS IT PICKS NOW ")[1].split("\n\nTHE READER SAYS")[0]
+    assert shown.startswith("(3 of 3)\n") and "- Questions due March 1" in shown  # the facts its words pick, to keep their words
 
 
 async def test_a_bad_answer_or_an_empty_request_is_refused():

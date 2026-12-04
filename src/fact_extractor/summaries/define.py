@@ -1,7 +1,8 @@
 """DEFINE and REFINE: the two model calls that let a reader make a widget in words.
 
 DEFINE turns what the reader asks to see into a title, a task for the writer and a scope (categories and words). REFINE
-turns a correction in words ("also include cyber insurance", "leave out our notes") into a new scope. The reader never
+turns a correction in words ("also include cyber insurance", "leave out our notes") into a new scope; it sees the facts the
+widget picks now, so it keeps the words the wanted ones are written in. The reader never
 edits a scope directly: they see the facts it selects (`widgets.preview`) and correct them.
 """
 
@@ -17,11 +18,12 @@ from ..domain.records import Rec, text
 from ..domain.types import Json
 from ..llm import CompletionClient
 from ..text.templates import load
-from .widgets import MAX_TITLE, scope_of
+from .widgets import MAX_TITLE, scope_of, select
 
 DEFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-define.md")
 REFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-refine.md")
 MAX_SAID = 600
+REFINE_SHOWN = 60  # facts REFINE sees of those the widget picks now: enough to see the words the wanted ones use
 
 
 def json_object(raw: str) -> Rec:
@@ -63,7 +65,9 @@ async def refine(client: CompletionClient, *, about: str, scope: Rec, said: str,
     correction = _said(said, "the correction")
     now = scope_of(scope)
     current = json.dumps({k: now[k] for k in ("codes", "words", "skip_levels", "without")})
+    picked = select({**now, "fact_ids": []}, facts)  # by its words, as the new scope will pick them
+    shown = "\n".join(f"- {text(f, 'text')}" for f in picked[:REFINE_SHOWN]) or "(none)"
     user = (f"CATEGORIES\n{categories_block(facts)}\n\nTHE WIDGET SHOWS\n{about.strip()}\n\nITS FACTS ARE PICKED BY\n{current}"
-            f"\n\nTHE READER SAYS\n{correction}")
+            f"\n\nTHE FACTS IT PICKS NOW ({min(len(picked), REFINE_SHOWN)} of {len(picked)})\n{shown}\n\nTHE READER SAYS\n{correction}")
     raw = json_object(await client.ask(REFINE_SYSTEM, user, "WIDGET_REFINE"))
     return {"scope": {**scope_of(raw), "fact_ids": []}, "did": text(raw, "did").strip() or "Changed which facts it uses."}
