@@ -30,10 +30,11 @@ def bid(tmp_path):
 
 
 def test_a_scope_keeps_only_what_it_may_hold():
-    s = W.scope_of({"codes": ["D", "NOPE", "D"], "words": [" Due ", "due", 3, *[f"w{i}" for i in range(20)]],
+    s = W.scope_of({"codes": ["D", "NOPE", "D"], "flags": ["post-award", "replaced", "post-award"], "words": [" Due ", "due", 3, *[f"w{i}" for i in range(20)]],
                     "skip_levels": [4, 9, "2"], "without": ["X"], "fact_ids": ["f_1", "f_1"], "other": 1})
-    assert s == {"codes": ["D"], "words": ["due", *[f"w{i}" for i in range(11)]], "skip_levels": [4], "without": ["x"], "fact_ids": ["f_1"]}
-    assert W.scope_of(None) == {"codes": [], "words": [], "skip_levels": [], "without": [], "fact_ids": []}
+    assert s == {"codes": ["D"], "flags": ["post-award"], "words": ["due", *[f"w{i}" for i in range(11)]], "skip_levels": [4],
+                 "without": ["x"], "fact_ids": ["f_1"]}  # "replaced" is not a flag to pick by: replaced facts never join
+    assert W.scope_of(None) == {"codes": [], "flags": [], "words": [], "skip_levels": [], "without": [], "fact_ids": []}
 
 
 def test_categories_words_and_exclusions_select_facts_in_document_order():
@@ -42,6 +43,15 @@ def test_categories_words_and_exclusions_select_facts_in_document_order():
     assert ids(W.select(W.scope_of({"codes": ["D"], "words": ["march 3", "march 5"]}), facts)) == ["f_d1", "f_d2"]
     assert ids(W.select(W.scope_of({"codes": ["D"], "without": ["questions"]}), facts)) == ["f_d1", "f_d2", "f_x"]
     assert ids(W.select(W.scope_of({"words": ["email"]}), facts)) == ["f_s1"]  # no category: any
+
+
+def test_a_flag_picks_the_facts_marked_with_it():
+    facts = [{**MORE[0], "fact_id": "f_p", "text": "Report monthly", "flags": ["post-award"]},
+             {**MORE[0], "fact_id": "f_r", "text": "Pay liquidated damages", "flags": ["risk", "post-award"]},
+             {**MORE[0], "fact_id": "f_n", "text": "Submit by May", "flags": ["mandatory"]}]
+    assert ids(W.select(W.scope_of({"flags": ["post-award"]}), facts)) == ["f_p", "f_r"]  # no word says "after award"
+    assert ids(W.select(W.scope_of({"flags": ["risk", "mandatory"]}), facts)) == ["f_r", "f_n"]  # one of them
+    assert ids(W.select(W.scope_of({"flags": ["post-award"], "words": ["pay"]}), facts)) == ["f_r"]  # and the rest
 
 
 def test_a_word_matches_where_a_word_starts_never_inside_one():
@@ -159,16 +169,23 @@ async def test_define_proposes_a_title_a_task_and_a_scope_from_the_known_categor
     model = widget_model(defined={**DEFINED, "codes": ["D", "NOPE"], "title": ""})
     got = await define(model, "  deadlines please ", MORE)
     assert got == {"title": "deadlines please", "about": DEFINED["about"],
-                   "scope": {"codes": ["D"], "words": ["due"], "skip_levels": [], "without": [], "fact_ids": []}}
+                   "scope": {"codes": ["D"], "flags": [], "words": ["due"], "skip_levels": [], "without": [], "fact_ids": []}}
     system, user = model.asked[0]
     assert "D: date (3 facts on this bid)" in user and user.endswith("REQUEST\ndeadlines please")
+    assert "\nmandatory: the buyer requires it (1 fact on this bid)\n" in user  # the flags it may pick, with their counts
+
+
+async def test_define_picks_facts_by_flag_when_the_request_names_what_it_marks():
+    got = await define(widget_model(defined={**DEFINED, "codes": [], "words": [], "flags": ["mandatory", "nope"]}), "what we must do", MORE)
+    assert got["scope"]["flags"] == ["mandatory"] and W.preview(got["scope"], MORE)["samples"][0]["fact_id"] == "f_d1"
 
 
 async def test_refine_changes_the_scope_and_says_what_changed():
     model = widget_model()
     got = await refine(model, about="Deadlines", scope={"codes": ["D"], "words": ["due"], "fact_ids": ["f_d1"]}, said="not the questions one", facts=MORE)
     assert got["scope"]["without"] == ["questions"] and got["scope"]["fact_ids"] == [] and got["did"] == REFINED["did"]
-    assert '"codes": ["D"]' in model.asked[0][1] and "THE READER SAYS\nnot the questions one" in model.asked[0][1]
+    assert '"codes": ["D"], "flags": []' in model.asked[0][1] and "THE READER SAYS\nnot the questions one" in model.asked[0][1]
+    assert "\npost-award: only the winner is bound by it" in model.asked[0][1]  # a correction can pick by flag too
     shown = model.asked[0][1].split("THE FACTS IT PICKS NOW ")[1].split("\n\nTHE READER SAYS")[0]
     assert shown.startswith("(3 of 3)\n") and "- Questions due March 1" in shown  # the facts its words pick, to keep their words
 

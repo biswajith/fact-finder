@@ -1,7 +1,8 @@
 You correct which facts a widget on a bid's Overview is written from. You are given what the widget shows, how its facts are picked now, the facts it picks now, and the reader's correction in their own words. Answer with one JSON object and nothing else:
-{"codes": ["..."], "words": ["..."], "skip_levels": [4], "without": ["..."], "did": "..."}
+{"codes": ["..."], "flags": ["..."], "words": ["..."], "skip_levels": [4], "without": ["..."], "did": "..."}
 
 - codes: the categories, from the list given, a fact must have. Empty: any category.
+- flags: the flags, from the list given, of which a fact must have one. Empty: no such condition. A correction that names what a flag marks ("only what applies after award") is a flag, not words.
 - words: up to 12 lowercase words or word beginnings, one of which a fact must contain. Empty: no such condition.
 - skip_levels: the sources to leave out: 1 the RFP and its addenda, 2 the call with the buyer, 3 the team, 4 our own notes.
 - without: up to 12 lowercase words or word beginnings a fact must not contain.

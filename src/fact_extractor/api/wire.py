@@ -693,6 +693,7 @@ class WidgetScope(Wire):
     """Which facts a widget is written from. Kept so it runs on any bid; the page shows the facts it selects, not this."""
 
     codes: list[str] = []
+    flags: list[str] = []  # a fact must have one of these: post-award, mandatory, desirable, risk, unclear, tentative
     words: list[str] = []
     skip_levels: list[int] = []  # sources left out: 1 the RFP and addenda, 2 the call, 3 the team, 4 our notes
     without: list[str] = []

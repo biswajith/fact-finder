@@ -20,7 +20,7 @@ from datetime import datetime, timezone
 
 from ..bid.manifest import Bid
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, is_replaced, number, recs, strs, sub, text
+from ..domain.records import Rec, is_replaced, items, number, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import BadRequest, NotFound
 from ..store import Layout, read_json_or, write_json
@@ -30,6 +30,14 @@ WIDGET_ID = re.compile(r"^wg_[0-9a-f]{10}$")
 SHAPES = ("writeup", "chart")  # a chart is only ever pinned from the chat: the model never writes one for a widget
 REFRESH = ("on_open", "by_hand")
 SOURCES = {1: "the RFP and addenda", 2: "the call", 3: "the team", 4: "our notes"}
+FLAGS = {  # the flags a widget may pick facts by, as DEFINE and REFINE are told them (playbooks/shared/flags.md)
+    "post-award": "only the winner is bound by it: it applies after the contract is awarded",
+    "mandatory": "the buyer requires it",
+    "desirable": "the buyer would like it, but does not require it",
+    "risk": "it shifts cost, liability or control onto the bidder",
+    "unclear": "the bid team must ask the buyer before acting on it",
+    "tentative": "given as a guess or estimate, not as settled",
+}
 MAX_WORDS = 12
 MAX_TITLE = 80
 MAX_ABOUT = 600
@@ -56,14 +64,15 @@ def _words(raw: Json) -> list[str]:
 
 
 def scope_of(raw: Json) -> Rec:
-    """A scope with only what it may hold: known categories, at most twelve words, sources 1 to 4, fact IDs."""
+    """A scope with only what it may hold: known categories and flags, at most twelve words, sources 1 to 4, fact IDs."""
     r = raw if isinstance(raw, dict) else {}
     codes: list[Json] = [c for c in dict.fromkeys(strs(r, "codes")) if c in CATEGORIES]
+    flags: list[Json] = [f for f in dict.fromkeys(strs(r, "flags")) if f in FLAGS]
     levels: list[Json] = [*sorted(n for n in _levels(r) if n in SOURCES)]
     words: list[Json] = [*_words(r.get("words"))]
     without: list[Json] = [*_words(r.get("without"))]
     ids: list[Json] = [*dict.fromkeys(strs(r, "fact_ids"))]
-    return {"codes": codes, "words": words, "skip_levels": levels, "without": without, "fact_ids": ids}
+    return {"codes": codes, "flags": flags, "words": words, "skip_levels": levels, "without": without, "fact_ids": ids}
 
 
 def _levels(scope: Rec) -> set[int]:
@@ -80,7 +89,9 @@ def _fits(f: Rec, scope: Rec) -> bool:
     body = text(f, "text").lower()
     codes = strs(scope, "codes")
     words = strs(scope, "words")
+    flags = strs(scope, "flags")
     return ((not codes or text(f, "category") in codes or text(f, "also") in codes)
+            and (not flags or any(x in items(f, "flags") for x in flags))
             and (not words or any(_has(body, w) for w in words))
             and not any(_has(body, w) for w in strs(scope, "without"))
             and number(f, "level", 1) not in _levels(scope))

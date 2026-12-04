@@ -3,7 +3,7 @@ import type { Widget } from '../api/types';
 import { keptTry, pinnedFrom, sourcesText, triedAs, usesText, wantsWriting, widgetPreview } from './widgetsView';
 
 const widget = (over: Partial<Widget> = {}): Widget => ({
-  id: 'wg_0123456789', title: 'Deadlines', about: 'Every deadline', scope: { codes: ['D'], words: [], skip_levels: [], without: [], fact_ids: [] },
+  id: 'wg_0123456789', title: 'Deadlines', about: 'Every deadline', scope: { codes: ['D'], flags: [], words: [], skip_levels: [], without: [], fact_ids: [] },
   shape: 'writeup', refresh: 'on_open', origin: 'bid', version: 1, made: 'test', created: '', pinned_from: '', writeup_id: '', chart_id: '',
   generated_at: '', stale: false, writing: false, error: null, fact_count: 3, sources: [], ...over,
 });

@@ -2604,6 +2604,11 @@ export interface components {
              */
             fact_ids: string[];
             /**
+             * Flags
+             * @default []
+             */
+            flags: string[];
+            /**
              * Skip Levels
              * @default []
              */

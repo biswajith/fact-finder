@@ -15,5 +15,13 @@ QUESTION: open question (0 facts on this bid)
 COMPETITOR: competitor intelligence (0 facts on this bid)
 ACTION: action for our team (0 facts on this bid)
 
+FLAGS
+post-award: only the winner is bound by it: it applies after the contract is awarded (0 facts on this bid)
+mandatory: the buyer requires it (0 facts on this bid)
+desirable: the buyer would like it, but does not require it (0 facts on this bid)
+risk: it shifts cost, liability or control onto the bidder (0 facts on this bid)
+unclear: the bid team must ask the buyer before acting on it (0 facts on this bid)
+tentative: given as a guess or estimate, not as settled (0 facts on this bid)
+
 REQUEST
 Every deadline, with its date

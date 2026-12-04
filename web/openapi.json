@@ -3761,6 +3761,14 @@
             "title": "Fact Ids",
             "type": "array"
           },
+          "flags": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Flags",
+            "type": "array"
+          },
           "skip_levels": {
             "default": [],
             "items": {

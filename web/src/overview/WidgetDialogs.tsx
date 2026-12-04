@@ -172,7 +172,8 @@ function LibraryItem({ bid, x, close }: { bid: string; x: LibraryWidget; close: 
         {(add.error ?? del.error) && <InlineError title="That did not work" error={add.error ?? del.error} />}
       </div>
       <div className={styles.libButtons}>
-        <Button variant="secondary" isPending={add.isPending} onPress={() => add.mutate(x.id, { onSuccess: close })}>Add</Button>
+        {/* Closes from the promise, not mutate's onSuccess: the item leaves the list (it is shown now) before that would run. */}
+        <Button variant="secondary" isPending={add.isPending} onPress={() => void add.mutateAsync(x.id).then(close, () => undefined)}>Add</Button>
         <DialogTrigger>
           <ActionButton isQuiet aria-label={`Delete ${x.title} from the library`}>Delete</ActionButton>
           <AlertDialog variant="destructive" title={`Delete “${x.title}”?`} primaryActionLabel="Delete" cancelLabel="Cancel"
