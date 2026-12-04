@@ -678,3 +678,23 @@ def test_a_restore_or_a_resolve_counts_as_the_change_it_makes(ws, svc):
     ws.restore("f_d1", source="chat")
     ws.resolve(cid, 0, source="chat")
     assert {"f_d1", cid} <= made_ids(ctx) and unmade(ctx) == ["f_other"]
+
+
+async def test_with_a_compose_step_an_answer_that_skips_a_listed_change_is_still_sent_back_whole(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([EDIT_RFP], ["It is ", "changed."], [edit("e1", "f_rfp")], ["Done."], ["Composed."])
+    events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
+    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)"
+    sent = model.seen[2]
+    assert sent[-2] == {"role": "assistant", "content": "It is changed."}  # not cut: this answer is added to the conversation
+    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_rfp")
+    assert events[-1]["message"]["text"].endswith("Composed.") and "Not changed" not in events[-1]["message"]["text"]
+
+
+async def test_with_a_compose_step_an_answer_after_the_send_back_is_cut_and_the_change_still_said(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    model = Tools([EDIT_RFP], ["It is changed."], ["Promise ", "me."], ["Composed."])
+    events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
+    assert [c.effort for c in model.chat_calls] == [None, None, None, "low"]
+    assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="[f_rfp]"))
+    assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]

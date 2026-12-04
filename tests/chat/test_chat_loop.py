@@ -9,7 +9,7 @@ from ledger_kit import MORE
 from fact_extractor.chat import ChatStore, search
 from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.chat.history import HISTORY_MAX, HISTORY_MIN, cache_key, history_start
-from fact_extractor.chat.prompt import ANSWER_FORM, COMPOSE_INSTRUCTION, SYSTEM_PROMPT, state_message, system_prompt
+from fact_extractor.chat.prompt import ANSWER_FORM, COMPOSE_INSTRUCTION, SYSTEM_PROMPT, WRAP_UP, state_message, system_prompt
 from fact_extractor.chat.rounds import MAX_ROUNDS
 from fact_extractor.chat.tools import BY_NAME, TOOL_SPECS, summary_of
 from fact_extractor.chat.tools_write import ambiguous_key
@@ -574,18 +574,58 @@ async def test_compose_call_writes_the_answer_after_a_tool_round(ws, svc):
     assert logged[-1]["purpose"] == "compose" and logged[-1]["compose"] is True and logged[-1]["effort"] == "low"
 
 
-async def test_compose_failure_falls_back_to_the_draft(ws, svc):
-    model = ComposeChat([call("search", queries=["bids"])], ["the draft"], RuntimeError("boom"))
+class Pieces(list):
+    """A scripted turn that remembers how many of its pieces the loop took."""
+
+    taken = 0
+
+    def __iter__(self):
+        for item in super().__iter__():
+            self.taken += 1
+            yield item
+
+
+async def test_a_held_round_stops_at_its_first_text_piece_and_compose_writes_the_reply(ws, svc):
+    reply = Pieces(["Zq1 ", "second ", "third."])
+    model = ComposeChat([call("search", queries=["bids"])], reply, ["Composed."])
     events = await run_chat(ws, svc, model, settings=compose_with())
-    assert _text(events) == "the draft" and events[-1]["message"]["text"] == "the draft"
+    assert reply.taken == 1  # the model's own reply is not read past its first piece
+    assert _text(events) == "Composed." and [c["effort"] for c in model.calls] == [None, None, "low"]
+    assert "Zq1" not in str(model.calls[2]["messages"])  # compose is not shown the cut reply
+    cut = [e for e in events_of(ws) if e["event"] == "llm_call"][1]
+    assert cut["purpose"] == "loop" and cut["text_chars"] == len("Zq1 ")
+
+
+async def test_a_round_that_starts_with_a_tool_call_is_not_cut(ws, svc):
+    model = ComposeChat([call("search", queries=["bids"])], [call("search", "c2", queries=["due"]), "Looking. "],
+                        ["Draft."], ["Composed."])
+    events = await run_chat(ws, svc, model, settings=compose_with())
+    assert [c["effort"] for c in model.calls] == [None, None, None, "low"]
+    assert _text(events) == "Looking. Composed."  # the text that came with the call is shown, then compose writes the reply
+
+
+async def test_compose_failure_runs_the_round_again_and_shows_its_reply(ws, svc):
+    model = ComposeChat([call("search", queries=["bids"])], ["cut here, not shown"], RuntimeError("boom"), ["Written ", "again."])
+    events = await run_chat(ws, svc, model, settings=compose_with())
+    assert _text(events) == "Written again." and events[-1]["message"]["text"] == "Written again."
+    assert [c["effort"] for c in model.calls] == [None, None, "low", None]
+    assert model.calls[3]["messages"] == model.calls[1]["messages"] and model.calls[3]["tools"] == model.calls[1]["tools"]
     assert "error" not in types(events)
     logged = [e for e in events_of(ws) if e["event"] == "llm_call"]
-    assert "boom" in logged[-1]["compose_error"]
+    assert "boom" in logged[-2]["compose_error"]
 
 
-async def test_compose_returning_no_text_falls_back_to_the_draft(ws, svc):
-    model = ComposeChat([call("search", queries=["bids"])], ["the draft"], [])
-    assert _text(await run_chat(ws, svc, model, settings=compose_with())) == "the draft"
+async def test_compose_returning_no_text_runs_the_round_again(ws, svc):
+    model = ComposeChat([call("search", queries=["bids"])], ["cut"], [], ["The draft."])
+    assert _text(await run_chat(ws, svc, model, settings=compose_with())) == "The draft."
+
+
+async def test_the_last_round_run_again_is_not_wrapped_up_twice(ws, svc):
+    searches = [[call("search", f"c{i}", queries=[f"q{i}"])] for i in range(8)]
+    model = ComposeChat(*searches, ["cut"], [], ["Written again."])
+    events = await run_chat(ws, svc, model, settings=compose_with())
+    assert _text(events) == "Written again."
+    assert [m["content"] for m in model.calls[-1]["messages"]].count(WRAP_UP) == 1
 
 
 @pytest.mark.parametrize("value", ["off", "none", ""])

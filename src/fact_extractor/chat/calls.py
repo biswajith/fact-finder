@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import json
 import time
-from collections.abc import AsyncIterator, Sequence
+from collections.abc import AsyncGenerator, Sequence
 from dataclasses import dataclass, field
 
 from ..domain.records import Rec
@@ -62,7 +62,7 @@ def parsed_args(call: ToolCall) -> Json:
 
 
 async def stream_logged(model: ChatClient, messages: Sequence[ChatMessage], specs: Sequence[ToolSpec], *, tlog: TurnLog,
-                        plan: CallPlan) -> AsyncIterator[Item]:
+                        plan: CallPlan) -> AsyncGenerator[Item, None]:
     """One model call, as `model.stream`, written to the session log when it ends."""
     started = time.monotonic()
     first: float | None = None  # seconds to the first piece: a slow start and a slow stream look alike in `seconds`

@@ -197,6 +197,8 @@ What the logs show:
 
 ### 1. Stop the draft at its first word, then compose (code)
 
+**Built** (`rounds._stream_round`, `_cuts`, `_reply`); measurement of phase 1 step 1 is still to do. Two differences from the text below: a round that may be sent back (`_send_back`: listed changes unmade, not yet sent back, not the last round) is not cut, because its whole answer is added to the conversation; and a cut call logs no token usage (the stream closes before the usage arrives).
+
 - **What**: in `rounds._stream_round`, when the round's text is held back for compose (`r.held`) and the first piece of
   the reply is text, close the stream and go to compose. Today the model writes the whole reply, it is thrown away, and
   compose writes it again. When compose gives nothing, run the round again for the draft, as `_all_ticked` already does
