@@ -70,13 +70,18 @@ def _levels(scope: Rec) -> set[int]:
     return {n for n in raw if isinstance(n, int)} if isinstance(raw, list) else set()
 
 
+def _has(body: str, word: str) -> bool:
+    """Whether a word or word beginning starts a word of the text: "cover" finds "coverage", never "recovery"."""
+    return re.search(r"(?<![a-z0-9])" + re.escape(word), body) is not None
+
+
 def _fits(f: Rec, scope: Rec) -> bool:
     body = text(f, "text").lower()
     codes = strs(scope, "codes")
     words = strs(scope, "words")
     return ((not codes or text(f, "category") in codes or text(f, "also") in codes)
-            and (not words or any(w in body for w in words))
-            and not any(w in body for w in strs(scope, "without"))
+            and (not words or any(_has(body, w) for w in words))
+            and not any(_has(body, w) for w in strs(scope, "without"))
             and number(f, "level", 1) not in _levels(scope))
 
 

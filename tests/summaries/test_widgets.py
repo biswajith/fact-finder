@@ -44,6 +44,13 @@ def test_categories_words_and_exclusions_select_facts_in_document_order():
     assert ids(W.select(W.scope_of({"words": ["email"]}), facts)) == ["f_s1"]  # no category: any
 
 
+def test_a_word_matches_where_a_word_starts_never_inside_one():
+    facts = [{**MORE[0], "fact_id": f"f_{i}", "text": t} for i, t in enumerate(
+        ["Keep insurance coverage", "Disaster recovery planning", "Strategy covers planning", "$1,000,000 cover"])]
+    assert ids(W.select(W.scope_of({"words": ["cover"]}), facts)) == ["f_0", "f_2", "f_3"]  # never "recovery"
+    assert ids(W.select(W.scope_of({"words": ["insur"], "without": ["cover"]}), facts)) == []
+
+
 def test_a_source_can_be_left_out_and_dead_facts_never_join():
     facts = [{**MORE[1], "level": 4}, {**MORE[2], "deleted": True}, {**MORE[3], "flags": ["replaced"]}, *MORE[4:]]
     assert ids(W.select(W.scope_of({"codes": ["D"]}), facts)) == ["f_d1", "f_d3"]
