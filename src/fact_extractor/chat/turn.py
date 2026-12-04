@@ -13,7 +13,7 @@
 - JUDGE sorts the reply to a plan that was waiting (approve, revise, cancel, or a new request) with the Decisions API.
 - EXPLORE looks up what the plan depends on (at most 4 read-only rounds) and proposes it; a plan that must wait for a yes (or a
   question to the customer) goes to ASK, one that need not goes to SHOW, no plan at all runs as the plain loop.
-- SHOW tells the customer the plan; RUN carries it out (at most 16 rounds, the last with tools switched off) and writes the reply
+- SHOW tells the customer the plan; RUN carries it out (at most 16 rounds with tools, then one call with them switched off) and writes the reply
   with the compose call; WAIT is a plan proposed again in RUN that now needs a yes.
 - FINISH cleans the answer, stores it, closes the log and ends the stream with `done`. Any failure goes to FINISH too: the stream
   always ends with `done`.

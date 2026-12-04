@@ -8,8 +8,10 @@ write-up tool's own two calls are `llm_call`s too (`writeup_plan`, `writeup_writ
 They are grouped by what the call was for, so a change to one stage shows where it moved the time:
 
     breakdown            the question split into parts, before the plan
+    winners              what a replacing fact points to, searched before the plan (`winners.py`)
     explore: lookups     a planner round that calls read tools
     explore: propose     a planner round that calls propose_plan (a refused one included)
+    plan_heavy           the plan written as text with the tools off, when the rounds ran out (`explore._json_plan`)
     loop: tools          a round of the plan being carried out that calls tools other than update_plan
     loop: tick only      a round whose only calls are update_plan: it ticks steps and nothing else
     loop: draft          a round that ended in text, with no tool call (compose replaces it)
@@ -34,11 +36,16 @@ from ..domain.records import Rec, flag, number, recs, sub, text
 GROUPS: dict[str, tuple[str, str]] = {
     "breakdown": ("Splitting the question",
                   "Works out what the answer is made of before anything is looked up; its parts are searched first."),
+    "winners": ("Following a replaced fact",
+                "When a lookup finds a fact that another fact replaced, one call writes what the newer fact points to; that is searched before the plan."),
     "explore: lookups": ("Looking things up", "Planner rounds that read facts before the plan."),
     "explore: propose": ("Writing the plan", "The planner proposes the steps, and any changes to approve."),
+    "plan_heavy": ("Writing the plan without tools",
+                   "When the planner ran out of rounds or answered without a plan: one call writes the plan as text, with the tools switched off."),
     "loop: tools": ("Carrying out the plan", "Rounds that run the plan's steps with tools."),
     "loop: tick only": ("Only ticking steps off", "Rounds that only mark steps done."),
-    "loop: draft": ("A draft answer, replaced", "A round that wrote text the final answer replaced."),
+    "loop: draft": ("A draft answer",
+                    "A round that answered in text instead of calling tools. Usually Writing the answer writes it again; when the plan lists no change and this is its first round, or when that writer fails, this text is the answer shown."),
     "compose": ("Writing the answer", "The reply, from what was found; the customer sees it as it is written."),
     "judge": ("Reading the reply to a plan", "Sorts a yes, no or change to a plan that waits."),
     "writeup plan": ("Planning a summary", "The summary tool's first model call: it decides the sections and which facts each rests on."),

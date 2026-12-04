@@ -115,6 +115,8 @@ def step(purpose, *calls, **more):
 def test_every_group_has_a_label_and_a_line_and_a_step_is_named_from_the_same_table():
     assert set(T.GROUPS) == set(T.ORDER) and all(label and about for label, about in T.GROUPS.values())
     assert T.GROUPS["breakdown"][0] == "Splitting the question"
+    assert T.step_label({"event": "llm_call", "purpose": "winners"}) == "Following a replaced fact"
+    assert T.step_label({"event": "llm_call", "purpose": "plan_heavy"}) == "Writing the plan without tools"
     assert step("breakdown") == "Splitting the question"
     assert step("plan_explore", "search", round=1) == "Looking things up, round 1"
     assert step("plan_explore", "propose_plan", round=2) == "Writing the plan, round 2"

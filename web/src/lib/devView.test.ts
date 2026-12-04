@@ -110,10 +110,10 @@ const caldera = [group('breakdown', 'Splitting the question', 5.2, 5.2 / 14.2), 
 
 describe('where the time went', () => {
   it('makes a bar piece for each stage that took time, wide by its seconds, the small ones for the legend only', () => {
-    const pieces = barPieces([...caldera, group('loop: draft', 'A draft answer, replaced', 0.4)]);
-    expect(pieces.map((p) => p.label)).toEqual(['Splitting the question', 'Looking things up', 'Writing the plan', 'Only ticking steps off', 'Writing the answer', 'Tools', 'A draft answer, replaced']);
+    const pieces = barPieces([...caldera, group('loop: draft', 'A draft answer', 0.4)]);
+    expect(pieces.map((p) => p.label)).toEqual(['Splitting the question', 'Looking things up', 'Writing the plan', 'Only ticking steps off', 'Writing the answer', 'Tools', 'A draft answer']);
     expect(pieces.reduce((t, p) => t + p.width, 0)).toBeCloseTo(1);
-    expect(pieces.filter((p) => p.tiny).map((p) => p.label)).toEqual(['A draft answer, replaced']);
+    expect(pieces.filter((p) => p.tiny).map((p) => p.label)).toEqual(['A draft answer']);
     expect(new Set(pieces.map((p) => p.colour)).size).toBe(pieces.length);
     expect(stageColour('breakdown')).toBe(stageColour('breakdown'));
   });

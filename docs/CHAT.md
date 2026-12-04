@@ -1,5 +1,7 @@
 # How the chat works
 
+The plain-words version, with a worked example and where the time goes, is [chat-explained.html](chat-explained.html). This page is the engineer's reference: files, constants and rules.
+
 The chat is a tool-using agent over one bid. A bid manager or writer asks a question or gives a correction; the agent looks the
 facts up, plans what it will do, waits for a yes when the plan is risky, carries it out through the ledger (so every change can be
 undone), and writes a reply that cites the facts it used. This document describes the code on `main` as built. Why each rule
@@ -77,6 +79,7 @@ START ──> JUDGE ──> CANCEL  ──────────────�
   │          │ └──> EXPLORE ─┐
   ├──────────────> EXPLORE ──┼──> ASK ────────────────────> FINISH
   │                          ├──> SHOW ──> RUN ──> WAIT ──> FINISH
+  │                          │      └─────────────────────> FINISH  (answered from the lookups)
   │                          └──> RUN ─────────────────────> FINISH
   └──────────────> RUN (no planning: the plain tool loop)
 ```
@@ -90,7 +93,7 @@ START ──> JUDGE ──> CANCEL  ──────────────�
 | REVISE | Look again and write the plan again with the customer's changes, then ask again |
 | EXPLORE | Look up what the plan depends on and propose it (section 4) |
 | ASK | End the turn with the plan and "Shall I go ahead?", or with a question in place of a plan |
-| SHOW | A plan that need not wait is shown, then carried out with the lookups still in view |
+| SHOW | A plan that need not wait is shown, then carried out with the lookups still in view. A one-step plan the lookups already answer (`fastpath`) goes straight to compose and then FINISH, with no RUN ("answered from the lookups") |
 | RUN | The tool loop (section 6), then the compose call |
 | WAIT | A running plan was proposed again with a change that needs a yes: nothing more runs this turn |
 | FINISH | Clean the marker lines, store the reply with its tool steps, conflict IDs and plan record, close the log, emit `done` |
@@ -118,9 +121,9 @@ in the facts (DECISIONS 9.37).
 
 | Field | Rule |
 | --- | --- |
-| `steps` | 2 to 10 short actions, in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs a tool returned. A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
+| `steps` | 1 to 10 short actions (the prompt asks for 2 to 10; one step is the fast path), in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs of facts or conflicts the bid has (`step_id_problems` checks the bid's visible facts and conflicts, not what a tool returned this turn). A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
 | `findings` | What the lookups found, up to 2,000 characters. Sent along when the plan is carried out, so it need not look again |
-| `changes` | Every fact it will edit or delete and every conflict it will resolve, as `{op, id}` (`{op, fact_id}` and `{op, conflict_id}` are read the same). Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.22) |
+| `changes` | Every fact it will edit or delete, every conflict it will resolve and every compliance-matrix row it will change, as `{op, id}` with `op` edit, delete, resolve or matrix (`CHANGE_OPS`; `{op, fact_id}` and `{op, conflict_id}` are read the same). A `set_value` needs no entry and never makes a plan wait. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.22) |
 | `assumed` | What the plan takes for granted that the customer did not say, up to 400 characters |
 | `question` | In place of steps, when the message could mean different facts or changes and nothing settles which |
 
@@ -129,7 +132,7 @@ in the facts (DECISIONS 9.37).
 `plan.why_ask`, set by `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`:
 
 - `risky` (default): the plan waits when it edits or deletes a **record** (a fact from a call transcript or our deal notes,
-  `guards.is_record`), edits or deletes **more than one fact**, **resolves a conflict**, or rests on an **assumption**, even
+  `guards.is_record`), edits or deletes **more than one fact**, changes **more than one matrix row**, **resolves a conflict**, or rests on an **assumption**, even
   a plan that only reads. Any other plan is shown and carried out in the same turn.
 - `always`: every plan waits.
 - `never`: no plan waits.
@@ -142,8 +145,10 @@ change." Nothing else runs in that turn.
 - The plan's steps go in as a system message (`execute_prompt`) with the findings. The model ticks steps off with
   `update_plan`; it may replace the steps not yet done only after a tool result in this turn shows a step is wrong (a reworded
   plan is refused). An empty `revise` list means "no revision".
-- Only the facts and conflicts the plan lists can be changed (`guards.check_listed`); any other edit, delete, restore or resolve
-  is refused with a message that says to propose the plan again.
+- Only the facts, conflicts and matrix rows the plan lists can be changed (`guards.check_listed`, `check_rows_listed`); any
+  other edit, delete, restore, resolve or matrix change is refused with a message that says to propose the plan again.
+- An answer that ends the plan while a listed change was never made is sent back once (`guards.unmade`, `rounds._send_back`);
+  if the change is still not made when the turn ends, the reply says which (`_not_made_note`).
 - A running plan may be proposed again twice per turn (`MAX_REPLANS`) to list a change it missed. The new plan is checked with
   `why_ask`; if it now needs a yes, the turn goes to WAIT.
 - An edit to the text of a fact that sits in an open conflict is sent back once per fact, pointing to `resolve_conflict`.
@@ -170,8 +175,8 @@ probability, goes to the session log.
 `rounds.py`. Each round streams one model call with the tool list. The text comes out as `text` events; tool calls run in order
 and each result goes back as a tool message. The loop ends when the model answers without a tool call.
 
-- **Rounds:** 8 without a plan (`MAX_ROUNDS`), 16 while a plan runs (`PLAN_ROUNDS`). On the last round the tools are still sent
-  but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
+- **Rounds:** 8 rounds with tools without a plan (`MAX_ROUNDS`), 16 while a plan runs (`PLAN_ROUNDS`), then one more call
+  (`run_rounds` loops `limit + 1` times). On that last call the tools are still sent but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
   could not confirm. Running out of rounds is reported as an error on the reply.
 - **No reasoning in the loop:** the model rejects tools together with a reasoning effort.
 - **Compose:** after any tool round, the model's reply is not written out: its stream is closed at the first text piece
@@ -202,7 +207,7 @@ never given as current, and the answer names what replaced it (DECISIONS 9.34).
 
 ### Markers in a reply
 
-The page draws three marker lines from stored data; `blocks.clean_blocks` drops any that name something the bid does not have
+The page draws four marker lines from stored data; `blocks.clean_blocks` drops any that name something the bid does not have
 and moves a marker written inside a sentence to its own line.
 
 | Marker | Shows |
@@ -235,6 +240,8 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `raise_conflict` | change | A conflict with one option per reading, each carrying the edits or deletes it would make |
 | `resolve_conflict` | change | Choose an option or record the customer's own words. Only with the customer's stated choice |
 | `generate_summary` | change | Queue section summaries to be written again |
+| `get_matrix` | read | The compliance matrix: the buyer's requirements, one row each, and where in the proposal each is answered |
+| `place_matrix_rows`, `answer_matrix_rows`, `exclude_matrix_rows` | change | Where rows are answered; the team's answer (comply, partial, exception, roadmap); rows that are not requirements. Only the rows a running plan lists (`check_rows_listed`) |
 | `propose_plan` | plan | Write the plan (section 4). Refused once a plan runs, except to re-plan |
 | `update_plan` | plan | Mark steps done; replace the steps not yet done. Before the first tool result a rewording is refused; a `revise` equal to the steps left (whitespace aside) is no revision and is never refused (DECISIONS 9.21) |
 
@@ -259,7 +266,8 @@ Each is a rule added after the model got it wrong (`guards.py`, `tools_plan.py`)
 | Guard | Refuses |
 | --- | --- |
 | `check_phase` | A change while exploring; any tool but `propose_plan` in the last planning round |
-| `check_listed` | An edit, delete, restore or resolve of something the running plan did not list |
+| `check_listed`, `check_rows_listed` | An edit, delete, restore, resolve or matrix change of something the running plan did not list |
+| `unmade` (in the loop) | An answer that ends the plan while a listed change was never made: sent back once |
 | `warn_once_in_conflict` | The first text edit of a fact in an open conflict (once per fact and turn) |
 | `check_figures_kept` | An edit that drops more figures than it adds, without `values_removed` |
 | `_checked_steps`, `step_id_problems` | A plan step with an ID no tool returned, IDs not each in their own brackets, or a conflict written as a fact |
@@ -279,7 +287,8 @@ check is skipped and the fact stays.
 `<bid>/chat/<session>.jsonl` holds the conversation and the turn log side by side; `chat/current.json` names the open session.
 Clearing the chat ends the session and keeps its file. Each event carries the session, turn and sequence number:
 `user_message`, `route`, `feedback` (with the Decisions call), `plan`, `llm_call` (purpose, round, tools offered and allowed,
-tool calls, input, cached and output tokens, seconds; a write-up's own two calls are `writeup_plan` and `writeup_write`), `tool`, `consistency_check`, `assistant_message`, and `turn_end` (totals
+tool calls, input, cached and output tokens, seconds; a write-up's own two calls are `writeup_plan` and `writeup_write`), `breakdown` (the question's parts),
+`winners` and `winners_found` (a replaced fact's follow-up), `tool`, `consistency_check`, `unmade_changes`, `assistant_message`, and `turn_end` (totals
 and an estimated cost from `llm/cost.py`). A failed log write is counted, never raised. The Developer page's Chat log tab reads
 these (`GET /api/bids/{bid}/chat/sessions`).
 
@@ -289,7 +298,7 @@ these (`GET /api/bids/{bid}/chat/sessions`).
 the customer's messages, answers a waiting plan with "Yes, go ahead." and a question with the case's `if_asked`, and checks
 which facts were edited, deleted or added, which conflicts were resolved, whether it had to ask, and what the last reply says.
 It reports per case the messages, plans that waited, questions, model calls, tool runs, seconds and dollars, and then where the
-time went (`eval/chat_timing.py`, also `timing.txt` next to `results.json`): seconds, dollars and their shares by kind of call
+time went (`chat/timing.py`, the same groups the Developer page's Chat log shows; also `timing.txt` next to `results.json`): seconds, dollars and their shares by kind of call
 (breakdown, explore lookups and propose, loop rounds with tools, tick-only rounds and drafts, compose, the judge, the
 write-up's PLAN and WRITE, tools, and time no call or tool accounts for), the turns answered from the lookups, and the refused
 plan-tool calls by reason. Each conversation runs on a copy of the bid that keeps `chat/vectors`, so the first search does not

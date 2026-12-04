@@ -229,7 +229,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <dt>What it produces</dt>
     <dd>Requests to read: a search (one query or up to 10), facts in full (up to 20 at once, each with the other facts of its section), kept values, everything said about a named person or system, the open conflicts, a section summary, the compliance matrix. The code runs them and hands the results back.</dd>
     <dt>One extra call</dt>
-    <dd>When a lookup returns a fact that has been <em>replaced</em> by another, one small reasoning call works out what the winning fact points to (who to contact instead, which channel) and searches for that, once per turn. It shows on the Developer page under its raw name, <code>winners</code>. On Caldera: 3 calls, 5.7 s in all.</dd>
+    <dd>When a lookup returns a fact that has been <em>replaced</em> by another, one small reasoning call works out what the winning fact points to (who to contact instead, which channel) and searches for that, once per turn. The Developer page calls it "Following a replaced fact". On Caldera: 3 calls, 5.7 s in all.</dd>
     <dt>What it costs</dt>
     <dd>On Caldera: 67 rounds, 96 s, <strong>17% of the time</strong>, 26% of the dollars. A round is typically 1.3 s. In 52 of the 67 rounds the model asked for a single tool, although its rules tell it to ask for everything independent at once: each extra round is another second.</dd>
     <dt>Without it</dt>
@@ -263,7 +263,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <dt>Without it</dt>
     <dd>In the measurements that led to this design, the chat without a plan rewrote records of what people had said in 5 of 6 runs and picked a side in a disagreement in 3 of 3.</dd>
     <dt>If no plan comes</dt>
-    <dd>If the model writes the plan as plain text it is read from that. Failing that, one more call must write it (shown on the Developer page under its raw name, <code>plan_heavy</code>). If there is still no plan, the turn runs as a plain loop of up to 8 rounds with no plan, and the reply's record says so.</dd>
+    <dd>If the model writes the plan as plain text it is read from that. Failing that, one more call must write it (the Developer page calls it "Writing the plan without tools"). If there is still no plan, the turn runs as a plain loop of up to 8 rounds with no plan, and the reply's record says so.</dd>
   </dl>
 </section>
 
@@ -298,7 +298,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
 </section>
 
 <section class="stage" id="s-draft">
-  <h3>A draft answer, replaced <span class="tag model">A model call</span></h3>
+  <h3>A draft answer <span class="tag model">A model call</span></h3>
   <p class="dev">In the logs: <code>loop: draft</code></p>
   <dl>
     <dt>What it is</dt>
@@ -306,7 +306,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <dt>What it costs now</dt>
     <dd>Since 3 December (Phase 1) the code stops this call at its first word and moves on, so it costs about the second it takes to start. (One exception: an answer that may have to be sent back because a listed change is not yet made is let finish.) Before that the whole draft was written first: the 7 drafts in the Caldera logs (17 s, 3% of the time) and the 22 in the Durham logs (54 s, 14%) are all from before that change.</dd>
     <dt>One thing the name hides</dt>
-    <dd>In two cases the "draft" is the answer the customer reads: when the model answers in the very first round of a plan that lists no change, and when the answer writer fails and the round is run again. The Developer page still labels those "A draft answer, replaced". One such turn is in the Caldera logs (2 December).</dd>
+    <dd>In two cases the "draft" is the answer the customer reads: when the model answers in the very first round of a plan that lists no change, and when the answer writer fails and the round is run again. One such turn is in the Caldera logs (2 December).</dd>
   </dl>
 </section>
 
@@ -555,8 +555,8 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <tr><th>Carrying out the plan</th><td class="num">23</td><td class="num">38.8</td><td class="num">7%</td><td class="num">$0.0108</td><td class="num">5%</td></tr>
     <tr><th>Only ticking steps off</th><td class="num">31</td><td class="num">33.5</td><td class="num">6%</td><td class="num">$0.0142</td><td class="num">7%</td></tr>
     <tr><th>Tools</th><td class="num">-</td><td class="num">27.5</td><td class="num">5%</td><td class="num">-</td><td class="num">-</td></tr>
-    <tr><th>A draft answer, replaced</th><td class="num">7</td><td class="num">17.2</td><td class="num">3%</td><td class="num">$0.0030</td><td class="num">1%</td></tr>
-    <tr><th>winners (the replaced-fact follow-up)</th><td class="num">3</td><td class="num">5.7</td><td class="num">1%</td><td class="num">$0.0004</td><td class="num">0%</td></tr>
+    <tr><th>A draft answer</th><td class="num">7</td><td class="num">17.2</td><td class="num">3%</td><td class="num">$0.0030</td><td class="num">1%</td></tr>
+    <tr><th>Following a replaced fact</th><td class="num">3</td><td class="num">5.7</td><td class="num">1%</td><td class="num">$0.0004</td><td class="num">0%</td></tr>
     <tr><th>Between steps</th><td class="num">-</td><td class="num">5.1</td><td class="num">1%</td><td class="num">-</td><td class="num">-</td></tr>
     <tr><th>Reading the reply to a plan</th><td class="num">4</td><td class="num">1.2</td><td class="num">0%</td><td class="num">$0.0004</td><td class="num">0%</td></tr>
     <tr class="total"><th>All</th><td class="num">265</td><td class="num">553.6</td><td class="num">100%</td><td class="num">$0.2079</td><td class="num">100%</td></tr>
@@ -647,7 +647,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
   <li><strong>"Only ticking steps off" on a plain question</strong> means it missed the short path.</li>
   <li><strong>A long "Writing the answer"</strong> is a long answer; check tokens out.</li>
   <li><strong>A low cached share on a call that is not the first of the turn or the answer</strong> is worth a look: the shared beginning was not reused.</li>
-  <li>Two rows appear under raw names because they have no plain label yet: <code>winners</code> (the replaced-fact follow-up) and <code>plan_heavy</code> (the plan written by a fallback call).</li>
+  
 </ul>
 
 <!-- ------------------------------------------------------------------------------------------- -->
