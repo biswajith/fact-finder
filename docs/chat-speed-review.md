@@ -19,7 +19,7 @@ What is worth doing, in order:
 | # | Change | Kind | Saves | Evidence |
 |---|---|---|---|---|
 | 1 | Stop the loop's draft at its first word and go to compose | code | 1.7 to 8.6 s on the turns it happens (4 of 24 carried-out plans here); the whole table written twice otherwise | logs: draft seconds minus its first-token seconds; 0 of 213 loop calls gave text and a tool call together |
-| 2 | The breakdown writes nothing for a message that asks for a change | prompt (one sentence) | about 2 s and 18 to 26% of the dollars on change messages | replay 3 of 3, live 5 of 5 passed; planning part 9.1 → 6.9 s and 6.5 → 4.6 s |
+| 2 | ~~The breakdown writes nothing for a message that asks for a change~~ DROPPED: fewer parts lost facts in whole turns (Phase 2) | prompt (one sentence) | about 2 s and 18 to 26% of the dollars on change messages | replay 3 of 3, live 5 of 5 passed; planning part 9.1 → 6.9 s and 6.5 → 4.6 s |
 | 3 | Three refusals of the plan tools that cost a round each | code | 1 to 2.5 s on about 1 turn in 10; 2 of 3 table runs hit one | counted in the logs; all 6 "give changes" refusals were plans that change nothing |
 | 4 | Compose on the loop's cached prefix | code, reverses part of 9.6 | no time; 25 to 30% of a turn's dollars | replay: $0.0036 → $0.0010 for the table's compose |
 | 5 | The eval measures what production does (keeps the vectors; reports by purpose) | eval only | 1.4 s of noise per conversation gone | first search of a conversation: 1.4 s in the eval, 0.45 s in real sessions |
@@ -383,15 +383,39 @@ case fails that passed before.
   text if 3c lands (done with 3c).
 - **Port**: three small behaviours to copy; recorded answers for the cut draft call.
 
-### Phase 2: the breakdown's sentence (item 2)
+### Phase 2: the breakdown's parts (item 2, widened) - TRIED AND DROPPED (2026-12-04)
 
-1. Change `prompts/breakdown-system.md`; regenerate the prompt snapshot.
-2. Measure: `durham.yaml` (all kinds) × 3, `caldera.yaml` × 5, the speed cases × 3 (write-ups included). Look at:
-   the breakdown's seconds and parts by kind of message; the contract value's parts (target ARR must be asked for in every
-   run); pass rates of the change, records and conflict kinds.
-- **No regression** also means: every question still gets parts as often as before (count `breakdown` events with parts).
-- **Remove once landed**: nothing in code. DECISIONS 9.32 gains the narrowing and the numbers.
-- **Port**: the prompt text.
+The user's rule: slow but accurate. A speed change lands only when no case answers worse.
+
+**Why it was tried:** after Phase 1, "What are the key dates?" took 14.2 s, and 5.2 s of that was the breakdown guessing
+6 dates. Of 42 breakdowns in the real sessions, 36 wrote parts (median 3.0 s; 1.9 s when none). Many of those parts were
+the question reworded, a list's members guessed, or parts for a change.
+
+**What was tried:** four rewordings of `breakdown-system.md`, each a general rule with no example from the test bids. The
+last one wrote parts only for a figure that may be computed, or for work that needs several topics, and nothing
+otherwise. On the breakdown call alone (79 messages × 3), it took 0.9 s instead of 2.2 s at the median, and contract
+value named the target ARR in 6 of 6 runs instead of 4 of 6. But it lost parts on 3 messages that may need them: the
+forms check, the outline, and "Summarise the bid".
+
+**Whole chat turns, current prompt against that wording** (50 cases; differing cases run 3 times; 917 calls, $0.69):
+
+| Case | Current | New wording |
+|---|---|---|
+| Summarise the bid: facts cited | 118, 6 sections | 80, 5 sections |
+| Gantt chart: facts cited | 7 | 3 (5 lost) |
+| Post-award table: facts cited | 32 | 28 (6 lost) |
+| Insurance summary: facts cited | 20 | 16 (4 lost) |
+| replaced-plan-deliver, conflict-no-choice | 1 of 3 passed each | 0 of 3 each |
+| new-wage, new-three-things, conflict-choice-stated, summarise-operating-model | pass more often | one more failure each |
+| Median seconds a turn | 9.3 | 8.5 |
+
+**Verdict:** dropped. The guessed parts are not waste: their search brings in facts that the planner does not look up
+itself. That is the recall of lists, charts, tables and summaries. The 1 to 3 seconds buy accuracy. Item 2's narrower
+sentence (change messages only) was not tested on its own here. It removes the same first search from change, records
+and conflict turns, which were among the cases that passed less often, so it is not proposed either.
+
+**Do not try again without** a whole-turn accuracy check (facts cited and pass rates, old against new). The breakdown
+call measured alone said "better", and it was wrong.
 
 ### Phase 2b: write-ups (items 7 to 10)
 
@@ -412,8 +436,8 @@ case fails that passed before.
 
 ### What not to start
 
-The parallel breakdown, a lower breakdown effort, and any wording that asks the planner to count or batch its rounds:
-measured here, section 6.
+The parallel breakdown, a lower breakdown effort, any wording that asks the planner to count or batch its rounds
+(section 6), and fewer breakdown parts (Phase 2: answers cite fewer facts).
 
 ## 8. POC files (all inside the worktree; nothing under `src/` changed)
 
