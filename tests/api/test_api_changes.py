@@ -82,3 +82,51 @@ async def test_undo_takes_no_body_and_a_get_is_no_undo(c):
     cid = (await c.get(f"{BID}/changes")).json()[0]["id"]
     assert (await c.get(f"{BID}/changes/{cid}/undo")).status_code in (404, 405)  # an undo is a POST
     assert (await c.get(f"{BID}/changes")).json()[0]["undone"] is False
+
+
+# --- what a document changed ------------------------------------------------------------------
+
+
+@pytest.fixture
+async def d(tmp_path):
+    """A bid whose addendum replaces the RFP's due date; the addendum was read at 12:00 on the 4th."""
+    from apikit import FakeRenderer, create_app, make_services, settings_for
+    from ledger_kit import cite, fact, make_bid
+
+    from fact_extractor.store import write_json
+
+    rfp = {**fact("f_old", "D", "Due 2026-11-20", [cite("p1.1", 1, "Due Nov 20")], flags=["replaced"]), "doc_no": 1, "level": 1,
+           "key": "proposal.due", "value": "2026-11-20", "doc_id": "RFP doc", "replaced_by": "f_new",
+           "relations": [{"id": "r_1", "kind": "REPLACES", "rejected": False, "from": {"doc_id": "Addendum doc", "unit": "u", "fact_id": "f_new"},
+                          "to": {"doc_id": "RFP doc", "unit": "u", "fact_id": "f_old"}}]}
+    add = {**fact("f_new", "D", "Due 2026-12-04", [cite("p1.1", 1, "Due Dec 4")]), "doc_no": 2, "level": 1, "key": "proposal.due",
+           "value": "2026-12-04", "doc_id": "Addendum doc"}
+    docs = [{"no": 1, "doc_id": "RFP doc", "file": "1.txt", "file_name": "rfp.txt", "playbook": "rfp", "label": "RFP", "status": "extracted",
+             "issue_date": "2026-10-01"},
+            {"no": 2, "doc_id": "Addendum doc", "file": "2.txt", "file_name": "add.txt", "playbook": "change-addendum", "label": "Addendum 1",
+             "issue_number": 1, "issue_date": "2026-10-10", "status": "extracted", "result": "res1"}]
+    bid = make_bid(tmp_path, [rfp, add], documents=docs)
+    write_json(bid.layout.result("Addendum doc", "res1").meta, {"created": "2026-12-04T12:00:00+00:00"})
+    root = tmp_path / "runs"
+    app = create_app(settings_for(root), make_services(root, renderer=FakeRenderer()))
+    async with client(app) as c:
+        yield c
+    await app.state.services.summaries.wait_idle()
+
+
+async def test_the_feed_has_the_ledger_rows_and_one_row_for_a_document_that_changed_something(d):
+    await d.patch(f"{BID}/facts/f_new", json={"text": "Due 2026-12-05"})
+    before = (await d.get(f"{BID}/changes")).json()
+    assert [e["op"] for e in before] == ["edit", "document"]  # no row for the RFP, which changed nothing
+    [edit] = [e for e in before if e["op"] == "edit"]
+    assert edit["id"].startswith("c_") and edit["undone"] is False and edit["fact_id"] == "f_new"
+    doc = before[1]
+    assert (doc["id"], doc["source"], doc["at"], doc["fact_id"], doc["undone"]) == ("doc:2", "document", "2026-12-04T12:00:00+00:00", None, False)
+    assert doc["fields"]["label"] == "Addendum 1" and doc["fields"]["doc_id"] == "Addendum doc"
+    assert doc["fields"]["values"] == [{"key": "proposal.due", "name": "Proposal due", "before": "2026-11-20", "after": "2026-12-04",
+                                        "fact_id": "f_new", "before_fact_id": "f_old"}]
+
+
+async def test_what_a_document_changed_cannot_be_undone(d):
+    r = await d.post(f"{BID}/changes/doc:2/undo")
+    assert r.status_code == 400 and "cannot be undone" in r.json()["detail"]

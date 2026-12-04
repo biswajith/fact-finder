@@ -6,7 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 
 from ..domain.records import Rec, number, strs, text
-from ..ledger import NotFound, State
+from ..ledger import Ledger, NotFound, State
 from .deps import BidDep, LedgerDep, Svc
 from .wire import SourceView, ValueIn, ValuesView, ValueView
 
@@ -21,17 +21,18 @@ def _source(state: State, fact_id: str) -> SourceView | None:
                       level=number(f, "level"))
 
 
-def value_view(state: State, v: Rec) -> ValueView:
+def value_view(ledger: Ledger, state: State, v: Rec) -> ValueView:
     """A value with its sources (the facts that state it) and its key conflict (None when the buyer's sources agree)."""
     sources = [s for i in strs(v, "fact_ids") if (s := _source(state, i)) is not None]
     conflict = next((c for c in state.conflicts if c.get("origin") == "key" and text(c, "reason") == f"key {text(v, 'key')}"), None)
-    return ValueView.model_validate({**v, "sources": [s.model_dump() for s in sources], "conflict": conflict})
+    return ValueView.model_validate({**v, "sources": [s.model_dump() for s in sources],
+                                     "conflict": {**conflict, "voices": ledger.voices(conflict)} if conflict else None})
 
 
 @router.get("/api/bids/{bid}/values")
 async def list_values(bid: BidDep, ledger: LedgerDep) -> ValuesView:
     state = ledger.state()
-    return ValuesView(values=[value_view(state, v) for v in state.values])
+    return ValuesView(values=[value_view(ledger, state, v) for v in state.values])
 
 
 @router.put("/api/bids/{bid}/values/{key}")
@@ -42,4 +43,4 @@ async def set_value(bid: BidDep, ledger: LedgerDep, svc: Svc, *, key: str, body:
     svc.summaries.notify_change(ledger)
     if not got:
         raise NotFound(f"no value has the key {key}")
-    return value_view(ledger.state(), got)
+    return value_view(ledger, ledger.state(), got)

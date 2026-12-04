@@ -112,3 +112,12 @@ async def test_the_server_words_each_option_and_the_origin(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
     assert q["meaning"] == "One document contradicts itself."
     assert {o["effect"] for o in q["options"]} == {"Closes the conflict. Both facts stay as they are."}
+
+
+async def test_every_conflict_says_who_said_each_of_its_facts(c):
+    """A voice for each fact, in the conflict's order, on the list, a resolve and a reopen (the sentences: tests/ledger/test_doc_changes.py)."""
+    want = [{"fact_id": "f_q1", "doc_no": 0, "doc_label": "doc", "level": 0, "speaker": "", "side": "", "said": ""},
+            {"fact_id": "f_d1", "doc_no": 0, "doc_label": "doc", "level": 0, "speaker": "", "side": "", "said": ""}]
+    assert (await c.get(f"{BID}/conflicts")).json()[0]["voices"] == want
+    assert (await c.post(f"{Q}/resolve", json={"option": 0})).json()["voices"] == want
+    assert (await c.post(f"{Q}/reopen")).json()["voices"] == want

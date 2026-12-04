@@ -57,10 +57,15 @@ const OP_LABEL: Record<string, string> = {
   set_value: 'Set a value',
 };
 
-export const opLabel = (op: string): string => OP_LABEL[op] ?? op;
+/** A change in words: "Read Addendum 1" for a document, whose fields carry its name. */
+export const opLabel = (op: string, fields?: Record<string, unknown>): string =>
+  op === 'document' ? `Read ${str(fields?.label) || 'a document'}` : (OP_LABEL[op] ?? op);
 
-/** Who made a change: the chat's tools, or the person on the screen. */
-export const whoMade = (source: string): string => (source === 'chat' ? 'The chat' : 'You');
+/** Who made a change: the chat's tools, the document that raised it, or the person on the screen. */
+export function whoMade(source: string, fields?: Record<string, unknown>): string {
+  if (source === 'document') return str(fields?.label) || 'A document';
+  return source === 'chat' ? 'The chat' : 'You';
+}
 
 /** "25 Nov, 14:51" from an ISO time; an empty string for one that is not a date. */
 export function whenMade(iso: string): string {
@@ -68,8 +73,8 @@ export function whenMade(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
-/** A change can be undone while it stands: not already undone, and not an undo itself. */
-export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo';
+/** A change can be undone while it stands: not already undone, not an undo itself, and not what a document did (reject its link on the fact). */
+export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo' && c.op !== 'document';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 
@@ -96,3 +101,38 @@ export function detailsOf(c: Record<string, unknown>): ChangeDetails {
     valueName: str(c.value_name),
   };
 }
+
+export interface DocValue { key: string; name: string; before: string; after: string; fact_id: string; before_fact_id: string; no_new_value: boolean }
+export interface DocReplaced { fact_id: string; text: string; by_fact_id: string; by_text: string }
+export interface DocRaised { id: string; title: string; said: string[] }
+export interface DocChange {
+  values: DocValue[]; replaced: DocReplaced[]; removed: { fact_id: string; text: string }[];
+  stale: number; added: number; settled: { id: string; title: string }[]; raised: DocRaised[];
+}
+
+const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
+const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
+
+/** What a document row of the feed holds, read from its fields. */
+export function docOf(fields: Record<string, unknown>): DocChange {
+  return {
+    values: list(fields.values).map((v) => ({ key: str(v.key), name: str(v.name), before: str(v.before), after: str(v.after), fact_id: str(v.fact_id), before_fact_id: str(v.before_fact_id), no_new_value: v.no_new_value === true })),
+    replaced: list(fields.replaced).map((r) => ({ fact_id: str(r.fact_id), text: str(r.text), by_fact_id: str(r.by_fact_id), by_text: str(r.by_text) })),
+    removed: list(fields.removed).map((r) => ({ fact_id: str(r.fact_id), text: str(r.text) })),
+    stale: num(fields.stale), added: num(fields.added),
+    settled: list(fields.settled).map((x) => ({ id: str(x.id), title: str(x.title) })),
+    raised: list(fields.raised).map((x) => ({ id: str(x.id), title: str(x.title), said: Array.isArray(x.said) ? x.said.filter((s): s is string => typeof s === 'string' && s !== '') : [] })),
+  };
+}
+
+/** The counts line of a document row, only the parts that are not zero: "12 facts partly replaced · 3 added · 1 conflict settled". */
+export function docCounts(d: Pick<DocChange, 'stale' | 'added' | 'settled'>): string {
+  const parts: string[] = [];
+  if (d.stale) parts.push(`${d.stale} ${d.stale === 1 ? 'fact' : 'facts'} partly replaced`);
+  if (d.added) parts.push(`${d.added} added`);
+  if (d.settled.length) parts.push(`${d.settled.length} ${d.settled.length === 1 ? 'conflict' : 'conflicts'} settled`);
+  return parts.join(' \u00b7 ');
+}
+
+/** How many replaced and removed facts a document row shows before "Show all". */
+export const DOC_FACTS_SHOWN = 5;

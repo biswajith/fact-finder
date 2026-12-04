@@ -859,6 +859,23 @@ Per-type reading rules (`playbooks/*.md`):
       set values a choice made are not rows of their own (`replay.choice_owners`): they showed as a second, cryptic row
       ("FLAGS none to replaced"), and only undoing the choice takes them back anyway. Sources: `ledger/service.py`
       `corrections`; `ledger/values.py` `_set`; `web/src/changes/ChangeBody.tsx`.
+    - 2026-12-04: **what a document changed is on the feed too.** A bid manager uploaded Caldera's Addendum No. 1 and found
+      nothing on the Changes page, though it had moved six dates: the feed was the ledger only, and a document's effect lives
+      in the build. Each document now has a row ("Read Addendum 1"): the values it moved (old struck out, new marked), the
+      keys it left with no value at all ("No new value given"), the facts it replaced or removed, the count it left
+      partly replaced, what it added, the conflicts it settled and the ones it raised. The row is derived from the
+      effective state on every read, never stored: the ledger stays for people and the chat (9.1), a rebuild can't leave
+      it stale, and a rejected link or a removed `replaced` flag drops out. It has no Undo: a document is not undone as a
+      whole, one replacement is taken back with "Reject link" on the fact. "No new value given" is claimed only when the
+      key has no current value left; on Caldera that surfaced four schedule values the addendum's "the revised schedule
+      replaces Section 1.4" sentence emptied (intent to bid, questions due, answers issued, AI approach points), which
+      nothing showed before. The row's time is when the document was read (`meta.json` `created`); it only places it.
+      Sources: `ledger/doc_changes.py` `document_changes`; `api/changes.py` `DOC_PREFIX`; docs/document-changes-plan.md.
+    - 2026-12-04: **a conflict says who said each fact.** A fact from a call reads "The buyer said this on Call 29 Sep (Tom
+      Kessler)" or "Our side said this ...", one from deal notes "From our internal deal notes". The side is the one the
+      user confirmed in the speakers step, never the model's proposal; with none confirmed it reads "Someone on ... said
+      this". Derived in the API (`voices`), so `conflicts.json` and its words, which the Java port matches, are unchanged.
+      Sources: `ledger/voices.py` `voice`; `web/src/conflicts/ConflictCard.tsx`.
 9. **Progress** = finished steps over expected steps (4 per document plus 3 bid steps), shown as a checklist that respects reduced motion. Sources: docs/archive/intake-build-plan.md:48; 157076f; `web/src/lib/runView.ts`.
 10. **Small rules:**
     - `index.html` is served with no-cache.

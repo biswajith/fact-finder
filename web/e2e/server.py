@@ -19,9 +19,10 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 E2E = REPO / "web" / "e2e"
-sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "fixtures" / "golden")]
+sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "fixtures" / "golden"), str(REPO / "tests" / "fixtures" / "harbor")]
 
 import chatkit  # noqa: E402
+import harbor  # noqa: E402  (tests/fixtures/harbor/harbor.py: a second, made-up bid: an RFP, Addendum No. 1 and a buyer call)
 import load  # noqa: E402  (tests/fixtures/golden/load.py: the Durham bid in the layout the API reads)
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
@@ -48,7 +49,7 @@ SCOPE_READING = json.dumps({"kind": "diagram", "carries_information": True, "tit
 
 
 def scratch_runs(root: Path) -> Path:
-    """A new runs folder under `root` holding the Durham bid, built. `root` is deleted first, so only a `.scratch*` folder
+    """A new runs folder under `root` holding the Durham bid and the made-up Harbor bid, built. `root` is deleted first, so only a `.scratch*` folder
     directly under web/e2e is accepted."""
     if root.parent != E2E or not root.name.startswith(".scratch"):
         raise SystemExit(f"--root must be a .scratch* folder directly under {E2E}, not {root}: it is deleted at each start")
@@ -57,6 +58,8 @@ def scratch_runs(root: Path) -> Path:
     root.mkdir(parents=True)
     runs = load.new_runs_copy(root)
     build(Bid(Layout(runs), "durham"))
+    harbor.install(runs)  # its results are written by hand: building it calls no model
+    build(Bid(Layout(runs), harbor.BID))
     return runs
 
 

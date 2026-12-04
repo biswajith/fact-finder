@@ -876,6 +876,14 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "voices": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/VoiceView"
+            },
+            "title": "Voices",
+            "type": "array"
           }
         },
         "required": [
@@ -3646,6 +3654,51 @@
           "values"
         ],
         "title": "ValuesView",
+        "type": "object"
+      },
+      "VoiceView": {
+        "additionalProperties": false,
+        "description": "Who said one fact of a conflict: `said` is the sentence to show, \"\" for a buyer document.",
+        "properties": {
+          "doc_label": {
+            "title": "Doc Label",
+            "type": "string"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "level": {
+            "title": "Level",
+            "type": "integer"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "speaker": {
+            "title": "Speaker",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "doc_no",
+          "doc_label",
+          "level",
+          "speaker",
+          "side",
+          "said"
+        ],
+        "title": "VoiceView",
         "type": "object"
       },
       "WidgetChange": {

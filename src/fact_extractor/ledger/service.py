@@ -29,9 +29,11 @@ from ..store import append_jsonl, read_json_or, read_jsonl
 from . import entries
 from .cite import BidCiter
 from .consistency import CheckResult, Checker, MAX_RELATED, Ranker, conflict_text, options_for
+from .doc_changes import document_changes
 from .errors import BadRequest, Conflict, NotFound
 from .records import normalize
 from .replay import State, choice_owners, replay
+from .voices import voices
 
 Stamp = tuple[int, int] | None
 
@@ -355,6 +357,19 @@ class Ledger:
             state = self.state()
             return [self._row(e, state, undos[text(e, "id")] if text(e, "id") in gone else None)
                     for e in reversed(log) if e.get("op") != "undo" and text(e, "id") not in owned]
+
+    def document_changes(self) -> list[Rec]:
+        """What each document of the bid changed (`doc_changes`), each with when its result was stored."""
+        with self.lock:
+            manifest = self.bid.manifest()
+            at = {d.doc_id: text(sub({"m": read_json_or(self.bid.layout.result(d.doc_id, d.result).meta, {})}, "m"), "created")
+                  for d in manifest.documents if d.result}
+            return document_changes(self.state(), manifest, at)
+
+    def voices(self, conflict: Rec) -> list[Rec]:
+        """Who said each fact of the conflict (`voices`), with the sides the user confirmed."""
+        with self.lock:
+            return voices(conflict, self.state(), self.bid.manifest())
 
     def _row(self, e: Rec, state: State, undo: Rec | None) -> Rec:
         f = state.get(text(e, "fact_id")) if e.get("fact_id") else None

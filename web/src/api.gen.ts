@@ -1527,6 +1527,11 @@ export interface components {
             status: string;
             /** Title */
             title: string;
+            /**
+             * Voices
+             * @default []
+             */
+            voices: components["schemas"]["VoiceView"][];
         } & {
             [key: string]: unknown;
         };
@@ -2569,6 +2574,26 @@ export interface components {
         ValuesView: {
             /** Values */
             values: components["schemas"]["ValueView"][];
+        };
+        /**
+         * VoiceView
+         * @description Who said one fact of a conflict: `said` is the sentence to show, "" for a buyer document.
+         */
+        VoiceView: {
+            /** Doc Label */
+            doc_label: string;
+            /** Doc No */
+            doc_no: number;
+            /** Fact Id */
+            fact_id: string;
+            /** Level */
+            level: number;
+            /** Said */
+            said: string;
+            /** Side */
+            side: string;
+            /** Speaker */
+            speaker: string;
         };
         /**
          * WidgetChange

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUndo, detailsOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
+import { canUndo, detailsOf, docCounts, docOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
 
 describe('wordDiff', () => {
   it('marks only the words that changed', () => {
@@ -61,5 +61,27 @@ describe('what a change shows', () => {
   it('gives a time as day, month and clock, and nothing for a bad one', () => {
     expect(whenMade('not a date')).toBe('');
     expect(whenMade('2026-11-25T14:51:48Z')).toMatch(/25 Nov/);
+  });
+});
+
+describe('a document row', () => {
+  it('is worded by the document, and cannot be undone', () => {
+    expect(opLabel('document', { label: 'Addendum 1' })).toBe('Read Addendum 1');
+    expect(whoMade('document', { label: 'Addendum 1' })).toBe('Addendum 1');
+    expect(canUndo({ undone: false, op: 'document' })).toBe(false);
+  });
+
+  it('counts only the parts that are not zero', () => {
+    expect(docCounts({ stale: 12, added: 3, settled: [{ id: 'a', title: 'x' }] })).toBe('12 facts partly replaced \u00b7 3 added \u00b7 1 conflict settled');
+    expect(docCounts({ stale: 1, added: 0, settled: [] })).toBe('1 fact partly replaced');
+    expect(docCounts({ stale: 0, added: 0, settled: [] })).toBe('');
+  });
+
+  it('reads the fields, dropping what is not the right shape', () => {
+    const d = docOf({ values: [{ key: 'k', name: 'N', before: 'a', after: '', fact_id: 'f1', before_fact_id: 'f0', no_new_value: true }], raised: [{ id: 'd:1', title: 'T', said: ['x', '', 3] }], stale: 'no' });
+    expect(d.values[0]).toMatchObject({ name: 'N', no_new_value: true });
+    expect(d.raised[0].said).toEqual(['x']);
+    expect(d.stale).toBe(0);
+    expect(docOf({}).replaced).toEqual([]);
   });
 });

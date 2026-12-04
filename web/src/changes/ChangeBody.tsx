@@ -1,5 +1,9 @@
+import { useState } from 'react';
+import { Link } from 'react-router';
+import { useCurrentBid } from '../shell/useCurrentBid';
 import type { Change } from '../api/types';
-import { type ChangeDetails, detailsOf, fieldName, fieldValue, wordDiff } from '../lib/changesView';
+import { type ChangeDetails, DOC_FACTS_SHOWN, type DocChange, detailsOf, docCounts, docOf, fieldName, fieldValue, wordDiff } from '../lib/changesView';
+import { factsLink } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import styles from './ChangesPage.module.css';
 
@@ -60,10 +64,77 @@ function Choice({ d }: { d: ChangeDetails }) {
   );
 }
 
+function DocValues({ bid, d }: { bid: string; d: DocChange }) {
+  return (
+    <>
+      {d.values.map((v) => (
+        <p key={v.key} className={styles.diff}>
+          <span className={styles.field}>{v.name}</span>
+          {v.no_new_value
+            ? <><del className={styles.del}>{v.before}</del>{'\u2192 '}<Chip>No new value given</Chip></>
+            : <OldNew before={v.before} after={v.after} />}
+          {' '}
+          <Link to={factsLink(bid, { fact: v.no_new_value ? v.before_fact_id : v.fact_id })} className={styles.link}>{v.no_new_value ? 'Open the old fact' : 'Open the fact'}</Link>
+        </p>
+      ))}
+    </>
+  );
+}
+
+/** The facts the document replaced (old words to new) and removed (struck out), five of them until "Show all". */
+function DocFacts({ d }: { d: DocChange }) {
+  const [all, setAll] = useState(false);
+  const rows = [
+    ...d.replaced.map((r) => ({ id: r.fact_id, text: r.text, by: r.by_text })),
+    ...d.removed.map((r) => ({ id: r.fact_id, text: r.text, by: null as string | null })),
+  ];
+  if (rows.length === 0) return null;
+  const shown = all ? rows : rows.slice(0, DOC_FACTS_SHOWN);
+  return (
+    <>
+      {shown.map((r) => r.by === null
+        ? <p key={r.id} className={`${styles.diff} ${styles.removed}`}>{r.text}</p>
+        : <p key={r.id} className={styles.diff}>{wordDiff(r.text, r.by).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>)}</p>)}
+      {rows.length > DOC_FACTS_SHOWN && (
+        <button type="button" className={styles.more} aria-expanded={all} onClick={() => setAll(!all)}>{all ? 'Show fewer' : `Show all ${rows.length}`}</button>
+      )}
+    </>
+  );
+}
+
+/** What a document did: the values it moved, the facts it replaced or removed, a line of counts, and the conflicts it raised with who said what. */
+function Document({ c }: { c: Change }) {
+  const bid = useCurrentBid().bid_id;
+  const d = docOf(c.fields);
+  const counts = docCounts(d);
+  return (
+    <>
+      <DocValues bid={bid} d={d} />
+      <DocFacts d={d} />
+      {counts && <p className={styles.reason}>{counts}</p>}
+      {d.raised.length > 0 && (
+        <section className={styles.effects} aria-label="Conflicts it raised">
+          <h3 className={styles.effectsHead}>Conflicts it raised</h3>
+          <ul>
+            {d.raised.map((x) => (
+              <li key={x.id}>
+                <Link to={`/bids/${bid}/conflicts?id=${encodeURIComponent(x.id)}`}>{x.title}</Link>
+                {x.said.map((s) => <div key={s} className={styles.reason}>{s}</div>)}
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
+      <p className={styles.reason}>To undo one of these, reject the link on the fact.</p>
+    </>
+  );
+}
+
 /** What one change did, as a marked-up text, a sentence, or the words of the conflict and the choice. */
 export function ChangeBody({ c }: { c: Change }) {
   const d = detailsOf(c);
   switch (c.op) {
+    case 'document': return <Document c={c} />;
     case 'edit': return <>{Object.entries(c.fields).map(([k, after]) => <Field key={k} field={k} before={d.before[k]} after={after} />)}</>;
     case 'add': return <Added c={c} page={d.page} />;
     case 'delete': return <p className={`${styles.diff} ${styles.removed}`}>{c.fact_text}</p>;

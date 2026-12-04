@@ -80,7 +80,7 @@ def test_a_decision_cited_exists(name: str) -> None:
 
 def test_every_expected_behaviour_names_a_source() -> None:
     rows = {m[1]: m[0] for m in re.finditer(r"^\| (E\d+) \|.*$", _read("EXPECTED.md"), re.M)}
-    assert list(rows) == [f"E{n}" for n in range(1, 31)]
+    assert list(rows) == [f"E{n}" for n in range(1, 32)]
     for key, row in rows.items():
         assert DECISION.search(row) or CITATION.search(row), f"{key} has no DECISIONS entry and no code citation"
 

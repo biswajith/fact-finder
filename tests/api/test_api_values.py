@@ -82,7 +82,7 @@ async def test_the_same_value_changes_nothing_unless_it_settles_a_dispute(dc):
     agreed = next(x for x in (await dc.get(f"{BASE}/values")).json()["values"] if x["status"] == "")
     r = await dc.put(f"{BASE}/values/{agreed['key']}", json={"value": agreed["value"]})
     assert r.status_code == 200 and r.json()["unchanged"] is True
-    assert (await dc.get(f"{BASE}/changes")).json() == []
+    assert [e for e in (await dc.get(f"{BASE}/changes")).json() if e["source"] != "document"] == []  # no edit; the documents' rows stay
 
 
 async def test_set_value_refusals(dc):

@@ -478,6 +478,18 @@ class OptionView(Open):
         return {**data, "effect": words.option_effect(data)} if isinstance(data, dict) else data
 
 
+class VoiceView(Wire):
+    """Who said one fact of a conflict: `said` is the sentence to show, "" for a buyer document."""
+
+    fact_id: str
+    doc_no: int
+    doc_label: str
+    level: int
+    speaker: str
+    side: str
+    said: str
+
+
 class ConflictView(Open):
     id: str
     origin: str
@@ -489,6 +501,7 @@ class ConflictView(Open):
     status: str
     resolution: Blob | None = None
     meaning: str = ""  # what a conflict of this origin is, in one line
+    voices: list[VoiceView] = []  # one for each fact, filled by the route (the ledger's `voices`)
 
     @model_validator(mode="before")
     @classmethod

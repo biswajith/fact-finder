@@ -13,7 +13,7 @@ Files in this folder. Read each one only when you need it.
 | File | Read it when |
 | --- | --- |
 | `TICKETS.md` | you know the ticket class: one decision tree per class, T1 to T11 |
-| `EXPECTED.md` | before you say "by design": E1 to E30, each with its source |
+| `EXPECTED.md` | before you say "by design": E1 to E31, each with its source |
 | `EVIDENCE.md` | you need the command that reads an artifact |
 | `HANDOFF.md` | you have a verdict: the handoff template |
 | `env.sh`, `state.py` | helpers for the commands (EVIDENCE.md explains them) |

@@ -35,6 +35,7 @@ Use an entry only when the evidence matches it. An entry explains a BY DESIGN ve
 | E28 | `FACT_EXTRACTOR_CHAT_PLANNING=heavy` stops the server from starting | A setting from a removed mode fails loudly instead of running another mode | D 16.4; `src/fact_extractor/settings.py:97-103` `that mode is gone` | Unset it |
 | E29 | "Export CSV for sharing" lacks some facts | Facts that cite only internal documents are left out, and internal citations are dropped | D 4.5; `src/fact_extractor/ledger/listing.py:186-188` `def external_view` | Use the team export inside the team |
 | E30 | RELATE, the 0.5 to 0.7 review band, the 0.7 threshold and the "depends" question give a wrong answer | They were never measured on real data | D 7.18; D 7.19; D 7.26; "Never measured" in `docs/DECISIONS.md` | See below |
+| E31 | An addendum's changes show on the Changes page with no Undo; a value says "No new value given" | A document's row is worked out from the bid each time, not stored; it is undone one link at a time. "No new value given" means the later document replaced every fact that gave the key a value and gave none itself | D 14.8; `src/fact_extractor/api/changes.py:15` `DOC_PREFIX` | Reject the link on the fact, or set the value on the Values page |
 
 ## E30 is not a defence
 

@@ -38,9 +38,14 @@ function OwnAnswer({ busy, onResolve }: { busy: boolean; onResolve: (text: strin
   );
 }
 
-function FactsInvolved({ bid, ids, labels }: { bid: string; ids: string[]; labels: Map<number, string> }) {
+function FactsInvolved({ bid, ids, labels, voices }: { bid: string; ids: string[]; labels: Map<number, string>; voices: Conflict['voices'] }) {
   if (ids.length === 0) return null;
-  return <ul className={styles.facts}>{ids.map((id) => <li key={id}><FactLink bid={bid} id={id} labels={labels} /></li>)}</ul>;
+  const said = (id: string) => voices.find((v) => v.fact_id === id)?.said ?? '';
+  return (
+    <ul className={styles.facts}>
+      {ids.map((id) => <li key={id}><FactLink bid={bid} id={id} labels={labels} />{said(id) && <div className={styles.said}>{said(id)}</div>}</li>)}
+    </ul>
+  );
 }
 
 function Footer({ bid, id, error, link }: { bid: string; id: string; error: Error | null; link: boolean }) {
@@ -66,7 +71,7 @@ export function ConflictCard({ bid, c, labels, focus = false, link = false }: Pr
       </header>
       <h3 id={`t-${c.id}`} className={styles.title}>{c.title}</h3>
       <p className={styles.reason}>{leadOf(c)}</p>
-      <FactsInvolved bid={bid} ids={c.fact_ids} labels={labels} />
+      <FactsInvolved bid={bid} ids={c.fact_ids} labels={labels} voices={c.voices ?? []} />
       {open ? (
         <>
           <Options c={c} busy={busy} onPick={(body) => resolve.mutate({ id: c.id, body })} />
