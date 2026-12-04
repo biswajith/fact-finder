@@ -8,7 +8,7 @@ the tool never needed (`reason`, `kind`) is accepted without it (`soft_required`
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue
 
@@ -261,3 +261,21 @@ class ProposePlanArgs(Args):
         description="true only when the message asks for information alone (no change, note, conflict, chart or summary) "
                     "and what your lookups returned already holds everything the answer needs; the plan is then one step, "
                     "the answer")] = None
+
+
+# --- making an Overview widget (chat/widget_lookup.py) ---------------------------------------------------------
+
+
+class LeftOut(Args):
+    fact_id: str
+    why: str
+
+
+class ProposeWidgetArgs(Args):
+    title: str
+    task: str
+    shape: Literal["writeup", "table"] = "writeup"
+    columns: Annotated[list[str], Field(description="a table's, 2 to 5")] = []
+    fact_ids: list[str]
+    left_out: list[LeftOut] = []
+    lookups: Annotated[list[str], Field(description="generic searches that find these facts on any bid")] = []

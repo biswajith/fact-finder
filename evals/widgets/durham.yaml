@@ -1,0 +1,60 @@
+# Widget cases for the Durham bid: what a reader asks to see, and the facts it should use, for `fact-extractor eval widgets`.
+#
+# A fact is named by its document number and a piece of its text that matches exactly one fact (as in evals/chat).
+# use:        the facts the widget must use: recall is over these
+# borderline: facts a reader could go either way on: neither counted for nor against
+# Every other fact must be left out: precision counts a fact outside `use` and `borderline` as wrong.
+#
+# DRAFT (2026-12-03): drafted by Claude from the facts, to be checked by a person before it is the measure.
+
+bid: durham
+
+cases:
+  - id: post-award-commitments
+    ask: "Show a table of all vendor commitments that apply post award, meaning after the vendors wins the bid."
+    use:
+      # trade-secret defence and proof of ability to pay
+      - {doc: 1, text: "If the City declines access to designated trade-secret records, the proponent must defend, indemnify, and hold harmless the City a"}
+      - {doc: 1, text: "The proponent must defend the Indemnitee"}
+      - {doc: 1, text: "The proponent’s legal counsel must be re"}
+      - {doc: 1, text: "The City may require the proponent to pr"}
+      # insurance: each cover, its limit, its conditions, the certificate and notice
+      - {doc: 1, text: "The contractor must maintain the specifi"}
+      - {doc: 1, text: "The contractor must maintain Commercial "}
+      - {doc: 1, text: "Commercial General Liability coverage mu"}
+      - {doc: 1, text: "The contractor must maintain Automobile "}
+      - {doc: 1, text: "Automobile coverage must include owned, "}
+      - {doc: 1, text: "If the contractor owns no automobiles, i"}
+      - {doc: 1, text: "Automobile coverage is required only if "}
+      - {doc: 1, text: "The contractor may meet required minimum"}
+      - {doc: 1, text: "Umbrella or Excess Liability has no mini"}
+      - {doc: 1, text: "The contractor must name the City of Dur"}
+      - {doc: 1, text: "The contractor must maintain Workers’ Co"}
+      - {doc: 1, text: "The Workers’ Compensation policy must in"}
+      - {doc: 1, text: "The contractor must name the City as an "}
+      - {doc: 1, text: "The contractor must provide the City a C"}
+      - {doc: 1, text: "The contractor must notify the City with"}
+      - {doc: 1, text: "The Certificate Holder address is Attn: "}
+      # equal employment and livable wage
+      - {doc: 1, text: "The City opposes employment discriminati"}
+      - {doc: 1, text: "Firms should not discriminate against em"}
+      - {doc: 1, text: "Firms should take affirmative action to "}
+      - {doc: 1, text: "Affirmative action should cover employme"}
+      - {doc: 1, text: "Employment solicitations and advertiseme"}
+      - {doc: 1, text: "Firms should include the City EEO Policy"}
+      - {doc: 1, text: "The City desires that firms doing business with it pay worke"}
+      - {doc: 1, text: "The stated livable wage rate was $17.60 "}
+      # the work the winner delivers
+      - {doc: 1, text: "The successful proponent shall deliver t"}
+      - {doc: 1, text: "The City expects the proponent to provid"}
+      - {doc: 1, text: "Services should be provided by experienc"}
+    borderline:
+      - {doc: 1, text: "If the proponent fails to provide reques"}
+      - {doc: 1, text: "The trade-secret defense obligation is s"}
+      - {doc: 1, text: "Insurance requirements and City review o"}
+      - {doc: 1, text: "The City will reset the livable wage rat"}
+      - {doc: 1, text: "The RFP and proposal contents will becom"}
+      - {doc: 1, text: "The contractor must complete the Diversi"}
+      - {doc: 1, text: "The City anticipates contracting with the successful proponent"}
+    # left out, for example: what the City may do or need not do, the City's own steps after award, how the contract is
+    # read and enforced, and the contradiction about software versus an implementation partner.

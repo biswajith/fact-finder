@@ -4,7 +4,7 @@
     fact-extractor extract FILE            read one file as a bid of one document
     fact-extractor bid create|add|speakers|show|run
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|stability
+    fact-extractor eval score|bid|chat|widgets|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -482,6 +482,28 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_widgets(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import widget_eval
+
+    store = _store(args, settings)
+    cases = Path(str(args.cases))
+    try:
+        if args.list:
+            print(widget_eval.listing(store, cases))
+            return 0
+        if not settings.has_api_key:
+            return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+        approaches = widget_eval.APPROACHES if args.approach == "both" else (str(args.approach),)
+        results = asyncio.run(widget_eval.run(store, cases, settings, approaches=approaches, repeat=int(args.repeat)))
+    except (widget_eval.WidgetCaseError, FileNotFoundError) as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(widget_eval.report(results))
+    if args.out:
+        Path(str(args.out)).write_text(json.dumps([r.record() for r in results], ensure_ascii=False, indent=1), encoding="utf-8")
+    return 0
+
+
 def _chat_progress(r: Result) -> None:
     print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.messages} messages, {r.seconds}s", file=sys.stderr)
 
@@ -625,6 +647,15 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
 
 
+def _eval_widgets_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("cases", help="the cases file, YAML (evals/widgets/durham.yaml)")
+    _store_arg(p)
+    p.add_argument("--approach", choices=("both", "define", "lookups"), default="both", help="how the widget picks its facts")
+    p.add_argument("--repeat", type=int, default=1, help="run each case and approach this many times")
+    p.add_argument("--out", default=None, help="write every result, with what each approach proposed, to this JSON file")
+    p.add_argument("--list", action="store_true", help="show the cases and how many facts they name; no model call")
+
+
 def _labels_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("labels", help="the label file, TSV (evals/labels/NAME.tsv)")
     p.add_argument("--playbook", default="rfp", help="the playbook whose categories apply (default rfp)")
@@ -698,6 +729,8 @@ EVAL_COMMANDS = (
     Command("score", "score a run against a reference list by source ID (no model call)", _eval_score_args, run_eval_score),
     Command("bid", "score a built bid against a key of relations, sides and groups (no model call)", _eval_bid_args, run_eval_bid),
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
+    Command("widgets", "which facts a widget picks, by each approach, against a person's list (spends API tokens unless --list)",
+            _eval_widgets_args, run_eval_widgets),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
     Command("label-sample", "draw the units to label, at random over all units, and fill `reference` (no model call)",
             _eval_label_sample_args, run_eval_label_sample),

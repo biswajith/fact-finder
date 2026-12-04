@@ -42,12 +42,19 @@ already finds "the target ARR" and "all five mandatory requirements" in the chat
 | --- | --- |
 | `title`, `shape`, `columns` | As now: a write-up or a table, from the reader's words |
 | `fact_ids` | The facts it uses: only IDs a tool returned this session, and only facts it saw (the `propose_plan` rule) |
-| `task` | **The optimised prompt**: what the writer is told, written from what was found. For example: "A table of each obligation the winner takes on after award: each insurance cover and its limit, indemnity, equal-employment duties, livable wage, delivery and services. One row for each." |
+| `task` | **The optimised prompt**: what the writer is told, sharpened by what was found but **generic**: it names kinds of fact, never this bid's names, figures or items. For example: "A table of every obligation the winning vendor takes on after award: what it must do, keep, provide or pay, with the detail and when it applies. One row for each obligation." |
 | `left_out` | Facts it read and chose not to use, each with a reason in a few words. The reader sees them, as today's correction lists |
-| `lookups` | The searches that found the facts (queries and filters), kept for other bids (step 6) |
+| `lookups` | The searches that found the facts (queries and filters), kept for other bids (step 6). Generic too: no names or figures of this bid |
 
 Code checks it, as `propose_plan` is checked: unknown or unseen IDs are refused, and the counts come from the IDs, not from
 the model.
+
+**A widget must never become bid-specific.** It belongs in the library, so it has to run on any bid. What is stored is the
+title, task, shape, columns and lookups, and none of them may hold this bid's names or figures. The fact IDs are this bid's
+result, found again on every other bid and never part of the definition. Code checks the task, title, columns and lookup
+queries before it accepts the proposal. Any figure (a digit), or any name the bid records (the buyer, people,
+organisations, systems: `about`'s names), sends the proposal back once with what to take out. A proposal that still fails
+is refused.
 
 ### 4. The reader checks it (the dialog as now)
 
