@@ -4,7 +4,10 @@ A case is what a reader asks to see on one bid, with the facts it must use (`use
 on (`borderline`); every other fact must be left out. Each approach is played on its own copy of the bid:
 
 - `define`: today's DEFINE, a filter (categories, flags, words) a model guesses without seeing the facts;
-- `lookups`: the request broken down and looked up with the chat's read tools, then proposed (`chat/widget_lookup.py`).
+- `lookups`: the request broken down and looked up with the chat's read tools, then proposed (`chat/widget_lookup.py`);
+- `chat`: the request sent to the chat as it is, its picked facts being the ones its answer cites (and any summary it
+  wrote). If the chat picks the wrong facts, its planner is what to fix; if it picks the right ones and `lookups` does
+  not, the prototype should use the chat's planner as it is.
 
 Recall is over `use`; precision counts a chosen fact outside `use` and `borderline` as wrong. Spends model calls unless
 listed.
@@ -13,6 +16,7 @@ listed.
 from __future__ import annotations
 
 import asyncio
+import re
 import shutil
 import tempfile
 from dataclasses import asdict, dataclass, field
@@ -30,11 +34,15 @@ from ..store.layout import Layout
 from ..summaries import SummaryService
 from ..summaries import widgets as W
 from ..summaries.define import define
-from .chat_eval import CaseError, _yaml, copy_bid, locate
+from ..summaries.writeup import stored_writeup
+from .chat_eval import Case as ChatCase
+from .chat_eval import CaseError, _yaml, converse, copy_bid, live_models, locate
 
 WidgetCaseError = CaseError  # a cases file that cannot be resolved on its bid
 
-APPROACHES = ("define", "lookups")
+APPROACHES = ("define", "lookups", "chat")
+CITED = re.compile(r"\[(f_[0-9a-z_]+)\]")
+SUMMARY = re.compile(r"\[\[summary:(w_[0-9a-f]{10})\]\]")
 
 
 @dataclass
@@ -106,6 +114,19 @@ async def _lookups(ledger: Ledger, case: Case, agent: Agent) -> Picked:
                   error="" if made.proposal else "no widget proposed")
 
 
+async def _chat(ledger: Ledger, case: Case, settings: Settings) -> Picked:
+    """The chat's answer to the request, approving a plan that waits as the chat eval does; its cited facts."""
+    res = await converse(ChatCase(case.id, "lookup", case.ask, {}), {}, ledger, models=live_models(settings), settings=settings)
+    said = "\n".join(text(t, "assistant") for t in res.turns)
+    chosen = dict.fromkeys(CITED.findall(said))
+    for wid in SUMMARY.findall(said):
+        w = stored_writeup(ledger.bid.paths, wid) or {}
+        chosen.update(dict.fromkeys(i for sec in items(w, "sections") for i in items(rec_of(sec), "fact_ids") if isinstance(i, str)))
+    known = {text(f, "fact_id") for f in ledger.state().facts}
+    return Picked(case.id, "chat", [i for i in chosen if i in known], widget={"answer": said[:3000], "messages": res.messages},
+                  llm_calls=res.llm_calls, error=res.error)
+
+
 async def play(store: Path, bid: str, case: Case, *, approach: str, settings: Settings) -> Picked:
     """One case, one approach, on its own copy of the bid. Spends model calls."""
     tmp = Path(tempfile.mkdtemp(prefix="widget_eval_"))
@@ -117,6 +138,8 @@ async def play(store: Path, bid: str, case: Case, *, approach: str, settings: Se
         try:
             if approach == "define":
                 picked = await _define(ledger, case, summaries)
+            elif approach == "chat":
+                picked = await _chat(ledger, case, settings)
             else:
                 agent = Agent(ledger, summaries, OpenAIChat(settings.model), settings=settings, vectors=vectors_from(settings))
                 picked = await _lookups(ledger, case, agent)

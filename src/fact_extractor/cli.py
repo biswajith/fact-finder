@@ -493,7 +493,9 @@ def run_eval_widgets(args: argparse.Namespace, settings: Settings) -> int:
             return 0
         if not settings.has_api_key:
             return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
-        approaches = widget_eval.APPROACHES if args.approach == "both" else (str(args.approach),)
+        approaches = widget_eval.APPROACHES if args.approach == "all" else tuple(a.strip() for a in str(args.approach).split(","))
+        if not set(approaches) <= set(widget_eval.APPROACHES):
+            return _fail(f"--approach: one or more of {', '.join(widget_eval.APPROACHES)}")
         results = asyncio.run(widget_eval.run(store, cases, settings, approaches=approaches, repeat=int(args.repeat)))
     except (widget_eval.WidgetCaseError, FileNotFoundError) as e:
         print(str(e), file=sys.stderr)
@@ -650,7 +652,7 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
 def _eval_widgets_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("cases", help="the cases file, YAML (evals/widgets/durham.yaml)")
     _store_arg(p)
-    p.add_argument("--approach", choices=("both", "define", "lookups"), default="both", help="how the widget picks its facts")
+    p.add_argument("--approach", default="all", help="all, or some of define, lookups, chat, comma separated")
     p.add_argument("--repeat", type=int, default=1, help="run each case and approach this many times")
     p.add_argument("--out", default=None, help="write every result, with what each approach proposed, to this JSON file")
     p.add_argument("--list", action="store_true", help="show the cases and how many facts they name; no model call")

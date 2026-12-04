@@ -5,8 +5,7 @@ none of this bid's names or figures. The model is scripted."""
 from chatkit import ScriptedChat, call, make_ledger, summaries
 
 from fact_extractor.chat.agent import Agent
-from fact_extractor.chat.widget_lookup import PROPOSE_SPEC, ROUNDS, bid_specific, check, fact_ids_in, make_widget
-from fact_extractor.domain.names import Name
+from fact_extractor.chat.widget_lookup import PROPOSE_SPEC, ROUNDS, bid_specific, check, fact_ids_in, make_widget, proper_names
 
 GOOD = {"title": "Key deadlines", "task": "Every deadline the buyer sets, with its date", "shape": "table",
         "columns": ["Deadline", "Date"], "fact_ids": ["f_d1", "f_d3"], "lookups": ["deadline", "due date"]}
@@ -17,10 +16,19 @@ def test_the_facts_a_tool_returned_are_found_at_any_depth():
     assert fact_ids_in(got) == {"f_1", "f_2", "f_3"}
 
 
+def test_the_bids_own_names_are_the_ones_it_always_capitalises():
+    facts = [{"fact_id": "f_1", "text": "The City of Durham runs Oracle Integration Services for its IT team.",
+              "mentions": ["City of Durham", "Oracle", "Integration Services", "IT"]},
+             {"fact_id": "f_2", "text": "Durham asks for integration services and support.", "mentions": ["Durham"]}]
+    names = proper_names(facts)
+    assert {"City of Durham", "Oracle", "Durham"} <= set(names)
+    assert "Integration Services" not in names and "IT" not in names  # written in lower case too; too short
+
+
 def test_what_is_kept_for_any_bid_may_hold_no_figure_or_name_of_this_bid():
-    names = [Name("City of Durham", ["City of Durham", "Durham"]), Name("IT", ["IT"])]
-    assert bid_specific(["Every deadline the buyer sets", "IT support"], names) == []  # a short name is an ordinary word
-    found = bid_specific(["Insurance Durham asks for", "limits of $1,000,000"], names)
+    assert bid_specific(["Every deadline the buyer sets", "services and support"], ["Durham"]) == []
+    assert bid_specific(["Each asset management duty"], ["Asset Management"]) == []  # as written, the generic words
+    found = bid_specific(["Insurance Durham asks for", "limits of $1,000,000"], ["Durham"])
     assert found == ["the figure '1,000,000'", "the name 'Durham'"]
 
 

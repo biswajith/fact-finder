@@ -22,7 +22,7 @@ from dataclasses import dataclass, field
 from pydantic import ValidationError
 
 from ..domain import names as N
-from ..domain.records import Rec
+from ..domain.records import Rec, text
 from ..llm import ChatMessage, ToolCall, ToolSpec
 from ..text.templates import fill, load
 from .agent import Agent
@@ -79,19 +79,26 @@ def fact_ids_in(value: object) -> set[str]:
     return set()
 
 
-def bid_specific(fields: Sequence[str], names: Sequence[N.Name]) -> list[str]:
-    """What in these generic fields belongs to one bid: a figure, or a name the bid's facts record."""
+def _word(w: str) -> str:
+    return rf"(?<!\w){re.escape(w)}(?!\w)"
+
+
+def proper_names(facts: Sequence[Rec]) -> list[str]:
+    """The bid's own names: the spellings of the names its facts record that it always writes capitalised. "Durham" is
+    one; "services" and "support" are ordinary words the bid also uses as the names of its modules, and are not."""
+    body = "\n".join(text(f, "text") for f in facts)
+    spellings = {s for n in N.names(facts) for s in n.spellings if len(s) >= MIN_NAME}
+    return sorted(s for s in spellings if s != s.lower() and not re.search(_word(s.lower()), body))
+
+
+def bid_specific(fields: Sequence[str], names: Sequence[str]) -> list[str]:
+    """What in these generic fields belongs to one bid: a figure, or one of the bid's own names (`proper_names`)."""
     body = " ".join(fields)
     found = [f"the figure {m.group(0)!r}" for m in re.finditer(r"\d[\d,.:/%$-]*", body)]
-    for n in names:
-        for s in n.spellings:
-            if len(s) >= MIN_NAME and re.search(rf"(?<!\w){re.escape(s)}(?!\w)", body, re.I):
-                found.append(f"the name {s!r}")
-                break
-    return found
+    return found + [f"the name {n!r}" for n in names if re.search(_word(n), body)]  # as written: "asset management" is generic
 
 
-def check(raw: Rec, *, seen: set[str], names: Sequence[N.Name]) -> tuple[Rec | None, str]:
+def check(raw: Rec, *, seen: set[str], names: Sequence[str]) -> tuple[Rec | None, str]:
     """The proposal, or None and what to fix: facts no tool returned, a table without columns, anything of this bid in what
     is kept for any bid."""
     try:
@@ -137,7 +144,7 @@ async def _round(s: TurnState, ask: list[ChatMessage], *, round_no: int, specs: 
     return calls, "".join(said)
 
 
-async def _answer(s: TurnState, c: ToolCall, *, round_no: int, made: Made, names: Sequence[N.Name]) -> Rec:
+async def _answer(s: TurnState, c: ToolCall, *, round_no: int, made: Made, names: Sequence[str]) -> Rec:
     """What the model is told about one call; a proposal that holds is kept in `made`."""
     if c.name == "propose_widget":
         try:
@@ -162,7 +169,7 @@ async def make_widget(agent: Agent, request: str) -> Made:
     events = _Events()
     s = _state(agent, request, events)
     made = Made(None)
-    names = N.names([f for f in agent.ledger.state().facts if not f.get("deleted")])
+    names = proper_names([f for f in agent.ledger.state().facts if not f.get("deleted")])
     started = time.monotonic()
     ask: list[ChatMessage] = [system_msg(fill(EXPLORE, rounds=str(ROUNDS))), user_msg(request)]
     async for _ in break_down(s, ask):
