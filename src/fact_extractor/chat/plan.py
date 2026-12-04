@@ -197,6 +197,15 @@ def execute_prompt(steps: Sequence[Step], findings: str = "") -> str:
     return f"{body}\n\nWhat you found while planning:\n{findings}" if findings else body
 
 
+def is_no_revision(steps: Sequence[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> bool:
+    """`revise` is empty, or is the steps not yet done (once `done` is marked) word for word: nothing is reworded."""
+    if not revise:
+        return True
+    marked = {n for n in done or () if 1 <= n <= len(steps)}
+    left = [" ".join(s.step.split()) for i, s in enumerate(steps, start=1) if not s.done and i not in marked]
+    return [" ".join(r.split()) for r in revise] == left
+
+
 def update_steps(steps: list[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> list[Step]:
     """Mark 1-based step numbers done, then replace the steps not yet done with `revise` (if given and not empty)."""
     if done is not None:
