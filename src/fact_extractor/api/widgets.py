@@ -28,6 +28,8 @@ from .wire import (
     WidgetRefined,
     WidgetRefineIn,
     WidgetsView,
+    WidgetTried,
+    WidgetTryIn,
     WidgetView,
 )
 
@@ -72,15 +74,24 @@ async def preview(ledger: LedgerDep, body: WidgetPreviewIn) -> WidgetPreview:
     return WidgetPreview.model_validate(w.preview(w.scope_of(body.scope.model_dump()), ledger.state().facts))
 
 
+@router.post("/api/bids/{bid}/widgets/try")
+async def try_draft(ledger: LedgerDep, svc: Svc, body: WidgetTryIn) -> WidgetTried:
+    """Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;
+    a widget then made from the same words and facts keeps it instead of being written again."""
+    out = await svc.widgets.attempt(ledger, about=body.about, scope=body.scope.model_dump())
+    return WidgetTried(writeup_id=text(out, "id"))
+
+
 @router.post("/api/bids/{bid}/widgets")
 async def create(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetIn) -> WidgetView:
     """A new widget, this bid's own or in the library (and shown here). It is written in the background."""
-    fields: Rec = body.model_dump(exclude={"library"})
+    fields: Rec = body.model_dump(exclude={"library", "tried"})
     if body.library:
         d = w.add_to_library(bid, w.definition(fields, shape="writeup", made=f"Added from a description on {bid.bid_id}; in the library"))
     else:
         d = w.add_own(bid, w.definition(fields, shape="writeup", made=f"Added from a description on {bid.bid_id}"))
-    svc.widgets.write(ledger, text(d, "id"))
+    if not svc.widgets.adopt(ledger, text(d, "id"), body.tried):
+        svc.widgets.write(ledger, text(d, "id"))
     return _view(svc, ledger, text(d, "id"))
 
 
@@ -108,9 +119,10 @@ async def pin(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetPinIn) ->
 
 @router.put("/api/bids/{bid}/widgets/{widget_id}")
 async def edit(bid: BidDep, ledger: LedgerDep, svc: Svc, *, widget_id: str, body: WidgetFields) -> WidgetView:
-    """Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it."""
-    d = w.update(bid, _checked_id(widget_id), body.model_dump())
-    if text(d, "shape") == "writeup" and text(d, "refresh") == "on_open":
+    """Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it. A
+    trial write-up of the change (`tried`) is kept here instead of writing it again."""
+    d = w.update(bid, _checked_id(widget_id), body.model_dump(exclude={"tried"}))
+    if text(d, "shape") == "writeup" and not svc.widgets.adopt(ledger, widget_id, body.tried) and text(d, "refresh") == "on_open":
         svc.widgets.write(ledger, widget_id)
     return _view(svc, ledger, widget_id)
 

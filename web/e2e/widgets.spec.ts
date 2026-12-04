@@ -38,6 +38,36 @@ test('a widget described in words is proposed with the facts it would use, corre
   await expect(card.getByRole('term').filter({ hasText: 'Written' })).toBeVisible();
 });
 
+test('a draft is tried after a correction, and added as tried without being written again', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Add widget' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a widget' });
+  await dialog.getByRole('textbox', { name: 'What should it show?' }).fill(INSURANCE);
+  await dialog.getByRole('button', { name: 'Propose' }).click();
+  const trial = dialog.getByRole('region', { name: 'Try it' });
+  await trial.getByRole('button', { name: 'Try it' }).click();
+  const first = trial.getByRole('article', { name: 'Summary: Summary of the bid' });
+  await expect(first.getByText('✓ Checked: every figure is in the facts cited')).toBeVisible();
+
+  const facts = dialog.getByRole('region', { name: 'The facts it uses' });
+  await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('leave out our notes');
+  await facts.getByRole('button', { name: 'Apply' }).click();
+  await expect(trial.getByText('Changed since this try: try it again to see the change.')).toBeVisible();
+  await expect(dialog.getByRole('button', { name: 'Add and write it' })).toBeVisible(); // the old try is not kept
+  await trial.getByRole('button', { name: 'Try it again' }).click();
+  await expect(trial.getByText('Changed since this try: try it again to see the change.')).toHaveCount(0);
+  const tried = await first.getByRole('link', { name: 'Open as a page' }).getAttribute('href');
+  expect(tried).toMatch(/^\/bids\/durham\/summaries\/w_/);
+
+  const created = page.waitForResponse((r) => r.url().endsWith('/api/bids/durham/widgets') && r.request().method() === 'POST');
+  await dialog.getByRole('button', { name: 'Add it as tried' }).click();
+  const made = (await (await created).json()) as { writing: boolean; writeup_id: string };
+  expect(made).toMatchObject({ writing: false, writeup_id: tried?.split('/').pop() }); // kept, not written again
+  const card = page.getByRole('region', { name: 'Insurance requirements' });
+  await expect(card.getByRole('link', { name: 'Open as a page' })).toHaveAttribute('href', tried ?? '');
+});
+
 test('a summary from the chat is pinned to the Overview and kept in the library', async ({ page, request }) => {
   await resetWidgets(request, 'durham');
   await resetChat(request, 'durham');

@@ -916,6 +916,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/widgets/try": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Try Draft
+         * @description Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;
+         *     a widget then made from the same words and facts keeps it instead of being written again.
+         */
+        post: operations["try_draft_api_bids__bid__widgets_try_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/widgets/{widget_id}": {
         parameters: {
             query?: never;
@@ -926,7 +947,8 @@ export interface paths {
         get?: never;
         /**
          * Edit
-         * @description Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it.
+         * @description Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it. A
+         *     trial write-up of the change (`tried`) is kept here instead of writing it again.
          */
         put: operations["edit_api_bids__bid__widgets__widget_id__put"];
         post?: never;
@@ -2450,6 +2472,11 @@ export interface components {
             scope: components["schemas"]["WidgetScope"];
             /** Title */
             title: string;
+            /**
+             * Tried
+             * @default
+             */
+            tried: string;
         };
         /** WidgetIn */
         WidgetIn: {
@@ -2469,6 +2496,11 @@ export interface components {
             scope: components["schemas"]["WidgetScope"];
             /** Title */
             title: string;
+            /**
+             * Tried
+             * @default
+             */
+            tried: string;
         };
         /**
          * WidgetPinIn
@@ -2579,6 +2611,17 @@ export interface components {
             label: string;
             /** Level */
             level: number;
+        };
+        /** WidgetTried */
+        WidgetTried: {
+            /** Writeup Id */
+            writeup_id: string;
+        };
+        /** WidgetTryIn */
+        WidgetTryIn: {
+            /** About */
+            about: string;
+            scope: components["schemas"]["WidgetScope"];
         };
         /**
          * WidgetView
@@ -4738,6 +4781,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WidgetRefined"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    try_draft_api_bids__bid__widgets_try_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WidgetTryIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WidgetTried"];
                 };
             };
             /** @description Validation Error */

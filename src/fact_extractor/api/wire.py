@@ -724,6 +724,7 @@ class WidgetFields(Wire):
     about: str  # what the widget should show: the task the writer is given
     scope: WidgetScope
     refresh: Literal["on_open", "by_hand"] = "on_open"
+    tried: str = ""  # a trial write-up of these fields (widgets/try): kept as written if they and the facts are unchanged
 
 
 class WidgetIn(WidgetFields):
@@ -738,6 +739,15 @@ class WidgetRefineIn(Wire):
     about: str
     scope: WidgetScope
     said: str  # the reader's correction, in words
+
+
+class WidgetTryIn(Wire):
+    about: str
+    scope: WidgetScope
+
+
+class WidgetTried(Wire):
+    writeup_id: str  # the trial write-up, stored with the chat's write-ups
 
 
 class WidgetPreviewIn(Wire):

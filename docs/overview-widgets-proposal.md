@@ -185,7 +185,7 @@ with no widget reads and shows exactly as before; the prompt snapshot test prove
 | `summaries/define.py` + `prompts/widget-define.md`, `prompts/widget-refine.md` | DEFINE (a description to a definition) and REFINE (a correction in words to a new scope) |
 | `summaries/widget_service.py` | Writes a widget with the chat's write-up pipeline (plan, check, write), one at a time per bid in the background; stale by fingerprint or definition version |
 | `summaries/layout.py` | A layout may name the bid's widgets as cards; old layouts read as before |
-| `api/widgets.py` | List, propose, refine, preview, create, edit, write, pin a write-up or chart, save to the library, add from it, remove, delete from it |
+| `api/widgets.py` | List, propose, refine, preview, try a draft, create, edit, write, pin a write-up or chart, save to the library, add from it, remove, delete from it |
 | Overview | A widget card (status, menu, "How this is made"), the Add widget dialog (describe, check the facts, correct in words; or from the library), the edit dialog |
 | Chat | "Pin to Overview" and "Save to library" on a write-up; "Pin to Overview" on a chart |
 | Tests | Unit and API tests with scripted model answers; Playwright: add from a description, pin from the chat, save to and add from the library |

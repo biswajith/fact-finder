@@ -1,6 +1,7 @@
 // Making and changing a widget (docs/overview-widgets-proposal.md). The reader says what they want in words; the model
-// proposes it; the reader checks the facts it would use (how many, from where, a few of them) and corrects them in words.
-// The categories and words behind them are never shown. Or the reader adds one the team kept in the library.
+// proposes it; the reader checks the facts it would use (how many, from where, a few of them) and corrects them in words,
+// and can try it after any correction to see what it writes. The categories and words behind them are never shown. Or the
+// reader adds one the team kept in the library.
 import {
   ActionButton, AlertDialog, Button, ButtonGroup, Content, Dialog, DialogTrigger, Divider, Heading, Item, Radio, RadioGroup,
   TabList, TabPanels, Tabs, Text, TextArea, TextField,
@@ -8,14 +9,44 @@ import {
 import { useState } from 'react';
 import type { LibraryWidget, Widget, WidgetPreview, WidgetScope } from '../api/types';
 import {
-  useAddFromLibrary, useCreateWidget, useDeleteFromLibrary, useEditWidget, useLibrary, usePreview, usePropose, useRefine,
+  useAddFromLibrary, useCreateWidget, useDeleteFromLibrary, useEditWidget, useLibrary, usePreview, usePropose, useRefine, useTryWidget,
 } from '../api/widgetQueries';
-import { usesText } from '../lib/widgetsView';
+import { WriteupBlock } from '../chat/WriteupBlock';
+import { keptTry, triedAs, usesText } from '../lib/widgetsView';
 import { LevelChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import styles from './WidgetDialogs.module.css';
 
-interface Draft { title: string; about: string; scope: WidgetScope; preview: WidgetPreview }
+interface Draft {
+  title: string; about: string; scope: WidgetScope; preview: WidgetPreview;
+  tried?: { id: string; as: string }; // the last trial write-up, and what it was written from
+}
+
+/** The trial write-up the draft keeps when it is added or saved, so it is not written again; '' when it changed since. */
+const kept = (d: Draft) => keptTry(d.tried, d.about, d.scope);
+
+/** Write the draft once, as it is now, and show what it gives. After a correction, try it again. */
+function TryIt({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
+  const attempt = useTryWidget(bid);
+  const run = () => {
+    const as = triedAs(draft.about, draft.scope);
+    attempt.mutate({ about: draft.about, scope: draft.scope }, { onSuccess: (r) => onChange({ ...draft, tried: { id: r.writeup_id, as } }) });
+  };
+  const changed = draft.tried && !kept(draft);
+  return (
+    <section className={styles.trial} aria-label="Try it">
+      <div className={styles.trialHead}>
+        <Button variant="secondary" isPending={attempt.isPending} isDisabled={draft.preview.count === 0 || !draft.about.trim()} onPress={run}>
+          {draft.tried ? 'Try it again' : 'Try it'}
+        </Button>
+        <span className={styles.hint}>Writes it once from these facts, so you see it before it is added. Nothing on the bid changes.</span>
+      </div>
+      {attempt.isError && <InlineError title="It could not be tried" error={attempt.error} />}
+      {changed && <p className={styles.warn}>Changed since this try: try it again to see the change.</p>}
+      {draft.tried && <div className={changed ? styles.dim : undefined}><WriteupBlock bid={bid} writeupId={draft.tried.id} /></div>}
+    </section>
+  );
+}
 
 /** The facts a widget would use, and a box to correct them in words. */
 function FactsCheck({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
@@ -55,6 +86,7 @@ function DraftFields({ bid, draft, onChange }: { bid: string; draft: Draft; onCh
       <TextField label="Title" value={draft.title} onChange={(title) => onChange({ ...draft, title })} width="100%" />
       <TextArea label="What it should show" value={draft.about} onChange={(about) => onChange({ ...draft, about })} width="100%" />
       <FactsCheck bid={bid} draft={draft} onChange={onChange} />
+      <TryIt bid={bid} draft={draft} onChange={onChange} />
     </div>
   );
 }
@@ -65,7 +97,9 @@ function Describe({ bid, close }: { bid: string; close: () => void }) {
   const [asked, setAsked] = useState('');
   const [draft, setDraft] = useState<Draft | null>(null);
   const [keep, setKeep] = useState<'bid' | 'library'>('bid');
-  const add = () => draft && create.mutate({ title: draft.title, about: draft.about, scope: draft.scope, refresh: 'on_open', library: keep === 'library' },
+  const add = () => draft && create.mutate({
+    title: draft.title, about: draft.about, scope: draft.scope, refresh: 'on_open', library: keep === 'library', tried: kept(draft),
+  },
     { onSuccess: close });
   return (
     <div className={styles.tab}>
@@ -91,7 +125,9 @@ function Describe({ bid, close }: { bid: string; close: () => void }) {
           {create.isError && <InlineError title="The widget could not be added" error={create.error} />}
           <ButtonGroup align="end">
             <Button variant="secondary" onPress={() => setDraft(null)}>Start again</Button>
-            <Button variant="accent" isPending={create.isPending} isDisabled={!draft.title.trim() || draft.preview.count === 0} onPress={add}>Add and write it</Button>
+            <Button variant="accent" isPending={create.isPending} isDisabled={!draft.title.trim() || draft.preview.count === 0} onPress={add}>
+              {kept(draft) ? 'Add it as tried' : 'Add and write it'}
+            </Button>
           </ButtonGroup>
         </>
       )}
@@ -165,7 +201,9 @@ export function EditWidgetDialog({ bid, w, close }: { bid: string; w: Widget; cl
   const edit = useEditWidget(bid);
   const [draft, setDraft] = useState<Draft | null>(null);
   const current = draft ?? (preview.data ? { title: w.title, about: w.about, scope: w.scope, preview: preview.data } : null);
-  const save = () => current && edit.mutate({ id: w.id, fields: { title: current.title, about: current.about, scope: current.scope, refresh: w.refresh } },
+  const save = () => current && edit.mutate({
+    id: w.id, fields: { title: current.title, about: current.about, scope: current.scope, refresh: w.refresh, tried: kept(current) },
+  },
     { onSuccess: close });
   return (
     <Dialog size="L">

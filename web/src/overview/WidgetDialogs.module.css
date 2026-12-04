@@ -16,3 +16,6 @@
 .libText { min-width: 0; }
 .libTitle { font-weight: 700; margin-bottom: 2px; }
 .libButtons { display: flex; align-items: center; gap: var(--space-2); flex: none; }
+.trial { display: flex; flex-direction: column; gap: var(--space-2); padding-top: var(--space-2); border-top: 1px solid var(--border); }
+.trialHead { display: flex; align-items: center; gap: var(--space-3); }
+.dim { opacity: 0.55; }

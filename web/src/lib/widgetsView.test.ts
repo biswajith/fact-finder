@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Widget } from '../api/types';
-import { pinnedFrom, sourcesText, usesText, wantsWriting, widgetPreview } from './widgetsView';
+import { keptTry, pinnedFrom, sourcesText, triedAs, usesText, wantsWriting, widgetPreview } from './widgetsView';
 
 const widget = (over: Partial<Widget> = {}): Widget => ({
   id: 'wg_0123456789', title: 'Deadlines', about: 'Every deadline', scope: { codes: ['D'], words: [], skip_levels: [], without: [], fact_ids: [] },
@@ -44,5 +44,18 @@ describe('the cards', () => {
     expect(widgetPreview(widget({ writing: true }))).toBe('Being written');
     expect(widgetPreview(widget({ writeup_id: 'w_1' }))).toBe('A summary from 3 facts');
     expect(widgetPreview(widget({ shape: 'chart', chart_id: 'c_1', fact_count: 1 }))).toBe('A chart from 1 fact');
+  });
+});
+
+describe('a trial write-up', () => {
+  const scope = { codes: ['D'], words: ['due'] };
+  const tried = { id: 'w_1', as: triedAs('Every deadline ', scope) };
+  it('is kept while the draft asks for the same thing from the same facts', () => {
+    expect(keptTry(tried, 'Every deadline', { codes: ['D'], words: ['due'] })).toBe('w_1');
+  });
+  it('is not kept once what it asks for or its facts change, or when there was none', () => {
+    expect(keptTry(tried, 'Every deadline, with its date', scope)).toBe('');
+    expect(keptTry(tried, 'Every deadline', { codes: ['D'] })).toBe('');
+    expect(keptTry(undefined, 'Every deadline', scope)).toBe('');
   });
 });

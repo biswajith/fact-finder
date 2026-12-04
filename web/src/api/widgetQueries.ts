@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { changed } from './changed';
 import { getJson, writeJson } from './http';
 import { keys } from './queries';
-import type { LibraryWidget, Widget, WidgetFields, WidgetPreview, WidgetProposal, WidgetRefined, WidgetScope } from './types';
+import type { LibraryWidget, Widget, WidgetFields, WidgetPreview, WidgetProposal, WidgetRefined, WidgetScope, WidgetTried } from './types';
 
 const POLL_MS = 2000;
 
@@ -67,3 +67,7 @@ export const useRemoveWidget = (bid: string) =>
 
 export const useDeleteFromLibrary = (bid: string) =>
   useWidgetWrite(bid, (id: string) => writeJson<{ ok: boolean }>('DELETE', `/widgets/library/${id}`));
+
+/** Write a draft once to see it, before it is added or saved: only the write-up is stored. */
+export const useTryWidget = (bid: string) =>
+  useMutation({ mutationFn: (b: { about: string; scope: WidgetScope }) => writeJson<WidgetTried>('POST', `/bids/${bid}/widgets/try`, b) });

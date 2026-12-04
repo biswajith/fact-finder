@@ -33,3 +33,10 @@ export function widgetPreview(w: Widget): string {
   if (!w.writeup_id && !w.chart_id) return 'Not written yet';
   return `${w.shape === 'chart' ? 'A chart' : 'A summary'} from ${w.fact_count} ${w.fact_count === 1 ? 'fact' : 'facts'}`;
 }
+
+/** A draft as a trial write-up of it was written: what it asks for and the facts it uses. The title takes no part. */
+export const triedAs = (about: string, scope: object): string => JSON.stringify([about.trim(), scope]);
+
+/** The trial write-up a draft can keep: the last one, while what it asks for and its facts are as they were tried. */
+export const keptTry = (tried: { id: string; as: string } | undefined, about: string, scope: object): string =>
+  tried && tried.as === triedAs(about, scope) ? tried.id : '';

@@ -3472,6 +3472,11 @@
           "title": {
             "title": "Title",
             "type": "string"
+          },
+          "tried": {
+            "default": "",
+            "title": "Tried",
+            "type": "string"
           }
         },
         "required": [
@@ -3508,6 +3513,11 @@
           },
           "title": {
             "title": "Title",
+            "type": "string"
+          },
+          "tried": {
+            "default": "",
+            "title": "Tried",
             "type": "string"
           }
         },
@@ -3761,6 +3771,38 @@
           "count"
         ],
         "title": "WidgetSource",
+        "type": "object"
+      },
+      "WidgetTried": {
+        "additionalProperties": false,
+        "properties": {
+          "writeup_id": {
+            "title": "Writeup Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "writeup_id"
+        ],
+        "title": "WidgetTried",
+        "type": "object"
+      },
+      "WidgetTryIn": {
+        "additionalProperties": false,
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "scope": {
+            "$ref": "#/components/schemas/WidgetScope"
+          }
+        },
+        "required": [
+          "about",
+          "scope"
+        ],
+        "title": "WidgetTryIn",
         "type": "object"
       },
       "WidgetView": {
@@ -7309,6 +7351,56 @@
         "summary": "Refine Scope"
       }
     },
+    "/api/bids/{bid}/widgets/try": {
+      "post": {
+        "description": "Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;\na widget then made from the same words and facts keeps it instead of being written again.",
+        "operationId": "try_draft_api_bids__bid__widgets_try_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WidgetTryIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WidgetTried"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Try Draft"
+      }
+    },
     "/api/bids/{bid}/widgets/{widget_id}": {
       "delete": {
         "description": "Take a widget off this bid. A library widget stays in the library.",
@@ -7358,7 +7450,7 @@
         "summary": "Remove"
       },
       "put": {
-        "description": "Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it.",
+        "description": "Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it. A\ntrial write-up of the change (`tried`) is kept here instead of writing it again.",
         "operationId": "edit_api_bids__bid__widgets__widget_id__put",
         "parameters": [
           {

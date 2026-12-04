@@ -4,12 +4,15 @@ A widget is written with the chat's write-up pipeline (plan, check, write: DECIS
 selects, and what was written is kept with a fingerprint of those facts and the definition's version. Either changing
 makes it out of date. Widgets are written one at a time for each bid, in the background; a failed write keeps what was
 written before and records the error. A widget pinned from the chat keeps the write-up or chart it was pinned with.
-No FastAPI import here.
+A draft can be tried before it is added or saved: it is written once, and kept as what was written if the widget is then
+made from the same words and facts. No FastAPI import here.
 """
 
 from __future__ import annotations
 
 import asyncio
+import hashlib
+import json
 from collections.abc import Sequence
 from dataclasses import dataclass, field
 
@@ -31,8 +34,16 @@ class _Queue:
     task: asyncio.Task[None] | None = None
 
 
+_TRIES_KEPT = 100  # trial write-ups remembered, newest last; one older than these is written again when its widget is made
+
+
 def _fingerprint(state: State, facts: Sequence[Rec]) -> str:
     return input_hash(facts, decisions(state, facts))
+
+
+def _tried_as(about: str, scope: Rec, fingerprint: str) -> str:
+    """What a trial write-up was written from: what it asks for, the facts it uses, and those facts as they were."""
+    return hashlib.sha1(json.dumps([about.strip(), scope, fingerprint], sort_keys=True).encode()).hexdigest()
 
 
 class WidgetService:
@@ -41,6 +52,7 @@ class WidgetService:
     def __init__(self, model: CompletionClient) -> None:
         self.model = model
         self._queues: dict[str, _Queue] = {}
+        self._tries: dict[str, str] = {}  # trial write-up ID -> what it was written from (_tried_as)
 
     def _queue(self, bid: Bid) -> _Queue:
         return self._queues.setdefault(str(bid.paths.folder), _Queue())
@@ -84,6 +96,35 @@ class WidgetService:
         w.save_written(ledger.bid, text(d, "id"), {**kept, "input_hash": _fingerprint(state, facts), "version": 1,
                                                    "generated_at": w.now(), "error": None})
         return self.one(ledger, text(d, "id"))
+
+    # --- trying a draft -----------------------------------------------------------------------------
+
+    async def attempt(self, ledger: Ledger, *, about: str, scope: Rec) -> Rec:
+        """Write a draft once, now, without adding it: the stored write-up. Nothing on the bid changes."""
+        state, scope = ledger.state(), w.scope_of(scope)
+        facts = w.select(scope, state.facts)
+        if not about.strip():
+            raise BadRequest("say what the widget should show")
+        if not facts:
+            raise BadRequest("no fact fits it yet: say what it should take in")
+        out = await write_up(self.model, ledger.bid.paths, Ask(about.strip(), facts, units_by_no(ledger.bid)))
+        self._tries[text(out, "id")] = _tried_as(about, scope, _fingerprint(state, facts))
+        while len(self._tries) > _TRIES_KEPT:
+            del self._tries[next(iter(self._tries))]
+        return out
+
+    def adopt(self, ledger: Ledger, widget_id: str, tried: str) -> bool:
+        """Keep a trial write-up as what was written for a widget, when the widget asks for what the try asked for, from the
+        same facts as they are now. False when it does not, and the widget is to be written."""
+        d = w.find(ledger.bid, widget_id)
+        state = ledger.state()
+        facts = w.select(sub(d, "scope"), state.facts)
+        fingerprint = _fingerprint(state, facts)
+        if not tried or self._tries.get(tried) != _tried_as(text(d, "about"), sub(d, "scope"), fingerprint):
+            return False
+        w.save_written(ledger.bid, widget_id, {"writeup_id": tried, "chart_id": "", "input_hash": fingerprint,
+                                               "version": number(d, "version", 1), "generated_at": w.now(), "error": None})
+        return True
 
     # --- scheduling (call from the event loop) -----------------------------------------------------
 

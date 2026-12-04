@@ -66,6 +66,39 @@ async def test_a_new_widget_is_written_in_the_background_and_is_a_card(app, c):
     assert (await c.put(f"{BID}/overview/layout", json={"cards": [{"key": v["id"], "width": "full"}], "hidden": []})).json()["cards"][0]["width"] == "full"
 
 
+async def test_a_draft_is_tried_and_the_try_is_kept_when_it_is_added_unchanged(app, c):
+    asked = app.state.services.widgets.model.asked
+    tried = (await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": SCOPE})).json()["writeup_id"]
+    writeup = (await c.get(f"{BID}/chat/writeups/{tried}")).json()
+    assert writeup["about"] == NEW["about"] and writeup["sections"][0]["fact_ids"] == ["f_d1", "f_d3"]
+    assert (await c.get(f"{BID}/widgets")).json() == {"widgets": []}  # a try adds nothing
+    calls = len(asked)
+    v = (await c.post(f"{BID}/widgets", json={**NEW, "about": f" {NEW['about']} ", "tried": tried})).json()
+    assert v["writeup_id"] == tried and not v["writing"] and not v["stale"]
+    assert (await settled(app, c, v["id"]))["writeup_id"] == tried and len(asked) == calls  # not written again
+
+
+async def test_a_try_of_other_words_or_facts_is_not_kept(app, c):
+    asked = app.state.services.widgets.model.asked
+    tried = (await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": SCOPE})).json()["writeup_id"]
+    calls = len(asked)
+    other = (await c.post(f"{BID}/widgets", json={**NEW, "scope": {"codes": ["D"]}, "tried": tried})).json()
+    assert other["writing"] is True
+    assert (await settled(app, c, other["id"]))["writeup_id"].startswith("w_") and len(asked) == calls + 2  # written again
+    forged = (await c.post(f"{BID}/widgets", json={**NEW, "tried": "w_0000000000"})).json()
+    assert forged["writing"] is True  # only a try this app made is kept
+    r = await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": {"words": ["nothing-says-this"]}})
+    assert r.status_code == 400 and "no fact fits" in r.json()["detail"]
+
+
+async def test_an_edit_that_was_tried_keeps_the_try(app, c):
+    v = (await c.post(f"{BID}/widgets", json=NEW)).json()
+    await settled(app, c, v["id"])
+    tried = (await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": {"codes": ["S"]}})).json()["writeup_id"]
+    edited = (await c.put(f"{BID}/widgets/{v['id']}", json={**NEW, "scope": {"codes": ["S"]}, "tried": tried})).json()
+    assert edited["version"] == 2 and edited["writeup_id"] == tried and not edited["writing"] and not edited["stale"]
+
+
 async def test_an_edit_raises_the_version_and_writes_it_again(app, c):
     v = (await c.post(f"{BID}/widgets", json=NEW)).json()
     first = await settled(app, c, v["id"])
