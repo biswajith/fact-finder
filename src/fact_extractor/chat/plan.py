@@ -22,13 +22,14 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
-from ..domain.records import Rec, flag, recs, text
+from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
 from ..text.templates import fill
-from .planprompts import ASK_APPROVAL, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS
+from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, READ_FACTS
 
 VERDICTS = ("approve", "revise", "cancel", "new_request")
 AWAITING = "awaiting_approval"
+ASKED = "asked"  # the reply is a question to the customer; the next message answers it
 MAX_REPLANS = 2  # times a running plan that lists its changes may be proposed again in one turn
 ASKS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
 CHANGE_OPS = ("edit", "delete", "resolve", "matrix")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
@@ -97,7 +98,8 @@ class Route:
     changes: list[Change] = field(default_factory=list)  # the plan's listed changes
     ask_reason: str = ""  # why the plan waits for a yes
     assumed: str = ""  # what the plan takes for granted that the customer did not say
-    status: str = ""  # "", AWAITING, "approved", "cancelled"
+    status: str = ""  # "", AWAITING, ASKED, "approved", "cancelled"
+    read: list[str] = field(default_factory=list)  # IDs of the facts planning read in full, for the next message (DECISIONS 9.39)
     feedback: Rec | None = None  # the judge's verdict on the customer's reply to the plan
 
     def add_note(self, note: str) -> None:
@@ -111,6 +113,8 @@ class Route:
                            ("ask_reason", self.ask_reason), ("assumed", self.assumed), ("status", self.status)):
             if value:
                 out[key] = value
+        if self.read:
+            out["read"] = list(self.read)
         if self.steps:
             out["steps"] = [s.to_json() for s in self.steps]
         out["changes"] = [c.to_json() for c in self.changes]
@@ -122,7 +126,8 @@ class Route:
     def from_record(cls, r: Rec) -> Route:
         steps = [Step(text(s, "step"), flag(s, "done")) for s in recs(r, "steps")]
         changes = [Change(text(c, "op"), text(c, "id"), flag(c, "record")) for c in recs(r, "changes")]
-        return cls("plan", steps=steps, findings=text(r, "findings"), assumed=text(r, "assumed"), changes=changes)
+        return cls("plan", steps=steps, findings=text(r, "findings"), question=text(r, "question"), assumed=text(r, "assumed"),
+                   changes=changes, status=text(r, "status"), read=strs(r, "read"))
 
 
 @dataclass
@@ -173,6 +178,14 @@ def pending_plan(messages: Sequence[Rec]) -> Route | None:
     return Route.from_record(record) if isinstance(record, dict) and record.get("status") == AWAITING else None
 
 
+def asked_route(messages: Sequence[Rec]) -> Route | None:
+    """The question the chat put to the customer: only if the last stored message is the assistant asking, with no plan."""
+    if not messages or messages[-1].get("role") != "assistant":
+        return None
+    record = messages[-1].get("planning")
+    return Route.from_record(record) if isinstance(record, dict) and record.get("status") == ASKED else None
+
+
 # --- the steps ------------------------------------------------------------------------------------------
 
 
@@ -191,10 +204,21 @@ def ask_text(route: Route) -> str:
     return "\n\n".join(p for p in parts if p)
 
 
-def execute_prompt(steps: Sequence[Step], findings: str = "") -> str:
-    """The plan to carry out, with what the lookups before it found."""
+def _rows_text(rows: Sequence[Rec]) -> str:
+    return json.dumps(list(rows), ensure_ascii=False)
+
+
+def execute_prompt(steps: Sequence[Step], findings: str = "", facts: Sequence[Rec] = ()) -> str:
+    """The plan to carry out, with what the lookups before it found, and the facts they read as they stand now."""
     body = fill(EXECUTE_PROMPT, steps=numbered(steps))
-    return f"{body}\n\nWhat you found while planning:\n{findings}" if findings else body
+    if findings:
+        body += f"\n\nWhat you found while planning:\n{findings}"
+    return body + "\n\n" + fill(READ_FACTS, facts=_rows_text(facts)) if facts else body
+
+
+def asked_prompt(question: str, facts: Sequence[Rec]) -> str:
+    """What the answer to the chat's own question is sent: the question, and the facts read before asking."""
+    return fill(ASKED_PROMPT, question=question, facts=_rows_text(facts))
 
 
 def is_no_revision(steps: Sequence[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> bool:

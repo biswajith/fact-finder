@@ -27,6 +27,7 @@ class TurnState:
     messages: list[ChatMessage]  # what the model is sent: the prefix, the history, the state, the message, then the turn's own
     effort: str | None  # the reasoning effort of the compose call; None when there is no compose step
     pending: Route | None = None  # the plan that waited for this message
+    asked: Route | None = None  # the question the chat put to the customer, which this message answers
     route: Route | None = None
     text_parts: list[str] = field(default_factory=list)  # what the customer was shown (and the reply that is stored)
     steps: list[Rec] = field(default_factory=list)  # the tool runs, as the reply keeps them

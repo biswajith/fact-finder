@@ -158,9 +158,9 @@ the model writes one row per event, and code checks its date and time against th
      with `ok: true`. The guard refuses a change the plan does not list
      (`src/fact_extractor/chat/guards.py:58-60` `def check_listed`; D 9.22). **APP: guard bypass**, high priority. Owner: `chat`.
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
-       (`src/fact_extractor/chat/plan.py:34` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
+       (`src/fact_extractor/chat/plan.py:35` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:256` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:264` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.27).
      A keyed value should go through `set_value` (D 9.3). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent

@@ -367,7 +367,7 @@ async def test_planning_can_end_with_a_question_instead_of_a_plan(ws, svc):
     events = await run(ws, svc, model, planning("always"), "The liability limit should be $2M")
     final = events[-1]["message"]
     assert final["text"].startswith("Which limit do you mean")
-    assert final["planning"]["question"].startswith("Which limit") and "status" not in final["planning"]
+    assert final["planning"]["question"].startswith("Which limit") and final["planning"]["status"] == "asked"
     assert "asked the customer" in final["planning"]["note"] and not final["planning"].get("steps")
     assert P.pending_plan(ChatStore(ws.bid).messages()) is None  # the answer is routed like any new message, not judged as approval
 

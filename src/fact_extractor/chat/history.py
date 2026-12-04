@@ -2,7 +2,8 @@
 
 The history is trimmed in blocks, not as a sliding window, so the prefix the API caches stays the same from turn to turn: up to
 HISTORY_MAX messages are sent whole; past that the start jumps in steps of HISTORY_BLOCK. The history holds only the text of
-questions and answers, never tool results: a follow-up must search again.
+questions and answers, never tool results: a follow-up must search again. The one exception is not in the history: after a plan that
+waits for a yes and after the chat's own question, the next message is handed the facts planning read (DECISIONS 9.39).
 """
 
 from __future__ import annotations

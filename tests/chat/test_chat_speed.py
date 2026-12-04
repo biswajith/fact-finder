@@ -24,7 +24,7 @@ ONE = Proposal(steps=["Answer with the due dates [f_0000000001] [f_0000000002]"]
 
 
 def test_a_fact_counts_as_read_only_when_a_tool_returned_its_text():
-    assert read_in_full(READ) == {"f_0000000001", "f_0000000002"}  # the sent_before stub does not count
+    assert set(read_in_full(READ)) == {"f_0000000001", "f_0000000002"}  # the sent_before stub does not count
 
 
 def test_every_check_must_hold_to_answer_at_once():

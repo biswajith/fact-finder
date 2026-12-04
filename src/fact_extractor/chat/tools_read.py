@@ -8,7 +8,7 @@ from ..domain import names as N
 from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, text
 from ..domain.types import Json
-from ..ledger import State, document_order
+from ..ledger import Ledger, State, document_order
 from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
@@ -242,6 +242,23 @@ def _listed_names(facts: Sequence[Rec]) -> Rec:
     return out
 
 
+def _fact_line(f: Rec, documents: Documents, by_id: dict[str, Rec]) -> Rec:
+    """A fact as a row: its brief, the keyed value it states, and its own value."""
+    row = points.brief(f, documents, by_id)
+    points.add_value(row, f)
+    if f.get("value"):
+        row["value"] = f["value"]
+    return row
+
+
+def carried_rows(ledger: Ledger, ids: Sequence[str]) -> list[Rec]:
+    """The facts `ids` as they stand in the ledger now, in the order given; a deleted fact, or one no longer there, is left out."""
+    state = ledger.state()
+    by_id = {text(x, "fact_id"): x for x in state.facts}
+    documents = documents_of(ledger)
+    return [_fact_line(f, documents, by_id) for f in (by_id.get(i) for i in ids) if f is not None and not f.get("deleted")]
+
+
 def _about_rows(ctx: Ctx, facts: Sequence[Rec], documents: Documents) -> list[Json]:
     """The facts as search rows; one already sent this turn is its ID with `sent_before`."""
     by_id = {text(x, "fact_id"): x for x in ctx.ledger.state().facts}
@@ -252,11 +269,7 @@ def _about_rows(ctx: Ctx, facts: Sequence[Rec], documents: Documents) -> list[Js
             out.append({"fact_id": fid, "sent_before": True})
             continue
         ctx.sent.add(fid)
-        row = points.brief(f, documents, by_id)
-        points.add_value(row, f)
-        if f.get("value"):
-            row["value"] = f["value"]
-        out.append(row)
+        out.append(_fact_line(f, documents, by_id))
     return out
 
 

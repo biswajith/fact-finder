@@ -37,17 +37,18 @@ from .calls import assistant_msg, system_msg, user_msg
 from .charts import stored_charts
 from .ctx import Ctx
 from .explore import explore, take, write_plan
-from .fastpath import answers_now
+from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
 from .log import TurnLog
 from .plan import (
-    AWAITING, Route, ask_text, change_ids, execute_prompt, pending_plan, shown_plan,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, pending_plan, shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
 from .prompt import state_message, system_prompt
 from .report import build as build_report
 from .rounds import answer, run_rounds
 from .state import TurnState
+from .tools_read import carried_rows
 
 JUDGE_CONTEXT_MESSAGES = 6  # recent chat messages the feedback judge sees, each clipped
 JUDGE_CONTEXT_CHARS = 600
@@ -140,6 +141,7 @@ class Turn:
         stored = store.messages()
         history = model_history(stored)
         pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None else None
+        asked = asked_route(stored) if a.planning is not None else None
         tlog = TurnLog(store, store.session())
         ids: Rec = {"session_id": tlog.session_id, "turn_id": tlog.turn_id}
         store.append_message({**message("user", self.user_text), **ids})
@@ -151,7 +153,7 @@ class Turn:
         messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
         effort = (a.settings or Settings.load()).compose_effort
         return TurnState(a, store, tlog, ctx, self.user_text, history, state_text, cache_key(a.ledger.bid.folder), ids, messages,
-                         effort, pending)
+                         effort, pending, asked)
 
     def first(self) -> Stage:
         s = self.s
@@ -160,6 +162,10 @@ class Turn:
         if s.pending is not None:
             return S.JUDGE
         self.open_route(None)
+        if s.asked is not None and s.asked.read:  # the answer to the chat's own question: explored in full, with what was read before asking
+            rows = carried_rows(self.agent.ledger, s.asked.read)
+            if rows:
+                s.messages.append(system_msg(asked_prompt(s.asked.question, rows)))
         return S.EXPLORE
 
     def open_route(self, feedback: Rec | None) -> None:
@@ -228,7 +234,9 @@ class Turn:
         if s.route.steps:
             s.ctx.plan = s.route.steps
             s.ctx.plan_changes = change_ids(s.route.changes)
-            s.messages.append(system_msg(execute_prompt(s.ctx.plan, s.route.findings)))
+            rows = carried_rows(self.agent.ledger, s.route.read)  # the facts planning read, as they stand now
+            s.ctx.sent |= {text(r, "fact_id") for r in rows}  # a repeat search returns them as `sent_before` stubs
+            s.messages.append(system_msg(execute_prompt(s.ctx.plan, s.route.findings, rows)))
         yield s.plan_event()
         self.goto(S.RUN)
 
@@ -272,8 +280,10 @@ class Turn:
         s = self.s
         route = s.route
         assert route is not None
+        if s.explored:  # not a plan written again after feedback: that keeps what the first turn read
+            route.read = carried_ids(s.explored, [*(st.step for st in route.steps), route.findings, route.question])
         if route.question:
-            route.status = ""  # nothing waits for approval: the answer is routed like any new message
+            route.status = ASKED  # nothing waits for approval: the answer is routed like any new message
             route.add_note("asked the customer instead of planning")
             yield s.say(route.question)
         elif shown_plan(route):

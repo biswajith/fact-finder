@@ -241,6 +241,8 @@ def _chat(out: dict[str, str]) -> None:
     out["plan/explore"] = planprompts.explore_prompt(list(tools.READ_TOOLS), 3)
     out["plan/propose-json"] = planprompts.propose_json_prompt()
     out["plan/execute"] = chat_plan.execute_prompt([chat_plan.Step("Read [f_1]"), chat_plan.Step("Answer", True)], "f_1 says so")
+    out["plan/execute-with-facts"] = chat_plan.execute_prompt([chat_plan.Step("Read [f_1]")], "f_1 says so", [{"fact_id": "f_1", "text": "Bids due March 5"}])
+    out["plan/asked"] = chat_plan.asked_prompt("Which date?", [{"fact_id": "f_1", "text": "Bids due March 5"}])
     out["plan/not-in-plan"] = planprompts.NOT_IN_PLAN.format(id="f_1")
     out["plan/not-made"] = planprompts.NOT_MADE.format(ids="f_1, f_2")
     out["plan/in-conflict"] = planprompts.IN_CONFLICT.format(fact_id="f_1", conflict_id="d:1", title="Two dates")

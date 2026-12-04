@@ -40,3 +40,22 @@ cases:
     say: "Which requirements are mandatory?"
     expect:
       answer: ['SaaS|software-as-a-service', 'SOC 2', 'Entra|single sign-on|SSO', 'train', 'March 31, 2027|2027-03-31']
+
+  # --- the next message is handed the facts planning read (DECISIONS 9.39) -----------------------------
+  # Two messages each; the runner plays the second: it answers "Yes, go ahead." to a plan that waits (run with
+  # planning_approval "always": under "risky" a chart plan runs at once and only the sentence in plan-execute.md is
+  # measured), and a question gets `if_asked`. The reply is checked as text: the chart's own bars (A-F: 30, 20, 10,
+  # 15, 5, 20) and the dates it cites are in the stored chart, which this runner cannot read, so compare those by hand.
+  - id: carry-dates-chart
+    kind: carry
+    say: "make a chart for the dates identified"
+    if_asked: "The identified bid schedule and related opportunity dates."
+    expect:
+      answer: ['\[\[chart:c_', 'go-live|go live', 'disput|disagree|conflict|unresolved']
+
+  - id: carry-criteria-chart
+    kind: carry
+    say: "can you make a bar chart for the scoring criteria?"
+    if_asked: "include F"
+    expect:
+      answer: ['\[\[chart:c_', '\bF\b']

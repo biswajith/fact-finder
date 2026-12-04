@@ -26,6 +26,8 @@ from ..llm import ChatMessage
 from .ctx import Proposal
 
 _FACT_ID = re.compile(r"\bf_[0-9a-f]{10}\b")
+_NAMED_ID = re.compile(r"\bf_[0-9A-Za-z]+\b")
+CARRY_MAX = 40  # facts handed over to the next message: Caldera's dates turn read about 40
 
 
 def _rows(result: Json) -> Iterator[Rec]:
@@ -39,9 +41,10 @@ def _rows(result: Json) -> Iterator[Rec]:
         yield from recs(one, "hits")
 
 
-def read_in_full(messages: Sequence[ChatMessage]) -> set[str]:
-    """The facts a tool returned in full this turn: a row with its ID and its text, not a `sent_before` stub."""
-    out: set[str] = set()
+def read_in_full(messages: Sequence[ChatMessage]) -> list[str]:
+    """The facts a tool returned in full this turn, in the order they were read: a row with its ID and its text, not a
+    `sent_before` stub."""
+    out: dict[str, None] = {}
     for m in messages:
         if m.get("role") != "tool":
             continue
@@ -52,14 +55,22 @@ def read_in_full(messages: Sequence[ChatMessage]) -> set[str]:
         for row in _rows(result):
             fid, line = row.get("fact_id"), row.get("text")
             if isinstance(fid, str) and isinstance(line, str) and line and not row.get("sent_before"):
-                out.add(fid)
-    return out
+                out[fid] = None
+    return list(out)
 
 
 def answers_now(proposed: Proposal, explored: Sequence[ChatMessage], *, composing: bool) -> bool:
     """Every check for answering the plan at once holds (see the module docstring)."""
     if not (proposed.answer_only and composing and len(proposed.steps) == 1 and not proposed.changes and not proposed.assumed):
         return False
-    read = read_in_full(explored)
+    read = set(read_in_full(explored))
     named = set(_FACT_ID.findall(" ".join([*proposed.steps, proposed.findings])))
     return bool(read) and named <= read
+
+
+def carried_ids(explored: Sequence[ChatMessage], named_in: Sequence[str]) -> list[str]:
+    """The facts planning read in full that the next message gets again (DECISIONS 9.39): those the texts `named_in` (the steps,
+    the findings, the question) name first, then the rest in the order they were read; at most CARRY_MAX."""
+    read = read_in_full(explored)
+    named = set(_NAMED_ID.findall(" ".join(named_in)))
+    return ([i for i in read if i in named] + [i for i in read if i not in named])[:CARRY_MAX]
