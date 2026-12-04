@@ -1,4 +1,6 @@
 // The events of a chat message's stream (server-sent events). The stream is not in the OpenAPI schema, so its shape is here.
+import type { components } from '../api.gen';
+
 export interface ToolStep {
   name: string;
   label: string;
@@ -19,6 +21,9 @@ export interface Planning {
   changes?: { op: string; id: string }[];
 }
 
+/** What the chat changed in a reply, and what its plan listed but did not change (made by the server, never the model). */
+export type Report = components['schemas']['ReportView'];
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -27,6 +32,7 @@ export interface ChatMessage {
   tools?: ToolStep[];
   conflict_ids?: string[];
   planning?: Planning | null;
+  report?: Report | null;
 }
 
 export type ChatEvent =

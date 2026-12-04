@@ -180,10 +180,17 @@ def scripted_chat(runs: Path) -> ChatByMessage:
         "When is go-live?": [
             [chatkit.call("search", "a", query="go-live date")],
             [chatkit.call("propose_plan", "p", steps=["Look up the go-live date", "Answer"], changes=[], findings=f"[{golive}] gives the date.")],
-            [chatkit.call("update_plan", "u", done=[1])],
+            [chatkit.call("update_plan", "u", done=[1, 2])],
             [GOLIVE.format(fact=golive)],
         ],
         "Write the solicitation number out in full": [[plan]],
+        # A plan that lists an edit and never makes it: the reply's report says so, and the plan's line says not every step was done.
+        "Change the full-time employee count to 2,500": [
+            [chatkit.call("propose_plan", "p", steps=[f"Change [{full}] to say 2,500", "Answer"], changes=[{"op": "edit", "id": full}],
+                          findings=f"[{full}] says 2,459.")],
+            [chatkit.call("update_plan", "u", done=[2])],
+            ["I could not change the count."],
+        ],
         "Summarise the bid": [
             [chatkit.call("search", "s", query="scope")],
             [chatkit.call("propose_plan", "p", steps=["Write the summary", "Answer"], changes=[], findings="The customer wants a summary.")],
@@ -222,7 +229,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
         ],
         "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
             [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),
-             chatkit.call("update_plan", "v", done=[1])],
+             chatkit.call("update_plan", "v", done=[1, 2])],
             ["Done: the solicitation number is written out in full."],
         ],
     })

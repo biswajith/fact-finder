@@ -7,6 +7,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import styles from './Chat.module.css';
 import { ChatMarkdown } from './Markdown';
 import { Tools, WorkLine } from './PlanViews';
+import { ReportBlock } from './ReportBlock';
 
 /** The conflicts the assistant raised or showed, as the same cards the Conflicts page has, each with a link into it. */
 export function ConflictRefs({ ids }: { ids: string[] }) {
@@ -23,7 +24,7 @@ export function ConflictRefs({ ids }: { ids: string[] }) {
   );
 }
 
-interface Shown { role: 'user' | 'assistant'; text: string; tools: ToolStep[]; conflictIds: string[]; planning: ChatMessage['planning']; streaming?: boolean }
+interface Shown { role: 'user' | 'assistant'; text: string; tools: ToolStep[]; conflictIds: string[]; planning: ChatMessage['planning']; report?: ChatMessage['report']; streaming?: boolean }
 
 /** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. */
 export function Message({ bid, m, waiting }: { bid: string; m: Shown; waiting?: boolean }) {
@@ -37,8 +38,9 @@ export function Message({ bid, m, waiting }: { bid: string; m: Shown; waiting?: 
       {waiting && <div className={styles.small}>Waiting for your go-ahead on the plan below.</div>}
       {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} />}
       {m.conflictIds.length > 0 && <ConflictRefs ids={m.conflictIds} />}
+      {m.report && <ReportBlock bid={bid} report={m.report} />}
     </div>
   );
 }
 
-export const shownOf = (m: ChatMessage): Shown => ({ role: m.role, text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning });
+export const shownOf = (m: ChatMessage): Shown => ({ role: m.role, text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning, report: m.report });

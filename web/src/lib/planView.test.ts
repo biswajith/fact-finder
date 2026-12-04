@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { busyLabel, carriedOutPlans, planLines, planMessage, planOf, workLabel } from './planView';
+import { busyLabel, carriedOutPlans, changeWord, isFactId, planLines, planMessage, planOf, workLabel } from './planView';
 
 const TEXT = 'Plan:\n1. Change [f_aec41fd5ff] to state the number in full\n2. Answer\n\nI am assuming: You meant the RFP.\n\nShall I go ahead? You can also tell me what to change.';
 
@@ -12,7 +12,7 @@ describe('planOf', () => {
   it('takes the steps from the server and leaves the plan lines, the assumption and the question out of the words', () => {
     const p = planOf(TEXT, { status: 'awaiting_approval', steps: [{ step: 'Change [f_aec41fd5ff] to state the number in full', done: false }, { step: 'Answer', done: true }], assumed: 'You meant the RFP.', changes: [{ op: 'edit', id: 'f_aec41fd5ff' }] });
     expect(p?.steps.map((s) => [s.text, s.done])).toEqual([['Change [f_aec41fd5ff] to state the number in full', false], ['Answer', true]]);
-    expect(p).toMatchObject({ awaiting: true, assumed: 'You meant the RFP.', changes: 1, body: '' });
+    expect(p).toMatchObject({ awaiting: true, assumed: 'You meant the RFP.', changes: [{ op: 'edit', id: 'f_aec41fd5ff' }], body: '' });
   });
 
   it('reads the steps from the text when the server sent none', () => {
@@ -29,10 +29,20 @@ describe('planOf', () => {
 
   it('folds the plan into one line: proposed, working, or worked through', () => {
     const plan = planOf('Done.', { steps: [{ step: 'Look it up', done: true }, { step: 'Answer', done: false }] })!;
-    expect(workLabel(plan, [])).toBe('Worked through 2 steps');
+    const all = planOf('Done.', { steps: [{ step: 'Look it up', done: true }, { step: 'Answer', done: true }] })!;
+    expect(workLabel(all, [])).toBe('Worked through 2 steps');
     expect(workLabel(plan, [], true)).toBe('Working through 2 steps · 1 done');
-    expect(workLabel(plan, [{ name: 'search', label: 'Searched', ok: false }])).toBe('Worked through 2 steps · 1 tool failed');
+    expect(workLabel(all, [{ name: 'search', label: 'Searched', ok: false }])).toBe('Worked through 2 steps · 1 tool failed');
     expect(workLabel({ ...plan, awaiting: true }, [])).toBe('Proposed a plan of 2 steps');
+  });
+
+  it('says how many steps were done when the turn is over and not all of them were', () => {
+    const some = planOf('Done.', { status: 'approved', steps: [{ step: 'Edit it', done: false }, { step: 'Look it up', done: true }, { step: 'Answer', done: true }] })!;
+    expect(workLabel(some, [])).toBe('Did 2 of 3 steps you approved');
+    expect(workLabel(some, [{ name: 'edit_fact', label: 'Edited', ok: false }])).toBe('Did 2 of 3 steps you approved · 1 tool failed');
+    expect(workLabel(some, [], true)).toBe('Working through 3 steps · 2 done');
+    const none = planOf('Done.', { steps: [{ step: 'Answer', done: false }] })!;
+    expect(workLabel(none, [])).toBe('Did 0 of 1 step');
   });
 
   it('says when the plan was one the customer approved', () => {
@@ -88,5 +98,20 @@ describe('planMessage', () => {
   it('leaves short lists in the sentence and ignores other messages', () => {
     expect(planMessage('Plan: 1. check dates, including May and June; 2. report')?.steps[0].items).toEqual([]);
     expect(planMessage('The plan is fine.')).toBeNull();
+  });
+});
+
+describe('the changes a plan lists', () => {
+  it('words each operation and tells a fact from a conflict or a matrix row', () => {
+    expect(['edit', 'delete', 'resolve', 'matrix'].map(changeWord)).toEqual(['Edit', 'Delete', 'Resolve conflict', 'Matrix row']);
+    expect(isFactId('f_d1')).toBe(true);
+    expect(isFactId('c_12')).toBe(false);
+    expect(isFactId('R-4.2')).toBe(false);
+  });
+
+  it('keeps the listed changes of the plan, none when it lists none', () => {
+    const listed = planOf('Done.', { steps: [{ step: 'Edit it', done: false }], changes: [{ op: 'edit', id: 'f_d1' }, { op: 'matrix', id: 'R-1' }] })!;
+    expect(listed.changes).toEqual([{ op: 'edit', id: 'f_d1' }, { op: 'matrix', id: 'R-1' }]);
+    expect(planOf('Done.', { steps: [{ step: 'Answer', done: true }] })!.changes).toEqual([]);
   });
 });

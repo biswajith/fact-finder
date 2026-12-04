@@ -927,7 +927,7 @@ def as_chatted_now(stored: dict) -> dict:
     text = json.dumps(stored)
     assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
     text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
-    # a plan step may name a conflict by its own ID (DECISIONS 12.20)
+    # a plan step may name a conflict by its own ID (DECISIONS 9.20)
     text = text.replace("only IDs a tool returned; when a step covers more",
                         "only IDs a tool returned (a conflict by its own ID as the tools gave it, like [d:0123456789] or "
                         "[q:f_0123456789]; never rewrite it as a fact ID); when a step covers more")
@@ -962,7 +962,12 @@ def without_speaker_names(turn: dict) -> dict:
 
 
 def test_scripted_chat_turn_matches():
-    assert without_speaker_names(produce_chat_turn()) == as_chatted_now(load.read("chat_turn"))
+    now = without_speaker_names(produce_chat_turn())
+    # Since DECISIONS 9.38 the reply carries a report of what the chat changed, built by code; the recording has none.
+    for report in (now["reply"].pop("report"), now["events"][-1]["message"].pop("report")):
+        assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
+        assert report["not_made"] == []
+    assert now == as_chatted_now(load.read("chat_turn"))
 
 
 def test_durham_copy_is_the_stored_bid():

@@ -65,7 +65,9 @@ The server builds the services once (`api/services.py`): the chat model (`llm/ch
 - **One cached prefix.** The system prompt is static, the history is cut in blocks, every call of a turn sends the same tool
   list, and all calls about one bid share a `cache_key`. Change any of these only with the cache in mind.
 - **Wording is measured.** The system prompt, the tool descriptions and the planning prompts were tuned with `fact-extractor eval
-  chat`; the prompt bytes are pinned by the prompt snapshot (`tests/test_prompt_snapshot.py`). Change them only with a measurement.
+  chat`; the prompt bytes are pinned by the prompt snapshot (`tests/test_prompt_snapshot.py`), and the scripted turn in
+  `tests/golden/test_old_matches.py` (`test_scripted_chat_turn_matches`) pins the system prompt, the tool lists and every
+  message the model is sent. Change them only with a measurement.
 
 ## 3. The turn
 
@@ -96,7 +98,7 @@ START ──> JUDGE ──> CANCEL  ──────────────�
 | SHOW | A plan that need not wait is shown, then carried out with the lookups still in view. A one-step plan the lookups already answer (`fastpath`) goes straight to compose and then FINISH, with no RUN ("answered from the lookups") |
 | RUN | The tool loop (section 6), then the compose call |
 | WAIT | A running plan was proposed again with a change that needs a yes: nothing more runs this turn |
-| FINISH | Clean the marker lines, store the reply with its tool steps, conflict IDs and plan record, close the log, emit `done` |
+| FINISH | Clean the marker lines, store the reply with its tool steps, conflict IDs, plan record and report (below), close the log, emit `done` |
 
 The plan record (`Route.record()`) is stored on the assistant message as `planning`: steps (with `done`), findings, changes,
 assumed, question, `ask_reason`, status (`awaiting_approval`, `approved`, `cancelled` or empty) and the judge's feedback. The next
@@ -152,6 +154,13 @@ change." Nothing else runs in that turn.
 - A running plan may be proposed again twice per turn (`MAX_REPLANS`) to list a change it missed. The new plan is checked with
   `why_ask`; if it now needs a yes, the turn goes to WAIT.
 - An edit to the text of a fact that sits in an open conflict is sent back once per fact, pointing to `resolve_conflict`.
+
+### Reporting back
+
+At FINISH, code (not the model) puts a `report` on the stored reply (`report.py`, DECISIONS 9.38): `changed`, the Changes
+page's rows for the entries the chat wrote this turn, and `not_made`, the plan's listed changes no tool made, each with a label.
+A turn that changed nothing and left nothing unmade has no `report`. It is never sent to the model. The page draws it under the
+reply as "What changed".
 
 ## 5. The feedback judge
 
@@ -288,7 +297,7 @@ check is skipped and the fact stays.
 Clearing the chat ends the session and keeps its file. Each event carries the session, turn and sequence number:
 `user_message`, `route`, `feedback` (with the Decisions call), `plan`, `llm_call` (purpose, round, tools offered and allowed,
 tool calls, input, cached and output tokens, seconds; a write-up's own two calls are `writeup_plan` and `writeup_write`), `breakdown` (the question's parts),
-`winners` and `winners_found` (a replaced fact's follow-up), `tool`, `consistency_check`, `unmade_changes`, `assistant_message`, and `turn_end` (totals
+`winners` and `winners_found` (a replaced fact's follow-up), `tool`, `consistency_check`, `unmade_changes`, `assistant_message` (with the report's IDs when there is one), and `turn_end` (totals
 and an estimated cost from `llm/cost.py`). A failed log write is counted, never raised. The Developer page's Chat log tab reads
 these (`GET /api/bids/{bid}/chat/sessions`).
 
@@ -314,7 +323,7 @@ spread of one configuration.
 | --- | --- | --- |
 | What a tool does | its handler in `tools_read.py` / `tools_write.py` | `tests/chat/` for the tool |
 | A tool's arguments | `args.py` (the schema follows) | |
-| A tool's description, a rule, a planning prompt | `prompts/tools.md`, `prompts/system.md`, `prompts/plan-*.md` and the other files in `chat/prompts/` | measure with `eval chat`; regenerate the prompt snapshot (`tests/test_prompt_snapshot.py`) |
+| A tool's description, a rule, a planning prompt | `prompts/tools.md`, `prompts/system.md`, `prompts/plan-*.md` and the other files in `chat/prompts/` | measure with `eval chat`; regenerate the prompt snapshot (`tests/test_prompt_snapshot.py`); update the golden chat turn (`tests/golden/`) |
 | When a plan waits | `plan.why_ask` | DECISIONS 9.23 |
 | A new refusal | `guards.py`, with the reason in its docstring | |
 | Round limits | `EXPLORE_ROUNDS` (`explore.py`), `MAX_ROUNDS`, `PLAN_ROUNDS` (`rounds.py`) | |

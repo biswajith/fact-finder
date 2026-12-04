@@ -613,9 +613,24 @@ class OverviewView(Wire):
     by_category: dict[str, int]
 
 
+class NotMadeView(Wire):
+    """A change the plan listed that the chat did not make: the ID and what it is (a fact's text, a conflict's title)."""
+
+    id: str
+    label: str
+
+
+class ReportView(Wire):
+    """What the chat changed in this reply (the Changes page's rows) and what its plan listed but did not change."""
+
+    changed: list[ChangeView]
+    not_made: list[NotMadeView]
+
+
 class ChatMessageView(Open):
     role: str
     text: str = ""
+    report: ReportView | None = None
 
 
 class SessionDetail(Wire):

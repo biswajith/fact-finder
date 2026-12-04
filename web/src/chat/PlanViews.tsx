@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { Button, Disclosure, DisclosurePanel, DisclosureTitle, TextArea } from '@adobe/react-spectrum';
 import { splitFactTokens } from '../lib/factTokens';
-import { planLines, workLabel, type PlanShown } from '../lib/planView';
+import { changeWord, isFactId, planLines, workLabel, type PlanShown } from '../lib/planView';
+import { useConflicts } from '../api/conflictQueries';
 import { CiteChip } from './CiteChip';
 import type { Planning, ToolStep } from '../lib/chatEvents';
 import styles from './Chat.module.css';
@@ -12,13 +13,14 @@ function StepText({ bid, text }: { bid: string; text: string }) {
 }
 
 /** The numbered steps of a plan, a long list of topics as tags, and what it assumed. */
-function Steps({ bid, plan }: { bid: string; plan: PlanShown }) {
+function Steps({ bid, plan, finished }: { bid: string; plan: PlanShown; finished?: boolean }) {
   return (
     <>
       <ol className={styles.steps}>
         {plan.steps.map((s, i) => (
           <li key={i} className={s.done ? styles.done : undefined}>
             <StepText bid={bid} text={s.text} />
+            {finished && !s.done && <span className={styles.notDone}> (not done)</span>}
             {s.items.length > 0 && <ul className={styles.items} aria-label="Including">{s.items.map((x) => <li key={x}>{x}</li>)}</ul>}
           </li>
         ))}
@@ -43,7 +45,7 @@ export function WorkLine({ bid, plan, tools, streaming }: { bid: string; plan: P
     <Disclosure isQuiet UNSAFE_className={styles.work}>
       <DisclosureTitle>{workLabel(plan, tools, streaming)}</DisclosureTitle>
       <DisclosurePanel>
-        <Steps bid={bid} plan={plan} />
+        <Steps bid={bid} plan={plan} finished={!streaming && !plan.awaiting} />
         <Tools tools={tools} />
       </DisclosurePanel>
     </Disclosure>
@@ -74,13 +76,32 @@ function PlanReply({ planning, disabled, onSend }: { planning: Planning; disable
   );
 }
 
+/** The changes the waiting plan holds, one a line: what it would do and to which fact (as its chip), conflict or matrix row. */
+function TrayChanges({ bid, changes }: { bid: string; changes: PlanShown['changes'] }) {
+  const conflicts = useConflicts(bid);
+  if (changes.length === 0) return null;
+  return (
+    <>
+    <div className={styles.small}>It would change:</div>
+    <ul className={styles.reportList} aria-label="It would change">
+      {changes.map((c) => (
+        <li key={`${c.op}-${c.id}`}>
+          <span className={styles.changeWord}>{changeWord(c.op)}</span>
+          {isFactId(c.id) ? <CiteChip bid={bid} id={c.id} /> : <span>{c.op === 'resolve' ? (conflicts.data?.find((x) => x.id === c.id)?.title ?? c.id) : c.id}</span>}
+        </li>
+      ))}
+    </ul>
+    </>
+  );
+}
+
 /** Above the message box: the plan the assistant waits on, what it would change, and the answer to it. */
 export function PlanTray({ bid, plan, planning, disabled, onSend }: { bid: string; plan: PlanShown; planning: Planning; disabled: boolean; onSend: (text: string) => void }) {
   return (
     <section className={styles.tray} aria-label="Plan waiting for your answer">
       <div className={styles.trayHead}>Plan · {plan.steps.length} {plan.steps.length === 1 ? 'step' : 'steps'}</div>
       <Steps bid={bid} plan={plan} />
-      {plan.changes > 0 && <p className={styles.small}>It would change {plan.changes} {plan.changes === 1 ? 'record' : 'records'}.</p>}
+      <TrayChanges bid={bid} changes={plan.changes} />
       <PlanReply planning={planning} disabled={disabled} onSend={onSend} />
     </section>
   );

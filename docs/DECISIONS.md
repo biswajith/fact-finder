@@ -564,7 +564,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Restore writes an undo for each live change.
    - Reopening a conflict undoes its resolve, and the conflict's changes go with it.
    - Sources: `ledger/entries.py:1`; `ledger/service.py:155`; `ledger/service.py:146`; `ledger/service.py:320`; how-the-chat-works.html:335.
-3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py`):
+3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py` and by the golden chat turn, `tests/golden/test_old_matches.py`):
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.
    3. Never resolve a conflict without the customer's stated choice. A changed value updates every fact that states it.
@@ -720,6 +720,23 @@ Per-type reading rules (`playbooks/*.md`):
     - The replaced-fact follow-up (35) skips `same_section`: those facts were shown, not read.
     - Measured: not yet. New case `mandatory-list` in `evals/chat/caldera.yaml`; it calls a model, so it runs only with a yes.
     - Sources: `chat/tools_read.py` `section_facts`, `get_fact_tool`; `chat/prompts/tools.md` (GET_FACT); `chat/winners.py` `_read_only`; tests `tests/chat/test_chat_loop.py`.
+
+38. **A reply that changed something says what it changed, built by code, not written by the model** (2026-12-04). The chat
+    planned and ticked off its steps, but the reply was only the model's answer: the customer had to work out from the prose
+    what had changed, a step left undone looked like one still to do, and a plan waiting for a yes said "It would change 2
+    records" without saying which.
+    - The stored reply gets `report`: `changed`, the Changes page's own rows (`Ledger.corrections`) for the entries the chat
+      wrote this turn (after `Ctx.log_start`, `source` chat; an undo counts for the entry it undoes), and `not_made`, the
+      plan's listed changes no tool made (`guards.unmade`), each with a label. No `report` when both are empty. It is built
+      from the ledger, so it cannot claim a change that was not made, and it words a change exactly as the Changes page does.
+    - The report is never sent to the model (history sends the text only), so no prompt byte changed and no measurement was
+      needed; the reply's own "not made" sentence (`NOT_MADE_NOTE`) stays. A failure building it leaves it off the reply.
+    - The page shows it under the reply ("What changed": Changed / Not changed), says "Did 2 of 3 steps" when a finished turn
+      left steps undone and marks those steps, and the plan tray lists each change the plan would make.
+    - The golden chat turn (`tests/golden/test_old_matches.py`) takes the report off before comparing and checks it on its own.
+      For the Java port: a new field on the stored message, nothing else changed.
+    - Sources: `chat/report.py`; `chat/turn.py` `_report`; `api/wire.py` `ReportView`; `web/src/chat/PlanViews.tsx`;
+      `web/src/lib/planView.ts`; tests `tests/chat/test_chat_report.py`.
 
 ## 10. Summaries
 

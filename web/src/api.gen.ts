@@ -1305,6 +1305,7 @@ export interface components {
         };
         /** ChatMessageView */
         ChatMessageView: {
+            report?: components["schemas"]["ReportView"] | null;
             /** Role */
             role: string;
             /**
@@ -2085,6 +2086,16 @@ export interface components {
             /** Unplaced */
             unplaced: components["schemas"]["MatrixRowView"][];
         };
+        /**
+         * NotMadeView
+         * @description A change the plan listed that the chat did not make: the ID and what it is (a fact's text, a conflict's title).
+         */
+        NotMadeView: {
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
         /** Ok */
         Ok: {
             /**
@@ -2304,6 +2315,16 @@ export interface components {
             ok: boolean;
             /** Relation Id */
             relation_id?: string | null;
+        };
+        /**
+         * ReportView
+         * @description What the chat changed in this reply (the Changes page's rows) and what its plan listed but did not change.
+         */
+        ReportView: {
+            /** Changed */
+            changed: components["schemas"]["ChangeView"][];
+            /** Not Made */
+            not_made: components["schemas"]["NotMadeView"][];
         };
         /** ResolveIn */
         ResolveIn: {

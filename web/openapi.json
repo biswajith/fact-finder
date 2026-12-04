@@ -488,6 +488,16 @@
       "ChatMessageView": {
         "additionalProperties": true,
         "properties": {
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -2388,6 +2398,26 @@
         "title": "MatrixView",
         "type": "object"
       },
+      "NotMadeView": {
+        "additionalProperties": false,
+        "description": "A change the plan listed that the chat did not make: the ID and what it is (a fact's text, a conflict's title).",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "NotMadeView",
+        "type": "object"
+      },
       "Ok": {
         "additionalProperties": false,
         "properties": {
@@ -2898,6 +2928,32 @@
           "facts"
         ],
         "title": "RelationDone",
+        "type": "object"
+      },
+      "ReportView": {
+        "additionalProperties": false,
+        "description": "What the chat changed in this reply (the Changes page's rows) and what its plan listed but did not change.",
+        "properties": {
+          "changed": {
+            "items": {
+              "$ref": "#/components/schemas/ChangeView"
+            },
+            "title": "Changed",
+            "type": "array"
+          },
+          "not_made": {
+            "items": {
+              "$ref": "#/components/schemas/NotMadeView"
+            },
+            "title": "Not Made",
+            "type": "array"
+          }
+        },
+        "required": [
+          "changed",
+          "not_made"
+        ],
+        "title": "ReportView",
         "type": "object"
       },
       "ResolveIn": {

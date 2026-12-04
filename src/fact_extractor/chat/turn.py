@@ -24,7 +24,7 @@ from __future__ import annotations
 from collections.abc import AsyncIterator, Awaitable, Callable
 from enum import Enum
 
-from ..domain.records import Rec
+from ..domain.records import Rec, recs, sub, text
 from ..domain.types import Json
 from ..ledger import entries
 from ..llm import ChatMessage, ModelUnavailable
@@ -45,6 +45,7 @@ from .plan import (
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
 from .prompt import state_message, system_prompt
+from .report import build as build_report
 from .rounds import answer, run_rounds
 from .state import TurnState
 
@@ -99,6 +100,14 @@ def judge_context(history: list[dict[str, str]], state: str) -> str:
 
 def as_messages(history: list[dict[str, str]]) -> list[ChatMessage]:
     return [user_msg(m["content"]) if m["role"] == "user" else assistant_msg(m["content"]) for m in history]
+
+
+def _report_ids(reply: Rec) -> Rec:
+    """The report as the log keeps it: the IDs changed and the IDs not made; nothing when the reply has no report."""
+    report = sub(reply, "report")
+    if not report:
+        return {}
+    return {"report": {"changed": [text(c, "id") for c in recs(report, "changed")], "not_made": [text(n, "id") for n in recs(report, "not_made")]}}
 
 
 class Turn:
@@ -316,6 +325,16 @@ class Turn:
         yield s.plan_event()
         self.goto(S.FINISH)
 
+    def _report(self, reply: Rec) -> None:
+        """Put what the chat changed this turn, and what its plan left unmade, on the reply. A failure leaves it off."""
+        try:
+            report = build_report(self.s.ctx, self.s.route)
+        except Exception:  # the report must never break the chat
+            self.s.tlog.write_errors += 1
+            return
+        if report is not None:
+            reply["report"] = report
+
     async def _finish(self) -> AsyncIterator[Rec]:
         """Clean the answer, store it, close the log, and end the stream."""
         s = self.s
@@ -328,12 +347,13 @@ class Turn:
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
             reply["planning"] = s.route.record()
+        self._report(reply)
         try:
             s.store.append_message(reply)
         except Exception:  # the log must never break the chat
             s.tlog.write_errors += 1
         s.tlog.log("assistant_message", text=reply["text"], tools=len(s.steps), conflict_ids=reply["conflict_ids"],
-                   planning=reply.get("planning"))
+                   planning=reply.get("planning"), **_report_ids(reply))
         s.tlog.end(s.error)
         self.goto(S.DONE)
         yield {"type": "done", "message": reply}

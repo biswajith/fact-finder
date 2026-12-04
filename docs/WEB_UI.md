@@ -214,10 +214,10 @@ pair check, the build, then every summary section.
 | `changed` | `what`: `facts`, `conflicts`, `summaries` | The page must reload these |
 | `conflict` | `conflict_id` | The agent raised a conflict for the customer to choose |
 | `error` | `message` | Something failed; the stream still ends with `done` |
-| `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record) |
+| `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.38) |
 
 The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
-`useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status, and `Markdown.tsx` draws the reply with its
+`useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status (the steps done and not done, and in the tray each change the plan would make) and the report under a reply ("What changed"), and `Markdown.tsx` draws the reply with its
 `[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`), `[[summary:]]` (`WriteupBlock`) and `[[chart:]]` (`ChartBlock`) lines.
 
 How a turn runs, the plan and when it waits for a yes, the judge, the tools and their guards, the prompts and the session log:

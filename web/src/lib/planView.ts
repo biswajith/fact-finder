@@ -44,8 +44,8 @@ export interface PlanShown {
   steps: PlanStep[];
   /** What the plan assumed, in the assistant's words. */
   assumed: string;
-  /** How many facts or conflicts it would change. */
-  changes: number;
+  /** The facts, conflicts and matrix rows it would change. */
+  changes: { op: string; id: string }[];
   /** The assistant showed the plan and waits for a yes. */
   awaiting: boolean;
   /** The customer said yes to this plan before it ran. */
@@ -65,7 +65,7 @@ function stepsOf(given: PlanStepState[], parsed: PlanStep[]): PlanStep[] {
 
 function metaOf(planning: Planning | null | undefined) {
   const p = planning ?? {};
-  return { assumed: p.assumed ?? '', changes: (p.changes ?? []).length, awaiting: p.status === 'awaiting_approval', approved: p.status === 'approved' };
+  return { assumed: p.assumed ?? '', changes: p.changes ?? [], awaiting: p.status === 'awaiting_approval', approved: p.status === 'approved' };
 }
 
 /** The plan of a message, from the server's steps when it sent them, else read from the text; null for a message without one. */
@@ -80,6 +80,14 @@ export function planOf(text: string, planning?: Planning | null): PlanShown | nu
   };
 }
 
+const CHANGE_WORD: Record<string, string> = { edit: 'Edit', delete: 'Delete', resolve: 'Resolve conflict', matrix: 'Matrix row' };
+
+/** A change a plan lists in plain words: "Edit", "Delete", "Resolve conflict", "Matrix row". */
+export const changeWord = (op: string): string => CHANGE_WORD[op] ?? op;
+
+/** Whether an ID is a fact's (shown as its chip), not a conflict's or a matrix row's. */
+export const isFactId = (id: string): boolean => /^[fu]_/.test(id);
+
 const count = (n: number, one: string, many: string): string => `${n} ${n === 1 ? one : many}`;
 
 /** The one line a plan is folded into above the answer. */
@@ -88,8 +96,9 @@ export function workLabel(plan: PlanShown, tools: ToolStep[], streaming = false)
   if (plan.awaiting) return `Proposed a plan of ${n}`;
   const failed = tools.filter((t) => !t.ok).length;
   const tail = failed ? ` · ${count(failed, 'tool', 'tools')} failed` : '';
-  if (!streaming) return `Worked through ${n}${plan.approved ? ' you approved' : ''}${tail}`;
   const done = plan.steps.filter((s) => s.done).length;
+  const approved = plan.approved ? ' you approved' : '';
+  if (!streaming) return `${done < plan.steps.length ? `Did ${done} of ${n}` : `Worked through ${n}`}${approved}${tail}`;
   return `Working through ${n}${done ? ` · ${done} done` : ''}${tail}`;
 }
 
