@@ -41,9 +41,15 @@ def replaced(old, new_doc, new_id, kind="REPLACES"):
             "relations": [rel(kind, (new_doc, new_id), (old["doc_id"], old["fact_id"]), f"r_{old['fact_id']}")]}
 
 
+def kept(old, new_doc, new_id, name="Addendum 1"):
+    """The old fact as the ladder leaves it when `new_doc`'s statement replaces its place but gives its key no value."""
+    return {**old, "stale": f"not restated in {name}",
+            "relations": [rel("REPLACES", (new_doc, new_id), (old["doc_id"], old["fact_id"]), f"r_{old['fact_id']}")]}
+
+
 def bid_facts():
     due = replaced(f("f_due", RFP, 1, "Proposals are due 2026-11-20.", key="proposal.due", value="2026-11-20"), ADD, "f_due2")
-    ask = replaced(f("f_ask", RFP, 1, "Questions are due 2026-11-01.", key="questions.due", value="2026-11-01"), ADD, "f_ask2")
+    ask = kept(f("f_ask", RFP, 1, "Questions are due 2026-11-01.", key="questions.due", value="2026-11-01"), ADD, "f_ask2")
     page = replaced(f("f_pages", RFP, 1, "Proposals shall not exceed 50 pages."), ADD, "f_pages2")
     gone = replaced(f("f_demo", RFP, 1, "A demo is required."), ADD, "f_x", kind="REMOVES")
     return [
@@ -75,23 +81,34 @@ def test_one_entry_for_each_document_in_issue_order(tmp_path):
 def test_a_keyed_date_that_moves_to_the_addendum(tmp_path):
     _, by_no, _ = entries(tmp_path)
     due = next(v for v in by_no[2]["values"] if v["key"] == "proposal.due")
-    assert "no_new_value" not in due
     assert due == {"key": "proposal.due", "name": "Proposal due", "before": "2026-11-20", "after": "2026-12-04",
-                   "fact_id": "f_due2", "before_fact_id": "f_due"}
+                   "fact_id": "f_due2"}
 
 
-def test_a_replacement_with_no_new_value_says_so(tmp_path):
+def test_a_keyed_fact_the_addendum_did_not_restate_is_kept(tmp_path):
     _, by_no, _ = entries(tmp_path)
-    ask = next(v for v in by_no[2]["values"] if v["key"] == "questions.due")
-    assert (ask["key"], ask["name"], ask["before"], ask["after"], ask["no_new_value"]) == ("questions.due", "Questions due", "2026-11-01", "", True)
-    assert (ask["fact_id"], ask["before_fact_id"]) == ("f_ask2", "f_ask")
+    assert by_no[2]["kept"] == [{"key": "questions.due", "name": "Questions due", "value": "2026-11-01", "fact_id": "f_ask"}]
+    assert all(v["key"] != "questions.due" for v in by_no[2]["values"]) and by_no[2]["replaced"][0]["fact_id"] == "f_pages"
+    assert all(not by_no[n]["kept"] for n in (1, 3, 4))
 
 
-def test_no_new_value_is_not_claimed_while_another_fact_still_gives_the_key_a_value(tmp_path):
-    still = f("f_ask_call", CALL, 3, "Questions close on 2026-11-01.", level=2, key="questions.due", value="2026-11-01")
-    _, by_no, _ = entries(tmp_path, [*bid_facts(), still])
-    assert all(v["key"] != "questions.due" for v in by_no[2]["values"])
-    assert {"f_ask", "f_ask2"} == {next(r for r in by_no[2]["replaced"] if r["fact_id"] == "f_ask")[k] for k in ("fact_id", "by_fact_id")}
+def test_a_rejected_relation_does_not_keep_a_fact(tmp_path):
+    facts = bid_facts()
+    next(x for x in facts if x["fact_id"] == "f_ask")["relations"][0]["rejected"] = True
+    _, by_no, _ = entries(tmp_path, facts)
+    assert by_no[2]["kept"] == []
+
+
+def test_a_fact_that_is_replaced_or_whose_relation_comes_from_another_document_is_not_kept(tmp_path):
+    facts = bid_facts()
+    ask = next(x for x in facts if x["fact_id"] == "f_ask")
+    ask["flags"] = ["replaced"]
+    _, by_no, _ = entries(tmp_path, facts)
+    assert by_no[2]["kept"] == []
+    ask["flags"] = []
+    ask["relations"][0]["from"]["doc_id"] = CALL
+    _, by_no, _ = entries(tmp_path, facts)
+    assert by_no[2]["kept"] == [] and [k["fact_id"] for k in by_no[3]["kept"]] == ["f_ask"]
 
 
 def test_a_fact_without_a_key_is_listed_as_replaced_and_a_removed_one_as_removed(tmp_path):
@@ -120,14 +137,14 @@ def test_a_flag_a_person_took_off_drops_out(tmp_path):
     ws, by_no, _ = entries(tmp_path)
     ws.edit_fact("f_due", {"flags": []})
     now = {e["doc_no"]: e for e in ws.document_changes()}
-    assert [v["key"] for v in now[2]["values"]] == ["questions.due"]
+    assert now[2]["values"] == []
 
 
 def test_the_same_value_again_is_not_a_move(tmp_path):
     facts = bid_facts()
     facts[-6]["value"] = "2026-11-20"  # f_due2 says the old date again
     _, by_no, _ = entries(tmp_path, facts)
-    assert [v["key"] for v in by_no[2]["values"]] == ["questions.due"]
+    assert by_no[2]["values"] == []
     assert "f_due" in [r["fact_id"] for r in by_no[2]["replaced"]]
 
 

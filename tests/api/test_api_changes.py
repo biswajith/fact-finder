@@ -124,7 +124,7 @@ async def test_the_feed_has_the_ledger_rows_and_one_row_for_a_document_that_chan
     assert (doc["id"], doc["source"], doc["at"], doc["fact_id"], doc["undone"]) == ("doc:2", "document", "2026-12-04T12:00:00+00:00", None, False)
     assert doc["fields"]["label"] == "Addendum 1" and doc["fields"]["doc_id"] == "Addendum doc"
     assert doc["fields"]["values"] == [{"key": "proposal.due", "name": "Proposal due", "before": "2026-11-20", "after": "2026-12-04",
-                                        "fact_id": "f_new", "before_fact_id": "f_old"}]
+                                        "fact_id": "f_new"}]
 
 
 async def test_what_a_document_changed_cannot_be_undone(d):

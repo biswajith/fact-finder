@@ -12,7 +12,7 @@ from collections.abc import Mapping, Sequence
 
 from ..bid import keys
 from ..bid.labels import name_of
-from ..bid.ladder import STALE
+from ..bid.ladder import NOT_RESTATED, STALE
 from ..bid.manifest import BidDocument, Manifest
 from ..bid.order import issue_order
 from ..domain.records import Rec, is_replaced, recs, strs, sub, text
@@ -53,20 +53,25 @@ def _changed(state: State) -> list[tuple[Rec, Rec | None, str]]:
     return out
 
 
-def _value_change(state: State, old: Rec, new: Rec | None) -> Rec | None:
-    """The key's move from the old fact to the new one, None when the old fact has no key and value or says the same again.
-    A new fact with no value for the key is a move only when the key has no current value left: when another fact still
-    gives it one, nothing was lost."""
+def _value_change(old: Rec, new: Rec | None) -> Rec | None:
+    """The key's move from the old fact to the new one, None when the old fact has no key and value, the new one gives the key
+    no value (the ladder keeps the old fact then: see `_kept`) or says the same again."""
     key = text(old, "key")
-    if not key or not text(old, "value") or new is None:
+    if not key or not text(old, "value") or new is None or text(new, "key") != key or not text(new, "value"):
         return None
-    after = text(new, "value") if text(new, "key") == key else ""
-    if after and keys.same(text(old, "value"), after):
+    if keys.same(text(old, "value"), text(new, "value")):
         return None
-    if not after and text(state.value(key) or {}, "value"):
-        return None
-    return {"key": key, "name": key_name(key), "before": text(old, "value"), "after": after, "fact_id": text(new, "fact_id"),
-            "before_fact_id": text(old, "fact_id"), **({} if after else {"no_new_value": True})}
+    return {"key": key, "name": key_name(key), "before": text(old, "value"), "after": text(new, "value"),
+            "fact_id": text(new, "fact_id")}
+
+
+def _kept(state: State, doc_id: str) -> list[Rec]:
+    """The keyed facts this document's statement would have replaced but gave no value for: still current, `stale` says so."""
+    return [{"key": text(f, "key"), "name": key_name(text(f, "key")), "value": text(f, "value"), "fact_id": text(f, "fact_id")}
+            for f in state.visible()
+            if text(f, "key") and not is_replaced(f) and text(f, "stale").startswith(NOT_RESTATED)
+            and any(not r.get("rejected") and text(r, "kind") in _LINKS and text(sub(r, "to"), "fact_id") == text(f, "fact_id")
+                    and text(sub(r, "from"), "doc_id") == doc_id for r in recs(f, "relations"))]
 
 
 def _entry(state: State, d: BidDocument, *, at: str, changed: list[tuple[Rec, Rec | None, str]], stale: Mapping[str, int],
@@ -75,7 +80,7 @@ def _entry(state: State, d: BidDocument, *, at: str, changed: list[tuple[Rec, Re
     replaced: list[Rec] = []
     removed: list[Rec] = []
     for old, new, _ in (c for c in changed if c[2] == d.doc_id):
-        moved = _value_change(state, old, new)
+        moved = _value_change(old, new)
         if new is None:
             removed.append({"fact_id": text(old, "fact_id"), "text": text(old, "text")})
         elif moved is not None and all(v["key"] != moved["key"] for v in values):
@@ -89,7 +94,7 @@ def _entry(state: State, d: BidDocument, *, at: str, changed: list[tuple[Rec, Re
     raised = [{"id": c["id"], "title": c["title"], "said": _said(state, c, own=own, docs=docs)}
               for c in state.conflicts if _is_documents(c) and c["status"] == "open" and own & set(strs(c, "fact_ids"))]
     return {"doc_no": d.no, "doc_id": d.doc_id, "label": name_of(d), "at": at, "values": values, "replaced": replaced,
-            "removed": removed, "stale": stale.get(d.doc_id, 0), "added": len(added),
+            "removed": removed, "kept": _kept(state, d.doc_id), "stale": stale.get(d.doc_id, 0), "added": len(added),
             "settled": [{"id": c["id"], "title": c["title"]} for c in state.conflicts if text(c, "closed_by") == d.doc_id],
             "raised": raised}
 
@@ -124,8 +129,8 @@ def _stale(state: State, changed: list[tuple[Rec, Rec | None, str]], order: Sequ
 def document_changes(state: State, manifest: Manifest, at: Mapping[str, str] | None = None) -> list[Rec]:
     """One entry for each document, in the order they were issued. `at` is when each document was read, by doc_id.
 
-    `values` are the keys whose value moved to this document, `{key, name, before, after, fact_id, before_fact_id}`; when the
-    new fact gives the key no value, `after` is "" and `no_new_value` is true. `replaced` are the other facts it replaced
+    `values` are the keys whose value moved to this document, `{key, name, before, after, fact_id}`; `kept` are
+    the keyed facts it replaced the place of but gave no value for, which stay current (`{key, name, value, fact_id}`). `replaced` are the other facts it replaced
     (`{fact_id, text, by_fact_id, by_text}`), `removed` those it removed, `stale` how many facts it left partly replaced,
     `added` how many facts it adds, `settled` the conflicts it settled and `raised` the open conflicts that hold a fact of
     its own, between documents or sources of a key (`{id, title, said}`: `said` is who said each, from `voices`)."""

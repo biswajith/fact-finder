@@ -13,7 +13,7 @@ from .wire import ChangeView, Ok
 router = APIRouter()
 
 DOC_PREFIX = "doc:"
-_SHOWN = ("values", "replaced", "removed", "stale", "added", "settled", "raised")
+_SHOWN = ("values", "replaced", "removed", "kept", "stale", "added", "settled", "raised")
 
 
 def document_rows(ledger: Ledger) -> list[Rec]:

@@ -500,6 +500,21 @@ Per-type reading rules (`playbooks/*.md`):
       to name a speaker only as that fact's own source or cited text does.
     - Sources: `bid/relate.py` `said`; `chat/points.py` `_speaking`; `chat/prompts/system.md` rule 11.
 
+35. **A later document that replaces a value but gives none keeps the old value, marked.** (2026-12-04) When a later
+    buyer document's statement would replace a fact with a key and a value, and the statement gives that key no value,
+    the fact is not replaced: it stays current, its value stays, and `stale` reads `not restated in <document>` ("Check:"
+    on the fact). A statement that does give the key a value replaces it as before and clears the mark; when the same
+    document gives the key a value in another sentence (a "has not moved" line), there is no mark. REMOVES still empties,
+    and a fact with no key is replaced as before.
+    - Why: Caldera's Addendum 1 says "the revised schedule replaces RFP Section 1.4", and its schedule starts at the
+      proposal due date because the earlier ones had passed. RELATE tied that sentence to every date in 1.4, so intent to
+      bid, questions due and answers issued were emptied; "AI approach points: 20" was emptied by a wrong link to a
+      sentence about ISO 42001 evidence. A reader takes the first three as past dates, not cancelled ones. The rule loses
+      nothing a reader would keep; the wrong link itself is RELATE quality (E30) and is not fixed here.
+    - A deliberate change of build output for the Java port: facts that were `replaced` become current with the mark.
+      Durham (one document) is unchanged.
+    - Sources: `bid/ladder.py` `NOT_RESTATED`, `_replace`, `_gives_key`; `ledger/doc_changes.py` `kept`; docs/not-restated-plan.md.
+
 ## 8. Keyed values (b0103bf, units-9)
 
 1. **LABEL gives each unit that states a value a key and value**, as `thing.attribute=value`, voted like the label.
@@ -564,7 +579,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Restore writes an undo for each live change.
    - Reopening a conflict undoes its resolve, and the conflict's changes go with it.
    - Sources: `ledger/entries.py:1`; `ledger/service.py:155`; `ledger/service.py:146`; `ledger/service.py:320`; how-the-chat-works.html:335.
-3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py` and by the golden chat turn, `tests/golden/test_old_matches.py`):
+3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py`):
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.
    3. Never resolve a conflict without the customer's stated choice. A changed value updates every fact that states it.
@@ -879,14 +894,13 @@ Per-type reading rules (`playbooks/*.md`):
     - 2026-12-04: **what a document changed is on the feed too.** A bid manager uploaded Caldera's Addendum No. 1 and found
       nothing on the Changes page, though it had moved six dates: the feed was the ledger only, and a document's effect lives
       in the build. Each document now has a row ("Read Addendum 1"): the values it moved (old struck out, new marked), the
-      keys it left with no value at all ("No new value given"), the facts it replaced or removed, the count it left
+      values it kept because it replaced their place without restating them ("Kept, not restated", 7.35), the facts it replaced or removed, the count it left
       partly replaced, what it added, the conflicts it settled and the ones it raised. The row is derived from the
       effective state on every read, never stored: the ledger stays for people and the chat (9.1), a rebuild can't leave
       it stale, and a rejected link or a removed `replaced` flag drops out. It has no Undo: a document is not undone as a
-      whole, one replacement is taken back with "Reject link" on the fact. "No new value given" is claimed only when the
-      key has no current value left; on Caldera that surfaced four schedule values the addendum's "the revised schedule
-      replaces Section 1.4" sentence emptied (intent to bid, questions due, answers issued, AI approach points), which
-      nothing showed before. The row's time is when the document was read (`meta.json` `created`); it only places it.
+      whole, one replacement is taken back with "Reject link" on the fact. The first version said "No new value given" for a key
+      the document emptied; on Caldera that showed four values the addendum's "the revised schedule replaces Section 1.4"
+      sentence had emptied, which nothing showed before, and led to 7.35. The row's time is when the document was read (`meta.json` `created`); it only places it.
       Sources: `ledger/doc_changes.py` `document_changes`; `api/changes.py` `DOC_PREFIX`; docs/document-changes-plan.md.
     - 2026-12-04: **a conflict says who said each fact.** A fact from a call reads "The buyer said this on Call 29 Sep (Tom
       Kessler)" or "Our side said this ...", one from deal notes "From our internal deal notes". The side is the one the

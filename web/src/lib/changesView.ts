@@ -102,11 +102,12 @@ export function detailsOf(c: Record<string, unknown>): ChangeDetails {
   };
 }
 
-export interface DocValue { key: string; name: string; before: string; after: string; fact_id: string; before_fact_id: string; no_new_value: boolean }
+export interface DocValue { key: string; name: string; before: string; after: string; fact_id: string }
+export interface DocKept { key: string; name: string; value: string; fact_id: string }
 export interface DocReplaced { fact_id: string; text: string; by_fact_id: string; by_text: string }
 export interface DocRaised { id: string; title: string; said: string[] }
 export interface DocChange {
-  values: DocValue[]; replaced: DocReplaced[]; removed: { fact_id: string; text: string }[];
+  label: string; values: DocValue[]; kept: DocKept[]; replaced: DocReplaced[]; removed: { fact_id: string; text: string }[];
   stale: number; added: number; settled: { id: string; title: string }[]; raised: DocRaised[];
 }
 
@@ -116,7 +117,9 @@ const num = (v: unknown): number => (typeof v === 'number' ? v : 0);
 /** What a document row of the feed holds, read from its fields. */
 export function docOf(fields: Record<string, unknown>): DocChange {
   return {
-    values: list(fields.values).map((v) => ({ key: str(v.key), name: str(v.name), before: str(v.before), after: str(v.after), fact_id: str(v.fact_id), before_fact_id: str(v.before_fact_id), no_new_value: v.no_new_value === true })),
+    label: str(fields.label) || 'This document',
+    values: list(fields.values).map((v) => ({ key: str(v.key), name: str(v.name), before: str(v.before), after: str(v.after), fact_id: str(v.fact_id) })),
+    kept: list(fields.kept).map((k) => ({ key: str(k.key), name: str(k.name), value: str(k.value), fact_id: str(k.fact_id) })),
     replaced: list(fields.replaced).map((r) => ({ fact_id: str(r.fact_id), text: str(r.text), by_fact_id: str(r.by_fact_id), by_text: str(r.by_text) })),
     removed: list(fields.removed).map((r) => ({ fact_id: str(r.fact_id), text: str(r.text) })),
     stale: num(fields.stale), added: num(fields.added),

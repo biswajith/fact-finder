@@ -6,7 +6,7 @@ it calls no model (never imported from `src/`).
     2  Addendum No. 1, issued 2027-02-24: Q&A and a revised schedule that replaces the RFP's schedule section. It moves the
        proposals due date and the demonstration date, replaces the references requirement, removes the printed-copies
        requirement, states go-live has not moved, and gives the RFP's questions-due fact no new date (the section's
-       replacing sentence has no key, so after the build the questions-due key holds no value)
+       replacing sentence has no key, so after the build that fact is kept, "not restated in Addendum 1")
     3  A clarification call, 2027-03-02, speakers confirmed (the buyer's Priya Raman, our side's Jonas Weiss and Mei Tan):
        Priya gives a shorter contract term than the RFP, so the build raises a "levels disagree" conflict
 

@@ -58,13 +58,22 @@ def test_harbor_addendum_moves_the_proposals_due_date_and_both_facts_carry_the_k
     assert (new["key"], new["value"]) == ("proposal.due", "2027-03-19 14:00 PT")
 
 
-def test_harbor_addendum_gives_the_questions_due_date_no_new_value(harbor_built):
+def test_harbor_addendum_gives_the_questions_due_date_no_new_value_so_it_is_kept(harbor_built):
     h, facts, _ = harbor_built
     old = facts[h.fact_id(h.RFP, "p1.3")]
-    by = facts[old["replaced_by"]]
-    assert old["key"] == "questions.due" and old["value"] == "2027-02-19 16:00 PT" and "replaced" in old["flags"]
-    assert by["doc_id"] == h.ADD and not by["key"] and not by["value"]
-    assert not [f for f in facts.values() if f["key"] == "questions.due" and f["value"] and "replaced" not in f["flags"]]
+    assert (old["key"], old["value"]) == ("questions.due", "2027-02-19 16:00 PT")
+    assert "replaced" not in old["flags"] and not old.get("replaced_by")
+    assert old["stale"] == "not restated in Addendum 1"
+    assert [(r["kind"], r["from"]["doc_id"]) for r in old["relations"]] == [("REPLACES", h.ADD)]
+    assert [f["fact_id"] for f in facts.values() if f["key"] == "questions.due" and "replaced" not in f["flags"]] == [old["fact_id"]]
+
+
+def test_harbor_award_and_go_live_stay_current_unmarked_because_the_addendum_restates_them(harbor_built):
+    h, facts, _ = harbor_built
+    for unit in ("p1.6", "p1.7"):  # the schedule's keyless sentence replaces their place; the addendum's confirming sentences restate them
+        old = facts[h.fact_id(h.RFP, unit)]
+        assert "replaced" not in old["flags"] and not old["stale"].startswith("not restated")
+        assert {r["kind"] for r in old["relations"]} == {"REPLACES", "CONFIRMS"}
 
 
 def test_harbor_call_disagrees_with_the_rfp_term_as_an_open_conflict_citing_the_buyer(harbor_built):

@@ -78,10 +78,13 @@ describe('a document row', () => {
   });
 
   it('reads the fields, dropping what is not the right shape', () => {
-    const d = docOf({ values: [{ key: 'k', name: 'N', before: 'a', after: '', fact_id: 'f1', before_fact_id: 'f0', no_new_value: true }], raised: [{ id: 'd:1', title: 'T', said: ['x', '', 3] }], stale: 'no' });
-    expect(d.values[0]).toMatchObject({ name: 'N', no_new_value: true });
+    const d = docOf({ values: [{ key: 'k', name: 'N', before: 'a', after: '', fact_id: 'f1' }], kept: [{ key: 'q', name: 'Q', value: 'v', fact_id: 'f2' }, 7], label: 'Addendum 1', raised: [{ id: 'd:1', title: 'T', said: ['x', '', 3] }], stale: 'no' });
+    expect(d.values[0]).toMatchObject({ name: 'N', after: '' });
+    expect(d.kept).toEqual([{ key: 'q', name: 'Q', value: 'v', fact_id: 'f2' }]);
+    expect(d.label).toBe('Addendum 1');
     expect(d.raised[0].said).toEqual(['x']);
     expect(d.stale).toBe(0);
     expect(docOf({}).replaced).toEqual([]);
+    expect(docOf({}).kept).toEqual([]);
   });
 });

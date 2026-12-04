@@ -32,6 +32,7 @@ from .manifest import BidDocument
 CHANGING = ("REPLACES", "REMOVES", "DISAGREES")  # the kinds that may mark a fact replaced
 SETTLING = ("REPLACES", "REMOVES", "CONFIRMS")  # what a later buyer document does that settles a conflict
 STALE = "section partly replaced"
+NOT_RESTATED = "not restated in"  # a keyed fact's `stale` starts with this: a later document replaced its place but gave the key no value
 
 
 @dataclass
@@ -153,6 +154,8 @@ class _Statement:
 
 
 def _mark(target: Rec, by: Rec | None, kind: str) -> None:
+    if text(target, "stale").startswith(NOT_RESTATED):  # a statement that does restate it now replaces it
+        target["stale"] = ""
     add_flag(target, "replaced")
     target["replaced_by"] = text(by, "fact_id") if by is not None and kind != "REMOVES" else ""
 
@@ -206,7 +209,7 @@ class _Run:
                 self._row(doc.doc_id, row, held)
         for tdoc, section in self.partial:  # some of a section changed, its heading did not
             for f in self.ix.facts_in(tdoc, section):
-                if not is_replaced(f):
+                if not is_replaced(f) and not text(f, "stale").startswith(NOT_RESTATED):  # the sharper mark stays
                     f["stale"] = STALE
         return Applied([f for fs in self.facts.values() for f in fs], list(self.conflicts.values()))
 
@@ -322,11 +325,26 @@ class _Run:
                 options=[option("Use the new document's fact (mark mine replaced)", new_text, [replace_change(tf)]),
                          option("Keep my edit", old_text)]))
             return
+        if st.kind != "REMOVES" and text(tf, "key") and text(tf, "value") and not self._restates(st, tf):
+            # The statement replaces the place the value was in but gives no value for its key: keep the value, say so.
+            # A fact already replaced stays replaced; a statement that does give the key a value clears this in `_mark`.
+            if not is_replaced(tf) and not self._gives_key(st.doc_id, text(tf, "key")):
+                tf["stale"] = f"{NOT_RESTATED} {self.ix.name(st.doc_id)}"
+            return
         _mark(tf, st.fact, st.kind)
         if not t.heading:
             s = self.ix.section(t.doc, t.unit)
             if s:
                 self.partial.append((t.doc, s[1]))
+
+    def _gives_key(self, doc_id: str, key: str) -> bool:
+        """Whether any fact of the document gives the key a value: then it was restated, in another sentence."""
+        return any(text(f, "key") == key and text(f, "value") for f in self.facts.get(doc_id, []))
+
+    @staticmethod
+    def _restates(st: _Statement, tf: Rec) -> bool:
+        """Whether the statement gives the old fact's key a value."""
+        return st.fact is not None and text(st.fact, "key") == text(tf, "key") and bool(text(st.fact, "value"))
 
     def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
         old_text, new_text = clip(text(tf, "text")), clip(st.text)
@@ -362,4 +380,4 @@ def apply(docs_in_order: Sequence[BidDocument], facts_by_doc: Mapping[str, list[
     return _Run(docs_in_order, facts_by_doc, rules).run()
 
 
-__all__ = ["Applied", "CHANGING", "Index", "SETTLING", "STALE", "apply", "outcome", "says_old"]
+__all__ = ["Applied", "CHANGING", "Index", "NOT_RESTATED", "SETTLING", "STALE", "apply", "outcome", "says_old"]

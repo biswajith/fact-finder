@@ -70,13 +70,25 @@ function DocValues({ bid, d }: { bid: string; d: DocChange }) {
       {d.values.map((v) => (
         <p key={v.key} className={styles.diff}>
           <span className={styles.field}>{v.name}</span>
-          {v.no_new_value
-            ? <><del className={styles.del}>{v.before}</del>{'\u2192 '}<Chip>No new value given</Chip></>
-            : <OldNew before={v.before} after={v.after} />}
+          <OldNew before={v.before} after={v.after} />
           {' '}
-          <Link to={factsLink(bid, { fact: v.no_new_value ? v.before_fact_id : v.fact_id })} className={styles.link}>{v.no_new_value ? 'Open the old fact' : 'Open the fact'}</Link>
+          <Link to={factsLink(bid, { fact: v.fact_id })} className={styles.link}>Open the fact</Link>
         </p>
       ))}
+      {d.kept.length > 0 && (
+        <section className={styles.effects} aria-label="Kept, not restated">
+          <h3 className={styles.effectsHead}>Kept, not restated</h3>
+          <ul>
+            {d.kept.map((k) => (
+              <li key={k.fact_id}>
+                <span className={styles.field}>{k.name}</span>{k.value} {'\u2014'} kept. <span className={styles.reason}>{d.label} replaced its section but didn't restate it.</span>
+                {' '}
+                <Link to={factsLink(bid, { fact: k.fact_id })} className={styles.link}>Open the fact</Link>
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
     </>
   );
 }
@@ -102,7 +114,7 @@ function DocFacts({ d }: { d: DocChange }) {
   );
 }
 
-/** What a document did: the values it moved, the facts it replaced or removed, a line of counts, and the conflicts it raised with who said what. */
+/** What a document did: the values it moved, the keyed facts it kept without restating, the facts it replaced or removed, a line of counts, and the conflicts it raised with who said what. */
 function Document({ c }: { c: Change }) {
   const bid = useCurrentBid().bid_id;
   const d = docOf(c.fields);
