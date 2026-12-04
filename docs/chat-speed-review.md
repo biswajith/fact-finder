@@ -360,6 +360,9 @@ case fails that passed before.
    case) name facts by a document number that no stored Durham has (`runs` holds the RFP only; `runs-live` numbers the RFP
    1, the yaml expects 3). Renumber the cases or rebuild the three-document bid. Until then no change to planning can be
    checked on a change.
+   **Done**: the golden fixture is the three-document Durham the cases were written for (1 call, 2 notes, 3 RFP).
+   `uv run python scripts/golden_store.py runs-golden`, then `eval chat evals/chat/durham.yaml --store runs-golden`;
+   all 34 cases resolve under `--list`.
 3. Keep `speed-*.yaml`, the write-up cases included, and add a plan that waits. Log the write-up's two calls in the
    session log (item 7), so a turn's calls, seconds and dollars are whole.
 4. Run the baseline: the speed cases × 3, `durham.yaml` × 3, `caldera.yaml` × 5 (as 9.34 to 9.36 were measured).
