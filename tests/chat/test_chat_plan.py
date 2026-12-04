@@ -538,16 +538,39 @@ async def test_a_plan_that_changes_a_record_waits_then_runs_what_it_listed(tmp_p
     assert events[-1]["message"]["planning"].get("status") is None and never.state().get("f_note")["text"] == "due June 17 (f_note)"
 
 
-async def test_a_listed_plan_must_give_its_changes_and_real_ids(tmp_path, svc):
+async def test_a_listed_plan_must_give_real_ids(tmp_path, svc):
     rws = records_ws(tmp_path)
     steps = ["Change [f_rfp]", "Answer"]
-    model = Tools([call("propose_plan", "p1", steps=steps)],
-                  [call("propose_plan", "p2", steps=steps, changes=[{"op": "edit", "id": "f_nope"}])],
+    model = Tools([call("propose_plan", "p2", steps=steps, changes=[{"op": "edit", "id": "f_nope"}])],
                   [call("propose_plan", "p3", steps=steps, changes=[{"op": "edit", "id": "f_rfp"}])], ["Done."])
     events = await run(rws, svc, model, listed("never"), "Fix the RFP date")
     tools = [e for e in events if e["type"] == "tool"]
-    assert [e["ok"] for e in tools] == [False, False, True]
-    assert "give changes" in tools[0]["label"] and "no fact f_nope" in tools[1]["label"]
+    assert [e["ok"] for e in tools] == [False, True]
+    assert "no fact f_nope" in tools[0]["label"]
+
+
+async def test_a_plan_without_changes_lists_none_and_a_change_it_missed_is_refused_then_waits_for_a_yes(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    plan = listed("risky")
+    steps = ["Read [f_rfp]", "Change our note [f_note]", "Answer"]
+    model = Tools([call("propose_plan", "p1", steps=steps)],  # no changes given: an empty list, accepted
+                  [edit("e1", "f_note")],  # not listed: refused when tried
+                  [call("propose_plan", "p2", steps=steps, changes=[{"op": "edit", "id": "f_note"}])])  # a record: waits
+    first = await run(rws, svc, model, plan, "Update our note to June 17")
+    tools = [e for e in first if e["type"] == "tool"]
+    assert [e["ok"] for e in tools] == [True, False, True]
+    assert "[f_note] is not in the changes the plan lists" in tools[1]["label"]
+    record = first[-1]["message"]["planning"]
+    assert record["status"] == AWAITING and record["changes"] == [{"op": "edit", "id": "f_note", "record": True}]
+    assert "June 17" not in rws.state().get("f_note")["text"]  # nothing ran without its yes
+    events = await run(rws, svc, Tools([edit("e2", "f_note"), edit("e3", "f_rfp")], ["Done."]), plan, "yes")
+    assert [e["ok"] for e in events if e["type"] == "tool"] == [True, False]
+    assert rws.state().get("f_note")["text"] == "due June 17 (f_note)" and "June 17" not in rws.state().get("f_rfp")["text"]
+    other = tmp_path / "again"
+    other.mkdir()
+    never = records_ws(other)  # a plan that waits under "always" before any change is tried
+    waits = await run(never, svc, Tools([call("propose_plan", "p1", steps=steps)]), listed("always"), "Update our note to June 17")
+    assert waits[-1]["message"]["planning"]["status"] == AWAITING and waits[-1]["message"]["planning"]["changes"] == []
 
 
 async def test_a_change_written_with_fact_id_or_conflict_id_is_accepted(tmp_path, svc):

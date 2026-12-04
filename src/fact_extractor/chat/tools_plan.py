@@ -16,10 +16,6 @@ from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbere
 from .planprompts import MAX_STEPS
 from .tools_matrix import rows_of
 
-NO_CHANGES = ("give changes: the facts the plan will edit or delete, the conflicts it will resolve and the matrix rows it "
-              "will change, each as {op, id}; an empty list when the plan changes nothing")
-
-
 def _row_change(cid: str, rows: set[str]) -> Change:
     if cid not in rows:
         raise ToolError(f"no matrix row {cid}; use the row IDs get_matrix gives")
@@ -52,11 +48,9 @@ def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
 
 
 def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
-    """The changes a plan lists, checked against the bid. With `strict` off (a plan written as text), an entry that is wrong is
-    left out instead of sent back."""
+    """The changes a plan lists, checked against the bid; no list means none. With `strict` off (a plan written as text), an
+    entry that is wrong is left out instead of sent back."""
     if not isinstance(raw, list):
-        if strict:
-            raise ToolError(NO_CHANGES)
         return []
     out: list[Change] = []
     rows = set(rows_of(ctx)) if any(rec_of(c).get("op") == "matrix" for c in raw) else set()
@@ -105,8 +99,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     extra = [i for i in moved if i not in findings]
     if extra:
         findings = f"{findings}\nAlso relevant: {', '.join(f'[{i}]' for i in extra)}".strip()
-    listed: Json = None if a.changes is None else [{"op": c.op, "id": c.id} for c in a.changes]
-    changes = plan_changes(ctx, listed)
+    changes = plan_changes(ctx, [{"op": c.op, "id": c.id} for c in a.changes or []])
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
     ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:2000],

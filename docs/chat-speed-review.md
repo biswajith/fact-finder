@@ -370,12 +370,12 @@ case fails that passed before.
 1. Item 1 (stop the draft). Measure: the speed cases × 3; the count of drafts and of "compose gave nothing" fallbacks; the
    seconds of `table-post-award` and `mandatory-list`. Expect: no draft longer than its first-token time; pass rates
    unchanged (the reply is compose's in both).
-2. Items 3a and 3b. Measure: refused `update_plan` and `propose_plan` calls by reason, before and after.
-3. Item 3c on its own, after the others: `durham.yaml` change, records, conflict and ambiguous kinds × 3. No regression
+2. Items 3a and 3b (built; not yet measured). Measure: refused `update_plan` and `propose_plan` calls by reason, before and after.
+3. Item 3c (built in its own commit; not yet measured) on its own, after the others: `durham.yaml` change, records, conflict and ambiguous kinds × 3. No regression
    means also: `asks` cases still ask, and no fact changes without a listed change.
 - **Remove once landed**: the `r.draft` fallback path that shows a held draft when compose fails becomes "run the round
   again" (one path, shared with `_all_ticked`); DECISIONS 9.33 and CHAT.md section 6 reworded; the `NO_CHANGES` refusal
-  text if 3c lands.
+  text if 3c lands (done with 3c).
 - **Port**: three small behaviours to copy; recorded answers for the cut draft call.
 
 ### Phase 2: the breakdown's sentence (item 2)
