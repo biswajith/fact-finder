@@ -1744,6 +1744,14 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "id": {
             "title": "Id",
             "type": "string"
@@ -1766,6 +1774,7 @@
           "shape": {
             "enum": [
               "writeup",
+              "table",
               "chart"
             ],
             "title": "Shape",
@@ -3493,6 +3502,14 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "refresh": {
             "default": "on_open",
             "enum": [
@@ -3504,6 +3521,15 @@
           },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "default": "writeup",
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           },
           "title": {
             "title": "Title",
@@ -3530,6 +3556,14 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "library": {
             "default": false,
             "title": "Library",
@@ -3546,6 +3580,15 @@
           },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "default": "writeup",
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           },
           "title": {
             "title": "Title",
@@ -3634,11 +3677,26 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "preview": {
             "$ref": "#/components/schemas/WidgetPreview"
           },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           },
           "title": {
             "title": "Title",
@@ -3649,6 +3707,8 @@
           "title",
           "about",
           "scope",
+          "shape",
+          "columns",
           "preview"
         ],
         "title": "WidgetProposal",
@@ -3675,12 +3735,29 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "said": {
             "title": "Said",
             "type": "string"
           },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "default": "writeup",
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           }
         },
         "required": [
@@ -3697,6 +3774,13 @@
           "change": {
             "$ref": "#/components/schemas/WidgetChange"
           },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "did": {
             "title": "Did",
             "type": "string"
@@ -3706,10 +3790,20 @@
           },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           }
         },
         "required": [
           "scope",
+          "shape",
+          "columns",
           "did",
           "preview",
           "change"
@@ -3824,14 +3918,17 @@
       "WidgetTried": {
         "additionalProperties": false,
         "properties": {
+          "table_id": {
+            "default": "",
+            "title": "Table Id",
+            "type": "string"
+          },
           "writeup_id": {
+            "default": "",
             "title": "Writeup Id",
             "type": "string"
           }
         },
-        "required": [
-          "writeup_id"
-        ],
         "title": "WidgetTried",
         "type": "object"
       },
@@ -3842,8 +3939,25 @@
             "title": "About",
             "type": "string"
           },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
           "scope": {
             "$ref": "#/components/schemas/WidgetScope"
+          },
+          "shape": {
+            "default": "writeup",
+            "enum": [
+              "writeup",
+              "table"
+            ],
+            "title": "Shape",
+            "type": "string"
           }
         },
         "required": [
@@ -3864,6 +3978,14 @@
           "chart_id": {
             "title": "Chart Id",
             "type": "string"
+          },
+          "columns": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
           },
           "created": {
             "title": "Created",
@@ -3923,6 +4045,7 @@
           "shape": {
             "enum": [
               "writeup",
+              "table",
               "chart"
             ],
             "title": "Shape",
@@ -3938,6 +4061,11 @@
           "stale": {
             "title": "Stale",
             "type": "boolean"
+          },
+          "table_id": {
+            "default": "",
+            "title": "Table Id",
+            "type": "string"
           },
           "title": {
             "title": "Title",
@@ -4158,6 +4286,137 @@
           "checks"
         ],
         "title": "WriteupView",
+        "type": "object"
+      },
+      "WrittenTableChecksView": {
+        "additionalProperties": false,
+        "properties": {
+          "dropped": {
+            "title": "Dropped",
+            "type": "integer"
+          },
+          "facts": {
+            "title": "Facts",
+            "type": "integer"
+          },
+          "rows": {
+            "title": "Rows",
+            "type": "integer"
+          },
+          "uncovered": {
+            "title": "Uncovered",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "facts",
+          "rows",
+          "dropped",
+          "uncovered"
+        ],
+        "title": "WrittenTableChecksView",
+        "type": "object"
+      },
+      "WrittenTableFactView": {
+        "additionalProperties": false,
+        "properties": {
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "text"
+        ],
+        "title": "WrittenTableFactView",
+        "type": "object"
+      },
+      "WrittenTableRowView": {
+        "additionalProperties": false,
+        "properties": {
+          "cells": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Cells",
+            "type": "array"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "cells",
+          "fact_ids"
+        ],
+        "title": "WrittenTableRowView",
+        "type": "object"
+      },
+      "WrittenTableView": {
+        "additionalProperties": false,
+        "description": "A table written for an Overview widget (docs/widget-table-plan.md), as checked and stored.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "checks": {
+            "$ref": "#/components/schemas/WrittenTableChecksView"
+          },
+          "columns": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Columns",
+            "type": "array"
+          },
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/WrittenTableRowView"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "uncovered": {
+            "items": {
+              "$ref": "#/components/schemas/WrittenTableFactView"
+            },
+            "title": "Uncovered",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "about",
+          "title",
+          "created",
+          "columns",
+          "rows",
+          "uncovered",
+          "checks"
+        ],
+        "title": "WrittenTableView",
         "type": "object"
       }
     }
@@ -4791,6 +5050,55 @@
           }
         },
         "summary": "Get Session"
+      }
+    },
+    "/api/bids/{bid}/chat/tables/{table_id}": {
+      "get": {
+        "description": "A table written for an Overview widget, as it was checked and stored.",
+        "operationId": "table_api_bids__bid__chat_tables__table_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WrittenTableView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Table"
       }
     },
     "/api/bids/{bid}/chat/writeups/{writeup_id}": {
@@ -7401,7 +7709,7 @@
     },
     "/api/bids/{bid}/widgets/try": {
       "post": {
-        "description": "Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;\na widget then made from the same words and facts keeps it instead of being written again.",
+        "description": "Write a draft once to see what it gives (a write-up is two model calls, a table one for each 60 facts), before it is\nadded or saved. Only what was written is stored; a widget then made from the same words, shape and facts keeps it\ninstead of being written again.",
         "operationId": "try_draft_api_bids__bid__widgets_try_post",
         "parameters": [
           {

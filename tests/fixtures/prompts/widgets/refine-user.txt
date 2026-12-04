@@ -27,7 +27,7 @@ THE WIDGET SHOWS
 The dates
 
 ITS FACTS ARE PICKED BY
-{"codes": ["D"], "flags": [], "words": ["due"], "skip_levels": [], "without": []}
+{"codes": ["D"], "flags": [], "words": ["due"], "skip_levels": [], "without": [], "shape": "writeup", "columns": []}
 
 THE FACTS IT PICKS NOW (1 of 1)
 - Proposals due 2027-03-03

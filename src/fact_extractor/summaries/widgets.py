@@ -1,7 +1,8 @@
 """Overview widgets (docs/overview-widgets-proposal.md): a summary written from a prompt, shown as a card on the Overview.
 
 A definition says what a widget is: a title, what it should show (`about`, the task the writer is given), which facts it is
-written from (`scope`), how it is drawn (`shape`) and when it is written (`refresh`). It holds nothing of one bid, so the
+written from (`scope`), how it is drawn (`shape`: a write-up, a table with its `columns`, or a chart pinned from the chat)
+and when it is written (`refresh`). It holds nothing of one bid, so the
 library's definitions run on any bid. What was written for a bid is kept apart, under the widget's ID.
 
 The built-in cards are not widgets here: they are the summary sections, written as before (`service.py`).
@@ -27,7 +28,10 @@ from ..store import Layout, read_json_or, write_json
 from .writeup import MAX_FACTS
 
 WIDGET_ID = re.compile(r"^wg_[0-9a-f]{10}$")
-SHAPES = ("writeup", "chart")  # a chart is only ever pinned from the chat: the model never writes one for a widget
+SHAPES = ("writeup", "table", "chart")  # a chart is only ever pinned from the chat: the model never writes one for a widget
+WRITTEN = ("writeup", "table")  # the shapes the app writes
+MAX_COLUMNS = 5
+MAX_COLUMN = 40
 REFRESH = ("on_open", "by_hand")
 SOURCES = {1: "the RFP and addenda", 2: "the call", 3: "the team", 4: "our notes"}
 FLAGS = {  # the flags a widget may pick facts by, as DEFINE and REFINE are told them (playbooks/shared/flags.md)
@@ -155,11 +159,38 @@ def checked_fields(fields: Rec) -> Rec:
     return {"title": title, "about": about, "scope": scope_of(fields.get("scope")), "refresh": refresh}
 
 
+def columns_of(raw: Json) -> list[Json]:
+    """A table's column names: trimmed, short, no repeats, at most five."""
+    names: list[Json] = [c.strip()[:MAX_COLUMN] for c in raw if isinstance(c, str) and c.strip()] if isinstance(raw, list) else []
+    return [*dict.fromkeys(names)][:MAX_COLUMNS]
+
+
+def checked_form(fields: Rec) -> Rec:
+    """How a written widget is drawn, checked: a write-up, or a table of 2 to 5 columns."""
+    shape = text(fields, "shape", "writeup")
+    if shape not in WRITTEN:
+        raise BadRequest(f"a widget is written as one of {', '.join(WRITTEN)}")
+    columns = columns_of(fields.get("columns")) if shape == "table" else []
+    if shape == "table" and len(columns) < 2:
+        raise BadRequest(f"a table needs 2 to {MAX_COLUMNS} columns")
+    return {"shape": shape, "columns": columns}
+
+
+def form_of(raw: Rec, fallback: Rec) -> Rec:
+    """The shape and columns a model answered, or `fallback` where they cannot stand: a table needs two columns."""
+    shape = text(raw, "shape") if text(raw, "shape") in WRITTEN else text(fallback, "shape", "writeup")
+    columns = columns_of(raw.get("columns")) or [*strs(fallback, "columns")]
+    if shape == "table" and len(columns) >= 2:
+        return {"shape": "table", "columns": columns}
+    return {"shape": "writeup", "columns": []}
+
+
 def definition(fields: Rec, *, shape: str, made: str) -> Rec:
     """A new definition, version 1."""
     if shape not in SHAPES:
         raise BadRequest(f"shape must be one of {', '.join(SHAPES)}")
-    return {"id": new_id(), **checked_fields(fields), "shape": shape, "version": 1, "made": made, "created": now()}
+    form: Rec = {"shape": "chart", "columns": []} if shape == "chart" else checked_form({**fields, "shape": shape})
+    return {"id": new_id(), **checked_fields(fields), **form, "version": 1, "made": made, "created": now()}
 
 
 # --- the stores ---------------------------------------------------------------------------------------------
@@ -243,7 +274,8 @@ def update(bid: Bid, widget_id: str, fields: Rec) -> Rec:
     """Change a definition the reader may change: its version goes up, so what was written from the old one is out of date.
     A library widget is changed for every bid that shows it."""
     d = find(bid, widget_id)
-    changed: Rec = {**{k: v for k, v in d.items() if k != "origin"}, **checked_fields(fields), "version": number(d, "version", 1) + 1}
+    form = checked_form(fields) if text(d, "shape") in WRITTEN else {}  # a pinned chart stays a chart
+    changed: Rec = {**{k: v for k, v in d.items() if k != "origin"}, **checked_fields(fields), **form, "version": number(d, "version", 1) + 1}
     if text(d, "origin") == "library":
         with _LIBRARY_LOCK:
             write_library(bid.layout, [changed if text(x, "id") == widget_id else x for x in read_library(bid.layout)])
@@ -261,8 +293,8 @@ def move_to_library(bid: Bid, widget_id: str, scope: Rec) -> Rec:
     d = find(bid, widget_id)
     if text(d, "origin") != "bid":
         raise BadRequest("this widget is already in the library")
-    if text(d, "shape") != "writeup" or not portable(scope):
-        raise BadRequest("only a written summary with facts chosen by kind can go to the library")
+    if text(d, "shape") not in WRITTEN or not portable(scope):
+        raise BadRequest("only a written widget with facts chosen by kind can go to the library")
     moved: Rec = {**{k: v for k, v in d.items() if k != "origin"}, "scope": scope, "refresh": "on_open",
                   "version": number(d, "version", 1) + 1, "made": f"{text(d, 'made')}; saved to the library"}
     with _LIBRARY_LOCK:

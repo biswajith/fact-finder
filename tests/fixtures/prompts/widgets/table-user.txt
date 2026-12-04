@@ -1,0 +1,8 @@
+THE TABLE SHOWS
+Every deadline, with its date
+
+COLUMNS
+["Deadline", "Date"]
+
+FACTS
+[f_1] (D) Proposals due 2027-03-03

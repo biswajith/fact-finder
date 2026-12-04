@@ -30,6 +30,7 @@ from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.read import Heading, Page, Paragraph, cut_pages, tag
 from fact_extractor.summaries import prompt as s_prompt
 from fact_extractor.summaries import define as w_define
+from fact_extractor.summaries import table as w_table
 from fact_extractor.summaries import writeup
 from fact_extractor.summaries.sections import SECTIONS
 
@@ -188,7 +189,7 @@ def _summaries(out: dict[str, str]) -> None:
 
 
 def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
-    """DEFINE and REFINE (Overview widgets): the systems, and each user message as sent."""
+    """DEFINE, REFINE and TABLE (Overview widgets): the systems, and each user message as sent."""
     client = Scripted(completions=lambda _s, _u: '{"title": "Dates", "about": "The dates", "did": "Left out the call."}')
     asyncio.run(w_define.define(client, "Every deadline, with its date", facts))  # type: ignore[arg-type]
     asyncio.run(w_define.refine(client, about="The dates", scope={"codes": ["D"], "words": ["due"]}, said="leave out the call",
@@ -196,6 +197,8 @@ def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
     (define_system, define_user), (refine_system, refine_user) = client.asked
     out["widgets/define-system"], out["widgets/define-user"] = define_system, define_user
     out["widgets/refine-system"], out["widgets/refine-user"] = refine_system, refine_user
+    out["widgets/table-system"] = w_table.TABLE_SYSTEM
+    out["widgets/table-user"] = w_table.table_input("Every deadline, with its date", ["Deadline", "Date"], facts)  # type: ignore[arg-type]
 
 
 # --- the compliance matrix ----------------------------------------------------------------------

@@ -1,6 +1,7 @@
 """DEFINE and REFINE: the two model calls that let a reader make a widget in words.
 
-DEFINE turns what the reader asks to see into a title, a task for the writer and a scope (categories, flags and words). REFINE
+DEFINE turns what the reader asks to see into a title, a task for the writer, a scope (categories, flags and words) and a
+shape: a write-up, or a table with its columns. REFINE
 turns a correction in words ("also include cyber insurance", "leave out our notes") into a new scope; it sees the facts the
 widget picks now, so it keeps the words the wanted ones are written in. The reader never
 edits a scope directly: they see the facts it selects (`widgets.preview`) and correct them.
@@ -18,7 +19,7 @@ from ..domain.records import Rec, items, text
 from ..domain.types import Json
 from ..llm import CompletionClient
 from ..text.templates import load
-from .widgets import FLAGS, MAX_TITLE, scope_of, select
+from .widgets import FLAGS, MAX_TITLE, form_of, scope_of, select
 
 DEFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-define.md")
 REFINE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-refine.md")
@@ -60,22 +61,24 @@ def _said(value: str, what: str) -> str:
 
 
 async def define(client: CompletionClient, description: str, facts: Sequence[Rec]) -> Rec:
-    """A proposed definition from what the reader asked for: title, about and scope. Nothing is stored."""
+    """A proposed definition from what the reader asked for: title, about, scope, shape and columns. Nothing is stored."""
     asked = _said(description, "the description")
     user = f"CATEGORIES\n{categories_block(facts)}\n\nFLAGS\n{flags_block(facts)}\n\nREQUEST\n{asked}"
     raw = json_object(await client.ask(DEFINE_SYSTEM, user, "WIDGET_DEFINE"))
     title = (text(raw, "title").strip() or asked)[:MAX_TITLE]
-    return {"title": title, "about": text(raw, "about").strip() or asked, "scope": scope_of(raw)}
+    return {"title": title, "about": text(raw, "about").strip() or asked, "scope": scope_of(raw),
+            **form_of(raw, {"shape": "writeup"})}
 
 
-async def refine(client: CompletionClient, *, about: str, scope: Rec, said: str, facts: Sequence[Rec]) -> Rec:
-    """The scope after the reader's correction, and one sentence saying what changed."""
+async def refine(client: CompletionClient, *, about: str, scope: Rec, said: str, facts: Sequence[Rec], form: Rec | None = None) -> Rec:
+    """The scope, shape and columns after the reader's correction, and one sentence saying what changed."""
     correction = _said(said, "the correction")
-    now = scope_of(scope)
-    current = json.dumps({k: now[k] for k in ("codes", "flags", "words", "skip_levels", "without")})
+    now, was = scope_of(scope), form_of(form or {}, {"shape": "writeup"})
+    current = json.dumps({**{k: now[k] for k in ("codes", "flags", "words", "skip_levels", "without")}, **was})
     picked = select({**now, "fact_ids": []}, facts)  # by its words, as the new scope will pick them
     shown = "\n".join(f"- {text(f, 'text')}" for f in picked[:REFINE_SHOWN]) or "(none)"
     user = (f"CATEGORIES\n{categories_block(facts)}\n\nFLAGS\n{flags_block(facts)}\n\nTHE WIDGET SHOWS\n{about.strip()}\n\nITS FACTS ARE PICKED BY\n{current}"
             f"\n\nTHE FACTS IT PICKS NOW ({min(len(picked), REFINE_SHOWN)} of {len(picked)})\n{shown}\n\nTHE READER SAYS\n{correction}")
     raw = json_object(await client.ask(REFINE_SYSTEM, user, "WIDGET_REFINE"))
-    return {"scope": {**scope_of(raw), "fact_ids": []}, "did": text(raw, "did").strip() or "Changed which facts it uses."}
+    return {"scope": {**scope_of(raw), "fact_ids": []}, **form_of(raw, was),
+            "did": text(raw, "did").strip() or "Changed which facts it uses."}

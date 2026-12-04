@@ -33,8 +33,11 @@ function useWidgetWrite<In, Out>(bid: string, fn: (input: In) => Promise<Out>) {
 export const usePropose = (bid: string) =>
   useMutation({ mutationFn: (description: string) => writeJson<WidgetProposal>('POST', `/bids/${bid}/widgets/propose`, { description }) });
 
+/** How a written widget is drawn: a write-up, or a table with its columns. */
+type Form = { shape: 'writeup' | 'table'; columns: string[] };
+
 export const useRefine = (bid: string) =>
-  useMutation({ mutationFn: (b: { about: string; scope: WidgetScope; said: string }) => writeJson<WidgetRefined>('POST', `/bids/${bid}/widgets/refine`, b) });
+  useMutation({ mutationFn: (b: { about: string; scope: WidgetScope; said: string } & Form) => writeJson<WidgetRefined>('POST', `/bids/${bid}/widgets/refine`, b) });
 
 /** The facts a scope selects on this bid, for a widget that is not being changed. */
 export const usePreview = (bid: string, scope: WidgetScope, enabled: boolean) =>
@@ -68,6 +71,6 @@ export const useRemoveWidget = (bid: string) =>
 export const useDeleteFromLibrary = (bid: string) =>
   useWidgetWrite(bid, (id: string) => writeJson<{ ok: boolean }>('DELETE', `/widgets/library/${id}`));
 
-/** Write a draft once to see it, before it is added or saved: only the write-up is stored. */
+/** Write a draft once to see it, before it is added or saved: only the write-up or table is stored. */
 export const useTryWidget = (bid: string) =>
-  useMutation({ mutationFn: (b: { about: string; scope: WidgetScope }) => writeJson<WidgetTried>('POST', `/bids/${bid}/widgets/try`, b) });
+  useMutation({ mutationFn: (b: { about: string; scope: WidgetScope } & Form) => writeJson<WidgetTried>('POST', `/bids/${bid}/widgets/try`, b) });

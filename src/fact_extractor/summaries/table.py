@@ -1,0 +1,104 @@
+"""Tables written for Overview widgets (docs/widget-table-plan.md).
+
+A write-up merges and drops items by design: it is a summary. A table keeps one row for each item the reader asked for,
+each row citing the facts it rests on. The model writes the rows (one call for each batch of facts); code checks each row
+as a write-up claim is checked, every figure in its cells must be in the facts it cites, drops the rows that fail, puts
+the rest in the facts' order, and lists the facts the table was given that no row cites, so the reader sees what it left
+out. Stored with the chat's write-ups and charts, under `chat/tables`.
+"""
+
+from __future__ import annotations
+
+import asyncio
+import hashlib
+import json
+import re
+from collections.abc import Sequence
+from datetime import datetime, timezone
+
+from ..domain.ids import prompt_hash
+from ..domain.records import Rec, items, recs, strs, text
+from ..domain.types import Json
+from ..llm import CompletionClient
+from ..store import read_json_or, write_json
+from ..store.layout import BidPaths
+from ..text.templates import load
+from .check import passes
+from .define import json_object
+from .writeup import EFFORT, Ask, catalogue
+
+TABLE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-table.md")
+BATCH = 60  # facts in one call: a longer table is written in several calls at once and joined
+
+
+def table_prompt() -> str:
+    """Which wording wrote a table: stored with it, never part of its ID."""
+    return prompt_hash(TABLE_SYSTEM)
+
+
+def table_input(about: str, columns: Sequence[str], facts: Sequence[Rec]) -> str:
+    return f"THE TABLE SHOWS\n{about}\n\nCOLUMNS\n{json.dumps(list(columns))}\n\nFACTS\n{catalogue(facts, [])}"
+
+
+def parse_rows(raw: str, width: int) -> tuple[str, list[Rec]]:
+    """The title and rows of an answer, each row with exactly `width` cells (cut, or padded with empty ones)."""
+    data = json_object(raw)
+    rows: list[Rec] = []
+    for r in recs(data, "rows"):
+        given = [c.strip() if isinstance(c, str) else "" for c in items(r, "cells")][:width]
+        cells: list[Json] = [*given, *[""] * (width - len(given))]
+        ids: list[Json] = [*dict.fromkeys(strs(r, "fact_ids"))]
+        rows.append({"cells": cells, "fact_ids": ids})
+    return text(data, "title").strip(), rows
+
+
+def check_rows(rows: Sequence[Rec], facts: Sequence[Rec]) -> tuple[list[Rec], int]:
+    """The rows that hold up, in the facts' order, and how many were dropped: a row that cites no fact it was given, says
+    nothing, or has a figure that is not in the facts it cites."""
+    by_id = {text(f, "fact_id"): f for f in facts}
+    order = {fid: n for n, fid in enumerate(by_id)}
+    kept: list[Rec] = []
+    for r in rows:
+        ids: list[Json] = [i for i in strs(r, "fact_ids") if i in by_id]
+        cells: list[Json] = [*strs(r, "cells")]
+        if any(cells) and passes(" ".join(strs(r, "cells")), [by_id[i] for i in strs(r, "fact_ids") if i in by_id]):
+            kept.append({"cells": cells, "fact_ids": ids})
+    kept.sort(key=lambda r: min(order[i] for i in strs(r, "fact_ids")))
+    return kept, len(rows) - len(kept)
+
+
+def uncovered(rows: Sequence[Rec], facts: Sequence[Rec]) -> list[Json]:
+    """The facts the table was given that no row cites."""
+    cited = {i for r in rows for i in strs(r, "fact_ids")}
+    return [{"fact_id": text(f, "fact_id"), "text": text(f, "text")} for f in facts if text(f, "fact_id") not in cited]
+
+
+async def write_table(client: CompletionClient, paths: BidPaths, ask: Ask, *, columns: Sequence[str]) -> Rec:
+    """Write, check and store a table of `ask.facts` with these columns, and return it (with its `id`). ValueError when an
+    answer cannot be read or no row holds up."""
+    if not ask.facts:
+        raise ValueError("no fact to write a table from")
+    batches = [ask.facts[i:i + BATCH] for i in range(0, len(ask.facts), BATCH)]
+    answers = await asyncio.gather(*(client.ask(TABLE_SYSTEM, table_input(ask.about, columns, b), "WIDGET_TABLE", effort=EFFORT)
+                                     for b in batches))
+    parsed = [parse_rows(a, len(columns)) for a in answers]
+    rows, dropped = check_rows([r for _, rs in parsed for r in rs], ask.facts)
+    if not rows:
+        raise ValueError("no row of the table held up against the facts")
+    title = next((t for t, _ in parsed if t), "") or ask.about[:80]
+    left = uncovered(rows, ask.facts)
+    out: Rec = {"about": ask.about, "title": title, "columns": [*columns], "rows": [*rows], "uncovered": left,
+                "checks": {"facts": len(ask.facts), "rows": len(rows), "dropped": dropped, "uncovered": len(left)}}
+    out["created"] = datetime.now(timezone.utc).isoformat(timespec="seconds")
+    out["id"] = "t_" + hashlib.sha1(json.dumps(out, sort_keys=True).encode()).hexdigest()[:10]
+    out["prompt"] = table_prompt()  # after the ID: it does not take part in it
+    write_json(paths.table(text(out, "id")), out)
+    return out
+
+
+def stored_table(paths: BidPaths, table_id: str) -> Rec | None:
+    """A stored table; None when the bid has no such one (or the ID is not one)."""
+    if not re.fullmatch(r"t_[0-9a-f]{10}", table_id):
+        return None
+    raw = read_json_or(paths.table(table_id), None)
+    return raw if isinstance(raw, dict) else None

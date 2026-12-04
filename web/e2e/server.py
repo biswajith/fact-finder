@@ -80,20 +80,32 @@ def _writeup_plan(user: str) -> str:
 
 
 def _define(user: str) -> str:
-    """DEFINE (Overview widgets): insurance asked for is the contract's insurance facts; anything else, the dates."""
+    """DEFINE (Overview widgets): insurance asked for is the contract's insurance facts; anything else, the dates; "a table"
+    is a table of each deadline and its date."""
     asked = user.rsplit("REQUEST\n", 1)[-1].strip()
     if "insurance" in asked.lower():
         return json.dumps({"title": "Insurance requirements", "about": asked, "codes": ["C"], "words": ["insur"]})
-    return json.dumps({"title": "Key deadlines", "about": asked, "codes": ["D"], "words": ["due"]})
+    form = {"shape": "table", "columns": ["Deadline", "Date"]} if "table" in asked.lower() else {}
+    return json.dumps({"title": "Key deadlines", "about": asked, "codes": ["D"], "words": ["due"], **form})
+
+
+def _table(user: str) -> str:
+    """A widget's table: a row for each fact given, its text in the first column and the rest empty."""
+    width = len(json.loads(user.split("COLUMNS\n", 1)[1].split("\n", 1)[0]))
+    facts = re.findall(r"^\[(f_[0-9a-z_]+)\] \([A-Z]+\) (.+)$", user, re.M)
+    return json.dumps({"title": "Table of the bid", "rows": [{"cells": [t, *[""] * (width - 1)], "fact_ids": [f]} for f, t in facts]})
 
 
 def _refine(user: str) -> str:
-    """REFINE: "leave out our notes" leaves out level 4; "leave out <word>" excludes the word; "also include <word>" adds
-    it; the rest is kept."""
+    """REFINE: "leave out our notes" leaves out level 4; "leave out <word>" excludes the word; "add a column for <name>"
+    adds a column; "also include <word>" adds the word; the rest is kept."""
     now = json.loads(user.split("ITS FACTS ARE PICKED BY\n", 1)[1].split("\n\n", 1)[0])
     said = user.rsplit("THE READER SAYS\n", 1)[-1].strip().lower()
     if "our notes" in said:
         return json.dumps({**now, "skip_levels": [4], "did": "Left out our own notes."})
+    if said.startswith("add a column for "):
+        name = said.removeprefix("add a column for ").strip().capitalize()
+        return json.dumps({**now, "columns": [*now["columns"], name], "did": f"Added a column for {name}."})
     if said.startswith("leave out "):
         word = said.removeprefix("leave out ").strip()
         return json.dumps({**now, "without": [*now["without"], word], "did": f"Left out facts about {word}."})
@@ -108,6 +120,8 @@ def summaries_model(system: str, user: str) -> str:
         return _define(user)
     if system.startswith("You correct which facts a widget"):
         return _refine(user)
+    if system.startswith("You write a table"):
+        return _table(user)
     if system.startswith("You plan a summary"):
         return _writeup_plan(user)
     if system.startswith("You write a summary"):

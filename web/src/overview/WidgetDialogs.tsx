@@ -12,25 +12,34 @@ import {
   useAddFromLibrary, useCreateWidget, useDeleteFromLibrary, useEditWidget, useLibrary, usePreview, usePropose, useRefine, useTryWidget,
 } from '../api/widgetQueries';
 import { WriteupBlock } from '../chat/WriteupBlock';
-import { keptTry, triedAs, usesText } from '../lib/widgetsView';
+import { formText, keptTry, triedAs, usesText } from '../lib/widgetsView';
 import { LevelChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
+import { TableBlock } from './TableBlock';
 import styles from './WidgetDialogs.module.css';
 
 interface Draft {
   title: string; about: string; scope: WidgetScope; preview: WidgetPreview;
-  tried?: { id: string; as: string }; // the last trial write-up, and what it was written from
+  shape: 'writeup' | 'table'; columns: string[]; // how it is drawn: DEFINE proposes it, a correction can change it
+  tried?: { id: string; as: string }; // the last try, and what it was written from
 }
 
-/** The trial write-up the draft keeps when it is added or saved, so it is not written again; '' when it changed since. */
-const kept = (d: Draft) => keptTry(d.tried, d.about, d.scope);
+/** The try the draft keeps when it is added or saved, so it is not written again; '' when it changed since. */
+const kept = (d: Draft) => keptTry(d.tried, d);
+
+/** What a draft is written as: the fields the server needs to write, try or correct it. */
+const form = (d: Draft) => ({ about: d.about, scope: d.scope, shape: d.shape, columns: d.columns });
+
+/** The try: a table (its ID starts t_) or a write-up. */
+const Tried = ({ bid, id }: { bid: string; id: string }) =>
+  id.startsWith('t_') ? <TableBlock bid={bid} tableId={id} /> : <WriteupBlock bid={bid} writeupId={id} />;
 
 /** Write the draft once, as it is now, and show what it gives. After a correction, try it again. */
 function TryIt({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
   const attempt = useTryWidget(bid);
   const run = () => {
-    const as = triedAs(draft.about, draft.scope);
-    attempt.mutate({ about: draft.about, scope: draft.scope }, { onSuccess: (r) => onChange({ ...draft, tried: { id: r.writeup_id, as } }) });
+    const as = triedAs(draft);
+    attempt.mutate(form(draft), { onSuccess: (r) => onChange({ ...draft, tried: { id: r.table_id || r.writeup_id, as } }) });
   };
   const changed = draft.tried && !kept(draft);
   return (
@@ -43,7 +52,7 @@ function TryIt({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: 
       </div>
       {attempt.isError && <InlineError title="It could not be tried" error={attempt.error} />}
       {changed && <p className={styles.warn}>Changed since this try: try it again to see the change.</p>}
-      {draft.tried && <div className={changed ? styles.dim : undefined}><WriteupBlock bid={bid} writeupId={draft.tried.id} /></div>}
+      {draft.tried && <div className={changed ? styles.dim : undefined}><Tried bid={bid} id={draft.tried.id} /></div>}
     </section>
   );
 }
@@ -79,10 +88,10 @@ function FactsCheck({ bid, draft, onChange }: { bid: string; draft: Draft; onCha
   const [said, setSaid] = useState('');
   const [log, setLog] = useState<Correction[]>([]);
   const p = draft.preview;
-  const apply = () => refine.mutate({ about: draft.about, scope: draft.scope, said }, {
+  const apply = () => refine.mutate({ ...form(draft), said }, {
     onSuccess: (r) => {
       setLog([...log, { did: r.did, from: p.count, to: r.preview.count, change: r.change }]);
-      onChange({ ...draft, scope: r.scope, preview: r.preview });
+      onChange({ ...draft, scope: r.scope, shape: r.shape, columns: r.columns, preview: r.preview });
       setSaid('');
     },
   });
@@ -110,6 +119,7 @@ function DraftFields({ bid, draft, onChange }: { bid: string; draft: Draft; onCh
     <div className={styles.form}>
       <TextField label="Title" value={draft.title} onChange={(title) => onChange({ ...draft, title })} width="100%" />
       <TextArea label="What it should show" value={draft.about} onChange={(about) => onChange({ ...draft, about })} width="100%" />
+      <p className={styles.drawn}><span className={styles.hint}>Drawn as</span> <strong>{formText(draft.shape, draft.columns)}</strong></p>
       <FactsCheck bid={bid} draft={draft} onChange={onChange} />
       <TryIt bid={bid} draft={draft} onChange={onChange} />
     </div>
@@ -123,7 +133,7 @@ function Describe({ bid, close }: { bid: string; close: () => void }) {
   const [draft, setDraft] = useState<Draft | null>(null);
   const [keep, setKeep] = useState<'bid' | 'library'>('bid');
   const add = () => draft && create.mutate({
-    title: draft.title, about: draft.about, scope: draft.scope, refresh: 'on_open', library: keep === 'library', tried: kept(draft),
+    ...form(draft), title: draft.title, refresh: 'on_open', library: keep === 'library', tried: kept(draft),
   },
     { onSuccess: close });
   return (
@@ -221,14 +231,15 @@ export function AddWidgetDialog({ bid, close }: { bid: string; close: () => void
   );
 }
 
-/** Change a widget's title, what it shows, or the facts it uses. */
+/** Change a widget's title, what it shows, the facts it uses, or how it is drawn. */
 export function EditWidgetDialog({ bid, w, close }: { bid: string; w: Widget; close: () => void }) {
   const preview = usePreview(bid, w.scope, true);
   const edit = useEditWidget(bid);
   const [draft, setDraft] = useState<Draft | null>(null);
-  const current = draft ?? (preview.data ? { title: w.title, about: w.about, scope: w.scope, preview: preview.data } : null);
+  const shape = w.shape === 'table' ? 'table' : 'writeup';
+  const current = draft ?? (preview.data ? { title: w.title, about: w.about, scope: w.scope, shape, columns: w.columns, preview: preview.data } : null);
   const save = () => current && edit.mutate({
-    id: w.id, fields: { title: current.title, about: current.about, scope: current.scope, refresh: w.refresh, tried: kept(current) },
+    id: w.id, fields: { ...form(current), title: current.title, refresh: w.refresh, tried: kept(current) },
   },
     { onSuccess: close });
   return (

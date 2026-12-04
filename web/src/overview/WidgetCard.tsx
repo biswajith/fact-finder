@@ -1,4 +1,4 @@
-// A widget on the Overview (docs/overview-widgets-proposal.md): a summary written from a prompt, or a chart pinned from the
+// A widget on the Overview (docs/overview-widgets-proposal.md): a summary or a table written from a prompt, or a chart pinned from the
 // chat. It shows what was written and checked, says when it is being written or out of date, and how it is made: what it
 // asks for and the facts it uses, never the categories behind them.
 import { ActionMenu, Button, Item, ProgressCircle } from '@adobe/react-spectrum';
@@ -7,10 +7,11 @@ import type { Widget } from '../api/types';
 import { useRemoveWidget, useToLibrary, useWriteWidget } from '../api/widgetQueries';
 import { ChartBlock } from '../chat/ChartBlock';
 import { WriteupBlock } from '../chat/WriteupBlock';
-import { ORIGIN_LABEL, REFRESH_LABEL, usesText, wantsWriting } from '../lib/widgetsView';
+import { ORIGIN_LABEL, REFRESH_LABEL, formText, usesText, wantsWriting } from '../lib/widgetsView';
 import { Chip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import page from '../ui/Page.module.css';
+import { TableBlock } from './TableBlock';
 import styles from './WidgetCard.module.css';
 
 /** Writes the widget once when it is shown and wants writing; never again for the same version while this page is open. */
@@ -35,8 +36,9 @@ function Status({ w }: { w: Widget }) {
 
 function Body({ bid, w }: { bid: string; w: Widget }) {
   if (w.chart_id) return <ChartBlock bid={bid} chartId={w.chart_id} />;
+  if (w.table_id) return <TableBlock bid={bid} tableId={w.table_id} />;
   if (w.writeup_id) return <WriteupBlock bid={bid} writeupId={w.writeup_id} inCard />;
-  return <p className={styles.empty}>{w.writing ? 'The summary is being written from its facts.' : 'Not written yet.'}</p>;
+  return <p className={styles.empty}>{w.writing ? 'It is being written from its facts.' : 'Not written yet.'}</p>;
 }
 
 function How({ w }: { w: Widget }) {
@@ -44,6 +46,7 @@ function How({ w }: { w: Widget }) {
     <dl className={styles.how} aria-label="How this is made">
       <div><dt>Shows</dt><dd>{w.about}</dd></div>
       <div><dt>Uses</dt><dd>{usesText(w.fact_count, w.sources)}</dd></div>
+      <div><dt>Drawn as</dt><dd>{formText(w.shape, w.columns)}</dd></div>
       <div><dt>Written</dt><dd>{w.shape === 'chart' ? 'Drawn by the chat; ask it again to redraw' : REFRESH_LABEL[w.refresh]}</dd></div>
       <div><dt>From</dt><dd>{w.made}{w.version > 1 ? ` · version ${w.version}` : ''}</dd></div>
     </dl>
@@ -54,7 +57,7 @@ interface Props { bid: string; w: Widget; onEdit: (w: Widget) => void }
 
 /** What the card's menu offers: a chart pinned from the chat is only ever removed. */
 function menuItems(w: Widget) {
-  const written = w.shape === 'writeup';
+  const written = w.shape !== 'chart';
   return [
     ...(written ? [<Item key="write">Write again</Item>, <Item key="edit">Edit…</Item>] : []),
     ...(written && w.origin === 'bid' ? [<Item key="library">Save to library</Item>] : []),
@@ -66,7 +69,7 @@ function ErrorBar({ w, onRetry }: { w: Widget; onRetry: () => void }) {
   return (
     <div className={styles.error} role="alert">
       <span>It could not be written: {w.error}</span>
-      {w.shape === 'writeup' && <Button variant="secondary" style="outline" onPress={onRetry}>Try again</Button>}
+      {w.shape !== 'chart' && <Button variant="secondary" style="outline" onPress={onRetry}>Try again</Button>}
     </div>
   );
 }

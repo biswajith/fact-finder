@@ -49,6 +49,7 @@ async def test_a_description_becomes_a_proposal_with_the_facts_it_would_use(c):
 async def test_a_correction_in_words_changes_the_facts(c):
     r = (await c.post(f"{BID}/widgets/refine", json={"about": "Deadlines", "scope": SCOPE, "said": "not the questions one"})).json()
     assert r["did"] == REFINED["did"] and r["scope"]["without"] == ["questions"] and r["preview"]["count"] == 2
+    assert r["shape"] == "writeup" and r["columns"] == []  # how it is drawn, as it was
     assert [f["text"] for f in r["change"]["dropped"]] == ["Questions due March 1"] and r["change"]["added"] == []  # what it cost
     assert (await c.post(f"{BID}/widgets/preview", json={"scope": {"codes": ["S"]}})).json()["count"] == 1
 
@@ -90,6 +91,34 @@ async def test_a_try_of_other_words_or_facts_is_not_kept(app, c):
     assert forged["writing"] is True  # only a try this app made is kept
     r = await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": {"words": ["nothing-says-this"]}})
     assert r.status_code == 400 and "no fact fits" in r.json()["detail"]
+
+
+TABLE = {**NEW, "shape": "table", "columns": ["Deadline", "Detail"]}
+
+
+async def test_a_table_widget_is_written_row_by_row_and_read_back(app, c):
+    v = (await c.post(f"{BID}/widgets", json=TABLE)).json()
+    assert v["shape"] == "table" and v["columns"] == ["Deadline", "Detail"] and v["writing"] is True
+    done = await settled(app, c, v["id"])
+    assert done["table_id"].startswith("t_") and done["writeup_id"] == "" and not done["stale"] and done["error"] is None
+    t = (await c.get(f"{BID}/chat/tables/{done['table_id']}")).json()
+    assert t["columns"] == ["Deadline", "Detail"] and [r["fact_ids"] for r in t["rows"]] == [["f_d1"], ["f_d3"], ["f_d2"]]  # document order
+    assert t["checks"] == {"facts": 3, "rows": 3, "dropped": 0, "uncovered": 0} and "prompt" not in t
+    assert (await c.get(f"{BID}/chat/tables/t_0000000000")).status_code == 404
+    assert (await c.post(f"{BID}/widgets", json={**TABLE, "columns": ["Deadline"]})).status_code == 400
+
+
+async def test_a_table_is_tried_and_kept_and_a_change_of_columns_is_written_again(app, c):
+    asked = app.state.services.widgets.model.asked
+    form = {"shape": "table", "columns": ["Deadline", "Detail"]}
+    tried = (await c.post(f"{BID}/widgets/try", json={"about": NEW["about"], "scope": SCOPE, **form})).json()
+    assert tried["table_id"].startswith("t_") and tried["writeup_id"] == ""
+    calls = len(asked)
+    v = (await c.post(f"{BID}/widgets", json={**TABLE, "tried": tried["table_id"]})).json()
+    assert v["table_id"] == tried["table_id"] and not v["writing"] and len(asked) == calls  # kept, not written again
+    other = (await c.put(f"{BID}/widgets/{v['id']}", json={**TABLE, "columns": ["Deadline", "Date"], "tried": tried["table_id"]})).json()
+    assert other["version"] == 2 and other["columns"] == ["Deadline", "Date"] and other["writing"] is True  # drawn otherwise
+    assert (await settled(app, c, v["id"]))["table_id"].startswith("t_") and len(asked) == calls + 1
 
 
 async def test_an_edit_that_was_tried_keeps_the_try(app, c):

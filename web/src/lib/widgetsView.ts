@@ -22,7 +22,7 @@ export const ORIGIN_LABEL: Record<Widget['origin'], string> = { bid: 'This bid',
 /** A widget written when it is first shown: one with nothing written, or out of date, and nothing failing. A widget written
  * only when asked, a chart pinned from the chat, or one whose last write failed is left as it is. */
 export const wantsWriting = (w: Widget): boolean =>
-  w.shape === 'writeup' && w.refresh === 'on_open' && !w.writing && !w.error && (!w.writeup_id || w.stale);
+  w.shape !== 'chart' && w.refresh === 'on_open' && !w.writing && !w.error && ((!w.writeup_id && !w.table_id) || w.stale);
 
 /** The widget pinned from a chat block, if there is one. */
 export const pinnedFrom = (widgets: Widget[], storedId: string): Widget | undefined => widgets.find((w) => w.pinned_from === storedId);
@@ -30,13 +30,27 @@ export const pinnedFrom = (widgets: Widget[], storedId: string): Widget | undefi
 /** What a card says while the layout is edited. */
 export function widgetPreview(w: Widget): string {
   if (w.writing) return 'Being written';
-  if (!w.writeup_id && !w.chart_id) return 'Not written yet';
-  return `${w.shape === 'chart' ? 'A chart' : 'A summary'} from ${w.fact_count} ${w.fact_count === 1 ? 'fact' : 'facts'}`;
+  if (!w.writeup_id && !w.table_id && !w.chart_id) return 'Not written yet';
+  const what = { chart: 'A chart', table: 'A table', writeup: 'A summary' }[w.shape];
+  return `${what} from ${w.fact_count} ${w.fact_count === 1 ? 'fact' : 'facts'}`;
 }
 
-/** A draft as a trial write-up of it was written: what it asks for and the facts it uses. The title takes no part. */
-export const triedAs = (about: string, scope: object): string => JSON.stringify([about.trim(), scope]);
+/** How a widget is drawn, as the reader is told it: "A table: Deadline · Date". */
+export function formText(shape: Widget['shape'], columns: string[]): string {
+  if (shape === 'table') return `A table: ${columns.join(' · ')}`;
+  return shape === 'chart' ? 'A chart drawn by the chat' : 'A summary in a few sections';
+}
 
-/** The trial write-up a draft can keep: the last one, while what it asks for and its facts are as they were tried. */
-export const keptTry = (tried: { id: string; as: string } | undefined, about: string, scope: object): string =>
-  tried && tried.as === triedAs(about, scope) ? tried.id : '';
+/** What a draft is tried from: what it asks for, the facts it uses and how it is drawn. The title takes no part. */
+export interface TryOf { about: string; scope: object; shape: string; columns: string[] }
+
+/** A draft as a try of it was written. */
+export const triedAs = (d: TryOf): string => JSON.stringify([d.about.trim(), d.scope, d.shape, d.columns]);
+
+/** The try a draft can keep: the last one, while the draft is as it was tried. */
+export const keptTry = (tried: { id: string; as: string } | undefined, d: TryOf): string =>
+  tried && tried.as === triedAs(d) ? tried.id : '';
+
+/** A table as CSV, for a spreadsheet: every cell quoted. */
+export const tableCsv = (columns: string[], rows: string[][]): string =>
+  [columns, ...rows].map((r) => r.map((c) => `"${c.replaceAll('"', '""')}"`).join(',')).join('\n');

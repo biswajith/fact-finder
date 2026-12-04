@@ -27,6 +27,7 @@ export type Pictures = S['PicturesView'];
 export type WholeTable = S['TableView'];
 export type Writeup = S['WriteupView'];
 export type Chart = S['ChartView'];
+export type WrittenTable = S['WrittenTableView'];
 export type ChartPoint = S['ChartPointView'];
 export type ChartTask = S['ChartTaskView'];
 export type FactItem = S['ItemView'];

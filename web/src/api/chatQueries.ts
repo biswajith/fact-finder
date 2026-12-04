@@ -4,7 +4,7 @@ import { asChat } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
 import { keys } from './queries';
 import type { ChatEvent } from '../lib/chatEvents';
-import type { Chart, Writeup } from './types';
+import type { Chart, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
 
 export const useChat = (bid: string) => useQuery({ queryKey: keys.chat(bid), queryFn: async () => asChat(await getJson(`/bids/${bid}/chat`)) });
@@ -38,6 +38,10 @@ export async function streamChat(bid: string, message: string, onEvent: (e: Chat
 /** A summary the chat wrote, as the server checked and stored it (DECISIONS 1.18). A stored write-up never changes. */
 export const useWriteup = (bid: string, writeupId: string) =>
   useQuery({ queryKey: keys.writeup(bid, writeupId), queryFn: () => getJson<Writeup>(`/bids/${bid}/chat/writeups/${writeupId}`), staleTime: Infinity });
+
+/** A table written for an Overview widget, as the server checked and stored it. A stored table never changes. */
+export const useTable = (bid: string, tableId: string) =>
+  useQuery({ queryKey: keys.writtenTable(bid, tableId), queryFn: () => getJson<WrittenTable>(`/bids/${bid}/chat/tables/${tableId}`), staleTime: Infinity });
 
 /** A chart the chat drew, as the server checked and stored it (DECISIONS 1.19). A stored chart never changes. */
 export const useChart = (bid: string, chartId: string) =>

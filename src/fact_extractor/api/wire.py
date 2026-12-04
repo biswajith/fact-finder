@@ -341,6 +341,36 @@ class WriteupView(Wire):
 
 
 
+class WrittenTableRowView(Wire):
+    cells: list[str]  # one for each column
+    fact_ids: list[str]
+
+
+class WrittenTableFactView(Wire):
+    fact_id: str
+    text: str
+
+
+class WrittenTableChecksView(Wire):
+    facts: int  # the facts it was given
+    rows: int
+    dropped: int  # rows that cited no fact given, or had a figure not in their facts
+    uncovered: int  # facts given that no row cites
+
+
+class WrittenTableView(Wire):
+    """A table written for an Overview widget (docs/widget-table-plan.md), as checked and stored."""
+
+    id: str
+    about: str
+    title: str
+    created: str
+    columns: list[str]
+    rows: list[WrittenTableRowView]
+    uncovered: list[WrittenTableFactView]
+    checks: WrittenTableChecksView
+
+
 class ChartPointView(Wire):
     label: str
     value: float
@@ -725,6 +755,8 @@ class WidgetFields(Wire):
     about: str  # what the widget should show: the task the writer is given
     scope: WidgetScope
     refresh: Literal["on_open", "by_hand"] = "on_open"
+    shape: Literal["writeup", "table"] = "writeup"
+    columns: list[str] = []  # a table's, 2 to 5
     tried: str = ""  # a trial write-up of these fields (widgets/try): kept as written if they and the facts are unchanged
 
 
@@ -740,15 +772,20 @@ class WidgetRefineIn(Wire):
     about: str
     scope: WidgetScope
     said: str  # the reader's correction, in words
+    shape: Literal["writeup", "table"] = "writeup"
+    columns: list[str] = []
 
 
 class WidgetTryIn(Wire):
     about: str
     scope: WidgetScope
+    shape: Literal["writeup", "table"] = "writeup"
+    columns: list[str] = []
 
 
 class WidgetTried(Wire):
-    writeup_id: str  # the trial write-up, stored with the chat's write-ups
+    writeup_id: str = ""  # the trial write-up, stored with the chat's write-ups
+    table_id: str = ""  # or the trial table
 
 
 class WidgetPreviewIn(Wire):
@@ -766,6 +803,8 @@ class WidgetProposal(Wire):
     title: str
     about: str
     scope: WidgetScope
+    shape: Literal["writeup", "table"]
+    columns: list[str]
     preview: WidgetPreview
 
 
@@ -780,6 +819,8 @@ class WidgetChange(Wire):
 
 class WidgetRefined(Wire):
     scope: WidgetScope
+    shape: Literal["writeup", "table"]
+    columns: list[str]
     did: str  # what changed, for the reader
     preview: WidgetPreview
     change: WidgetChange
@@ -792,7 +833,8 @@ class WidgetView(Wire):
     title: str
     about: str
     scope: WidgetScope
-    shape: Literal["writeup", "chart"]
+    shape: Literal["writeup", "table", "chart"]
+    columns: list[str] = []  # a table's
     refresh: Literal["on_open", "by_hand"]
     origin: Literal["bid", "library"]
     version: int
@@ -800,6 +842,7 @@ class WidgetView(Wire):
     created: str
     pinned_from: str = ""  # the write-up or chart of the chat it was pinned from
     writeup_id: str  # what was written, empty until it is
+    table_id: str = ""  # or the table written
     chart_id: str  # a pinned chart
     generated_at: str
     stale: bool  # its facts or its definition changed after it was written
@@ -819,7 +862,8 @@ class LibraryWidgetView(Wire):
     id: str
     title: str
     about: str
-    shape: Literal["writeup", "chart"]
+    shape: Literal["writeup", "table", "chart"]
+    columns: list[str] = []
     refresh: Literal["on_open", "by_hand"]
     made: str
     version: int

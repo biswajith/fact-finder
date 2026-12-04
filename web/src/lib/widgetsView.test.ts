@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest';
 import type { Widget } from '../api/types';
-import { keptTry, pinnedFrom, sourcesText, triedAs, usesText, wantsWriting, widgetPreview } from './widgetsView';
+import { formText, keptTry, pinnedFrom, sourcesText, tableCsv, triedAs, usesText, wantsWriting, widgetPreview } from './widgetsView';
 
 const widget = (over: Partial<Widget> = {}): Widget => ({
   id: 'wg_0123456789', title: 'Deadlines', about: 'Every deadline', scope: { codes: ['D'], flags: [], words: [], skip_levels: [], without: [], fact_ids: [] },
-  shape: 'writeup', refresh: 'on_open', origin: 'bid', version: 1, made: 'test', created: '', pinned_from: '', writeup_id: '', chart_id: '',
+  shape: 'writeup', columns: [], refresh: 'on_open', origin: 'bid', version: 1, made: 'test', created: '', pinned_from: '', writeup_id: '', table_id: '', chart_id: '',
   generated_at: '', stale: false, writing: false, error: null, fact_count: 3, sources: [], ...over,
 });
 
@@ -47,15 +47,33 @@ describe('the cards', () => {
   });
 });
 
-describe('a trial write-up', () => {
-  const scope = { codes: ['D'], words: ['due'] };
-  const tried = { id: 'w_1', as: triedAs('Every deadline ', scope) };
-  it('is kept while the draft asks for the same thing from the same facts', () => {
-    expect(keptTry(tried, 'Every deadline', { codes: ['D'], words: ['due'] })).toBe('w_1');
+describe('a try', () => {
+  const draft = { about: 'Every deadline ', scope: { codes: ['D'], words: ['due'] }, shape: 'table', columns: ['Deadline', 'Date'] };
+  const tried = { id: 't_1', as: triedAs(draft) };
+  it('is kept while the draft asks for the same thing from the same facts, drawn the same way', () => {
+    expect(keptTry(tried, { ...draft, about: 'Every deadline', scope: { codes: ['D'], words: ['due'] } })).toBe('t_1');
   });
-  it('is not kept once what it asks for or its facts change, or when there was none', () => {
-    expect(keptTry(tried, 'Every deadline, with its date', scope)).toBe('');
-    expect(keptTry(tried, 'Every deadline', { codes: ['D'] })).toBe('');
-    expect(keptTry(undefined, 'Every deadline', scope)).toBe('');
+  it('is not kept once what it asks for, its facts or its columns change, or when there was none', () => {
+    expect(keptTry(tried, { ...draft, about: 'Every deadline, with its date' })).toBe('');
+    expect(keptTry(tried, { ...draft, scope: { codes: ['D'] } })).toBe('');
+    expect(keptTry(tried, { ...draft, columns: ['Deadline', 'When'] })).toBe('');
+    expect(keptTry(tried, { ...draft, shape: 'writeup', columns: [] })).toBe('');
+    expect(keptTry(undefined, draft)).toBe('');
+  });
+});
+
+describe('a table', () => {
+  it('says how it is drawn', () => {
+    expect(formText('table', ['Deadline', 'Date'])).toBe('A table: Deadline · Date');
+    expect(formText('writeup', [])).toBe('A summary in a few sections');
+  });
+  it('copies as CSV a spreadsheet reads, quotes and commas included', () => {
+    expect(tableCsv(['Item', 'Limit'], [['Liability, general', '$1,000,000 "each"']]))
+      .toBe('"Item","Limit"\n"Liability, general","$1,000,000 ""each"""');
+  });
+  it('is written when shown, like a summary', () => {
+    expect(wantsWriting(widget({ shape: 'table', columns: ['a', 'b'] }))).toBe(true);
+    expect(wantsWriting(widget({ shape: 'table', table_id: 't_1' }))).toBe(false);
+    expect(widgetPreview(widget({ shape: 'table', table_id: 't_1' }))).toBe('A table from 3 facts');
   });
 });

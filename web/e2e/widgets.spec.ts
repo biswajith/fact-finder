@@ -73,6 +73,40 @@ test('a draft is tried after a correction, and added as tried without being writ
   await expect(card.getByRole('link', { name: 'Open as a page' })).toHaveAttribute('href', tried ?? '');
 });
 
+test('a table described in words is tried, given a column in words, and shown row by row with its sources', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await page.goto('/bids/durham/overview');
+  await page.getByRole('button', { name: 'Add widget' }).click();
+  const dialog = page.getByRole('dialog', { name: 'Add a widget' });
+  await dialog.getByRole('textbox', { name: 'What should it show?' }).fill('A table of every deadline, with its date');
+  await dialog.getByRole('button', { name: 'Propose' }).click();
+  await expect(dialog.getByText('A table: Deadline · Date', { exact: true })).toBeVisible();
+
+  const trial = dialog.getByRole('region', { name: 'Try it' });
+  await trial.getByRole('button', { name: 'Try it' }).click();
+  const tried = trial.getByRole('table', { name: 'Table of the bid' });
+  await expect(tried.getByRole('columnheader')).toHaveText(['Deadline', 'Date', 'Source']);
+  const uses = Number((await dialog.getByText(/^Uses \d+ facts/).textContent())?.match(/\d+/)?.[0]);
+  await expect(tried.getByRole('row')).toHaveCount(uses + 1); // a row for each fact it uses, under the header
+  await expect(tried.getByRole('row').nth(1).getByRole('link', { name: /^Open fact / })).toBeVisible();
+  await expect(trial.getByText(`✓ Checked: every figure is in the facts cited`)).toBeVisible();
+
+  const facts = dialog.getByRole('region', { name: 'The facts it uses' });
+  await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('add a column for who');
+  await facts.getByRole('button', { name: 'Apply' }).click();
+  await expect(dialog.getByText('A table: Deadline · Date · Who', { exact: true })).toBeVisible();
+  await expect(trial.getByText('Changed since this try: try it again to see the change.')).toBeVisible();
+  await trial.getByRole('button', { name: 'Try it again' }).click();
+  await expect(trial.getByRole('table').getByRole('columnheader')).toHaveText(['Deadline', 'Date', 'Who', 'Source']);
+
+  await dialog.getByRole('button', { name: 'Add it as tried' }).click();
+  await expect(dialog).toHaveCount(0);
+  const card = page.getByRole('region', { name: 'Key deadlines' });
+  await expect(card.getByRole('table').getByRole('columnheader')).toHaveText(['Deadline', 'Date', 'Who', 'Source']);
+  await card.getByRole('button', { name: 'How this is made' }).click();
+  await expect(card.getByRole('definition').filter({ hasText: 'A table: Deadline · Date · Who' })).toBeVisible();
+});
+
 test('a summary from the chat is pinned to the Overview and kept in the library', async ({ page, request }) => {
   await resetWidgets(request, 'durham');
   await resetChat(request, 'durham');

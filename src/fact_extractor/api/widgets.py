@@ -66,7 +66,8 @@ async def refine_scope(ledger: LedgerDep, svc: Svc, body: WidgetRefineIn) -> Wid
     and added. Nothing is stored."""
     facts = ledger.state().facts
     before = w.scope_of(body.scope.model_dump())
-    got = await refine(svc.widgets.model, about=body.about, scope=before, said=body.said, facts=facts)
+    got = await refine(svc.widgets.model, about=body.about, scope=before, said=body.said, facts=facts,
+                       form=body.model_dump(include={"shape", "columns"}))
     return WidgetRefined.model_validate({**got, "preview": w.preview(sub(got, "scope"), facts),
                                          "change": w.difference(before, sub(got, "scope"), facts)})
 
@@ -79,10 +80,12 @@ async def preview(ledger: LedgerDep, body: WidgetPreviewIn) -> WidgetPreview:
 
 @router.post("/api/bids/{bid}/widgets/try")
 async def try_draft(ledger: LedgerDep, svc: Svc, body: WidgetTryIn) -> WidgetTried:
-    """Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;
-    a widget then made from the same words and facts keeps it instead of being written again."""
-    out = await svc.widgets.attempt(ledger, about=body.about, scope=body.scope.model_dump())
-    return WidgetTried(writeup_id=text(out, "id"))
+    """Write a draft once to see what it gives (a write-up is two model calls, a table one for each 60 facts), before it is
+    added or saved. Only what was written is stored; a widget then made from the same words, shape and facts keeps it
+    instead of being written again."""
+    out = await svc.widgets.attempt(ledger, about=body.about, scope=body.scope.model_dump(),
+                                    form=body.model_dump(include={"shape", "columns"}))
+    return WidgetTried.model_validate(out)
 
 
 @router.post("/api/bids/{bid}/widgets")
@@ -90,9 +93,9 @@ async def create(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetIn) ->
     """A new widget, this bid's own or in the library (and shown here). It is written in the background."""
     fields: Rec = body.model_dump(exclude={"library", "tried"})
     if body.library:
-        d = w.add_to_library(bid, w.definition(fields, shape="writeup", made=f"Added from a description on {bid.bid_id}; in the library"))
+        d = w.add_to_library(bid, w.definition(fields, shape=body.shape, made=f"Added from a description on {bid.bid_id}; in the library"))
     else:
-        d = w.add_own(bid, w.definition(fields, shape="writeup", made=f"Added from a description on {bid.bid_id}"))
+        d = w.add_own(bid, w.definition(fields, shape=body.shape, made=f"Added from a description on {bid.bid_id}"))
     if not svc.widgets.adopt(ledger, text(d, "id"), body.tried):
         svc.widgets.write(ledger, text(d, "id"))
     return _view(svc, ledger, text(d, "id"))
@@ -125,7 +128,7 @@ async def edit(bid: BidDep, ledger: LedgerDep, svc: Svc, *, widget_id: str, body
     """Change a widget's title, what it shows or the facts it uses. A library widget changes on every bid that shows it. A
     trial write-up of the change (`tried`) is kept here instead of writing it again."""
     d = w.update(bid, _checked_id(widget_id), body.model_dump(exclude={"tried"}))
-    if text(d, "shape") == "writeup" and not svc.widgets.adopt(ledger, widget_id, body.tried) and text(d, "refresh") == "on_open":
+    if text(d, "shape") in w.WRITTEN and not svc.widgets.adopt(ledger, widget_id, body.tried) and text(d, "refresh") == "on_open":
         svc.widgets.write(ledger, widget_id)
     return _view(svc, ledger, widget_id)
 
@@ -162,7 +165,7 @@ async def library(bid: BidDep, ledger: LedgerDep) -> LibraryView:
     """The library, each widget with the facts it would use on this bid."""
     facts, shown = ledger.state().facts, set(w.card_ids(bid))
     return LibraryView.model_validate({"widgets": [
-        {**{k: d.get(k) for k in ("id", "title", "about", "shape", "refresh", "made", "version")}, "shown": text(d, "id") in shown,
+        {**{k: d.get(k) for k in ("id", "title", "about", "shape", "columns", "refresh", "made", "version")}, "shown": text(d, "id") in shown,
          "preview": w.preview(sub(d, "scope"), facts)} for d in w.read_library(bid.layout)]})
 
 

@@ -163,6 +163,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/chat/tables/{table_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Table
+         * @description A table written for an Overview widget, as it was checked and stored.
+         */
+        get: operations["table_api_bids__bid__chat_tables__table_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/chat/writeups/{writeup_id}": {
         parameters: {
             query?: never;
@@ -928,8 +948,9 @@ export interface paths {
         put?: never;
         /**
          * Try Draft
-         * @description Write a draft once to see what it gives (two model calls), before it is added or saved. Only the write-up is stored;
-         *     a widget then made from the same words and facts keeps it instead of being written again.
+         * @description Write a draft once to see what it gives (a write-up is two model calls, a table one for each 60 facts), before it is
+         *     added or saved. Only what was written is stored; a widget then made from the same words, shape and facts keeps it
+         *     instead of being written again.
          */
         post: operations["try_draft_api_bids__bid__widgets_try_post"];
         delete?: never;
@@ -1814,6 +1835,11 @@ export interface components {
         LibraryWidgetView: {
             /** About */
             about: string;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
             /** Id */
             id: string;
             /** Made */
@@ -1828,7 +1854,7 @@ export interface components {
              * Shape
              * @enum {string}
              */
-            shape: "writeup" | "chart";
+            shape: "writeup" | "table" | "chart";
             /** Shown */
             shown: boolean;
             /** Title */
@@ -2479,12 +2505,23 @@ export interface components {
             /** About */
             about: string;
             /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+            /**
              * Refresh
              * @default on_open
              * @enum {string}
              */
             refresh: "on_open" | "by_hand";
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @default writeup
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
             /** Title */
             title: string;
             /**
@@ -2498,6 +2535,11 @@ export interface components {
             /** About */
             about: string;
             /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
+            /**
              * Library
              * @default false
              */
@@ -2509,6 +2551,12 @@ export interface components {
              */
             refresh: "on_open" | "by_hand";
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @default writeup
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
             /** Title */
             title: string;
             /**
@@ -2553,8 +2601,15 @@ export interface components {
         WidgetProposal: {
             /** About */
             about: string;
+            /** Columns */
+            columns: string[];
             preview: components["schemas"]["WidgetPreview"];
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
             /** Title */
             title: string;
         };
@@ -2567,17 +2622,35 @@ export interface components {
         WidgetRefineIn: {
             /** About */
             about: string;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
             /** Said */
             said: string;
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @default writeup
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
         };
         /** WidgetRefined */
         WidgetRefined: {
             change: components["schemas"]["WidgetChange"];
+            /** Columns */
+            columns: string[];
             /** Did */
             did: string;
             preview: components["schemas"]["WidgetPreview"];
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
         };
         /** WidgetSample */
         WidgetSample: {
@@ -2635,14 +2708,33 @@ export interface components {
         };
         /** WidgetTried */
         WidgetTried: {
-            /** Writeup Id */
+            /**
+             * Table Id
+             * @default
+             */
+            table_id: string;
+            /**
+             * Writeup Id
+             * @default
+             */
             writeup_id: string;
         };
         /** WidgetTryIn */
         WidgetTryIn: {
             /** About */
             about: string;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
             scope: components["schemas"]["WidgetScope"];
+            /**
+             * Shape
+             * @default writeup
+             * @enum {string}
+             */
+            shape: "writeup" | "table";
         };
         /**
          * WidgetView
@@ -2653,6 +2745,11 @@ export interface components {
             about: string;
             /** Chart Id */
             chart_id: string;
+            /**
+             * Columns
+             * @default []
+             */
+            columns: string[];
             /** Created */
             created: string;
             /** Error */
@@ -2685,11 +2782,16 @@ export interface components {
              * Shape
              * @enum {string}
              */
-            shape: "writeup" | "chart";
+            shape: "writeup" | "table" | "chart";
             /** Sources */
             sources: components["schemas"]["WidgetSource"][];
             /** Stale */
             stale: boolean;
+            /**
+             * Table Id
+             * @default
+             */
+            table_id: string;
             /** Title */
             title: string;
             /** Version */
@@ -2772,6 +2874,52 @@ export interface components {
             sections: components["schemas"]["WriteupSectionView"][];
             /** Title */
             title: string;
+        };
+        /** WrittenTableChecksView */
+        WrittenTableChecksView: {
+            /** Dropped */
+            dropped: number;
+            /** Facts */
+            facts: number;
+            /** Rows */
+            rows: number;
+            /** Uncovered */
+            uncovered: number;
+        };
+        /** WrittenTableFactView */
+        WrittenTableFactView: {
+            /** Fact Id */
+            fact_id: string;
+            /** Text */
+            text: string;
+        };
+        /** WrittenTableRowView */
+        WrittenTableRowView: {
+            /** Cells */
+            cells: string[];
+            /** Fact Ids */
+            fact_ids: string[];
+        };
+        /**
+         * WrittenTableView
+         * @description A table written for an Overview widget (docs/widget-table-plan.md), as checked and stored.
+         */
+        WrittenTableView: {
+            /** About */
+            about: string;
+            checks: components["schemas"]["WrittenTableChecksView"];
+            /** Columns */
+            columns: string[];
+            /** Created */
+            created: string;
+            /** Id */
+            id: string;
+            /** Rows */
+            rows: components["schemas"]["WrittenTableRowView"][];
+            /** Title */
+            title: string;
+            /** Uncovered */
+            uncovered: components["schemas"]["WrittenTableFactView"][];
         };
     };
     responses: never;
@@ -3239,6 +3387,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionsDeleted"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    table_api_bids__bid__chat_tables__table_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                table_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WrittenTableView"];
                 };
             };
             /** @description Validation Error */

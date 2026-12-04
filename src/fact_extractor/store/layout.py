@@ -9,7 +9,7 @@
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
-        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), charts/<id>.json,
+        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), tables/<id>.json (widget tables), charts/<id>.json,
                             vectors/<model>-<dims>.npz (the facts by meaning)
       _docs/
         index.json          result key -> result folder
@@ -122,6 +122,14 @@ class BidPaths:
     def writeup(self, writeup_id: str) -> Path:
         """A summary the chat wrote (DECISIONS 1.18), by its ID."""
         return safe_join(self.writeups, check_name(f"{writeup_id}.json"))
+
+    @property
+    def tables(self) -> Path:
+        return self.chat / "tables"
+
+    def table(self, table_id: str) -> Path:
+        """A table written for an Overview widget, by its ID."""
+        return safe_join(self.tables, check_name(f"{table_id}.json"))
 
     @property
     def charts(self) -> Path:

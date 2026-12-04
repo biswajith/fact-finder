@@ -13,8 +13,9 @@ from ..chat.charts import stored_chart
 from ..domain.records import Rec
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
+from ..summaries.table import stored_table
 from ..summaries.writeup import stored_writeup
-from .wire import ChartView, ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, blob
+from .wire import ChartView, ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, WrittenTableView, blob
 
 router = APIRouter()
 
@@ -72,6 +73,15 @@ async def writeup(bid: BidDep, *, writeup_id: str) -> WriteupView:
     if found is None:
         raise NotFound(f"no summary {writeup_id}")
     return WriteupView.model_validate({k: v for k, v in found.items() if k != "prompt"})  # which wording: not in the API
+
+
+@router.get("/api/bids/{bid}/chat/tables/{table_id}")
+async def table(bid: BidDep, *, table_id: str) -> WrittenTableView:
+    """A table written for an Overview widget, as it was checked and stored."""
+    found = stored_table(bid.paths, table_id)
+    if found is None:
+        raise NotFound(f"no table {table_id}")
+    return WrittenTableView.model_validate({k: v for k, v in found.items() if k != "prompt"})  # which wording: not in the API
 
 
 @router.get("/api/bids/{bid}/chat/charts/{chart_id}")

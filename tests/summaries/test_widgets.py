@@ -169,7 +169,8 @@ async def test_define_proposes_a_title_a_task_and_a_scope_from_the_known_categor
     model = widget_model(defined={**DEFINED, "codes": ["D", "NOPE"], "title": ""})
     got = await define(model, "  deadlines please ", MORE)
     assert got == {"title": "deadlines please", "about": DEFINED["about"],
-                   "scope": {"codes": ["D"], "flags": [], "words": ["due"], "skip_levels": [], "without": [], "fact_ids": []}}
+                   "scope": {"codes": ["D"], "flags": [], "words": ["due"], "skip_levels": [], "without": [], "fact_ids": []},
+                   "shape": "writeup", "columns": []}
     system, user = model.asked[0]
     assert "D: date (3 facts on this bid)" in user and user.endswith("REQUEST\ndeadlines please")
     assert "\nmandatory: the buyer requires it (1 fact on this bid)\n" in user  # the flags it may pick, with their counts
