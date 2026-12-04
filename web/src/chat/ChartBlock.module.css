@@ -8,7 +8,26 @@
 .svg .task { font-size: 12px; fill: var(--text); }
 .legend { display: flex; flex-wrap: wrap; gap: var(--space-1) var(--space-3); list-style: none; margin: var(--space-2) 0 0; padding: 0; font-size: var(--font-sm); }
 .legend li { display: inline-flex; align-items: center; gap: var(--space-1); }
+.toggle { display: inline-flex; align-items: center; gap: var(--space-1); padding: 0 var(--space-1); border: 1px solid transparent; border-radius: var(--radius-sm); background: none; color: var(--text); font: inherit; cursor: pointer; }
+.toggle[aria-pressed='false'] { color: var(--text-faint); text-decoration: line-through; opacity: 0.7; }
+.toggle:hover { background: var(--hover); }
+.toggle:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 .swatch { width: 10px; height: 10px; }
+.plot { position: relative; }
+.mark { cursor: pointer; outline: none; pointer-events: all; } /* a hollow diamond is hit inside, too */
+.mark:hover { opacity: 0.85; }
+.mark:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 2px; }
+.picked { stroke: var(--text); stroke-width: 2; }
+.band { fill: var(--accent-soft); }
+.today line { stroke: var(--bad); stroke-dasharray: 3 2; }
+.svg .today text { fill: var(--bad); }
+.card { position: absolute; z-index: 1; max-width: 220px; padding: 2px var(--space-2); border: 1px solid var(--border); border-radius: var(--radius-sm); background: var(--surface); box-shadow: 0 2px 6px rgba(0, 0, 0, 0.12); font-size: var(--font-sm); pointer-events: none; }
+.panel { position: relative; margin-top: var(--space-2); padding: var(--space-1) var(--space-3); padding-right: var(--space-6); border: 1px solid var(--border-soft); border-radius: var(--radius-sm); background: var(--sunken); font-size: var(--font-sm); }
+.panel p { margin: var(--space-1) 0; }
+.from { color: var(--text-muted); }
+.close { position: absolute; top: 2px; right: var(--space-1); border: none; background: none; color: var(--text-muted); font-size: var(--font-lg); line-height: 1; cursor: pointer; }
+.close:focus-visible { outline: 2px solid var(--accent-line); }
+.values .row td { background: var(--accent-soft); }
 .values, .dropped { margin-top: var(--space-2); font-size: var(--font-sm); }
 .values summary, .dropped summary { cursor: pointer; color: var(--text-muted); }
 .dropped summary { color: var(--warn); }

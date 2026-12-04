@@ -207,6 +207,15 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"Employees by type, from Table 3.\n{MARKER}"],
         ],
+        "Chart the staff by group": [  # three series, each with one value its fact states
+            [chatkit.call("search", "s", query="employees")],
+            [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="Table 3 gives the counts.")],
+            [chatkit.call("chart", "c", kind="bar", title="Staff by group", unit="employees", points=[
+                {"label": "Now", "series": "Full-time", "value": 2459, "fact_ids": [full]}, {"label": "Now", "series": "Part-time", "value": 258, "fact_ids": [part]},
+                {"label": "Now", "series": "Seasonal", "value": 186, "fact_ids": [seasonal]}]),
+             chatkit.call("update_plan", "u", done=[1])],
+            [f"Staff by group, from Table 3.\n{MARKER}"],
+        ],
         "Show the procurement schedule as a Gantt chart": [
             [chatkit.call("search", "s", query="schedule")],
             [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="The RFP gives the dates.")],

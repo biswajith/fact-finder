@@ -138,6 +138,12 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
     - A value whose fact is in an open conflict is drawn as disputed (red, and "Disputed" in its row).
     - When a value is dropped, the tool result quotes what its cited facts do say (`facts_of_dropped`, and in the error when nothing is drawn). Why: in the same session the carried-out plan called `chart` in the same reply as the `get_fact` it needed, with today's date for every task: the plan carries fact IDs, not their values. Rule 17 and the tool text now say the values must come from a tool result already read; the quote lets a retry need no lookup.
     - Drawn as our own SVG (no chart library), sized to the chat's width so its text stays readable: line and bar share labels along the bottom and round ticks from zero; a Gantt row is a bar from start to end, or a milestone with no end, under month ticks (Mondays when it spans under two months).
+    - Every mark can be used (2026-12-04): a click, or Tab then Enter, opens "Where this came from" under the chart (the value, its
+      marks and its facts) and opens the table at its row; hover or focus shows a card with the value at once (the slow SVG
+      titles are gone); an estimated Gantt task names and marks the tasks it is counted from (`countedFrom`); a dashed "Today"
+      line shows when today is inside the time line; a chart with several series has legend buttons that hide one without
+      rescaling the axes. Read-only on purpose: a date or value changes through the chat's plan or the Changes page, never by
+      dragging a mark. Why: the chart is a picture of facts, and the facts were one table away; now each mark leads to them.
     - Sources: `chat/charts.py`; `chat/tools_chart.py`; `chat/blocks.py`; `web/src/chat/ChartBlock.tsx`; `web/src/lib/chartView.ts`.
 
 ## 2. Unit labelling and voting
@@ -579,7 +585,7 @@ Per-type reading rules (`playbooks/*.md`):
    - Restore writes an undo for each live change.
    - Reopening a conflict undoes its resolve, and the conflict's changes go with it.
    - Sources: `ledger/entries.py:1`; `ledger/service.py:155`; `ledger/service.py:146`; `ledger/service.py:320`; how-the-chat-works.html:335.
-3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py`):
+3. **System prompt rules 1–18** (`chat/prompts/system.md`; the prompt bytes are pinned by `tests/test_prompt_snapshot.py` and by the golden chat turn, `tests/golden/test_old_matches.py`):
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.
    3. Never resolve a conflict without the customer's stated choice. A changed value updates every fact that states it.

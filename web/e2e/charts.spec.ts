@@ -9,7 +9,7 @@ test('asked for a bar chart, the chat draws the values its facts state, with the
   const chat = await askChat(page, 'Chart the employees by type');
 
   const chart = chat.getByRole('figure', { name: 'Chart: Employees by type' });
-  await expect(chart.getByRole('img', { name: 'bar chart: Employees by type' })).toBeVisible();
+  await expect(chart.getByRole('group', { name: 'bar chart: Employees by type' })).toBeVisible();
   await chart.getByText('Values and sources').click();
   const rows = chart.getByRole('table').getByRole('row');
   // the header and the three values a fact states, in order, each with a link to its fact; never the dropped one
@@ -26,7 +26,7 @@ test('asked for a Gantt chart, the chat draws dated tasks, counts the ones its f
   const chat = await askChat(page, 'Show the procurement schedule as a Gantt chart');
 
   const chart = chat.getByRole('figure', { name: 'Chart: Procurement schedule' });
-  await expect(chart.getByRole('img', { name: 'Gantt chart: Procurement schedule' })).toBeVisible();
+  await expect(chart.getByRole('group', { name: 'Gantt chart: Procurement schedule' })).toBeVisible();
   await expect(chart.getByText('A dashed diamond is estimated: its date is counted from the time its fact gives after another task.')).toBeVisible();
   await chart.getByText('Values and sources').click();
   await expect(chart.getByRole('table').getByRole('row')).toHaveText([

@@ -139,7 +139,9 @@ test('a chart from the chat is pinned to the Overview as it was drawn', async ({
 
   await page.goto('/bids/durham/overview');
   const card = page.getByRole('region', { name: 'Employees by type' });
-  await expect(card.getByRole('figure', { name: 'Chart: Employees by type' }).getByRole('img', { name: 'bar chart: Employees by type' })).toBeVisible();
+  await expect(card.getByRole('figure', { name: 'Chart: Employees by type' }).getByRole('group', { name: 'bar chart: Employees by type' })).toBeVisible();
+  await card.getByRole('button', { name: 'Seasonal: 186 employees' }).click(); // the same marks work on a card
+  await expect(card.getByRole('region', { name: 'Where this came from' })).toContainText('Seasonal: 186 employees');
   await card.getByRole('button', { name: 'Actions for Employees by type' }).click();
   await expect(page.getByRole('menuitem')).toHaveText(['How this is made', 'Hide from the Overview', 'Remove from this bid']);
   await page.keyboard.press('Escape');
