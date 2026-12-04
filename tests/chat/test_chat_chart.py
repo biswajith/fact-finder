@@ -1,12 +1,13 @@
 """The chat's chart tool and the [[chart:ID]] line (DECISIONS 1.19). No model is called."""
 
 import pytest
-from chatkit import ctx_of, make_ledger, summaries, use
+from chatkit import ScriptedChat, call, ctx_of, make_ledger, run_chat, summaries, use
 from ledger_kit import cite, fact
 
 from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.chat.errors import ToolError
 from fact_extractor.chat.charts import stored_chart, stored_charts
+from fact_extractor.settings import Settings
 
 FACTS = [
     fact("f_u1", "S", "The service has 1,200 users in 2025", [cite("p1.1", 1, "1,200 users in 2025.")]),
@@ -132,3 +133,16 @@ async def test_a_value_whose_fact_is_in_an_open_conflict_is_drawn_as_disputed(tm
         {"task": "Proposals due", "start": "2024-06-10", "fact_ids": ["f_due"]},
         {"task": "Shortlist", "after": "Proposals due", "offset": 30, "fact_ids": ["f_short"]}])
     assert [t["disputed"] for t in stored_chart(ledger.bid.paths, got["chart_id"])["tasks"]] == [True, False]
+
+
+
+async def test_a_chart_reaches_the_reply_through_compose_when_the_draft_is_cut(tmp_path):
+    ledger = make_ledger(tmp_path, FACTS)
+    chart = call("chart", "c1", kind="bar", title="Users", unit="users", points=[{"label": "2025", "value": 1200, "fact_ids": ["f_u1"]}])
+    model = ScriptedChat([chart], ["Zq9 the chart ", "is here."], ["Here it is."])
+    events = await run_chat(ledger, summaries(), model, "Chart the users", settings=Settings(compose_effort="low"))
+    [cid] = stored_charts(ledger.bid.paths)
+    assert [c.effort for c in model.chat_calls] == [None, None, "low"]
+    asked = str(model.seen[2])  # compose is sent the tool result with its marker, and none of the cut text
+    assert f"[[chart:{cid}]]" in asked and "Zq9" not in asked
+    assert events[-1]["message"]["text"] == "Here it is."

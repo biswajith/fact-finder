@@ -10,6 +10,7 @@ reply after a tool round is written again by the compose call with reasoning on 
 from __future__ import annotations
 
 from collections.abc import AsyncIterator
+from contextlib import aclosing
 from dataclasses import dataclass, field
 
 from ..domain.records import Rec
@@ -35,10 +36,13 @@ class Round:
 
     number: int  # 0-based
     last: bool
-    held: bool  # the text of the call is held back as a draft: the round follows a tool round and there is a compose step
+    held: bool  # the text of the call is held back for compose: the round follows a tool round and there is a compose step
+    rerun: bool = False  # compose gave nothing, so the round is run again and its text is shown
     calls: list[ToolCall] = field(default_factory=list)
     said: list[str] = field(default_factory=list)  # the text of the call, with the tool calls or without
-    draft: list[str] = field(default_factory=list)  # the text held back for the compose call
+    draft: list[str] = field(default_factory=list)  # text held back that came after a tool call (shown with the calls)
+    cut: bool = False  # the stream was closed at its first text piece: the round ended with an answer, compose writes it
+    composed: bool = False  # compose wrote the reply of this round
     waiting: bool = False  # the plan was proposed again and must wait for a yes
 
     @property
@@ -49,7 +53,7 @@ class Round:
 
 async def _compose(s: TurnState, number: int) -> AsyncIterator[str]:
     """The final reply written with reasoning: the same messages plus COMPOSE_INSTRUCTION, no tools. A failure is logged and
-    ends the stream (the caller falls back to the draft)."""
+    ends the stream (the caller runs the round again)."""
     effort = s.effort
     assert effort is not None
     ask = [*s.messages, user_msg(COMPOSE_INSTRUCTION)]
@@ -62,38 +66,54 @@ async def _compose(s: TurnState, number: int) -> AsyncIterator[str]:
         pass  # stream_logged logged it as compose_error
 
 
+def _cuts(s: TurnState, r: Round) -> bool:
+    """The stream of a held round is closed at its first text piece: compose writes the reply, so what the model goes on to
+    write is thrown away. Safe because a reply that starts with text ends with it: of 213 logged loop calls none gave text and
+    then a tool call (chat-speed-review 4.1); a call that starts with a tool call is not cut (`_stream_round`), and were
+    one ever lost here, compose still answers from the same messages. Not while a plan's listed changes are unmade and the
+    answer would be sent back (`_send_back`): that answer is added to the conversation, and a fragment of it would tell the
+    model nothing."""
+    return r.held and (r.last or s.ctx.unmade_sent or not unmade(s.ctx))
+
+
 async def _stream_round(s: TurnState, r: Round, specs: list[ToolSpec]) -> AsyncIterator[Rec]:
-    """Stream the model's answer of one round. After a tool round the text is held back as a draft, so a reply that comes with
-    no tool calls can be written again by the compose call."""
-    if r.last:  # out of tool rounds: no tools, so the model must answer with what it has found
+    """Stream the model's answer of one round. After a tool round the text is held back for the compose call: a reply that comes
+    with no tool calls is cut at its first text piece (`_cuts`), and compose writes it."""
+    if r.last and not r.rerun:  # out of tool rounds: no tools, so the model must answer with what it has found
         s.messages.append(system_msg(WRAP_UP))
     plan = CallPlan("final" if r.last else "loop", r.number + 1, s.cache_key, allow_tools=not r.last)
-    async for item in stream_logged(s.agent.model, s.messages, specs, tlog=s.tlog, plan=plan):
-        if isinstance(item, ToolCall):
-            r.calls.append(item)
-            continue
-        r.said.append(item)
-        if r.held:
-            r.draft.append(item)
-        else:
-            yield s.say(item)
+    async with aclosing(stream_logged(s.agent.model, s.messages, specs, tlog=s.tlog, plan=plan)) as stream:
+        async for item in stream:
+            if isinstance(item, ToolCall):
+                r.calls.append(item)
+                continue
+            r.said.append(item)
+            if not r.held:
+                yield s.say(item)
+            elif r.calls:  # text after a tool call: shown with the calls (`_reply`)
+                r.draft.append(item)
+            elif item.strip() and _cuts(s, r):
+                r.cut = True
+                return
 
 
-async def _reply(s: TurnState, r: Round) -> AsyncIterator[Rec]:
-    """After a tool round: show the held draft when the model went on to call tools; else write the reply again, with the draft
-    as the fallback."""
+async def _reply(s: TurnState, r: Round, specs: list[ToolSpec]) -> AsyncIterator[Rec]:
+    """After a tool round: show the text that came after the model's tool calls; else compose writes the reply. When compose
+    gave nothing to a cut round, the round is run again and shows what the model writes (`r` becomes that run, as in
+    `_all_ticked`)."""
     if not r.held:
         return
     if r.calls:  # text that comes with tool calls is shown, as without a hold
         if r.draft:
             yield s.say("".join(r.draft))
         return
-    composed = False
     async for delta in _compose(s, r.number + 1):
-        composed = True
+        r.composed = True
         yield s.say(delta)
-    if not composed and r.draft:
-        yield s.say("".join(r.draft))
+    if r.cut and not r.composed:
+        r.held, r.rerun, r.cut, r.said = False, True, False, []
+        async for event in _stream_round(s, r, specs):
+            yield event
 
 
 async def _execute(s: TurnState, r: Round) -> AsyncIterator[Rec]:
@@ -199,7 +219,7 @@ async def _tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec]:
 async def _after_tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec]:
     """After a round's tools: the plan proposed again must wait (`s.waiting`); or every step is done, and compose writes the
     reply now (`s.composed`). A compose that gives nothing leaves both False, and the loop goes on to a round whose reply is
-    the draft."""
+    written by compose, or by the model itself when compose gives nothing again."""
     s.composed = False
     if r.waiting:
         s.waiting = True
@@ -229,7 +249,7 @@ async def run_rounds(s: TurnState) -> AsyncIterator[Rec]:
             yield event
         if _send_back(s, r):
             continue
-        async for event in _reply(s, r):
+        async for event in _reply(s, r, specs):
             yield event
         if r.ends:
             for event in _end(s, r, limit):
