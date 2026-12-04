@@ -1,6 +1,6 @@
-# POC cases of docs/chat-speed-review.md that change a fact: one that runs at once, one that waits for a yes (the judge).
-# They name facts of the three-document Durham bid of runs-live (the RFP, the call, our notes), as its documents are
-# numbered there: run with --store runs-live.
+# POC cases of docs/chat-speed-review.md that change a fact: one that runs at once, two that wait for a yes (the judge).
+# They name facts of the golden three-document Durham bid (1 the call, 2 our notes, 3 the RFP), as its documents are
+# numbered there: run with --store runs-golden (`uv run python scripts/golden_store.py runs-golden`).
 bid: durham
 
 cases:
@@ -9,11 +9,21 @@ cases:
     say: "Add a note to the RFP's 180-day price validity fact: Legal confirmed on 7/29 that we accept 180 days."
     expect:
       edits:
-        - {doc: 1, text: "keep prices valid for 180 days", has: ["Legal", "180"]}
+        - {doc: 3, text: "prices valid for 180 days", has: ["Legal", "180"]}
 
   - id: fix-record-asked
     kind: change
-    say: "In our notes, the CRM amount of $7,900,000 is out of date. Change that fact to $8,100,000."
+    say: "In our notes, the estimated amount of $7,900,000 is out of date. Change that fact to $8,100,000."
     expect:
       edits:
-        - {doc: 3, text: "CRM amount is $7,900,000", has: ['8,100,000|8\.1'], lacks: ['7,900,000']}
+        - {doc: 2, text: "estimated implementation amount", has: ['8,100,000|8\.1'], lacks: ['7,900,000']}
+
+  # A plan that waits for a yes because it changes two facts (plan.why_ask, DECISIONS 9.23): the runner answers "Yes, go ahead.",
+  # so this case times the judge and the carried-out plan as well as the planning.
+  - id: fix-two-notes-waits
+    kind: change
+    say: "Add this note to both RFP facts that flag the Attachment A and B mix-up (the EBOP one and the Workforce Diversity one): Settled on the 7/24 call, Attachment A is EBOP."
+    expect:
+      edits:
+        - {doc: 3, text: "EBOP form is Attachment A in the submission instructions", has: ["7/24|call"]}
+        - {doc: 3, text: "Workforce Diversity Questionnaire is identified as an online form", has: ["7/24|call"]}

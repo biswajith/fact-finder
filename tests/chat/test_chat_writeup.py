@@ -7,7 +7,9 @@ from chatkit import ScriptedChat, call, ctx_of, make_ledger, run_chat, use
 
 from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.chat.errors import ToolError
-from fact_extractor.llm import Scripted
+from fact_extractor.chat import ChatStore
+from fact_extractor.domain.usage import Usage
+from fact_extractor.llm import CallLog, Scripted
 from fact_extractor.settings import Settings
 from fact_extractor.summaries import SummaryService
 from fact_extractor.summaries.writeup import stored_writeup, stored_writeups
@@ -41,6 +43,45 @@ async def test_summarise_with_no_facts_to_summarise_is_an_error(tmp_path):
     ledger = make_ledger(tmp_path)
     with pytest.raises(ToolError, match="no facts"):
         await use(ctx_of(ledger, SummaryService(Scripted())), "summarise", about="document 99", doc_no=99)
+
+
+class _Logging:
+    """A completion model that keeps a call log, as the real one does."""
+
+    def __init__(self, answers) -> None:
+        self.inner, self.log = Scripted(completions=answers), CallLog()
+
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+        out = await self.inner.ask(system, user, purpose, effort=effort)
+        self.log.record(purpose, "gpt-6-luna", Usage(2000, 500, 300), seconds=0.1)
+        return out
+
+
+async def test_the_writeups_own_model_calls_are_in_the_turns_log_and_totals(tmp_path):
+    ledger = make_ledger(tmp_path)
+    fact = ledger.state().visible()[0]
+    svc = SummaryService(_Logging(_answers(fact)))
+    model = ScriptedChat([call("summarise", about="the bid")], ["Here it is."])
+    await run_chat(ledger, svc, model, "Summarise the bid.")
+    store = ChatStore(ledger.bid)
+    log = store.events(store.session())
+    calls = [e for e in log if e["event"] == "llm_call"]
+    assert [c["purpose"] for c in calls] == ["loop", "writeup_plan", "writeup_write", "loop"]
+    plan = calls[1]
+    assert (plan["input_tokens"], plan["cached_tokens"], plan["output_tokens"], plan["model"]) == (2000, 500, 300, "gpt-6-luna")
+    assert plan["cost_usd"] > 0 and plan["tools_offered"] == 0 and plan["seconds"] >= 0
+    totals = log[-1]["totals"]
+    assert totals["llm_calls"] == 4 and totals["input_tokens"] == 4000 and totals["cost_usd"] >= 2 * plan["cost_usd"]
+
+
+async def test_a_writeup_call_is_logged_without_tokens_when_its_model_keeps_no_log(tmp_path):
+    ledger = make_ledger(tmp_path)
+    fact = ledger.state().visible()[0]
+    model = ScriptedChat([call("summarise", about="the bid")], ["Here it is."])
+    await run_chat(ledger, SummaryService(Scripted(completions=_answers(fact))), model, "Summarise the bid.")
+    store = ChatStore(ledger.bid)
+    calls = [e for e in store.events(store.session()) if e["event"] == "llm_call" and e["purpose"].startswith("writeup")]
+    assert len(calls) == 2 and all("input_tokens" not in c and "cost_usd" not in c for c in calls)
 
 
 def test_a_summary_line_is_kept_only_for_a_writeup_the_bid_stored():

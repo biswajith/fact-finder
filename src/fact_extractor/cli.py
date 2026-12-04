@@ -478,7 +478,8 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
         print(str(e), file=sys.stderr)
         return 2
     print(chat_eval.report(results))
-    print(f"\nResults, report and session logs: {out}")
+    print("\n" + chat_eval.timing_report(results))
+    print(f"\nResults, report, timing and session logs: {out}")
     return 0
 
 
