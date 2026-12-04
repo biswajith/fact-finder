@@ -1,0 +1,28 @@
+# POC cases of docs/chat-speed-review.md: one of each shape of chat turn, to time a change against. Not a quality set:
+# the checks only say the feature still worked (a table with citations, a chart marker, a picture marker, the edit made).
+bid: durham
+
+cases:
+  - id: lookup-price-validity
+    kind: lookup
+    say: "How long do our prices have to stay valid?"
+    expect:
+      answer: ["180"]
+
+  - id: table-post-award
+    kind: table
+    say: "Show a table of all vendor commitments that apply post award, meaning after the vendors wins the bid."
+    expect:
+      answer: ['\|\s*-{3}', 'f_[0-9a-f]{10}', 'insurance']
+
+  - id: chart-gantt
+    kind: chart
+    say: "Draw a Gantt chart of the RFP's timeline."
+    expect:
+      answer: ['\[\[chart:c_']
+
+  - id: picture-operating-model
+    kind: picture
+    say: "Show me the Operating Model diagram."
+    expect:
+      answer: ['\[\[source:f_']

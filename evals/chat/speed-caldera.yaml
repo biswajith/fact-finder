@@ -1,0 +1,16 @@
+# POC cases of docs/chat-speed-review.md on Caldera: the computed value the breakdown was built for (DECISIONS 9.32)
+# and the list a fact only points to (9.37).
+bid: caldera
+
+cases:
+  - id: contract-value
+    kind: computed
+    say: "What is the contract value for the 3 year term?"
+    expect:
+      answer: ['168,000']
+
+  - id: mandatory-list
+    kind: list
+    say: "Which requirements are mandatory?"
+    expect:
+      answer: ['SaaS|software-as-a-service', 'SOC 2', 'Entra|single sign-on|SSO', 'train', 'March 31, 2027|2027-03-31']

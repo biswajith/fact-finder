@@ -1,0 +1,22 @@
+# POC cases of docs/chat-speed-review.md for the chat's write-ups (the summarise tool, DECISIONS 1.18): the whole bid,
+# a topic, and a topic the RFP has a picture for. The check only says the reply carries the write-up's marker.
+bid: durham
+
+cases:
+  - id: summarise-bid
+    kind: summary
+    say: "Summarise the bid."
+    expect:
+      answer: ['\[\[summary:w_']
+
+  - id: summarise-insurance
+    kind: summary
+    say: "Summarise the insurance requirements."
+    expect:
+      answer: ['\[\[summary:w_']
+
+  - id: summarise-operating-model
+    kind: summary
+    say: "Write a summary of the Operating Model."
+    expect:
+      answer: ['\[\[summary:w_']
