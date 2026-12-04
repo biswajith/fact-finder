@@ -9,13 +9,14 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
+from ..chat import timing
 from ..chat.charts import stored_chart
-from ..domain.records import Rec
+from ..domain.records import Rec, text
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
 from ..summaries.table import stored_table
 from ..summaries.writeup import stored_writeup
-from .wire import ChartView, ChatIn, ChatMessageView, Ok, SessionDetail, SessionsDeleted, WriteupView, WrittenTableView, blob
+from .wire import ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob
 
 router = APIRouter()
 
@@ -48,6 +49,34 @@ async def get_session(bid: BidDep, session_id: str) -> SessionDetail:
     events = store.events(session_id)  # not found when there is no such session
     meta = next((s for s in store.sessions() if s["session_id"] == session_id), None)
     return SessionDetail(session=blob(meta) if meta is not None else None, events=[blob(e) for e in events])
+
+
+def _timing(t: timing.Timing, per_turn: list[TurnTiming]) -> ChatTiming:
+    return ChatTiming.model_validate({
+        "conversations": t.conversations, "turns": t.turns, "seconds": round(timing.total_seconds(t), 3),
+        "usd": round(sum(s.usd for s in t.spend.values()), 8), "groups": timing.group_rows(t), "from_lookups": t.from_lookups,
+        "drafts": t.drafts, "tick_only": t.tick_only, "refused": timing.refused_rows(t), "per_turn": per_turn})
+
+
+def _turn_timing(events: list[Rec], turn_id: str) -> TurnTiming:
+    t = timing.of_turn(events, turn_id)
+    return TurnTiming.model_validate({
+        "turn_id": turn_id, "seconds": round(timing.total_seconds(t), 3), "first_words_at": timing.first_words_at(events, turn_id),
+        "groups": timing.group_rows(t),
+        "steps": [{"seq": e["seq"], "label": timing.step_label(e)} for e in events
+                  if text(e, "turn_id") == turn_id and e.get("event") == "llm_call" and isinstance(e.get("seq"), int)]})
+
+
+@router.get("/api/bids/{bid}/chat/timing")
+async def chat_timing(bid: BidDep, session_id: str | None = None) -> ChatTiming:
+    """Where the chat's time and dollars went, by stage: every session of the bid combined, or with `session_id` that one
+    session, with the same for each of its turns."""
+    store = ChatStore(bid)
+    if session_id is not None:
+        events = store.events(session_id)  # not found when there is no such session
+        turn_ids = list(dict.fromkeys(text(e, "turn_id") for e in events if text(e, "turn_id")))
+        return _timing(timing.of_events(events), [_turn_timing(events, turn) for turn in turn_ids])
+    return _timing(timing.combine(timing.of_events(store.events(str(s["session_id"]))) for s in store.sessions()), [])
 
 
 @router.delete("/api/bids/{bid}/chat/sessions/{session_id}")

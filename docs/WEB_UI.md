@@ -123,6 +123,23 @@ undid it and when.
 Three tabs. Report: for each document, its facts, calls, tokens and seconds, and the bid's build. Costs: tokens and dollars for each
 document and for the summaries. Chat log: the chat sessions and the events of one.
 
+The Chat log shows where the chat's seconds went, by stage, in one vocabulary for the whole page. The server groups the session
+log (`chat/timing.py`, which the chat eval's report uses too) and gives each group its plain label and a line on what it is, so
+the page holds no wording of its own:
+
+- Each turn card, open or shut, has a stacked bar of its stages in the order the answer goes through them, one colour a stage
+  (the chat charts' palette, then more Spectrum colours; a stage is always the same colour). Under it: a sentence on the biggest
+  stage ("Most of the time: Splitting the question, 5.2 s (37%). The first words showed at 11.9 s.") and a legend with every stage's
+  seconds. A stage under 6% of the bar is in the legend only. The bar is an image with a label that lists the stages and seconds.
+  "First words at" is the seconds of every call and tool before the compose call plus the seconds into compose the first token
+  came; the sentence leaves it out when the turn has no compose call.
+- "Where the chat spends its time" is a table of the same stages for the session (above the turn cards) and for all sessions of the
+  bid (a fold above the sessions table): stage, what it is, times, seconds, share, dollars; longest first, the biggest highlighted,
+  stages with no time hidden. Under it, "Worth knowing" gives the counts (questions answered from the lookups alone, draft answers
+  replaced, rounds that only ticked steps off, refused plan calls) that are not zero.
+- A model call in a turn's step list is named by the same labels ("Looking things up, round 1", "Writing the plan, round 2",
+  "Only ticking steps off", "Writing the answer"), followed by the tools it asked for, its tokens, seconds and dollars.
+
 ## 3. API routes
 
 All under `/api`. Every body and response is a Pydantic model in `api/wire.py`; a refusal is `{"detail": "..."}` with its status
@@ -171,6 +188,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET/DELETE /bids/{bid}/chat` | The conversation; clear it |
 | `POST /bids/{bid}/chat` | One customer message; the reply is a `text/event-stream` (section 4) |
 | `GET/DELETE /bids/{bid}/chat/sessions`, `.../sessions/{id}` | The session logs; delete one or all |
+| `GET /bids/{bid}/chat/timing[?session_id=]` | Where the chat's seconds and dollars went, by stage: all sessions combined, or one session with the same for each turn, its first-words time and the plain name of each model call |
 | `GET /bids/{bid}/chat/writeups/{id}` | A write-up the chat stored, as checked: what a `[[summary:ID]]` line shows |
 | `GET /bids/{bid}/chat/charts/{id}` | A chart the chat stored, as checked: what a `[[chart:ID]]` line shows |
 | `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview widget, as checked: its columns, rows with their facts, and the facts in no row |

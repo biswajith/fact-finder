@@ -24,10 +24,12 @@ sys.path[:0] = [str(REPO / "tests"), str(REPO / "tests" / "fixtures" / "golden")
 import chatkit  # noqa: E402
 import load  # noqa: E402  (tests/fixtures/golden/load.py: the Durham bid in the layout the API reads)
 import uvicorn  # noqa: E402
+from fastapi import FastAPI  # noqa: E402
 from apikit import ScriptedModels, create_app, make_services, settings_for  # noqa: E402
 from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
+from fact_extractor.chat import ChatStore  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
 from fact_extractor.llm import ChatEvent, Scripted  # noqa: E402
 
@@ -223,6 +225,20 @@ def scripted_chat(runs: Path) -> ChatByMessage:
     })
 
 
+def add_test_routes(app: FastAPI, runs: Path) -> None:
+    """Routes only this server has, to set data up that no scripted chat can make (a session log with known seconds)."""
+
+    @app.post("/api/test/timed-session")
+    async def timed_session() -> dict[str, str]:
+        """A new session of Durham whose log is `chatkit.timed_session`: two turns with known seconds. The Developer page's
+        Chat log tab shows where they went (timing.spec.ts)."""
+        store = ChatStore(Bid(Layout(runs), "durham"))
+        store.clear()  # a new session, not more events in one a test already made
+        sid = store.session()
+        store.append_events(sid, chatkit.timed_session(sid))
+        return {"session_id": sid}
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--port", type=int, required=True)
@@ -237,7 +253,9 @@ def main() -> None:
     services = make_services(runs, chat=scripted_chat(runs), planning=chatkit.planning("risky", "approve"), models=models, checker=fake_checker(),
                              static=STATIC, renderer=MupdfRenderer(), summaries=summaries)
     settings = settings_for(runs, has_api_key=True, compose_effort=None)  # a key is claimed so the chat is on; no model is called
-    uvicorn.run(create_app(settings, services), host="127.0.0.1", port=args.port, log_level="warning")
+    app = create_app(settings, services)
+    add_test_routes(app, runs)
+    uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
 
 if __name__ == "__main__":

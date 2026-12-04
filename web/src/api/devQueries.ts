@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asEvents, asReport, asSessions } from './blobs';
 import { getJson, writeJson } from './http';
 import { keys } from './queries';
-import type { SessionDeleted } from './types';
+import type { ChatTiming, SessionDeleted } from './types';
 
 export const useReport = (bid: string) => useQuery({ queryKey: keys.report(bid), queryFn: async () => asReport(await getJson(`/bids/${bid}/report`)) });
 
@@ -13,6 +13,13 @@ export const useSession = (bid: string, sessionId: string) =>
   useQuery({
     queryKey: keys.session(bid, sessionId), enabled: sessionId !== '',
     queryFn: async () => asEvents(await getJson(`/bids/${bid}/chat/sessions/${encodeURIComponent(sessionId)}`)),
+  });
+
+/** Where the chat's time went: one session with its turns, or the bid's sessions combined when no id is given. */
+export const useChatTiming = (bid: string, sessionId = '') =>
+  useQuery({
+    queryKey: keys.timing(bid, sessionId),
+    queryFn: () => getJson<ChatTiming>(`/bids/${bid}/chat/timing${sessionId ? `?session_id=${encodeURIComponent(sessionId)}` : ''}`),
   });
 
 /** Delete one session's log, or every session's when no id is given. A deleted current session also clears the chat. */

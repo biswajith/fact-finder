@@ -504,6 +504,75 @@
         "title": "ChatMessageView",
         "type": "object"
       },
+      "ChatTiming": {
+        "additionalProperties": false,
+        "description": "Where a chat's seconds and dollars went, by stage: the bid's sessions combined, or one session with its turns.",
+        "properties": {
+          "conversations": {
+            "title": "Conversations",
+            "type": "integer"
+          },
+          "drafts": {
+            "title": "Drafts",
+            "type": "integer"
+          },
+          "from_lookups": {
+            "title": "From Lookups",
+            "type": "integer"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TimingGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "per_turn": {
+            "items": {
+              "$ref": "#/components/schemas/TurnTiming"
+            },
+            "title": "Per Turn",
+            "type": "array"
+          },
+          "refused": {
+            "items": {
+              "$ref": "#/components/schemas/RefusedCount"
+            },
+            "title": "Refused",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "tick_only": {
+            "title": "Tick Only",
+            "type": "integer"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          },
+          "usd": {
+            "title": "Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "conversations",
+          "turns",
+          "seconds",
+          "usd",
+          "groups",
+          "from_lookups",
+          "drafts",
+          "tick_only",
+          "refused",
+          "per_turn"
+        ],
+        "title": "ChatTiming",
+        "type": "object"
+      },
       "CheckedFactView": {
         "additionalProperties": true,
         "description": "A fact that was added or edited, with what the consistency check found about it.",
@@ -2777,6 +2846,25 @@
         "title": "ReasonIn",
         "type": "object"
       },
+      "RefusedCount": {
+        "additionalProperties": false,
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "count"
+        ],
+        "title": "RefusedCount",
+        "type": "object"
+      },
       "RelationDone": {
         "additionalProperties": false,
         "properties": {
@@ -3071,6 +3159,25 @@
         "title": "StatusView",
         "type": "object"
       },
+      "StepLabel": {
+        "additionalProperties": false,
+        "properties": {
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seq": {
+            "title": "Seq",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "seq",
+          "label"
+        ],
+        "title": "StepLabel",
+        "type": "object"
+      },
       "StepView": {
         "additionalProperties": false,
         "properties": {
@@ -3250,6 +3357,105 @@
           "rows"
         ],
         "title": "TimelineView",
+        "type": "object"
+      },
+      "TimingGroup": {
+        "additionalProperties": false,
+        "description": "One stage of a chat's time (`chat/timing.py`): its plain label and what it is, and what it took.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "share": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Share"
+          },
+          "usd": {
+            "title": "Usd",
+            "type": "number"
+          }
+        },
+        "required": [
+          "group",
+          "label",
+          "about",
+          "calls",
+          "seconds",
+          "share",
+          "usd"
+        ],
+        "title": "TimingGroup",
+        "type": "object"
+      },
+      "TurnTiming": {
+        "additionalProperties": false,
+        "properties": {
+          "first_words_at": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Words At"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TimingGroup"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "seconds": {
+            "title": "Seconds",
+            "type": "number"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/StepLabel"
+            },
+            "title": "Steps",
+            "type": "array"
+          },
+          "turn_id": {
+            "title": "Turn Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "turn_id",
+          "seconds",
+          "first_words_at",
+          "groups",
+          "steps"
+        ],
+        "title": "TurnTiming",
         "type": "object"
       },
       "ValidationError": {
@@ -5099,6 +5305,62 @@
           }
         },
         "summary": "Table"
+      }
+    },
+    "/api/bids/{bid}/chat/timing": {
+      "get": {
+        "description": "Where the chat's time and dollars went, by stage: every session of the bid combined, or with `session_id` that one\nsession, with the same for each of its turns.",
+        "operationId": "chat_timing_api_bids__bid__chat_timing_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "session_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Session Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChatTiming"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Chat Timing"
       }
     },
     "/api/bids/{bid}/chat/writeups/{writeup_id}": {

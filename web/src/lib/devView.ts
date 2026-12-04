@@ -1,5 +1,7 @@
 // The Developer page's numbers and words: the run report, the costs and the events of a chat session.
 import type { LogEvent, ReportDoc, SessionRow } from '../api/blobs';
+import type { ChatTiming, TimingGroup } from '../api/types';
+import { chartColours } from './chartView';
 
 export const num = (x: number): string => x.toLocaleString('en-GB');
 
@@ -18,35 +20,24 @@ export const readingCost = (docs: ReportDoc[]): number | null =>
 
 const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
-/** What the chat was doing when it called the model, by the `purpose` the log records (chat/explore.py, chat/rounds.py). */
-const STAGES: Record<string, string> = {
-  plan_explore: 'Looking things up before the plan',
-  plan_heavy: 'Writing the plan',
-  loop: 'Carrying out the plan',
-  final: 'Last round of the plan',
-  compose: 'Writing the answer',
-};
-
 const toolNames = (e: LogEvent): string[] =>
   Array.isArray(e.tool_calls) ? [...new Set(e.tool_calls.map((c) => String((c as { name?: unknown }).name ?? '')).filter(Boolean))] : [];
 
-/** A model call in a line: its stage and round, the tools it asked for, how many messages it was sent; marked failed when
- * no model answered (no `model`). */
-function callLine(e: LogEvent): string {
-  const stage = STAGES[String(e.purpose)] ?? String(e.purpose);
-  const round = e.round == null ? '' : `, round ${String(e.round)}`;
+/** A model call in a line: its plain name (`label`, the server's: chat/timing.py), the tools it asked for, how many messages it
+ * was sent; marked failed when no model answered (no `model`). Until the server's name is here, the call's purpose stands in. */
+function callLine(e: LogEvent, label: string | undefined): string {
   const tools = toolNames(e);
   const asked = !e.model ? 'failed (no answer)' : tools.length ? `asked for ${tools.join(', ')}` : 'no tool asked';
-  return `${stage}${round}: ${asked} · ${String(e.messages)} messages sent`;
+  return `${label ?? String(e.purpose)}: ${asked} · ${String(e.messages)} messages sent`;
 }
 
 /** One event of a chat session in a line: what was said, which tool ran with what result, which model call this was. */
-export function eventWords(e: LogEvent): string {
+export function eventWords(e: LogEvent, label?: string): string {
   switch (e.event) {
     case 'user_message':
     case 'assistant_message': return clip(String(e.text ?? ''), 160);
     case 'tool': return `${String(e.name)}: ${String(e.summary ?? '')}`;
-    case 'llm_call': return callLine(e);
+    case 'llm_call': return callLine(e, label);
     case 'plan': return clip(`${Array.isArray(e.steps) ? e.steps.length : 0} steps. ${String(e.findings ?? '')}`, 160);
     default: return '';
   }
@@ -168,4 +159,59 @@ export function failureWords(t: Pick<TurnRow, 'failed_llm' | 'failed_tools'>): s
   if (t.failed_llm) parts.push(`${t.failed_llm} model call${t.failed_llm > 1 ? 's' : ''} failed`);
   if (t.failed_tools) parts.push(`${t.failed_tools} tool${t.failed_tools > 1 ? 's' : ''} failed`);
   return parts.join(', ');
+}
+
+// --- where the time went (chat/timing.py groups the log; the words and the order are the server's) ---
+
+/** The colour of each stage in the bars: the first six are the chat charts' own colours, the rest are more Spectrum colours.
+ * The same stage is always the same colour. */
+const STAGE_COLOURS: Record<string, string> = {
+  breakdown: chartColours[0], 'explore: lookups': chartColours[1], 'explore: propose': chartColours[2], 'loop: tools': chartColours[3],
+  'loop: tick only': chartColours[4], 'loop: draft': chartColours[5],
+  compose: 'var(--spectrum-global-color-indigo-600)', judge: 'var(--spectrum-global-color-yellow-600)',
+  'writeup plan': 'var(--spectrum-global-color-celery-600)', 'writeup write': 'var(--spectrum-global-color-chartreuse-600)',
+  tools: 'var(--spectrum-global-color-fuchsia-600)', 'not in a call or tool': 'var(--spectrum-global-color-gray-500)',
+};
+
+export const stageColour = (group: string): string => STAGE_COLOURS[group] ?? 'var(--spectrum-global-color-gray-600)';
+
+/** A stage shorter than this share of the bar is named in the legend only. */
+export const TINY = 0.06;
+
+export const percent = (share: number | null): string => (share === null ? '-' : `${Math.round(share * 100)}%`);
+
+/** One stage of a turn in the bar: its width is its share of the stages' seconds, so the bar always fills. */
+export interface Piece { group: string; label: string; seconds: number; width: number; colour: string; tiny: boolean }
+
+/** The stages that took time, in the server's order, with the width each gets. */
+export function barPieces(groups: TimingGroup[]): Piece[] {
+  const used = groups.filter((g) => g.seconds > 0);
+  const whole = used.reduce((t, g) => t + g.seconds, 0);
+  return used.map((g) => ({ group: g.group, label: g.label, seconds: g.seconds, width: g.seconds / whole, colour: stageColour(g.group), tiny: g.seconds / whole < TINY }));
+}
+
+/** What the bar says to a screen reader: every stage with its seconds, the small ones too. */
+export const barLabel = (pieces: Piece[]): string => `Time by stage: ${pieces.map((p) => `${p.label} ${secondsWords(p.seconds)}`).join(', ')}`;
+
+/** The stages that took time, longest first. */
+export const biggestFirst = (groups: TimingGroup[]): TimingGroup[] => groups.filter((g) => g.seconds > 0).sort((a, b) => b.seconds - a.seconds);
+
+/** "Most of the time: Splitting the question, 5.2 s (37%). The first words showed at 11.9 s."; "" when nothing took time. */
+export function mostWords(groups: TimingGroup[], firstWordsAt: number | null): string {
+  const top = biggestFirst(groups)[0];
+  if (!top) return '';
+  const first = firstWordsAt === null ? '' : ` The first words showed at ${secondsWords(firstWordsAt)}.`;
+  return `Most of the time: ${top.label}, ${secondsWords(top.seconds)} (${percent(top.share)}).${first}`;
+}
+
+/** The "Worth knowing" lines: the counts the timing keeps, each only when it is not zero. */
+export function worthKnowing(t: Pick<ChatTiming, 'turns' | 'from_lookups' | 'drafts' | 'tick_only' | 'refused'>): string[] {
+  const refused = t.refused.reduce((n, r) => n + r.count, 0);
+  const lines = [
+    t.from_lookups ? `${t.from_lookups} of ${t.turns} questions were answered from the lookups alone.` : '',
+    t.drafts ? `${t.drafts} draft answer${t.drafts > 1 ? 's were' : ' was'} written and then replaced.` : '',
+    t.tick_only ? `${t.tick_only} round${t.tick_only > 1 ? 's' : ''} only ticked steps off.` : '',
+    refused ? `${refused} plan call${refused > 1 ? 's were' : ' was'} refused: ${t.refused.map((r) => `${r.reason} (${r.count})`).join('; ')}.` : '',
+  ];
+  return lines.filter(Boolean);
 }

@@ -1,15 +1,17 @@
 import { useMemo, useState } from 'react';
-import { Button, Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
-import { useDeleteSessions, useSession, useSessions } from '../api/devQueries';
+import { Button, Cell, Column, Disclosure, DisclosurePanel, DisclosureTitle, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
+import { useChatTiming, useDeleteSessions, useSession, useSessions } from '../api/devQueries';
 import { defaultSession, secondsWords, sessionStart, turnsOf } from '../lib/devView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import styles from './DeveloperPage.module.css';
 import { SessionStrip, TurnCards } from './ChatTurns';
+import { TimingTable } from './TimingViews';
 
 /** A session: its totals, then each question with what answering it took and the steps that did. */
 function Session({ bid, id }: { bid: string; id: string }) {
   const q = useSession(bid, id);
+  const timing = useChatTiming(bid, id);
   const events = useMemo(() => q.data ?? [], [q.data]);
   const turns = useMemo(() => turnsOf(events), [events]);
   if (q.isError) return <InlineError title="The session could not be loaded" error={q.error} />;
@@ -17,8 +19,24 @@ function Session({ bid, id }: { bid: string; id: string }) {
   return (
     <>
       <SessionStrip turns={turns} />
-      <TurnCards turns={turns} events={events} />
+      {timing.isError && <InlineError title="Where the time went could not be loaded" error={timing.error} />}
+      {timing.data && <TimingTable timing={timing.data} scope="this session" />}
+      <TurnCards turns={turns} events={events} timings={timing.data?.per_turn ?? []} />
     </>
+  );
+}
+
+/** Where the time went over every session of the bid, folded away above the sessions table. */
+function AllSessions({ bid }: { bid: string }) {
+  const timing = useChatTiming(bid);
+  return (
+    <Disclosure isQuiet aria-label="All sessions of this bid">
+      <DisclosureTitle>All sessions of this bid</DisclosureTitle>
+      <DisclosurePanel>
+        {timing.isError && <InlineError title="Where the time went could not be loaded" error={timing.error} />}
+        {timing.data && <TimingTable timing={timing.data} scope="all sessions of this bid" />}
+      </DisclosurePanel>
+    </Disclosure>
   );
 }
 
@@ -34,6 +52,7 @@ export function ChatLog() {
   if (sessions.data && list.length === 0) return <p className={styles.note}>The chat has not been used yet.</p>;
   return (
     <>
+      <AllSessions bid={bid} />
       <TableView aria-label="Chat sessions" selectionMode="single" disallowEmptySelection selectedKeys={id ? [id] : []} height={Math.min(300, 56 + list.length * 48)}
         onSelectionChange={(k) => setPicked(k === 'all' ? '' : String([...k][0] ?? ''))}>
         <TableHeader>

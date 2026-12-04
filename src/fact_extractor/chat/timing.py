@@ -1,5 +1,8 @@
 """Where a chat conversation's seconds and dollars went, read from its session log (`chat/log.py`). No model call.
 
+The app's Developer page (`GET /api/bids/{bid}/chat/timing`) and the chat eval's report (`eval/chat_eval.py`) use this one
+grouping, so a change to one stage shows where it moved the time in both.
+
 Every call of the chat model is an `llm_call` event with a purpose; the judge's call is the `call` of a `feedback` event; the
 write-up tool's own two calls are `llm_call`s too (`writeup_plan`, `writeup_write`); a tool's seconds are its `tool` event.
 They are grouped by what the call was for, so a change to one stage shows where it moved the time:
@@ -27,8 +30,24 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec, flag, number, recs, sub, text
 
-ORDER = ("breakdown", "explore: lookups", "explore: propose", "loop: tools", "loop: tick only", "loop: draft", "compose",
-         "judge", "writeup plan", "writeup write", "tools", "not in a call or tool")
+# Every group, in the order it is shown: its plain label and one line on what it is. The only place these words live.
+GROUPS: dict[str, tuple[str, str]] = {
+    "breakdown": ("Splitting the question",
+                  "Works out what the answer is made of before anything is looked up; its parts are searched first."),
+    "explore: lookups": ("Looking things up", "Planner rounds that read facts before the plan."),
+    "explore: propose": ("Writing the plan", "The planner proposes the steps, and any changes to approve."),
+    "loop: tools": ("Carrying out the plan", "Rounds that run the plan's steps with tools."),
+    "loop: tick only": ("Only ticking steps off", "Rounds that only mark steps done."),
+    "loop: draft": ("A draft answer, replaced", "A round that wrote text the final answer replaced."),
+    "compose": ("Writing the answer", "The reply, from what was found; the customer sees it as it is written."),
+    "judge": ("Reading the reply to a plan", "Sorts a yes, no or change to a plan that waits."),
+    "writeup plan": ("Planning a summary", "The summary tool's first model call: it decides the sections and which facts each rests on."),
+    "writeup write": ("Writing a summary", "The summary tool's second model call: it writes the summary's text from that plan."),
+    "tools": ("Tools", "The tools' own time, mostly the search, which embeds the query."),
+    "not in a call or tool": ("Between steps", "Seconds of the turn that no model call or tool accounts for: the app's own work and waiting."),
+}
+ORDER = tuple(GROUPS)
+ROUNDED = ("explore: lookups", "explore: propose", "loop: tools")  # groups whose steps say which round they were
 WRITEUP = {"writeup_plan": "writeup plan", "writeup_write": "writeup write"}
 PLAN_TOOLS = ("propose_plan", "update_plan")
 REASON_CHARS = 70
@@ -135,11 +154,74 @@ def of_events(events: Iterable[Rec]) -> Timing:
     return t
 
 
+def of_turn(events: Iterable[Rec], turn_id: str) -> Timing:
+    """The same timing for one turn: the events of the session with that `turn_id`."""
+    return of_events(e for e in events if text(e, "turn_id") == turn_id)
+
+
+def _before_compose(e: Rec) -> float:
+    """The seconds an event adds to the wait for the first words: a call (not the summary tool's own, which its tool event holds),
+    a tool, or the judge's call."""
+    kind = text(e, "event")
+    if kind == "feedback" and e.get("call"):
+        return _num(sub(e, "call"), "seconds")
+    if kind == "tool" or (kind == "llm_call" and text(e, "purpose") not in WRITEUP):
+        return _num(e, "seconds")
+    return 0.0
+
+
+def first_words_at(events: Iterable[Rec], turn_id: str) -> float | None:
+    """Seconds from the turn's start until the answer's first words showed: the seconds of every call and tool before the
+    compose call, plus compose's own `first_token_seconds`. None when the turn has no compose call (or none that streamed)."""
+    before = 0.0
+    for e in (e for e in events if text(e, "turn_id") == turn_id):
+        if text(e, "event") == "llm_call" and text(e, "purpose") == "compose":
+            first = e.get("first_token_seconds")
+            return before + float(first) if isinstance(first, (int, float)) and not isinstance(first, bool) else None
+        before += _before_compose(e)
+    return None
+
+
+def step_label(e: Rec) -> str:
+    """The plain name of a model call, from the same table: "Looking things up, round 1", "Splitting the question"."""
+    group = _group(e)
+    label = GROUPS[group][0] if group in GROUPS else text(e, "purpose")
+    round_no = e.get("round")
+    return f"{label}, round {round_no}" if group in ROUNDED and isinstance(round_no, int) and not isinstance(round_no, bool) else label
+
+
+def total_seconds(t: Timing) -> float:
+    """What the shares are of: the turns' own seconds, or the calls' and tools' when no turn ended (an unfinished turn)."""
+    return t.wall or t.accounted()
+
+
 def combine(timings: Iterable[Timing]) -> Timing:
     total = Timing()
     for t in timings:
         total.add(t)
     return total
+
+
+# --- the groups as the API gives them ----------------------------------------------------------------
+
+
+def group_rows(t: Timing) -> list[Rec]:
+    """The stages that took any call or time, in the order they are shown (others by their own name last): label, what it is,
+    calls, seconds, share of the turns' seconds, dollars."""
+    whole = total_seconds(t)
+    rows: list[Rec] = []
+    for group in [*(g for g in ORDER if g in t.spend), *(g for g in t.spend if g not in ORDER)]:
+        s = t.spend[group]
+        if not s.calls and not s.seconds and not s.usd:
+            continue
+        label, about = GROUPS.get(group, (group, ""))
+        rows.append({"group": group, "label": label, "about": about, "calls": s.calls, "seconds": round(s.seconds, 3),
+                     "share": s.seconds / whole if whole else None, "usd": round(s.usd, 8)})
+    return rows
+
+
+def refused_rows(t: Timing) -> list[Rec]:
+    return [{"reason": r, "count": n} for r, n in sorted(t.refused.items(), key=lambda kv: -kv[1])]
 
 
 # --- the report ------------------------------------------------------------------------------------

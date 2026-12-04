@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import type { LogEvent, ReportDoc, SessionRow } from '../api/blobs';
+import type { TimingGroup } from '../api/types';
 import type { TurnRow } from './devView';
-import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords } from './devView';
+import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent } from './devView';
 
 const event = (e: Partial<LogEvent> & { event: string }): LogEvent => ({ seq: 1, at: '', ...e });
 const session = (id: string, current = false): SessionRow => ({ session_id: id, started: '2026-11-25T14:51:49Z', run: '', turns: 1, current, totals: { llm_calls: 1, llm_seconds: 0, tool_calls: 0, seconds: 0 } });
@@ -25,11 +26,13 @@ describe('the events of a session', () => {
     expect(eventWords(event({ event: 'tool', name: 'search', summary: '4 hits' }))).toBe('search: 4 hits');
     const asked = [{ name: 'search', args: {} }, { name: 'about', args: {} }, { name: 'search', args: {} }];
     expect(eventWords(event({ event: 'llm_call', purpose: 'plan_explore', round: 1, messages: 20, model: 'm', tool_calls: asked })))
-      .toBe('Looking things up before the plan, round 1: asked for search, about · 20 messages sent');
-    expect(eventWords(event({ event: 'llm_call', purpose: 'compose', round: 2, messages: 17, model: 'm', tool_calls: [] })))
-      .toBe('Writing the answer, round 2: no tool asked · 17 messages sent');
-    expect(eventWords(event({ event: 'llm_call', purpose: 'loop', round: 3, messages: 8 }))).toBe('Carrying out the plan, round 3: failed (no answer) · 8 messages sent');
-    expect(eventWords(event({ event: 'llm_call', purpose: 'judge', messages: 2, model: 'm' }))).toBe('judge: no tool asked · 2 messages sent');
+      .toBe('plan_explore: asked for search, about · 20 messages sent');
+    expect(eventWords(event({ event: 'llm_call', purpose: 'plan_explore', round: 1, messages: 20, model: 'm', tool_calls: asked }), 'Looking things up, round 1'))
+      .toBe('Looking things up, round 1: asked for search, about · 20 messages sent');
+    expect(eventWords(event({ event: 'llm_call', purpose: 'compose', round: 2, messages: 17, model: 'm', tool_calls: [] }), 'Writing the answer'))
+      .toBe('Writing the answer: no tool asked · 17 messages sent');
+    expect(eventWords(event({ event: 'llm_call', purpose: 'loop', round: 3, messages: 8 }), 'Carrying out the plan, round 3'))
+      .toBe('Carrying out the plan, round 3: failed (no answer) · 8 messages sent');
     expect(eventWords(event({ event: 'plan', steps: [{}, {}], findings: 'Found it.' }))).toBe('2 steps. Found it.');
     expect(eventWords(event({ event: 'turn_end' }))).toBe('');
     expect(eventWords(event({ event: 'assistant_message', text: 'x'.repeat(200) }))).toHaveLength(160);
@@ -97,5 +100,41 @@ describe('a session in numbers', () => {
     expect([stepFailed(event({ event: 'llm_call' })), stepFailed(call), stepFailed(event({ event: 'tool', ok: false }))]).toEqual([true, false, true]);
     expect(failureWords({ failed_llm: 1, failed_tools: 2 })).toBe('1 model call failed, 2 tools failed');
     expect(failureWords({ failed_llm: 0, failed_tools: 0 })).toBe('');
+  });
+});
+
+const group = (g: string, label: string, seconds: number, share: number | null = null): TimingGroup => ({ group: g, label, about: '', calls: 1, seconds, share, usd: 0 });
+// The Caldera turn "What are the key dates?" (14.2 s)
+const caldera = [group('breakdown', 'Splitting the question', 5.2, 5.2 / 14.2), group('explore: lookups', 'Looking things up', 1.3), group('explore: propose', 'Writing the plan', 2.5),
+  group('loop: tick only', 'Only ticking steps off', 1.1), group('compose', 'Writing the answer', 2.7), group('tools', 'Tools', 1.3), group('judge', 'Reading the reply to a plan', 0)];
+
+describe('where the time went', () => {
+  it('makes a bar piece for each stage that took time, wide by its seconds, the small ones for the legend only', () => {
+    const pieces = barPieces([...caldera, group('loop: draft', 'A draft answer, replaced', 0.4)]);
+    expect(pieces.map((p) => p.label)).toEqual(['Splitting the question', 'Looking things up', 'Writing the plan', 'Only ticking steps off', 'Writing the answer', 'Tools', 'A draft answer, replaced']);
+    expect(pieces.reduce((t, p) => t + p.width, 0)).toBeCloseTo(1);
+    expect(pieces.filter((p) => p.tiny).map((p) => p.label)).toEqual(['A draft answer, replaced']);
+    expect(new Set(pieces.map((p) => p.colour)).size).toBe(pieces.length);
+    expect(stageColour('breakdown')).toBe(stageColour('breakdown'));
+  });
+
+  it('names every stage with its seconds for a screen reader, the small ones too', () => {
+    expect(barLabel(barPieces(caldera))).toBe('Time by stage: Splitting the question 5.2 s, Looking things up 1.3 s, Writing the plan 2.5 s, Only ticking steps off 1.1 s, Writing the answer 2.7 s, Tools 1.3 s');
+  });
+
+  it('says what took most of the time and when the first words showed', () => {
+    expect(mostWords(caldera, 11.9)).toBe('Most of the time: Splitting the question, 5.2 s (37%). The first words showed at 11.9 s.');
+    expect(mostWords(caldera, null)).toBe('Most of the time: Splitting the question, 5.2 s (37%).');
+    expect(mostWords([group('judge', 'x', 0)], 1)).toBe('');
+    expect(biggestFirst(caldera).map((g) => g.label).slice(0, 2)).toEqual(['Splitting the question', 'Writing the answer']);
+    expect(percent(null)).toBe('-');
+  });
+
+  it('lists the counts worth knowing only when they are not zero', () => {
+    const none = { turns: 4, from_lookups: 0, drafts: 0, tick_only: 0, refused: [] };
+    expect(worthKnowing(none)).toEqual([]);
+    expect(worthKnowing({ ...none, from_lookups: 1, drafts: 2, tick_only: 1, refused: [{ reason: 'propose_plan: no changes listed', count: 3 }] })).toEqual([
+      '1 of 4 questions were answered from the lookups alone.', '2 draft answers were written and then replaced.', '1 round only ticked steps off.',
+      '3 plan calls were refused: propose_plan: no changes listed (3).']);
   });
 });

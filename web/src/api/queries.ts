@@ -35,6 +35,7 @@ export const keys = {
   report: (id: string) => ['bid', id, 'report'] as const,
   sessions: (id: string) => ['bid', id, 'sessions'] as const,
   session: (id: string, sessionId: string) => ['bid', id, 'sessions', sessionId] as const,
+  timing: (id: string, sessionId: string) => ['bid', id, 'sessions', 'timing', sessionId] as const, // '' for the bid's sessions combined
 };
 
 export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: () => getJson<Status>('/status') });

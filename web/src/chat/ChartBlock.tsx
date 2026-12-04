@@ -4,12 +4,11 @@ import { useEffect, useRef, useState } from 'react';
 import { useChart } from '../api/chatQueries';
 import type { Chart } from '../api/types';
 import { Chip } from '../ui/Chip';
-import { axes, gantt, tickText, ticks, valueAt, valueText, whenText } from '../lib/chartView';
+import { axes, chartColours, gantt, tickText, ticks, valueAt, valueText, whenText } from '../lib/chartView';
 import { CiteChip } from './CiteChip';
 import { PinActions } from './PinActions';
 import styles from './ChartBlock.module.css';
 
-const COLOURS = ['blue', 'orange', 'green', 'purple', 'seafoam', 'magenta'].map((c) => `var(--spectrum-global-color-${c}-600)`);
 const BAD = 'var(--bad)';
 const clip = (s: string, n: number) => (s.length > n ? `${s.slice(0, n - 1)}…` : s);
 
@@ -47,7 +46,7 @@ function XY({ c, W }: { c: Chart; W: number }) {
       ))}
       {labels.map((l, i) => <text key={l} className={styles.tick} x={x(i)} y={h - bottom + 16} textAnchor="middle">{clip(l, Math.max(4, Math.floor(band / 7)))}<title>{l}</title></text>)}
       {series.map((s, si) => {
-        const colour = COLOURS[si % COLOURS.length];
+        const colour = chartColours[si % chartColours.length];
         const at = labels.map((l, i) => ({ l, i, v: valueAt(points, s, l) })).filter((p): p is { l: string; i: number; v: number } => p.v !== null);
         const name = (l: string, v: number) => `${s ? `${s}, ` : ''}${l}: ${valueText(v, c.unit)}`;
         if (c.kind === 'bar')
@@ -83,7 +82,7 @@ function Gantt({ c, W }: { c: Chart; W: number }) {
       {rows.map((r, i) => {
         const mid = top + i * rowH + rowH / 2;
         const when = `${whenText(r)}${r.disputed ? ', disputed' : ''}`;
-        const colour = r.disputed ? BAD : r.milestone ? COLOURS[1] : COLOURS[0];
+        const colour = r.disputed ? BAD : r.milestone ? chartColours[1] : chartColours[0];
         return (
           <g key={`${r.task}${i}`}>
             <text className={styles.task} x={0} y={mid} dy="0.32em">{clip(r.task, Math.floor(label / 7))}<title>{r.task}</title></text>
@@ -102,7 +101,7 @@ function Legend({ series }: { series: string[] }) {
   if (series.length < 2) return null;
   return (
     <ul className={styles.legend} aria-label="Series">
-      {series.map((s, i) => <li key={s}><svg className={styles.swatch} viewBox="0 0 10 10" aria-hidden><rect width={10} height={10} rx={2} fill={COLOURS[i % COLOURS.length]} /></svg>{s}</li>)}
+      {series.map((s, i) => <li key={s}><svg className={styles.swatch} viewBox="0 0 10 10" aria-hidden><rect width={10} height={10} rx={2} fill={chartColours[i % chartColours.length]} /></svg>{s}</li>)}
     </ul>
   );
 }

@@ -3,9 +3,12 @@
 import pytest
 from apikit import client, create_app, make_services, settings_for
 from apikit_facts import ALL_NO_BID, events_of
-from chatkit import ScriptedChat, call, ctx_of, summaries, use
+from chatkit import ScriptedChat, call, ctx_of, summaries, timed_session, use
 
+from fact_extractor.bid.manifest import Bid
+from fact_extractor.chat import ChatStore
 from fact_extractor.llm import ModelUnavailable
+from fact_extractor.store import Layout
 
 BID = "/api/bids/b1"
 
@@ -274,3 +277,46 @@ async def test_a_chart_the_chat_drew_is_served_as_stored_and_an_unknown_one_is_n
         assert view.dropped == drawn["dropped"] and len(view.dropped) == 1
         assert (await c.get(f"{BID}/chat/charts/c_9999999999")).status_code == 404
         assert (await c.get(f"{BID}/chat/charts/..%2Fmanifest")).status_code == 404
+
+
+# --- where the time went ---------------------------------------------------------------------------------------------
+
+
+def logged_session(root):
+    """A session of the bid holding the hand-made events of `chatkit.timed_session`; its id."""
+    store = ChatStore(Bid(Layout(root), "b1"))
+    sid = store.session()
+    store.append_events(sid, timed_session(sid))
+    return sid
+
+
+async def test_the_timing_of_a_session_and_of_its_turns(root):
+    app, _ = app_with(root)
+    sid = logged_session(root)
+    async with client(app) as c:
+        r = (await c.get(f"{BID}/chat/timing", params={"session_id": sid})).json()
+        assert (r["conversations"], r["turns"], r["seconds"], r["from_lookups"], r["drafts"], r["tick_only"]) == (1, 2, 17.7, 1, 0, 1)
+        by = {g["group"]: g for g in r["groups"]}
+        assert by["breakdown"]["label"] == "Splitting the question" and by["breakdown"]["about"]
+        assert (by["breakdown"]["calls"], by["breakdown"]["seconds"], by["breakdown"]["usd"]) == (2, 6.2, 0.002)
+        assert round(by["breakdown"]["share"], 3) == round(6.2 / 17.7, 3)
+        assert r["refused"] == []
+        first, second = r["per_turn"]
+        assert (first["seconds"], first["first_words_at"], second["first_words_at"]) == (14.2, 12.0, 1.4)
+        assert [g["group"] for g in first["groups"]][:3] == ["breakdown", "explore: lookups", "explore: propose"]
+        assert first["steps"] == [{"seq": 2, "label": "Splitting the question"}, {"seq": 4, "label": "Looking things up, round 1"},
+                                  {"seq": 5, "label": "Writing the plan, round 2"}, {"seq": 6, "label": "Only ticking steps off"},
+                                  {"seq": 7, "label": "Writing the answer"}]
+
+
+async def test_the_timing_of_all_the_sessions_of_a_bid_is_combined(root):
+    app, _ = app_with(root)
+    async with client(app) as c:
+        assert (await c.get(f"{BID}/chat/timing")).json()["turns"] == 0
+        logged_session(root)
+        (await c.delete(f"{BID}/chat")).raise_for_status()  # the next session is a new one
+        logged_session(root)
+        r = (await c.get(f"{BID}/chat/timing")).json()
+        assert (r["conversations"], r["turns"], r["seconds"], r["per_turn"]) == (2, 4, 35.4, [])
+        assert {g["group"]: g["calls"] for g in r["groups"]}["breakdown"] == 4
+        assert (await c.get(f"{BID}/chat/timing", params={"session_id": "s_000000000000"})).status_code == 404

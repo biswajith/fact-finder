@@ -49,6 +49,9 @@ export type WidgetChange = S['WidgetChange'];
 export type WidgetFields = S['WidgetFields'];
 export type WidgetTried = S['WidgetTried'];
 export type LibraryWidget = S['LibraryWidgetView'];
+export type ChatTiming = S['ChatTiming'];
+export type TimingGroup = S['TimingGroup'];
+export type TurnTiming = S['TurnTiming'];
 export type SessionDeleted = S['SessionsDeleted'];
 
 export type MatrixView = S['MatrixView'];

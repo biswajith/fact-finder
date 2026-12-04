@@ -1,10 +1,12 @@
 import { Disclosure, DisclosurePanel, DisclosureTitle } from '@adobe/react-spectrum';
 import type { LogEvent } from '../api/blobs';
+import type { TurnTiming } from '../api/types';
 import {
   cachedShare, dollars, eventName, eventWords, failureWords, secondsWords, sessionTotals, stepCost, stepFailed, tokensShort, type TurnRow,
 } from '../lib/devView';
 import { Chip } from '../ui/Chip';
 import styles from './ChatTurns.module.css';
+import { StageBar } from './TimingViews';
 
 function Tile({ label, value, sub, bad = false }: { label: string; value: string; sub?: string; bad?: boolean }) {
   return (
@@ -32,13 +34,13 @@ export function SessionStrip({ turns }: { turns: TurnRow[] }) {
   );
 }
 
-function Steps({ events }: { events: LogEvent[] }) {
+function Steps({ events, labels }: { events: LogEvent[]; labels: Map<number, string> }) {
   return (
     <ol className={styles.steps} aria-label="Steps of this question">
       {events.map((e) => (
         <li key={e.seq} className={`${styles.step} ${stepFailed(e) ? styles.failed : ''}`}>
           <span className={styles.kind}>{eventName(e)}</span>
-          <span className={styles.what}>{eventWords(e)}</span>
+          <span className={styles.what}>{eventWords(e, labels.get(e.seq))}</span>
           <span className={styles.cost}>{stepCost(e)}</span>
         </li>
       ))}
@@ -70,18 +72,22 @@ function Head({ t, n }: { t: TurnRow; n: number }) {
   );
 }
 
-/** One card per question, in the order asked; a card opens into the steps that answered it. */
-export function TurnCards({ turns, events }: { turns: TurnRow[]; events: LogEvent[] }) {
+/** One card per question, in the order asked; a card shows where its time went and opens into the steps that answered it.
+ * `timings` is the server's (chat/timing.py): the stages of each turn and the plain name of each of its model calls. */
+export function TurnCards({ turns, events, timings }: { turns: TurnRow[]; events: LogEvent[]; timings: TurnTiming[] }) {
   return (
     <ol className={styles.turns} aria-label="Questions of the session">
       {turns.map((t, i) => {
         const state = t.failed_llm + t.failed_tools ? styles.failedCard : t.finished ? '' : styles.openCard;
+        const timing = timings.find((x) => x.turn_id === t.turn_id);
+        const labels = new Map((timing?.steps ?? []).map((s) => [s.seq, s.label]));
         return (
           <li key={t.turn_id} className={`${styles.card} ${state}`}>
-            <Disclosure isQuiet aria-label={t.question}>
-              <DisclosureTitle><Head t={t} n={i + 1} /></DisclosureTitle>
-              <DisclosurePanel><Steps events={events.filter((e) => e.turn_id === t.turn_id)} /></DisclosurePanel>
+            <Disclosure isQuiet aria-label={t.question} UNSAFE_className={styles.disclosure}>
+              <DisclosureTitle UNSAFE_className={styles.title}><Head t={t} n={i + 1} /></DisclosureTitle>
+              <DisclosurePanel UNSAFE_className={styles.panel}><Steps events={events.filter((e) => e.turn_id === t.turn_id)} labels={labels} /></DisclosurePanel>
             </Disclosure>
+            {timing && <div className={styles.timing}><StageBar timing={timing} /></div>}
           </li>
         );
       })}

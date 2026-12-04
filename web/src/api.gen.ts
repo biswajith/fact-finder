@@ -183,6 +183,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/chat/timing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Chat Timing
+         * @description Where the chat's time and dollars went, by stage: every session of the bid combined, or with `session_id` that one
+         *     session, with the same for each of its turns.
+         */
+        get: operations["chat_timing_api_bids__bid__chat_timing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/chat/writeups/{writeup_id}": {
         parameters: {
             query?: never;
@@ -1295,6 +1316,32 @@ export interface components {
             [key: string]: unknown;
         };
         /**
+         * ChatTiming
+         * @description Where a chat's seconds and dollars went, by stage: the bid's sessions combined, or one session with its turns.
+         */
+        ChatTiming: {
+            /** Conversations */
+            conversations: number;
+            /** Drafts */
+            drafts: number;
+            /** From Lookups */
+            from_lookups: number;
+            /** Groups */
+            groups: components["schemas"]["TimingGroup"][];
+            /** Per Turn */
+            per_turn: components["schemas"]["TurnTiming"][];
+            /** Refused */
+            refused: components["schemas"]["RefusedCount"][];
+            /** Seconds */
+            seconds: number;
+            /** Tick Only */
+            tick_only: number;
+            /** Turns */
+            turns: number;
+            /** Usd */
+            usd: number;
+        };
+        /**
          * CheckedFactView
          * @description A fact that was added or edited, with what the consistency check found about it.
          */
@@ -2242,6 +2289,13 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /** RefusedCount */
+        RefusedCount: {
+            /** Count */
+            count: number;
+            /** Reason */
+            reason: string;
+        };
         /** RelationDone */
         RelationDone: {
             /** Facts */
@@ -2337,6 +2391,13 @@ export interface components {
             /** Runs Folder */
             runs_folder: string;
         };
+        /** StepLabel */
+        StepLabel: {
+            /** Label */
+            label: string;
+            /** Seq */
+            seq: number;
+        };
         /** StepView */
         StepView: {
             /** Detail */
@@ -2403,6 +2464,39 @@ export interface components {
             rows: {
                 [key: string]: unknown;
             }[];
+        };
+        /**
+         * TimingGroup
+         * @description One stage of a chat's time (`chat/timing.py`): its plain label and what it is, and what it took.
+         */
+        TimingGroup: {
+            /** About */
+            about: string;
+            /** Calls */
+            calls: number;
+            /** Group */
+            group: string;
+            /** Label */
+            label: string;
+            /** Seconds */
+            seconds: number;
+            /** Share */
+            share: number | null;
+            /** Usd */
+            usd: number;
+        };
+        /** TurnTiming */
+        TurnTiming: {
+            /** First Words At */
+            first_words_at: number | null;
+            /** Groups */
+            groups: components["schemas"]["TimingGroup"][];
+            /** Seconds */
+            seconds: number;
+            /** Steps */
+            steps: components["schemas"]["StepLabel"][];
+            /** Turn Id */
+            turn_id: string;
         };
         /** ValidationError */
         ValidationError: {
@@ -3419,6 +3513,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WrittenTableView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    chat_timing_api_bids__bid__chat_timing_get: {
+        parameters: {
+            query?: {
+                session_id?: string | null;
+            };
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChatTiming"];
                 };
             };
             /** @description Validation Error */

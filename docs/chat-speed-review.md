@@ -102,7 +102,7 @@ Mean seconds per conversation. "Lookups" are the planner's rounds that call read
 | fix-note | 3.8 | 1.4 | 3.9 | 2.9 | 3.5 | 1.7 |
 | table-post-award | 4.5 | 3.5 | 3.1 | 8.1 | 7.2 | 2.2 |
 
-The whole baseline (24 conversations, 332 s, $0.113; now `eval/chat_timing.py`'s table):
+The whole baseline (24 conversations, 332 s, $0.113; now the table of `chat/timing.py`, which the Developer page uses too):
 
 | Kind of call | Calls | Seconds | Share of the time | Dollars | Share of the dollars |
 |---|---|---|---|---|---|
@@ -275,7 +275,7 @@ What the logs show:
 
 - `copy_bid` keeps `chat/vectors` (vectors are keyed by the hash of the fact line, so a copy's are valid): removes 1.4 s
   of embedding per conversation and makes "tools" seconds mean what they mean in production.
-- The report gains the per-purpose table of section 3 (`eval/chat_timing.py`; the POC's `analyze.py`, `shares.py` and `habits.py` are deleted)
+- The report gains the per-purpose table of section 3 (`chat/timing.py`, moved out of the eval so the app uses the same grouping; the POC's `analyze.py`, `shares.py` and `habits.py` are deleted)
   and counts of: answered from the lookups, drafts, tick-only rounds, refused plan calls.
 - The `speed-*.yaml` files (the write-up cases included) become a kept set, with a waiting plan added, so every protected
   feature has a timed case.
@@ -446,7 +446,7 @@ The parallel breakdown, a lower breakdown effort, any wording that asks the plan
 | `evals/chat/speed-durham.yaml`, `speed-caldera.yaml`, `speed-durham-changes.yaml`, `speed-durham-summaries.yaml` | the timed cases |
 | `poc/chatspeed/run.py` | the runner; records every model request, and the write-up's own calls in `writeup_calls.json`; variants `gate-breakdown`, `parallel-breakdown` |
 | `poc/chatspeed/replay.py` | one recorded request sent again with an effort, a prompt edit, or the cached compose |
-| ~~`poc/chatspeed/analyze.py`, `shares.py`, `habits.py`~~ | deleted: `eval/chat_timing.py` does their job in the eval's report |
+| ~~`poc/chatspeed/analyze.py`, `shares.py`, `habits.py`~~ | deleted: `chat/timing.py` does their job in the eval's report |
 | `poc/chatspeed/resolvable.py` | which cases of a file can run on a store (no model call) |
 | `poc/chatspeed/responses_check.py` | the one call that showed `/v1/responses` takes tools with reasoning |
 

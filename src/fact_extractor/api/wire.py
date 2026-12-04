@@ -615,6 +615,51 @@ class SessionDetail(Wire):
     events: list[Blob]
 
 
+class TimingGroup(Wire):
+    """One stage of a chat's time (`chat/timing.py`): its plain label and what it is, and what it took."""
+
+    group: str
+    label: str
+    about: str
+    calls: int
+    seconds: float
+    share: float | None  # of the turns' seconds (calls run in parallel can add up to more than all of it); None with no time
+    usd: float
+
+
+class RefusedCount(Wire):
+    reason: str
+    count: int
+
+
+class StepLabel(Wire):
+    seq: int
+    label: str
+
+
+class TurnTiming(Wire):
+    turn_id: str
+    seconds: float
+    first_words_at: float | None  # None when the turn has no compose call
+    groups: list[TimingGroup]
+    steps: list[StepLabel]  # the plain name of each model call of the turn, by its `seq`
+
+
+class ChatTiming(Wire):
+    """Where a chat's seconds and dollars went, by stage: the bid's sessions combined, or one session with its turns."""
+
+    conversations: int
+    turns: int
+    seconds: float
+    usd: float
+    groups: list[TimingGroup]
+    from_lookups: int
+    drafts: int
+    tick_only: int
+    refused: list[RefusedCount]
+    per_turn: list[TurnTiming]  # empty unless one session was asked for
+
+
 class SessionsDeleted(Wire):
     ok: bool
     deleted: list[str]

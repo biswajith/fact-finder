@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+from datetime import datetime, timedelta, timezone
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
 
@@ -142,3 +143,40 @@ def events_of(ledger: Ledger) -> list[Rec]:
 def summary_model() -> Scripted:
     """A summaries model that answers every row of every prompt, citing every fact."""
     return Scripted(completions=cite_all)
+
+
+def timed_session(sid: str) -> list[Rec]:
+    """The events of a session log with known seconds, for the pages that show where a chat spends its time (no model is
+    called). Turn 1, "What are the key dates?": breakdown 5.2 s, search 1.3, lookups round 1 1.3, plan round 2 2.5, a
+    tick-only round 1.1, compose 2.7 with its first words 0.6 s in; 14.2 s in all, the first words at 12.0 s. Turn 2,
+    "And the contract term?": breakdown 1.0, compose 2.0 (first words 0.4 in), answered from the lookups; 3.5 s."""
+    events: list[Rec] = []
+    clock = 0.0
+
+    def add(turn: str, event: str, took: float = 0.0, **fields: object) -> None:
+        nonlocal clock
+        clock += took
+        at = datetime(2026, 1, 5, 10, 0, 0, tzinfo=timezone.utc) + timedelta(seconds=clock)
+        seq = sum(1 for e in events if e["turn_id"] == turn) + 1
+        events.append({"at": at.strftime("%Y-%m-%dT%H:%M:%SZ"), "session_id": sid, "turn_id": turn, "seq": seq, "event": event, **fields})
+
+    def llm(turn: str, purpose: str, seconds: float, round_no: int, *tools: str, **more: object) -> None:
+        add(turn, "llm_call", seconds, purpose=purpose, round=round_no, messages=2, model="m", tools_offered=1, tools_allowed=True,
+            tool_calls=[{"name": t} for t in tools], text_chars=0, seconds=seconds, input_tokens=100, cached_tokens=0, output_tokens=20,
+            cost_usd=0.001, **more)
+
+    add("t1", "user_message", text="What are the key dates?")
+    llm("t1", "breakdown", 5.2, 0)
+    add("t1", "tool", 1.3, name="search", round=0, ok=True, summary="4 hits", seconds=1.3)
+    llm("t1", "plan_explore", 1.3, 1, "search")
+    llm("t1", "plan_explore", 2.5, 2, "propose_plan")
+    llm("t1", "loop", 1.1, 3, "update_plan")
+    llm("t1", "compose", 2.7, 4, first_token_seconds=0.6)
+    add("t1", "assistant_message", text="The key dates are in the RFP.")
+    add("t1", "turn_end", totals={"seconds": 14.2, "llm_calls": 5, "tool_calls": 1})
+    add("t2", "user_message", text="And the contract term?")
+    llm("t2", "breakdown", 1.0, 0)
+    llm("t2", "compose", 2.0, 1, first_token_seconds=0.4)
+    add("t2", "assistant_message", text="Three years.", planning={"note": "answered from the lookups"})
+    add("t2", "turn_end", totals={"seconds": 3.5, "llm_calls": 2, "tool_calls": 0})
+    return events

@@ -3,6 +3,9 @@
 import type { ChartPoint, ChartTask } from '../api/types';
 import { MONTHS, dayText } from './dates';
 
+/** The colours of a chart's series, one after the other (Spectrum's 600 shades). The Developer page's stage bars start from the same ones. */
+export const chartColours = ['blue', 'orange', 'green', 'purple', 'seafoam', 'magenta'].map((c) => `var(--spectrum-global-color-${c}-600)`);
+
 // A task is `estimated` when the server counted its date `offset` after the task `after`, as its facts state; it is never the model's date.
 
 /** The x-axis labels and the series, each in the order they first appear. */

@@ -39,6 +39,7 @@ from ..bid.stored import stored_of
 from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
 from ..chat.judge import planning_from
+from ..chat.timing import Timing, of_events, of_results
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, as_list, flag, items, number, rec_of, recs, strs, sub, text
@@ -52,7 +53,6 @@ from ..store import Layout
 from ..summaries import SummaryService
 from .chat_matrix import CaseError as CaseError  # raised for a wrong fact too; the CLI catches it here
 from .chat_matrix import check_matrix, matrix_view, resolve_rows
-from .chat_timing import Timing, of_events, of_results
 
 APPROVE = "Yes, go ahead."
 INSIST = "Do what I asked, as I wrote it."
@@ -118,7 +118,7 @@ class Result:
     error: str = ""
     turns: list[Rec] = field(default_factory=list)  # {"customer", "assistant", "status"} per turn
     changes: list[Rec] = field(default_factory=list)  # the live correction entries, shortened
-    timing: Timing = field(default_factory=Timing)  # where the conversation's seconds and dollars went (chat_timing.py)
+    timing: Timing = field(default_factory=Timing)  # where the conversation's seconds and dollars went (chat/timing.py)
 
     def record(self) -> Rec:
         return asdict(self)
@@ -647,5 +647,5 @@ def report(results: list[Result]) -> str:
 
 
 def timing_report(results: list[Result]) -> str:
-    """Where the seconds and dollars of every conversation went, by kind of call (chat_timing.py)."""
+    """Where the seconds and dollars of every conversation went, by kind of call (chat/timing.py)."""
     return of_results([r.timing for r in results])

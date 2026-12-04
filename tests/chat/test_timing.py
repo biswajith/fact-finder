@@ -1,6 +1,6 @@
-"""eval/chat_timing.py: the spend of a conversation by kind of call, read from a session log. No model is called."""
+"""chat/timing.py: the spend of a conversation by kind of call, read from a session log. No model is called."""
 
-from fact_extractor.eval import chat_timing as T
+from fact_extractor.chat import timing as T
 
 
 def llm(turn, purpose, seconds, usd, *calls, text_chars=0):
@@ -82,3 +82,52 @@ def test_conversations_are_added_up_and_the_report_says_the_shares():
 def test_a_call_of_another_purpose_is_listed_under_its_own_name():
     t = T.of_events([llm("t", "widget_explore", 2.0, 0.001, "search"), end("t", 3.0)])
     assert "widget_explore" in T.report(t)
+
+
+def test_one_turn_has_its_own_timing():
+    t = T.of_turn(LOG, "t1")
+    assert (t.turns, t.wall, t.from_lookups, t.drafts) == (1, 7.0, 1, 0)
+    assert round(t.spend["breakdown"].seconds, 1) == 1.5 and round(t.spend["tools"].seconds, 1) == 1.4
+    assert round(t.spend["not in a call or tool"].seconds, 1) == round(7.0 - (1.5 + 1.0 + 1.2 + 1.1 + 1.4), 1)
+    assert T.of_turn(LOG, "t2").refused and not T.of_turn(LOG, "t1").refused
+
+
+def test_first_words_come_after_every_call_and_tool_before_compose_plus_its_first_token():
+    turn = [llm("t", "breakdown", 5.2, 0), tool("t", "search", 1.3), llm("t", "plan_explore", 1.3, 0, "search"),
+            llm("t", "plan_explore", 2.5, 0, "propose_plan"), llm("t", "loop", 1.1, 0, "update_plan"),
+            {**llm("t", "compose", 2.7, 0), "first_token_seconds": 0.6}, end("t", 14.2)]
+    assert round(T.first_words_at(turn, "t") or 0, 3) == 12.0  # 5.2 + 1.3 + 1.3 + 2.5 + 1.1 + 0.6
+    assert T.first_words_at([llm("t", "breakdown", 1.0, 0), end("t", 2.0)], "t") is None  # no compose call
+    assert T.first_words_at([llm("t", "compose", 1.0, 0), end("t", 2.0)], "t") is None  # it streamed nothing
+    assert T.first_words_at(turn, "other") is None
+
+
+def test_the_summary_tools_seconds_and_a_judge_call_before_compose_are_counted_once():
+    turn = [{"event": "feedback", "turn_id": "t", "call": {"seconds": 0.8}}, llm("t", "writeup_plan", 10.0, 0),
+            llm("t", "writeup_write", 4.0, 0), tool("t", "summarise", 15.0), {**llm("t", "compose", 2.0, 0), "first_token_seconds": 0.5}]
+    assert round(T.first_words_at(turn, "t") or 0, 3) == 16.3  # 0.8 + 15.0 + 0.5, the two writeup calls inside the tool
+
+
+def step(purpose, *calls, **more):
+    return T.step_label({**llm("t", purpose, 1.0, 0, *calls), **more})
+
+
+def test_every_group_has_a_label_and_a_line_and_a_step_is_named_from_the_same_table():
+    assert set(T.GROUPS) == set(T.ORDER) and all(label and about for label, about in T.GROUPS.values())
+    assert T.GROUPS["breakdown"][0] == "Splitting the question"
+    assert step("breakdown") == "Splitting the question"
+    assert step("plan_explore", "search", round=1) == "Looking things up, round 1"
+    assert step("plan_explore", "propose_plan", round=2) == "Writing the plan, round 2"
+    assert step("loop", "update_plan", round=3) == "Only ticking steps off"
+    assert step("loop", "chart", round=3) == "Carrying out the plan, round 3"
+    assert step("compose") == "Writing the answer" and step("widget_explore") == "widget_explore"
+
+
+def test_group_rows_hold_label_share_and_dollars_and_leave_out_an_unused_group():
+    rows = {r["group"]: r for r in T.group_rows(T.of_events(LOG))}
+    assert rows["breakdown"]["label"] == "Splitting the question" and rows["breakdown"]["about"]
+    assert rows["breakdown"]["calls"] == 2 and rows["breakdown"]["seconds"] == 4.5 and rows["breakdown"]["usd"] == 0.0009
+    assert round(float(rows["breakdown"]["share"]), 4) == round(4.5 / 52.0, 4)  # type: ignore[arg-type]
+    assert list(rows)[:2] == ["breakdown", "explore: lookups"] and "judge" in rows
+    small = {r["group"] for r in T.group_rows(T.of_events([llm("t", "breakdown", 1.0, 0), end("t", 1.0)]))}
+    assert "breakdown" in small and "judge" not in small
