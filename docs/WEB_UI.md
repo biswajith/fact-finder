@@ -163,7 +163,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |
 | `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview card layout (or the default, `saved` false); save it; reset it. The bid's widgets are cards too, by ID |
 | `GET /bids/{bid}/widgets`, `POST .../widgets` | The bid's widgets with what was written for each; add one (its own, or in the library and shown here), written in the background |
-| `POST /bids/{bid}/widgets/propose`, `/refine`, `/preview` | DEFINE a description; REFINE the facts in words; the facts a scope selects. Nothing is stored |
+| `POST /bids/{bid}/widgets/propose`, `/refine`, `/preview` | DEFINE a description; REFINE the facts in words (with the facts the correction left out and took in); the facts a scope selects. Nothing is stored |
 | `POST /bids/{bid}/widgets/try` | Write a draft once (`about`, `scope`); only the write-up is stored. `tried` on create or edit keeps it if the task, scope and facts are unchanged |
 | `PUT /bids/{bid}/widgets/{id}`, `POST .../{id}/write`, `POST .../{id}/library`, `DELETE .../{id}` | Edit a widget (a library one on every bid); write it again; keep it in the library; take it off the bid |
 | `POST /bids/{bid}/widgets/pin` | Pin a write-up (`writeup_id`) or chart (`chart_id`) the chat stored |

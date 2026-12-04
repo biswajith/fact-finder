@@ -70,6 +70,14 @@ def test_a_preview_counts_the_facts_by_source_and_shows_a_few():
     assert p["sources"] == [{"level": 1, "label": "the RFP and addenda", "count": 2}, {"level": 2, "label": "the call", "count": 1}]
 
 
+
+def test_a_correction_says_which_facts_it_dropped_and_added():
+    d = W.difference(W.scope_of({"codes": ["D"], "without": ["questions"]}), W.scope_of({"codes": ["D", "S"], "words": ["march 3", "submit"]}), MORE)
+    assert [f["fact_id"] for f in d["dropped"]] == ["f_d2"] and d["dropped_count"] == 1
+    assert d["added"] == [{"fact_id": "f_s1", "text": "Submit by email", "level": 1}] and d["added_count"] == 1
+    assert W.difference(W.scope_of({"codes": ["D"]}), W.scope_of({"codes": ["D"]}), MORE) == {"dropped": [], "dropped_count": 0, "added": [], "added_count": 0}
+
+
 # --- definitions and the stores -----------------------------------------------------------------------------------
 
 

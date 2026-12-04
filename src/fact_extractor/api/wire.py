@@ -768,10 +768,20 @@ class WidgetProposal(Wire):
     preview: WidgetPreview
 
 
+class WidgetChange(Wire):
+    """The facts a correction dropped and added: the first few of each, and how many."""
+
+    dropped: list[WidgetSample]
+    dropped_count: int
+    added: list[WidgetSample]
+    added_count: int
+
+
 class WidgetRefined(Wire):
     scope: WidgetScope
     did: str  # what changed, for the reader
     preview: WidgetPreview
+    change: WidgetChange
 
 
 class WidgetView(Wire):

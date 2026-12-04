@@ -3450,6 +3450,42 @@
         "title": "ValuesView",
         "type": "object"
       },
+      "WidgetChange": {
+        "additionalProperties": false,
+        "description": "The facts a correction dropped and added: the first few of each, and how many.",
+        "properties": {
+          "added": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetSample"
+            },
+            "title": "Added",
+            "type": "array"
+          },
+          "added_count": {
+            "title": "Added Count",
+            "type": "integer"
+          },
+          "dropped": {
+            "items": {
+              "$ref": "#/components/schemas/WidgetSample"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "dropped_count": {
+            "title": "Dropped Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "dropped",
+          "dropped_count",
+          "added",
+          "added_count"
+        ],
+        "title": "WidgetChange",
+        "type": "object"
+      },
       "WidgetFields": {
         "additionalProperties": false,
         "properties": {
@@ -3658,6 +3694,9 @@
       "WidgetRefined": {
         "additionalProperties": false,
         "properties": {
+          "change": {
+            "$ref": "#/components/schemas/WidgetChange"
+          },
           "did": {
             "title": "Did",
             "type": "string"
@@ -3672,7 +3711,8 @@
         "required": [
           "scope",
           "did",
-          "preview"
+          "preview",
+          "change"
         ],
         "title": "WidgetRefined",
         "type": "object"
@@ -7303,7 +7343,7 @@
     },
     "/api/bids/{bid}/widgets/refine": {
       "post": {
-        "description": "The facts a widget uses, corrected in the reader's words: one model call. Nothing is stored.",
+        "description": "The facts a widget uses, corrected in the reader's words: one model call. Says which facts the correction dropped\nand added. Nothing is stored.",
         "operationId": "refine_scope_api_bids__bid__widgets_refine_post",
         "parameters": [
           {

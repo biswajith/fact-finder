@@ -907,7 +907,8 @@ export interface paths {
         put?: never;
         /**
          * Refine Scope
-         * @description The facts a widget uses, corrected in the reader's words: one model call. Nothing is stored.
+         * @description The facts a widget uses, corrected in the reader's words: one model call. Says which facts the correction dropped
+         *     and added. Nothing is stored.
          */
         post: operations["refine_scope_api_bids__bid__widgets_refine_post"];
         delete?: never;
@@ -2459,6 +2460,20 @@ export interface components {
             /** Values */
             values: components["schemas"]["ValueView"][];
         };
+        /**
+         * WidgetChange
+         * @description The facts a correction dropped and added: the first few of each, and how many.
+         */
+        WidgetChange: {
+            /** Added */
+            added: components["schemas"]["WidgetSample"][];
+            /** Added Count */
+            added_count: number;
+            /** Dropped */
+            dropped: components["schemas"]["WidgetSample"][];
+            /** Dropped Count */
+            dropped_count: number;
+        };
         /** WidgetFields */
         WidgetFields: {
             /** About */
@@ -2558,6 +2573,7 @@ export interface components {
         };
         /** WidgetRefined */
         WidgetRefined: {
+            change: components["schemas"]["WidgetChange"];
             /** Did */
             did: string;
             preview: components["schemas"]["WidgetPreview"];

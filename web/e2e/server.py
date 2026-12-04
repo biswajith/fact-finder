@@ -88,11 +88,15 @@ def _define(user: str) -> str:
 
 
 def _refine(user: str) -> str:
-    """REFINE: "leave out our notes" leaves out level 4; "also include <word>" adds the word; the rest is kept."""
-    now = json.loads(user.split("ITS FACTS ARE PICKED BY\n", 1)[1].split("\n\nTHE READER SAYS", 1)[0])
+    """REFINE: "leave out our notes" leaves out level 4; "leave out <word>" excludes the word; "also include <word>" adds
+    it; the rest is kept."""
+    now = json.loads(user.split("ITS FACTS ARE PICKED BY\n", 1)[1].split("\n\n", 1)[0])
     said = user.rsplit("THE READER SAYS\n", 1)[-1].strip().lower()
     if "our notes" in said:
         return json.dumps({**now, "skip_levels": [4], "did": "Left out our own notes."})
+    if said.startswith("leave out "):
+        word = said.removeprefix("leave out ").strip()
+        return json.dumps({**now, "without": [*now["without"], word], "did": f"Left out facts about {word}."})
     word = said.removeprefix("also include").strip()
     return json.dumps({**now, "words": [*now["words"], word], "did": f"Also took facts about {word}."})
 

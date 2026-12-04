@@ -34,6 +34,7 @@ MAX_WORDS = 12
 MAX_TITLE = 80
 MAX_ABOUT = 600
 SAMPLES = 5
+CHANGED = 20  # facts a correction dropped or added, listed for the reader
 
 _LIBRARY_LOCK = threading.Lock()
 
@@ -105,8 +106,21 @@ def sources(facts: Sequence[Rec]) -> list[Json]:
 def preview(scope: Rec, facts: Sequence[Rec]) -> Rec:
     """What the reader checks before a widget is written: how many facts, from where, and a few of them."""
     chosen = select(scope, facts)
-    samples: list[Json] = [{"fact_id": text(f, "fact_id"), "text": text(f, "text"), "level": number(f, "level", 1)} for f in chosen[:SAMPLES]]
-    return {"count": len(chosen), "sources": sources(chosen), "samples": samples}
+    return {"count": len(chosen), "sources": sources(chosen), "samples": [_sample(f) for f in chosen[:SAMPLES]]}
+
+
+def _sample(f: Rec) -> Json:
+    return {"fact_id": text(f, "fact_id"), "text": text(f, "text"), "level": number(f, "level", 1)}
+
+
+def difference(before: Rec, after: Rec, facts: Sequence[Rec]) -> Rec:
+    """The facts a correction dropped and added, so the reader sees what it cost and not only the count."""
+    was, now = select(before, facts), select(after, facts)
+    was_ids, now_ids = {text(f, "fact_id") for f in was}, {text(f, "fact_id") for f in now}
+    dropped = [f for f in was if text(f, "fact_id") not in now_ids]
+    added = [f for f in now if text(f, "fact_id") not in was_ids]
+    return {"dropped": [_sample(f) for f in dropped[:CHANGED]], "dropped_count": len(dropped),
+            "added": [_sample(f) for f in added[:CHANGED]], "added_count": len(added)}
 
 
 def portable(scope: Rec) -> bool:

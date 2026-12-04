@@ -2,7 +2,7 @@ import { expect, test } from '@playwright/test';
 import { askChat, resetChat, resetWidgets } from './helpers';
 
 // Overview widgets (docs/overview-widgets-proposal.md). The scripted model proposes insurance widgets from the contract's
-// insurance facts and anything else from the dates, leaves out our notes when asked, and writes every summary from the
+// insurance facts and anything else from the dates, leaves out our notes or a word when asked, and writes every summary from the
 // first facts it is given ("Summary of the bid").
 
 const INSURANCE = 'Each insurance cover the contract asks for, with its minimum limit';
@@ -22,9 +22,14 @@ test('a widget described in words is proposed with the facts it would use, corre
   await expect(facts.getByText(/^Uses \d+ facts: \d+ from the RFP and addenda/)).toBeVisible(); // facts by source, never by category
   await expect(facts.getByRole('listitem').first()).toContainText('insurance');
 
-  await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('leave out our notes');
+  await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('leave out umbrella');
   await facts.getByRole('button', { name: 'Apply' }).click();
-  await expect(facts.getByRole('list', { name: 'Corrections' }).getByRole('listitem')).toHaveText([/^Left out our own notes\. \(\d+ → \d+ facts\)$/]);
+  const corrections = facts.getByRole('list', { name: 'Corrections' });
+  await expect(corrections.getByText(/^Left out facts about umbrella\. \(\d+ → \d+ facts\)$/)).toBeVisible();
+  const left = corrections.getByRole('list', { name: 'Left out' }).getByRole('listitem');
+  await expect(left.first()).toBeVisible(); // the facts the correction cost, so a cut too far is seen
+  for (const item of await left.all()) await expect(item).toContainText(/umbrella/i);
+  await expect(corrections.getByRole('list', { name: 'Taken in' })).toHaveCount(0);
 
   await dialog.getByRole('button', { name: 'Add and write it' }).click();
   await expect(dialog).toHaveCount(0);

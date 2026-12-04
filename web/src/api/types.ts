@@ -44,6 +44,7 @@ export type WidgetScope = S['WidgetScope'];
 export type WidgetPreview = S['WidgetPreview'];
 export type WidgetProposal = S['WidgetProposal'];
 export type WidgetRefined = S['WidgetRefined'];
+export type WidgetChange = S['WidgetChange'];
 export type WidgetFields = S['WidgetFields'];
 export type WidgetTried = S['WidgetTried'];
 export type LibraryWidget = S['LibraryWidgetView'];

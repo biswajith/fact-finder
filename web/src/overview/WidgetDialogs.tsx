@@ -7,7 +7,7 @@ import {
   TabList, TabPanels, Tabs, Text, TextArea, TextField,
 } from '@adobe/react-spectrum';
 import { useState } from 'react';
-import type { LibraryWidget, Widget, WidgetPreview, WidgetScope } from '../api/types';
+import type { LibraryWidget, Widget, WidgetChange, WidgetPreview, WidgetScope } from '../api/types';
 import {
   useAddFromLibrary, useCreateWidget, useDeleteFromLibrary, useEditWidget, useLibrary, usePreview, usePropose, useRefine, useTryWidget,
 } from '../api/widgetQueries';
@@ -48,15 +48,40 @@ function TryIt({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: 
   );
 }
 
-/** The facts a widget would use, and a box to correct them in words. */
+/** One correction: what the model says it did, the count before and after, and the facts it left out and took in. */
+interface Correction { did: string; from: number; to: number; change: WidgetChange }
+
+function ChangedFacts({ label, facts, count }: { label: string; facts: WidgetChange['dropped']; count: number }) {
+  if (count === 0) return null;
+  return (
+    <details open className={styles.changed}>
+      <summary>{label}: {count} {count === 1 ? 'fact' : 'facts'}</summary>
+      <ul aria-label={label}>{facts.map((f) => <li key={f.fact_id}><LevelChip level={f.level} /> {f.text}</li>)}</ul>
+      {count > facts.length && <p className={styles.more}>and {count - facts.length} more</p>}
+    </details>
+  );
+}
+
+function CorrectionItem({ c }: { c: Correction }) {
+  return (
+    <li>
+      <span className={styles.did}>{c.did} ({c.from} → {c.to} facts)</span>
+      <ChangedFacts label="Left out" facts={c.change.dropped} count={c.change.dropped_count} />
+      <ChangedFacts label="Taken in" facts={c.change.added} count={c.change.added_count} />
+    </li>
+  );
+}
+
+/** The facts a widget would use, and a box to correct them in words. Each correction lists the facts it left out and took
+ * in, so a cut too far is seen and can be asked back. */
 function FactsCheck({ bid, draft, onChange }: { bid: string; draft: Draft; onChange: (d: Draft) => void }) {
   const refine = useRefine(bid);
   const [said, setSaid] = useState('');
-  const [log, setLog] = useState<string[]>([]);
+  const [log, setLog] = useState<Correction[]>([]);
   const p = draft.preview;
   const apply = () => refine.mutate({ about: draft.about, scope: draft.scope, said }, {
     onSuccess: (r) => {
-      setLog([...log, `${r.did} (${p.count} → ${r.preview.count} facts)`]);
+      setLog([...log, { did: r.did, from: p.count, to: r.preview.count, change: r.change }]);
       onChange({ ...draft, scope: r.scope, preview: r.preview });
       setSaid('');
     },
@@ -69,7 +94,7 @@ function FactsCheck({ bid, draft, onChange }: { bid: string; draft: Draft; onCha
         {p.samples.map((f) => <li key={f.fact_id}><LevelChip level={f.level} /> {f.text}</li>)}
       </ul>
       {p.count > p.samples.length && <p className={styles.more}>and {p.count - p.samples.length} more</p>}
-      {log.length > 0 && <ul className={styles.log} aria-label="Corrections">{log.map((l, i) => <li key={i}>{l}</li>)}</ul>}
+      {log.length > 0 && <ul className={styles.log} aria-label="Corrections">{log.map((c, i) => <CorrectionItem key={i} c={c} />)}</ul>}
       <form className={styles.refine} onSubmit={(e) => { e.preventDefault(); if (said.trim()) apply(); }}>
         <TextField label="Not quite? Say what to add or leave out" value={said} onChange={setSaid} width="100%"
           placeholder="For example: also include cyber insurance; leave out our own notes" />

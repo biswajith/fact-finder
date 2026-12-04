@@ -62,10 +62,13 @@ async def propose(ledger: LedgerDep, svc: Svc, body: WidgetProposeIn) -> WidgetP
 
 @router.post("/api/bids/{bid}/widgets/refine")
 async def refine_scope(ledger: LedgerDep, svc: Svc, body: WidgetRefineIn) -> WidgetRefined:
-    """The facts a widget uses, corrected in the reader's words: one model call. Nothing is stored."""
+    """The facts a widget uses, corrected in the reader's words: one model call. Says which facts the correction dropped
+    and added. Nothing is stored."""
     facts = ledger.state().facts
-    got = await refine(svc.widgets.model, about=body.about, scope=body.scope.model_dump(), said=body.said, facts=facts)
-    return WidgetRefined.model_validate({**got, "preview": w.preview(sub(got, "scope"), facts)})
+    before = w.scope_of(body.scope.model_dump())
+    got = await refine(svc.widgets.model, about=body.about, scope=before, said=body.said, facts=facts)
+    return WidgetRefined.model_validate({**got, "preview": w.preview(sub(got, "scope"), facts),
+                                         "change": w.difference(before, sub(got, "scope"), facts)})
 
 
 @router.post("/api/bids/{bid}/widgets/preview")

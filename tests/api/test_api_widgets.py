@@ -49,6 +49,7 @@ async def test_a_description_becomes_a_proposal_with_the_facts_it_would_use(c):
 async def test_a_correction_in_words_changes_the_facts(c):
     r = (await c.post(f"{BID}/widgets/refine", json={"about": "Deadlines", "scope": SCOPE, "said": "not the questions one"})).json()
     assert r["did"] == REFINED["did"] and r["scope"]["without"] == ["questions"] and r["preview"]["count"] == 2
+    assert [f["text"] for f in r["change"]["dropped"]] == ["Questions due March 1"] and r["change"]["added"] == []  # what it cost
     assert (await c.post(f"{BID}/widgets/preview", json={"scope": {"codes": ["S"]}})).json()["count"] == 1
 
 
