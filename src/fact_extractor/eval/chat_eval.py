@@ -257,12 +257,12 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
     so stay valid: the first search of a conversation finds them, as in the app, and does not embed every fact again.
     Returns the copy's runs folder."""
     source = Bid(Layout(store), bid)
-    chat = str(source.paths.chat)
+    chat, corrections = str(source.paths.chat), source.paths.corrections.name
 
     def skip(folder: str, names: list[str]) -> list[str]:
         if folder == chat:
             return [n for n in names if n != "vectors"]
-        return [n for n in names if n == "corrections.jsonl"] if folder == str(source.folder) else []
+        return [n for n in names if n == corrections]
 
     shutil.copytree(source.folder, Layout(to).bid(bid).folder, ignore=skip)
     for d in source.manifest().documents:

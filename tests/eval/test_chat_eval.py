@@ -222,14 +222,17 @@ async def test_run_keeps_the_chosen_cases_repeats_them_and_reports_each(tmp_path
 def test_copy_bid_keeps_the_vectors_and_drops_the_chat_sessions_and_the_corrections(tmp_path):
     from ledger_kit import make_bid
 
-    folder = make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b").folder
+    source = make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b")
+    folder = source.folder
     (folder / "chat" / "vectors").mkdir(parents=True)
     (folder / "chat" / "vectors" / "m-256.npz").write_bytes(b"vectors")
     (folder / "chat" / "s_1.jsonl").write_text("{}")
     (folder / "chat" / "current.json").write_text("{}")
     (folder / "chat" / "writeups").mkdir()
     (folder / "chat" / "writeups" / "w_1.json").write_text("{}")
-    (folder / "corrections.jsonl").write_text("{}\n")
+    source.paths.corrections.parent.mkdir(parents=True, exist_ok=True)
+    source.paths.corrections.write_text("{}\n")
+    assert source.paths.corrections.exists()
     copy = E.Layout(E.copy_bid(tmp_path / "runs", "b", tmp_path / "copy")).bid("b").folder
     assert (copy / "chat" / "vectors" / "m-256.npz").read_bytes() == b"vectors"
     assert [p.name for p in (copy / "chat").iterdir()] == ["vectors"]
