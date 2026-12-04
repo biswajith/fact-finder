@@ -102,7 +102,7 @@ Mean seconds per conversation. "Lookups" are the planner's rounds that call read
 | fix-note | 3.8 | 1.4 | 3.9 | 2.9 | 3.5 | 1.7 |
 | table-post-award | 4.5 | 3.5 | 3.1 | 8.1 | 7.2 | 2.2 |
 
-The whole baseline (24 conversations, 332 s, $0.113; `poc/chatspeed/shares.py`):
+The whole baseline (24 conversations, 332 s, $0.113; now `eval/chat_timing.py`'s table):
 
 | Kind of call | Calls | Seconds | Share of the time | Dollars | Share of the dollars |
 |---|---|---|---|---|---|
@@ -269,12 +269,12 @@ What the logs show:
 - **Port**: 4a yes (one call's parameters); 4b yes, wholly.
 - **Advice**: at $0.002 to $0.012 a turn this is worth doing only if volume makes dollars matter. Do not do 4a for speed.
 
-### 5. The eval measures production (eval only)
+### 5. The eval measures production (eval only) - DONE (Phase 0, steps 1 and 3)
 
 - `copy_bid` keeps `chat/vectors` (vectors are keyed by the hash of the fact line, so a copy's are valid): removes 1.4 s
   of embedding per conversation and makes "tools" seconds mean what they mean in production.
-- The report gains the per-purpose table of section 3 (`poc/chatspeed/analyze.py` and `shares.py` read the session logs)
-  and counts of: answered from the lookups, drafts, tick-only rounds, refused plan calls (`poc/chatspeed/habits.py`).
+- The report gains the per-purpose table of section 3 (`eval/chat_timing.py`; the POC's `analyze.py`, `shares.py` and `habits.py` are deleted)
+  and counts of: answered from the lookups, drafts, tick-only rounds, refused plan calls.
 - The `speed-*.yaml` files (the write-up cases included) become a kept set, with a waiting plan added, so every protected
   feature has a timed case.
 - **Port**: no.
@@ -289,9 +289,9 @@ What the logs show:
 | Remove the round that only ticks steps | 1.0 s on every carried-out plan | No wording made the planner tick with its last lookup (0 of 4). The code-only way is to start compose beside the next loop call and cancel one of them, which pays an uncached compose input ($0.0015 to $0.004) for each wrong guess: only sensible after 4 |
 | The open-conflict warning at plan time fires for a note too (3 of 3 fix-note runs, 1.6 to 2.5 s) | 2 s on those turns | It is 9.15's guard, added after a real failure; the plan's `{op, id}` does not say whether text or note changes. Needs its own design |
 
-### 7 to 10. Write-ups only
+### 7 to 10. Write-ups only (7 is DONE)
 
-- **7. Log the write-up's calls in the session log** (code; no behaviour). The two calls become `llm_call` events
+- **7. Log the write-up's calls in the session log** (code; no behaviour; DONE in Phase 0). The two calls become `llm_call` events
   (purposes `writeup_plan`, `writeup_write`) and count in the turn's totals. Today a whole-bid write-up's turn reports
   $0.0065 and costs $0.011. Port: yes, if the port's log is to match.
 - **8. A topic write-up gets the topic's facts, not the document** (the `summarise` description). Saves about 11 s on
@@ -355,12 +355,12 @@ case fails that passed before.
 
 ### Phase 0: measure properly (no behaviour changes)
 
-1. `copy_bid` keeps `chat/vectors`; the report prints the per-purpose table and the counts (item 5).
+1. DONE. `copy_bid` keeps `chat/vectors`; the report prints the per-purpose table and the counts (item 5).
 2. Make the change cases runnable: 14 of `evals/chat/durham.yaml`'s cases (every `change`, `records` and stated-conflict
    case) name facts by a document number that no stored Durham has (`runs` holds the RFP only; `runs-live` numbers the RFP
    1, the yaml expects 3). Renumber the cases or rebuild the three-document bid. Until then no change to planning can be
    checked on a change.
-3. Keep `speed-*.yaml`, the write-up cases included, and add a plan that waits. Log the write-up's two calls in the
+3. DONE (`fix-two-notes-waits` in `speed-durham-changes.yaml`). Keep `speed-*.yaml`, the write-up cases included, and add a plan that waits. Log the write-up's two calls in the
    session log (item 7), so a turn's calls, seconds and dollars are whole.
 4. Run the baseline: the speed cases × 3, `durham.yaml` × 3, `caldera.yaml` × 5 (as 9.34 to 9.36 were measured).
 - **Done when**: the three sets run and the report shows seconds by purpose. Remove nothing.
@@ -417,7 +417,7 @@ measured here, section 6.
 | `evals/chat/speed-durham.yaml`, `speed-caldera.yaml`, `speed-durham-changes.yaml`, `speed-durham-summaries.yaml` | the timed cases |
 | `poc/chatspeed/run.py` | the runner; records every model request, and the write-up's own calls in `writeup_calls.json`; variants `gate-breakdown`, `parallel-breakdown` |
 | `poc/chatspeed/replay.py` | one recorded request sent again with an effort, a prompt edit, or the cached compose |
-| `poc/chatspeed/analyze.py`, `shares.py`, `habits.py` | seconds and dollars by case and purpose; shares; drafts, tick rounds, refusals, search seconds |
+| ~~`poc/chatspeed/analyze.py`, `shares.py`, `habits.py`~~ | deleted: `eval/chat_timing.py` does their job in the eval's report |
 | `poc/chatspeed/resolvable.py` | which cases of a file can run on a store (no model call) |
 | `poc/chatspeed/responses_check.py` | the one call that showed `/v1/responses` takes tools with reasoning |
 

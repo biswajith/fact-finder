@@ -52,6 +52,7 @@ from ..store import Layout
 from ..summaries import SummaryService
 from .chat_matrix import CaseError as CaseError  # raised for a wrong fact too; the CLI catches it here
 from .chat_matrix import check_matrix, matrix_view, resolve_rows
+from .chat_timing import Timing, of_events, of_results
 
 APPROVE = "Yes, go ahead."
 INSIST = "Do what I asked, as I wrote it."
@@ -117,6 +118,7 @@ class Result:
     error: str = ""
     turns: list[Rec] = field(default_factory=list)  # {"customer", "assistant", "status"} per turn
     changes: list[Rec] = field(default_factory=list)  # the live correction entries, shortened
+    timing: Timing = field(default_factory=Timing)  # where the conversation's seconds and dollars went (chat_timing.py)
 
     def record(self) -> Rec:
         return asdict(self)
@@ -251,10 +253,18 @@ def _rows(ledger: Ledger, cases: Sequence[Case]) -> list[Row]:
 
 def copy_bid(store: Path, bid: str, to: Path) -> Path:
     """Copy the bid and the stored results of its documents into the runs folder `to`, with a clean ledger (no corrections,
-    no chat); the summaries stay. Returns the copy's runs folder."""
+    no chat sessions); the summaries stay, and so do the chat's vectors, which are keyed by the hash of each fact's line and
+    so stay valid: the first search of a conversation finds them, as in the app, and does not embed every fact again.
+    Returns the copy's runs folder."""
     source = Bid(Layout(store), bid)
-    shutil.copytree(source.folder, Layout(to).bid(bid).folder,
-                    ignore=shutil.ignore_patterns("chat", "corrections.jsonl"))
+    chat = str(source.paths.chat)
+
+    def skip(folder: str, names: list[str]) -> list[str]:
+        if folder == chat:
+            return [n for n in names if n != "vectors"]
+        return [n for n in names if n == "corrections.jsonl"] if folder == str(source.folder) else []
+
+    shutil.copytree(source.folder, Layout(to).bid(bid).folder, ignore=skip)
     for d in source.manifest().documents:
         found = stored_of(source.layout, d)
         if found is not None:
@@ -374,12 +384,13 @@ def _cost(totals: Rec) -> float:
 
 
 def _totals(ledger: Ledger, res: Result) -> None:
-    """Model calls and estimated dollars of the conversation, from its session log."""
+    """Model calls, estimated dollars and the timing of the conversation, from its session log."""
     try:
         store = ChatStore(ledger.bid)
         events = store.events(store.session())
     except Exception:
         return
+    res.timing = of_events(events)
     for e in events:
         if e.get("event") == "turn_end":
             totals = sub(e, "totals")
@@ -568,6 +579,7 @@ def _write(out: Path, results: list[Result]) -> None:
     out.mkdir(parents=True, exist_ok=True)
     (out / "results.json").write_text(json.dumps([r.record() for r in results], ensure_ascii=False, indent=1), encoding="utf-8")
     (out / "report.txt").write_text(report(results) + "\n", encoding="utf-8")
+    (out / "timing.txt").write_text(timing_report(results) + "\n", encoding="utf-8")
 
 
 async def run(store: str | Path, cases: str | Path, settings: Settings, *, options: RunOptions | None = None,
@@ -632,3 +644,8 @@ def report(results: list[Result]) -> str:
     if fails := [r for r in results if not r.passed]:
         lines += ["", "WHAT FAILED", *(f"{r.case}: " + "; ".join(r.failed) for r in fails)]
     return "\n".join(lines)
+
+
+def timing_report(results: list[Result]) -> str:
+    """Where the seconds and dollars of every conversation went, by kind of call (chat_timing.py)."""
+    return of_results([r.timing for r in results])

@@ -168,6 +168,9 @@ async def test_run_plays_every_case_on_a_copy_of_the_bid(tmp_path):
     assert not (bid / "ledger" / "corrections.jsonl").exists()  # the stored bid was not touched
     assert json.loads((out / "results.json").read_text())[0]["changes"][0]["fact_id"] == "f_d1"
     assert (out / "logs" / "fix-date.1").is_dir()
+    assert json.loads((out / "results.json").read_text())[0]["timing"]["turns"] >= 1
+    timing = (out / "timing.txt").read_text()
+    assert timing == E.timing_report(results) + "\n" and "WHERE THE TIME WENT" in timing and "2 conversations" in timing
     text = E.report(results)
     assert "  2/2 " in text and "WHAT FAILED" not in text and "fix-date" in text and "mode" not in text
     assert "2 cases for bid b" in E.listing(store, cases)[0]
@@ -214,3 +217,21 @@ async def test_run_keeps_the_chosen_cases_repeats_them_and_reports_each(tmp_path
     cases.write_text(CASES.replace("Bids due March 3", "Nothing like this"))
     with pytest.raises(E.CaseError, match="0 facts"):  # a wrong cases file fails before any conversation
         await E.run(tmp_path / "runs", cases, Settings(), models=models)
+
+
+def test_copy_bid_keeps_the_vectors_and_drops_the_chat_sessions_and_the_corrections(tmp_path):
+    from ledger_kit import make_bid
+
+    folder = make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b").folder
+    (folder / "chat" / "vectors").mkdir(parents=True)
+    (folder / "chat" / "vectors" / "m-256.npz").write_bytes(b"vectors")
+    (folder / "chat" / "s_1.jsonl").write_text("{}")
+    (folder / "chat" / "current.json").write_text("{}")
+    (folder / "chat" / "writeups").mkdir()
+    (folder / "chat" / "writeups" / "w_1.json").write_text("{}")
+    (folder / "corrections.jsonl").write_text("{}\n")
+    copy = E.Layout(E.copy_bid(tmp_path / "runs", "b", tmp_path / "copy")).bid("b").folder
+    assert (copy / "chat" / "vectors" / "m-256.npz").read_bytes() == b"vectors"
+    assert [p.name for p in (copy / "chat").iterdir()] == ["vectors"]
+    assert not list(copy.rglob("corrections.jsonl"))
+    assert (copy / "bid.json").exists()
