@@ -372,7 +372,7 @@ class WrittenTableChecksView(Wire):
 
 
 class WrittenTableView(Wire):
-    """A table written for an Overview widget (docs/widget-table-plan.md), as checked and stored."""
+    """A table written for an Overview widget (docs/archive/widget-table-plan.md), as checked and stored."""
 
     id: str
     about: str

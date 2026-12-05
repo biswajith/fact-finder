@@ -727,7 +727,7 @@ _ASK_WHILE_PLANNING = (
 
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
-    (DECISIONS 9.37, and 9.39 for the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 9.40)."""
+    (DECISIONS 9.37, and 9.39 for the table tool and rule 19, docs/archive/widget-table-plan.md), then `ask_customer` (DECISIONS 9.40)."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):

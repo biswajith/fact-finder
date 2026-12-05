@@ -1,4 +1,4 @@
-"""Tables written for Overview widgets (docs/widget-table-plan.md).
+"""Tables written for Overview widgets (docs/archive/widget-table-plan.md).
 
 A write-up merges and drops items by design: it is a summary. A table keeps one row for each item the reader asked for,
 each row citing the facts it rests on. The model writes the rows (one call for each batch of facts); code checks each row

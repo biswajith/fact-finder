@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS G5 (it measures the old regex check).
+
 > This measures the first, regex-only cross-reference check (the old `xref.py`, removed). The check today asks the model and verifies in code: `src/fact_extractor/extract/xref.py`.
 
 # Cross-reference check: measurement on the two test RFPs

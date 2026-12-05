@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test';
 
-// What a document did (docs/document-changes-plan.md): the Changes page shows an item for each document that was read, and
+// What a document did (docs/archive/document-changes-plan.md): the Changes page shows an item for each document that was read, and
 // a conflict says who said each fact. Both are read from Harbor, a made-up bid with an RFP, Addendum No. 1 and a call.
 // Nothing here changes Harbor.
 

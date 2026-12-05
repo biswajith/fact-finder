@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 7.34.
+
 # Plan: a later document that replaces a fact but gives no new value keeps the old value
 
 Status: built 2026-12-04 (DECISIONS 7.34). Addition: no mark when the same document gives the key a value in another sentence.

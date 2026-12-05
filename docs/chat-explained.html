@@ -118,7 +118,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
   <a href="#sources">Sources</a>
 </nav>
 
-<p class="asof">This page describes the code as it is on 4 December 2026 (commit <code>0bf61d1</code>). The timings are read from the app's own chat logs of the Caldera and Durham bids, as they stood on 4 December 2026 at 17:54 UTC, grouped with the same code the Developer page uses. Numbers marked "review" come from the chat speed review of 3 December. Nothing here was measured by calling a model for this page. The stage names are the ones the Developer page shows.</p>
+<p class="asof">This page describes the code as it is on 5 December 2026 (commit <code>cd72d94</code>). The timings are read from the app's own chat logs of the Caldera and Durham bids, as they stood on 4 December 2026 at 17:54 UTC, grouped with the same code the Developer page uses. Numbers marked "review" come from the chat speed review of 3 December. Nothing here was measured by calling a model for this page. The stage names are the ones the Developer page shows.</p>
 
 <p>Two marks are used throughout:
   <span class="tag model">A model call</span> means the app waits for the language model to write something.
@@ -145,7 +145,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
   <div class="step m" role="listitem"><span class="n">5</span><span class="t"><b>Carrying out the plan</b><span>Rounds of tool calls: more reading, the changes the plan listed, a chart, a summary.</span></span><span class="tag model">A model call per round</span></div>
   <div class="step m" role="listitem"><span class="n">6</span><span class="t"><b>Only ticking steps off</b><span>A round that does nothing but mark the steps done.</span></span><span class="tag model">A model call</span></div>
   <div class="step m" role="listitem"><span class="n">7</span><span class="t"><b>Writing the answer</b><span>The only call that thinks before it writes, and the one you watch appear.</span></span><span class="tag model">A model call</span></div>
-  <div class="step c" role="listitem"><span class="n">8</span><span class="t"><b>The reply is cleaned and stored</b><span>Chart, picture and summary markers that name something the bid does not have are dropped.</span></span><span class="tag code">The code decides</span></div>
+  <div class="step c" role="listitem"><span class="n">8</span><span class="t"><b>The reply is cleaned and stored</b><span>Chart, picture, table and summary markers that name something the bid does not have are dropped. When the chat changed something, a "What changed" block is added under the reply.</span></span><span class="tag code">The code decides</span></div>
 </div>
 
 <p>Between those calls run the <strong>Tools</strong>: the code that searches, reads and writes. They are fast (thousandths of a second), except the search, which asks an outside service to turn the query into numbers so it can match by meaning.</p>
@@ -321,7 +321,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <dt>What it reads</dt>
     <dd>The same conversation the earlier calls saw, tool results included, plus the instruction above and the answer form: the answer in one sentence, then a table or list when there are three or more items, every row of a list, the source named.</dd>
     <dt>What it produces</dt>
-    <dd>The answer, shown to the customer as it is written, with facts cited by ID and any chart, picture or summary marker on a line of its own.</dd>
+    <dd>The answer, shown to the customer as it is written, with facts cited by ID and any chart, picture, table or summary marker on a line of its own.</dd>
     <dt>What it costs</dt>
     <dd>On Caldera: 41 calls, 92 s, <strong>17% of the time but 37% of the dollars</strong> ($0.0019 a call). Typically 1.8 s, and it starts writing after 0.7 s. The time is the length of the answer: a short answer is about a second, a table of 996 tokens on Durham took 5.8 s. The dollars are high because it reads the conversation (typically 19,400 tokens) almost entirely at full price: its request has no tool list, so it cannot reuse the cached copy the other calls share.</dd>
     <dt>Without it</dt>
@@ -340,7 +340,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <dt>What it costs</dt>
     <dd>On Caldera: 27.5 s, 5% of the time. Of that, 27.2 s is the 68 searches: typically 0.4 s each, up to 1.5 s. The first search after an edit or a new fact also embeds that fact.</dd>
     <dt>Two exceptions</dt>
-    <dd>The summary tool contains two model calls of its own, shown as their own stages (below). And when the chat adds or edits a fact, the tool runs a consistency check that asks a model whether the fact contradicts its 8 nearest neighbours; that wait is counted here, under Tools.</dd>
+    <dd>The summary tool contains two model calls of its own, shown as their own stages (below), and the table tool one for each 60 facts (<code>table write</code> in the logs). And when the chat adds or edits a fact, the tool runs a consistency check that asks a model whether the fact contradicts its 8 nearest neighbours; that wait is counted here, under Tools.</dd>
     <dt>Without the meaning half</dt>
     <dd>"What is the contract value for the 3-year term" missed "The target ARR is $168,000" through eight lookups, because no word matches. If the outside service is unavailable the search runs by words alone and says so.</dd>
   </dl>
@@ -464,7 +464,8 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
   </tbody>
 </table>
 </div>
-<p>A plan only counts as waiting while it is the last thing in the conversation. Every change the chat makes is written to the Changes log with the chat as its source, and Undo there takes it back exactly.</p>
+<p>A plan only counts as waiting while it is the last thing in the conversation. When a plan waited, or the chat asked a question, the next message starts with the facts planning had read, read again from the ledger as they stand now, so a change made in between shows (DECISIONS 9.32).</p>
+<p>When a turn changed something, <span class="tag code">the code</span> adds a "What changed" block at the end of the reply, worded like the Changes page rows, and lists any change the plan named but did not make. The model does not write it and never sees it again (DECISIONS 9.31). Every change the chat makes is written to the Changes log with the chat as its source, and Undo there takes it back exactly.</p>
 
 <!-- ------------------------------------------------------------------------------------------- -->
 <h2 id="asking">Conflicts and asking back</h2>
@@ -477,7 +478,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
   <tbody>
     <tr><td>The message could mean different facts or changes, and neither the conversation nor the documents settle which</td><td>The planner gives a question instead of steps. The turn ends with the question. Nothing waits: the customer's answer is handled as a new message.</td><td><span class="tag model">Model</span></td></tr>
     <tr><td>The plan fits only if a guess about the meaning is right</td><td>The planner writes the guess as "assumed"; the plan is shown with "I am assuming: ..." and waits for a yes.</td><td><span class="tag model">Model</span> writes it, <span class="tag code">code</span> makes it wait</td></tr>
-    <tr><td>A kept value is to be changed, but the customer's words fit several values of the same kind</td><td>The change is refused: "the customer did not name which of these values to change. Change nothing and ask which one", with the candidates listed.</td><td><span class="tag code">Code</span></td></tr>
+    <tr><td>A kept value is to be changed, but the customer's words fit several values of the same kind</td><td>The change is refused: "the customer did not name which of these values to change", with the candidates listed, and the model is sent to ask. The customer sees a card of 2 to 12 choices, each worded by the code from the stored value, and a "None of these" button. If the model does not ask, the code builds the card itself and the turn ends with it. A plan that only guesses which value is meant is refused the same way (DECISIONS 9.40). The click on a card comes back as the choice.</td><td><span class="tag code">Code</span> refuses and words the card; <span class="tag model">model</span> asks</td></tr>
     <tr><td>Facts disagree, or a correction could apply to several facts in different ways</td><td>The chat raises a conflict with one option per reading, each option carrying the changes it would make. The customer sees a card and chooses. The chat is told not to resolve it itself.</td><td><span class="tag model">Model</span> raises, customer chooses</td></tr>
     <tr><td>The chat adds a fact</td><td>A consistency check compares it with its 8 nearest facts. Each likely contradiction (70% or more) becomes a conflict with three options: the new fact applies, the old one stands, or both are true.</td><td><span class="tag code">Code</span>, with one model check</td></tr>
     <tr><td>The chat edits a fact's text</td><td>The same check runs; facts that may still state the old value are handed back to the chat, which updates them in the same turn or raises a conflict.</td><td><span class="tag code">Code</span> finds, <span class="tag model">model</span> acts</td></tr>
@@ -499,7 +500,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
 <!-- ------------------------------------------------------------------------------------------- -->
 <h2 id="extras">Charts, pictures, tables and summaries</h2>
 
-<p>None of these is drawn by the model. The model writes a short marker on a line of its own, and the page draws the block from stored data. When the reply is stored, <span class="tag code">the code</span> drops any marker that names a fact, chart or summary the bid does not have.</p>
+<p>None of these is drawn by the model. The model writes a short marker on a line of its own, and the page draws the block from stored data. When the reply is stored, <span class="tag code">the code</span> drops any marker that names a fact, chart, table or summary the bid does not have.</p>
 
 <div class="scroll">
 <table>
@@ -508,15 +509,15 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <tr><th>A chart (line, bar, Gantt)</th><td>The <code>chart</code> tool. The model is told to call it only after it has read the facts in an earlier round, and gives each value with the facts that state it. The chart is stored and the reply carries its marker.</td><td>A value is drawn only when the facts it cites hold every figure of it: the number and its label, or the dates. Anything else is dropped and reported with why and what the facts do say. A Gantt task given only as "30 days after ..." is placed by the code, not the model, and drawn as estimated. A real refusal from the Durham logs: "nothing could be drawn: ... 2026-12-02 is not in the facts it cites".</td></tr>
     <tr><th>A picture or a source quote</th><td>A source marker naming one fact. The page shows that fact's wording in the document, and, when the fact was read off a diagram or image, the picture itself. No tool call and no model call beyond the answer.</td><td>The fact must exist in the bid.</td></tr>
     <tr><th>A timeline</th><td>A timeline marker naming 2 to 12 facts; the page shows them as dated rows in time order.</td><td>Unknown facts are removed; with fewer than 2 left the block is dropped.</td></tr>
-    <tr><th>A table in the answer</th><td>Written by "Writing the answer" as ordinary text. The answer form asks for a table whenever three or more items share details, with a Source column, and for every row of a list the documents give.</td><td>Nothing: it is the model's text. Its citations link to the facts.</td></tr>
-    <tr><th>A summary (write-up)</th><td>The <code>summarise</code> tool: Planning a summary, the code's check, Writing a summary (<a href="#s-summary">above</a>). Stored; the reply carries its marker and should not repeat its sections.</td><td>Every claim and figure against the facts, every comparison against its table.</td></tr>
+    <tr><th>A table in the answer</th><td>The <code>table</code> tool. The model is told to find the facts first, then call it once with them and the column names (2 to 5). The table is written one row for each item, each row citing its facts. It is stored and the reply carries its marker, with no second copy of the table in the text (DECISIONS 9.39).</td><td>A row is kept only when the facts it cites hold every figure in it. The rest are dropped, and the reply says how many rows were left out and that some facts are in no row. When the answer only lists three or more items and no table was asked for, "Writing the answer" still writes an ordinary table, and nothing checks that one.</td></tr>
+    <tr><th>A summary (write-up)</th><td>The <code>summarise</code> tool: Planning a summary, the code's check, Writing a summary (<a href="#s-summary">above</a>). Stored; the reply carries its marker and should not repeat its sections. When the bid team has made changes to the facts it cites, they are given to the writer as C1, C2, ... and a claim may cite one: "now" and "chose" figures are stated as current.</td><td>Every claim and figure against the facts, every comparison against its table.</td></tr>
     <tr><th>A picture or table under a summary section</th><td>Chosen by Planning a summary from the document's own pictures and tables, stored with the summary.</td><td>Shown only if a fact the section cites comes from it.</td></tr>
     <tr><th>The Overview's section summaries</th><td>Not written by the chat. After a change, the code marks the sections that depend on it as out of date and they rebuild on their own. The chat can queue a rewrite when asked.</td><td>-</td></tr>
   </tbody>
 </table>
 </div>
 
-<p>The chart and summary tools change no fact, so the code lets them run in any stage, "Looking things up" included. In the logged turns they ran while the plan was carried out.</p>
+<p>The chart, table and summary tools change no fact, and neither does asking the customer, so the code lets them run in any stage, "Looking things up" included. (In the last round before the plan only the plan and the question to the customer may run.) In the logged turns the chart and summary ran while the plan was carried out.</p>
 
 <!-- ------------------------------------------------------------------------------------------- -->
 <h2 id="time">Where the time goes</h2>
@@ -668,7 +669,7 @@ footer { margin-top: 56px; font-size: 0.88rem; color: var(--muted); }
     <tr><td>Tools and the search</td><td><code>tools.py</code>, <code>tools_read.py</code>, <code>search.py</code>, <code>vectors.py</code>, <code>points.py</code>, <code>check.py</code>, <code>ledger/consistency.py</code>; DECISIONS 9.9, 9.24, 9.30</td></tr>
     <tr><td>Changes and approvals</td><td><code>plan.py</code> (<code>why_ask</code>), <code>guards.py</code>, <code>tools_plan.py</code>, <code>tools_write.py</code>, <code>judge.py</code>, <code>rounds.py</code> (<code>_send_back</code>, <code>_replan</code>), <code>prompts/feedback*.md</code>, <code>plan-not-listed.md</code>, <code>plan-not-made.md</code>; DECISIONS 9.15, 9.18, 9.19</td></tr>
     <tr><td>Conflicts and asking back</td><td><code>tools_write.py</code> (<code>ambiguous_key</code>, <code>raise_conflict_tool</code>), <code>guards.py</code> (<code>warn_once_in_conflict</code>, <code>check_figures_kept</code>), <code>ledger/consistency.py</code>, <code>prompts/system.md</code> rules 3 and 18, <code>plan-in-conflict.md</code>; DECISIONS 9.20, 9.27, 9.29</td></tr>
-    <tr><td>Charts, pictures, tables, summaries</td><td><code>charts.py</code>, <code>tools_chart.py</code>, <code>tools_writeup.py</code>, <code>blocks.py</code>, <code>summaries/writeup.py</code>, <code>prompts/tools.md</code>, <code>prompts/system.md</code> rules 15 and 17</td></tr>
+    <tr><td>Charts, pictures, tables, summaries</td><td><code>charts.py</code>, <code>tools_chart.py</code>, <code>tools_table.py</code>, <code>tools_writeup.py</code>, <code>report.py</code>, <code>ask.py</code>, <code>blocks.py</code>, <code>summaries/writeup.py</code>, <code>prompts/tools.md</code>, <code>prompts/system.md</code> rules 15, 17 and 19; DECISIONS 9.31, 9.39, 9.40</td></tr>
     <tr><td>Example turns and totals</td><td>The session logs <code>runs/_bids/caldera/chat/s_*.jsonl</code> and <code>runs/_bids/durham/chat/s_*.jsonl</code>, read on 4 December 2026 at 17:54 UTC with <code>timing.of_events</code>, <code>of_turn</code>, <code>first_words_at</code> and <code>report</code>. The key dates turn is <code>t_38268d84d9</code> in session <code>s_6a79e4e5660c</code>. "Typically" is the median of the logged calls.</td></tr>
     <tr><td>Why each part costs what it does; what was tried</td><td><code>docs/chat-speed-review.md</code> sections 1, 3, 3a, 4, 6 and 7; <code>llm/cost.py</code> (prices); the logs above</td></tr>
     <tr><td>The Developer page</td><td><code>api/chat.py</code> (<code>chat_timing</code>), <code>web/src/developer/ChatLog.tsx</code>, <code>ChatTurns.tsx</code>, <code>TimingViews.tsx</code>, <code>web/src/lib/devView.ts</code></td></tr>

@@ -24,7 +24,7 @@ file -> units (code cuts sentences, headings, list items, table rows, pictures; 
           label every unit (3 votes) | state every unit | find contradictions | find cross-references
      -> majority vote -> facts (the model never writes the fact list)
 documents of a bid, in issue order -> what a later document does to an earlier one (RELATE),
-     the priority ladder, one GROUP and pair check for the bid -> the bid's facts and conflicts
+     the priority ladder, one GROUP, pair check and RULES check (our plans against the buyer's rules) for the bid -> the bid's facts and conflicts
      -> summaries -> your changes on top (the ledger)
 on request: the chat (plans, then reads and changes facts through tools), the compliance matrix, write-ups
 ```
@@ -79,11 +79,13 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `bid add BID FILE... [--type T] [--number N] [--date YYYY-MM-DD] [--yes]` | Adds files and shows what each looks like. Nothing is read until you confirm (`--yes`) | a small call proposes the type, if a key is set |
 | `bid speakers BID NO [NAME=buyer\|ours\|other\|unknown ...]` | Shows or sets who is on which side in a call | no |
 | `bid show BID` | The documents in issue order and what each still needs | no |
-| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks, builds and writes every summary section | yes |
+| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks pairs, checks our plans against the buyer's rules (RULES), builds and writes every summary section | yes |
 | `web [--runs DIR] [--port N] [--reload]` | Starts the chat workspace | when you chat or read |
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
+| `eval widgets CASES.yaml [--approach all\|define,lookups,chat] [--repeat N] [--out FILE] [--list]` | Which facts an Overview widget picks by each approach, against a person's list (`evals/widgets/`) | yes, unless `--list` |
+| `eval search GOLD.yaml [--weight W] [--top N] [--json FILE]` | Where the facts a question needs land in the chat's search, by variant (`evals/search/`) | embeds the questions only with an API key |
 | `eval label-sample FILE --gold LIST... --out TSV [--n 150] [--seed 1]` | Draws the units to label, at random over all units, and fills `reference` from the hand-written lists (docs/unit-labels.md) | no |
 | `eval label-annotate TSV FILE [--model]` | A second model labels the sampled units (`second`, `unsure`) | yes |
 | `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
@@ -144,7 +146,7 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
 | `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
-Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, the unit label files, the matrix reference set), `examples/` (the
+Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, including the `speed-*.yaml` timing cases; widget cases in `widgets/`; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
 multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
 
 ## Gotchas
@@ -175,7 +177,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
 ## Tests
 
 ```bash
-uv run pytest -q                       # no network; about 2,270 tests
+uv run pytest -q                       # no network; about 3,170 tests
 uv run mypy                            # strict, src/fact_extractor
 npm --prefix web run test              # vitest
 npm --prefix web run build && npm --prefix web run e2e   # Playwright against a scripted server
@@ -197,9 +199,7 @@ the key unset.
 | [docs/unit-labels.md](docs/unit-labels.md) | The unit label set: sampling, annotating, reviewing, scoring |
 | [docs/live-run-2026-11-30.md](docs/live-run-2026-11-30.md) | The first live run after the rewrite: recall, cost, time, stability |
 | [docs/compliance-matrix-proposal.md](docs/compliance-matrix-proposal.md) | The compliance matrix: design, reference set, model runs |
-| [docs/diagnostic-bot-proposal.md](docs/diagnostic-bot-proposal.md) | The design of Ayar (`.claude/skills/ayar/`) |
-| [docs/keyed-values-vs-pairs.md](docs/keyed-values-vs-pairs.md), [split-votes.md](docs/split-votes.md), [split-layers.md](docs/split-layers.md), [structured-output.md](docs/structured-output.md) | Trials and analyses from the design review |
-| [docs/xref-measurement.md](docs/xref-measurement.md) | How the cross-reference check was measured |
+| [docs/split-votes.md](docs/split-votes.md), [split-layers.md](docs/split-layers.md), [structured-output.md](docs/structured-output.md) | Trials and analyses from the design review |
+| [docs/archive/](docs/archive/) | Plans that were built or dropped, and docs about the code before the rewrite; each says where the current description is |
 | [docs/mocks/pictures/](docs/mocks/pictures/) | The approved mocks of pictures and tables in the app |
-| [docs/archive/](docs/archive/) | Design notes from before the rewrite. They describe old code |
 | [examples/multi-doc/KEY.md](examples/multi-doc/KEY.md) | The made-up call and notes for Ulster and Durham, and what they plant |

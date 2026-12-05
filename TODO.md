@@ -20,11 +20,11 @@ The work was done on the `rewrite` branch (commits `3e7ebc4` to `c85781a`) and i
 | 1. Live run | Done. One bug fix (`rebuild_bid.py`, two bids) not re-run live | `docs/live-run-2026-11-30.md` |
 | 2. Unit label set | Tooling done, figures provisional. About 172 rows need a person; no unseen RFP | `docs/unit-labels.md` |
 | 3. Remove goldset and DeepEval | Done. `CORE_DEFINITIONS` and `CORE_FLAG_TESTS` kept: the prompts use them | `GOAL.md`, DECISIONS 12.13 |
-| 4. Keyed values | Done: same-key pairs are no longer sent to the model. Settling rules still unconfirmed | `docs/keyed-values-vs-pairs.md` |
+| 4. Keyed values | Done: same-key pairs are no longer sent to the model. Settling rules still unconfirmed | `docs/archive/keyed-values-vs-pairs.md` |
 | 5. Label flip | Analysis done; no prompt changed. Mostly "is it a point", not which category. Decision is yours | `docs/split-votes.md` |
 | 6. Separate layers | Trial built, off by default. It lost: about 1.9 times the cost, no gain. Not adopted | `docs/split-layers.md` |
 | 7. Structured output | Trial built for LABEL, off by default. No parser deleted: no fewer dropped units, more tokens, looser names | `docs/structured-output.md` |
-| 8. Stray files | Done: placeholder deleted; `docs/deal-graph-proposal.html` is tracked; the jpg is not on `main` | below |
+| 8. Stray files | Done: placeholder deleted; `docs/deal-graph-proposal.html` archived (2026-12-05); the jpg is not on `main` | below |
 
 Open after the run:
 
@@ -147,7 +147,7 @@ Needs item 1. Untested: long structured arrays may drop units more often.
 ## 8. Stray files
 
 - [x] `rewrite`: delete the empty `tests/domain_words_test_placeholder`.
-- [x] `main`: delete or archive the untracked `docs/deal-graph-proposal.html` (the graph was dropped).
+- [x] `main`: delete or archive the untracked `docs/deal-graph-proposal.html` (the graph was dropped). Archived 2026-12-05.
 - [x] `main`: look at the untracked `assistant-resize-handle.jpg` in the repo root and move or delete it.
 
 Done. The jpg was only ever untracked in another worktree.

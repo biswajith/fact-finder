@@ -13,9 +13,9 @@ for a scripted one (`llm/scripted.py`), so no test calls a model.
 
 | Client | File | Shape | Used by |
 | --- | --- | --- | --- |
-| `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, CLASSIFY, WHO |
+| `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, RULES, CLASSIFY, WHO |
 | `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed. The only call that sends an image | PICTURE |
-| `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Section summaries, write-ups, the matrix |
+| `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Section summaries, write-ups, the Overview widgets, the matrix |
 | `OpenAIChat` (`ChatClient`) | `llm/chat.py` | Streamed turn with tools: text pieces, then complete tool calls, then token counts | The chat loop and compose call |
 | `AnthropicClient`, `AnthropicPicture`, `AnthropicCompletion`, `AnthropicChat` | `llm/anthropic_text.py`, `llm/anthropic_chat.py` | The same four shapes on Claude, chosen by `FACT_EXTRACTOR_PROVIDER=anthropic`; `llm/providers.py` builds whichever the provider names | As the OpenAI four |
 | `OpenAIDecisionsClient` (`DecisionsClient`) | `llm/decisions.py` | Typed questions answered with probabilities (`choice`, `predicates`), through langchain-openai | The plan judge, the pair check, the consistency check |
@@ -41,6 +41,8 @@ the round depends on another call's answer. CLASSIFY and WHO are small calls mad
 | CLASSIFY (on upload) | The document's type, issue number and date | Closed line | A proposal the person confirms (`extract/classify.py`) |
 | WHO (calls only) | Who speaks each line of a transcript | One line per line, batches of 80 | Speakers and sides the person confirms (`extract/speakers.py`) |
 
+Two trials are off by default: split layers (`--layers split`: the key and the names are asked in calls of their own, KEY and MENTIONS beside LABEL; `extract/prompts/layer-task.md`, `label-keys.md`, `label-mentions.md`; results stored under their own version) and a JSON answer for LABEL (`--output json`, joined layers only; `extract/label_json.py`, `prompts/label-json-parts.md`). Both are command-line switches, not settings; see docs/split-layers.md and docs/structured-output.md.
+
 A missing unit in an answer is asked again (`CallSpec.cover`). The playbook of the document's type (`playbooks/*.md`) supplies
 the codes and rules. The words sent to the model are markdown files: `playbooks/*.md` and `playbooks/shared/` (the frame, the category definitions and the flag tests), and the task texts in `extract/prompts/` (DECISIONS 15.8). The result is stored under `_docs/` keyed by file hash, pipeline version and playbook, and is never
 regenerated.
@@ -54,7 +56,8 @@ regenerated.
 | RELATE (per later document, in batches) | For each unit, what it does to the earlier documents: `REPLACES`, `REMOVES`, `CONFIRMS`, `CLARIFIES`, `DISAGREES`, `ADDS`, choosing targets among candidates code gathered | Lines naming a target code did not offer are dropped; the priority ladder (`bid/ladder.py`) decides what a relation does to a fact. Asked again only for units left unanswered (`bid/relate.py`) |
 | GROUP (once per bid, per category) | Which facts state the same point, and which are items of one list | A "same" group whose figures differ stays separate. Stored in `answers/groups.json` (`bid/group.py`) |
 | Pair check (Decisions) | For each pair code listed as possibly disagreeing ("depends", and "related" or "old value" pairs keys do not settle): do they give different values or rules for the same thing? | 0.7 or more becomes a conflict of origin `pair`; 0.5 to 0.7 is "may conflict". Stored in `answers/pairs.json` (`bid/pairs.py`) |
-| Section summaries | The rows of one summary section from its facts | Each row's figures are checked against its cited facts; a failed row shows the facts, "Not verified" (`summaries/`) |
+| RULES (once per bid, after the pair check) | Which of our plans (current facts of levels 3 and 4: our side of a call, the deal notes; up to 120) break which of the buyer's rules (gates and rules of conduct, levels 1 and 2; up to 80), whichever document came first | Lines `P<n>\|R<n>,R<n>`; a number out of range is dropped. Each pair becomes a "breaks a rule" conflict, its ID fixed by its two facts so a breach RELATE also found shows once; a pair whose relation the team rejected is skipped. Stored in `answers/breaches.json` with the prompt it was asked with; asked again only when the plans, the rules or the wording change, and a failed call keeps the stored answer (`bid/breaches.py`, `bid/prompts/rules-system.md`). Same client as RELATE |
+| Section summaries | The rows of one summary section from its facts, and the bid team's changes (C1, C2, ...: a value set, a choice on a conflict) | Each row's figures are checked against its cited facts and changes; a failed row shows the facts, "Not verified" (`summaries/`) |
 
 Keyed values (`bid/keys.py`) are settled in code, not by a model.
 
@@ -64,16 +67,21 @@ Keyed values (`bid/keys.py`) are settled in code, not by a model.
 | --- | --- | --- | --- |
 | Consistency check (Decisions) | Adding or editing a fact (page or chat) | For the 8 nearest facts by the chat's search: does the changed fact give a different value or rule for the same thing? | 0.7 or more: a conflict (page, `add_fact`) or a finding for the agent (`edit_fact`). Skipped without a key (`ledger/consistency.py`) |
 | Section summaries again | A change marks sections out of date; Update summaries | As above | Written again in the background, one at a time |
-| Write-up PLAN and WRITE | The chat's `summarise` tool | PLAN: sections, claims citing facts, pictures and tables to show. WRITE: the checked plan as prose | Between them code drops claims whose figures are not in their facts and recomputes table comparisons (`summaries/writeup.py`) |
+| Write-up PLAN and WRITE | The chat's `summarise` tool | PLAN: sections, claims citing facts and changes, pictures and tables to show. WRITE: the checked plan as prose | Between them code drops claims whose figures are not in their facts and recomputes table comparisons (`summaries/writeup.py`) |
+| WIDGET_DEFINE | The Overview's "new widget" (`POST .../widgets/propose`): what the reader asks to see, and the bid's categories and flags | JSON: title, task, scope (categories, flags, words) and shape (write-up or table with columns). Code cleans the scope; nothing is stored until the reader confirms (`summaries/define.py`, `prompts/widget-define.md`) |
+| WIDGET_REFINE | A correction in words ("also include cyber insurance") to a widget, with the facts it picks now | JSON: the new scope and shape and one sentence of what changed. Code cleans it; the reader sees the facts it selects (`POST .../widgets/refine`, `prompts/widget-refine.md`) |
+| WIDGET_TABLE | Writing a table widget: one row for each item asked for, in the table's columns, for each batch of 60 facts (batches run at once) | Code checks each row like a write-up claim (every figure in its cells is in the facts and changes it cites), drops rows that fail, orders the rest by the facts, and lists the facts no row cites. Stored in `chat/tables/t_<hash>.json` (`summaries/table.py`, `prompts/widget-table.md`) |
+| A widget's write-up | Writing a write-up widget, and a "try" (`POST .../widgets/try`: one draft written now, only its write-up stored) | The same PLAN and WRITE as above; a try is kept for the widget when its task, scope, shape and facts are unchanged (`summaries/widget_service.py`) |
 | Matrix BLOCKS, CROSSWALK, PLACE | Draft the matrix (Compliance matrix page) | BLOCKS: the kind and place of each block of a buyer document. CROSSWALK: the proposal outline across documents. PLACE: where each remaining requirement row goes | Rows and the team's decisions are code; every answer is stored in `answers/matrix.json` and not asked twice (`matrix/service.py`) |
 | Speaker suggestion | Intake, call speakers step | WHO, as above | |
 | `eval label-annotate` | The command | A second model labels sampled units | Helps a person fill the label file (`eval/annotate.py`) |
+| `eval chat`, `eval widgets` | The commands (not with `--list`) | Chat cases; or each widget case by each approach (`define`, `lookups`, `chat`) against a person's list of facts | Scores, never stored in a bid; each case runs on its own copy (`eval/chat_eval.py`, `eval/widget_eval.py`) |
 
 ## 5. The chat agent
 
 The one agent that chooses its own steps. It plans every message (look up with read-only tools, propose a plan listing its
 changes), waits for a yes when the plan is risky, carries it out with tools that write to the ledger, and writes the reply in a
-separate compose call. A Decisions API judge reads the reply to a waiting plan. Code guards every step. All of it is in
+separate compose call. A Decisions API judge reads the reply to a waiting plan. Two more calls run before the plan on a new question: a question breakdown (one call splits it into the parts its answer is made of, and each part is searched; off with `FACT_EXTRACTOR_CHAT_BREAKDOWN=off`; `chat/breakdown.py`) and winners (when a lookup returns a replaced fact, one call asks what the fact that replaced it means for the answer, and those lookups run first; `chat/winners.py`). Code guards every step. All of it is in
 [CHAT.md](CHAT.md).
 
 ## 6. The harness API
@@ -99,5 +107,5 @@ BY DESIGN, UNCLEAR) and a handoff to paste into the ticket.
 | `HANDOFF.md` | The handoff template |
 | `tickets/` | Made-up tickets K01 to K12 with setup scripts and expected verdicts, for testing the skill |
 
-The design and its reasoning are in [diagnostic-bot-proposal.md](diagnostic-bot-proposal.md). When the chat, the ledger or the
+The design and its reasoning are in [archive/diagnostic-bot-proposal.md](archive/diagnostic-bot-proposal.md). When the chat, the ledger or the
 pipeline change behaviour on purpose, update `EXPECTED.md` (and the `file:line` sources there) with it.

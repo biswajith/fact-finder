@@ -5,7 +5,7 @@ affordable, and a plan. Nothing here is built into the product: no file under `s
 `poc/chatspeed/`, the POC cases in `evals/chat/speed-*.yaml`.
 
 Read with [CHAT.md](CHAT.md) (the design) and [DECISIONS.md](DECISIONS.md) section 9 (why each rule exists). An earlier
-plan, [chat-speed-plan.md](chat-speed-plan.md), became DECISIONS 9.26; this review starts from the code after it.
+plan, [chat-speed-plan.md](archive/chat-speed-plan.md), became DECISIONS 9.26; this review starts from the code after it.
 
 ## 1. Summary
 

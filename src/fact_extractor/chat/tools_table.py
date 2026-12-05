@@ -1,5 +1,5 @@
 """The chat's table tool: one row for each item, each row's figures checked against the facts it cites, stored (summaries/table.py,
-docs/widget-table-plan.md)."""
+docs/archive/widget-table-plan.md)."""
 
 from __future__ import annotations
 

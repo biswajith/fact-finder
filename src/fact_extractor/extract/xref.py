@@ -22,7 +22,7 @@ itself: it is often supplied separately.
 
 Why not regexes: a first version found references by their words ("Article N", "Section N")
 and matched headings that start with the same words. On the two test RFPs it caught one of
-nine real mistakes (docs/xref-measurement.md), because most headings and references have
+nine real mistakes (docs/archive/xref-measurement.md), because most headings and references have
 no such shape.
 """
 

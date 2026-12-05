@@ -1,4 +1,4 @@
-// A table written for an Overview widget (docs/widget-table-plan.md), drawn from what the server checked and stored: one
+// A table written for an Overview widget (docs/archive/widget-table-plan.md), drawn from what the server checked and stored: one
 // row for each item, each citing its facts, what was checked, and the facts the table was given that no row cites.
 import { useTable } from '../api/chatQueries';
 import type { WrittenTable } from '../api/types';

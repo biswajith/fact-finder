@@ -3105,7 +3105,7 @@ export interface components {
         };
         /**
          * WrittenTableView
-         * @description A table written for an Overview widget (docs/widget-table-plan.md), as checked and stored.
+         * @description A table written for an Overview widget (docs/archive/widget-table-plan.md), as checked and stored.
          */
         WrittenTableView: {
             /** About */

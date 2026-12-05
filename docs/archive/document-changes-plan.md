@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 14.8 and docs/WEB_UI.md.
+
 # Plan: what a new document changed, on the Changes page
 
 Status: built 2026-12-04 (DECISIONS 14.8). "No new value given" is claimed only when the key has no current value left.

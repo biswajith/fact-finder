@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 13.8 and README.
+
 # Anthropic provider: plan
 
 Goal: one setting picks the provider of the app's model calls, OpenAI (the default, unchanged) or Anthropic (Claude

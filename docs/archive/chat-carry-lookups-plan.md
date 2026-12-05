@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 9.32 and 9.39.
+
 # Chat: keep what planning read for the next step (plan, 2026-12-04)
 
 **Status:** built (DECISIONS 9.32), with one change from this plan: the sentence for `plan-execute.md` was dropped

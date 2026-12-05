@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in the ayar skill (.claude/skills/ayar/) and docs/AGENTS.md.
+
 # Ayar: a diagnostic bot for fact-extractor (proposal)
 
 Status: built. Ayar is the skill in `.claude/skills/ayar/` (`SKILL.md`, `TICKETS.md`, `EXPECTED.md`, `EVIDENCE.md`,

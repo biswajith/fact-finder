@@ -1,4 +1,4 @@
-"""The chat's table tool and the [[table:ID]] line (docs/widget-table-plan.md). The completion model is scripted."""
+"""The chat's table tool and the [[table:ID]] line (docs/archive/widget-table-plan.md). The completion model is scripted."""
 
 import json
 

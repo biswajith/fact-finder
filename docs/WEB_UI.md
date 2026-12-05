@@ -18,7 +18,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `web/src/` | The app: one folder per page (`overview/`, `facts/`, `matrix/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
 | `web/mock/` | The approved mocks, kept as design references (`npm --prefix web run mock`) |
-| `web/e2e/` | Playwright smoke tests against a scripted server |
+| `web/e2e/` | Playwright specs against a scripted server: 16 specs covering the bids list, intake, facts, matrix, Overview widgets and charts, pictures, the chat, changes and the developer page |
 
 Rules the app keeps:
 - What the server cannot give is left out, not faked: no cost or time meters on the intake, no confidence percentages, no
@@ -169,7 +169,7 @@ checked before it makes a path (`api/deps.py`).
 | `POST /bids/{bid}/facts/{fact}/restore` | Take back every change to the fact except its creation |
 | `GET /bids/{bid}/matrix`, `GET .../matrix.xlsx` | The compliance matrix view; the buyer's workbook |
 | `POST /bids/{bid}/matrix/draft` | Ask the model for the blocks and places still missing (`fresh` asks every step again). Spends tokens |
-| `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include, same, add or answer), a ledger `matrix` entry |
+| `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include or answer), a ledger `matrix` entry |
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
 | `POST /bids/{bid}/conflicts/{id}/resolve`, `/reopen` | Choose an option (`option`) or answer in your own words (`text`); reopen |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
@@ -196,11 +196,12 @@ checked before it makes a path (`api/deps.py`).
 | any other path | The built frontend |
 
 Jobs: one queue for each bid. Jobs run one at a time on a thread of their own, so two documents dropped together queue. A job
-reports a step for each document (`cut`, `extract`, `relate`, `save`) and for the bid (`plan`, `group`, `pairs`, `build`,
-`summaries`), each `running`, `done`, `reused` or `failed` (`bid/steps.py`, `bid/jobs.py`); reading a document's pictures shows as
+reports a step for each document (`cut`, `extract`, `relate`, `save`) and for the bid (`plan`, `group`, `pairs`, `rules`, `build`,
+`summaries`), each `running`, `done`, `reused` or `failed` (`bid/steps.py`, `bid/jobs.py`); a job that waits for an earlier one of
+the bid shows a `queue` step, `waiting`; reading a document's pictures shows as
 its `cut` step, "reading the pictures". A document that fails does not stop the others. Reading runs `bid/process.py:Reader`:
 read each ready document's pictures and extract it, in issue order, ask RELATE again where it left units unanswered, GROUP, the
-pair check, the build, then every summary section.
+pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the build, then every summary section.
 
 ## 4. The chat
 
@@ -243,7 +244,7 @@ An entry has an `id`, `at`, `source` (`ui` or `chat`), `op`, `fact_id`, `fields`
 | `set_value` | The current value of a key (kind `correction`, `update` or `decision`) | The facts that state the key are not changed; each says its value is no longer current. The same value again changes nothing unless it settles a tentative or disputed value |
 | `reject_relation` | A relation to an earlier document is wrong | Rebuilds the bid; the fact it replaced is current again |
 | `ungroup` | The facts of a group are shown one by one | |
-| `matrix` | A team decision on the compliance matrix: `fields.what` is block, row, exclude, include, same, add or answer; `fields.key` names the block or row (`entries.MATRIX_DECISIONS`) | Wins over every model answer; shows on Changes and can be undone |
+| `matrix` | A team decision on the compliance matrix: `fields.what` is block, row, exclude, include or answer; `fields.key` names the block or row (`entries.MATRIX_DECISIONS`) | Wins over every model answer; shows on Changes and can be undone |
 
 Reopening a conflict undoes its resolve, and the changes that resolve made go with it. The log is never re-sorted: its order
 carries meaning. Relations are not log entries; the build applies them in issue order before the log is replayed.
@@ -259,14 +260,14 @@ values); sections that already have rows are written again in the background, on
 
 Eight sections, all written as the last step of reading a bid (`summaries/sections.py:ON_READ`): buyer, submission, gates,
 scoring, clarifications, contract, requirements, and Key dates (one row per event). Each has fixed rows, and each row cites the
-facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.16). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
+facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.16). A row may also cite the bid team's changes, numbered C1, C2, ... (a value the team set, a choice on a conflict), listed after the facts; the Overview shows them under the row (DECISIONS 8.3). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
 shows those facts, marked "Not verified" with the figure that failed (`summaries/check.py`). A deleted or replaced fact never
 feeds a section.
 
 **Write-ups** are different: a summary in sections the chat writes when the customer asks for one (the `summarise` tool), of the
 bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
 facts and recomputes table comparisons; a WRITE call turns the checked plan into prose. It is stored under the bid's `chat/`
-folder and shown where the reply says `[[summary:ID]]`, and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
+folder and shown where the reply says `[[summary:ID]]` (a claim and a widget table's row cite the team's changes as C1, C2, ... too), and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
 DECISIONS 9.36).
 
 ## 7. Files on disk
@@ -279,9 +280,9 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/bid.json` | The manifest: documents, types, numbers, dates, team, speakers, precedence |
 | `_bids/<bid>/files/` | The uploaded files |
 | `_bids/<bid>/build/` | `facts.json`, `conflicts.json`, `report.json`: derived by the build from the documents' results, never edited |
-| `_bids/<bid>/answers/` | `groups.json`, `pairs.json` and `matrix.json`: the model's answers about the whole bid, never asked twice |
+| `_bids/<bid>/answers/` | `groups.json`, `pairs.json`, `breaches.json` and `matrix.json`: the model's answers about the whole bid, never asked twice |
 | `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) and `summaries.json` |
-| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, and `writeups/w_<hash>.json` (the stored write-ups) |
+| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, `writeups/w_<hash>.json` (the stored write-ups), `tables/t_<hash>.json` (widget tables), `charts/c_<hash>.json` and `vectors/<model>-<dims>.npz` (the facts by meaning, for the chat's search) |
 | `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
 | `_bids/<bid>/widgets.json` | The bid's Overview widgets: its own definitions, the library widgets it shows, and what was written for each |
 | `_widgets/library.json` | The Overview widgets every bid can add |

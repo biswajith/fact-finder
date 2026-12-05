@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 8.8.
+
 # Keyed values against the pair check, 2026-11-30
 
 Entry 8.8 of `docs/DECISIONS.md`. No model was called: the stored pair answers of the two live bids (`runs-live/_bids/durham`, `runs-live/_bids/ulster`, extracted today) were read, and the bids were built again on copies of the folders (never in `runs-live/` or `runs/`), once with the old listing and once with the new.

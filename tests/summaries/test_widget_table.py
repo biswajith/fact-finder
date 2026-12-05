@@ -1,4 +1,4 @@
-"""Tables written for widgets (docs/widget-table-plan.md): DEFINE and REFINE choose the shape and columns; a row is kept
+"""Tables written for widgets (docs/archive/widget-table-plan.md): DEFINE and REFINE choose the shape and columns; a row is kept
 only when every figure in it is in the facts it cites; the facts no row cites are listed; long tables are written in
 batches and joined in the facts' order. The model is scripted."""
 

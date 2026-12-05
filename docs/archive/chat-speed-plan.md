@@ -1,3 +1,5 @@
+> Archived (2026-12-05): built, or superseded. The code as built is described in DECISIONS 9.26.
+
 # Chat speed plan (2026-12-02)
 
 **Outcome (after review):** built changes 1 (in the stricter form below), 2 and the first-token logging of 4; deferred the

@@ -631,4 +631,4 @@ G1. **Not measured: RELATE quality** on a real change or Q&A addendum, and wheth
 G2. **Not measured: the 0.5 review band, the 0.7 threshold beyond 6 cases, and the "depends" question.**
 G3. **Not measured: XREF recall** of the model-based check on the 9 known mistakes.
 G4. **Precision is unknown.** The hand labels grade a pipeline that no longer exists, and no label has been checked by a person; a new person-checked sample of the new output is needed (GOAL.md).
-G5. **Stale docs.** Everything in docs/archive describes pre-rewrite code (for example the explainer still says units-4 and nine categories); docs/xref-measurement.md describes the old regex check.
+G5. **Archived docs.** docs/archive holds docs about the code before the rewrite (for example the explainer still says units-4 and nine categories) and plans that were built or dropped; each starts with a line naming where the code as built is described. docs/archive/xref-measurement.md measures the old regex check.
