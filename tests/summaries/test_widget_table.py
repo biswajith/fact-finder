@@ -78,3 +78,16 @@ async def test_a_table_with_no_row_that_holds_up_is_refused(tmp_path):
     bad = Scripted(completions=[json.dumps({"rows": [{"cells": ["Liability", "$5"], "fact_ids": ["f_1"]}]})])
     with pytest.raises(ValueError, match="no row"):
         await T.write_table(bad, BidPaths(tmp_path), Ask("Cover", FACTS[:1], lambda _: []), columns=["Item", "Limit"])
+
+
+def test_a_row_may_cite_a_change_and_one_giving_the_replaced_value_is_dropped():
+    from fact_extractor.summaries.fingerprint import Change
+
+    change = Change("C1", "value", "cover.limit", "Cover limit", "$2,000,000", "$1,000,000", ("f_1",), "2026-12-05T10:00:00Z", "")
+    facts = [{**FACTS[0], "key": "cover.limit", "value": "$1,000,000", "value_now": {"key": "cover.limit", "value": "$2,000,000", "status": "decided"}}]
+    _, rows = T.parse_rows(json.dumps({"rows": [{"cells": ["Liability", "$2,000,000"], "fact_ids": ["f_1", "C1"]},
+                                                {"cells": ["Liability", "$1,000,000"], "fact_ids": ["f_1"]}]}), 2)
+    assert rows[0]["fact_ids"] == ["f_1"] and rows[0]["change_ids"] == ["C1"] and "change_ids" not in rows[1]
+    kept, dropped = T.check_rows(rows, facts, [change])
+    assert kept == [{"cells": ["Liability", "$2,000,000"], "fact_ids": ["f_1"],
+                     "changes": [{"kind": "value", "ref": "cover.limit", "label": "Cover limit: $1,000,000 → $2,000,000"}]}] and dropped == 1

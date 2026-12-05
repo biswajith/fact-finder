@@ -314,10 +314,19 @@ class WriteupExhibitView(Wire):
     row: str = ""  # a table: its first row
 
 
+class CitedChangeView(Wire):
+    """A change by the bid team that a summary row, section or table row states (it cites it like a fact)."""
+
+    kind: Literal["value", "conflict"]
+    ref: str  # the value's key, or the conflict's ID
+    label: str  # "Award date: 2027-01-08 → 2027-01-02", "Go live date: chose 2027-03-31"
+
+
 class WriteupSectionView(Wire):
     heading: str
     text: str
     fact_ids: list[str]
+    changes: list[CitedChangeView] = []
     checked: bool  # every figure of its text is in the facts it cites
     exhibits: list[WriteupExhibitView]
 
@@ -347,6 +356,7 @@ class WriteupView(Wire):
 class WrittenTableRowView(Wire):
     cells: list[str]  # one for each column
     fact_ids: list[str]
+    changes: list[CitedChangeView] = []
 
 
 class WrittenTableFactView(Wire):
@@ -557,7 +567,7 @@ class ChangeView(Open):
 
 
 class SummariesView(Wire):
-    sections: list[Blob]
+    sections: list[Blob]  # each section's `rows` are {row, text, page, fact_ids, changes: [CitedChangeView], checked, ...}
     updating: bool
 
 

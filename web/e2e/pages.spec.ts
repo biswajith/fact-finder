@@ -255,3 +255,23 @@ test('the nav counts the open conflicts, the values and the changes', async ({ p
   const nav = page.getByRole('navigation', { name: 'This bid' });
   for (const name of ['Conflicts', 'Values', 'Changes']) await expect(nav.getByRole('link', { name: new RegExp(`^${name}`) })).toContainText(/\d+/);
 });
+
+test('a summary row shows the bid team changes it rests on as links to the value and the conflict', async ({ page }) => {
+  await page.route('**/api/bids/durham/summaries', async (route) => {
+    const res = await route.fetch();
+    const body = await res.json();
+    const dates = body.sections.find((x: { key: string }) => x.key === 'dates');
+    const contract = body.sections.find((x: { key: string }) => x.key === 'contract');
+    const row = { text: 'x', page: '1', fact_ids: [], checked: true };
+    dates.rows = [{ ...row, row: '2027-01-02', text: 'Award', changes: [{ kind: 'value', ref: 'award.date', label: 'Award date: 2027-01-08 → 2027-01-02' }] }];
+    contract.rows = [{ ...row, row: 'Go live', text: 'March', changes: [{ kind: 'conflict', ref: 'd:ca280fab8e', label: 'Go live date: chose 2027-03-31' }] }];
+    await route.fulfill({ response: res, json: body });
+  });
+  await page.goto('/bids/durham/overview');
+  const value = page.getByRole('region', { name: 'Key dates' }).getByRole('link', { name: 'Changed by the bid team: Award date: 2027-01-08 → 2027-01-02' });
+  await expect(value).toHaveAttribute('href', '/bids/durham/values?q=award.date');
+  const conflict = page.getByRole('region', { name: 'Contract terms and risks' }).getByRole('link', { name: 'Changed by the bid team: Go live date: chose 2027-03-31' });
+  await expect(conflict).toHaveAttribute('href', '/bids/durham/conflicts?id=d%3Aca280fab8e');
+  await conflict.click();
+  await expect(page).toHaveURL(/\/bids\/durham\/conflicts\?id=d%3Aca280fab8e/);
+});

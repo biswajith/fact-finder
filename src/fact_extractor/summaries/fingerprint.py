@@ -1,7 +1,9 @@
-"""What a section was written from, and the fingerprint that says it changed.
+"""What a section was written from: its facts, the bid team's changes to them, and the fingerprint that says either changed.
 
-The fingerprint hashes every fact the section is written from (ID, category, flags, text, resolution, the value the team set) and the customer's
-decisions, so a changed, deleted or added fact, a decision on a conflict or a value the team set makes the section stale.
+The fingerprint hashes every fact the section is written from (ID, category, flags, text, resolution) and the change
+entries, so a changed, deleted or added fact, a value set, a choice on a conflict, or the undo of one makes it stale.
+The changes are read from the change log (the ledger): a value the team set (`set_value`) and a choice the team made on a
+conflict. Each is a numbered entry C1, C2, ... in time order that a summary row can cite like a fact.
 """
 
 from __future__ import annotations
@@ -9,57 +11,114 @@ from __future__ import annotations
 import hashlib
 import json
 from collections.abc import Sequence
+from dataclasses import dataclass, replace
 
 from ..domain.records import Rec, strs, sub, text
 from ..domain.types import Json
 from ..ledger import State
-from .check import current_value
+from ..text import clip
 
 
-def _on_questions(state: State, ids: set[str]) -> tuple[list[str], set[str]]:
-    """The choices the extraction's conflicts got (kept on the Q fact), and the IDs of those conflicts."""
-    out: list[str] = []
-    done: set[str] = set()
-    for q in state.visible():
-        resolution = q.get("resolution")
-        if not isinstance(resolution, dict):
+def one_line(s: str) -> str:
+    """A text for a line of `|`-separated fields: one line, no `|`."""
+    return " ".join(s.replace("|", "/").split())
+
+
+@dataclass(frozen=True)
+class Change:
+    """One thing the bid team changed that a section's facts are about."""
+
+    id: str  # C1, C2, ... in time order
+    kind: str  # "value" (a value set) or "conflict" (a choice on a conflict)
+    ref: str  # the key of the value, or the ID of the conflict
+    title: str  # what it is about: "Award date", or the conflict's title
+    now: str  # the value now, or the choice made
+    was: str  # the value it replaced ("" for a conflict)
+    fact_ids: tuple[str, ...]  # the section's facts it is about (those that state the replaced value, or the conflict's)
+    at: str  # when, as the log has it
+    reason: str
+    conflict: str = ""  # a value: the title of the conflict whose choice set it
+
+    @property
+    def by(self) -> str:
+        return ("set" if self.kind == "value" else "decided") + " by the bid team" + (f" {self.at[:10]}" if self.at else "")
+
+    @property
+    def label(self) -> str:
+        """The short line a reader sees under a row that cites it: "Award date: 2027-01-08 → 2027-01-02"."""
+        if self.kind == "value":
+            return f"{self.title}: {one_line(self.was)} → {one_line(self.now)}" if self.was else f"{self.title}: set to {one_line(self.now)}"
+        return f"{self.title}: chose {clip(one_line(self.now), 60)}"
+
+    def sources(self) -> list[str]:
+        """What a row that cites this change may take its figures from: the new value or the choice, and the reason."""
+        return [s for s in (self.now, self.reason) if s]
+
+    def as_row(self) -> Rec:
+        """What a stored row keeps of the changes it cites."""
+        return {"kind": self.kind, "ref": self.ref, "label": self.label}
+
+    def key(self) -> list[Json]:
+        return [self.id, self.kind, self.ref, self.title, self.now, self.was, [*self.fact_ids], self.at, self.reason, self.conflict]
+
+
+def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]:
+    """The keyed values the team set that a fact of the section states differently, each with the ID of the conflict whose
+    choice set it ("" when it was set on its own) and its place in the log."""
+    live = {text(e, "id"): e for e in state.live}
+    place = {i: n for n, i in enumerate(live)}
+    titles = {text(c, "id"): text(c, "title").strip() for c in state.conflicts}
+    out: list[tuple[Change, str, int]] = []
+    for v in state.values:
+        if text(v, "status") != "decided" or not v.get("entry_id"):
             continue
-        c = state.conflict(text(resolution, "conflict_id"))
-        if c is not None and ids & set(strs(c, "fact_ids")):
-            out.append(f"{text(q, 'text')} -> {text(resolution, 'text')}")
-            done.add(text(c, "id"))
-    return out, done
+        stating = [f for f in facts if text(f, "key") == text(v, "key") and text(sub(f, "value_now"), "key") == text(v, "key")]
+        if not stating:
+            continue
+        e = live.get(text(v, "entry_id"), {})
+        was = next((w for w in dict.fromkeys(text(f, "value") for f in stating) if w), "")
+        title = f"{text(v, 'thing')} {text(v, 'attribute').lower()}".strip() or text(v, "key")
+        cid = text(e, "conflict_id")
+        reason = text(e, "reason")
+        out.append((Change("", "value", text(v, "key"), title, text(v, "value"), was, tuple(text(f, "fact_id") for f in stating),
+                           text(e, "at"), "" if reason == titles.get(cid) else reason, titles.get(cid, "")), cid,
+                    place.get(text(v, "entry_id"), 0)))
+    return out
 
 
-def _on_conflicts(state: State, ids: set[str], done: set[str]) -> list[str]:
-    """The choices on the other resolved conflicts (the ones the chat agent raised keep theirs on the conflict)."""
-    out: list[str] = []
+def _choices(state: State, ids: set[str], skip: set[str]) -> list[tuple[Change, int]]:
+    """The resolved conflicts that touch the section's facts, except the ones in `skip`, each with its place in the log."""
+    place = {text(e, "id"): n for n, e in enumerate(state.live)}
+    out: list[tuple[Change, int]] = []
     for c in state.conflicts:
         r = sub(c, "resolution")
-        if c["status"] != "resolved" or not r or text(c, "id") in done or not ids & set(strs(c, "fact_ids")):
-            continue
         choice = (text(r, "text") or text(r, "label")).strip()
-        if choice:
-            out.append(f"{text(c, 'title')} -> {choice}")
+        touched = tuple(i for i in strs(c, "fact_ids") if i in ids)
+        if c["status"] != "resolved" or not choice or not text(r, "at") or not touched or text(c, "id") in skip:
+            continue  # one a document settled has no `at`: the team did not decide it
+        entry = next((e for e in reversed(state.live) if e.get("op") == "resolve" and e.get("conflict_id") == c["id"]), {})
+        out.append((Change("", "conflict", text(c, "id"), text(c, "title").strip(), choice, "", touched, text(r, "at"), text(entry, "reason")),
+                    place.get(text(entry, "id"), 0)))
     return out
 
 
-def decisions(state: State, facts: Sequence[Rec]) -> list[str]:
-    """What the customer decided on resolved conflicts that touch a fact of this section. A choice can matter without changing
-    any fact, so it is given to the summary as it is. A value the team set is not here: the fact's line in the brief carries it
-    (`prompt.fact_line`)."""
-    ids = {text(f, "fact_id") for f in facts}
-    out, done = _on_questions(state, ids)
-    out += _on_conflicts(state, ids, done)
-    return out
+def changes(state: State, facts: Sequence[Rec]) -> list[Change]:
+    """What the bid team changed that touches the section's facts, numbered C1.. in time order: a keyed value set
+    (with the stated value it replaced) and a resolved conflict's choice. A conflict whose choice set a value is the one
+    entry of that value. A change that was undone is not here (`state` holds only the live entries)."""
+    values = _values(state, facts)
+    found = [(c, n) for c, _, n in values] + _choices(state, {text(f, "fact_id") for f in facts}, {cid for _, cid, _ in values if cid})
+    order = {text(f, "fact_id"): n for n, f in enumerate(facts)}
+    found.sort(key=lambda x: (x[0].at, x[1]))  # by time, then by place in the log
+    return [replace(c, id=f"C{n}", fact_ids=tuple(sorted(c.fact_ids, key=lambda i: order.get(i, 0)))) for n, (c, _) in enumerate(found, start=1)]
 
 
-def input_hash(facts: Sequence[Rec], decided: Sequence[str]) -> str:
+def input_hash(facts: Sequence[Rec], changed: Sequence[Change]) -> str:
     """A fingerprint of everything the model is given, so any change to it shows as stale."""
     rows: list[Json] = []
     for f in sorted(facts, key=lambda f: text(f, "fact_id")):  # fact IDs are unique: the order is the IDs'
         flags: list[Json] = [*sorted(strs(f, "flags"))]
-        rows.append([text(f, "fact_id"), text(f, "category"), flags, text(f, "text"), f.get("resolution"), current_value(f)])
-    spoken: list[Json] = [*decided]
+        rows.append([text(f, "fact_id"), text(f, "category"), flags, text(f, "text"), f.get("resolution")])
+    spoken: list[Json] = [c.key() for c in changed]
     blob: Json = [rows, spoken]
     return hashlib.sha256(json.dumps(blob, sort_keys=True).encode()).hexdigest()[:16]

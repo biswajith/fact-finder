@@ -12,7 +12,7 @@ from fact_extractor.llm import Scripted
 from fact_extractor.summaries import (
     BY_KEY,
     SummaryService,
-    decisions,
+    changes,
     input_hash,
     section_facts,
     stored,
@@ -56,7 +56,7 @@ async def test_generate_and_background_rebuild(c, app):
     await app.state.services.summaries.wait_idle()
     sub = section((await get()).json(), "submission")
     assert sub["source"] == "app" and sub["generated_at"] and not sub["stale"] and len(sub["rows"]) == 6 and not sub["updating"]
-    assert set(sub["rows"][0]) == {"row", "text", "page", "fact_ids", "checked", "exhibits"}  # exhibits: DECISIONS 1.17
+    assert set(sub["rows"][0]) == {"row", "text", "page", "fact_ids", "changes", "checked", "exhibits"}  # exhibits: DECISIONS 1.16
     assert sub["rows"][0]["exhibits"] == []  # these facts cite no picture and no table
     assert (await get()).json()["updating"] is False
     await c.patch(f"{BID}/facts/f_d1", json={"text": "Bids due March 9"})  # a write starts the rebuild
@@ -120,7 +120,7 @@ async def test_stored_summaries_are_shown_and_stale_when_the_facts_change(tmp_pa
     row = {"row": "Buyer", "text": "The County", "checked": True, "fact_ids": ["f_b1"]}
     facts = section_facts(BY_KEY["buyer"], state.facts)
     stored.write(ledger.bid, {"sections": {"buyer": {"rows": [row], "generated_at": "2026-01-01T00:00:00Z", "error": None,
-                                                     "input_hash": input_hash(facts, decisions(state, facts))}}})
+                                                     "input_hash": input_hash(facts, changes(state, facts))}}})
     svc = make_services(root)
     async with client(create_app(settings_for(root), svc)) as c:
         s = section((await c.get("/api/bids/sum/summaries")).json(), "buyer")

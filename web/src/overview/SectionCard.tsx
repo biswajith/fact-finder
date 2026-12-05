@@ -21,6 +21,20 @@ function Sources({ r }: { r: SummaryRow }) {
   return <span className={styles.src} title={src.all}>{src.shown.replaceAll('; ', ' · ')}{src.more > 0 && <> · +{src.more} more</>}</span>;
 }
 
+/** The bid team's changes a row rests on, each a small link to its value on the Values page or its conflict on the Conflicts page. */
+function Changes({ bid, r }: { bid: string; r: SummaryRow }) {
+  if (!r.changes?.length) return null;
+  return (
+    <span className={styles.changes}>
+      {r.changes.map((c) => (
+        <Link key={`${c.kind}-${c.ref}`} to={`/bids/${bid}/${c.kind === 'value' ? 'values?q' : 'conflicts?id'}=${encodeURIComponent(c.ref)}`} title={c.label} aria-label={`Changed by the bid team: ${c.label}`}>
+          <Chip tone="info">Changed by the bid team</Chip>
+        </Link>
+      ))}
+    </span>
+  );
+}
+
 /** A row's text: a list when the summary joined three or more items, else the sentence. */
 function Value({ text }: { text: string }) {
   const items = listItems(text);
@@ -97,7 +111,7 @@ export function SectionCard(props: Props) {
           <div key={`${r.row}-${r.text}`} className={styles.row}>
             <dt>{r.row}</dt>
             {r.text
-              ? <dd><Value text={r.text} />{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}<Sources r={r} /></dd>
+              ? <dd><Value text={r.text} />{!r.checked && <> <Chip tone="warn" title="The figures in this row were not matched to its facts">Unchecked</Chip></>}<Sources r={r} /><Changes bid={bid} r={r} /></dd>
               : <dd className={styles.none}>Not stated</dd>}
           </div>
         ))}
@@ -110,7 +124,7 @@ export function SectionCard(props: Props) {
 
 /** Key dates as a timeline: days passed are muted and the next one is marked. Rows with no day ("TBD") are counted under it. */
 export function DatesCard(props: Props) {
-  const { s } = props;
+  const { bid, s } = props;
   const dated = datedRows(s.rows);
   const next = nextIndex(dated, todayIso());
   return (
@@ -122,7 +136,7 @@ export function DatesCard(props: Props) {
             <li key={`${r.row}-${i}`} className={`${styles.stop} ${styles[when]}`} aria-current={when === 'next' ? 'date' : undefined}>
               <span className={styles.when}>{dayText(r.row)}{r.time && <span className={styles.time}> {r.time}</span>}</span>
               <span className={styles.pip} aria-hidden />
-              <span>{when === 'next' ? <strong>{r.text}</strong> : r.text}{when === 'next' && <> <Chip tone="accent">Next</Chip></>}<Sources r={r} /></span>
+              <span>{when === 'next' ? <strong>{r.text}</strong> : r.text}{when === 'next' && <> <Chip tone="accent">Next</Chip></>}<Sources r={r} /><Changes bid={bid} r={r} /></span>
             </li>
           );
         })}

@@ -929,6 +929,35 @@
         "title": "CitationView",
         "type": "object"
       },
+      "CitedChangeView": {
+        "additionalProperties": false,
+        "description": "A change by the bid team that a summary row, section or table row states (it cites it like a fact).",
+        "properties": {
+          "kind": {
+            "enum": [
+              "value",
+              "conflict"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "ref": {
+            "title": "Ref",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "ref",
+          "label"
+        ],
+        "title": "CitedChangeView",
+        "type": "object"
+      },
       "ConflictView": {
         "additionalProperties": true,
         "properties": {
@@ -4613,6 +4642,14 @@
       "WriteupSectionView": {
         "additionalProperties": false,
         "properties": {
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitedChangeView"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
           "checked": {
             "title": "Checked",
             "type": "boolean"
@@ -4748,6 +4785,14 @@
               "type": "string"
             },
             "title": "Cells",
+            "type": "array"
+          },
+          "changes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/CitedChangeView"
+            },
+            "title": "Changes",
             "type": "array"
           },
           "fact_ids": {

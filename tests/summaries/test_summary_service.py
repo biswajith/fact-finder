@@ -7,6 +7,7 @@ from ledger_kit import FACTS, cite, fact
 from sumkit import SUBMISSION_ROWS, SECTION, ledger_of, model, seed, settle
 
 from fact_extractor import summaries as S
+from fact_extractor.ledger import entries
 from fact_extractor.summaries import stored
 
 
@@ -37,7 +38,7 @@ async def test_stored_rows_and_shape(tmp_path):
     d = sec(svc, ledger, "submission")
     assert ledger.bid.paths.summaries.read_bytes() == kept
     assert d["source"] == "app" and d["generated_at"] and d["stale"] is False
-    assert d["rows"][0] == {"row": "Deadline", "text": "Bids due March 3", "page": "1", "fact_ids": ["f_d1"], "checked": True}
+    assert d["rows"][0] == {"row": "Deadline", "text": "Bids due March 3", "page": "1", "fact_ids": ["f_d1"], "changes": [], "checked": True}
     assert d["rows"][2]["text"] == "Bids due March 5" and d["rows"][2]["checked"] is False  # the cited fact, not the wording
     assert d["uncovered"] == ["f_d3"]
     assert sec(svc, ledger, "gates")["source"] is None and sec(svc, ledger, "gates")["rows"] == []
@@ -120,8 +121,8 @@ async def test_parse_into_rows_shows_text_only_when_checked(ledger):
     assert rows["Deadline"]["checked"] is False and rows["Deadline"]["text"] == "Bids due March 3"
     assert rows["Deadline"]["fact_ids"] == [ids[0]] and rows["Deadline"]["page"] == "1"
     assert rows["How to submit"] == {"row": "How to submit", "text": "Send it by email", "page": "4",
-                                     "fact_ids": [ids[2]], "checked": True}
-    assert rows["Format"] == {"row": "Format", "text": "", "page": "", "fact_ids": [], "checked": False}
+                                     "fact_ids": [ids[2]], "changes": [], "checked": True}
+    assert rows["Format"] == {"row": "Format", "text": "", "page": "", "fact_ids": [], "changes": [], "checked": False}
     assert len(rows) == len(SECTION["submission"].rows)
 
 
@@ -142,7 +143,7 @@ async def test_resolved_decision_goes_to_the_section_and_makes_it_stale(ledger):
     assert sec(svc, ledger, "submission")["stale"]
     svc.notify_change(ledger)
     await settle(svc)
-    assert "decision: Due date is given twice -> March 4 by phone" in m.asked[-1][1]
+    assert "C1|Due date is given twice: chose March 4 by phone (facts 1)|decided by the bid team" in m.asked[-1][1]
     assert not sec(svc, ledger, "submission")["stale"]
 
 
@@ -248,13 +249,14 @@ async def test_a_raised_conflict_choice_reaches_the_summary_even_without_fact_ch
     ledger.resolve(c["id"], option=0)
     state = ledger.state()
     assert state.get("f_d1")["text"] == "Bids due March 3"  # no fact changed
-    assert S.decisions(state, S.section_facts(S.BY_KEY["submission"], state.facts)) == [
-        "Deadline wording -> Keep March 3, and note extensions may be granted."]
+    made = S.changes(state, S.section_facts(S.BY_KEY["submission"], state.facts))
+    assert [(c.id, c.kind, c.title, c.now, c.fact_ids) for c in made] == [
+        ("C1", "conflict", "Deadline wording", "Keep March 3, and note extensions may be granted.", ("f_d1",))]
     assert sec(svc, ledger, "submission")["stale"]
     svc.notify_change(ledger)
     await settle(svc)
-    assert "decision: Deadline wording -> Keep March 3, and note extensions may be granted." in m.asked[-1][1]
-    assert S.decisions(state, S.section_facts(S.BY_KEY["buyer"], state.facts)) == []  # other sections: no
+    assert "C1|Deadline wording: chose Keep March 3, and note extensions may be granted. (facts 1)|decided by the bid team" in m.asked[-1][1]
+    assert S.changes(state, S.section_facts(S.BY_KEY["buyer"], state.facts)) == []  # other sections: no
 
 
 async def test_rows_that_fail_the_figure_check_say_why(ledger):
@@ -337,27 +339,96 @@ def _award_ledger(tmp_path):
     f = {**fact("f_a", "D", "Selection: 2027-01-08.", [cite("p3.1", 3, "Selection: 2027-01-08.")]),
          "key": "award.date", "value": "2027-01-08", "level": 1}
     ledger = ledger_of(tmp_path, [f])
-    ledger.set_value("award.date", "2027-01-02", "update")
+    ledger.set_value("award.date", "2027-01-02", "update", reason="Customer approved changing the award date to January 2, 2027.")
     return ledger
 
 
-async def test_a_value_the_team_set_is_on_the_facts_line_and_a_row_stating_it_is_checked(tmp_path):
+def _dates(ledger):
+    state = ledger.state()
+    facts = S.section_facts(S.DATES, state.facts)
+    return facts, S.changes(state, facts)
+
+
+def test_a_value_the_team_set_is_a_citable_change_and_the_fact_keeps_its_wording(tmp_path):
+    facts, made = _dates(_award_ledger(tmp_path))
+    assert len(made) == 1 and made[0].id == "C1" and made[0].kind == "value" and made[0].ref == "award.date"
+    assert (made[0].now, made[0].was, made[0].fact_ids) == ("2027-01-02", "2027-01-08", ("f_a",))
+    assert made[0].label == "Award date: 2027-01-08 → 2027-01-02"
+    msg = S.user_message(facts, made).splitlines()
+    assert msg[2] == "1|Selection: 2027-01-08."  # the fact's own words, no marker
+    assert msg[-1].startswith("C1|Award date: now 2027-01-02, was 2027-01-08 (facts 1)|set by the bid team 20")
+    assert msg[-1].endswith("|Customer approved changing the award date to January 2, 2027.")
+    assert "the bid team's own decision" in S.system_for(S.DATES) and "the bid team's own decision" in S.system_for(S.REQUIREMENTS)
+    assert "change ID" in S.system_for(S.DATES) and "change IDs" in S.system_for(S.REQUIREMENTS)
+
+
+def test_a_row_citing_the_change_is_checked_and_one_giving_only_the_replaced_value_is_not(tmp_path):
+    facts, made = _dates(_award_ledger(tmp_path))
+    rows = S.parse_dates("2027-01-02||Award|1,C1\n2027-01-08||Selection|1\n2027-01-02||Award again|1\n"
+                         "2027-01-02||Award, replacing 2027-01-08|1,C1\nEND|4", facts, made)
+    got = {(r["row"], r["text"]): r for r in rows}
+    assert got[("2027-01-02", "Award")]["checked"] and got[("2027-01-02", "Award")]["changes"] == [
+        {"kind": "value", "ref": "award.date", "label": "Award date: 2027-01-08 → 2027-01-02"}]
+    assert got[("2027-01-02", "Award")]["fact_ids"] == ["f_a"]  # facts only: C1 is not a fact
+    assert not got[("2027-01-08", "Selection")]["checked"] and got[("2027-01-08", "Selection")]["changes"] == []
+    assert not got[("2027-01-02", "Award again")]["checked"]  # the new value is in no cited fact and no change cited
+    assert got[("2027-01-02", "Award, replacing 2027-01-08")]["checked"]  # states both: fine
+
+
+async def test_a_row_that_gives_the_replaced_value_says_why_on_the_page(tmp_path):
     ledger = _award_ledger(tmp_path)
-    facts = S.section_facts(S.DATES, ledger.state().facts)
-    task = S.brief_task(facts)
-    assert task.splitlines()[2] == "1|Selection: 2027-01-08. (current value: 2027-01-02)"
-    assert "no longer the current one" in S.system_for(S.DATES) and "no longer the current one" in S.system_for(S.REQUIREMENTS)
-    rows = S.parse_dates("2027-01-02||Award|1\n2027-01-09||Award again|1\nEND|2", facts)
-    assert [(r["row"], r["checked"]) for r in rows] == [("2027-01-02", True), ("2027-01-09", False)]  # 01-09 is in no fact
+    svc = S.SummaryService(model(lambda s, u: "2027-01-08||Selection|1\nEND|1"))
+    svc.generate(ledger, ["dates"])
+    await settle(svc)
+    row = sec(svc, ledger, "dates")["rows"][0]
+    assert not row["checked"] and row["unverified"] == ["it states the replaced value 2027-01-08; the bid team set 2027-01-02"]
+    assert row["changes"] == [] and row["text"] == "Selection: 2027-01-08."  # the cited fact is shown instead
+
+
+def test_the_change_list_has_one_entry_for_a_conflict_that_set_a_value(tmp_path):
+    f = {**fact("f_a", "D", "Selection: 2027-01-08.", [cite("p3.1", 3, "Selection: 2027-01-08.")]),
+         "key": "award.date", "value": "2027-01-08", "level": 1}
+    g = fact("f_g", "D", "Go live is 2027-03-01 or 2027-03-31.", [cite("p3.2", 3, "Go live 2027-03-01 or 2027-03-31.")])
+    ledger = ledger_of(tmp_path, [f, g])
+    c1 = ledger.raise_conflict("Two values for go live date", "d", ["f_g"], options=[
+        {"label": "March 31", "text": "2027-03-31", "changes": []}, {"label": "March 1", "text": "2027-03-01", "changes": []}])
+    c2 = ledger.raise_conflict("Which award date", "d", ["f_a"], options=[
+        {"label": "Jan 2", "text": "2027-01-02", "changes": []}, {"label": "Keep", "text": "2027-01-08", "changes": []}])
+    ledger.resolve(c1["id"], option=0)
+    ledger.resolve(c2["id"], option=0)
+    ledger._append([entries.make("set_value", "ui", fields={"key": "award.date", "value": "2027-01-02", "kind": "decision"},
+                                 reason="Which award date", conflict_id=c2["id"])])  # what a key conflict's option writes
+    state = ledger.state()
+    facts = S.section_facts(S.DATES, state.facts)
+    made = S.changes(state, facts)
+    assert [(c.id, c.kind, c.ref) for c in made] == [("C1", "conflict", c1["id"]), ("C2", "value", "award.date")]  # time order
+    assert made[1].conflict == "Which award date" and made[1].reason == ""  # the conflict's title is not repeated as a reason
+    lines = S.user_message(facts, made).splitlines()
+    assert lines[-2].startswith("C1|Two values for go live date: chose 2027-03-31 (facts 2)|decided by")
+    assert "settled by the conflict Which award date" in lines[-1]
+    ledger.reopen(c2["id"])  # takes the value it set back with it
+    ledger.reopen(c1["id"])
+    assert S.changes(ledger.state(), facts) == []
+
+
+def test_an_undone_value_gives_no_change(tmp_path):
+    ledger = _award_ledger(tmp_path)
+    ledger.undo(next(c for c in ledger.corrections() if c["op"] == "set_value")["id"])
+    assert _dates(ledger)[1] == []
+
+
+def test_a_change_id_is_not_a_fact_number():
+    assert S.fact_numbers("3, C1", 5) == [3] and S.fact_numbers("c2; 4", 5) == [4] and S.fact_numbers("C1", 5) == []
+    assert S.change_ids("3, C1, c2 C1") == ["C1", "C2"] and S.change_ids("1, 2") == []
 
 
 async def test_summaries_go_stale_when_only_the_value_the_team_set_changes(tmp_path):
     ledger = _award_ledger(tmp_path)
     ids = lambda: S.section_facts(S.DATES, ledger.state().facts)
-    before = S.input_hash(ids(), [])
+    hashed = lambda: S.input_hash(ids(), S.changes(ledger.state(), ids()))
+    before = hashed()
     ledger.set_value("award.date", "2027-01-03", "update")
-    assert S.input_hash(ids(), []) != before
+    assert hashed() != before
     entry = next(c for c in ledger.corrections() if c["fields"].get("value") == "2027-01-03")
     ledger.undo(entry["id"])
-    assert S.input_hash(ids(), []) == before
-    assert S.decisions(ledger.state(), ids()) == []  # the value is on the fact's line, not in the decisions
+    assert hashed() == before

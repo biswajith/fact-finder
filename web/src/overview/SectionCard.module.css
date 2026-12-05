@@ -6,6 +6,8 @@
 .list { margin: 0; padding-left: 18px; }
 .list li + li { margin-top: 2px; }
 .src { display: block; margin-top: 2px; color: var(--text-faint); font-size: var(--font-sm); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.changes { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+.changes a { text-decoration: none; }
 .none { color: var(--text-faint); font-style: italic; }
 .note { margin: var(--space-3) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
 .exhibits { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-2); margin-top: var(--space-3); }

@@ -29,7 +29,9 @@ def test_rfp_prompts_are_unchanged():
     assert xref.TASK == SNAPSHOT["xref_TASK"]
     assert {s.key for s in legacy_brief.BRIEF_SECTIONS} == set(SNAPSHOT["brief"])
     for sec in legacy_brief.BRIEF_SECTIONS:
-        assert legacy_brief.brief_system(sec) == SNAPSHOT["brief"][sec.key]
+        cited = "the facts the text rests on. Fact numbers go only here"  # on purpose since: the column may hold change IDs (DECISIONS 8.3)
+        assert legacy_brief.brief_system(sec) == SNAPSHOT["brief"][sec.key].replace(
+            cited, "the facts the text rests on, and of the change IDs (C1, ...) it states. Fact numbers and change IDs go only here")
 
 
 def test_every_playbook_loads():

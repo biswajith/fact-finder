@@ -7,6 +7,7 @@ from collections.abc import Sequence
 from ..bid.stored import units_by_no
 from ..domain.records import Rec, recs, text
 from ..domain.types import Json
+from ..summaries.fingerprint import changes
 from ..summaries.writeup import MAX_FACTS, Ask, select, write_up
 from .args import SummariseArgs
 from .ctx import Ctx
@@ -30,7 +31,8 @@ def checked_asking(visible: Sequence[Rec], doc_no: int | None, fact_ids: Sequenc
 
 async def summarise_tool(ctx: Ctx, a: SummariseArgs) -> Rec:
     """Write, check and store a summary; tell the model its ID and its sections, and the marker that shows it."""
-    visible = ctx.ledger.state().visible()
+    state = ctx.ledger.state()
+    visible = state.visible()
     checked_asking(visible, a.doc_no, a.fact_ids)
     facts = select(visible, doc_no=a.doc_no, fact_ids=a.fact_ids or ())
     if not facts:
@@ -38,7 +40,7 @@ async def summarise_tool(ctx: Ctx, a: SummariseArgs) -> Rec:
     bid = ctx.ledger.bid
     model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
     try:
-        out = await write_up(model, bid.paths, Ask(a.about, facts, units_by_no(bid)))
+        out = await write_up(model, bid.paths, Ask(a.about, facts, units_by_no(bid), changes(state, facts)))
     except ValueError as e:
         raise ToolError(f"the summary could not be written: {e}") from e
     sections: list[Json] = [{"heading": text(s, "heading"), "text": text(s, "text"), "checked": bool(s.get("checked"))}

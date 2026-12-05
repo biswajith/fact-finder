@@ -146,3 +146,20 @@ async def test_a_writeup_records_its_wording_outside_its_id(run):
     assert out["prompt"] == writeup_prompt()
     rest = {k: v for k, v in out.items() if k not in ("id", "prompt")}
     assert out["id"] == "w_" + hashlib.sha1(json.dumps(rest, sort_keys=True).encode()).hexdigest()[:10]
+
+
+async def test_a_claim_may_cite_a_change_and_the_section_lists_it(tmp_path):
+    from fact_extractor.summaries.fingerprint import Change
+
+    change = Change("C1", "value", "hr.users", "Hr users", "3100", "3000", ("f_work",), "2026-12-05T10:00:00Z", "A recount")
+    plan = {"title": "t", "sections": [{"heading": "Users", "show": [], "takeaway": "", "claims": [
+        {"statement": "HR Workforce now has 3100 users.", "fact_ids": ["f_work", "C1"]},
+        {"statement": "HR Workforce has 3100 users.", "fact_ids": ["f_work"]}]}]}  # the figure is in no cited fact or change
+    written = {"title": "t", "sections": [{"heading": "Users", "text": "HR Workforce now has 3100 users."}]}
+    client = Scripted(completions=[json.dumps(plan), json.dumps(written)])
+    out = await write_up(client, Layout(tmp_path).bid("b9"), Ask("users", FACTS, lambda no: UNITS, [change]))
+    assert "[C1] Hr users: now 3100, was 3000 (facts f_work)|set by the bid team 2026-12-05|A recount" in client.asked[0][1]
+    assert json.loads(client.asked[1][1])["sections"][0]["claims"] == ["HR Workforce now has 3100 users."]
+    section = out["sections"][0]
+    assert section["fact_ids"] == ["f_work"] and section["checked"]  # C1 is not a fact
+    assert section["changes"] == [{"kind": "value", "ref": "hr.users", "label": "Hr users: 3000 → 3100"}]

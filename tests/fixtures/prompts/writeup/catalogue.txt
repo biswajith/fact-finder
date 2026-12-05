@@ -1,2 +1,3 @@
 [f_1] (D) Proposals due 2027-03-03
+[C1] Proposal due: now 2027-03-10, was 2027-03-03 (facts f_1)|set by the bid team 2026-12-05|The buyer moved it
 P1: picture from document 1, diagram: Hosting; facts f_1

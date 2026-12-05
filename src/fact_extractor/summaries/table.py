@@ -25,10 +25,12 @@ from ..store.layout import BidPaths
 from ..text.templates import load
 from .check import passes
 from .define import json_object
-from .prompt import CURRENT_VALUE
+from .fingerprint import Change
+from .parse import CHANGE_ID, change_ids
+from .prompt import CHANGES
 from .writeup import EFFORT, Ask, catalogue
 
-TABLE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-table.md") + "\n" + CURRENT_VALUE
+TABLE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-table.md") + "\n" + CHANGES
 BATCH = 60  # facts in one call: a longer table is written in several calls at once and joined
 
 
@@ -37,8 +39,8 @@ def table_prompt() -> str:
     return prompt_hash(TABLE_SYSTEM)
 
 
-def table_input(about: str, columns: Sequence[str], facts: Sequence[Rec]) -> str:
-    return f"THE TABLE SHOWS\n{about}\n\nCOLUMNS\n{json.dumps(list(columns))}\n\nFACTS\n{catalogue(facts, [])}"
+def table_input(about: str, columns: Sequence[str], facts: Sequence[Rec], *, changes: Sequence[Change] = ()) -> str:
+    return f"THE TABLE SHOWS\n{about}\n\nCOLUMNS\n{json.dumps(list(columns))}\n\nFACTS\n{catalogue(facts, [], changes)}"
 
 
 def parse_rows(raw: str, width: int) -> tuple[str, list[Rec]]:
@@ -48,24 +50,34 @@ def parse_rows(raw: str, width: int) -> tuple[str, list[Rec]]:
     for r in recs(data, "rows"):
         given = [c.strip() if isinstance(c, str) else "" for c in items(r, "cells")][:width]
         cells: list[Json] = [*given, *[""] * (width - len(given))]
-        ids: list[Json] = [*dict.fromkeys(strs(r, "fact_ids"))]
-        rows.append({"cells": cells, "fact_ids": ids})
+        cited = [i for i in dict.fromkeys(strs(r, "fact_ids"))]
+        ids: list[Json] = [i for i in cited if not CHANGE_ID.fullmatch(i.strip())]
+        said: list[Json] = [*change_ids(" ".join(i for i in cited if CHANGE_ID.fullmatch(i.strip())))]
+        rows.append({"cells": cells, "fact_ids": ids, **({"change_ids": said} if said else {})})
     return text(data, "title").strip(), rows
 
 
-def check_rows(rows: Sequence[Rec], facts: Sequence[Rec]) -> tuple[list[Rec], int]:
+def check_rows(rows: Sequence[Rec], facts: Sequence[Rec], changes: Sequence[Change] = ()) -> tuple[list[Rec], int]:
     """The rows that hold up, in the facts' order, and how many were dropped: a row that cites no fact it was given, says
-    nothing, or has a figure that is not in the facts it cites."""
+    nothing, or has a figure that is not in the facts and changes it cites. A kept row lists the changes it cites (`changes`)."""
     by_id = {text(f, "fact_id"): f for f in facts}
+    made = {c.id: c for c in changes}
     order = {fid: n for n, fid in enumerate(by_id)}
     kept: list[Rec] = []
     for r in rows:
         ids: list[Json] = [i for i in strs(r, "fact_ids") if i in by_id]
         cells: list[Json] = [*strs(r, "cells")]
-        if any(cells) and passes(" ".join(strs(r, "cells")), [by_id[i] for i in strs(r, "fact_ids") if i in by_id]):
-            kept.append({"cells": cells, "fact_ids": ids})
-    kept.sort(key=lambda r: min(order[i] for i in strs(r, "fact_ids")))
+        said = [made[i] for i in strs(r, "change_ids") if i in made]
+        if any(cells) and passes(" ".join(strs(r, "cells")), [by_id[i] for i in ids if isinstance(i, str)], said):
+            kept.append({"cells": cells, "fact_ids": ids, "changes": [c.as_row() for c in said]})
+    kept.sort(key=lambda r: min((order[i] for i in strs(r, "fact_ids")), default=len(order)))
     return kept, len(rows) - len(kept)
+
+
+def _touching(changes: Sequence[Change], facts: Sequence[Rec]) -> list[Change]:
+    """The changes that are about any of these facts."""
+    ids = {text(f, "fact_id") for f in facts}
+    return [c for c in changes if ids & set(c.fact_ids)]
 
 
 def uncovered(rows: Sequence[Rec], facts: Sequence[Rec]) -> list[Json]:
@@ -80,10 +92,10 @@ async def write_table(client: CompletionClient, paths: BidPaths, ask: Ask, *, co
     if not ask.facts:
         raise ValueError("no fact to write a table from")
     batches = [ask.facts[i:i + BATCH] for i in range(0, len(ask.facts), BATCH)]
-    answers = await asyncio.gather(*(client.ask(TABLE_SYSTEM, table_input(ask.about, columns, b), "WIDGET_TABLE", effort=EFFORT)
+    answers = await asyncio.gather(*(client.ask(TABLE_SYSTEM, table_input(ask.about, columns, b, changes=_touching(ask.changes, b)), "WIDGET_TABLE", effort=EFFORT)
                                      for b in batches))
     parsed = [parse_rows(a, len(columns)) for a in answers]
-    rows, dropped = check_rows([r for _, rs in parsed for r in rs], ask.facts)
+    rows, dropped = check_rows([r for _, rs in parsed for r in rs], ask.facts, ask.changes)
     if not rows:
         raise ValueError("no row of the table held up against the facts")
     title = next((t for t, _ in parsed if t), "") or ask.about[:80]

@@ -14,7 +14,7 @@ date|time|event|fact numbers
 - time is HH:MM on a 24-hour clock when the facts give one, otherwise empty.
 - event says what happens or is due, in plain words, under 25 words, with names and figures copied
   exactly. Start it with a capital letter. Do not repeat the date or time in it. Never use the | character.
-- fact numbers is a comma-separated list of every fact the line rests on.
+- fact numbers is a comma-separated list of every fact the line rests on, and of every change ID (C1, ...) it states.
 Write each event once: when several facts state the same event, write one line and cite them all.
 Facts giving the same date for what is plausibly the same occasion are one event, even when they word
 it differently or come from different documents. A rule tied to an event's date or time, such as what

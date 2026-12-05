@@ -1,8 +1,8 @@
 """One summary service: reads, builds and rebuilds the sections of every bid.
 
 A section's rows are written by the model from that section's facts and nothing else, and are stored with a fingerprint of
-what they were written from. A changed, deleted or added fact, or a decision on a conflict, makes the section stale; a stale
-section that has rows is rebuilt in the background, one at a time for each bid. A section with no rows is built when asked,
+what they were written from. A changed, deleted or added fact, or a change by the bid team (a value set, a choice on a
+conflict), makes the section stale; a stale section that has rows is rebuilt in the background, one at a time for each bid. A section with no rows is built when asked,
 and every section is built as part of reading a bid (`build_missing`, run where the build finishes). A failed
 call keeps the old rows and records the error. Every call goes through `llm/` and its `CallLog`, so a rebuild's cost is known.
 No FastAPI import here.
@@ -23,7 +23,7 @@ from ..llm import CallLog, CompletionClient, ModelUnavailable, providers
 from ..settings import Settings
 from . import stored
 from .check import shown_rows
-from .fingerprint import decisions, input_hash
+from .fingerprint import Change, changes, input_hash
 from .parse import parse_brief, parse_dates
 from .prompt import summary_prompt, system_for, user_message
 from .sections import BY_KEY, ON_READ, SECTIONS, Section, section_facts
@@ -53,9 +53,10 @@ class SummaryService:
     def _view(self, section: Section, state: State, *, saved: Rec, queue: _BidQueue) -> Rec:
         facts = section_facts(section, state.facts)
         has_rows = saved.get("rows") is not None
-        rows = shown_rows(state.facts, recs(saved, "rows"), dated=section.key == "dates") if has_rows else []
+        made = changes(state, facts)
+        rows = shown_rows(state.facts, recs(saved, "rows"), dated=section.key == "dates", changes=made) if has_rows else []
         cited = {i for r in rows for i in strs(r, "fact_ids")}
-        stale = has_rows and text(saved, "input_hash") != input_hash(facts, decisions(state, facts))
+        stale = has_rows and text(saved, "input_hash") != input_hash(facts, made)
         error = saved.get("error")
         return {
             "key": section.key, "title": section.title, "codes": [*section.codes], "rows": [*rows],
@@ -132,10 +133,10 @@ class SummaryService:
         await asyncio.gather(*(self.build(ledger, k) for k in todo))
         return todo
 
-    async def _answer(self, spec: Section, facts: Sequence[Rec], decided: Sequence[str]) -> list[Rec]:
+    async def _answer(self, spec: Section, facts: Sequence[Rec], made: Sequence[Change]) -> list[Rec]:
         """The section's rows from one model call (none for a section with no facts)."""
-        raw = await self.model.ask(system_for(spec), user_message(facts, decided), f"SUMMARY {spec.key}") if facts else ""
-        return parse_dates(raw, facts) if spec.key == "dates" else parse_brief(raw, facts, [n for n, _ in spec.rows])
+        raw = await self.model.ask(system_for(spec), user_message(facts, made), f"SUMMARY {spec.key}") if facts else ""
+        return parse_dates(raw, facts, made) if spec.key == "dates" else parse_brief(raw, facts, [n for n, _ in spec.rows], changes=made)
 
     def _cost(self, purpose: str, since: int) -> Rec | None:
         found = [e for e in self.log.entries[since:] if e.purpose == purpose]
@@ -151,12 +152,12 @@ class SummaryService:
         spec = BY_KEY[key]
         state = ledger.state()
         facts = section_facts(spec, state.facts)
-        decided = decisions(state, facts)
+        made = changes(state, facts)
         since = len(self.log.entries)
         try:
-            rows = await self._answer(spec, facts, decided)
+            rows = await self._answer(spec, facts, made)
             rows_json: list[Json] = [*rows]
-            result: Rec = {"rows": rows_json, "generated_at": entries.now(), "input_hash": input_hash(facts, decided),
+            result: Rec = {"rows": rows_json, "generated_at": entries.now(), "input_hash": input_hash(facts, made),
                            "error": None, "cost": self._cost(f"SUMMARY {key}", since),
                            "prompt": summary_prompt(spec) if facts else ""}
         except Exception as e:  # a failed call must not kill the rebuild loop

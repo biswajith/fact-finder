@@ -8,6 +8,7 @@ from collections.abc import Sequence
 from ..bid.stored import units_by_no
 from ..domain.records import Rec, recs, text
 from ..domain.types import Json
+from ..summaries.fingerprint import changes
 from ..summaries.table import write_table
 from ..summaries.widgets import MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS
 from ..summaries.writeup import MAX_FACTS, Ask, select
@@ -46,7 +47,8 @@ async def table_tool(ctx: Ctx, a: TableArgs) -> Rec:
     columns = checked_columns(a.columns)
     if a.doc_no is None and not a.fact_ids:
         raise ToolError("a table needs the facts it is made from: give fact_ids (found first with search or about) or doc_no")
-    visible = ctx.ledger.state().visible()
+    state = ctx.ledger.state()
+    visible = state.visible()
     checked_asking(visible, a.doc_no, a.fact_ids)
     facts = select(visible, doc_no=a.doc_no, fact_ids=a.fact_ids or ())
     if not facts:
@@ -54,7 +56,7 @@ async def table_tool(ctx: Ctx, a: TableArgs) -> Rec:
     bid = ctx.ledger.bid
     model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
     try:
-        out = await write_table(model, bid.paths, Ask(a.about, facts, units_by_no(bid)), columns=columns)
+        out = await write_table(model, bid.paths, Ask(a.about, facts, units_by_no(bid), changes(state, facts)), columns=columns)
     except ValueError as e:
         raise ToolError(f"the table could not be written: {e}") from e
     left = recs(out, "uncovered")

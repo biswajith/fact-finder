@@ -32,6 +32,7 @@ from fact_extractor.summaries import prompt as s_prompt
 from fact_extractor.summaries import define as w_define
 from fact_extractor.summaries import table as w_table
 from fact_extractor.summaries import writeup
+from fact_extractor.summaries.fingerprint import Change
 from fact_extractor.summaries.sections import SECTIONS
 
 IDS = ["p1.1", "p1.2", "p1.3"]
@@ -177,12 +178,13 @@ def _summaries(out: dict[str, str]) -> None:
     facts = [{"fact_id": "f_1", "text": "Proposals due 2027-03-03 | 17:00", "citations": [{"id": "p1.3"}]},
              {"fact_id": "f_2", "text": "Hosting in the region", "citations": [{"id": "p4.f1.2"}]}]
     out["summaries/user.plain"] = s_prompt.user_message(facts, [])
-    out["summaries/user.decisions"] = s_prompt.user_message(facts, ["Due date -> the  later one"])
+    change = Change("C1", "value", "proposal.due", "Proposal due", "2027-03-10", "2027-03-03", ("f_1",), "2026-12-05T10:00:00Z", "The buyer moved it | a week")
+    out["summaries/user.changes"] = s_prompt.user_message(facts, [change])
     out["writeup/plan-system"] = writeup.PLAN_SYSTEM
     out["writeup/write-system"] = writeup.WRITE_SYSTEM
     wfacts = [{"fact_id": "f_1", "category": "D", "text": "Proposals due 2027-03-03"}]
     shown = [writeup.Exhibit("P1", "picture", 1, "p4.f1", "diagram: Hosting", ["f_1"])]
-    out["writeup/catalogue"] = writeup.catalogue(wfacts, shown)
+    out["writeup/catalogue"] = writeup.catalogue(wfacts, shown, [Change("C1", "value", "proposal.due", "Proposal due", "2027-03-10", "2027-03-03", ("f_1",), "2026-12-05T10:00:00Z", "The buyer moved it")])
     sections = [writeup.Section("Dates", ["P1"], "Due in March", [writeup.Claim("Proposals are due 2027-03-03", ["f_1"], [])])]
     out["writeup/writer-input"] = writeup.writer_input("The bid", sections, {"P1": shown[0]})
     _widgets(out, wfacts)

@@ -40,7 +40,7 @@ async def test_table_stores_a_checked_table_and_gives_its_marker_counts_and_unco
     assert got["uncovered"] == [{"fact_id": "f_u2", "text": FACTS[1]["text"]}, {"fact_id": "f_p2", "text": FACTS[2]["text"]}]
     assert stored_tables(ledger.bid.paths) == {tid}
     stored = stored_table(ledger.bid.paths, tid)
-    assert stored["rows"] == [{"cells": ["2025", "1,200 users"], "fact_ids": ["f_u1"]}] and stored["about"] == "users by year"
+    assert stored["rows"] == [{"cells": ["2025", "1,200 users"], "fact_ids": ["f_u1"], "changes": []}] and stored["about"] == "users by year"
 
 
 async def test_table_lists_at_most_twenty_uncovered_facts_and_counts_the_rest(tmp_path, monkeypatch):

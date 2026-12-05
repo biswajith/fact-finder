@@ -33,7 +33,9 @@ from ..store.layout import BidPaths
 from ..text.templates import load
 from .check import passes
 from .compare import KINDS, Comparison, recompute
-from .prompt import CURRENT_VALUE, current_marker, from_picture
+from .fingerprint import Change, one_line
+from .parse import CHANGE_ID, change_ids
+from .prompt import CHANGES, change_text, from_picture
 
 MAX_FACTS = 400
 EFFORT = "medium"  # at low, the writer turned a correct claim into a wrong one (the picture POC, 2026-12-02)
@@ -99,9 +101,11 @@ def _table_lines(t: WholeTable) -> list[str]:
     return [f"    columns: {head}", *(f"    {r.id}: {' | '.join(c)}" for r, c in zip(t.rows[:30], t.cells[:30]))]
 
 
-def catalogue(facts: Sequence[Rec], exhibits: Sequence[Exhibit]) -> str:
-    """What the planner reads: each fact as `[f_id] (category) text`, then the pictures and tables they come from."""
-    lines = [f"[{text(f, 'fact_id')}] ({text(f, 'category')}) {text(f, 'text')}{current_marker(f)}" for f in facts]
+def catalogue(facts: Sequence[Rec], exhibits: Sequence[Exhibit], changes: Sequence[Change] = ()) -> str:
+    """What the planner reads: each fact as `[f_id] (category) text`, the bid team's changes as `[C1] what|who and when|why`,
+    then the pictures and tables the facts come from."""
+    lines = [f"[{text(f, 'fact_id')}] ({text(f, 'category')}) {text(f, 'text')}" for f in facts]
+    lines += [f"[{c.id}] {change_text(c, lambda i: i)}|{c.by}|{one_line(c.reason)}" for c in changes]
     for e in exhibits:
         lines.append(f"{e.id}: {e.kind} from document {e.doc_no}, {e.label}; facts {', '.join(e.facts)}")
         if e.table is not None:
@@ -111,7 +115,7 @@ def catalogue(facts: Sequence[Rec], exhibits: Sequence[Exhibit]) -> str:
 
 # --- the plan ----------------------------------------------------------------------------------
 
-PLAN_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-plan.md") + "\n" + CURRENT_VALUE
+PLAN_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-plan.md") + "\n" + CHANGES
 WRITE_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-write.md")
 
 
@@ -120,6 +124,7 @@ class Claim:
     statement: str
     fact_ids: list[str]
     comparisons: list[tuple[str, Comparison]]  # (table exhibit ID, comparison)
+    change_ids: list[str] = field(default_factory=list)  # the bid team's changes it rests on (C1, ...)
 
 
 @dataclass
@@ -150,7 +155,9 @@ def parse_plan(raw: str) -> tuple[str, list[Section]]:
     data = _json(raw)
     sections = []
     for s in recs(data, "sections"):
-        claims = [Claim(text(c, "statement"), strs(c, "fact_ids"), [x for x in map(_comparison, recs(c, "comparisons")) if x])
+        claims = [Claim(text(c, "statement"), [i for i in strs(c, "fact_ids") if not CHANGE_ID.fullmatch(i.strip())],
+                        [x for x in map(_comparison, recs(c, "comparisons")) if x],
+                        change_ids(" ".join(i for i in strs(c, "fact_ids") if CHANGE_ID.fullmatch(i.strip()))))
                   for c in recs(s, "claims")]
         sections.append(Section(text(s, "heading"), strs(s, "show"), text(s, "takeaway"), claims))
     return text(data, "title"), sections
@@ -182,9 +189,10 @@ def _check_comparisons(claim: Claim, exhibits: dict[str, Exhibit], *, facts: Seq
             claim.fact_ids = [text(f, "fact_id") for f in facts if any(text(c, "id") in out.rows for c in recs(f, "citations"))]
 
 
-def check_plan(sections: list[Section], facts: Sequence[Rec], exhibits: Sequence[Exhibit]) -> Report:
-    """Check the plan in place against the facts it was shown and the tables' cells."""
+def check_plan(sections: list[Section], facts: Sequence[Rec], exhibits: Sequence[Exhibit], *, changes: Sequence[Change] = ()) -> Report:
+    """Check the plan in place against the facts and changes it was shown and the tables' cells."""
     by_id = {text(f, "fact_id"): f for f in facts}
+    made = {c.id: c for c in changes}
     shown = {e.id: e for e in exhibits}
     report = Report()
     for s in sections:
@@ -193,14 +201,16 @@ def check_plan(sections: list[Section], facts: Sequence[Rec], exhibits: Sequence
             report.claims += 1
             _check_comparisons(claim, shown, facts=facts, report=report)
             claim.fact_ids = [i for i in claim.fact_ids if i in by_id]
-            if passes(claim.statement, [by_id[i] for i in claim.fact_ids]):
+            claim.change_ids = [i for i in claim.change_ids if i in made]
+            if passes(claim.statement, [by_id[i] for i in claim.fact_ids], [made[i] for i in claim.change_ids]):
                 kept.append(claim)
             else:
                 report.dropped += 1
         s.claims = kept
         cited = {i for c in kept for i in c.fact_ids}
         s.show = [x for x in s.show if x in shown and cited & set(shown[x].facts)]
-        if s.takeaway and not passes(s.takeaway, [by_id[i] for i in cited]):
+        said = {i for c in kept for i in c.change_ids}
+        if s.takeaway and not passes(s.takeaway, [by_id[i] for i in cited], [made[i] for i in said]):
             s.takeaway = ""
     return report
 
@@ -221,13 +231,16 @@ def _exhibit_json(e: Exhibit) -> Rec:
     return out
 
 
-def _sections_json(written: Rec, planned: Sequence[Section], *, by_id: dict[str, Rec], exhibits: dict[str, Exhibit]) -> list[Json]:
+def _sections_json(written: Rec, planned: Sequence[Section], *, by_id: dict[str, Rec], exhibits: dict[str, Exhibit],
+                   changes: Sequence[Change] = ()) -> list[Json]:
     out: list[Json] = []
+    made = {c.id: c for c in changes}
     for w, s in zip(recs(written, "sections"), [s for s in planned if s.claims]):
         ids = list(dict.fromkeys(i for c in s.claims for i in c.fact_ids))
+        said = [made[i] for i in dict.fromkeys(i for c in s.claims for i in c.change_ids) if i in made]
         body = text(w, "text")
-        out.append({"heading": text(w, "heading") or s.heading, "text": body, "fact_ids": list(ids),
-                    "checked": passes(body, [by_id[i] for i in ids]), "exhibits": [_exhibit_json(exhibits[x]) for x in s.show]})
+        out.append({"heading": text(w, "heading") or s.heading, "text": body, "fact_ids": list(ids), "changes": [c.as_row() for c in said],
+                    "checked": passes(body, [by_id[i] for i in ids], said), "exhibits": [_exhibit_json(exhibits[x]) for x in s.show]})
     return out
 
 
@@ -254,6 +267,7 @@ class Ask:
     about: str  # what the customer asked to be summarised, in their words
     facts: Sequence[Rec]
     units: Units
+    changes: Sequence[Change] = ()  # what the bid team changed that the facts are about (summaries.fingerprint.changes)
 
 
 async def write_up(client: CompletionClient, paths: BidPaths, ask: Ask) -> Rec:
@@ -262,13 +276,13 @@ async def write_up(client: CompletionClient, paths: BidPaths, ask: Ask) -> Rec:
     exhibits = exhibits_of(ask.facts, ask.units)
     by_id = {text(f, "fact_id"): f for f in ask.facts}
     shown = {e.id: e for e in exhibits}
-    user = f"The customer asked for: {ask.about}\n\nFACTS\n{catalogue(ask.facts, exhibits)}"
+    user = f"The customer asked for: {ask.about}\n\nFACTS\n{catalogue(ask.facts, exhibits, ask.changes)}"
     title, sections = parse_plan(await client.ask(PLAN_SYSTEM, user, "WRITEUP_PLAN", effort=EFFORT))
-    report = check_plan(sections, ask.facts, exhibits)
+    report = check_plan(sections, ask.facts, exhibits, changes=ask.changes)
     if not any(s.claims for s in sections):
         raise ValueError("no claim of the plan held up against the facts")
     written = _json(await client.ask(WRITE_SYSTEM, writer_input(title, sections, shown), "WRITEUP_WRITE", effort=EFFORT))
-    body = _sections_json(written, sections, by_id=by_id, exhibits=shown)
+    body = _sections_json(written, sections, by_id=by_id, exhibits=shown, changes=ask.changes)
     pictures = sum(1 for s in body if isinstance(s, dict) for e in recs(s, "exhibits") if e.get("kind") == "picture")
     out: Rec = {"about": ask.about, "title": text(written, "title") or title, "sections": body,
                 "checks": {"facts": len(ask.facts), "claims": report.claims, "dropped": report.dropped, "confirmed": report.confirmed,

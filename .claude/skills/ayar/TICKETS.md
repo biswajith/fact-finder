@@ -271,11 +271,11 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
 
 1. Read the section in `summaries.json`: `generated_at`, `error`, `rows`. Then is it stale: `state.py ... summaries`,
    or `GET /api/bids/{bid}/summaries` on a running server, which also gives `updating`
-   (`src/fact_extractor/summaries/service.py:58` `stale = has_rows and`). A section is stale when the fingerprint of
+   (`src/fact_extractor/summaries/service.py:59` `stale = has_rows and`). A section is stale when the fingerprint of
    its facts and decisions differs from the stored `input_hash` (`src/fact_extractor/summaries/fingerprint.py:3-4`
    `The fingerprint hashes every fact`).
 2. **`error` is set.** The rebuild failed and kept the old rows
-   (`src/fact_extractor/summaries/service.py:162-163` `a failed call must not kill the rebuild loop`).
+   (`src/fact_extractor/summaries/service.py:163` `a failed call must not kill the rebuild loop`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`generated_at` is the
      last success), and there is no history of rebuilds (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:

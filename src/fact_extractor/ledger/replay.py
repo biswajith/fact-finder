@@ -30,6 +30,7 @@ class State:
     conflicts: list[Rec]  # open first
     before: dict[str, Rec] = field(default_factory=dict)  # edit or live set_value entry ID -> the values just before it
     values: list[Rec] = field(default_factory=list)  # the current value of every key, set values applied
+    live: list[Rec] = field(default_factory=list)  # the log entries still in force, in log order (undone ones left out)
 
     def value(self, key: str) -> Rec | None:
         return next((v for v in self.values if v["key"] == key), None)
@@ -185,7 +186,7 @@ class _Replay:
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
         shown = [c for c in self.conflicts.values() if not (c["kind"] == "source" and strs(c, "fact_ids")[0] in gone)]
         shown.sort(key=lambda c: c["status"] != "open")
-        return State(ordered, shown, self.before, values)
+        return State(ordered, shown, self.before, values, list(self.live))
 
     def _apply(self, e: Rec, fid: str) -> None:
         op = e.get("op")

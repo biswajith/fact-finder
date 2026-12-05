@@ -1541,6 +1541,21 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * CitedChangeView
+         * @description A change by the bid team that a summary row, section or table row states (it cites it like a fact).
+         */
+        CitedChangeView: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "value" | "conflict";
+            /** Label */
+            label: string;
+            /** Ref */
+            ref: string;
+        };
         /** ConflictView */
         ConflictView: {
             /**
@@ -3025,6 +3040,11 @@ export interface components {
         };
         /** WriteupSectionView */
         WriteupSectionView: {
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["CitedChangeView"][];
             /** Checked */
             checked: boolean;
             /** Exhibits */
@@ -3075,6 +3095,11 @@ export interface components {
         WrittenTableRowView: {
             /** Cells */
             cells: string[];
+            /**
+             * Changes
+             * @default []
+             */
+            changes: components["schemas"]["CitedChangeView"][];
             /** Fact Ids */
             fact_ids: string[];
         };

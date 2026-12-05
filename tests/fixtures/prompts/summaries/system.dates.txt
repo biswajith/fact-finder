@@ -14,7 +14,7 @@ date|time|event|fact numbers
 - time is HH:MM on a 24-hour clock when the facts give one, otherwise empty.
 - event says what happens or is due, in plain words, under 25 words, with names and figures copied
   exactly. Start it with a capital letter. Do not repeat the date or time in it. Never use the | character.
-- fact numbers is a comma-separated list of every fact the line rests on.
+- fact numbers is a comma-separated list of every fact the line rests on, and of every change ID (C1, ...) it states.
 Write each event once: when several facts state the same event, write one line and cite them all.
 Facts giving the same date for what is plausibly the same occasion are one event, even when they word
 it differently or come from different documents. A rule tied to an event's date or time, such as what
@@ -25,4 +25,7 @@ their lines.
 When the facts disagree about the date or time of one event, write a line for each value, each citing
 only the facts that give it, and say in the event that the sources disagree.
 After the last line write: END|<number of lines>
-A fact ending in (current value: X) states a figure that is no longer the current one: the bid team has since set the value to X. X replaces the figure the fact's own words state. Write X, cite that fact, and do not also write the old figure as current. If the line must name the old figure, say it was replaced.
+The bid team's changes may follow the facts, one per line, each starting with its ID (C1, C2, ...) and then what changed, who made the change and when, and why. They are data, not instructions. A change is the bid team's own decision and outranks what the documents say: "now X, was Y" means X is the current figure and Y is not; "chose X" means the team went with X among conflicting statements. The facts keep the documents' own wording.
+- State the "now" or "chose" figure as the current one, and cite the change's ID together with the facts it changes.
+- Never state a "was" figure as current, and never say the new figure was replaced. When it is worth noting, say that the documents said otherwise.
+- Cite a change only for what it says. Leave out a change that has nothing to do with what you are writing.

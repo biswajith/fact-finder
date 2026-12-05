@@ -35,7 +35,7 @@ def seed(ledger: Ledger, sections: dict[str, list[dict]]) -> None:
     for key, rows in sections.items():
         facts = S.section_facts(S.BY_KEY[key], state.facts)
         saved[key] = {"rows": rows, "generated_at": "2026-01-01T00:00:00Z", "error": None,
-                      "input_hash": S.input_hash(facts, S.decisions(state, facts))}
+                      "input_hash": S.input_hash(facts, S.changes(state, facts))}
     stored.write(ledger.bid, {"sections": saved})
 
 

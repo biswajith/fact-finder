@@ -837,11 +837,17 @@ def test_prompts_match():
 
 def test_summary_prompts_match():
     """Changed on purpose since the recording: a section with fixed rows is told to cite the facts read off a picture
-    (DECISIONS 1.17), and every summary is told what "(current value: X)" after a fact means (8.6). Durham's recorded facts have none, so the facts sent are unchanged."""
+    (DECISIONS 1.16), and every summary is told what the bid team's changes are (8.3) and may cite them. Durham's recorded run has none, so the facts sent are unchanged; each row now carries the changes it cites (none)."""
     stored = load.read("prompts_summaries")
     for key, section in stored.items():
         for call in section["calls"]:
-            call["system"] += ("" if key == "dates" else "\n" + summaries.prompt.SHOWN_PICTURES) + "\n" + summaries.prompt.CURRENT_VALUE
+            call["system"] += ("" if key == "dates" else "\n" + summaries.prompt.SHOWN_PICTURES) + "\n" + summaries.prompt.CHANGES
+            call["system"] = (call["system"]  # the citation column may hold the changes' IDs too
+                              .replace("the facts the text rests on. Fact numbers go only here",
+                                       "the facts the text rests on, and of the change IDs (C1, ...) it states. Fact numbers and change IDs go only here")
+                              .replace("every fact the line rests on.", "every fact the line rests on, and of every change ID (C1, ...) it states."))
+        for row in section["rows"]:
+            row["changes"] = []
     assert produce_prompts_summaries() == stored
 
 

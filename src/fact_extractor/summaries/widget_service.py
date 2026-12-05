@@ -23,7 +23,7 @@ from ..domain.types import Json
 from ..ledger import BadRequest, Ledger, NotFound, State
 from ..llm import CompletionClient, ModelUnavailable
 from . import widgets as w
-from .fingerprint import decisions, input_hash
+from .fingerprint import changes, input_hash
 from .table import write_table
 from .writeup import Ask, write_up
 
@@ -39,7 +39,7 @@ _TRIES_KEPT = 100  # trial write-ups remembered, newest last; one older than the
 
 
 def _fingerprint(state: State, facts: Sequence[Rec]) -> str:
-    return input_hash(facts, decisions(state, facts))
+    return input_hash(facts, changes(state, facts))
 
 
 def _tried_as(about: str, scope: Rec, *, form: Rec, fingerprint: str) -> str:
@@ -108,7 +108,7 @@ class WidgetService:
 
     async def _written(self, ledger: Ledger, *, about: str, facts: list[Rec], form: Rec) -> Rec:
         """Write a write-up or a table now: its `writeup_id` or `table_id`, the other empty."""
-        ask = Ask(about.strip(), facts, units_by_no(ledger.bid))
+        ask = Ask(about.strip(), facts, units_by_no(ledger.bid), changes(ledger.state(), facts))
         if text(form, "shape") == "table":
             return {"writeup_id": "", "table_id": text(await write_table(self.model, ledger.bid.paths, ask, columns=strs(form, "columns")), "id")}
         return {"writeup_id": text(await write_up(self.model, ledger.bid.paths, ask), "id"), "table_id": ""}
