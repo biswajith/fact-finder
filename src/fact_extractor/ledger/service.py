@@ -16,6 +16,7 @@ import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
+from ..bid import keys
 from ..bid.build import build
 from ..bid.manifest import Bid, stamp
 from ..bid.reissue import bid_map, map_log
@@ -80,7 +81,7 @@ class Ledger:
 
     def _added(self) -> dict[str, str]:
         """When each document was added to the bid, by doc_id: the time kept on its entry, else the modification time of its
-        uploaded file; a document with neither is left out and never replaces a change of the bid team."""
+        uploaded file; a document with neither is left out and never follows a change of the bid team."""
         out: dict[str, str] = {}
         for d in self.bid.manifest().documents:
             path = self.bid.paths.file(d.file) if d.file else None
@@ -108,8 +109,7 @@ class Ledger:
             key = (_stamp(p.facts), _stamp(p.corrections), _stamp(p.conflicts), _stamp(p.manifest))
             if self._state is None or self._state[0] != key:
                 log = self._follow_reissues(self.log())
-                self._state = (key, replay(base, log, cite=self.cite, derived=self._derived(), issued=self._issued(), added=self._added(),
-                                              labels=self._labels()))
+                self._state = (key, replay(base, log, cite=self.cite, derived=self._derived(), issued=self._issued()))
             return self._state[1]
 
     def _fact(self, fact_id: str) -> Rec:
@@ -204,6 +204,38 @@ class Ledger:
             self._append([entries.make("set_value", source, fields={"key": clean, "value": value.strip(), "kind": kind},
                                        reason=reason or "")])
             return self.state().value(clean) or {}
+
+    def follow_documents(self) -> list[Rec]:
+        """Where a document added to the bid after the team set a key says something else, write what the chat would: one
+        `set_value` entry (source `document`, the document's ID and label in its fields) with the documents' value, so the team's value goes to `earlier` and undoing
+        the entry ("keep ours") takes it back (DECISIONS 7.5). Only over a value a person set (the newest live `set_value`
+        of the key came from the chat or the Values page); only where the document's facts give the documents' value and it
+        differs from the team's; nothing when the documents disagree among themselves (`needs_review`); and once for each
+        key and document, whether the entry is live or undone. Returns the entries written."""
+        with self.lock:
+            state = self.state()
+            log = self.log()
+            written = {(text(sub(e, "fields"), "key"), text(sub(e, "fields"), "doc_id")) for e in log
+                       if e.get("op") == "set_value" and e.get("source") == "document"}
+            team = {text(sub(e, "fields"), "key"): e for e in state.live if e.get("op") == "set_value"}
+            added, labels = self._added(), self._labels()
+            doc_of = {text(f, "fact_id"): text(f, "doc_id") for f in state.facts}
+            made: list[Rec] = []
+            for v in keys.values(state.facts, self._issued()):
+                key, e = text(v, "key"), team.get(text(v, "key"))
+                if e is None or e.get("source") not in ("chat", "ui") or not e.get("at") or text(v, "status") == "needs_review":
+                    continue
+                theirs = text(sub(e, "fields"), "value")
+                if keys.same(theirs, text(v, "value")):
+                    continue
+                docs = sorted((added[d], d) for d in {doc_of.get(i, "") for i in strs(v, "fact_ids")} if added.get(d))
+                found = next(((at, d) for at, d in docs if at > text(e, "at") and (key, d) not in written), None)
+                if found is not None:
+                    label = labels.get(found[1]) or "a document"
+                    made.append(entries.make("set_value", "document", reason=f"Replaced by {label}, added after the bid team's change",
+                                             fields={"key": key, "value": text(v, "value"), "kind": "update", "doc_id": found[1], "label": label}))
+            self._append(made)
+            return made
 
     @staticmethod
     def _checked_value(key: str, value: str, kind: str) -> str:

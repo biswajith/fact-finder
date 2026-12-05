@@ -144,8 +144,8 @@ def _choice(c: Rec, option: int | None, custom: str) -> tuple[str, str]:
 
 class _Replay:
     def __init__(self, base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None, derived: Sequence[Rec],
-                 issued: Mapping[str, str], added: Mapping[str, str], labels: Mapping[str, str]) -> None:
-        self.log, self.cite, self.issued, self.added, self.labels = log, cite, issued, added, labels
+                 issued: Mapping[str, str]) -> None:
+        self.log, self.cite, self.issued = log, cite, issued
         self.live = without_orphans(log, live_entries(list(log)))
         self.live_ids = {text(e, "id") for e in self.live}
         self.before: dict[str, Rec] = {}
@@ -180,8 +180,7 @@ class _Replay:
                 c["title"] = self.facts[strs(c, "fact_ids")[0]]["text"]
             _settle(c)
         ordered = document_order(list(self.facts.values()))
-        values = current_values(ordered, self.live, self.issued, added=self.added, labels=self.labels,
-                                 before=self.before)
+        values = current_values(ordered, self.live, self.issued, before=self.before)
         for c in self.conflicts.values():
             _settle_key(c, values)
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
@@ -287,12 +286,11 @@ class _Replay:
 
 
 def replay(base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None = None, derived: Sequence[Rec] = (),
-           issued: Mapping[str, str] | None = None, added: Mapping[str, str] | None = None,
-           labels: Mapping[str, str] | None = None) -> State:
+           issued: Mapping[str, str] | None = None) -> State:
     """Effective facts and conflicts: the base records with the live log entries applied in order. `derived` is the content
     of a bid's `conflicts.json`: each becomes a conflict of kind "document", resolved like a raised one. An `ungroup`
     entry clears the group of its facts."""
-    return _Replay(base, log, cite=cite, derived=derived, issued=issued or {}, added=added or {}, labels=labels or {}).run()
+    return _Replay(base, log, cite=cite, derived=derived, issued=issued or {}).run()
 
 
 __all__ = ["Citer", "State", "replay", "without_orphans"]

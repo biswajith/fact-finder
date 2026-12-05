@@ -46,6 +46,7 @@ class ReadingJob:
         writer = self.svc.models.writer(log)
 
         async def summarise() -> None:
+            ledger.follow_documents()  # before the summaries, so they see what a later document changed
             await writer.build_missing(ledger)
 
         client = self.svc.models.pictures(self.model, log)

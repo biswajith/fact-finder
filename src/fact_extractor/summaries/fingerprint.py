@@ -39,10 +39,12 @@ class Change:
     at: str  # when, as the log has it
     reason: str
     conflict: str = ""  # a value: the title of the conflict whose choice set it
+    document: str = ""  # a value a document set (its entry's source is "document"): the document's label, "a document" if none
 
     @property
     def by(self) -> str:
-        return ("set" if self.kind == "value" else "decided") + " by the bid team" + (f" {self.at[:10]}" if self.at else "")
+        who = self.document or "the bid team"
+        return ("set" if self.kind == "value" else "decided") + f" by {who}" + (f" {self.at[:10]}" if self.at else "")
 
     @property
     def label(self) -> str:
@@ -60,11 +62,14 @@ class Change:
         return {"kind": self.kind, "ref": self.ref, "label": self.label}
 
     def key(self) -> list[Json]:
-        return [self.id, self.kind, self.ref, self.title, self.now, self.was, [*self.fact_ids], self.at, self.reason, self.conflict]
+        base: list[Json] = [self.id, self.kind, self.ref, self.title, self.now, self.was, [*self.fact_ids], self.at, self.reason,
+                            self.conflict]
+        return [*base, self.document] if self.document else base  # a change not made by a document keeps its old fingerprint
 
 
 def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]:
-    """The keyed values the team set that a fact of the section states differently, each with the ID of the conflict whose
+    """The keyed values the team (or a document added after it) set that a fact of the section states
+    differently, each with the ID of the conflict whose
     choice set it ("" when it was set on its own) and its place in the log."""
     live = {text(e, "id"): e for e in state.live}
     place = {i: n for n, i in enumerate(live)}
@@ -81,8 +86,10 @@ def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]
         title = f"{text(v, 'thing')} {text(v, 'attribute').lower()}".strip() or text(v, "key")
         cid = text(e, "conflict_id")
         reason = text(e, "reason")
+        by_document = e.get("source") == "document"
         out.append((Change("", "value", text(v, "key"), title, text(v, "value"), was, tuple(text(f, "fact_id") for f in stating),
-                           text(e, "at"), "" if reason == titles.get(cid) else reason, titles.get(cid, "")), cid,
+                           text(e, "at"), "" if reason == titles.get(cid) else reason, titles.get(cid, ""),
+                           (text(sub(e, "fields"), "label") or "a document") if by_document else ""), cid,
                     place.get(text(v, "entry_id"), 0)))
     return out
 

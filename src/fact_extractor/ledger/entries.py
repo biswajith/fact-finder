@@ -2,10 +2,10 @@
 
 An entry is one line of the append-only log:
 
-    {"id": "c_<8 hex>", "at", "source": ui|chat, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
+    {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
 
 `op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
-`set_value`, `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says
+`set_value` (source `document`: a document added after the team's change of the value wrote it), `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says
 which, `fields.key` names the block or row). Entries are never changed or removed, and the log is never re-sorted: its order
 carries meaning (a resolve comes before the edits its choice made).
 """
@@ -22,7 +22,7 @@ from ..domain.types import Json
 from .errors import BadRequest
 
 EDITABLE = ("text", "category", "flags", "note")
-SOURCES = ("chat", "ui")
+SOURCES = ("chat", "ui", "document")
 VALUE_KINDS = ("correction", "update", "decision")
 
 

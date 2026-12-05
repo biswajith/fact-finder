@@ -25,7 +25,7 @@ from .bid.build import build
 from .bid.manifest import Bid, BidDocument, create_bid, slug
 from .bid.order import issue_order
 from .bid.steps import StepEvent
-from .domain.records import Rec, items, rec_list, strs
+from .domain.records import Rec, items, rec_list, strs, sub, text
 from .domain.units import Tagged
 from .eval.chat_eval import Result
 from .eval.label_score import Prediction
@@ -316,12 +316,17 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
         return _fail(f"no bid named {args.bid!r}")
     say = _say(bid)
     waiting = [d for d in bid.manifest().documents if d.confirmed and not d.result]
+    ledger = Ledger(bid)
     if not settings.has_api_key and not waiting:
-        print(f"{len(asyncio.run(process.settle(bid, None, None, say=say)))} facts in the bid's list: {bid.paths.facts}")
+        n = len(asyncio.run(process.settle(bid, None, None, say=say)))
+        for e in ledger.follow_documents():
+            print(f"{text(sub(e, 'fields'), 'key')}: {e['reason']}", file=sys.stderr)
+        print(f"{n} facts in the bid's list: {bid.paths.facts}")
         return 0
-    summaries, ledger = SummaryService(), Ledger(bid)
+    summaries = SummaryService()
 
     async def summarise() -> None:
+        ledger.follow_documents()  # before the summaries, so they see what a later document changed
         await summaries.build_missing(ledger)
 
     try:

@@ -8,6 +8,7 @@ import re
 import pytest
 from ledger_kit import FACTS, cite, fact, make_bid, make_ledger
 
+from fact_extractor.bid import keys
 from fact_extractor.domain.ledger import live_entries
 from fact_extractor.ledger import BadRequest, Conflict, Ledger, NotFound, entries
 
@@ -374,9 +375,12 @@ def test_a_set_value_in_the_feed_names_the_value_it_replaced(tmp_path):
     assert w.corrections()[0]["description"] == "Set Contract: Term to 5 years"  # undone: it replaced nothing now
 
 
-def award_bid(tmp_path, monkeypatch, *, added_at="", file_mtime=None):
-    """A bid whose Addendum 1 states the award as 22 Jan; the team set it to 2 Jan at 08:30:05 on 5 Dec."""
-    facts = [keyed("f_rfp", "award.date", "2027-01-08", doc="RFP"), keyed("f_add", "award.date", "2027-01-22", doc="ADD")]
+def award_bid(tmp_path, monkeypatch, *, added_at="", file_mtime=None, extra=(), silent=False, add_value="2027-01-22"):
+    """A bid whose Addendum 1 states the award as 22 Jan, replacing the RFP's 8 Jan (`extra` can state it again, unreplaced);
+    the team set it to 2 Jan at 08:30:05 on 5 Dec."""
+    facts = [keyed("f_rfp", "award.date", "2027-01-08", doc="RFP", flags=["replaced"]), keyed("f_add", "award.date", add_value, doc="ADD"), *extra]
+    if silent:  # the addendum states another key; the RFP's statement stands, unreplaced
+        facts = [keyed("f_rfp", "award.date", "2027-01-08", doc="RFP"), keyed("f_add", "award.notice", "2027-01-20", doc="ADD")]
     entry = {"no": 1, "doc_id": "ADD", "file": "1_a.pdf", "file_name": "a.pdf", "label": "Addendum 1", "issue_date": "2026-11-03"}
     documents = [{"no": 0, "doc_id": "RFP", "file": "0_r.pdf", "file_name": "r.pdf", "label": "RFP", "issue_date": "2026-10-01",
                   "added_at": "2026-11-01T00:00:00Z"}, {**entry, "added_at": added_at}]
@@ -389,23 +393,73 @@ def award_bid(tmp_path, monkeypatch, *, added_at="", file_mtime=None):
     return w
 
 
-def test_a_document_added_after_the_teams_change_takes_over_the_value_and_undo_still_works(tmp_path, monkeypatch):
+def test_a_document_added_after_the_teams_change_writes_one_entry_that_takes_over_the_value(tmp_path, monkeypatch):
     w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z")
+    assert w.state().value("award.date")["value"] == "2027-01-02"  # nothing changes until the app follows the documents
+    made = w.follow_documents()
+    assert [(e["source"], e["op"], e["fields"], e["reason"]) for e in made] == [
+        ("document", "set_value", {"key": "award.date", "value": "2027-01-22", "kind": "update", "doc_id": "ADD", "label": "Addendum 1"},
+         "Replaced by Addendum 1, added after the bid team's change")]
     v = w.state().value("award.date")
-    assert (v["value"], v["entry_id"], v["earlier"][-1]["value"]) == ("2027-01-22", None, "2027-01-02")
+    assert (v["value"], v["status"], v["entry_id"], v["earlier"][-1]["value"]) == ("2027-01-22", "decided", made[0]["id"], "2027-01-02")
+    assert v["reason"] == "Replaced by Addendum 1, added after the bid team's change"
     assert w.state().get("f_rfp")["value_now"]["value"] == "2027-01-22"
-    w.undo(w.log()[0]["id"])  # the change it replaced is taken back: nothing left to show
+    row = w.corrections()[0]  # in the change log, made by the document, with the value it replaced
+    assert (row["source"], row["fields"]["label"], row["description"]) == ("document", "Addendum 1", "Set Award: Date from 2027-01-02 to 2027-01-22")
+
+
+def test_following_the_documents_twice_writes_once(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z")
+    assert len(w.follow_documents()) == 1
+    assert w.follow_documents() == [] and len(w.log()) == 2
+
+
+def test_undoing_the_documents_entry_keeps_the_teams_value_and_it_is_not_written_again(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z")
+    w.undo(w.follow_documents()[0]["id"])  # "keep ours"
+    assert w.follow_documents() == []
     v = w.state().value("award.date")
-    assert (v["value"], v["status"] != "decided", v["earlier"]) == ("2027-01-22", True, [])
+    assert (v["value"], v["status"], [e["value"] for e in v["earlier"]]) == ("2027-01-02", "decided", ["2027-01-22"])  # only the documents' own
+    assert len(w.log()) == 3  # the team's change, the document's entry, the undo
 
 
-def test_a_document_added_before_the_teams_change_leaves_the_team_value(tmp_path, monkeypatch):
+def test_a_document_added_before_the_teams_change_writes_nothing(tmp_path, monkeypatch):
     w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T08:00:00Z")
+    assert w.follow_documents() == [] and w.state().value("award.date")["value"] == "2027-01-02"
+
+
+def test_a_document_silent_on_the_key_writes_nothing(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z", silent=True)
+    assert w.follow_documents() == [] and w.state().value("award.date")["value"] == "2027-01-02"
+
+
+def test_a_document_stating_the_teams_value_writes_nothing(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z", add_value="2027-01-02")
+    assert w.follow_documents() == []
+
+
+def test_documents_that_disagree_among_themselves_write_nothing_and_the_team_value_stands(tmp_path, monkeypatch):
+    other = keyed("f_add2", "award.date", "2027-01-29", doc="ADD")  # a second statement of the same source level, unreplaced
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z", extra=[other])
+    assert keys.values(w.state().facts)[0]["status"] == "needs_review"
+    assert w.state().value("award.date")["status"] == "decided"
+    assert w.follow_documents() == []
     assert w.state().value("award.date")["value"] == "2027-01-02"
 
 
-def test_a_document_without_added_at_counts_from_its_files_time_and_without_a_file_never_replaces(tmp_path, monkeypatch):
+def test_documents_alone_write_nothing(tmp_path):
+    facts = [keyed("f_rfp", "award.date", "2027-01-08", doc="RFP", flags=["replaced"]), keyed("f_add", "award.date", "2027-01-22", doc="ADD")]
+    documents = [{"no": 0, "doc_id": "RFP", "file": "0_r.pdf", "file_name": "r.pdf", "label": "RFP", "issue_date": "2026-10-01",
+                  "added_at": "2026-11-01T00:00:00Z"},
+                 {"no": 1, "doc_id": "ADD", "file": "1_a.pdf", "file_name": "a.pdf", "label": "Addendum 1", "issue_date": "2026-11-03",
+                  "added_at": "2026-12-05T09:29:34Z"}]
+    w = Ledger(make_bid(tmp_path, facts, documents=documents))
+    assert w.follow_documents() == [] and w.state().value("award.date")["value"] == "2027-01-22"  # the later issue wins, as before
+
+
+def test_a_document_without_added_at_counts_from_its_files_time_and_without_a_file_never_follows(tmp_path, monkeypatch):
     later = 1796463000  # 2026-12-05T09:30:00Z
-    assert award_bid(tmp_path / "a", monkeypatch, file_mtime=later).state().value("award.date")["value"] == "2027-01-22"
-    assert award_bid(tmp_path / "b", monkeypatch, file_mtime=later - 7200).state().value("award.date")["value"] == "2027-01-02"
-    assert award_bid(tmp_path / "c", monkeypatch).state().value("award.date")["value"] == "2027-01-02"
+    for sub, mtime, expected in (("a", later, "2027-01-22"), ("b", later - 7200, "2027-01-02"), ("c", None, "2027-01-02")):
+        w = award_bid(tmp_path / sub, monkeypatch, file_mtime=mtime)
+        w.follow_documents()
+        assert w.state().value("award.date")["value"] == expected

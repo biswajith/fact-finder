@@ -1,6 +1,7 @@
 """Row summaries per section: staleness, background rebuild, decisions, unverified rows, key dates. Offline."""
 
 import asyncio
+from dataclasses import replace
 
 import pytest
 from ledger_kit import FACTS, cite, fact
@@ -352,6 +353,17 @@ def test_a_value_the_team_set_is_a_citable_change_and_the_fact_keeps_its_wording
     assert msg[-1].endswith("|Customer approved changing the award date to January 2, 2027.")
     assert "the bid team's own decision" in S.system_for(S.DATES) and "the bid team's own decision" in S.system_for(S.REQUIREMENTS)
     assert "change ID" in S.system_for(S.DATES) and "change IDs" in S.system_for(S.REQUIREMENTS)
+
+
+def test_a_value_a_document_set_reads_as_set_by_that_document_and_changes_the_fingerprint(tmp_path):
+    ledger = _award_ledger(tmp_path)
+    facts, by_team = _dates(ledger)
+    ledger._append([entries.make("set_value", "document", reason="Replaced by Addendum 1, added after the bid team's change",
+                                 fields={"key": "award.date", "value": "2027-01-22", "kind": "update", "doc_id": "ADD", "label": "Addendum 1"})])
+    facts, made = _dates(ledger)
+    assert made[0].now == "2027-01-22" and made[0].by.startswith("set by Addendum 1 20")
+    assert S.user_message(facts, made).splitlines()[-1].startswith("C1|Award date: now 2027-01-22, was 2027-01-08 (facts 1)|set by Addendum 1 20")
+    assert by_team[0].by.startswith("set by the bid team 20") and made[0].key() != replace(by_team[0], now="2027-01-22").key()
 
 
 def test_a_row_citing_the_change_is_checked_and_one_giving_only_the_replaced_value_is_not(tmp_path):
