@@ -527,6 +527,22 @@ Per-type reading rules (`playbooks/*.md`):
       agreed with the customer, raised nothing, and then said it had "not registered" the conflict, a step that does not
       exist.
     - Sources: `bid/breaches.py`; `bid/process.py` `settle`; `bid/build.py` `_apply_answers`; `chat/prompts/system.md` rule 3.
+    - A conversation with the buyer breaks nothing; only an action can (2026-12-04, decided by the user). The app assumes a
+      call with the buyer was approved.
+      - Why: on the Caldera bid read on 2026-12-04, five questions our side asked on the discovery call (about timing, the
+        evaluation, the content library, who the contact is) were each raised as breaking the buyer's rule against
+        contacting other staff. The one real breach was a planned action in the notes: sending documents to a buyer's
+        engineer.
+      - The RULES prompt gained one paragraph: what was asked or discussed in a conversation the buyer took part in breaks
+        nothing by having been said; a plan breaks a rule only through an action apart from that conversation (contacting,
+        sending or delivering, submitting, meeting); an action promised during the conversation is judged like any other.
+      - Considered and dropped: showing the model each document's date, so that something said before a rule was issued
+        breaks nothing. A wrong or missing RFP date could excuse a real breach.
+      - A stored answer is asked again when its wording (`prompt`) is not the current one, as well as when the plans or
+        rules change. One with no `prompt` recorded counts as out of date. One call per bid, at its next build.
+      - Run once on that Caldera bid (one RULES call, 2026-12-04): the five questions were no longer raised, the planned
+        action still was, and no other conflict changed. A single run on one bid, so not a measurement.
+      - Which facts count as plans is unchanged: every current fact of our side.
 34. **RELATE sees who said a spoken unit, and their side.** (2026-12-02)
     - A unit from a call, the newer one or a candidate, is shown as `(name, side) text`, the side as buyer, buyer's
       adviser, bidder, another party or side not known. The prompt says to read we, our and us as the speaker's side.

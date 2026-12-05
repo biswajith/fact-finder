@@ -8,8 +8,10 @@ and the buyer's rules and gates (G and X, in a buyer document or said by the buy
 which plan breaks which rule. The answer is closed (plan and rule numbers); code turns each pair into the ladder's
 "breaks a rule" conflict, whose ID is fixed by its two facts, so a breach RELATE also found shows once.
 
-The answer is stored (`answers/breaches.json`) and asked for again only when the plans or the rules change; a call that
-failed stores nothing new, so the next run asks. With no client nothing is asked and the stored answer stays.
+The answer is stored (`answers/breaches.json`, with the `prompt` wording it was given with) and asked for again when the
+plans or the rules change, or when the wording is not the current one (a stored answer with no `prompt` counts as out of
+date); a call that failed stores nothing new, so the next run asks. With no client nothing is asked and the stored answer
+stays.
 """
 
 from __future__ import annotations
@@ -95,11 +97,11 @@ async def check_rules(facts: Sequence[Rec], client: LLMClient | None, *, stored:
                       cfg: Config | None = None) -> Rec:
     """What `breaches.json` holds: `{"plans": [ids], "rules": [ids], "breaks": [{"plan", "rules"}], "asked", "calls", "prompt"}`, `prompt` being the
     wording the answer was given with (a kept stored answer keeps its own; none stored before it was recorded).
-    Not asked again when the plans and rules are the ones the stored answer was given for; a failed call keeps the stored
-    answer; with no plan or no rule there is nothing to ask."""
+    Not asked again when the plans, the rules and the wording are the ones the stored answer was given for (none recorded:
+    out of date); a failed call keeps the stored answer; with no plan or no rule there is nothing to ask."""
     ps, rs = plans(facts), rules(facts)
     old: Rec = {**stored} if stored else {}
-    if old.get("plans") == _ids(ps) and old.get("rules") == _ids(rs):
+    if old.get("plans") == _ids(ps) and old.get("rules") == _ids(rs) and old.get("prompt") == rules_prompt():
         return {**old, "asked": False}
     if not ps or not rs:
         return {"plans": _ids(ps), "rules": _ids(rs), "breaks": [], "asked": False, "calls": []}

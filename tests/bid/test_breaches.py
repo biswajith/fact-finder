@@ -55,6 +55,9 @@ async def test_a_plan_is_checked_against_a_rule_of_a_later_document_and_asked_on
     assert again["prompt"] == got["prompt"]  # a kept answer keeps the wording it was given with
     old = {k: v for k, v in got.items() if k != "prompt"}  # stored before wordings were recorded
     assert "prompt" not in await B.check_rules(FACTS, None, stored=old)
+    asked = await B.check_rules(FACTS, ScriptedClient(answering("P2|R2\nEND|1\n", seen)), stored=old, cfg=FAST)
+    assert asked["asked"] and len(seen) == 2 and asked["prompt"] == B.rules_prompt()  # no wording recorded: out of date
+    seen.pop()
     more = [*FACTS, fact(4, "ADD", "p1.1", "No gifts to buyer staff.", cat="X")]
     changed = await B.check_rules(more, ScriptedClient(answering("P2|R2,R4\nEND|1\n", seen)), stored=got, cfg=FAST)
     assert changed["asked"] and len(seen) == 2 and len(changed["breaks"][0]["rules"]) == 2
@@ -142,3 +145,27 @@ async def test_a_breach_the_user_rejected_does_not_come_back_from_either_finder(
     ws.reject_relation(rel["id"])
     build(bid)
     assert breaches() == []  # neither RELATE's line nor the stored RULES answer raises it again
+
+
+async def test_a_stored_answer_given_with_another_wording_is_asked_again_and_a_current_one_is_not():
+    seen: list[str] = []
+    got = await B.check_rules(FACTS, ScriptedClient(answering("P2|R2\nEND|1\n", seen)), cfg=FAST)
+    stale = {**got, "prompt": "p_another_wording"}  # same plans and rules, other wording
+    again = await B.check_rules(FACTS, ScriptedClient(answering("END|0\n", seen)), stored=stale, cfg=FAST)
+    assert again["asked"] and again["breaks"] == [] and again["prompt"] == B.rules_prompt() and len(seen) == 2
+    kept = await B.check_rules(FACTS, ScriptedClient(answering("P1|R1\nEND|1\n", seen)), stored=got, cfg=FAST)
+    assert not kept["asked"] and kept["breaks"] == got["breaks"] and len(seen) == 2
+
+
+async def test_with_no_client_a_stored_answer_of_an_old_wording_stays_as_it_is():
+    got = await B.check_rules(FACTS, ScriptedClient(answering("P2|R2\nEND|1\n")), cfg=FAST)
+    stale = {**got, "prompt": "p_another_wording"}
+    kept = await B.check_rules(FACTS, None, stored=stale)
+    assert kept == {**stale, "asked": False}
+
+
+async def test_no_plan_or_no_rule_is_not_asked_on_every_build_whatever_the_wording():
+    seen: list[str] = []
+    first = await B.check_rules([PLAN, OTHER], ScriptedClient(answering("END|0\n", seen)), cfg=FAST)
+    again = await B.check_rules([PLAN, OTHER], ScriptedClient(answering("END|0\n", seen)), stored=first, cfg=FAST)
+    assert not first["asked"] and not again["asked"] and not seen and again["breaks"] == []
