@@ -74,6 +74,28 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
   one run the chat set the value without asking. The other failure was the eval's own, now fixed.
 - **Check first:** rerun 3 times on the fixed eval before deciding anything.
 
+### C5. A follow-up re-reads the facts the turn before already read
+
+- **Seen on:** the caldera bid, 2026-12-04, turns 7 to 9 (`runs/_bids/caldera/chat/s_d728486674fb.jsonl`). No eval case yet.
+- **What happens:**
+  - Turn 7, "what chart type fits the evaluation criteria?": the chat searches, finds criteria A–F with their points, and
+    answers "a horizontal bar chart". The plan is `answer_only`, so nothing waits for a yes.
+  - Turn 8, "okay, can you do that please": the facts from turn 7 aren't passed on, because that only happens after a
+    plan that waits for a yes or after the chat's own question (DECISIONS 9.39). The chat searches again and re-reads the
+    same six point facts, plus three more, before drawing the chart. About 146k input tokens over 7 model calls.
+  - Turn 9, "did you say horizontal because that's the only type you can render?": the question is about the chat, not the
+    bid. The chat still searches the bid for "supported chart types" and re-reads the six point facts to describe a chart
+    it had just drawn. Earlier replies show the chart only as `[[chart:c_…]]`, with no values. About 110k input tokens.
+- **Why:** the history holds only the text of questions and answers, never tool results (`chat/history.py`). That's on
+  purpose: values may change between turns, and it keeps prompts small. Chats like Claude keep tool results in the history
+  and lean on prompt caching. They drop old results only when the conversation gets long.
+- **Ideas, not decided:**
+  - Also pass on the facts after an `answer_only` turn that ends in a suggestion the customer may say yes to, re-read "as
+    they stand now" as 9.39 already does.
+  - When a reply contains a chart, let later turns see the chart's values and fact IDs, not just the placeholder.
+  - A question about what the chat can do (chart types, tools) shouldn't search the bid.
+  - Each one changes what the chat reads, so measure cost and the Durham cases with it.
+
 ## Left on purpose
 
 - **An empty plan update is refused.** When it starts carrying out a plan, the chat often sends a plan update with nothing
