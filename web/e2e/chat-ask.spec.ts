@@ -58,7 +58,7 @@ test('a click sends the choice, the date it names changes, and the card shows it
   await expect(card.getByText('Picked')).toHaveCount(1);
 });
 
-test('"None of these" puts the cursor in the message box and sends nothing', async ({ page, request }) => {
+test('"None of these" starts the answer in the message box, with the cursor after it, and sends nothing', async ({ page, request }) => {
   const chat = await askChat(page, 'Move the date to 2 January 2027');
   const card = chat.getByRole('group', { name: QUESTION });
   const box = chat.getByRole('textbox', { name: 'Message' });
@@ -67,6 +67,9 @@ test('"None of these" puts the cursor in the message box and sends nothing', asy
 
   await card.getByRole('button', { name: 'None of these' }).click();
   await expect(box).toBeFocused();
+  await expect(box).toHaveValue('None of these. I meant ');
+  await page.keyboard.type('the payroll go-live');
+  await expect(box).toHaveValue('None of these. I meant the payroll go-live');
   // the card is still waiting for an answer, and the chat holds no message but the question and its reply
   await expect(card.getByRole('button', { name: GO_LIVE })).toBeEnabled();
   await expect(card.getByRole('button', { name: 'None of these' })).toBeEnabled();

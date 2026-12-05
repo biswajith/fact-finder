@@ -16,8 +16,21 @@ const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?'
 
 interface Props { bid: string; draft: string; onClose: () => void }
 
-function Composer({ disabled, sending, draft, box, onSend }: { disabled: boolean; sending: boolean; draft: string; box: RefObject<ComponentRef<typeof TextArea> | null>; onSend: (t: string) => void }) {
+/** What "None of these" puts in the message box, so the customer sees where to write which one they meant. */
+const NONE_OF_THESE = 'None of these. I meant ';
+
+function Composer({ disabled, sending, draft, box, none, onSend }: { disabled: boolean; sending: boolean; draft: string; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
   const [input, setInput] = useState(draft);
+  useEffect(() => {
+    if (!none) return;
+    setInput(NONE_OF_THESE);
+    const frame = requestAnimationFrame(() => { // once the box holds the text: the cursor goes after it
+      const el = box.current?.getInputElement();
+      el?.focus();
+      el?.setSelectionRange(NONE_OF_THESE.length, NONE_OF_THESE.length);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [none, box]);
   const submit = () => { if (input.trim() && !sending && !disabled) { onSend(input.trim()); setInput(''); } };
   return (
     <div className={styles.form}>
@@ -96,6 +109,7 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
   const clear = useClearChat(bid);
   const chat = useChatStream(bid);
   const box = useRef<ComponentRef<typeof TextArea>>(null);
+  const [none, setNone] = useState(0); // "None of these" clicks: each fills the message box again
   const noKey = status.data !== undefined && !status.data.has_key;
   const waiting = waitingPlan(history.data, chat.pending);
   return (
@@ -107,9 +121,9 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
           <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>
         </div>
       </header>
-      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => box.current?.focus()} />
+      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => setNone((n) => n + 1)} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
-      <Composer key={draft} box={box} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
+      <Composer key={draft} box={box} none={none} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
     </aside>
   );
 }
