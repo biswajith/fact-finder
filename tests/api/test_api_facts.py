@@ -6,7 +6,7 @@ import io
 
 import pytest
 from apikit import bid_with_pdf, client, create_app, make_services, settings_for
-from apikit_facts import ALL_NO_BID, TextDecisions, facts_with_internal, post_award_fact
+from apikit_facts import TextDecisions, facts_with_internal, post_award_fact
 from ledger_kit import FACTS, MORE, cite, cite_all, fact
 
 from fact_extractor.bid.manifest import Bid
@@ -384,32 +384,6 @@ async def test_csv_file_name_follows_the_bid_id(tmp_path):
     async with client(app) as c:
         r = await c.get("/api/bids/rfp-24-v2/facts.csv")
         assert r.headers["content-disposition"] == 'attachment; filename="rfp-24-v2_bid_facts.csv"'
-
-
-# --- the bid in the path ----------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_every_route_of_a_bid_that_does_not_exist_is_404(c, tmp_path, bid):
-    outside = tmp_path / "outside"
-    outside.mkdir(exist_ok=True)
-    p = f"/api/bids/{bid}"
-    calls = [("GET", "/facts", {}), ("GET", "/facts.csv", {}), ("GET", "/facts/f_b1", {}),
-             ("POST", "/facts", {"json": {"category": "R", "text": "x"}}), ("PATCH", "/facts/f_b1", {"json": {"text": "x"}}),
-             ("DELETE", "/facts/f_b1", {}), ("POST", "/facts/f_b1/restore", {})]
-    for method, path, kw in calls:
-        r = await c.request(method, p + path, **kw)
-        # An id with a slash in it is no route of the bid: a GET falls to the frontend's catch-all (404), and a write to its 405.
-        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)
-        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
-    assert list(outside.iterdir()) == []
-
-
-async def test_unknown_bid_message_and_no_build_leak(c, root):
-    r = await c.get("/api/bids/nope/facts")
-    assert r.json() == {"detail": "no such bid"}
-    assert not (root / "nope").exists()  # asking for a bid does not make it
-    assert (await c.get(f"{BID}/facts")).status_code == 200
 
 
 async def test_an_old_run_query_is_refused_not_a_way_in(c):

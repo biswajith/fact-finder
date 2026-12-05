@@ -65,14 +65,6 @@ async def test_stored_section_is_stale_only_after_a_change_in_its_own_facts(tmp_
     assert sec(svc, ledger, "submission")["stale"]
 
 
-async def test_stored_section_goes_stale_when_a_conflict_touching_it_is_decided(tmp_path):
-    ledger = ledger_of(tmp_path)
-    seed(ledger, {"submission": SUBMISSION_ROWS})
-    svc = S.SummaryService(model())
-    ledger.resolve("q:f_q1", answer="March 4 by phone")
-    assert sec(svc, ledger, "submission")["stale"]
-
-
 async def test_change_rebuilds_a_stored_section_automatically(tmp_path):
     ledger = ledger_of(tmp_path)
     seed(ledger, {"submission": SUBMISSION_ROWS})

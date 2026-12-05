@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, canMove, cardTitle, drawn, find, hide, moveBy, moveTo, show, toBody, type Layout } from './overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, drawn, find, hide, moveBy, moveTo, show, toBody, type Layout } from './overviewLayout';
 
 const L: Layout = { columns: [['dates', 'gates', 'buyer'], ['submission', 'scoring']], hidden: ['contract'] };
 
@@ -26,7 +26,6 @@ describe('moving a card', () => {
     expect(moveBy(L, 'gates', 'right').columns).toEqual([['dates', 'buyer'], ['submission', 'gates', 'scoring']]);
     expect(moveBy(L, 'buyer', 'right').columns[1]).toEqual(['submission', 'scoring', 'buyer']);
     expect(moveBy(L, 'gates', 'left')).toBe(L);
-    expect([canMove(L, 'dates', 'up'), canMove(L, 'dates', 'right'), canMove(L, 'scoring', 'right')]).toEqual([false, true, false]);
   });
   it('finds a card', () => {
     expect([find(L, 'scoring'), find(L, 'contract')]).toEqual([{ col: 1, at: 1 }, null]);

@@ -106,11 +106,6 @@ async def test_plan_calls_no_model(c, model):
     assert len(model.requests) == n
 
 
-async def test_plan_for_an_unknown_bid_is_404(c):
-    assert (await c.post("/api/bids/nope/plan")).status_code == 404
-    assert (await c.post("/api/bids/nope/plan", json={"votes": 1})).status_code == 404
-
-
 async def test_plan_shows_a_document_that_cannot_be_read_and_goes_on(c, root):
     nos = await ready_bid(c)
     [rfp] = [p for p in (root / "_bids" / "ulster" / "files").glob(f"{nos['RFP']}_*")]

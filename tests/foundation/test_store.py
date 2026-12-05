@@ -193,15 +193,6 @@ def test_a_result_whose_folder_was_deleted_is_not_found(tmp_path: Path) -> None:
     assert store.find(KEY) is None
 
 
-def test_the_index_is_rebuilt_from_the_folders(tmp_path: Path) -> None:
-    store = _store(tmp_path)
-    saved = store.save(KEY, meta={}, documents={"facts": []})
-    (tmp_path / "_docs" / "index.json").unlink()
-    assert store.find(KEY) is None
-    assert store.rebuild_index() == 1
-    assert store.find(KEY) == saved
-
-
 def test_a_failed_save_leaves_nothing_behind(tmp_path: Path) -> None:
     store = _store(tmp_path)
     with pytest.raises(ValueError, match="unknown result files"):

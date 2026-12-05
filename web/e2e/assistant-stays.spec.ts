@@ -27,6 +27,7 @@ test('picking which facts the overview shows keeps the assistant open', async ({
   await page.getByRole('option', { name: 'Bid facts' }).click();
   await expect(page).toHaveURL(/view=Bid/);
   await expect(page).toHaveURL(/chat=1/);
+  await expect(page.getByRole('link', { name: /Risks/ })).toHaveAttribute('href', /flag=risk&view=Bid/);
   await expect(chat).toBeVisible();
 });
 

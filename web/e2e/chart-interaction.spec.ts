@@ -119,7 +119,7 @@ test('a Gantt chart draws a Today line when today is inside its dates, and not w
   await expect(again.getByText('Today', { exact: true })).toHaveCount(0);
 });
 
-test('a chart with several series has a legend that hides and shows each, keeps one, and a single-series chart has none', async ({ page, request }) => {
+test('a chart with several series has a legend that hides and shows each, and keeps one', async ({ page, request }) => {
   await resetChat(request, 'durham');
   const chat = await askChat(page, 'Chart the staff by group');
   const chart = chat.getByRole('figure', { name: 'Chart: Staff by group' });

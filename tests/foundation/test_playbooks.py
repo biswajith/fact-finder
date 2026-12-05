@@ -1,37 +1,14 @@
-"""Playbooks (playbooks/*.md): the rfp prompts are pinned byte for byte, the others load and are checked."""
-
-import json
-from pathlib import Path
+"""Playbooks (playbooks/*.md): they load and are checked (the prompts they build are pinned byte for byte in tests/test_prompt_snapshot.py)."""
 
 import pytest
 from conftest import ScriptedClient, task_name
 
 from fact_extractor import playbooks
-from fact_extractor import summaries as legacy_brief  # the BRIEF sections and prompt live in summaries/ now
-from fact_extractor.bid import group as legacy_group
-from fact_extractor.extract import Config, Job, extract, label, state, xref
-from fact_extractor.extract.check import CHECK_TASK
+from fact_extractor.extract import Config, Job, extract, label, state
 from fact_extractor.read import cut_pages, tag
 
-SNAPSHOT = json.loads((Path(__file__).parent / "prompt_snapshot.json").read_text(encoding="utf-8"))
 FAST = Config(backoff_base=0, warmup_timeout=1)
 RFP = playbooks.load("rfp")
-
-
-def test_rfp_prompts_are_unchanged():
-    ids = ["p1.1", "p1.2"]
-    assert playbooks.load("rfp").system() == SNAPSHOT["SYSTEM"]
-    assert playbooks.load("reissued-rfp").system() == SNAPSHOT["SYSTEM"]
-    assert label.label_task(ids, RFP) == SNAPSHOT["label_task"]
-    assert state.state_task(ids, RFP) == SNAPSHOT["state_task"]
-    assert CHECK_TASK == SNAPSHOT["CHECK_TASK"]
-    assert legacy_group.GROUP_SYSTEM == SNAPSHOT["GROUP_SYSTEM"]
-    assert xref.TASK == SNAPSHOT["xref_TASK"]
-    assert {s.key for s in legacy_brief.BRIEF_SECTIONS} == set(SNAPSHOT["brief"])
-    for sec in legacy_brief.BRIEF_SECTIONS:
-        cited = "the facts the text rests on. Fact numbers go only here"  # on purpose since: the column may hold change IDs (DECISIONS 8.3)
-        assert legacy_brief.brief_system(sec) == SNAPSHOT["brief"][sec.key].replace(
-            cited, "the facts the text rests on, and of the change IDs (C1, ...) it states. Fact numbers and change IDs go only here")
 
 
 def test_every_playbook_loads():

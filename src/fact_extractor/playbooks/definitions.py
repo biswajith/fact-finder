@@ -3,8 +3,8 @@
 The definitions, PRECEDENCE and FLAG_TESTS are read by the extractor, the unit-label pipeline and the label tools, so
 all of them read the categories and the flags the same way.
 The words live in `shared/categories.md` and `shared/flags.md`; the codes, their order and the precedence are here, because
-code reads them. Their bytes are part of the prompts, pinned by tests/foundation/prompt_snapshot.json
-and tests/test_prompt_snapshot.py.
+code reads them. Their bytes are part of the prompts, pinned by the prompt snapshot
+(tests/test_prompt_snapshot.py, tests/fixtures/prompts/).
 """
 
 from __future__ import annotations

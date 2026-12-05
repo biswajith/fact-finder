@@ -54,11 +54,5 @@ def make_bid(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = N
     return bid
 
 
-def make_run(root: Path, name: str = "b1", facts: list[dict] | None = None) -> Path:
-    """A bid called `name` in the runs folder `root`, built from `facts`; returns its `build/` folder (where `facts.json`,
-    `conflicts.json` and `report.json` are). The page opens it as the run `_bids/<name>`."""
-    return make_bid(root, FACTS if facts is None else facts, name=name, runs=root).paths.build
-
-
 def make_ledger(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = None, checker: Checker | None = None) -> Ledger:
     return Ledger(make_bid(tmp_path, facts, conflicts), checker)

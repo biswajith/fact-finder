@@ -151,19 +151,6 @@ class ResultStore:
                                  "created": created, "source_name": source[0] if source else "", "source_file": source_file}
         write_json(paths.meta, head)  # last: a folder without meta.json is not a result
 
-    def rebuild_index(self) -> int:
-        """Recover the index from the folders (the one place that scans them); returns how many results it found."""
-        entries: list[dict[str, Json]] = []
-        for meta_path in sorted(self.layout.docs.glob("*/*/meta.json")):
-            meta = read_json_or(meta_path, {})
-            if not isinstance(meta, dict):
-                continue
-            key = ResultKey(_text(meta.get("doc_id")), _text(meta.get("sha256")), _text(meta.get("version")))
-            entries.append(self._row(key, ResultId(meta_path.parent.name), _text(meta.get("created"))))
-        if entries or self.layout.docs.is_dir():
-            self._write_index(entries)
-        return len(entries)
-
     # --- reading a result ---------------------------------------------------------------
 
     def meta(self, stored: StoredResult) -> dict[str, Json]:

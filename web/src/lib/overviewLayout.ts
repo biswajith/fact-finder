@@ -52,7 +52,6 @@ export function moveBy(l: Layout, key: string, step: Step): Layout {
   return col === from.col ? l : moveTo(l, key, col, from.at);
 }
 
-export const canMove = (l: Layout, key: string, step: Step): boolean => moveBy(l, key, step) !== l;
 
 /** The column a card shown again, or a new one, goes to: the one with fewer cards (the left on a tie). */
 const shorter = (l: Layout): 0 | 1 => (l.columns[1].length < l.columns[0].length ? 1 : 0);

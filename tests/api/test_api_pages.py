@@ -116,16 +116,17 @@ async def test_an_unknown_fact_is_404(c, renderer):
     assert renderer.calls == []
 
 
-@pytest.mark.parametrize("name", ["x.png", "1", "1.jpg", "1.png.png", "-1.png", "1.PNG", ".png", "1.5.png", "a1.png", "1.png%20", "%2e%2e",
-                                  "..%2f1.png"])
+@pytest.mark.parametrize("name", ["x.png", "1", "1.jpg", "1.png.png", "-1.png", "1.PNG", ".png", "1.5.png", "a1.png", "1.png%20", "%2e%2e"])
 async def test_a_page_file_name_that_is_not_a_page_number_is_404(c, renderer, name):
     r = await c.get(f"{PAGE}/{name}")
-    assert r.status_code == 404 and "detail" in r.json()
+    assert r.status_code == 404 and r.json() == {"detail": "no such page"}
     assert renderer.calls == []
 
 
-async def test_a_malformed_page_file_name_says_no_such_page(c):
-    assert (await c.get(f"{PAGE}/x.png")).json() == {"detail": "no such page"}
+async def test_a_slash_in_a_page_file_name_reaches_no_page_route(c, renderer):
+    r = await c.get(f"{PAGE}/..%2f1.png")
+    assert r.status_code == 404 and "detail" in r.json()
+    assert renderer.calls == []
 
 
 async def test_an_unknown_document_number_is_404(c, renderer):

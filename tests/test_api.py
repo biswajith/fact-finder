@@ -66,7 +66,7 @@ def test_documents_without_pages_are_cut_into_pages_and_pages_may_repeat():
     n = 100
     doc, m = document_from_units("d", [U(f"k{i}", f"Unit number {i}.") for i in range(n)])
     assert len(doc.anchors) == n and doc.page_count == 3 and all(_ID.match(i) for i in doc.anchors)
-    sizes = [len(doc.ids_on_page(p)) for p in (1, 2, 3)]
+    sizes = [sum(a.page == p for a in doc.anchors.values()) for p in (1, 2, 3)]
     assert sizes == [40, 40, 20]
     assert [m[i] for i in doc.anchors] == [f"k{i}" for i in range(n)]
     # The same caller page again, after another: a new page for the model, still in order.

@@ -20,14 +20,14 @@ test('a widget described in words is proposed with the facts it would use, corre
   await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('Insurance requirements');
   const facts = dialog.getByRole('region', { name: 'The facts it uses' });
   await expect(facts.getByText(/^Uses \d+ facts: \d+ from the RFP and addenda/)).toBeVisible(); // facts by source, never by category
-  await expect(facts.getByRole('listitem').first()).toContainText('insurance');
+  await expect(facts.getByRole('listitem').filter({ hasText: /insurance/i })).not.toHaveCount(0);
 
   await facts.getByRole('textbox', { name: 'Not quite? Say what to add or leave out' }).fill('leave out umbrella');
   await facts.getByRole('button', { name: 'Apply' }).click();
   const corrections = facts.getByRole('list', { name: 'Corrections' });
   await expect(corrections.getByText(/^Left out facts about umbrella\. \(\d+ → \d+ facts\)$/)).toBeVisible();
   const left = corrections.getByRole('list', { name: 'Left out' }).getByRole('listitem');
-  await expect(left.first()).toBeVisible(); // the facts the correction cost, so a cut too far is seen
+  await expect(left).not.toHaveCount(0); // the facts the correction cost, so a cut too far is seen
   for (const item of await left.all()) await expect(item).toContainText(/umbrella/i);
   await expect(corrections.getByRole('list', { name: 'Taken in' })).toHaveCount(0);
 
@@ -89,7 +89,7 @@ test('a table described in words is tried, given a column in words, and shown ro
   await expect(tried.getByRole('columnheader')).toHaveText(['Deadline', 'Date', 'Source']);
   const uses = Number((await dialog.getByText(/^Uses \d+ facts/).textContent())?.match(/\d+/)?.[0]);
   await expect(tried.getByRole('row')).toHaveCount(uses + 1); // a row for each fact it uses, under the header
-  await expect(tried.getByRole('row').nth(1).getByRole('link', { name: /^Open fact / })).toBeVisible();
+  await expect(tried.getByRole('row').filter({ has: page.getByRole('link', { name: /^Open fact / }) })).toHaveCount(uses); // each fact's row links to the fact
   await expect(trial.getByText(`✓ Checked: every figure is in the facts cited`)).toBeVisible();
 
   const facts = dialog.getByRole('region', { name: 'The facts it uses' });

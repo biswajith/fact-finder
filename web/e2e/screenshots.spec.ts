@@ -32,8 +32,9 @@ test('the intake pages', async ({ page, request }) => {
   await expect(table.getByRole('row', { name: /Kickoff call\.json/ })).toContainText('Call transcript');
   await shot('02-intake-documents');
   await table.getByRole('row', { name: /RFP 2026-04\.pdf/ }).click();
-  await expect(page.getByRole('complementary', { name: /Details of RFP/ })).toBeVisible();
-  await page.waitForTimeout(400); // the panel slides in
+  const panel = page.getByRole('complementary', { name: /Details of RFP/ });
+  await expect(panel).toBeVisible();
+  await expect(panel).toHaveCSS('opacity', '1'); // the panel has finished sliding in
   await shot('02-intake-documents-details');
   await page.getByRole('button', { name: 'Close details' }).click();
 
@@ -60,15 +61,16 @@ test('the results pages', async ({ page, request }) => {
 
   // the overview is shown as read, before a change makes the scripted summary writer rewrite it
   await page.goto('/bids/durham/overview');
-  await expect(page.getByRole('region', { name: 'Key dates' }).getByRole('listitem').first()).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Key dates' }).getByRole('listitem')).not.toHaveCount(0);
   await shot('04-overview');
 
   // the facts: the list, a fact, and the chat with a plan that waits for a yes
   await page.goto('/bids/durham/facts');
   await expect(page.getByRole('status')).toContainText(/\d+ facts\./);
   await shot('03-facts-list');
+  const found = (await (await request.get(`${bid}/facts?q=solicitation`)).json()) as { items: { facts: { text: string }[] }[] };
   await page.getByRole('searchbox', { name: 'Search the facts' }).fill('solicitation');
-  await page.getByRole('link', { name: /solicitation/i }).first().click();
+  await page.getByRole('link', { name: found.items.flatMap((i) => i.facts)[0].text.slice(0, 50) }).click();
   await expect(page.getByRole('heading', { name: 'Where it comes from' })).toBeVisible();
   await shot('03-facts-detail');
   await page.getByRole('link', { name: 'Back to the facts' }).click();
@@ -93,10 +95,10 @@ test('the results pages', async ({ page, request }) => {
   await expect(page.getByRole('row', { name: /Meter to cash module: Users/ })).toBeVisible();
   await shot('05-values');
   await page.goto('/bids/durham/conflicts');
-  await expect(page.getByRole('article').first()).toBeVisible();
+  await expect(page.getByRole('article')).not.toHaveCount(0);
   await shot('06-conflicts');
   await page.goto('/bids/durham/changes');
-  await expect(page.getByRole('listitem', { name: /Edited a fact/ }).first()).toBeVisible();
+  await expect(page.getByRole('listitem', { name: /Edited a fact/ })).not.toHaveCount(0);
   await shot('07-changes');
   await page.goto('/bids/durham/dev');
   await expect(page.getByRole('grid', { name: 'Run report' })).toBeVisible();

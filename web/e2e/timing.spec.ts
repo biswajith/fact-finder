@@ -23,7 +23,7 @@ test('a turn card shows a bar of its stages, the biggest one in a sentence, and 
   await expect(bar).toHaveAccessibleName('Time by stage: Splitting the question 5.2 s, Looking things up 1.3 s, Writing the plan 2.5 s, '
     + 'Only ticking steps off 1.1 s, Writing the answer 2.7 s, Tools 1.3 s, Between steps 0.1 s');
   await expect(page.getByText('Most of the time: Splitting the question, 5.2 s (37%). The first words showed at 12.0 s.')).toBeVisible();
-  const legend = page.getByRole('list', { name: 'Seconds by stage' }).first();
+  const legend = page.getByRole('list', { name: 'Seconds by stage' }).filter({ hasText: 'Splitting the question 5.2 s' });
   await expect(legend.getByRole('listitem')).toHaveText(['Splitting the question 5.2 s', 'Looking things up 1.3 s', 'Writing the plan 2.5 s',
     'Only ticking steps off 1.1 s', 'Writing the answer 2.7 s', 'Tools 1.3 s', 'Between steps 0.1 s']);
   // the second turn is shorter: its own bar and sentence
@@ -51,7 +51,7 @@ test('the session has a table of where its time goes, the biggest stage first an
   const biggest = region.getByRole('row', { name: /^Splitting the question/ });
   await expect(biggest).toHaveAttribute('aria-current', 'true');
   await expect(region.getByRole('row', { name: /^Writing the answer/ })).not.toHaveAttribute('aria-current', 'true');
-  await expect(biggest.getByRole('cell').first()).toContainText('what the answer is made of before anything is looked up');
+  await expect(biggest.getByRole('cell', { name: /what the answer is made of/ })).toContainText('what the answer is made of before anything is looked up');
   await expect(region.getByText('Worth knowing')).toBeVisible();
   await expect(region.getByRole('listitem')).toHaveText(['1 of 2 questions were answered from the lookups alone.', '1 round only ticked steps off.']);
 });

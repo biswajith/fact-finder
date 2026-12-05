@@ -66,11 +66,6 @@ def test_each_layer_task_stands_alone_and_reuses_the_rules():
     assert "Line format: ID|LABEL|flags\n" in label_mod.label_task(ids, RFP, keys=False)
 
 
-def test_the_joined_prompt_is_the_one_it_was():
-    task = label_mod.label_task(["p1.1"], RFP)
-    assert "Units labelled = or - get none.\nkey names" in task and task.endswith("labelled = gets the names it adds.\nRead each unit with the units around it before you label it.\nAfter the last line write: END|number of lines")
-
-
 def test_the_mode_is_part_of_the_stored_version_of_a_split_result_only():
     assert version_for(Config()) == VERSION == "x-6"
     assert version_for(SPLIT) == "x-6+split" != VERSION

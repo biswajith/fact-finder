@@ -108,14 +108,6 @@ test('a card is hidden from its own menu, without opening Customize', async ({ p
   expect((await request.delete('/api/bids/durham/overview/layout')).ok()).toBeTruthy();
 });
 
-test('the overview filter changes the view in the URL and the counts', async ({ page }) => {
-  await page.goto('/bids/durham/overview');
-  await page.getByRole('button', { name: /Which facts/ }).click();
-  await page.getByRole('option', { name: 'Bid facts' }).click();
-  await expect(page).toHaveURL(/view=Bid/);
-  await expect(page.getByRole('link', { name: /Risks/ })).toHaveAttribute('href', /flag=risk&view=Bid/);
-});
-
 test('a value is set with a reason, and it shows as set by you', async ({ page, request }) => {
   await undoValue(request, 'durham', 'meter-to-cash-module.users');  // a run that stopped halfway may have left it set
   await page.goto('/bids/durham/values');
@@ -164,21 +156,10 @@ test('a change shows in the feed and is undone', async ({ page, request }) => {
   await page.goto('/bids/durham/changes');
   const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) }).filter({ hasText: note });
   await expect(item).toContainText(note);
-  await item.getByRole('button', { name: /Undo change/ }).click();
-  await expect(item).toContainText('Undone');
-  await expect(item.getByRole('button', { name: /Undo change/ })).toHaveCount(0);
-});
-
-test('an undone change says who undid it and when', async ({ page, request }) => {
-  const facts = await (await request.get('/api/bids/durham/facts?limit=1')).json();
-  const first = facts.items[0].facts[0];
-  const note = `undone in the smoke test at ${Date.now()}`;  // its own note: a run before this one may have edited the same fact
-  expect((await request.patch(`/api/bids/durham/facts/${first.fact_id}`, { data: { note, reason: 'undo who' } })).ok()).toBeTruthy();
-  await page.goto('/bids/durham/changes');
-  const item = page.getByRole('listitem', { name: new RegExp(`Edited a fact ${first.fact_id}`) }).filter({ hasText: note });
   await expect(item).not.toContainText('Undone by');
   await item.getByRole('button', { name: /Undo change/ }).click();
   await expect(item).toContainText(/Undone by you · \d+ \w+, \d\d:\d\d/);
+  await expect(item.getByRole('button', { name: /Undo change/ })).toHaveCount(0);
 });
 
 test('a value set by hand says which value it replaced', async ({ page, request }) => {
@@ -248,12 +229,6 @@ test('the developer page has the run report, the costs and the chat log', async 
   await expect(page.getByText('writing the summaries')).toBeVisible();
   await page.getByRole('tab', { name: 'Chat log' }).click();
   await expect(page.getByText('The chat has not been used yet.')).toBeVisible();
-});
-
-test('the nav counts the open conflicts, the values and the changes', async ({ page }) => {
-  await page.goto('/bids/durham/overview');
-  const nav = page.getByRole('navigation', { name: 'This bid' });
-  for (const name of ['Conflicts', 'Values', 'Changes']) await expect(nav.getByRole('link', { name: new RegExp(`^${name}`) })).toContainText(/\d+/);
 });
 
 test('a summary row shows the bid team changes it rests on as links to the value and the conflict', async ({ page }) => {

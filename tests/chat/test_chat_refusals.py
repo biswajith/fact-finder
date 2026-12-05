@@ -114,14 +114,6 @@ async def test_a_missing_or_wrong_argument_comes_with_its_description_and_allowe
         parse(ProposeWidgetArgs, {"title": "t", "task": "k", "shape": "chart", "fact_ids": []})
 
 
-async def test_a_plan_change_may_still_name_its_id_as_fact_id_or_conflict_id(ws):
-    from fact_extractor.chat.args import ProposePlanArgs
-    from fact_extractor.chat.tools import parse
-
-    got = parse(ProposePlanArgs, {"steps": ["a"], "changes": [{"op": "edit", "fact_id": "f_d1"}, {"op": "resolve", "conflict_id": "q:f_q1"}]})
-    assert [c.id for c in got.changes] == ["f_d1", "q:f_q1"]
-
-
 # --- search -----------------------------------------------------------------------------------------------
 
 

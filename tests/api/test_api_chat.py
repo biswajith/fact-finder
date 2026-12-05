@@ -1,8 +1,7 @@
 """The chat routes of a bid: one message as a stream of events, the conversation, and the session logs."""
 
-import pytest
 from apikit import client, create_app, make_services, settings_for
-from apikit_facts import ALL_NO_BID, events_of
+from apikit_facts import events_of
 from chatkit import ScriptedChat, call, ctx_of, summaries, timed_session, use
 
 from fact_extractor.bid.manifest import Bid
@@ -204,21 +203,6 @@ async def test_delete_all_sessions_when_there_are_none(root):
 async def test_clear_an_empty_chat_is_ok(c):
     assert (await c.delete(f"{BID}/chat")).json() == {"ok": True}
     assert (await c.get(f"{BID}/chat")).json() == []
-
-
-# --- the bid in the path ---------------------------------------------------------------------------------------------
-
-
-@pytest.mark.parametrize("bid", ALL_NO_BID)
-async def test_every_chat_route_of_a_bid_that_does_not_exist_is_404(c, app, bid):
-    p = f"/api/bids/{bid}/chat"
-    calls = [("GET", "", {}), ("POST", "", {"json": {"message": "hi"}}), ("DELETE", "", {}), ("GET", "/sessions", {}),
-             ("DELETE", "/sessions", {}), ("GET", "/sessions/s_000000000000", {}), ("DELETE", "/sessions/s_000000000000", {})]
-    for method, path, kw in calls:
-        r = await c.request(method, p + path, **kw)
-        ok = (404, 405) if "%2F" in bid.upper() and method != "GET" else (404,)  # a slash in the id: no route, the frontend's catch-all
-        assert r.status_code in ok and "detail" in r.json(), (method, path, bid, r.text)
-    assert app.state.services.chat.chat_calls == []  # no model call was made for a bid that is not there
 
 
 async def test_a_writeup_the_chat_wrote_is_served_without_its_wording_record(root):

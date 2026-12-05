@@ -177,7 +177,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
 ## Tests
 
 ```bash
-uv run pytest -q                       # no network; about 3,170 tests
+uv run pytest -q                       # no network; about 3,140 tests
 uv run mypy                            # strict, src/fact_extractor
 npm --prefix web run test              # vitest
 npm --prefix web run build && npm --prefix web run e2e   # Playwright against a scripted server

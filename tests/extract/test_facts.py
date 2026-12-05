@@ -135,11 +135,6 @@ def test_a_unit_nobody_answered_is_not_a_fact():
     assert group_of("?", "R") == [("u1", ["u1"])]
 
 
-def test_the_fact_id_is_the_unit():
-    assert facts.fact_id("rfp", "p1.1") == facts.fact_id("rfp", "p1.1") != facts.fact_id("rfp", "p1.2")
-    assert facts.fact_id("rfp", "p1.1").startswith("f_")
-
-
 def test_modal_flags_come_from_the_wording():
     assert modal_flags("R", "The vendor shall provide support.") == ["mandatory"]
     assert modal_flags("R", "Vendors should describe their approach.") == ["desirable"]

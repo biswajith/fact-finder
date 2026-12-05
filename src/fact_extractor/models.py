@@ -45,6 +45,3 @@ class TaggedDocument:
     anchors: dict[str, Anchor]  # insertion order = document order
     tagged_text: str
     page_count: int
-
-    def ids_on_page(self, page: int) -> list[str]:
-        return [a.id for a in self.anchors.values() if a.page == page]

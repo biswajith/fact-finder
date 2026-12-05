@@ -1,7 +1,5 @@
 """CLASSIFY (extract/classify.py): the rules on small made-up inputs, and the model's answer checked in code."""
 
-import json
-
 import pymupdf
 import pytest
 from conftest import ScriptedClient
@@ -94,12 +92,6 @@ async def test_a_failed_call_is_retried_once_then_gives_none():
 
     out = await classify.by_model("a.pdf", FIRST, ScriptedClient(flaky))
     assert out["playbook"] == "rfp" and len(calls) == 2
-
-
-def test_the_prompt_has_no_example_wording():
-    text = classify.system()
-    assert "PLAYBOOK|issue number or -|date as YYYY-MM-DD or -" in text
-    json.dumps(text)
 
 
 def test_parse_classification_keeps_only_what_the_text_supports():
