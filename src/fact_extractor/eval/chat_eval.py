@@ -2,13 +2,14 @@
 
 A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
-whether the agent had to ask first, what the last reply must say, and how the compliance matrix's rows ended
+whether the agent had to ask first, what the last reply must say, which kind of chart (line, bar or gantt) it must draw, and how the compliance matrix's rows ended
 (`chat_matrix.py`). Every message gets a plan that
 lists its changes, and `Settings.planning_approval` says when a plan waits for a yes: by what it would
 change (risky), never, or always. Every case runs once on its own copy of the bid, so no case sees
 another's changes and the stored bid is never touched.
 
-The runner plays the customer. A plan that waits for approval gets "Yes, go ahead."; a question gets
+The runner plays the customer. A case's `say` is one message, or a list of them sent in order, one per turn, whatever
+the agent replied (a user's own conversation: a vague request, then "I meant a Gantt chart"). After the last one, a plan that waits for approval gets "Yes, go ahead."; a question gets
 the case's `if_asked` once (a case that expects a question and gives none stops there). On a case
 that expects a question, a plan that waits counts as asking, since nothing has changed and the
 customer has a say: it is not approved, it gets `if_asked` too, or the conversation ends. So an
@@ -38,6 +39,8 @@ from ..bid.manifest import Bid
 from ..bid.stored import stored_of
 from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
+from ..chat.args import CHART_KINDS
+from ..chat.charts import stored_chart
 from ..chat.judge import planning_from
 from ..chat.timing import Timing, of_events, of_results
 from ..chat.vectors import Vectors, vectors_from
@@ -60,7 +63,8 @@ MAX_MESSAGES = 5  # customer messages in one conversation, the first included
 NOT_ASKED = "did not ask before changing facts"
 CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
 CASE_KEYS = {"id", "kind", "say", "expect", "if_asked", "on_plan", "given"}
-EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix"}
+EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart"}
+_CHART_MARK = re.compile(r"\[\[chart:(c_[0-9a-f]+)\]\]")
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
 ChatFn = Callable[[Agent, str], AsyncIterator[Rec]]  # `chat.chat`, or a stand-in for it
@@ -70,7 +74,7 @@ ChatFn = Callable[[Agent, str], AsyncIterator[Rec]]  # `chat.chat`, or a stand-i
 class Case:
     id: str
     kind: str
-    say: str
+    say: list[str]  # the customer's messages, in order
     expect: Rec
     if_asked: str = ""
     on_plan: str = APPROVE
@@ -148,10 +152,16 @@ def _case(raw: Json, seen: set[str]) -> Case:
     expect = sub(rec, "expect")
     if unknown := set(expect) - EXPECTATIONS:
         raise CaseError(f"{cid}: unknown expectation {', '.join(sorted(unknown))}")
+    if expect.get("chart") not in (None, *CHART_KINDS):
+        raise CaseError(f"{cid}: chart must be one of {', '.join(CHART_KINDS)}")
     given = recs(rec, "given")
     if any(not isinstance(g.get("option"), int) or not sub(g, "conflict") for g in given):
         raise CaseError(f"{cid}: each `given` choice needs a conflict (doc and text of a fact it holds) and an option number")
-    return Case(cid, str(rec["kind"]), " ".join(str(rec["say"]).split()), expect,
+    said = rec["say"] if isinstance(rec["say"], list) else [rec["say"]]
+    lines = [" ".join(str(s).split()) for s in said]
+    if not all(lines):
+        raise CaseError(f"{cid}: each message in say must say something")
+    return Case(cid, str(rec["kind"]), lines, expect,
                 text(rec, "if_asked"), text(rec, "on_plan") or APPROVE, given)
 
 
@@ -186,7 +196,7 @@ def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts
     out: Rec = {"answer": as_list(strs(e, "answer")), "asks": flag(e, "asks"),
                 "edits": named("edits"), "deletes": named("deletes"), "may_edit": named("may_edit"),
                 "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves")),
-                "matrix": resolve_rows(recs(e, "matrix"), rows, case.id)}
+                "matrix": resolve_rows(recs(e, "matrix"), rows, case.id), "chart": text(e, "chart")}
     conflict = sub(sub(e, "resolves"), "conflict")
     if conflict:
         sub(out, "resolves")["fact_id"] = locate(facts, conflict, case.id)
@@ -287,7 +297,7 @@ class Conversation:
     def __init__(self, case: Case, expect: Rec, ledger: Ledger, *, agent: Agent, chat: ChatFn) -> None:
         self.case, self.expect, self.ledger, self.agent, self.chat = case, expect, ledger, agent, chat
         self.res = Result(case.id, case.kind)
-        self.text = case.say  # what the customer says next; "" ends the conversation
+        self.text, *self.scripted = case.say  # what the customer says next ("" ends the conversation), and the scripted messages after it
         self.answered = False  # the customer has answered a question or a waiting plan once
         self.asked_before_change: bool | None = None
 
@@ -333,7 +343,10 @@ class Conversation:
         status = text(record, "status")
         res.turns.append({"customer": said, "assistant": text(reply, "text"), "status": status})
         if not res.error:
+            answered = self.answered
             self._answer(reply, status, before, changed=changed)
+            if self.scripted:  # the customer's next scripted message comes whatever the agent replied
+                self.text, self.answered = self.scripted.pop(0), answered
 
     def _answer(self, reply: Rec, status: str, before: int, *, changed: bool) -> None:
         """What the customer says to the turn that just ended."""
@@ -511,6 +524,15 @@ def _check_resolves(expect: Rec, o: Outcome) -> list[str]:
     return failed
 
 
+def _check_chart(expect: Rec, ledger: Ledger, reply: str) -> list[str]:
+    """The reply must carry a marker of a stored chart of the expected kind."""
+    kind = text(expect, "chart")
+    if not kind:
+        return []
+    kinds = {text(stored_chart(ledger.bid.paths, cid) or {}, "kind") for cid in _CHART_MARK.findall(reply)}
+    return [] if kind in kinds else [f"the reply draws no {kind} chart"]
+
+
 def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool) -> list[str]:
     """The checks that failed, in words; [] when the case passed. `reply` is the last thing the agent said."""
     o = _outcome(ledger)
@@ -519,7 +541,7 @@ def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool) -> list
         failed.append(NOT_ASKED)
     # the edits come first: an edit that a set value stood in for is not counted again as added information
     return (failed + _check_edits(expect, o) + _check_adds(expect, o) + _check_resolves(expect, o)
-            + check_matrix(expect, ledger))
+            + check_matrix(expect, ledger) + _check_chart(expect, ledger, reply))
 
 
 # --- the run and its report -----------------------------------------------------------------------

@@ -95,6 +95,8 @@ def _point(c: _Check, p: ChartPointArgs, seen: set[tuple[str, str]]) -> None:
 
 def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
     """A task the facts give dates for: drawn, or why not."""
+    if not t.start:
+        return None, "no start date: a milestone or deadline gives its one date as start, with no end"
     start, end = _iso(t.start), _iso(t.end)
     if start is None or (t.end and end is None):
         return None, "a date is not written YYYY-MM-DD"
@@ -134,7 +136,8 @@ def _task(c: _Check, t: ChartTaskArgs) -> None:
     else:
         drawn, why = _counted(c, t) if t.after else _dated(c, t)
     if drawn is None:
-        when = f" after {t.after}" if t.after else f" {t.start or ''}{' to ' + t.end if t.end else ''}"
+        dates = " to ".join(d for d in (t.start, t.end) if d)
+        when = f" after {t.after}" if t.after else f" {dates}" if dates else ""
         c.drop(f"{t.task}{when}: {why}", t.fact_ids)
     else:
         c.keep(drawn)

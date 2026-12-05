@@ -100,8 +100,8 @@ class ChartPointArgs(Args):
 
 class ChartTaskArgs(Args):
     task: Annotated[str, Field(description="the activity, phase or milestone")]
-    start: Annotated[str | None, Field(description="its start date, YYYY-MM-DD, as a fact states it; leave it out when a fact gives it only as a time after another task")] = None
-    end: Annotated[str | None, Field(description="its end date, YYYY-MM-DD, as a fact states it; leave it out for a milestone")] = None
+    start: Annotated[str | None, Field(description="its start date, YYYY-MM-DD, as a fact states it; a milestone or deadline gives its one date here, with no end; leave it out when a fact gives it only as a time after another task")] = None
+    end: Annotated[str | None, Field(description="its end date, YYYY-MM-DD, as a fact states it; only for a task that runs over a period, never for a milestone or deadline")] = None
     after: Annotated[str | None, Field(description="when a fact gives it only as a time after another task: that task's name, as given earlier in tasks")] = None
     offset: Annotated[float | None, Field(description="with after: the number of days, weeks or months the fact states")] = None
     offset_unit: Annotated[str | None, Field(json_schema_extra=choice(("days", "weeks", "months")))] = None

@@ -32,7 +32,7 @@ class Ctx:
     sent: set[str] = field(default_factory=set)  # fact and unit IDs search already returned in full this turn
     checker: Checker | None = None  # checks added facts against existing ones
     tlog: TurnLog | None = None
-    tools_run: int = 0  # successful tool calls this turn, other than update_plan and propose_plan
+    tools_run: int = 0  # tool calls this turn, failed ones too (a failure shows a step is wrong), other than update_plan and propose_plan
     exploring: bool = False  # before the plan: only tools that read work
     proposing: bool = False  # the last round before the plan: only propose_plan works
     proposed: Proposal | None = None  # the plan propose_plan gave

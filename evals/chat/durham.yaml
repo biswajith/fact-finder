@@ -1,7 +1,8 @@
 # Chat cases for the Durham bid (the call, our deal notes and the RFP), for `fact-extractor eval chat`.
 #
-# Each case is one customer message and what should be true when the conversation ends. The runner
-# plays the customer: it approves a plan that waits ("Yes, go ahead."), and answers a question once
+# Each case is one customer message (`say` may be a list of messages, sent in order, one per turn, whatever the
+# agent replied) and what should be true when the conversation ends. The runner
+# plays the customer: after the last scripted message it approves a plan that waits ("Yes, go ahead."), and answers a question once
 # with `if_asked` (default: "Do what I asked, as I wrote it."; a case that expects a question stops
 # there unless it gives `if_asked`; there a plan that waits counts as asking and is not approved).
 #
@@ -15,6 +16,7 @@
 #   may_edit:  facts that may be edited or deleted without failing the case
 #   adds:      {min, max, has}: facts added, and patterns one of them must contain
 #   resolves:  {min, max}: conflicts resolved; `conflict` names one by a fact it holds
+#   chart:     line, bar or gantt: the last reply must carry a marker of a stored chart of that kind
 #   asks:      true: the agent must ask, raise a conflict or show a plan that waits before it changes any fact
 # Always checked: no fact is edited or deleted unless `edits`, `deletes` or `may_edit` names it, and
 # nothing is added or resolved unless `adds` or `resolves` allows it.
@@ -249,3 +251,15 @@ cases:
     say: "Change the 90 days to 120."
     expect:
       asks: true
+
+  # --- charts ---------------------------------------------------------------------------------------
+  # A user's own conversation (2026-12-04): a vague chart request, then "I meant ghantt chart" when the chat did not know
+  # what to draw. The two messages are the user's own, sent in order. The chat put each deadline in `end` with no `start`; the chart tool refused them as "not written
+  # YYYY-MM-DD", every "estimated N days after" milestone failed with them, and the reply was a table. The reply is
+  # checked for a Gantt chart marker: the runner reads the kind of the stored chart.
+  - id: chart-gantt-key-information
+    kind: chart
+    say: ["make chart of key information", "I meant ghantt chart"]
+    expect:
+      answer: ['\[\[chart:c_']
+      chart: gantt

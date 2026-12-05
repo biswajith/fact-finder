@@ -149,6 +149,19 @@ async def test_plan_cannot_be_reworded_before_any_tool_result(ws, svc):
     assert "never to reword" in model.seen[0][-1]["content"]
 
 
+async def test_plan_can_be_reworded_after_a_tool_that_failed(ws, svc):
+    plan = planning("always")
+    await run(ws, svc, Tools([JSON_PLAN]), plan, "Check every deadline")
+    model = Tools(
+        [call("get_fact", fact_id="f_missing"), call("update_plan", "call_2", done=[1], revise=["Answer"])],  # the failed lookup shows a step is wrong
+        ["Done."],
+    )
+    events = await run(ws, svc, model, plan, "go ahead")
+    tools = [e for e in events if e["type"] == "tool"]
+    assert [(e["name"], e["ok"]) for e in tools] == [("get_fact", False), ("update_plan", True)]
+    assert events[-1]["message"]["planning"]["steps"][-1] == {"step": "Answer", "done": False}
+
+
 async def test_revise_equal_to_the_steps_left_is_no_revision_even_before_a_tool_result(ws, svc):
     plan = planning("always")
     await run(ws, svc, Tools([JSON_PLAN]), plan, "Check every deadline")

@@ -15,7 +15,7 @@ async def run_logged(s: TurnState, c: ToolCall, round_no: int) -> ToolRun:
     started = time.monotonic()
     run = await run_tool(s.ctx, c)
     ok = bool(run.event["ok"])
-    if ok and c.name not in PLANNING_TOOLS:
+    if c.name not in PLANNING_TOOLS:
         s.ctx.tools_run += 1
     args = clip_json(parsed_args(c))
     summary = summary_of(run.result)

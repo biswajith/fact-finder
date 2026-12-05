@@ -146,3 +146,43 @@ async def test_a_chart_reaches_the_reply_through_compose_when_the_draft_is_cut(t
     asked = str(model.seen[2])  # compose is sent the tool result with its marker, and none of the cut text
     assert f"[[chart:{cid}]]" in asked and "Zq9" not in asked
     assert events[-1]["message"]["text"] == "Here it is."
+
+
+async def test_a_start_only_milestone_is_drawn_and_a_task_counted_after_it_too(tmp_path):
+    ledger = make_ledger(tmp_path, SCHEDULE)
+    got = await use(ctx_of(ledger, summaries()), "chart", kind="gantt", title="Schedule", tasks=[
+        {"task": "Proposals due", "start": "2024-06-10", "fact_ids": ["f_due"]},
+        {"task": "Shortlist", "after": "Proposals due", "offset": 30, "fact_ids": ["f_short"]},
+    ])
+    tasks = stored_chart(ledger.bid.paths, got["chart_id"])["tasks"]
+    assert [(t["task"], t["start"], t["end"]) for t in tasks] == [
+        ("Proposals due", "2024-06-10", ""), ("Shortlist", "2024-07-10", "")]
+    assert got["dropped"] == []
+
+
+async def test_an_end_only_task_is_refused_with_why_and_a_task_counted_after_it_fails(tmp_path):
+    ledger = make_ledger(tmp_path, SCHEDULE)
+    with pytest.raises(ToolError) as err:
+        await use(ctx_of(ledger, summaries()), "chart", kind="gantt", title="Schedule", tasks=[
+            {"task": "Proposals due", "end": "2024-06-10", "fact_ids": ["f_due"]},
+            {"task": "Shortlist", "after": "Proposals due", "offset": 30, "fact_ids": ["f_short"]},
+        ])
+    said = str(err.value)
+    assert ("Proposals due 2024-06-10: no start date: a milestone or deadline gives its one date as start, with no end"
+            in said)
+    assert "Shortlist after Proposals due: no task 'Proposals due' is drawn before it" in said
+
+
+async def test_a_task_with_no_date_and_a_task_with_a_bad_date_get_their_own_reasons(tmp_path):
+    ledger = make_ledger(tmp_path, SCHEDULE)
+    got = await use(ctx_of(ledger, summaries()), "chart", kind="gantt", title="Schedule", tasks=[
+        {"task": "Proposals due", "start": "2024-06-10", "fact_ids": ["f_due"]},
+        {"task": "Nothing", "fact_ids": ["f_due"]},
+        {"task": "Written out", "start": "June 10, 2024", "fact_ids": ["f_due"]},
+        {"task": "Written end", "start": "2024-06-10", "end": "June 10, 2024", "fact_ids": ["f_due"]},
+    ])
+    no_start = "no start date: a milestone or deadline gives its one date as start, with no end"
+    assert got["dropped"] == [
+        f"Nothing: {no_start}",
+        "Written out June 10, 2024: a date is not written YYYY-MM-DD",
+        "Written end 2024-06-10 to June 10, 2024: a date is not written YYYY-MM-DD"]

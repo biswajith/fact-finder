@@ -34,7 +34,8 @@ def expect(**kw):
 
 
 def case(**kw):
-    return E.Case("c", "change", kw.pop("say", "Fix it"), {}, **kw)
+    say = kw.pop("say", "Fix it")
+    return E.Case("c", "change", [say] if isinstance(say, str) else say, {}, **kw)
 
 
 @pytest.fixture
@@ -194,12 +195,50 @@ async def test_after_the_customer_answered_a_plan_is_approved(facts_path):
     assert [t["customer"] for t in res.turns] == ["Fix it", "The March 3 one.", E.APPROVE, E.APPROVE, E.APPROVE]
 
 
+async def test_scripted_messages_are_sent_in_order_whatever_the_agent_replied(facts_path):
+    say = ["make chart of key information", "I meant ghantt chart"]
+    res = await play(case(say=say), expect(), facts_path, ScriptedChat([PLAN], ["Which chart do you mean?"], ["Done."]), planning("revise"))
+    assert [t["customer"] for t in res.turns][:2] == say  # the first reply is a waiting plan, not approved
+    res = await play(case(say=say), expect(), facts_path, ScriptedChat(["Which chart do you mean?"], ["Done."]))
+    assert [t["customer"] for t in res.turns] == say  # the first reply is a question, not answered
+    res = await play(case(say=say, if_asked="The first."), expect(), facts_path, ScriptedChat(["Which?"], ["Which?"], ["Done."]))
+    assert [t["customer"] for t in res.turns] == [*say, "The first."]  # after the last message, a question is answered once
+
+
+def test_say_may_be_a_list_of_messages(tmp_path):
+    path = tmp_path / "c.yaml"
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: chart, say: [hi,  'there  you'], expect: {}}\n  - {id: y, kind: chart, say: hi, expect: {}}")
+    assert [c.say for c in E.load(path)[1]] == [["hi", "there you"], ["hi"]]
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: chart, say: [hi, ''], expect: {}}")
+    with pytest.raises(E.CaseError, match="each message"):
+        E.load(path)
+
+
 def test_check_scores_a_ledger_nobody_changed(facts_path):
     ledger = facts_path()
     assert E.check(expect(), ledger, reply="", asked_first=False) == []
     x = expect(answer=["hello"], asks=True, adds={"min": 1, "max": 2}, resolves={"min": 1})
     assert E.check(x, ledger, reply="bye", asked_first=False) == [
         "the reply does not say /hello/", E.NOT_ASKED, "added 0 facts, expected 1 to 2", "resolved 0 conflicts, expected 1"]
+
+
+def test_the_chart_expectation_needs_a_stored_chart_of_that_kind_in_the_reply(facts_path):
+    from fact_extractor.chat.charts import store_chart
+
+    ledger = facts_path()
+    cid = store_chart(ledger.bid.paths, {"kind": "line", "title": "T", "tasks": []})["id"]
+    want = expect(chart="gantt")
+    assert E.check(want, ledger, reply="No chart.", asked_first=False) == ["the reply draws no gantt chart"]
+    assert E.check(want, ledger, reply=f"Here.\n[[chart:{cid}]]", asked_first=False) == ["the reply draws no gantt chart"]
+    assert E.check(expect(chart="line"), ledger, reply=f"Here.\n[[chart:{cid}]]", asked_first=False) == []
+    assert E.check(expect(), ledger, reply="", asked_first=False) == []
+
+
+def test_load_refuses_a_chart_kind_that_is_not_one(tmp_path):
+    path = tmp_path / "cases.yaml"
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: chart, say: hi, expect: {chart: pie}}")
+    with pytest.raises(E.CaseError, match="chart must be one of"):
+        E.load(path)
 
 
 async def test_run_keeps_the_chosen_cases_repeats_them_and_reports_each(tmp_path):
