@@ -47,7 +47,7 @@ def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
     if fact is None:
         raise ToolError(f"no fact {cid}; use only IDs from the tools")
     if op == "edit" and strict:
-        warn_once_in_conflict(ctx, cid)
+        warn_once_in_conflict(ctx, cid, planning=True)
     return Change(op, cid, is_record(ctx, fact))
 
 

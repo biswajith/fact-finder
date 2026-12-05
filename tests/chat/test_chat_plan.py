@@ -618,7 +618,7 @@ async def test_editing_a_fact_in_an_open_conflict_is_sent_back_once(ws, svc):
     events = await run(ws, svc, model, listed("never"), "Bids are due March 5")
     tools = [e for e in events if e["type"] == "tool"]
     assert [e["ok"] for e in tools] == [False, True, True]
-    assert "is part of open conflict" in tools[0]["label"] and "resolve_conflict" in tools[0]["label"]
+    assert "is part of open conflict" in tools[0]["label"] and "op: resolve, id: q:f_q1" in tools[0]["label"]
     assert ws.state().get("f_d1")["text"] == "Bids due March 5"
 
 

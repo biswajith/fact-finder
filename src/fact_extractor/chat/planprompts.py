@@ -45,6 +45,8 @@ NOT_MADE_NOTE = "\n\nNot changed, though the plan listed them: {ids}."
 
 IN_CONFLICT = load(_pkg, "prompts/plan-in-conflict.md", slots=("fact_id", "conflict_id", "title"))
 
+IN_CONFLICT_PLANNING = load(_pkg, "prompts/plan-in-conflict-planning.md", slots=("fact_id", "conflict_id", "title"))
+
 PLANNING_OVER = load(_pkg, "prompts/plan-over.md")
 
 # The plan was one step, the answer, from what the lookups returned (DECISIONS 9.33): no tool runs after planning.

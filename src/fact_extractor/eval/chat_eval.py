@@ -450,11 +450,14 @@ def _outcome(ledger: Ledger) -> Outcome:
     own = [e for e in live if not e.get("conflict_id")]  # a resolved conflict's own changes are part of resolving it
     # an edit that writes back what the fact already said changes nothing, and is not held against the agent
     edited = {text(e, "fact_id") for e in own if e.get("op") == "edit" and e.get("fields") != state.before.get(text(e, "id"))}
+    # a key conflict is settled by setting its value (set_value), not by resolve_conflict; the copy starts as extracted, so
+    # a key conflict that now shows resolved was settled in this conversation
+    settled = {text(c, "id") for c in state.conflicts if c.get("origin") == "key" and c.get("status") == "resolved"}
     return Outcome(
         state, edited,
         {text(e, "fact_id") for e in own if e.get("op") == "delete"},
         [e for e in own if e.get("op") == "add"],
-        {text(e, "conflict_id") for e in live if e.get("op") == "resolve"},
+        {text(e, "conflict_id") for e in live if e.get("op") == "resolve"} | settled,
         {text(sub(e, "fields"), "key"): text(sub(e, "fields"), "value") for e in own if e.get("op") == "set_value"})
 
 

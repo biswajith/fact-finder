@@ -20,7 +20,7 @@ from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
 from .plan import MAX_REPLANS
-from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
 from .points import doc_no
 from .search import documents_of
 
@@ -41,13 +41,15 @@ def open_conflict(ctx: Ctx, fact_id: str) -> Rec | None:
     return next((c for c in ctx.ledger.state().conflicts if c.get("status") == "open" and fact_id in strs(c, "fact_ids")), None)
 
 
-def warn_once_in_conflict(ctx: Ctx, fact_id: str) -> None:
+def warn_once_in_conflict(ctx: Ctx, fact_id: str, *, planning: bool = False) -> None:
     """Refuse, once per fact and turn, to edit a fact that sits in an open conflict: a customer who chose a side means
-    resolve_conflict, and a model that edits the fact instead leaves the conflict open (seen live 2026-11-25)."""
+    resolve_conflict, and a model that edits the fact instead leaves the conflict open (seen live 2026-11-25). While planning
+    nothing can be changed, so the plan is told to list the resolve as a change instead (live 2026-12-05)."""
     conflict = open_conflict(ctx, fact_id)
     if conflict is not None and fact_id not in ctx.conflict_warned:
         ctx.conflict_warned.add(fact_id)
-        raise ToolError(fill(IN_CONFLICT, fact_id=fact_id, conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120]))
+        said = IN_CONFLICT_PLANNING if planning else IN_CONFLICT
+        raise ToolError(fill(said, fact_id=fact_id, conflict_id=str(conflict["id"]), title=text(conflict, "title")[:120]))
 
 
 def check_phase(ctx: Ctx, name: str, changes: bool) -> None:

@@ -313,6 +313,18 @@ def search_one(c: Corpus, q: Query, sent: set[str], *, expand: bool = True) -> R
     return res
 
 
+def _multi_note(q: Query, asked: int, entries: Sequence[Rec]) -> str:
+    """What a search of several queries says about what it cut: queries left out, the per-query cap, and what `more` means."""
+    notes = [f"Only the first {MAX_QUERIES} queries were run."] if asked > MAX_QUERIES else []
+    if not q.section and q.limit is not None and q.limit > MULTI_QUERY_LIMIT:
+        notes.append(f"Each query got at most {MULTI_QUERY_LIMIT} hits, though limit {q.limit} was asked. To see more for one, "
+                     "search it alone (query, not queries) with a higher limit, up to 50.")
+    if any("more" in e for e in entries):
+        notes.append("more is how many matches of that query are not shown. To see them, search that query alone "
+                     "(query, not queries) with limit up to 50.")
+    return " ".join(notes)
+
+
 def search(c: Corpus, q: Query, queries: list[str] | None, *, sent: set[str], near: Sequence[Mapping[str, int]] | None = None) -> Rec:
     """One query (`q.query`), or several in one call, so independent lookups cost one model round, not one each. With several,
     each query gets its own hits under the same filters, capped so that several cannot fill the context. `near`, one per
@@ -323,6 +335,7 @@ def search(c: Corpus, q: Query, queries: list[str] | None, *, sent: set[str], ne
         raise ToolError("queries must be a non-empty list of strings")
     cap = limit_of(q.limit, SECTION_LIMIT) if q.section else min(limit_of(q.limit, MULTI_QUERY_LIMIT), MULTI_QUERY_LIMIT)
     results: list[Json] = []
+    entries: list[Rec] = []
     for n, one in enumerate(queries[:MAX_QUERIES]):
         by_meaning = near[n] if near and n < len(near) else None
         r = search_one(c, Query(one, q.section, q.label, q.category, q.flag, q.status, q.edited, cap, q.exclude, by_meaning), sent)
@@ -330,9 +343,11 @@ def search(c: Corpus, q: Query, queries: list[str] | None, *, sent: set[str], ne
         if r.get("more"):
             entry["more"] = r["more"]
         results.append(entry)
+        entries.append(entry)
     out: Rec = {"results": results}
-    if len(queries) > MAX_QUERIES:
-        out["note"] = f"Only the first {MAX_QUERIES} queries were run."
+    note = _multi_note(q, len(queries), entries)
+    if note:
+        out["note"] = note
     return out
 
 

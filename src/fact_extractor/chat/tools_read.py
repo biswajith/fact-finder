@@ -233,6 +233,11 @@ def _others(v: Rec, state: State, *, documents: Documents, full: bool) -> Rec:
     return out
 
 
+NEEDS_REVIEW_NOTE = ("A value with status needs_review is in an open conflict, and the value shown is only the one picked for now. "
+                     "When the customer chooses a value, call set_value with kind decision and that value, even when it is the "
+                     "value shown: that settles it and closes the conflict.")
+
+
 def value_view(v: Rec, state: State, documents: Documents, *, full: bool = True) -> Rec:
     """One key's current value. `full` adds where each value comes from."""
     out: Rec = {"key": v["key"], "value": v["value"]}
@@ -272,6 +277,8 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
         out["more"] = len(rows) - MAX_VALUES
     if not rows:
         out["note"] = "No keyed value matches. A value without a key is in the facts: use search."
+    if any(v["status"] == "needs_review" for v in rows[:MAX_VALUES]):
+        out["note"] = NEEDS_REVIEW_NOTE
     return out
 
 

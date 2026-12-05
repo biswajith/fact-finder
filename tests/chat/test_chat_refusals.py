@@ -249,3 +249,31 @@ async def test_update_plan_with_nothing_to_do_says_what_to_give(ws):
         with pytest.raises(ToolError, match=r"give done \(the numbers of the steps now done\) or revise"):
             await use(ctx, "update_plan", **args)
     assert (await use(ctx, "update_plan", done=[1]))["steps_left"] == []
+
+
+async def test_several_queries_with_a_big_limit_say_the_cap_and_a_cut_entry_says_what_more_means(ws):
+    ctx = ctx_of(ws, summaries())
+    big = await use(ctx, "search", queries=["bids", "questions"], limit=50)
+    assert "Each query got at most 6 hits, though limit 50 was asked" in big["note"] and "search it alone (query, not queries)" in big["note"]
+    assert all(len(r["hits"]) <= 6 for r in big["results"])
+    cut = await use(ctx_of(ws, summaries()), "search", queries=["bids", "questions"], limit=1)
+    assert any(r.get("more") for r in cut["results"])
+    assert cut["note"].startswith("more is how many matches of that query are not shown") and "Each query got" not in cut["note"]
+    plain = await use(ctx_of(ws, summaries()), "search", queries=["bids"])
+    assert "Each query got" not in plain.get("note", "") and "more is" not in plain.get("note", "")
+    alone = await use(ctx_of(ws, summaries()), "search", query="bids", limit=50)
+    assert "Each query got" not in alone.get("note", "")
+
+
+async def test_planning_an_edit_of_a_fact_in_an_open_conflict_says_to_list_the_resolve_and_proposing_again_is_accepted(ws):
+    ctx = ctx_of(ws, summaries())
+    ctx.plan, ctx.replans = [Step("Read")], 0
+    args = dict(steps=["Edit [f_d1]", "Answer"], changes=[{"op": "edit", "id": "f_d1"}])
+    with pytest.raises(ToolError) as e:
+        await use(ctx, "propose_plan", **args)
+    said = str(e.value)
+    assert f"list {{op: resolve, id: q:f_q1}} in the plan's changes instead of this change" in said
+    assert "call propose_plan again as it is: it will be accepted" in said and "resolve_conflict" not in said
+    assert ctx.replans == 0 and ctx.proposed is None
+    got = await use(ctx, "propose_plan", **args)
+    assert got["ok"] is True and [(c.op, c.id) for c in ctx.proposed.changes] == [("edit", "f_d1")]

@@ -70,7 +70,8 @@
       "type": "boolean"
      },
      "limit": {
-      "type": "integer"
+      "type": "integer",
+      "description": "hits per query: default 10, at most 50 for one query; with queries, at most 6 per query"
      }
     },
     "required": []

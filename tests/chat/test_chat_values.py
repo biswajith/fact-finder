@@ -8,6 +8,7 @@ from ledger_kit import cite, fact
 from fact_extractor.bid import keys as K
 from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.chat.errors import ToolError
+from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE
 from fact_extractor.chat.tools_write import OPEN_CONFLICT_NOTE, RECORDS_NOTE
 
 
@@ -103,3 +104,30 @@ async def test_set_value_asks_which_value_when_the_customer_named_none_of_severa
     assert ledger.log() == []  # nothing was changed
     ctx.said = "The payroll users are now 75."
     assert (await use(ctx, "set_value", key="payroll.users", value="75"))["new"] == "75"
+
+
+async def test_get_values_on_a_value_in_an_open_conflict_says_how_to_settle_it_and_setting_the_shown_value_closes_it(tmp_path):
+    ledger = bid(tmp_path)
+    ctx = ctx_of(ledger, summaries())
+    got = await use(ctx, "get_values", keys=["portal.users"])
+    assert got["values"][0]["status"] == "needs_review" and got["note"] == NEEDS_REVIEW_NOTE
+    assert "note" not in await use(ctx, "get_values", keys=["contract.term"])
+    key_conflict = next(c for c in ledger.state().conflicts if c["origin"] == "key")
+    assert key_conflict["status"] == "open"
+    ctx.said = "Keep the RFP's 40."
+    await use(ctx, "set_value", key="portal.users", value="40", kind="decision", reason="the customer chose 40")
+    after = ledger.state()
+    assert next(c for c in after.conflicts if c["id"] == key_conflict["id"])["status"] == "resolved"
+    assert next(v for v in after.values if v["key"] == "portal.users")["status"] == "decided"
+
+
+async def test_the_chat_eval_counts_a_key_conflict_settled_by_its_value_as_resolved_not_as_added(tmp_path):
+    from fact_extractor.eval import chat_eval as E
+    ledger = bid(tmp_path)
+    ctx = ctx_of(ledger, summaries())
+    ctx.said = "Keep the RFP's 40."
+    await use(ctx, "set_value", key="portal.users", value="40", kind="decision", reason="the customer chose 40")
+    fact_id = next(c for c in ledger.state().conflicts if c["origin"] == "key")["fact_ids"][0]
+    want = {"answer": [], "asks": False, "edits": [], "deletes": [], "may_edit": [], "adds": {}, "matrix": [], "chart": "",
+            "resolves": {"min": 1, "max": 1, "fact_id": fact_id}}
+    assert E.check(want, ledger, reply="", asked_first=False) == []

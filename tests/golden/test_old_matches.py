@@ -946,6 +946,7 @@ DESCRIBED_LATER = {
         "title": "what the facts disagree about, in a few words", "description": "how they disagree",
         "fact_ids": "the facts that disagree",
         "options": "at least two: each a choice the customer can make, with the changes it makes if chosen"},
+    "search": {"limit": "hits per query: default 10, at most 50 for one query; with queries, at most 6 per query"},
     "resolve_conflict": {"option": "the chosen option's index, counting from 0, as list_conflicts shows it"},
 }
 
@@ -954,7 +955,7 @@ def with_argument_descriptions(data):
     """The stored tool specs with the descriptions of `DESCRIBED_LATER` added."""
     if isinstance(data, dict):
         for name, described in DESCRIBED_LATER.items():
-            if isinstance(data.get("function"), dict) and data["function"].get("name") == name:
+            if isinstance(data.get("function"), dict) and data["function"].get("name") == name and "parameters" in data["function"]:
                 props = data["function"]["parameters"]["properties"]
                 for arg, said in described.items():
                     props[arg]["description"] = said

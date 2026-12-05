@@ -60,7 +60,7 @@ class SearchArgs(Args):
     flag: Flag | None = None
     status: Annotated[str | None, Field(json_schema_extra=choice(FACT_STATUSES))] = None
     edited: bool | None = None
-    limit: int | None = None
+    limit: Annotated[int | None, Field(description="hits per query: default 10, at most 50 for one query; with queries, at most 6 per query")] = None
 
 
 class GetFactArgs(Args):
