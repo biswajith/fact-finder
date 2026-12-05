@@ -136,7 +136,7 @@ class SetValueArgs(Args):
     value: Annotated[str, Field(description="the value alone, with its unit; a date as YYYY-MM-DD")]
     kind: Annotated[str, Field(json_schema_extra=choice(("correction", "update", "decision")))] = "update"
     reason: Annotated[str, Field(description="what the customer said")] = ""
-    new: bool | None = None
+    new: Annotated[bool | None, Field(description="true only to add a key no value has yet")] = None
 
 
 class DeleteFactArgs(Args):
@@ -159,6 +159,7 @@ class RestoreFactArgs(Args):
 
 
 class ChangeFields(Args):
+    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
     text: str | None = None
     category: Category | None = None
     flags: list[Flag] | None = None
@@ -180,10 +181,11 @@ class ConflictOption(Args):
 
 
 class RaiseConflictArgs(Args):
-    title: str
-    description: str
-    fact_ids: list[FactId]
-    options: list[ConflictOption]
+    title: Annotated[str, Field(description="what the facts disagree about, in a few words")]
+    description: Annotated[str, Field(description="how they disagree")]
+    fact_ids: Annotated[list[FactId], Field(description="the facts that disagree")]
+    options: Annotated[list[ConflictOption], Field(
+        description="at least two: each a choice the customer can make, with the changes it makes if chosen")]
 
 
 class ResolveConflictArgs(Args):

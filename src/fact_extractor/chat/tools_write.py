@@ -8,8 +8,10 @@ from collections.abc import Sequence
 from pydantic import BaseModel
 
 from ..bid.keys import figures
-from ..domain.records import Rec, as_list, rec_of, strs, text
+from ..domain.records import Rec, as_list, rec_of, strs, sub, text
 from ..domain.types import Json
+from ..extract.label import clean_key
+from ..ledger import State
 from ..text import stems
 from . import points
 from .args import (
@@ -101,6 +103,13 @@ OPEN_CONFLICT_NOTE = ("An open conflict covers these facts: resolve it too with 
                       "stated.")
 
 
+def _known_key(state: State, a: SetValueArgs) -> None:
+    """A key no value has is added only with `new`; a key that is not one is the ledger's to refuse."""
+    key = clean_key(a.key)
+    if key and a.new is not True and state.value(key) is None:
+        raise ToolError(f"no value has the key {key}; read the keys with get_values, or give new: true to add a new key")
+
+
 async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     state = ctx.ledger.state()
     before = state.value(a.key.strip().lower())
@@ -108,6 +117,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     if others:
         raise ToolError("Ambiguous: the customer did not name which of these values to change. Change nothing and ask which "
                         "one: " + "; ".join(f"{v['key']} = {v['value']}" for v in others[:12]))
+    _known_key(state, a)
     v = ctx.ledger.set_value(a.key, a.value, a.kind or "update", reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
@@ -136,6 +146,11 @@ async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
 
 
 async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
+    known = ctx.ledger.state().conflict(a.conflict_id)
+    if known is not None and known["status"] == "resolved":
+        chosen = text(sub(known, "resolution"), "label")
+        raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "
+                        "customer; they can reopen it on the Conflicts page if they want to choose again.")
     c = ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat")
     return {"ok": True, "resolution": c["resolution"]}
 

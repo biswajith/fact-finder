@@ -19,8 +19,9 @@ from ..text import missing_values
 from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
+from .plan import MAX_REPLANS
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
 from .points import doc_no
-from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, LAST_ROUND, NOT_IN_PLAN
 from .search import documents_of
 
 GUARDED = {"edit_fact": "fact_id", "delete_fact": "fact_id", "restore_fact": "fact_id", "resolve_conflict": "conflict_id"}
@@ -57,13 +58,18 @@ def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
         raise ToolError(LAST_ROUND)
 
 
+def not_listed(ctx: Ctx) -> str:
+    """The refusal of a change the plan does not list: propose the plan again only while that is still allowed."""
+    return NOT_IN_PLAN if ctx.replans < MAX_REPLANS else NOT_IN_PLAN_FINAL
+
+
 def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
     """While a plan that lists its changes runs, only the facts, conflicts and matrix rows it lists can be changed; and an edit to a fact in
     an open conflict is sent back once, in case the customer was choosing a side."""
     if ctx.plan is None:
         return
     if name in MATRIX_TOOLS:
-        check_rows_listed(ctx.plan_changes, args)
+        check_rows_listed(ctx, args)
     if name not in GUARDED:
         return
     target = str(args.get(GUARDED[name], ""))
@@ -72,17 +78,17 @@ def check_listed(ctx: Ctx, name: str, args: Rec) -> None:
     if known is None:
         return  # the tool reports an ID it does not know
     if target not in ctx.plan_changes:
-        raise ToolError(fill(NOT_IN_PLAN, id=target))
+        raise ToolError(fill(not_listed(ctx), id=target))
     if name == "edit_fact" and "text" in args:
         warn_once_in_conflict(ctx, target)
 
 
-def check_rows_listed(listed: set[str], args: Rec) -> None:
+def check_rows_listed(ctx: Ctx, args: Rec) -> None:
     """A matrix tool changes only the rows the plan lists; a call that names one more changes none."""
     rows = args.get("row_ids")
-    left = [r for r in rows if isinstance(r, str) and r not in listed] if isinstance(rows, list) else []
+    left = [r for r in rows if isinstance(r, str) and r not in ctx.plan_changes] if isinstance(rows, list) else []
     if left:
-        raise ToolError(fill(NOT_IN_PLAN, id=left[0]))
+        raise ToolError(fill(not_listed(ctx), id=left[0]))
 
 
 def check_figures_kept(current: str, new: str) -> None:

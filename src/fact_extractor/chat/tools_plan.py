@@ -13,7 +13,7 @@ from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
-from .planprompts import MAX_STEPS
+from .planprompts import MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
 from .tools_matrix import rows_of
 
 def _row_change(cid: str, rows: set[str]) -> Change:
@@ -86,11 +86,20 @@ def _answer_only(ctx: Ctx, a: ProposePlanArgs) -> bool:
     return ctx.exploring and a.answer_only is True
 
 
+def _proposed_again(ctx: Ctx) -> bool:
+    """Whether this call re-proposes the running plan; a running plan that cannot be proposed again, or no plan, is refused."""
+    if ctx.exploring:
+        return False
+    if ctx.plan is None:
+        raise ToolError(NO_PLAN_RUNNING)
+    if ctx.replans >= MAX_REPLANS:
+        raise ToolError(PROPOSED_ENOUGH)
+    return True
+
+
 async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     # A running plan that lists its changes may be proposed again, when a change it needs was not listed.
-    again = not ctx.exploring and ctx.plan is not None and ctx.replans < MAX_REPLANS
-    if not ctx.exploring and not again:
-        raise ToolError("there is a plan already; use update_plan to mark steps done or revise them")
+    again = _proposed_again(ctx)
     if a.question and a.question.strip() and not a.steps:
         ctx.proposed = Proposal(question=" ".join(a.question.split()))
         return {"ok": True, "asked": True}

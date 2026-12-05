@@ -29,6 +29,7 @@ from .errors import ToolError
 
 _ID = re.compile(r"c_[0-9a-f]{10}")
 _UNIT = {"days": "day", "weeks": "week", "months": "month"}
+_TIME_AFTER = re.compile(rf"\b\d+\s+(?:{'|'.join(_UNIT.values())})s?\b[^.;]*\bafter\b", re.I)
 _NOT_CALENDAR = re.compile(r"\b(business|working)\s+days?\b", re.I)
 
 
@@ -104,6 +105,9 @@ def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
         return None, "it ends before it starts"
     why = c.why(f"{t.start} {t.end or ''}", t.fact_ids)
     if why:
+        if any(_TIME_AFTER.search(s) for s in c.texts(t.fact_ids)):
+            why = ("its facts give it as a time after another task, not a date: give after (that task's name), offset and "
+                   "offset_unit instead")
         return None, why
     return {"task": t.task, "start": t.start, "end": t.end or "", "fact_ids": [*t.fact_ids], "estimated": False}, ""
 

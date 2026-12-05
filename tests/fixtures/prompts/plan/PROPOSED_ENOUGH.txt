@@ -1,0 +1,1 @@
+The plan has been proposed again as often as is allowed in one turn. Do not call propose_plan again: carry on with update_plan to mark steps done. A change the plan does not list stays unchanged; say in your answer that it was not in the plan, so the customer can ask for it again.

@@ -110,12 +110,18 @@ def section_facts(read: Sequence[Rec], state: State) -> list[Json]:
     return out
 
 
+def _one_id(a: GetFactArgs) -> str:
+    if not a.fact_id:
+        raise ToolError(f"give fact_id, or fact_ids (up to {MAX_FACTS_PER_GET})")
+    return a.fact_id
+
+
 async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
     """One fact (`fact_id`), or several in one call (`fact_ids`, up to 20). Each section they are cited in comes with its
     other facts (`same_section`: one section, or a list of them for several)."""
     state, documents = ctx.ledger.state(), documents_of(ctx.ledger)
     if a.fact_ids is None:
-        f = state.get(a.fact_id or "")
+        f = state.get(_one_id(a))
         if f is None:
             raise ToolError(f"no fact {a.fact_id}")
         one = fact_full(f, state, documents)

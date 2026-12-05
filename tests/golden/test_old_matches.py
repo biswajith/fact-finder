@@ -936,7 +936,33 @@ def as_chatted_now(stored: dict) -> dict:
     note = 'This run has no labelled text, so only facts were searched.\\"}'
     assert note in text
     text = text.replace(note, note[:-3] + ' Searched by words only: the search by meaning is not available.\\"}')
-    return with_about(json.loads(_named_by_label(text)))
+    return with_argument_descriptions(with_about(json.loads(_named_by_label(text))))
+
+
+# Argument descriptions the tool specs gained after the recording (DECISIONS 1.19): tool name -> argument -> description.
+DESCRIBED_LATER = {
+    "set_value": {"new": "true only to add a key no value has yet"},
+    "raise_conflict": {
+        "title": "what the facts disagree about, in a few words", "description": "how they disagree",
+        "fact_ids": "the facts that disagree",
+        "options": "at least two: each a choice the customer can make, with the changes it makes if chosen"},
+}
+
+
+def with_argument_descriptions(data):
+    """The stored tool specs with the descriptions of `DESCRIBED_LATER` added."""
+    if isinstance(data, dict):
+        for name, described in DESCRIBED_LATER.items():
+            if isinstance(data.get("function"), dict) and data["function"].get("name") == name:
+                props = data["function"]["parameters"]["properties"]
+                for arg, said in described.items():
+                    props[arg]["description"] = said
+        for value in data.values():
+            with_argument_descriptions(value)
+    elif isinstance(data, list):
+        for value in data:
+            with_argument_descriptions(value)
+    return data
 
 
 def test_bid_build_matches():

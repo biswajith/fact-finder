@@ -196,7 +196,7 @@ class Ledger:
             raise BadRequest("value must not be empty")
         clean = clean_key(str(key))
         if not clean:
-            raise BadRequest("key must be thing.attribute")
+            raise BadRequest("key must be thing.attribute, for example proposal.due")
         return clean
 
     # --- the compliance matrix -----------------------------------------------------------------
@@ -250,7 +250,7 @@ class Ledger:
 
     def _clean_options(self, options: Json, state: State) -> list[Json]:
         if not isinstance(options, list) or len(options) < 2:
-            raise BadRequest("a conflict needs at least two options")
+            raise BadRequest("a conflict needs at least two options: give at least two options")
         out: list[Json] = []
         for raw in options:
             opt, named = entries.clean_option(raw)

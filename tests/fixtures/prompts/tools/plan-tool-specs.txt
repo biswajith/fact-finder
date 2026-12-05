@@ -243,7 +243,8 @@
       "description": "what the customer said"
      },
      "new": {
-      "type": "boolean"
+      "type": "boolean",
+      "description": "true only to add a key no value has yet"
      }
     },
     "required": [
@@ -392,13 +393,16 @@
     "type": "object",
     "properties": {
      "title": {
-      "type": "string"
+      "type": "string",
+      "description": "what the facts disagree about, in a few words"
      },
      "description": {
-      "type": "string"
+      "type": "string",
+      "description": "how they disagree"
      },
      "fact_ids": {
       "type": "array",
+      "description": "the facts that disagree",
       "items": {
        "type": "string",
        "description": "a fact ID such as f_0123456789"
@@ -406,6 +410,7 @@
      },
      "options": {
       "type": "array",
+      "description": "at least two: each a choice the customer can make, with the changes it makes if chosen",
       "items": {
        "type": "object",
        "properties": {

@@ -33,6 +33,12 @@ EXPLORE_REFUSED = load(_pkg, "prompts/plan-refused.md")
 
 NOT_IN_PLAN = load(_pkg, "prompts/plan-not-listed.md", slots=("id",))
 
+NOT_IN_PLAN_FINAL = load(_pkg, "prompts/plan-not-listed-final.md", slots=("id",))
+
+PROPOSED_ENOUGH = load(_pkg, "prompts/plan-proposed-enough.md")
+
+NO_PLAN_RUNNING = load(_pkg, "prompts/plan-none-running.md")
+
 NOT_MADE = load(_pkg, "prompts/plan-not-made.md", slots=("ids",))
 
 NOT_MADE_NOTE = "\n\nNot changed, though the plan listed them: {ids}."

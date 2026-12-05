@@ -145,6 +145,13 @@ changing behaviour. It replaces `REVIEW.md`, which is deleted: every point of it
       line shows when today is inside the time line; a chart with several series has legend buttons that hide one without
       rescaling the axes. Read-only on purpose: a date or value changes through the chat's plan or the Changes page, never by
       dragging a mark. Why: the chart is a picture of facts, and the facts were one table away; now each mark leads to them.
+    - Chat tool refusals say what to send instead, and never point to a tool the model cannot use (2026-12-05). The tool text states each requirement, code checks it strictly, and nothing wrong is repaired silently. Six refusals that were dead ends or silent:
+      - `resolve_conflict` on a resolved conflict: says which choice it holds, that nothing changed, and that the customer can reopen it on the Conflicts page (no chat tool reopens).
+      - A change the plan does not list, and `propose_plan`, once a plan has been proposed again `MAX_REPLANS` times: they no longer say to propose again or to use `update_plan` for it; they say to leave it and tell the customer it was not in the plan, so they can ask again (`plan-not-listed-final.md`, `plan-proposed-enough.md`, `plan-none-running.md`).
+      - `get_fact` with neither `fact_id` nor `fact_ids`: "give fact_id, or fact_ids (up to 20)".
+      - `set_value` with an unknown key: read the keys with `get_values`, or give `new: true` (now described); a bad key shows `proposal.due`.
+      - `raise_conflict`: its arguments are described ("at least two" options); a change's `fields` with a key other than text, category, flags, note is refused, no longer dropped; one option says "give at least two options".
+      - A Gantt task whose dates the facts do not hold but whose facts give a time after another event: told to give `after`, `offset` and `offset_unit`.
     - Sources: `chat/charts.py`; `chat/tools_chart.py`; `chat/blocks.py`; `web/src/chat/ChartBlock.tsx`; `web/src/lib/chartView.ts`.
 
 ## 2. Unit labelling and voting

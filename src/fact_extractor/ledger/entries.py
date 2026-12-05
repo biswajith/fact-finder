@@ -115,6 +115,14 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
     return out
 
 
+def _known_fields(change: Json) -> None:
+    """The fields of an edit change are the editable ones; any other key is refused, not dropped."""
+    fields = change.get("fields") if isinstance(change, dict) and change.get("op") == "edit" else None
+    extra = sorted(set(fields) - set(EDITABLE)) if isinstance(fields, dict) else []
+    if extra:
+        raise BadRequest(f"fields may contain {', '.join(EDITABLE)}; not {', '.join(extra)}")
+
+
 def clean_option(raw: Json) -> tuple[Rec, list[str]]:
     """One option of a raised conflict, validated: its label, text, citation and changes, and the fact IDs its changes
     name (which the caller checks exist)."""
@@ -126,6 +134,7 @@ def clean_option(raw: Json) -> tuple[Rec, list[str]]:
         if ch.get("op") not in ("edit", "delete"):
             raise BadRequest("a change must be an edit or a delete")
         raw_fields = ch.get("fields")
+        _known_fields(ch)
         fields = clean_fields(raw_fields) if ch["op"] == "edit" and isinstance(raw_fields, dict) else {}
         if ch["op"] == "edit" and not fields:
             raise BadRequest("an edit change needs fields")
