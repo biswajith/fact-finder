@@ -1,0 +1,1 @@
+A fact ending in (current value: X) states a figure that is no longer the current one: the bid team has since set the value to X. X replaces the figure the fact's own words state. Write X, cite that fact, and do not also write the old figure as current. If the line must name the old figure, say it was replaced.
