@@ -15,6 +15,7 @@ from dataclasses import dataclass, replace
 
 from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
+from ..domain.words import option_effect
 from ..ledger import State
 from ..text import clip
 
@@ -87,12 +88,22 @@ def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]
 
 
 def _chosen(c: Rec, r: Rec) -> str:
-    """What the team chose on a conflict: the value its option set ("2026-06-30"), else the option's own words."""
+    """What the team chose on a conflict: the value its option set ("2026-06-30"); else the answer in its words, when those
+    words are the choice's own (a typed answer, or an option text no other option shares); else the option's name and what
+    it did ("Mark for review: Marks the other fact as unclear."). Why the last: a conflict about one statement quotes that
+    statement in every option, and a choice to mark it unclear read as choosing it (Caldera, "proposals are due
+    2026-11-20", 2026-12-05)."""
     opts = recs(c, "options")
     n = r.get("option")
     picked = opts[n] if isinstance(n, int) and 0 <= n < len(opts) else {}
     set_to = [text(x, "value") for x in recs(picked, "changes") if x.get("op") == "set_value" and text(x, "value")]
-    return (set_to[0] if len(set_to) == 1 else text(r, "text") or text(r, "label")).strip()
+    if len(set_to) == 1:
+        return set_to[0]
+    said = text(r, "text").strip()
+    if said and (not picked or [text(o, "text").strip() for o in opts].count(said) <= 1):
+        return said
+    name = (text(picked, "label") or text(r, "label")).strip()
+    return f"{name}: {option_effect(picked)}" if picked else name
 
 
 def _choices(state: State, ids: set[str], skip: set[str]) -> list[tuple[Change, int]]:

@@ -462,3 +462,16 @@ def test_a_choice_reads_as_the_value_it_set(tmp_path):
     made = S.changes(state, kept)
     assert [(m.kind, m.ref, m.now) for m in made] == [("conflict", c["id"], "2027-01-08")]
     assert made[0].label.endswith("chose 2027-01-08")  # the value, not "The document's value stands: ..."
+
+
+def test_a_choice_that_marks_a_statement_reads_as_what_it_did_not_as_the_statement(tmp_path):
+    f = fact("f_n", "D", "Proposals are due 2026-11-20 at 2 PM MT.", [cite("p3.1", 3, "Proposals are due 2026-11-20.")])
+    ledger = ledger_of(tmp_path, [f])
+    quote = "Proposals are due 2026-11-20 at 2 PM MT."  # a conflict about one statement quotes it in every option
+    c = ledger.raise_conflict("May depend on a changed value", "d", ["f_n"], options=[
+        {"label": "Still correct", "text": quote, "changes": []},
+        {"label": "Mark for review", "text": quote, "changes": [{"op": "edit", "fact_id": "f_n", "fields": {"flags": ["unclear"]}}]}])
+    ledger.resolve(c["id"], option=1)
+    [made] = _dates(ledger)[1]
+    assert made.now.startswith("Mark for review: ") and "2026-11-20" not in made.now
+    assert "2026-11-20" not in " ".join(made.sources())  # a row stating the date cannot pass on this choice
