@@ -1,7 +1,7 @@
 """Looking before planning, and writing the plan.
 
 The model looks up what the plan depends on: only tools that read run (the others are refused while `ctx.exploring`; `ask_customer`
-is the exception: it ends the turn with a card of choices, no plan, DECISIONS 1.21), for
+is the exception: it ends the turn with a card of choices, no plan, DECISIONS 9.40), for
 EXPLORE_ROUNDS rounds; in one more round only `propose_plan` runs ("a model does not count its rounds", seen live 2026-11-24).
 The plan comes from `propose_plan`, or from a JSON plan the model writes instead; failing both, from one more call with no tools
 that must write it as JSON. `ctx.proposed` is set, or left None. The lookups and their results are added to the conversation, so

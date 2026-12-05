@@ -1,4 +1,4 @@
-"""A chart the chat draws: a line, bar or Gantt chart of values the bid's facts state, checked and stored (DECISIONS 1.18).
+"""A chart the chat draws: a line, bar or Gantt chart of values the bid's facts state, checked and stored (DECISIONS 9.37).
 
 The model writes each value itself, as a tool argument, so it can round, add up, convert or misread one. Code keeps a value only
 when it cites facts the bid has and every figure of it (the number and its label, or a task's dates) is in those facts, with the

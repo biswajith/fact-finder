@@ -304,7 +304,7 @@ What the logs show:
   turns and gives one answer in place of two. Not built or measured. Port: yes.
 - **10. A cheaper PLAN call** (study). PLAN is about 70% of the tool's time. `EFFORT = "medium"` covers both calls, and
   its comment records a failure of the *writer* at low. Whether PLAN can run at low is an open measurement (its claims are
-  checked by code after it, DECISIONS 1.17): replay recorded PLAN requests at low and compare the claims kept, dropped and
+  checked by code after it, DECISIONS 9.36): replay recorded PLAN requests at low and compare the claims kept, dropped and
   corrected. Not run here. Port: yes (one call's effort).
 - **Not proposed**: skipping the breakdown and the lookups for a whole-bid write-up. It would save 5 to 11 s, but only a
   router could know the message is one (9.17, 9.26), and adding "or a write-up" to item 2's sentence would also take the
@@ -314,7 +314,7 @@ What the logs show:
 
 | Feature | 1 draft stop | 2 breakdown gate | 3 refusals | 4a compose cached | 5 eval |
 |---|---|---|---|---|---|
-| Charts (1.19) | untouched; chart case ran in the baseline only | untouched (a chart request is not a change to the facts) | untouched | reply still carries the marker; check `chart-gantt` | – |
+| Charts (9.38) | untouched; chart case ran in the baseline only | untouched (a chart request is not a change to the facts) | untouched | reply still carries the marker; check `chart-gantt` | – |
 | Pictures and exhibits | untouched | untouched; the picture question already gets no parts | untouched | check `picture-operating-model` | – |
 | Write-ups (`summarise`) and their `[[summary:ID]]` marker | the marker is compose's in 8 of 8 write-up turns today, so nothing changes; 2 drafts seen here (saves 1.8 s and 0.1 s) | untouched: a write-up request is not a change to the facts (not replayed) | untouched: a write-up plan lists no change; 0 refusals in 19 plan calls here | **more at risk than first written**: after `summarise` only compose places the marker and must not repeat the sections, and with reasoning it already repeats them in 3 of 8. Run the three write-up cases × 3 before 4a | cases added |
 | Pictures and tables under a write-up | untouched: they are stored by the tool before any reply | untouched | untouched | untouched: drawn from the stored write-up, not from the reply | – |

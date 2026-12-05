@@ -1,4 +1,4 @@
-"""`ask_customer`: the chat ends its turn with a card of choices, and a click on one comes back (DECISIONS 1.21).
+"""`ask_customer`: the chat ends its turn with a card of choices, and a click on one comes back (DECISIONS 9.40).
 Every check has its own error; code writes every label; an Ambiguous refusal always ends in a card. No model is called."""
 
 import json
@@ -317,7 +317,7 @@ async def test_find_choice_names_what_is_wrong(ledger):
         find_choice([*stored, {"role": "user", "text": "typed"}], Choice(card["ask_id"], "demo.date"))
 
 
-# --- while exploring: the card replaces the plan (DECISIONS 1.21, 2026-12-05) ---------------------------------------
+# --- while exploring: the card replaces the plan (DECISIONS 9.40, 2026-12-05) ---------------------------------------
 
 CALDERA = [*FACTS, keyed("f_k9", "proposal.due", "2026-12-18", "Schedule", "Proposals are due on 2026-12-18.")]
 MOVED = "The buyer moved the date to January 2."

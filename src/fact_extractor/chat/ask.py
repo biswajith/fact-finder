@@ -1,4 +1,4 @@
-"""The card the chat asks with (DECISIONS 1.21): the options of a question as buttons, and the customer's click coming back.
+"""The card the chat asks with (DECISIONS 9.40): the options of a question as buttons, and the customer's click coming back.
 
 The model names the options by ID (a value key or a fact ID); code writes every label here from the stored value or fact, so a
 choice cannot be dropped, reworded or made up. The card is stored on the reply as `ask`:

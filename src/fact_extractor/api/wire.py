@@ -333,7 +333,7 @@ class WriteupChecksView(Wire):
 
 
 class WriteupView(Wire):
-    """A summary the chat wrote and checked (DECISIONS 1.17), as stored."""
+    """A summary the chat wrote and checked (DECISIONS 9.36), as stored."""
 
     id: str
     about: str
@@ -394,7 +394,7 @@ class ChartTaskView(Wire):
 
 
 class ChartView(Wire):
-    """A chart the chat drew (DECISIONS 1.18), as checked and stored: only values the facts it cites hold."""
+    """A chart the chat drew (DECISIONS 9.37), as checked and stored: only values the facts it cites hold."""
 
     id: str
     kind: Literal["line", "bar", "gantt"]

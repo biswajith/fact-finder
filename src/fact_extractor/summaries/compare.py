@@ -1,5 +1,5 @@
 """A comparison a write-up makes from a table (the highest, the lowest, higher, lower), recomputed from the table's own cells
-(DECISIONS 1.17). A model that read the table can say "Year 1 is the highest" when Year 5 is; the cells cannot.
+(DECISIONS 9.36). A model that read the table can say "Year 1 is the highest" when Year 5 is; the cells cannot.
 """
 
 from __future__ import annotations

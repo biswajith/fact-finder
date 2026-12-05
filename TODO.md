@@ -3,7 +3,7 @@
 Ranked by impact, highest first. The `rewrite` branch this list was written against is merged into `main` (PR #2 and
 3656f78, 2026-11-30 to 2026-12-01); every path below is on `main`. Checked against `main` on 2026-12-01.
 
-Work since then that this list does not cover: picture support (DECISIONS 1.14 to 1.17; one open item at the end) and the compliance matrix
+Work since then that this list does not cover: picture support (DECISIONS 1.14 to 1.16, 9.36; one open item at the end) and the compliance matrix
 (`docs/compliance-matrix-proposal.md`).
 
 Each item says whether it can be done now or needs something first.
@@ -155,7 +155,7 @@ Done. The jpg was only ever untracked in another worktree.
 ## Pictures: show one only when it adds something (added 2026-12-02)
 
 Today a picture is shown under a chat answer, an Overview row or a write-up section whenever a fact it cites was
-read from that picture (DECISIONS 1.16, 1.17). That is crude: a one-line answer about one box gets a whole architecture
+read from that picture (DECISIONS 1.16, 9.36). That is crude: a one-line answer about one box gets a whole architecture
 diagram, and a table drawn as an image is shown even when its lines already say everything.
 
 - [ ] **Per answer, in code (start here).** Show the picture only when the answer leans on what the picture adds: it

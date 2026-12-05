@@ -1,4 +1,4 @@
-"""`ask_customer`: the model ends its turn with a question and a card of choices (DECISIONS 1.21).
+"""`ask_customer`: the model ends its turn with a question and a card of choices (DECISIONS 9.40).
 
 The model gives the question, the kind of option and the option IDs; code checks each, writes the labels (`ask.py`) and stores the
 card on the turn (`ctx.asked`). Every refusal names the field, what was wrong and what to send instead, so the model can fix the

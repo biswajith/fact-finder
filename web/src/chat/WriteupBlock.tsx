@@ -1,4 +1,4 @@
-// A summary the chat wrote (DECISIONS 1.17), drawn from what the server checked and stored, never from the model's own
+// A summary the chat wrote (DECISIONS 9.36), drawn from what the server checked and stored, never from the model's own
 // text: sections with their lead-ins, the picture or table under the section it explains, and what was checked.
 import { Link } from 'react-router';
 import { useWriteup } from '../api/chatQueries';

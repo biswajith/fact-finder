@@ -1,6 +1,6 @@
 // Splits assistant text into Markdown parts and block parts: `[[source:ID]]`, `[[timeline:ID,ID,...]]`,
 // `[[summary:ID]]`, `[[chart:ID]]` and `[[table:ID]]`, each alone on its own line. The model only names facts, write-ups, charts and tables; the
-// blocks are drawn from stored data (a summary, chart or table is what the server checked and stored, DECISIONS 1.17, 1.18).
+// blocks are drawn from stored data (a summary, chart or table is what the server checked and stored, DECISIONS 9.36, 9.37).
 
 export type Block =
   | { kind: 'text'; text: string }

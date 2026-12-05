@@ -362,7 +362,7 @@ class Turn:
             reply["report"] = report
 
     def _ask_card(self) -> tuple[str, str] | None:
-        """The card the reply carries, and who wrote its question (DECISIONS 1.21). A turn ends with a card when the model called
+        """The card the reply carries, and who wrote its question (DECISIONS 9.40). A turn ends with a card when the model called
         ask_customer, or when set_value refused as Ambiguous and the turn ended with no card: then code builds one from the
         refused keys, and its question is the reply, so the customer never gets the question as prose alone. The next message
         is routed as the answer to it (status ASKED), whatever path the turn took. None when there is no card."""

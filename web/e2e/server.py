@@ -119,7 +119,7 @@ def _refine(user: str) -> str:
 
 
 def summaries_model(system: str, user: str) -> str:
-    """The summaries model: the Overview's rows as the tests always had them, the chat's write-ups (DECISIONS 1.17), and
+    """The summaries model: the Overview's rows as the tests always had them, the chat's write-ups (DECISIONS 9.36), and
     the Overview widgets' DEFINE and REFINE."""
     if system.startswith("You turn what a member of a bid team asks to see"):
         return _define(user)
@@ -207,7 +207,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"The procurement dates.\n{MARKER}"],
         ],
-        # Charts (DECISIONS 1.18): each gives one value no fact states, which the server drops.
+        # Charts (DECISIONS 9.37): each gives one value no fact states, which the server drops.
         "Chart the employees by type": [
             [chatkit.call("search", "s", query="employees")],
             [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="Table 3 gives the counts.")],
@@ -246,7 +246,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
                           reason="The customer said total employees is now 3,050"), chatkit.call("update_plan", "u", done=[1])],
             [f"Total employees is now 3,050 [{total}]."],
         ],
-        # The chat asks with choices (DECISIONS 1.21): set_value is refused as Ambiguous, and the model asks with every key it listed.
+        # The chat asks with choices (DECISIONS 9.40): set_value is refused as Ambiguous, and the model asks with every key it listed.
         "Move the date to 2 January 2027": [
             [chatkit.call("propose_plan", "p", steps=["Change the date", "Answer"], changes=[], findings="The customer wants a date moved.")],
             [chatkit.call("set_value", "v", key="award.date", value="2027-01-02", kind="update", reason="The customer asked to move the date")],

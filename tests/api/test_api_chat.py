@@ -322,7 +322,7 @@ async def test_the_timing_of_all_the_sessions_of_a_bid_is_combined(root):
         assert (await c.get(f"{BID}/chat/timing", params={"session_id": "s_000000000000"})).status_code == 404
 
 
-# --- the card of ask_customer and the click on it (DECISIONS 1.21) ----------------------------------------------------
+# --- the card of ask_customer and the click on it (DECISIONS 9.40) ----------------------------------------------------
 
 ASKING = call("ask_customer", "a1", question="Which date do you mean?", kind="fact", options=["f_d1", "f_d2"])
 

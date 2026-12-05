@@ -1,7 +1,7 @@
 # To-do: chat improvements
 
 What is still open after the chat tool work of 2026-12-04 and 2026-12-05. That work is on main (commits 1260856, 1476b40,
-f858bc5, dc8016a). Why it was done is in [DECISIONS.md](DECISIONS.md), entries 1.18 (the chart tool) and 1.19 (tool refusals, with its 2026-12-05 sub-bullets).
+f858bc5, dc8016a). Why it was done is in [DECISIONS.md](DECISIONS.md), entries 9.37 (the chart tool) and 9.38 (tool refusals, with its 2026-12-05 sub-bullets).
 
 **The rule for every chat tool** (from the user, 2026-12-04):
 

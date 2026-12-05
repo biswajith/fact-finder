@@ -609,7 +609,7 @@ def _with_about(obj):
 
 def _with_summarise(obj):
     """Every recorded tool list (of specs, or of names) with `summarise` after `generate_summary`, and the read tools an
-    exploring step names with it too (DECISIONS 1.17)."""
+    exploring step names with it too (DECISIONS 9.36)."""
     if isinstance(obj, dict):
         return {k: _with_summarise(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -695,7 +695,7 @@ _TABLE_FORM_ADDED = " When the customer asks for a table" + prompt.ANSWER_FORM.s
 _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact categories:"),
               ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, table)"),
               ("(rules 1-15,", "(rules 1-19,"),
-              # the answer form sends a table the customer asks for to the table tool (DECISIONS 1.20)
+              # the answer form sends a table the customer asks for to the table tool (DECISIONS 9.39)
               (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
               # rule 3 since Caldera (DECISIONS 7.32): raise a conflict the customer shows, and never invent why one was missed
               ("say which facts you updated.\n4. ", "say which facts you updated." + _RULE3_ADDED + "\n4. "),
@@ -711,7 +711,7 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact c
                "and how (linked), and any open conflict (conflicts)." + _GET_FACT_ADDED))
 
 
-# The plan prompts after ask_customer may be called while exploring (DECISIONS 1.21, 2026-12-05): the explore prompt names it, and
+# The plan prompts after ask_customer may be called while exploring (DECISIONS 9.40, 2026-12-05): the explore prompt names it, and
 # the changes rule sends a doubt between several values to the card instead of `assumed`.
 _ASK_WHILE_PLANNING = (
     ("with answer_only true.",
@@ -727,7 +727,7 @@ _ASK_WHILE_PLANNING = (
 
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
-    (DECISIONS 1.18, and 1.20 for the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 1.21)."""
+    (DECISIONS 9.37, and 9.39 for the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 9.40)."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -971,7 +971,7 @@ def as_chatted_now(stored: dict) -> dict:
     return with_argument_descriptions(with_about(json.loads(_named_by_label(text))))
 
 
-# Argument descriptions the tool specs gained after the recording (DECISIONS 1.19): tool name -> argument -> description.
+# Argument descriptions the tool specs gained after the recording (DECISIONS 9.38): tool name -> argument -> description.
 DESCRIBED_LATER = {
     "set_value": {"new": "true only to add a key no value has yet"},
     "raise_conflict": {

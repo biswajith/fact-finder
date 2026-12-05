@@ -3,7 +3,7 @@
 The interface draws these as blocks from the stored facts, so an ID the bid does not have must never reach it. A timeline keeps
 only known IDs (2 to 12 of them) and is dropped whole when fewer than two are left; a source names one known fact. A marker
 written inside a sentence gets a line of its own, as the interface reads it. A summary names one write-up the bid has stored
-(DECISIONS 1.17), a chart one chart it has stored (1.18), a table one table it has stored (docs/widget-table-plan.md).
+(DECISIONS 9.36), a chart one chart it has stored (9.37), a table one table it has stored (docs/widget-table-plan.md).
 """
 
 from __future__ import annotations

@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { askChat, resetChat } from './helpers';
 
-// Charts the chat draws (DECISIONS 1.18). The scripted chat gives each chart one value no fact states; the server drops it,
+// Charts the chat draws (DECISIONS 9.37). The scripted chat gives each chart one value no fact states; the server drops it,
 // and the chart says so.
 
 test('asked for a bar chart, the chat draws the values its facts state, with their sources, and says which it dropped', async ({ page, request }) => {

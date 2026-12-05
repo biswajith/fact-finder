@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { askChat, resetChat, undoValue } from './helpers';
 
-// The chat asks with choices (DECISIONS 1.21): a card of buttons under the reply, and a click that sends the choice. The scripted
+// The chat asks with choices (DECISIONS 9.40): a card of buttons under the reply, and a click that sends the choice. The scripted
 // chat is in server.py (`scripted_chat`): "Move the date to 2 January 2027" is refused as Ambiguous and the model asks with the
 // seven keys of Durham that end in .date; "Change the duration to 20 minutes" is refused and the model writes prose, so code asks.
 

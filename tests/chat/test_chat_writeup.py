@@ -1,4 +1,4 @@
-"""The chat's summarise tool and the [[summary:ID]] line (DECISIONS 1.17). The completion model is scripted."""
+"""The chat's summarise tool and the [[summary:ID]] line (DECISIONS 9.36). The completion model is scripted."""
 
 import json
 

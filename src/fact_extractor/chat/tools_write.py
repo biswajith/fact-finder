@@ -134,7 +134,7 @@ def _mentions(key: str, said: str) -> bool:
 
 
 def guessed_keys(ctx: Ctx, assumed: str, steps: Sequence[str]) -> list[str]:
-    """The keys to ask the customer about, when a plan's assumption names a keyed value they did not (DECISIONS 1.21): the plan
+    """The keys to ask the customer about, when a plan's assumption names a keyed value they did not (DECISIONS 9.40): the plan
     guesses which of several values they mean. Only a plan with an `assumed` is checked (setting a value is guarded by set_value
     itself); the keys are looked for in the assumption and the steps, as whole tokens. A key the customer named, or picked on a
     card last turn, is not a guess. [] when nothing is guessed."""

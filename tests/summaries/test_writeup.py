@@ -1,4 +1,4 @@
-"""Write-ups (DECISIONS 1.17): plan, check against the facts and the tables' cells, write, store. The model is scripted."""
+"""Write-ups (DECISIONS 9.36): plan, check against the facts and the tables' cells, write, store. The model is scripted."""
 
 import json
 

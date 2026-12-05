@@ -1,6 +1,6 @@
 # Plan: a table widget (#2)
 
-Status: built (2026-12-03) with the defaults below: columns in words only, a row merges facts only when they state the same item, no tables in the chat at first (built 2026-12-04, DECISIONS 1.20). DECISIONS 14.12. Follows `docs/overview-widgets-proposal.md` and DECISIONS 14.12.
+Status: built (2026-12-03) with the defaults below: columns in words only, a row merges facts only when they state the same item, no tables in the chat at first (built 2026-12-04, DECISIONS 9.39). DECISIONS 14.12. Follows `docs/overview-widgets-proposal.md` and DECISIONS 14.12.
 
 ## The problem
 

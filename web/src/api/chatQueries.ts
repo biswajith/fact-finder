@@ -35,7 +35,7 @@ export async function streamChat(bid: string, message: string, choice: Choice | 
   await readEventStream(res.body, onEvent);
 }
 
-/** A summary the chat wrote, as the server checked and stored it (DECISIONS 1.17). A stored write-up never changes. */
+/** A summary the chat wrote, as the server checked and stored it (DECISIONS 9.36). A stored write-up never changes. */
 export const useWriteup = (bid: string, writeupId: string, enabled = true) =>
   useQuery({ queryKey: keys.writeup(bid, writeupId), queryFn: () => getJson<Writeup>(`/bids/${bid}/chat/writeups/${writeupId}`), staleTime: Infinity, enabled });
 
@@ -43,6 +43,6 @@ export const useWriteup = (bid: string, writeupId: string, enabled = true) =>
 export const useTable = (bid: string, tableId: string, enabled = true) =>
   useQuery({ queryKey: keys.writtenTable(bid, tableId), queryFn: () => getJson<WrittenTable>(`/bids/${bid}/chat/tables/${tableId}`), staleTime: Infinity, enabled });
 
-/** A chart the chat drew, as the server checked and stored it (DECISIONS 1.18). A stored chart never changes. */
+/** A chart the chat drew, as the server checked and stored it (DECISIONS 9.37). A stored chart never changes. */
 export const useChart = (bid: string, chartId: string) =>
   useQuery({ queryKey: keys.chart(bid, chartId), queryFn: () => getJson<Chart>(`/bids/${bid}/chat/charts/${chartId}`), staleTime: Infinity });

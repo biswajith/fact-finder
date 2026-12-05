@@ -1,4 +1,4 @@
-"""The chat's summarise tool: a write-up of the bid's facts, checked and stored (summaries/writeup.py, DECISIONS 1.17)."""
+"""The chat's summarise tool: a write-up of the bid's facts, checked and stored (summaries/writeup.py, DECISIONS 9.36)."""
 
 from __future__ import annotations
 

@@ -267,7 +267,7 @@ feeds a section.
 bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
 facts and recomputes table comparisons; a WRITE call turns the checked plan into prose. It is stored under the bid's `chat/`
 folder and shown where the reply says `[[summary:ID]]`, and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
-DECISIONS 1.17).
+DECISIONS 9.36).
 
 ## 7. Files on disk
 
