@@ -128,6 +128,39 @@ test('a summary from the chat is pinned to the Overview and kept in the library'
   await expect(card.getByRole('article', { name: /^Summary: / })).toBeVisible();
 });
 
+test('a table from the chat is pinned to the Overview and kept in the library', async ({ page, request }) => {
+  await resetWidgets(request, 'durham');
+  await resetChat(request, 'durham');
+  const chat = await askChat(page, 'Put the procurement dates in a table');
+  const table = chat.getByRole('article', { name: 'Table: Table of the bid' });
+  await expect(table.getByRole('table').getByRole('columnheader')).toHaveText(['Event', 'Date', 'Source']);
+  await expect(table.getByRole('row')).toHaveCount(4); // the header and a row for each of the three facts
+  await expect(table.getByRole('cell', { name: 'Questions due: 2024-05-24 at 2 pm ET.' })).toBeVisible();
+  await expect(table.getByText('✓ Checked: every figure is in the facts cited')).toBeVisible();
+  await expect(table.getByText('3 rows from 3 facts')).toBeVisible();
+
+  await table.getByRole('button', { name: 'Pin to Overview' }).click();
+  await expect(table.getByRole('link', { name: 'On the Overview' })).toBeVisible();
+  await table.getByRole('link', { name: 'On the Overview' }).click();
+  await expect(page).toHaveURL(/\/bids\/durham\/overview$/);
+  const card = page.getByRole('region', { name: 'Table of the bid' }); // pinned as it was written: the same three rows
+  await expect(card.getByRole('table').getByRole('columnheader')).toHaveText(['Event', 'Date', 'Source']);
+  await expect(card.getByRole('table').getByRole('row')).toHaveCount(4);
+  await expect(card.getByRole('cell', { name: 'Questions due: 2024-05-24 at 2 pm ET.' })).toBeVisible();
+  await card.getByRole('button', { name: 'Actions for Table of the bid' }).click();
+  await expect(page.getByRole('menuitem')).toHaveText(['Write again', 'Edit…', 'Save to library', 'How this is made', 'Copy as CSV', 'Hide from the Overview', 'Remove from this bid']);
+  await page.keyboard.press('Escape');
+
+  // Kept in the library, its facts are chosen by kind, so what the card shows is written again from them.
+  await page.getByRole('button', { name: 'Assistant' }).click();
+  const again = page.getByRole('complementary', { name: 'Chat' }).getByRole('article', { name: 'Table: Table of the bid' });
+  await again.getByRole('button', { name: 'Save to library' }).click();
+  await expect(again.getByRole('link', { name: 'On the Overview and in the library' })).toBeVisible();
+  await expect(again.getByRole('button', { name: 'Save to library' })).toHaveCount(0);
+  await expect(card.getByText('Library widget', { exact: true })).toBeVisible();
+  await expect(card.getByRole('table').getByRole('columnheader')).toHaveText(['Event', 'Date', 'Source']);
+});
+
 test('a chart from the chat is pinned to the Overview as it was drawn', async ({ page, request }) => {
   await resetWidgets(request, 'durham');
   await resetChat(request, 'durham');

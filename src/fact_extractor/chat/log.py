@@ -89,6 +89,8 @@ class TurnLog:
         if usage is None:
             return {}
         tokens: Rec = {"input_tokens": usage.input_tokens, "cached_tokens": usage.cached_tokens, "output_tokens": usage.output_tokens}
+        if usage.cache_write_tokens:  # only a provider with cache writes (Anthropic) has the key
+            tokens["cache_write_tokens"] = usage.cache_write_tokens
         for k, v in tokens.items():
             self._add(k, v if isinstance(v, int) else 0)
         return tokens
@@ -97,7 +99,8 @@ class TurnLog:
         if usage is None or not usage.model:
             return {}
         out: Rec = {"model": usage.model}
-        usd = estimate(CHAT, usage.model, usage.input_tokens, cached_tokens=usage.cached_tokens, output_tokens=usage.output_tokens)
+        usd = estimate(CHAT, usage.model, usage.input_tokens, cached_tokens=usage.cached_tokens, output_tokens=usage.output_tokens,
+                       cache_write_tokens=usage.cache_write_tokens or 0)
         if usd is not None:
             out["cost_usd"] = round(usd, USD_DIGITS)
             self._add("llm_cost_usd", usd)

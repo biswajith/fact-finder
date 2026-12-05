@@ -33,7 +33,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
-| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py` | The tool handlers |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_table.py` | The tool handlers |
 | `charts.py` | A chart's check against the facts it cites, and the stored charts |
 | `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
 | `tooltext.py` | Each tool's description (measured wording): the constants load the entries of `prompts/tools.md` |

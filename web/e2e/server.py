@@ -67,7 +67,7 @@ GOLIVE = "The City expects go-live in 2026 (see [{fact}]). The call and the RFP 
 
 
 NO_SCRIPT = "(no script for this message)"
-MARKER = "{marker}"  # in a scripted answer: the marker of the write-up or chart the turn's summarise or chart call stored
+MARKER = "{marker}"  # in a scripted answer: the marker of the write-up, chart or table the turn's summarise, chart or table call stored
 
 
 def _writeup_plan(user: str) -> str:
@@ -196,6 +196,13 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [chatkit.call("propose_plan", "p", steps=["Write the summary", "Answer"], changes=[], findings="The customer wants a summary.")],
             [chatkit.call("summarise", "w", about="the bid"), chatkit.call("update_plan", "u", done=[1])],
             [f"Here is the summary.\n{MARKER}"],
+        ],
+        "Put the procurement dates in a table": [
+            [chatkit.call("search", "s", query="procurement dates")],
+            [chatkit.call("propose_plan", "p", steps=["Write the table", "Answer"], changes=[], findings="The RFP gives the dates.")],
+            [chatkit.call("table", "t", about="the procurement dates", columns=["Event", "Date"], fact_ids=[issued, questions, due]),
+             chatkit.call("update_plan", "u", done=[1])],
+            [f"The procurement dates.\n{MARKER}"],
         ],
         # Charts (DECISIONS 1.19): each gives one value no fact states, which the server drops.
         "Chart the employees by type": [

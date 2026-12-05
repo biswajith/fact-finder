@@ -3,7 +3,7 @@
 A widget is written with the chat's write-up pipeline (plan, check, write: DECISIONS 1.18), or as a table (`table.py`,
 one row for each item, each row checked), from the facts its scope selects. What was written is kept with a fingerprint
 of those facts and the definition's version: either changing makes it out of date. Widgets are written one at a time for each bid, in the background; a failed write keeps what was
-written before and records the error. A widget pinned from the chat keeps the write-up or chart it was pinned with.
+written before and records the error. A widget pinned from the chat keeps the write-up, chart or table it was pinned with.
 A draft can be tried before it is added or saved: it is written once, and kept as what was written if the widget is then
 made from the same words and facts. No FastAPI import here.
 """
@@ -93,10 +93,10 @@ class WidgetService:
     # --- pinning ------------------------------------------------------------------------------------
 
     def pin(self, ledger: Ledger, *, fields: Rec, shape: str, made: str, kept: Rec) -> Rec:
-        """A widget of this bid made from a write-up or chart the chat stored (`kept`: its `writeup_id` or `chart_id`),
-        written only when asked, from the facts the write-up or chart cites."""
+        """A widget of this bid made from a write-up, chart or table the chat stored (`kept`: its `writeup_id`, `chart_id` or
+        `table_id`), written only when asked, from the facts the write-up, chart or table cites."""
         d = {**w.definition({**fields, "refresh": "by_hand"}, shape=shape, made=made),
-             "pinned_from": text(kept, "writeup_id") or text(kept, "chart_id")}  # the chat's block knows it is pinned
+             "pinned_from": text(kept, "writeup_id") or text(kept, "chart_id") or text(kept, "table_id")}  # the chat's block knows it is pinned
         state = ledger.state()
         facts = w.select(sub(d, "scope"), state.facts)
         w.add_own(ledger.bid, d)
@@ -193,6 +193,6 @@ class WidgetService:
 
 
 def scope_from_cited(fact_ids: Sequence[str]) -> Rec:
-    """The scope of a pinned widget: exactly the facts the write-up or chart cites."""
+    """The scope of a pinned widget: exactly the facts the write-up, chart or table cites."""
     ids: list[Json] = [*dict.fromkeys(fact_ids)]
     return w.scope_of({"fact_ids": ids})

@@ -861,10 +861,11 @@ class WidgetPreviewIn(Wire):
 
 
 class WidgetPinIn(Wire):
-    """A write-up or a chart the chat stored, to pin to the Overview: name one."""
+    """A write-up, a chart or a table the chat stored, to pin to the Overview: name one."""
 
     writeup_id: str = ""
     chart_id: str = ""
+    table_id: str = ""
 
 
 class WidgetProposal(Wire):
@@ -908,7 +909,7 @@ class WidgetView(Wire):
     version: int
     made: str
     created: str
-    pinned_from: str = ""  # the write-up or chart of the chat it was pinned from
+    pinned_from: str = ""  # the write-up, chart or table of the chat it was pinned from
     writeup_id: str  # what was written, empty until it is
     table_id: str = ""  # or the table written
     chart_id: str  # a pinned chart

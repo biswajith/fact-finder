@@ -888,7 +888,8 @@ export interface paths {
         put?: never;
         /**
          * Pin
-         * @description A write-up or chart the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written.
+         * @description A write-up, chart or table the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written.
+         *     A table's scope is every fact it was given, so the facts in no row stay known when it is written again.
          */
         post: operations["pin_api_bids__bid__widgets_pin_post"];
         delete?: never;
@@ -2697,7 +2698,7 @@ export interface components {
         };
         /**
          * WidgetPinIn
-         * @description A write-up or a chart the chat stored, to pin to the Overview: name one.
+         * @description A write-up, a chart or a table the chat stored, to pin to the Overview: name one.
          */
         WidgetPinIn: {
             /**
@@ -2705,6 +2706,11 @@ export interface components {
              * @default
              */
             chart_id: string;
+            /**
+             * Table Id
+             * @default
+             */
+            table_id: string;
             /**
              * Writeup Id
              * @default

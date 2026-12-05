@@ -626,7 +626,7 @@ def _with_summarise(obj):
 
 def with_about(stored: dict) -> dict:
     """A recorded chat with the tools and rules added since: `about` and rule 14, then `summarise` and rule 15, rule 11
-    naming speakers, then the compliance matrix's tools and rule 16 (`_with_matrix`), then `chart` and rules 17 and 18
+    naming speakers, then the compliance matrix's tools and rule 16 (`_with_matrix`), then `chart` and rules 17 and 18, then `table` and rule 19
     (`_with_chart`)."""
     rules = {n: json.dumps(prompt.SYSTEM_PROMPT.split(f"\n{n}. ", 1)[1].split("\n", 1)[0])[1:-1] for n in (14, 15)}
     text = json.dumps(_with_summarise(_with_about(stored)))
@@ -690,9 +690,13 @@ _GET_FACT_ADDED = tools.BY_NAME["get_fact"].description.split("and any open conf
 _COMPOSE_ADDED = prompt.COMPOSE_INSTRUCTION.split("which sources disagree", 1)[1].split(" Leave out", 1)[0]
 _RULE17 = "\n17. " + prompt.SYSTEM_PROMPT.split("\n17. ", 1)[1].split("\n", 1)[0]
 _RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.34)
-_CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + "\n\nFact categories:"),
-              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart)"),
-              ("(rules 1-15,", "(rules 1-18,"),
+_RULE19 = "\n19. " + prompt.SYSTEM_PROMPT.split("\n19. ", 1)[1].split("\n", 1)[0]  # tables
+_TABLE_FORM_ADDED = " When the customer asks for a table" + prompt.ANSWER_FORM.split(" When the customer asks for a table", 1)[1].split(" A [[source:ID]]", 1)[0]
+_CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact categories:"),
+              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, table)"),
+              ("(rules 1-15,", "(rules 1-19,"),
+              # the answer form sends a table the customer asks for to the table tool (DECISIONS 1.20)
+              (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
               # rule 3 since Caldera (DECISIONS 7.33): raise a conflict the customer shows, and never invent why one was missed
               ("say which facts you updated.\n4. ", "say which facts you updated." + _RULE3_ADDED + "\n4. "),
               # a plan answered from its lookups (DECISIONS 9.33)
@@ -708,7 +712,8 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + "\n\nFact categories:
 
 
 def _with_chart(obj):
-    """Every recorded tool list with `chart` after the matrix tools, and the texts as `_CHART_NOW` has them (DECISIONS 1.19)."""
+    """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
+    (DECISIONS 1.19; the table tool and rule 19, docs/widget-table-plan.md)."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -724,7 +729,7 @@ def _with_chart(obj):
            for v in out]  # the tool's definition takes answer_only (DECISIONS 9.33); its calls are as recorded
     if "exclude_matrix_rows" in names and "chart" not in names:
         at = names.index("exclude_matrix_rows") + 1
-        out[at:at] = [tools.spec_of(tools.BY_NAME["chart"]) if isinstance(out[0], dict) else "chart"]
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "table")]
     return out
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that

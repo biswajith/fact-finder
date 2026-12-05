@@ -263,3 +263,12 @@ cases:
     expect:
       answer: ['\[\[chart:c_']
       chart: gantt
+
+  # --- tables ---------------------------------------------------------------------------------------
+  # Chat rule 19 (DECISIONS 1.20): a table the customer asks for is one `table` call on facts found first, and the reply
+  # carries the marker of the stored, checked table (the marker is dropped unless the bid stored it), not a Markdown table.
+  - id: table-procurement-schedule
+    kind: table
+    say: "Put the procurement schedule in a table: each event and its date"
+    expect:
+      answer: ['\[\[table:t_']

@@ -46,6 +46,7 @@ class CallLog:
             sum(e.usage.input_tokens for e in self.entries),
             sum(e.usage.cached_tokens for e in self.entries),
             sum(e.usage.output_tokens for e in self.entries),
+            sum(e.usage.cache_write_tokens for e in self.entries),
         )
 
     def failed(self) -> list[CallEntry]:

@@ -4,7 +4,7 @@
     fact-extractor extract FILE            read one file as a bid of one document
     fact-extractor bid create|add|speakers|show|run
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|widgets|stability
+    fact-extractor eval score|bid|chat|widgets|search|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -31,11 +31,11 @@ from .eval.chat_eval import Result
 from .eval.label_score import Prediction
 from .extract import Config
 from .extract.pictures import PictureReader
-from .llm import LLMClient, OpenAIClient
+from .llm import LLMClient, providers
 from .playbooks import Playbook
 from .playbooks import load as load_playbook
 from .read import read, tag
-from .settings import Settings, apply_dotenv, export_runs_dir
+from .settings import PROVIDERS, Settings, apply_dotenv, export_runs_dir
 
 DEFAULT_PORT = 8765
 Run = Callable[[argparse.Namespace, Settings], int]
@@ -110,10 +110,9 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
 
 def _pictures(args: argparse.Namespace, settings: Settings) -> PictureReader:
     """The reader of a document's pictures (DECISIONS 1.16), keeping its readings in the runs folder."""
-    from .llm import OpenAIPicture
     from .store import Layout
 
-    return PictureReader(OpenAIPicture(args.model or settings.model), Layout(_store(args, settings)))
+    return PictureReader(providers.picture(settings, args.model), Layout(_store(args, settings)))
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
@@ -155,7 +154,7 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
         return 0
     opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model,  # the report prices each layer's calls at it
                            pictures=_pictures(args, settings))
-    saved = asyncio.run(process.Reader(bid, OpenAIClient(args.model), store, opts=opts).extract(d.no, fresh=True))
+    saved = asyncio.run(process.Reader(bid, providers.reader(settings, args.model), store, opts=opts).extract(d.no, fresh=True))
     facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
     build(bid)
     _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
@@ -166,6 +165,10 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
         print(f"against {previous.paths.folder}: {c['same']} facts the same, {len(strs(c, 'recoded'))} with another code, "
               f"{c['added']} new, {c['removed']} gone, {c['flags_changed']} with other flags", file=sys.stderr)
     return 0
+
+
+def _provider_arg(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--provider", choices=PROVIDERS, default=None, help="who serves the model calls (default $FACT_EXTRACTOR_PROVIDER or openai)")
 
 
 def _output_args(p: argparse.ArgumentParser, *, default: str | None) -> None:
@@ -179,7 +182,8 @@ def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("file")
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
     p.add_argument("--deal-id", required=True)
-    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
+    _provider_arg(p)
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
     p.add_argument("--layers", choices=("joined", "split"), default="joined",
                    help="joined (default): one LABEL call gives the label, key and names; split: calls of their own for each")
@@ -207,7 +211,7 @@ def _open_bid(args: argparse.Namespace, settings: Settings) -> Bid | None:
 
 
 def _small_client(settings: Settings) -> LLMClient | None:
-    return OpenAIClient(settings.model) if settings.has_api_key else None
+    return providers.reader(settings) if settings.has_api_key else None
 
 
 def run_bid_create(args: argparse.Namespace, settings: Settings) -> int:
@@ -326,8 +330,8 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
                                pictures=_pictures(args, settings))
     except ValueError as e:
         return _fail(str(e))
-    reader = process.Reader(bid, OpenAIClient(args.model or settings.model), ResultStore(Layout(_store(args, settings))), opts=opts)
-    n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_api_key else None))
+    reader = process.Reader(bid, providers.reader(settings, args.model), ResultStore(Layout(_store(args, settings))), opts=opts)
+    n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_openai_key else None))
     for message in failed:
         print(f"{message}: failed", file=sys.stderr)
     print(f"{n} facts in the bid's list: {bid.paths.facts}")
@@ -371,7 +375,8 @@ def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
     p.add_argument("--layers", choices=("joined", "split"), default=None, help="split: the key and the names in calls of their own (default: joined)")
     _output_args(p, default=None)
-    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or gpt-6-luna")
+    p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
+    _provider_arg(p)
     _store_arg(p)
 
 
@@ -469,7 +474,7 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
             print(lines)
             return 2 if unresolved else 0
         if not settings.has_api_key:
-            return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
         out = Path(str(args.out)) if args.out else store / "_chateval" / time.strftime("%Y-%m-%d_%H%M%S")
         only = [x.strip() for x in str(args.only).split(",") if x.strip()] or None
         options = chat_eval.RunOptions(only=only, repeat=int(args.repeat), parallel=int(args.parallel), out=out)
@@ -483,6 +488,23 @@ def run_eval_chat(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_search(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import search_eval
+    from .llm import OpenAIEmbedder
+
+    embedder = OpenAIEmbedder(settings.embed_model) if settings.has_openai_key and settings.embed_model else None
+    options = search_eval.Options(weight=float(args.weight), top=int(args.top))
+    try:
+        report = asyncio.run(search_eval.run(_store(args, settings), str(args.gold), embedder, options=options))
+    except (search_eval.CaseError, search_eval.EmbedError, FileNotFoundError) as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(search_eval.report_text(report))
+    if args.json:
+        Path(str(args.json)).write_text(json.dumps(search_eval.as_json(report), indent=2), encoding="utf-8")
+    return 0
+
+
 def run_eval_widgets(args: argparse.Namespace, settings: Settings) -> int:
     from .eval import widget_eval
 
@@ -493,7 +515,7 @@ def run_eval_widgets(args: argparse.Namespace, settings: Settings) -> int:
             print(widget_eval.listing(store, cases))
             return 0
         if not settings.has_api_key:
-            return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
         approaches = widget_eval.APPROACHES if args.approach == "all" else tuple(a.strip() for a in str(args.approach).split(","))
         if not set(approaches) <= set(widget_eval.APPROACHES):
             return _fail(f"--approach: one or more of {', '.join(widget_eval.APPROACHES)}")
@@ -542,14 +564,14 @@ def run_eval_label_annotate(args: argparse.Namespace, settings: Settings) -> int
     from .llm import CallLog, Logged, purpose_of
 
     if not settings.has_api_key:
-        return _fail("OPENAI_API_KEY is not set (put it in .env or the environment)")
+        return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
     model = str(args.model or settings.annotator_model or settings.model)
     path, source, pb = Path(str(args.labels)), Path(str(args.file)), _playbook(args)
     try:
         file, doc = label_file.read(path), _tagged(args)
         label_run.check_source(file, doc, source)
         log = CallLog()
-        client = Logged(OpenAIClient(model), log, model=model, purpose=purpose_of)
+        client = Logged(providers.reader(settings, model), log, model=model, purpose=purpose_of)
         done, left = asyncio.run(label_run.annotate_file(file, annotate.Annotator(doc, pb, client)))
     except (label_file.LabelFileError, OSError) as e:
         return _label_error(e)
@@ -650,6 +672,14 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and the facts they name; no model call")
 
 
+def _eval_search_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("gold", help="the gold file, YAML (evals/search/durham.yaml)")
+    _store_arg(p)
+    p.add_argument("--weight", type=float, default=2.0, help="what a rank by meaning counts against a word rank in `rich`")
+    p.add_argument("--top", type=int, default=30, help="facts by meaning per question in `rich`")
+    p.add_argument("--json", default=None, help="write the ranks and numbers here")
+
+
 def _eval_widgets_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("cases", help="the cases file, YAML (evals/widgets/durham.yaml)")
     _store_arg(p)
@@ -684,6 +714,7 @@ def _eval_label_annotate_args(p: argparse.ArgumentParser) -> None:
     _labels_arg(p)
     p.add_argument("file", help="the document the label file was drawn from")
     p.add_argument("--model", default=None, help="the annotator; default $FACT_EXTRACTOR_ANNOTATOR_MODEL, else the extraction model")
+    _provider_arg(p)
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
 
 
@@ -734,6 +765,8 @@ EVAL_COMMANDS = (
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
     Command("widgets", "which facts a widget picks, by each approach, against a person's list (spends API tokens unless --list)",
             _eval_widgets_args, run_eval_widgets),
+    Command("search", "where the facts a question needs land in the chat's search, by variant (embeds only with a key)",
+            _eval_search_args, run_eval_search),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
     Command("label-sample", "draw the units to label, at random over all units, and fill `reference` (no model call)",
             _eval_label_sample_args, run_eval_label_sample),
@@ -775,7 +808,14 @@ def main(argv: list[str] | None = None) -> int:
     load_env()
     args = build_parser().parse_args(argv)
     run = args.run
-    return int(run(args, Settings.load()))
+    settings = Settings.load()
+    provider = getattr(args, "provider", None)
+    if provider:
+        try:
+            settings = settings.with_provider(provider)
+        except ValueError as e:
+            return _fail(str(e))
+    return int(run(args, settings))
 
 
 if __name__ == "__main__":

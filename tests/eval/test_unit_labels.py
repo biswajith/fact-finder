@@ -162,7 +162,7 @@ def test_the_commands_sample_annotate_score_review_and_merge(tmp_path, monkeypat
         asked = [i.strip() for i in req.task.splitlines()[2].split(",")]
         return "\n".join(f"{i}|{answers[i]}|Y" for i in asked) + "\nEND|3\n"
 
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model_=None: ScriptedClient(model))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model_=None: ScriptedClient(model))
     monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
     monkeypatch.setattr(cli, "load_env", lambda: None)
     assert run("eval", "label-annotate", tsv, doc) == 0

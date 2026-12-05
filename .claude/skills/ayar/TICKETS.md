@@ -160,7 +160,7 @@ the model writes one row per event, and code checks its date and time against th
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:35` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:264` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:265` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.27).
      A keyed value should go through `set_value` (D 9.3). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
@@ -252,7 +252,7 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:72-77` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:81-82` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:87-88` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
-| "OPENAI_API_KEY is not set" | `src/fact_extractor/api/services.py:63-64` `OPENAI_API_KEY is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
+| "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
 What the readiness gate wants (`src/fact_extractor/bid/intake.py:323-337` `def ready`):
@@ -271,11 +271,11 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
 
 1. Read the section in `summaries.json`: `generated_at`, `error`, `rows`. Then is it stale: `state.py ... summaries`,
    or `GET /api/bids/{bid}/summaries` on a running server, which also gives `updating`
-   (`src/fact_extractor/summaries/service.py:56` `stale = has_rows and`). A section is stale when the fingerprint of
+   (`src/fact_extractor/summaries/service.py:58` `stale = has_rows and`). A section is stale when the fingerprint of
    its facts and decisions differs from the stored `input_hash` (`src/fact_extractor/summaries/fingerprint.py:3-4`
    `The fingerprint hashes every fact`).
 2. **`error` is set.** The rebuild failed and kept the old rows
-   (`src/fact_extractor/summaries/service.py:160-161` `a failed call must not kill the rebuild loop`).
+   (`src/fact_extractor/summaries/service.py:162-163` `a failed call must not kill the rebuild loop`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`generated_at` is the
      last success), and there is no history of rebuilds (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:
@@ -321,7 +321,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
 ## T11 "My bid disappeared" or "the page image is blank"
 
 1. **The bid is gone.** `GET /api/status` gives `runs_folder`. The default is `runs`, relative to where the server was
-   started (`src/fact_extractor/settings.py:21` `DEFAULT_RUNS_DIR = "runs"`), or `FACT_EXTRACTOR_RUNS`, or `--runs`.
+   started (`src/fact_extractor/settings.py:25` `DEFAULT_RUNS_DIR = "runs"`), or `FACT_EXTRACTOR_RUNS`, or `--runs`.
    Another folder than the one holding the bid: **NOT APP: deployment.** The folder is right and `_bids/<bid>/` is
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored

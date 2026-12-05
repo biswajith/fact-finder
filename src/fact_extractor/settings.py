@@ -9,10 +9,14 @@ from __future__ import annotations
 
 import os
 from collections.abc import Mapping
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 DEFAULT_MODEL = "gpt-6-luna"
+DEFAULT_PROVIDER = "openai"
+PROVIDERS = ("openai", "anthropic")  # who serves extraction, chat, summaries and picture reading
+DEFAULT_MODELS = {"openai": DEFAULT_MODEL, "anthropic": "claude-haiku-5-5"}
+MODEL_PREFIXES = {"openai": "gpt-", "anthropic": "claude-"}
 DEFAULT_DECISIONS_MODEL = "gpt-6-luna"  # the only model the Decisions API serves
 DEFAULT_COMPOSE_EFFORT = "low"
 DEFAULT_APPROVAL = "risky"
@@ -21,6 +25,7 @@ DEFAULT_PARALLEL = 48
 DEFAULT_RUNS_DIR = "runs"
 DEFAULT_EMBED_MODEL = "text-embedding-3-small"  # the chat's search by meaning; "off" switches it off
 
+ENV_PROVIDER = "FACT_EXTRACTOR_PROVIDER"
 ENV_MODEL = "FACT_EXTRACTOR_MODEL"
 ENV_DECISIONS_MODEL = "FACT_EXTRACTOR_DECISIONS_MODEL"
 ENV_ANNOTATOR_MODEL = "FACT_EXTRACTOR_ANNOTATOR_MODEL"  # the second annotator of the unit label set; empty: the extraction model
@@ -32,12 +37,15 @@ ENV_RUNS = "FACT_EXTRACTOR_RUNS"
 ENV_EMBED_MODEL = "FACT_EXTRACTOR_EMBED_MODEL"
 ENV_BREAKDOWN = "FACT_EXTRACTOR_CHAT_BREAKDOWN"  # "off": the planner gets no breakdown of the question
 ENV_API_KEY = "OPENAI_API_KEY"
+ENV_ANTHROPIC_KEY = "ANTHROPIC_API_KEY"
+PROVIDER_KEYS = {"openai": ENV_API_KEY, "anthropic": ENV_ANTHROPIC_KEY}
 
 
 @dataclass(frozen=True)
 class Settings:
     """Everything the environment configures."""
 
+    provider: str = DEFAULT_PROVIDER
     model: str = DEFAULT_MODEL
     decisions_model: str = DEFAULT_DECISIONS_MODEL
     annotator_model: str = ""  # the second annotator of eval/annotate.py; "" means the extraction model
@@ -45,7 +53,10 @@ class Settings:
     planning_approval: str = DEFAULT_APPROVAL
     parallel: int = DEFAULT_PARALLEL
     runs_dir: Path = Path(DEFAULT_RUNS_DIR)
-    has_api_key: bool = False
+    has_api_key: bool = False  # the chosen provider's key is set (OPENAI_API_KEY or ANTHROPIC_API_KEY)
+    has_anthropic_key: bool = False
+    model_set: bool = False  # FACT_EXTRACTOR_MODEL was set, so a change of provider keeps it
+    has_openai_key: bool = False  # OPENAI_API_KEY is set: the Decisions API and the embeddings stay on OpenAI
     embed_model: str = DEFAULT_EMBED_MODEL  # "": the chat searches by words only
     chat_breakdown: bool = False  # a new question is broken into parts first (chat/breakdown.py); on from the environment
 
@@ -54,21 +65,57 @@ class Settings:
         """Read the settings from `environ` (the process environment when not given)."""
         return cls.from_mapping(dict(os.environ if environ is None else environ))
 
+    @property
+    def api_key_name(self) -> str:
+        """The environment variable of the chosen provider's key, for messages."""
+        return PROVIDER_KEYS[self.provider]
+
+    def with_provider(self, name: str) -> Settings:
+        """These settings with another provider: its default model (unless `FACT_EXTRACTOR_MODEL` was set) and its key check."""
+        provider = _provider(name)
+        if provider == self.provider:
+            return self
+        model = self.model if self.model_set else DEFAULT_MODELS[provider]
+        _check_model(provider, model)
+        key = self.has_openai_key if provider == "openai" else self.has_anthropic_key
+        return replace(self, provider=provider, model=model, has_api_key=key)
+
     @classmethod
     def from_mapping(cls, env: Mapping[str, str]) -> Settings:
         _planning(env.get(ENV_PLANNING))
+        provider = _provider(env.get(ENV_PROVIDER))
+        model = env.get(ENV_MODEL) or DEFAULT_MODELS[provider]
+        _check_model(provider, model)
         return cls(
-            model=env.get(ENV_MODEL) or DEFAULT_MODEL,
+            provider=provider,
+            model=model,
+            model_set=bool(env.get(ENV_MODEL)),
             decisions_model=env.get(ENV_DECISIONS_MODEL) or DEFAULT_DECISIONS_MODEL,
             annotator_model=(env.get(ENV_ANNOTATOR_MODEL) or "").strip(),
             compose_effort=_compose_effort(env.get(ENV_COMPOSE_EFFORT)),
             planning_approval=_approval(env.get(ENV_APPROVAL)),
             parallel=_parallel(env.get(ENV_PARALLEL)),
             runs_dir=Path(env.get(ENV_RUNS) or DEFAULT_RUNS_DIR),
-            has_api_key=bool(env.get(ENV_API_KEY)),
+            has_api_key=bool(env.get(PROVIDER_KEYS[provider])),
+            has_openai_key=bool(env.get(ENV_API_KEY)),
+            has_anthropic_key=bool(env.get(ENV_ANTHROPIC_KEY)),
             embed_model=_embed_model(env.get(ENV_EMBED_MODEL)),
             chat_breakdown=(env.get(ENV_BREAKDOWN) or "on").strip().lower() not in ("off", "none", "0", "false"),
         )
+
+
+def _provider(value: str | None) -> str:
+    text = (value or "").strip().lower() or DEFAULT_PROVIDER
+    if text not in PROVIDERS:
+        raise ValueError(f"{ENV_PROVIDER} must be {', '.join(PROVIDERS)}, not {text!r}")
+    return text
+
+
+def _check_model(provider: str, model: str) -> None:
+    """A model of the other provider's family is refused: it would fail at the first call."""
+    for other, prefix in MODEL_PREFIXES.items():
+        if other != provider and model.startswith(prefix):
+            raise ValueError(f"{ENV_MODEL}={model!r} is a {other} model, but the provider is {provider}")
 
 
 def _embed_model(value: str | None) -> str:

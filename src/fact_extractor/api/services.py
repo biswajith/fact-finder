@@ -1,5 +1,5 @@
 """What the API is built from. `create_app` takes these, so a test hands in scripted models and a real run hands in the
-OpenAI ones: no route reaches for a global."""
+provider's: no route reaches for a global."""
 
 from __future__ import annotations
 
@@ -17,7 +17,7 @@ from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
-from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, OpenAIChat, OpenAIClient, OpenAIPicture, PictureClient
+from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, PictureClient, providers
 from ..read import mupdf
 from ..settings import Settings
 from ..store import Layout
@@ -38,6 +38,11 @@ class Models(Protocol):
 
     def small(self) -> LLMClient | None: ...
 
+    @property
+    def key_name(self) -> str:
+        """The environment variable of the model key, for the message when it is not set."""
+        ...
+
     def writer(self, log: CallLog) -> SummaryService:
         """The summary service one job writes the first sections with. A model client is tied to the event loop it first
         runs in, and a job's loop ends with the job, so the real one is made new for each job."""
@@ -53,25 +58,29 @@ class MupdfRenderer:
         return mupdf.render_page(pdf, page, boxes)
 
 
-class OpenAIModels:
+class ProviderModels:
     """The real clients. The small one exists only when a key is set."""
 
     def __init__(self, settings: Settings) -> None:
         self.settings = settings
 
+    @property
+    def key_name(self) -> str:
+        return self.settings.api_key_name
+
     def reader(self, model: str | None) -> LLMClient:
         if not self.settings.has_api_key:
-            raise ModelUnavailable("OPENAI_API_KEY is not set")
-        return OpenAIClient(model or self.settings.model)
+            raise ModelUnavailable(f"{self.key_name} is not set")
+        return providers.reader(self.settings, model)
 
     def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
-        return OpenAIPicture(model or self.settings.model, log=log) if self.settings.has_api_key else None
+        return providers.picture(self.settings, model, log=log) if self.settings.has_api_key else None
 
     def writer(self, log: CallLog) -> SummaryService:
-        return SummaryService(log=log)
+        return SummaryService(log=log, settings=self.settings)
 
     def small(self) -> LLMClient | None:
-        return OpenAIClient(self.settings.model) if self.settings.has_api_key else None
+        return providers.reader(self.settings) if self.settings.has_api_key else None
 
 
 class PageCache:
@@ -132,14 +141,14 @@ class Services:
 
 
 def real_services(settings: Settings) -> Services:
-    """The services of the running app: the OpenAI chat and models, the Decisions-based plan judge and consistency check.
+    """The services of the running app: the provider's chat and models, the Decisions-based plan judge and consistency check.
     Documents a stopped server left half-read are marked failed first (`release_interrupted`)."""
     release_interrupted(Layout(settings.runs_dir))
     return Services(
-        layout=Layout(settings.runs_dir), summaries=SummaryService(), chat=OpenAIChat(settings.model),
-        planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=OpenAIModels(settings),
+        layout=Layout(settings.runs_dir), summaries=SummaryService(settings=settings), chat=providers.chat(settings),
+        planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=ProviderModels(settings),
         renderer=MupdfRenderer(), vectors=vectors_from(settings),
     )
 
 
-__all__ = ["Ledgers", "Models", "MupdfRenderer", "PageCache", "OpenAIModels", "PageRenderer", "STATIC", "Services", "real_services"]
+__all__ = ["Ledgers", "Models", "MupdfRenderer", "PageCache", "ProviderModels", "PageRenderer", "STATIC", "Services", "real_services"]

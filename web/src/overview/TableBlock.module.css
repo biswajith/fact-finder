@@ -12,3 +12,4 @@
 .ok { color: var(--ok); font-weight: 700; }
 .copy { margin-left: auto; border: 0; background: none; padding: 0; color: var(--accent); font: inherit; cursor: pointer; }
 .muted { color: var(--text-muted); font-size: var(--font-sm); }
+.pin { margin: var(--space-2) 0 0; font-size: var(--font-sm); }

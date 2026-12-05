@@ -29,6 +29,7 @@ from .tools_read import (
     about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
 from .tools_chart import chart_tool
+from .tools_table import table_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
     add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
@@ -105,6 +106,7 @@ TOOLS: tuple[Tool, ...] = (
          changes=_MATRIX, label=lambda a: f"Marked {len(items(a, 'row_ids'))} matrix rows"
          + (" requirements again" if a.get("include") else " not requirements")),
     tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
+    tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

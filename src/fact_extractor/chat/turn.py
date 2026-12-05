@@ -31,6 +31,7 @@ from ..llm import ChatMessage, ModelUnavailable
 from ..settings import Settings
 from ..text import clip_json
 from .agent import Agent
+from ..summaries.table import stored_tables
 from ..summaries.writeup import stored_writeups
 from .blocks import clean_blocks
 from .calls import assistant_msg, system_msg, user_msg
@@ -353,7 +354,8 @@ class Turn:
         answer = "".join(s.text_parts)
         if "[[" in answer:  # block lines the interface draws from stored facts: only the bid's own facts
             answer = clean_blocks(answer, {str(f["fact_id"]) for f in s.agent.ledger.state().visible()},
-                                  writeups=stored_writeups(s.agent.ledger.bid.paths), charts=stored_charts(s.agent.ledger.bid.paths))
+                                  writeups=stored_writeups(s.agent.ledger.bid.paths), charts=stored_charts(s.agent.ledger.bid.paths),
+                                  tables=stored_tables(s.agent.ledger.bid.paths))
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
             reply["planning"] = s.route.record()

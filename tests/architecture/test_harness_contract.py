@@ -59,9 +59,9 @@ def test_llm_names_import_with_their_fields() -> None:
 def test_models_usage_and_categories() -> None:
     from fact_extractor.models import CATEGORIES, Usage
 
-    assert [n for n, _ in _fields(Usage)] == ["input_tokens", "cached_tokens", "output_tokens"]
+    assert [n for n, _ in _fields(Usage)] == ["input_tokens", "cached_tokens", "output_tokens", "cache_write_tokens"]
     usage = Usage()
-    assert (usage.input_tokens, usage.cached_tokens, usage.output_tokens) == (0, 0, 0)
+    assert (usage.input_tokens, usage.cached_tokens, usage.output_tokens, usage.cache_write_tokens) == (0, 0, 0, 0)
     assert list(CATEGORIES) == ["B", "C", "G", "X", "D", "S", "E", "R", "Q", "PRIORITY", "DECIDER", "BUDGET", "QUESTION", "COMPETITOR", "ACTION"]
     assert CATEGORIES["D"] == "date"
 

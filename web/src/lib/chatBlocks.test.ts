@@ -37,6 +37,14 @@ describe('splitBlocks', () => {
     ]);
     expect(splitBlocks('[[chart:w_0123456789]]')).toEqual([{ kind: 'text', text: '[[chart:w_0123456789]]' }]);
   });
+  it('turns a table token into a block, on its own line even when written inside a sentence', () => {
+    expect(splitBlocks('The dates: [[table:t_0123456789]]')).toEqual([
+      { kind: 'text', text: 'The dates:' },
+      { kind: 'table', tableId: 't_0123456789' },
+    ]);
+    expect(splitBlocks('[[table:c_0123456789]]')).toEqual([{ kind: 'text', text: '[[table:c_0123456789]]' }]);
+    expect(splitBlocks('[[table:t_0123456789]]', { streaming: true })).toEqual([]);
+  });
   it('turns a timeline token into a block, accepting user-added ids and spaces around it', () => {
     expect(splitBlocks(`Dates:\n  [[timeline:${A},${U},${B}]]  `)).toEqual([
       { kind: 'text', text: 'Dates:' },

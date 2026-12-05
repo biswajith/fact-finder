@@ -96,6 +96,12 @@ async def write_table(client: CompletionClient, paths: BidPaths, ask: Ask, *, co
     return out
 
 
+def stored_tables(paths: BidPaths) -> set[str]:
+    """The IDs of the tables the bid has stored."""
+    folder = paths.tables
+    return {p.stem for p in folder.glob("t_*.json")} if folder.is_dir() else set()
+
+
 def stored_table(paths: BidPaths, table_id: str) -> Rec | None:
     """A stored table; None when the bid has no such one (or the ID is not one)."""
     if not re.fullmatch(r"t_[0-9a-f]{10}", table_id):

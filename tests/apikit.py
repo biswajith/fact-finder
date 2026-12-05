@@ -64,11 +64,15 @@ class ScriptedModels:
         from fact_extractor.llm import ModelUnavailable
 
         if self.reader_client is None:
-            raise ModelUnavailable("OPENAI_API_KEY is not set")
+            raise ModelUnavailable(f"{self.key_name} is not set")
         return self.reader_client
 
     def small(self) -> LLMClient | None:
         return self.small_client
+
+    @property
+    def key_name(self) -> str:
+        return "OPENAI_API_KEY"
 
     def writer(self, log: CallLog) -> SummaryService:
         return self.summaries

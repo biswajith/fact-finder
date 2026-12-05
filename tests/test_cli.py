@@ -118,7 +118,7 @@ def test_a_call_gets_its_sides_from_the_command_line(tmp_path, capsys, monkeypat
 
 
 def test_extract_reads_one_file_as_a_bid_of_one_document(tmp_path, capsys, monkeypatch):
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
     f = tmp_path / "RFP.pdf"
     f.write_bytes(pdf("Their budget is 90,000 dollars.", "Chase the reference."))
     store, out = str(tmp_path / "runs"), tmp_path / "facts.json"
@@ -126,11 +126,11 @@ def test_extract_reads_one_file_as_a_bid_of_one_document(tmp_path, capsys, monke
     facts = json.loads(out.read_text())
     assert {x["category"] for x in facts} == {"R", "S"}
     assert "stored in" in capsys.readouterr().err
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: pytest.fail("a model call"))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model=None: pytest.fail("a model call"))
     assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1") == 0  # the stored result is shown
     assert "No model call" in capsys.readouterr().err
     made = []
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: made.append(1) or ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model=None: made.append(1) or ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
     assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1", "--no-xref", "--no-check", "--refresh") == 0
     err = capsys.readouterr().err  # --refresh extracts again and says how the new result compares with the stored one
     assert len(made) == 1 and "No model call" not in err and "facts the same" in err
@@ -142,13 +142,13 @@ def test_extract_finds_the_stored_result_under_the_playbooks_own_key(tmp_path, c
     bumped = lambda name: dataclasses.replace(real(name), version=2)  # noqa: E731
     monkeypatch.setattr(playbooks, "load", bumped)
     monkeypatch.setattr(cli, "load_playbook", bumped)
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model=None: ScriptedClient(label_handler({"budget": "R", "Chase": "S"})))
     f = tmp_path / "RFP.pdf"
     f.write_bytes(pdf("Their budget is 90,000 dollars.", "Chase the reference."))
     store, out = str(tmp_path / "runs"), tmp_path / "facts.json"
     assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1", "--no-xref", "--no-check") == 0
     capsys.readouterr()
-    monkeypatch.setattr(cli, "OpenAIClient", lambda model=None: pytest.fail("a model call"))
+    monkeypatch.setattr(cli.providers, "reader", lambda settings, model=None: pytest.fail("a model call"))
     assert run("extract", f, "--deal-id", "d", "--store", store, "--out", out, "--votes", "1") == 0
     assert "No model call" in capsys.readouterr().err
 

@@ -72,11 +72,14 @@ class CallRecord:
     output: str = ""  # raw model text, for debugging
 
     def to_json(self) -> dict[str, Json]:
+        usage: dict[str, Json] = {"input_tokens": self.usage.input_tokens, "cached_tokens": self.usage.cached_tokens,
+                                  "output_tokens": self.usage.output_tokens}
+        if self.usage.cache_write_tokens:  # only a provider with cache writes (Anthropic) has the key
+            usage["cache_write_tokens"] = self.usage.cache_write_tokens
         return {
             "name": self.name, "kind": self.kind, "status": self.status, "seconds": self.seconds,
             "queue_seconds": self.queue_seconds, "ttft_seconds": self.ttft_seconds, "model_seconds": self.model_seconds,
-            "usage": {"input_tokens": self.usage.input_tokens, "cached_tokens": self.usage.cached_tokens,
-                      "output_tokens": self.usage.output_tokens},
+            "usage": usage,
             "lines": self.lines, "retries": self.retries, "log": list(self.log), "output": self.output,
         }
 

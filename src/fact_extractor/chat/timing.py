@@ -4,7 +4,7 @@ The app's Developer page (`GET /api/bids/{bid}/chat/timing`) and the chat eval's
 grouping, so a change to one stage shows where it moved the time in both.
 
 Every call of the chat model is an `llm_call` event with a purpose; the judge's call is the `call` of a `feedback` event; the
-write-up tool's own two calls are `llm_call`s too (`writeup_plan`, `writeup_write`); a tool's seconds are its `tool` event.
+write-up tool's own two calls are `llm_call`s too (`writeup_plan`, `writeup_write`), and the table tool's (`widget_table`); a tool's seconds are its `tool` event.
 They are grouped by what the call was for, so a change to one stage shows where it moved the time:
 
     breakdown            the question split into parts, before the plan
@@ -18,6 +18,7 @@ They are grouped by what the call was for, so a change to one stage shows where 
     compose              the reply written with reasoning, from what the plan found
     judge                the Decisions call that sorts the customer's reply to a waiting plan
     writeup plan / write the `summarise` tool's two model calls
+    table write         the `table` tool's model calls
     tools                every tool's seconds (the write-up's calls are counted under their own names, not twice)
     not in a call or tool   the turn's seconds that no call or tool accounts for
 
@@ -50,12 +51,13 @@ GROUPS: dict[str, tuple[str, str]] = {
     "judge": ("Reading the reply to a plan", "Sorts a yes, no or change to a plan that waits."),
     "writeup plan": ("Planning a summary", "The summary tool's first model call: it decides the sections and which facts each rests on."),
     "writeup write": ("Writing a summary", "The summary tool's second model call: it writes the summary's text from that plan."),
+    "table write": ("Writing a table", "The table tool's model call (one for each 60 facts): it writes one row for each item, citing the facts."),
     "tools": ("Tools", "The tools' own time, mostly the search, which embeds the query."),
     "not in a call or tool": ("Between steps", "Seconds of the turn that no model call or tool accounts for: the app's own work and waiting."),
 }
 ORDER = tuple(GROUPS)
 ROUNDED = ("explore: lookups", "explore: propose", "loop: tools")  # groups whose steps say which round they were
-WRITEUP = {"writeup_plan": "writeup plan", "writeup_write": "writeup write"}
+WRITEUP = {"writeup_plan": "writeup plan", "writeup_write": "writeup write", "widget_table": "table write"}
 PLAN_TOOLS = ("propose_plan", "update_plan")
 REASON_CHARS = 70
 FROM_LOOKUPS = "answered from the lookups"
@@ -155,7 +157,7 @@ def of_events(events: Iterable[Rec]) -> Timing:
         elif kind == "turn_end":
             t.turns += 1
             t.wall += _num(sub(e, "totals"), "seconds")
-    # the `summarise` tool's seconds hold its two model calls, which are counted under their own names
+    # the `summarise` and `table` tools' seconds hold their model calls, which are counted under their own names
     t.put("tools", seconds=sum(max(0.0, s - writeup_seconds.get(k, 0.0)) for k, s in tool_seconds.items()), calls=0)
     t.put(ORDER[-1], seconds=max(0.0, t.wall - t.accounted()), calls=0)
     return t

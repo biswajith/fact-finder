@@ -3,6 +3,7 @@
 import { useTable } from '../api/chatQueries';
 import type { WrittenTable } from '../api/types';
 import { CiteChip } from '../chat/CiteChip';
+import { PinActions } from '../chat/PinActions';
 import { tableCsv } from '../lib/widgetsView';
 import styles from './TableBlock.module.css';
 
@@ -29,8 +30,9 @@ function Uncovered({ bid, t }: { bid: string; t: WrittenTable }) {
   );
 }
 
-/** The table `tableId` of the bid. On an Overview card (`inCard`) the card says what was checked and copies it. */
-export function TableBlock({ bid, tableId, inCard = false }: { bid: string; tableId: string; inCard?: boolean }) {
+/** The table `tableId` of the bid. On an Overview card (`inCard`) the card says what was checked and copies it; `pinnable` in
+ * the chat, where it can be pinned to the Overview. */
+export function TableBlock({ bid, tableId, inCard = false, pinnable = false }: { bid: string; tableId: string; inCard?: boolean; pinnable?: boolean }) {
   const q = useTable(bid, tableId);
   if (q.isPending) return <p className={styles.muted}>Loading the table…</p>;
   if (!q.data) return <p className={styles.muted}>This table is not available.</p>;
@@ -57,6 +59,7 @@ export function TableBlock({ bid, tableId, inCard = false }: { bid: string; tabl
           Copy as CSV
         </button>
       </footer>}
+      {pinnable && <p className={styles.pin}><PinActions bid={bid} stored={{ table_id: t.id }} /></p>}
     </article>
   );
 }

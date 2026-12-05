@@ -1,5 +1,5 @@
 """The Overview's widgets (docs/overview-widgets-proposal.md): list them, make one from a description, correct the facts it
-uses in words, pin a write-up or chart from the chat, keep one in the library, write one again, take one off the bid.
+uses in words, pin a write-up, chart or table from the chat, keep one in the library, write one again, take one off the bid.
 
 The built-in cards are the summary sections (`summaries.py`); these are the cards a reader adds."""
 
@@ -12,6 +12,7 @@ from ..domain.records import Rec, recs, strs, sub, text
 from ..ledger import BadRequest, NotFound
 from ..summaries import widgets as w
 from ..summaries.define import define, refine
+from ..summaries.table import stored_table
 from ..summaries.widget_service import scope_from_cited
 from ..summaries.writeup import stored_writeup
 from .deps import BidDep, LedgerDep, Svc
@@ -103,9 +104,10 @@ async def create(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetIn) ->
 
 @router.post("/api/bids/{bid}/widgets/pin")
 async def pin(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetPinIn) -> WidgetView:
-    """A write-up or chart the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written."""
-    if bool(body.writeup_id) == bool(body.chart_id):
-        raise BadRequest("name one write-up or one chart to pin")
+    """A write-up, chart or table the chat stored, as a widget of this bid. It keeps what the chat wrote; nothing is written.
+    A table's scope is every fact it was given, so the facts in no row stay known when it is written again."""
+    if sum(map(bool, (body.writeup_id, body.chart_id, body.table_id))) != 1:
+        raise BadRequest("name one write-up, chart or table to pin")
     if body.writeup_id:
         found = stored_writeup(bid.paths, body.writeup_id)
         if found is None:
@@ -113,14 +115,22 @@ async def pin(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: WidgetPinIn) ->
         cited = [i for s in recs(found, "sections") for i in strs(s, "fact_ids")]
         fields: Rec = {"title": text(found, "title"), "about": text(found, "about") or text(found, "title"), "scope": scope_from_cited(cited)}
         return WidgetView.model_validate(svc.widgets.pin(ledger, fields=fields, shape="writeup", made="Pinned from the chat",
-                                                         kept={"writeup_id": body.writeup_id, "chart_id": ""}))
+                                                         kept={"writeup_id": body.writeup_id, "chart_id": "", "table_id": ""}))
+    if body.table_id:
+        table = stored_table(bid.paths, body.table_id)
+        if table is None:
+            raise NotFound(f"no table {body.table_id}")
+        given = [i for r in recs(table, "rows") for i in strs(r, "fact_ids")] + [text(f, "fact_id") for f in recs(table, "uncovered")]
+        fields = {"title": text(table, "title")[:w.MAX_TITLE], "about": (text(table, "about") or text(table, "title"))[:w.MAX_ABOUT], "columns": table.get("columns"), "scope": scope_from_cited(given)}
+        return WidgetView.model_validate(svc.widgets.pin(ledger, fields=fields, shape="table", made="Pinned from the chat",
+                                                         kept={"writeup_id": "", "chart_id": "", "table_id": body.table_id}))
     chart = stored_chart(bid.paths, body.chart_id)
     if chart is None:
         raise NotFound(f"no chart {body.chart_id}")
     cited = [i for p in [*recs(chart, "points"), *recs(chart, "tasks")] for i in strs(p, "fact_ids")]
     fields = {"title": text(chart, "title"), "about": f"A chart: {text(chart, 'title')}", "scope": scope_from_cited(cited)}
     return WidgetView.model_validate(svc.widgets.pin(ledger, fields=fields, shape="chart", made="Pinned from the chat",
-                                                     kept={"writeup_id": "", "chart_id": body.chart_id}))
+                                                     kept={"writeup_id": "", "chart_id": body.chart_id, "table_id": ""}))
 
 
 @router.put("/api/bids/{bid}/widgets/{widget_id}")

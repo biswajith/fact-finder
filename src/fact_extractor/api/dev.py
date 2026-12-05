@@ -26,7 +26,8 @@ def _document_row(d_no: int, doc_id: str, report: Rec, *, model: str) -> Rec:
         if not u:
             continue
         one = estimate(CHAT, model, number(u, "input_tokens"), cached_tokens=number(u, "cached_tokens"),
-                       output_tokens=number(u, "output_tokens"))
+                       output_tokens=number(u, "output_tokens"),
+                       cache_write_tokens=number(u, "cache_write_tokens"))
         usd = None if one is None or usd is None else usd + one
     return {"no": d_no, "doc_id": doc_id, "calls": len(reading) + len(relate),
             "input_tokens": sum(number(sub(c, "usage"), "input_tokens") for c in reading + relate),

@@ -8,7 +8,7 @@ Also here: the developer-side agent (Ayar, the diagnostic bot) and the API anoth
 
 ## 1. The clients
 
-All model traffic goes through `src/fact_extractor/llm/`, the only package that imports the OpenAI SDK. Tests swap every client
+All model traffic goes through `src/fact_extractor/llm/`, the only package that imports a model SDK (OpenAI, Anthropic). Tests swap every client
 for a scripted one (`llm/scripted.py`), so no test calls a model.
 
 | Client | File | Shape | Used by |
@@ -17,9 +17,11 @@ for a scripted one (`llm/scripted.py`), so no test calls a model.
 | `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed. The only call that sends an image | PICTURE |
 | `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Section summaries, write-ups, the matrix |
 | `OpenAIChat` (`ChatClient`) | `llm/chat.py` | Streamed turn with tools: text pieces, then complete tool calls, then token counts | The chat loop and compose call |
+| `AnthropicClient`, `AnthropicPicture`, `AnthropicCompletion`, `AnthropicChat` | `llm/anthropic_text.py`, `llm/anthropic_chat.py` | The same four shapes on Claude, chosen by `FACT_EXTRACTOR_PROVIDER=anthropic`; `llm/providers.py` builds whichever the provider names | As the OpenAI four |
 | `OpenAIDecisionsClient` (`DecisionsClient`) | `llm/decisions.py` | Typed questions answered with probabilities (`choice`, `predicates`), through langchain-openai | The plan judge, the pair check, the consistency check |
 
-Models: `FACT_EXTRACTOR_MODEL` (default `gpt-6-luna`) for everything but the Decisions questions, which use
+Provider: `FACT_EXTRACTOR_PROVIDER`, `openai` (default) or `anthropic` (DECISIONS 13.8). Models: `FACT_EXTRACTOR_MODEL`
+(default `gpt-6-luna`, or `claude-haiku-5-5` with anthropic) for everything but the Decisions questions, which use
 `FACT_EXTRACTOR_DECISIONS_MODEL`. Prices for the cost estimates are in `llm/cost.py`. Every call is logged with its purpose,
 tokens and seconds: a document's calls in its `report.json`, the bid's in the build report, the chat's in its session log.
 

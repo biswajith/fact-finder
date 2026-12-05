@@ -52,7 +52,9 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | Variable | Purpose |
 | --- | --- |
 | `OPENAI_API_KEY` | Needed by every command that calls a model. Reading, chat and summaries need it; browsing a built bid does not |
-| `FACT_EXTRACTOR_MODEL` | Model for extraction, chat and summaries. Default `gpt-6-luna`. `--model` overrides it |
+| `FACT_EXTRACTOR_PROVIDER` | `openai` (default) or `anthropic`: who serves extraction, chat, summaries and picture reading. `--provider` overrides it. The plan judge, the conflict checks and search by meaning stay on OpenAI |
+| `ANTHROPIC_API_KEY` | Needed with `FACT_EXTRACTOR_PROVIDER=anthropic`. `OPENAI_API_KEY` is still needed for the plan judge, the conflict checks and search by meaning |
+| `FACT_EXTRACTOR_MODEL` | Model for extraction, chat and summaries. Default `gpt-6-luna`, or `claude-haiku-5-5` with the anthropic provider. `--model` overrides it |
 | `FACT_EXTRACTOR_DECISIONS_MODEL` | Model for the Decisions API questions (plan judge, pair check, consistency check). Default `gpt-6-luna` |
 | `FACT_EXTRACTOR_ANNOTATOR_MODEL` | Second annotator of the unit label set (`eval label-annotate`). Default: the extraction model, at high reasoning effort |
 | `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | When a chat plan waits for a yes: `risky` (default), `always` or `never` |

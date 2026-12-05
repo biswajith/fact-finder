@@ -45,6 +45,7 @@ class ChatUsage:
     cached_tokens: int | None = None
     output_tokens: int | None = None
     model: str = ""
+    cache_write_tokens: int | None = None  # input tokens written to the prompt cache (counted in input_tokens)
 
 
 ChatEvent = str | ToolCall | ChatUsage
@@ -62,8 +63,9 @@ class ChatClient(Protocol):
 
 
 def require_key(api_key: str | None) -> None:
-    """Raise ModelUnavailable before a client is built, so a missing key is a clear message."""
-    if not (api_key or Settings.load().has_api_key):
+    """Raise ModelUnavailable before an OpenAI client is built, so a missing key is a clear message. Every client that calls
+    this is OpenAI's (chat, completions, pictures, Decisions, embeddings): it checks OPENAI_API_KEY."""
+    if not (api_key or Settings.load().has_openai_key):
         raise ModelUnavailable("OPENAI_API_KEY is not set")
 
 

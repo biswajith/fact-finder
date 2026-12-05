@@ -57,7 +57,7 @@ export const useWriteWidget = (bid: string) =>
 
 /** Pin a write-up or a chart the chat stored to the Overview. */
 export const usePin = (bid: string) =>
-  useWidgetWrite(bid, (b: { writeup_id?: string; chart_id?: string }) => writeJson<Widget>('POST', `/bids/${bid}/widgets/pin`, b));
+  useWidgetWrite(bid, (b: { writeup_id?: string; chart_id?: string; table_id?: string }) => writeJson<Widget>('POST', `/bids/${bid}/widgets/pin`, b));
 
 export const useToLibrary = (bid: string) =>
   useWidgetWrite(bid, (id: string) => writeJson<Widget>('POST', `/bids/${bid}/widgets/${id}/library`));

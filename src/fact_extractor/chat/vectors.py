@@ -124,4 +124,4 @@ class Vectors:
 
 def vectors_from(settings: Settings) -> Vectors | None:
     """The search by meaning the app and the chat eval use: OpenAI embeddings, when a key is set and the model is not off."""
-    return Vectors(OpenAIEmbedder(settings.embed_model)) if settings.has_api_key and settings.embed_model else None
+    return Vectors(OpenAIEmbedder(settings.embed_model)) if settings.has_openai_key and settings.embed_model else None

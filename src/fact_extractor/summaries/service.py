@@ -19,7 +19,8 @@ from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import Ledger, State
 from ..ledger import entries
-from ..llm import CallLog, CompletionClient, ModelUnavailable, OpenAICompletion
+from ..llm import CallLog, CompletionClient, ModelUnavailable, providers
+from ..settings import Settings
 from . import stored
 from .check import shown_rows
 from .fingerprint import decisions, input_hash
@@ -38,9 +39,10 @@ class _BidQueue:
 class SummaryService:
     """The summaries of every bid. One background task for each bid."""
 
-    def __init__(self, model: CompletionClient | None = None, *, log: CallLog | None = None) -> None:
+    def __init__(self, model: CompletionClient | None = None, *, log: CallLog | None = None,
+                 settings: Settings | None = None) -> None:
         self.log = log if log is not None else CallLog()
-        self.model: CompletionClient = model or OpenAICompletion(log=self.log)
+        self.model: CompletionClient = model or providers.completion(settings or Settings.load(), log=self.log)
         self._queues: dict[str, _BidQueue] = {}
 
     def _queue(self, bid: Bid) -> _BidQueue:

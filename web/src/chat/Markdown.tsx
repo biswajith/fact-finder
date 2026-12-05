@@ -6,6 +6,7 @@ import { ChartBlock } from './ChartBlock';
 import { CiteChip } from './CiteChip';
 import styles from './Markdown.module.css';
 import { SourceSnippet } from './SourceSnippet';
+import { TableBlock } from '../overview/TableBlock';
 import { Timeline } from './Timeline';
 import { WriteupBlock } from './WriteupBlock';
 
@@ -36,7 +37,7 @@ function Markdown({ bid, text }: { bid: string; text: string }) {
   );
 }
 
-/** An answer: Markdown parts, with the source, timeline, summary and chart blocks drawn from stored data. `streaming` holds back an unfinished block line. */
+/** An answer: Markdown parts, with the source, timeline, summary, chart and table blocks drawn from stored data. `streaming` holds back an unfinished block line. */
 export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; text: string; streaming?: boolean }) {
   return (
     <>
@@ -45,7 +46,8 @@ export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; te
           : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
             : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} pinnable />
               : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} pinnable />
-              : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
+                : p.kind === 'table' ? <TableBlock key={i} bid={bid} tableId={p.tableId} pinnable />
+                : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>
   );
 }

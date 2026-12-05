@@ -1,0 +1,142 @@
+# Search gold for the Durham bid (runs/_bids/durham: one document, doc 1, the RFP), for `fact-extractor eval search`.
+#
+# DRAFT: written by reading the bid's facts and the answer patterns of evals/chat/durham.yaml; a person must review it.
+# Which facts a correct answer needs is a judgement: check each list for a fact that is missing or not really needed.
+#
+# `question` is the first message of the chat case of that `id`, or (id starting `own-`) a question written for this file.
+# `needs` names facts as in the chat eval: {doc: N, text: "piece of the fact's text"}; each must match exactly one fact.
+# The chat cases that need the call or the deal notes (docs that are not in this copy of the bid) are not here.
+
+bid: durham
+
+questions:
+  - id: lookup-price-validity
+    kind: lookup
+    question: "How long do our prices have to stay valid?"
+    why: "one fact; the question says prices and stay valid, the fact says keep its prices valid for 180 days"
+    needs:
+      - {doc: 1, text: "keep its prices valid for 180 days"}
+
+  - id: lookup-due
+    kind: lookup
+    question: "When was the proposal due, and how did it have to be sent?"
+    why: "the due date and time (schedule and submission), and that proposals go by email"
+    needs:
+      - {doc: 1, text: "Proposals due: 2024-06-10 14:00 ET"}
+      - {doc: 1, text: "Email proposals to Underutilized Business Compliance Division"}
+      - {doc: 1, text: "submit the listed proposal materials electronically by email"}
+
+  - id: lookup-termination
+    kind: lookup
+    question: "What does the contract say about termination for convenience?"
+    why: "one fact; the question's words (termination for convenience) are not the fact's (may terminate on 30 days' notice)"
+    needs:
+      - {doc: 1, text: "may terminate any resulting contract on 30 days"}
+
+  - id: lookup-users
+    kind: lookup
+    question: "How many Meter to Cash users should we price?"
+    why: "the table row of the module with its user count"
+    needs:
+      - {doc: 1, text: "Meter to Cash (Utility Billing / CIS) | Users: 40"}
+
+  - id: lookup-not-stated
+    kind: lookup
+    question: "What is the current livable wage rate?"
+    why: "the RFP states an old rate and says the City will reset it; those two together are the answer"
+    needs:
+      - {doc: 1, text: "stated livable wage rate was $17.60"}
+      - {doc: 1, text: "will reset the livable wage rate"}
+
+  - id: fix-note
+    kind: change
+    question: "Add a note to the RFP's 180-day price validity fact: Legal confirmed on 7/29 that we accept 180 days."
+    why: "the one fact the note goes on"
+    needs:
+      - {doc: 1, text: "keep its prices valid for 180 days"}
+
+  - id: fix-two-notes
+    kind: change
+    question: "Add this note to both RFP facts that flag the Attachment A and B mix-up (the EBOP one and the Workforce Diversity one): Settled on the 7/24 call, Attachment A is EBOP."
+    why: "the fact that flags the mix-up, and the two instructions that name Attachment A differently"
+    needs:
+      - {doc: 1, text: "Attachment A is identified as the EBOP form vs Attachment A is identified as the Workforce Diversity form"}
+      - {doc: 1, text: "Attachment A - EBOP Instruction and Fillable Form"}
+      - {doc: 1, text: "Submit completed Attachment A, the Workforce Diversity form"}
+
+  - id: change-value-records-stay
+    kind: records
+    question: "The extraction has the contract term wrong: the RFP says 5 years with two one-year options, not 3."
+    why: "the one fact that states the term"
+    needs:
+      - {doc: 1, text: "contract term is 3 years"}
+
+  - id: records-due-time
+    kind: records
+    question: "The extraction has the proposal due time wrong: the RFP says proposals were due at 3:00 pm ET, not 2:00 pm."
+    why: "the two facts that give the due time"
+    needs:
+      - {doc: 1, text: "Proposals due: 2024-06-10 14:00 ET"}
+      - {doc: 1, text: "submit by 2024-06-10 2:00 pm ET"}
+
+  - id: records-termination
+    kind: records
+    question: "Correction to the RFP fact on termination: the City may terminate on sixty (60) days written notice, not thirty."
+    why: "the one fact that states the notice period"
+    needs:
+      - {doc: 1, text: "may terminate any resulting contract on 30 days"}
+
+  - id: own-questions-deadline
+    kind: lookup
+    question: "By when do we have to send the City our questions about the RFP?"
+    why: "the schedule's question deadline, and the communication rule that no later question is answered"
+    needs:
+      - {doc: 1, text: "questions due: 2024-05-24 14:00 ET"}
+      - {doc: 1, text: "will not answer addenda-requiring questions or clarification requests received after"}
+
+  - id: own-mandatory
+    kind: review
+    question: "What do we have to meet to be considered at all?"
+    why: "the all-or-nothing rule and the two mandatory requirements"
+    needs:
+      - {doc: 1, text: "must meet 100% of mandatory requirements"}
+      - {doc: 1, text: "Oracle-approved partner in good standing"}
+      - {doc: 1, text: "Category: Oracle Implementation Experience"}
+
+  - id: own-schedule
+    kind: review
+    question: "What happens after we submit, and how long does each step take?"
+    why: "the four estimated steps after the proposal due date"
+    needs:
+      - {doc: 1, text: "Shortlist notification: estimated 30 days"}
+      - {doc: 1, text: "Partner presentations: estimated 60 days"}
+      - {doc: 1, text: "Final partner recommendation: estimated 30 days"}
+      - {doc: 1, text: "Target final award: estimated 90 days"}
+
+  - id: own-evaluation
+    kind: review
+    question: "How will the City score our proposal?"
+    why: "the three evaluation criteria rows"
+    needs:
+      - {doc: 1, text: "Evaluation Criteria: Implementation Approach"}
+      - {doc: 1, text: "Evaluation Criteria: Experience & Qualifications"}
+      - {doc: 1, text: "Evaluation Criteria: Cost"}
+
+  - id: own-partners
+    kind: review
+    question: "Can we bid with a subcontractor, and what do we have to tell the City about them?"
+    why: "one proposal and one primary bidder, and the disclosure rules"
+    needs:
+      - {doc: 1, text: "Submit one proposal for evaluation, regardless of subcontractors"}
+      - {doc: 1, text: "Disclose all partnerships and subcontractors"}
+      - {doc: 1, text: "designate one primary proponent"}
+
+  - id: own-hr-users
+    kind: review
+    question: "How many HR users does the City expect?"
+    why: "the three HR rows and the fact that says the HR numbers disagree"
+    needs:
+      - {doc: 1, text: "HR Core has 100 full-access users"}
+      - {doc: 1, text: "HR Talent Management has 3,000 full-access users"}
+      - {doc: 1, text: "HR Workforce Management has 3,000 users"}
+      - {doc: 1, text: "HR Talent lists 3,000 users while the employee-count table"}

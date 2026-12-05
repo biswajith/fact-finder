@@ -87,7 +87,7 @@ async def document_lines(bid: BidDep, no: int, limit: Annotated[int, Query(ge=1,
 async def suggest_speakers(bid: BidDep, no: int, svc: Svc) -> DocumentView:
     client = svc.models.small()
     if client is None:
-        raise BadRequest("OPENAI_API_KEY is not set")
+        raise BadRequest(f"{svc.models.key_name} is not set")
     d = find(bid, no)
     if not playbooks.load(d.playbook).spoken:
         raise BadRequest("only a call transcript has speakers")

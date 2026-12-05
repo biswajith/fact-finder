@@ -133,6 +133,42 @@ def test_cost_uses_the_long_context_factors_above_the_threshold() -> None:
     assert cost(big, "gpt-6-luna") == pytest.approx((300_000 * 0.10 * 2 + 10_000 * 0.50 * 1.5) / 1_000_000)
 
 
+def test_cache_writes_are_priced_at_the_write_rate_and_never_as_input() -> None:
+    usage = Usage(input_tokens=60_000, cached_tokens=30_000, output_tokens=2_000, cache_write_tokens=20_000)
+    assert cost(usage, "claude-haiku-5-5") == pytest.approx(
+        (10_000 * 0.10 + 30_000 * 0.01 + 20_000 * 0.125 + 2_000 * 0.50) / 1_000_000)
+    # a price with no write rate (OpenAI) bills writes as input
+    assert cost(usage, "gpt-6-luna") == pytest.approx((30_000 * 0.10 + 30_000 * 0.01 + 2_000 * 0.50) / 1_000_000)
+
+
+def test_haiku_over_100k_input_tokens_costs_five_times_for_the_whole_request() -> None:
+    usage = Usage(input_tokens=150_000, cached_tokens=100_000, output_tokens=1_000, cache_write_tokens=20_000)
+    assert cost(usage, "claude-haiku-5-5") == pytest.approx(
+        (30_000 * 0.10 * 5 + 100_000 * 0.01 * 5 + 20_000 * 0.125 * 5 + 1_000 * 0.50 * 5) / 1_000_000)
+    assert cost(Usage(input_tokens=100_000, output_tokens=1_000), "claude-haiku-5-5") == pytest.approx(
+        (100_000 * 0.10 + 1_000 * 0.50) / 1_000_000)
+
+
+def test_the_factory_builds_the_clients_of_the_chosen_provider(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("OPENAI_API_KEY", "not-a-real-key")  # the SDK clients check for one when built; no call is made
+    monkeypatch.setenv("ANTHROPIC_API_KEY", "not-a-real-key")
+    from fact_extractor.llm import OpenAIChat, OpenAIClient, OpenAICompletion, providers
+    from fact_extractor.llm.anthropic_chat import AnthropicChat
+    from fact_extractor.llm.anthropic_text import AnthropicClient, AnthropicCompletion, AnthropicPicture
+    from fact_extractor.settings import Settings
+
+    s = Settings(model="gpt-6-luna")
+    assert isinstance(providers.reader(s), OpenAIClient) and providers.reader(s, "gpt-x").model == "gpt-x"
+    assert isinstance(providers.chat(s), OpenAIChat) and providers.chat(s).model == "gpt-6-luna"
+    assert isinstance(providers.completion(s, log=CallLog()), OpenAICompletion)
+    assert isinstance(providers.picture(s), OpenAIPicture)
+    a = Settings(provider="anthropic", model="claude-haiku-5-5")
+    assert isinstance(providers.reader(a), AnthropicClient) and providers.reader(a).model == "claude-haiku-5-5"
+    assert isinstance(providers.chat(a), AnthropicChat) and providers.chat(a).model == "claude-haiku-5-5"
+    assert isinstance(providers.completion(a, log=CallLog()), AnthropicCompletion)
+    assert isinstance(providers.picture(a), AnthropicPicture)
+
+
 def test_decisions_are_priced_on_input_only() -> None:
     assert estimate(DECISIONS, "gpt-6-luna", 1_000_000) == pytest.approx(0.10)
     assert estimate(DECISIONS, "gpt-6-luna", None) is None

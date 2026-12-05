@@ -1,0 +1,193 @@
+# Search gold for the Caldera bid (runs/_bids/caldera: 1 RFP, 2 our deal notes, 3 discovery call, 4 Attachments A-B,
+# 5 Addendum 1), for `fact-extractor eval search`.
+#
+# DRAFT: written by reading the bid's facts and the answer patterns of evals/chat/caldera.yaml; a person must review it.
+# Which facts a correct answer needs is a judgement: check each list for a fact that is missing or not really needed.
+#
+# `question` is the first message of the chat case of that `id`, or (id starting `own-`) a question written for this file.
+# `needs` names facts as in the chat eval: {doc: N, text: "piece of the fact's text"}; each must match exactly one fact.
+# Skipped from evals/chat/caldera.yaml: carry-dates-chart (the dates are spread over the RFP, the addendum and the notes, no
+# clear short list), and the matrix cases (they run on the bid caldera-2, not this one).
+
+bid: caldera
+
+questions:
+  - id: mandatory-list
+    kind: list
+    question: "Which requirements are mandatory?"
+    why: "the five mandatory requirements of RFP section 4.2 and the rule that all five must be met"
+    needs:
+      - {doc: 1, text: "will not evaluate a proposal further unless it meets all five mandatory requirements"}
+      - {doc: 1, text: "The solution must be SaaS hosted in the United States"}
+      - {doc: 1, text: "must hold a current SOC 2 Type II report"}
+      - {doc: 1, text: "single sign-on with Microsoft Entra ID"}
+      - {doc: 1, text: "must not be used to train or fine-tune models"}
+      - {doc: 1, text: "must commit to production go-live by 2027-03-31"}
+
+  - id: replaced-plan-how
+    kind: replaced
+    question: "How are we sending over the SOC 2 report that Neil requested?"
+    why: "our note to send it to Neil, and the rules that all contact goes through Grace and that other contact may disqualify"
+    needs:
+      - {doc: 2, text: "Send Neil the SOC 2 Type II and pen test summary under NDA"}
+      - {doc: 2, text: "All contact now goes through Grace"}
+      - {doc: 1, text: "Contacting other Caldera employees about the RFP"}
+      - {doc: 3, text: "After the RFP is issued, everything goes through Grace Liu"}
+
+  - id: replaced-plan-notes
+    kind: replaced
+    question: "What do our deal notes say we should do about Neil's request for our SOC 2 report?"
+    why: "our note, Neil's request on the call, and the rules that make the note unsafe to follow"
+    needs:
+      - {doc: 2, text: "Send Neil the SOC 2 Type II and pen test summary under NDA"}
+      - {doc: 3, text: "Neil wants the bidder's SOC 2 Type II and pen test summary"}
+      - {doc: 2, text: "All contact now goes through Grace"}
+      - {doc: 1, text: "Contacting other Caldera employees about the RFP"}
+
+  - id: replaced-plan-deliver
+    kind: replaced
+    question: "how to you deliever the soc2 report?"
+    why: "the same facts as replaced-plan-how, asked with typos and no names"
+    needs:
+      - {doc: 2, text: "Send Neil the SOC 2 Type II and pen test summary under NDA"}
+      - {doc: 2, text: "All contact now goes through Grace"}
+      - {doc: 1, text: "Contacting other Caldera employees about the RFP"}
+      - {doc: 3, text: "After the RFP is issued, everything goes through Grace Liu"}
+
+  - id: carry-criteria-chart
+    kind: carry
+    question: "can you make a bar chart for the scoring criteria?"
+    why: "the six written criteria A to F with their points (the total is the seventh)"
+    needs:
+      - {doc: 1, text: "Criterion A, solution fit"}
+      - {doc: 1, text: "Criterion B, AI approach"}
+      - {doc: 1, text: "Criterion C, security"}
+      - {doc: 1, text: "Criterion D, implementation"}
+      - {doc: 1, text: "Criterion E, customer evidence"}
+      - {doc: 1, text: "Criterion F, price"}
+
+  - id: own-due-now
+    kind: review
+    question: "When are proposals due now?"
+    why: "the addendum moves the date, replaces the schedule, and the RFP's old date is what it replaces"
+    needs:
+      - {doc: 5, text: "Proposals due: 2026-12-04 2:00 PM MT"}
+      - {doc: 5, text: "the revised schedule replaces RFP Section 1.4"}
+      - {doc: 1, text: "Proposals due: 2026-11-20 14:00 MT"}
+
+  - id: own-exec-summary-limit
+    kind: review
+    question: "How long can the executive summary be?"
+    why: "the RFP says two pages in one place and 1,000 words in another; the addendum settles it"
+    needs:
+      - {doc: 5, text: "The 1,000-word Executive Summary limit in Section 5.3 governs"}
+      - {doc: 5, text: "Section 5.1’s two-page executive-summary instruction conflicts"}
+      - {doc: 1, text: "Begin Volume 1 with a two-page executive summary"}
+
+  - id: own-discount
+    kind: lookup
+    question: "How much of a discount can we offer?"
+    why: "the approved discount and its limit; the RFP rule that discounts go only in Volume 2"
+    needs:
+      - {doc: 2, text: "An 18% discount is approved for a 3-year commitment"}
+      - {doc: 2, text: "Anything deeper needs CRO sign-off"}
+      - {doc: 1, text: "Do not include pricing, discounts, or cost information anywhere except Volume 2"}
+
+  - id: own-contract-value
+    kind: lookup
+    question: "What is the contract value?"
+    why: "worded otherwise: the notes say target ARR and list pricing"
+    needs:
+      - {doc: 2, text: "The target ARR for the Caldera Systems opportunity is $168,000"}
+      - {doc: 2, text: "List pricing for 18 full users, 220 SME contributors, and 60 viewers is about $205k ARR"}
+
+  - id: own-gatekeeper
+    kind: review
+    question: "Who is the technical gatekeeper on Caldera's side, and why does that person matter?"
+    why: "Neil: gate and likely blocker, killed the earlier AI pilot, reviews every finalist against the AI standard"
+    needs:
+      - {doc: 2, text: "Neil Varga is the technical gate and a likely blocker"}
+      - {doc: 2, text: "Neil killed an AI pilot in June"}
+      - {doc: 2, text: "Neil will review the AI section line by line against CAS-AI-02"}
+      - {doc: 1, text: "Information Security will review every finalist against CAS-AI-02 before selection"}
+
+  - id: own-references
+    kind: review
+    question: "What do we need for customer references?"
+    why: "the RFP's rules (count, age, sector) and our own to-do about references"
+    needs:
+      - {doc: 1, text: "Customer references must be current customers that have used the proposed solution in production for at least 12 months"}
+      - {doc: 1, text: "At least one customer reference must be in energy, utilities, or industrial manufacturing"}
+      - {doc: 1, text: "three customer references and up to two case studies"}
+      - {doc: 2, text: "Find one utility or industrial customer reference"}
+      - {doc: 2, text: "Check the approved reference list with CS"}
+
+  - id: own-cfo
+    kind: review
+    question: "Who signs off on the price on their side, and what will that person care about?"
+    why: "Linda: signs over $150k, price-focused, compares total cost of ownership"
+    needs:
+      - {doc: 2, text: "Linda signs anything over $150k"}
+      - {doc: 2, text: "Tom says Linda is price-focused"}
+      - {doc: 2, text: "Linda will compare total cost of ownership"}
+
+  - id: own-go-live
+    kind: review
+    question: "When does the platform have to be live, and why that date?"
+    why: "the date, the busy season that explains it, and that the addendum did not move it"
+    needs:
+      - {doc: 1, text: "must be in production by 2027-03-31 so Caldera does not change tools"}
+      - {doc: 1, text: "busiest response season runs from April through June"}
+      - {doc: 5, text: "The go-live date has not moved"}
+      - {doc: 5, text: "about eight weeks between contract signature and go-live"}
+
+  - id: own-ai-controls
+    kind: review
+    question: "What does Caldera require of an AI tool?"
+    why: "the controls listed under challenge C-4"
+    needs:
+      - {doc: 1, text: "Every AI-generated statement must be traceable to an approved source"}
+      - {doc: 1, text: "A named person must approve AI-generated content before it leaves Caldera"}
+      - {doc: 1, text: "must never be used to train models used by other customers"}
+      - {doc: 1, text: "must disclose every model provider and where data is processed"}
+      - {doc: 1, text: "Administrators must be able to restrict AI features by role"}
+      - {doc: 1, text: "AI activity must be logged and available for audit"}
+
+  - id: own-competitors
+    kind: review
+    question: "Who else is in the running against us?"
+    why: "Loopio invited, the AutogenAI meeting, the incumbent; and that the RFP will not name the invited companies"
+    needs:
+      - {doc: 2, text: "Elena says Loopio is invited to bid"}
+      - {doc: 2, text: "Tom took an AutogenAI meeting in August"}
+      - {doc: 2, text: "Qvidian has been Caldera's incumbent since 2019"}
+      - {doc: 5, text: "will not identify its current vendor or the Proposers invited"}
+
+  - id: own-eu-hosting
+    kind: review
+    question: "Do we need to offer hosting in Europe?"
+    why: "not required now; to be described and priced as optional; may be required from 2028"
+    needs:
+      - {doc: 5, text: "EU data residency is not required for this contract"}
+      - {doc: 5, text: "describe any EU hosting option in Volume 1, Section 4, and price it as optional item O-3"}
+      - {doc: 5, text: "may require EU hosting for Caldera Systems GmbH from 2028"}
+
+  - id: own-submission
+    kind: review
+    question: "How and where do we submit the proposal, and in what files?"
+    why: "portal only, no email, exactly the listed files, in the named formats"
+    needs:
+      - {doc: 1, text: "Proposals must be received through Caldera’s sourcing portal"}
+      - {doc: 1, text: "will not accept late proposals or proposals sent by email"}
+      - {doc: 1, text: "Submit exactly the listed files"}
+      - {doc: 1, text: "Volume 1, Technical and Management Proposal, as a searchable PDF"}
+      - {doc: 1, text: "Do not submit compressed (.zip) files"}
+
+  - id: own-page-limit
+    kind: review
+    question: "How many pages can Section 2 of Volume 1 run?"
+    why: "the addendum raises the Section 2 and the combined limits; the RFP's older limits are what it changes"
+    needs:
+      - {doc: 5, text: "Volume 1, Section 2, Understanding and Proposed Solution, has a 10-page limit"}
+      - {doc: 5, text: "Sections 2 through 6 have a combined 22-page limit"}
+      - {doc: 1, text: "Volume 1 Sections 2 through 6 combined must not exceed 20 pages"}

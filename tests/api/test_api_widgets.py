@@ -161,6 +161,58 @@ async def test_a_chart_from_the_chat_is_pinned_and_not_written_again(app, c, roo
     assert r.status_code == 400 and "ask the chat" in r.json()["detail"]
 
 
+def _chat_table(root, tid="t_0123456789"):
+    """A table the chat stored: two rows (f_d1, f_d3) and one fact given that no row cites (f_d2)."""
+    write_json(root / "_bids" / "b1" / "chat" / "tables" / f"{tid}.json", {
+        "id": tid, "about": "Every deadline", "title": "Deadlines", "columns": ["Deadline", "Date"], "created": "2026-12-04T00:00:00+00:00",
+        "rows": [{"cells": ["Bids", "March 3"], "fact_ids": ["f_d1"]}, {"cells": ["Questions", "March 1"], "fact_ids": ["f_d3"]}],
+        "uncovered": [{"fact_id": "f_d2", "text": "Bids due March 5"}],
+        "checks": {"facts": 3, "rows": 2, "dropped": 0, "uncovered": 1}})
+    return tid
+
+
+async def test_a_table_from_the_chat_is_pinned_with_every_fact_it_was_given(app, c, root):
+    tid = _chat_table(root)
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"table_id": tid})).json()
+    assert pinned["shape"] == "table" and pinned["columns"] == ["Deadline", "Date"] and pinned["table_id"] == tid
+    assert pinned["pinned_from"] == tid and pinned["writeup_id"] == "" and pinned["chart_id"] == ""
+    assert pinned["title"] == "Deadlines" and pinned["about"] == "Every deadline" and pinned["refresh"] == "by_hand"
+    assert pinned["scope"]["fact_ids"] == ["f_d1", "f_d3", "f_d2"] and pinned["fact_count"] == 3  # the fact in no row stays in scope
+    assert not pinned["stale"] and not pinned["writing"] and pinned["made"] == "Pinned from the chat"
+
+
+async def test_pinning_names_exactly_one_stored_write_up_chart_or_table(app, c, root):
+    tid = _chat_table(root)
+    assert (await c.post(f"{BID}/widgets/pin", json={})).status_code == 400
+    both = await c.post(f"{BID}/widgets/pin", json={"table_id": tid, "chart_id": "c_0123456789"})
+    assert both.status_code == 400 and both.json()["detail"] == "name one write-up, chart or table to pin"
+    assert (await c.post(f"{BID}/widgets/pin", json={"table_id": tid, "writeup_id": "w_0123456789"})).status_code == 400
+    missing = await c.post(f"{BID}/widgets/pin", json={"table_id": "t_0000000000"})
+    assert missing.status_code == 404 and "no table t_0000000000" in missing.json()["detail"]
+    assert (await c.get(f"{BID}/widgets")).json()["widgets"] == []
+
+
+async def test_a_pinned_table_is_written_again_from_its_facts_with_its_columns(app, c, root):
+    tid = _chat_table(root)
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"table_id": tid})).json()
+    assert (await c.post(f"{BID}/widgets/{pinned['id']}/write")).status_code == 200
+    again = await settled(app, c, pinned["id"])
+    assert again["table_id"].startswith("t_") and again["table_id"] != tid and again["error"] is None and again["columns"] == ["Deadline", "Date"]
+    t = (await c.get(f"{BID}/chat/tables/{again['table_id']}")).json()
+    assert t["columns"] == ["Deadline", "Date"] and t["checks"]["facts"] == 3 and t["checks"]["uncovered"] == 0  # all three facts were given
+
+
+async def test_a_pinned_table_goes_to_the_library_keeping_its_columns(app, c, root):
+    pinned = (await c.post(f"{BID}/widgets/pin", json={"table_id": _chat_table(root)})).json()
+    moved = (await c.post(f"{BID}/widgets/{pinned['id']}/library")).json()
+    assert moved["origin"] == "library" and moved["shape"] == "table" and moved["columns"] == ["Deadline", "Date"]
+    assert moved["scope"]["fact_ids"] == [] and moved["scope"]["codes"] == ["D"]  # DEFINE chose facts by kind
+    done = await settled(app, c, pinned["id"])
+    assert done["table_id"].startswith("t_") and done["writeup_id"] == "" and done["error"] is None
+    library = (await c.get("/api/bids/b2/widgets/library")).json()["widgets"]
+    assert [(x["id"], x["shape"], x["columns"]) for x in library] == [(pinned["id"], "table", ["Deadline", "Date"])]
+
+
 async def test_a_pinned_widget_goes_to_the_library_with_its_facts_chosen_by_kind(app, c):
     v = (await c.post(f"{BID}/widgets", json=NEW)).json()
     pinned = (await c.post(f"{BID}/widgets/pin", json={"writeup_id": (await settled(app, c, v["id"]))["writeup_id"]})).json()

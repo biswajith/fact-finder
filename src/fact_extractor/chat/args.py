@@ -16,6 +16,7 @@ from ..domain.categories import CATEGORIES, FLAGS
 from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
 from ..summaries import SECTIONS
+from ..summaries.widgets import MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS
 
 
 def choice(values: Sequence[str]) -> dict[str, JsonValue]:
@@ -90,6 +91,13 @@ class SummariseArgs(Args):
     about: Annotated[str, Field(description="what the customer asked to have summarised, in their words")]
     doc_no: Annotated[int | None, Field(description="only this document's facts (its number, as in d2:p4.1)")] = None
     fact_ids: Annotated[list[str] | None, Field(description="only these facts, found first with search or about", max_length=120)] = None
+
+
+class TableArgs(Args):
+    about: Annotated[str, Field(description="what the table shows, in the customer's words: what each row is about and what each column holds")]
+    columns: Annotated[list[str], Field(description=f"the column names: {MIN_COLUMNS} to {MAX_COLUMNS}, each at most {MAX_COLUMN} characters and different from the others; the first names the item each row is about")]
+    doc_no: Annotated[int | None, Field(description="only this document's facts (its number, as in d2:p4.1); give this or fact_ids")] = None
+    fact_ids: Annotated[list[str] | None, Field(description="only these facts, found first with search or about; give this or doc_no", max_length=120)] = None
 
 
 CHART_KINDS = ("line", "bar", "gantt")
@@ -273,7 +281,7 @@ class ProposePlanArgs(Args):
         description="one sentence on what the plan takes for granted that the customer did not say (which fact, document "
                     "or value they meant); empty when nothing is assumed")] = None
     answer_only: Annotated[bool | None, Field(
-        description="true only when the message asks for information alone (no change, note, conflict, chart or summary) "
+        description="true only when the message asks for information alone (no change, note, conflict, chart, table or summary) "
                     "and what your lookups returned already holds everything the answer needs; the plan is then one step, "
                     "the answer")] = None
 

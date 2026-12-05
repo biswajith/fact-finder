@@ -37,6 +37,8 @@ describe('the cards', () => {
   it('know which chat block they were pinned from', () => {
     expect(pinnedFrom([widget({ pinned_from: 'w_9' })], 'w_9')?.id).toBe('wg_0123456789');
     expect(pinnedFrom([widget()], 'w_9')).toBeUndefined();
+    expect(pinnedFrom([widget({ shape: 'table', table_id: 't_9', pinned_from: 't_9' })], 't_9')?.shape).toBe('table');
+    expect(pinnedFrom([widget({ pinned_from: 't_9' })], 'c_9')).toBeUndefined();
   });
 
   it('say what they hold while the layout is edited', () => {

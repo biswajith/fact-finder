@@ -28,7 +28,7 @@ from ..chat.vectors import vectors_from
 from ..chat.widget_lookup import make_widget
 from ..domain.records import Rec, items, rec_of, sub, text
 from ..ledger import Ledger
-from ..llm import OpenAIChat
+from ..llm import providers
 from ..settings import Settings
 from ..store.layout import Layout
 from ..summaries import SummaryService
@@ -133,7 +133,7 @@ async def play(store: Path, bid: str, case: Case, *, approach: str, settings: Se
     try:
         ledger = Ledger(Bid(Layout(await asyncio.to_thread(copy_bid, store, bid, tmp)), bid))
         facts = ledger.state().facts
-        summaries = SummaryService()
+        summaries = SummaryService(settings=settings)
         started = asyncio.get_running_loop().time()
         try:
             if approach == "define":
@@ -141,7 +141,7 @@ async def play(store: Path, bid: str, case: Case, *, approach: str, settings: Se
             elif approach == "chat":
                 picked = await _chat(ledger, case, settings)
             else:
-                agent = Agent(ledger, summaries, OpenAIChat(settings.model), settings=settings, vectors=vectors_from(settings))
+                agent = Agent(ledger, summaries, providers.chat(settings), settings=settings, vectors=vectors_from(settings))
                 picked = await _lookups(ledger, case, agent)
         except Exception as e:  # one failed run is a result, not the end of the comparison
             picked = Picked(case.id, approach, error=f"{type(e).__name__}: {e}"[:300])

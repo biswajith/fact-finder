@@ -16,6 +16,7 @@ from .embed import Embedder, OpenAIEmbedder
 from .decisions import Chosen, DecisionCall, DecisionsClient, OpenAIDecisionsClient, Predicted
 from .errors import CallFailed, ModelUnavailable, RateLimited
 from .openai_client import OpenAIClient
+from . import providers
 from .picture import OpenAIPicture, PictureCall, PictureClient
 from .retry import Outcome, RetryPolicy, call_with_retry
 from .scripted import Scripted
@@ -25,7 +26,7 @@ __all__ = [
     "CHAT", "CallEntry", "CallFailed", "CallLog", "ChatClient", "ChatEvent", "ChatMessage", "ChatUsage", "Chosen",
     "CompletionClient", "DECISIONS", "DecisionCall", "DecisionsClient", "Embedder", "LLMClient", "Logged", "ModelUnavailable",
     "OpenAIChat", "OpenAIClient", "OpenAICompletion", "OpenAIEmbedder", "OpenAIDecisionsClient", "OpenAIPicture", "Outcome",
-    "PictureCall", "PictureClient", "Predicted", "Price",
+    "PictureCall", "PictureClient", "Predicted", "Price", "providers",
     "RateLimited", "Request", "Response", "RetryPolicy", "Scripted", "ToolCall", "ToolSpec", "Usage", "call_with_retry",
     "cost", "estimate", "purpose_of",
 ]

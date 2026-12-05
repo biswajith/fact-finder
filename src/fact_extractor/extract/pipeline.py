@@ -367,6 +367,7 @@ def _by_layer(calls: Sequence[CallRecord], model: str) -> dict[str, Json]:
     for kind in dict.fromkeys(c.kind for c in calls if c.kind in ("label", "key", "mentions")):
         mine = [c for c in calls if c.kind == kind]
         dollars = [cost(c.usage, model) for c in mine]
+        writes = sum(c.usage.cache_write_tokens for c in mine)
         out[kind] = {
             "calls": len(mine), "input_tokens": sum(c.usage.input_tokens for c in mine),
             "cached_tokens": sum(c.usage.cached_tokens for c in mine), "output_tokens": sum(c.usage.output_tokens for c in mine),
@@ -374,6 +375,7 @@ def _by_layer(calls: Sequence[CallRecord], model: str) -> dict[str, Json]:
             "model_seconds": round(sum(c.model_seconds for c in mine), 2),
             "incomplete": [c.name for c in mine if c.status == "incomplete"],
             "failed": [c.name for c in mine if c.status == "failed"],
+            **({"cache_write_tokens": writes} if writes else {}),
         }
     return out
 

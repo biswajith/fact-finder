@@ -30,6 +30,7 @@ from .writeup import MAX_FACTS
 WIDGET_ID = re.compile(r"^wg_[0-9a-f]{10}$")
 SHAPES = ("writeup", "table", "chart")  # a chart is only ever pinned from the chat: the model never writes one for a widget
 WRITTEN = ("writeup", "table")  # the shapes the app writes
+MIN_COLUMNS = 2
 MAX_COLUMNS = 5
 MAX_COLUMN = 40
 REFRESH = ("on_open", "by_hand")
@@ -171,8 +172,8 @@ def checked_form(fields: Rec) -> Rec:
     if shape not in WRITTEN:
         raise BadRequest(f"a widget is written as one of {', '.join(WRITTEN)}")
     columns = columns_of(fields.get("columns")) if shape == "table" else []
-    if shape == "table" and len(columns) < 2:
-        raise BadRequest(f"a table needs 2 to {MAX_COLUMNS} columns")
+    if shape == "table" and len(columns) < MIN_COLUMNS:
+        raise BadRequest(f"a table needs {MIN_COLUMNS} to {MAX_COLUMNS} columns")
     return {"shape": shape, "columns": columns}
 
 
@@ -180,7 +181,7 @@ def form_of(raw: Rec, fallback: Rec) -> Rec:
     """The shape and columns a model answered, or `fallback` where they cannot stand: a table needs two columns."""
     shape = text(raw, "shape") if text(raw, "shape") in WRITTEN else text(fallback, "shape", "writeup")
     columns = columns_of(raw.get("columns")) or [*strs(fallback, "columns")]
-    if shape == "table" and len(columns) >= 2:
+    if shape == "table" and len(columns) >= MIN_COLUMNS:
         return {"shape": "table", "columns": columns}
     return {"shape": "writeup", "columns": []}
 
