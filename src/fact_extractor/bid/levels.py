@@ -41,6 +41,7 @@ def apply_levels(record: Rec, pb: Playbook) -> Rec:
     record["flags"] = flags
     if "both-sides" in added and "source_text" in record:
         record["text"], record["text_from"] = record["source_text"], "rfp"
+        record.pop("uses", None)
     return record
 
 

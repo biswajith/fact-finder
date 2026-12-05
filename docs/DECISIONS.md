@@ -317,7 +317,15 @@ Per-type reading rules (`playbooks/*.md`):
    - Sources: 18c4d00; `text/normalize.py:30`.
 6. **Spelled-out numbers are read whole** ("ninety-five thousand" = 95000), but separate words aren't joined ("three and two"). Sources: 0d93efc; `text/normalize.py:113`.
 7. **Time edge cases.** "4.2" and "3:1" are not times (a 2-digit minute is required); noon and midnight may appear as 12:00. Sources: `text/normalize.py:35`; `text/normalize.py:40`.
-8. **STATE text is used only when every figure is in the fact's units**; otherwise the source words are shown. A wrong figure is never shown as the RFP's. Sources: `extract/state.py:135`; fact-extraction-explained.html:288.
+8. **STATE text is used only when every figure is in the fact's units or the units the statement names**; otherwise the source words are shown. A wrong figure is never shown as the RFP's. Sources: `extract/state.py` `fact_text`; fact-extraction-explained.html:288.
+   - x-6 (2026-12-04): a STATE line is `ID|statement|IDs`. After the statement the model names the other units it took a figure, a name or a condition from; a line with nothing after the statement names none and is decided as before.
+     - Why: in the Caldera deal notes one line allowed a discount up to a figure and the next said anything deeper needs a sign-off. They are two facts. The model stated the second with the figure, the figure check could not find it in that unit, and the statement was thrown away. Counted offline over the stored Durham and Caldera readings: 13 of 824 facts.
+     - Decided by the user: the model says which units it used. Code never looks at a neighbouring unit the model did not name.
+     - Strict: a named ID the document does not have refuses the statement. Nothing is dropped or repaired.
+     - A kept statement stores the named units on the fact as `uses`, in the shape of a citation. They are not added to `citations`, which stay the fact's own units: levels, relations, conflicts, the matrix and the page highlights rely on that. `uses` is not shown in the API, the page or the chat yet.
+     - The report lists each refused statement and why (`statements_refused`).
+     - A reissue carries a statement with the units it uses, as the new version's IDs. If one of them changed or is gone, the statement is refused and the fact shows the source's words.
+     - Not yet run on a model: how often the model names units, and how many of the refused statements are now kept.
 9. **The same figure check applies to** summary rows, Key dates rows, CHECK lines and CLASSIFY date and number answers. Sources: `summaries/check.py:21`; `extract/check.py:74`; `extract/classify.py:93`; multi-document-design.html:595.
 10. **Lenient parsing of model output lines** (`validate.py`, deleted in the rewrite; the rules live on in `extract/check.py:40` and `extract/label.py:104`):
     - "S|END|39" (code before END) is accepted.

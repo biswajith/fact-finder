@@ -58,7 +58,7 @@ async def test_a_split_result_is_stored_under_its_own_version_and_is_not_taken_f
     split = await read(bid, d.no, again, layers="split")  # not found under the joined version: read again
     assert again.requests and split.paths.folder != joined.paths.folder
     versions = {r["version"] for r in read_json(bid.layout.index)["results"] if r["doc_id"] == d.doc_id}
-    assert versions == {"x-5/deal-notes@1", "x-5+split/deal-notes@1"}
+    assert versions == {"x-6/deal-notes@1", "x-6+split/deal-notes@1"}
     reused = ScriptedClient(lambda r: pytest.fail("a model call"))
     assert (await read(bid, d.no, reused, layers="split")).paths.folder == split.paths.folder
 

@@ -83,8 +83,16 @@ class _Aligned:
     removed: list[str]
     carried: dict[str, Voted]
     statements: dict[str, str]
+    named: dict[str, tuple[str, ...]]  # the units a carried statement uses, as the new version's IDs
     old_groups: list[_facts.Group]
     old_facts: dict[str, Rec]
+
+
+def _used_now(fact: Rec, inverse: Mapping[str, str]) -> tuple[str, ...]:
+    """The units an old fact's statement uses, as the new version's IDs; none when one of them has no counterpart,
+    so the figure check refuses the carried statement."""
+    used = [text(x, "id") for x in rec_list(fact.get("uses"))]
+    return tuple(inverse[x] for x in used) if all(x in inverse for x in used) else ()
 
 
 def _carry(new: Tagged, old: Tagged, rows: Sequence[Rec], *, before: Stored, pb: Playbook) -> _Aligned:
@@ -97,6 +105,7 @@ def _carry(new: Tagged, old: Tagged, rows: Sequence[Rec], *, before: Stored, pb:
     old_facts = {text(f, "fact_id"): f for f in before.facts()}
     carried: dict[str, Voted] = {}
     statements: dict[str, str] = {}
+    named: dict[str, tuple[str, ...]] = {}
     for u in new.anchors:
         o = pairs.get(u)
         if o is None or o not in old_voted:
@@ -110,13 +119,16 @@ def _carry(new: Tagged, old: Tagged, rows: Sequence[Rec], *, before: Stored, pb:
             f = old_facts.get(_facts.fact_id(before.doc_id, o))
             if f is not None and f.get("text_from") == "model":
                 statements[u] = text(f, "text")
+                named.update({u: ids} if (ids := _used_now(f, inverse)) else {})
         carried[u] = _copy(v)
-    return _Aligned(pairs, changed, added, removed, carried, statements, old_groups, old_facts)
+    return _Aligned(pairs, changed, added, removed, carried, statements, named, old_groups, old_facts)
 
 
-def _fact_map(result: Result, al: _Aligned, old_doc_id: str) -> dict[str, str]:
+def _fact_map(result: Result, al: _Aligned, old_doc_id: str, *, new_doc: Tagged) -> dict[str, str]:
     """Old fact ID -> new fact ID for every fact whose units all aligned to the units of one old fact; the carried
-    fact keeps the old wording."""
+    fact keeps the old wording and the units that wording used. When one of those units has no counterpart in the
+    new version, the wording no longer stands: the fact shows the source's words."""
+    inverse = {o: n for n, o in al.pairs.items()}
     by_main = {g.main: g for g in al.old_groups}
     fact_map: dict[str, str] = {}
     for f in result.facts:
@@ -133,6 +145,12 @@ def _fact_map(result: Result, al: _Aligned, old_doc_id: str) -> dict[str, str]:
             continue
         fact_map[text(before, "fact_id")] = text(f, "fact_id")
         f["text"], f["text_from"] = before["text"], before.get("text_from", f["text_from"])
+        f.pop("uses", None)
+        used = [text(u, "id") for u in rec_list(before.get("uses"))]
+        if used and not all(u in inverse for u in used):
+            f["text"], f["text_from"] = f["source_text"], "rfp"
+        elif used:
+            f["uses"] = [_facts.citation(new_doc.doc_id, new_doc.anchors[UnitId(inverse[u])]) for u in used]
     return fact_map
 
 
@@ -147,8 +165,8 @@ async def extract(new_doc: Tagged, before: Stored, pb: Playbook, *, client: LLMC
         return await _extract(new_doc, pb, client, job=job)
     al = _carry(new_doc, old, rows, before=before, pb=pb)
     only = [u for u in new_doc.anchors if u not in al.carried]
-    result = await _extract(new_doc, pb, client, job=dataclasses.replace(job, carry=Carry(only, al.carried, al.statements)))
-    fact_map = _fact_map(result, al, before.doc_id)
+    result = await _extract(new_doc, pb, client, job=dataclasses.replace(job, carry=Carry(only, al.carried, al.statements, al.named)))
+    fact_map = _fact_map(result, al, before.doc_id, new_doc=new_doc)
     alignment: Rec = {"previous": before.doc_id, "units": dict(al.pairs), "facts": dict(fact_map), "changed": [*al.changed],
                       "new": [*al.added], "removed": [*al.removed]}
     result.alignment = alignment

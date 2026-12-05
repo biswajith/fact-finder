@@ -21,7 +21,7 @@ from ..text import modal_flags
 from . import xref
 from .check import CheckLine
 from .label import CONTINUES, Voted
-from .state import fact_text
+from .state import Parsed, fact_text
 
 CONTINUATION_REACH = 3  # a continuation attaches to a coded unit at most this many units back
 
@@ -105,6 +105,10 @@ class FactRecord:
     keyed: Voted | None = None  # a coded unit also has the key and value its votes settled on
     mentions: list[str] = field(default_factory=list)  # the names its units mention (stored only when there are some)
     playbook: str = ""
+    # The other units its statement took a figure, a name or a condition from (stored only when there are some). Not
+    # `citations`: those are the fact's own units, which levels, relations and conflicts rely on.
+    uses: list[dict[str, Json]] = field(default_factory=list)
+    refused: str = ""  # why its statement was not shown; not stored, only the report reads it
 
     def to_json(self) -> dict[str, Json]:
         out: dict[str, Json] = {
@@ -118,6 +122,8 @@ class FactRecord:
             out.update({"key": self.keyed.key, "value": self.keyed.value, "key_votes": _strs(self.keyed.key_votes)})
         if self.mentions:
             out["mentions"] = _strs(self.mentions)
+        if self.uses:
+            out["uses"] = [*self.uses]
         out.update({"origin": self.origin})
         if self.keyed is not None:
             out["playbook"] = self.playbook
@@ -136,26 +142,33 @@ def fact_mentions(g: Group, voted: Mapping[str, Voted]) -> list[str]:
     return list(out.values())
 
 
-def label_records(groups: Sequence[Group], doc: Tagged, statements: Mapping[str, str], *, deal_id: str, run_id: str,
+def label_records(groups: Sequence[Group], doc: Tagged, statements: Parsed, *, deal_id: str, run_id: str,
                   pb: Playbook, voted: Mapping[str, Voted] | None = None) -> list[FactRecord]:
-    """The facts of the coded units. `voted` (every unit's votes) gives a fact the names its continuations mention."""
+    """The facts of the coded units. `voted` (every unit's votes) gives a fact the names its continuations mention;
+    `statements` holds the statements and the units each names: a kept statement stores them as the fact's `uses`."""
     texts = {str(i): u.text for i, u in doc.anchors.items()}
     sections = {str(i): u.section for i, u in doc.anchors.items()}
     out = []
     for g in groups:
         v = g.voted
         units = [doc.anchors[UnitId(i)] for i in g.ids]
-        text, text_from = fact_text(g.main, g.ids, statements, texts=texts, sections=sections)
+        shown = fact_text(g.main, g.ids, statements.statements, texts=texts, sections=sections, named=statements.named)
         out.append(FactRecord(
             fact_id=fact_id(doc.doc_id, g.main), deal_id=deal_id, doc_id=doc.doc_id, run_id=run_id,
-            category=v.label, also=v.also, text=text, text_from=text_from,
+            category=v.label, also=v.also, text=shown.text, text_from=shown.text_from,
             source_text=" ".join(u.text for u in units), citations=[citation(doc.doc_id, u) for u in units],
             # From the main unit alone, so the flag does not move when a continuation joins or leaves.
             flags=modal_flags(v.label, doc.anchors[UnitId(g.main)].text) + v.flags,
             votes=list(v.votes), agreement=f"{Counter(v.votes)[v.label]}/{len(v.votes)}",
             origin="LABEL", keyed=v, playbook=pb.name, mentions=fact_mentions(g, voted or {}),
+            uses=[citation(doc.doc_id, doc.anchors[UnitId(u)]) for u in shown.uses], refused=shown.refused,
         ))
     return out
+
+
+def refusals(records: Sequence[FactRecord]) -> list[dict[str, Json]]:
+    """Each fact whose statement was refused: its main unit and why."""
+    return [{"id": str(r.citations[0]["id"]), "reason": r.refused} for r in records if r.refused]
 
 
 # --- contradictions -----------------------------------------------------------------------

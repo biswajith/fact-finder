@@ -2,8 +2,9 @@ TASK STATE
 Write exactly one line for each of these 3 units, in this order:
 p1.1, p1.2, p1.3
 
-Line format: ID|statement
+Line format: ID|statement|IDs
 The statement says the unit's point in plain words, under 30 words, for a reader who will not see the document. Say what the document says, no more: keep who must act, how binding it is (must, should, may), and its conditions. Name the form, the number, the deadline, the person. Copy numbers, amounts, and units exactly. Write dates as YYYY-MM-DD, with the time and time zone if the document gives them. Start a requirement with what the bidder must do. A statement is a sentence only: no category code, no flag, and never the | character.
 If the unit only continues or qualifies the unit before it, state the whole point the two make together.
+If the statement takes a figure, a name or a condition from another unit, write that unit's ID after the statement, several separated by commas. Otherwise write nothing after it.
 If the unit states no point, write: ID|-
 After the last line write: END|number of lines

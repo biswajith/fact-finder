@@ -174,3 +174,44 @@ async def test_a_reissue_of_a_result_stored_before_wordings_were_recorded_carrie
     _, saved, _ = await reissue_it(bid, old)
     carried = json.loads(saved.paths.meta.read_text())["carried_prompts"]
     assert carried and all(v == ["unknown"] for v in carried.values())
+
+
+HOURS = ("The vendor must provide 40 hours of training.", "The vendor must provide more on request.",
+         "Proposals are due March 3, 2027.")
+MORE = "The vendor must provide more than 40 hours of training on request."
+
+
+def naming(req):
+    """`handler`, except that the "more on request" unit is stated with the hours of the unit before it, which it names."""
+    out = []
+    before = ""
+    for line in handler(req).splitlines():
+        uid, _, rest = line.partition("|")
+        out.append(f"{uid}|{MORE}|{before}" if task_name(req) == "STATE" and rest == HOURS[1] else line)
+        before = uid
+    return "\n".join(out) + "\n"
+
+
+async def hours_then_reissue(tmp_path, lines):
+    bid = new_bid(tmp_path)
+    old = put(bid, pdf(*HOURS), "RFP-1.pdf", issue_date="2026-07-20")
+    before = await read(bid, old.no, ScriptedClient(naming), FAST)
+    was = {f["source_text"]: f for f in before.facts()}[HOURS[1]]
+    assert was["text"] == MORE and [u["text"] for u in was["uses"]] == [HOURS[0]]
+    _, saved, _ = await reissue_it(bid, old, lines=lines, client=ScriptedClient(naming))
+    return saved
+
+
+async def test_a_carried_statement_keeps_the_units_it_uses(tmp_path):
+    saved = await hours_then_reissue(tmp_path, (*HOURS[:2], "Proposals are due March 9, 2027."))
+    fact = {f["source_text"]: f for f in saved.facts()}[HOURS[1]]
+    assert fact["text"] == MORE and fact["text_from"] == "model"
+    assert [(u["doc_id"], u["text"]) for u in fact["uses"]] == [(saved.doc_id, HOURS[0])]
+    assert saved.report()["statements_refused"] == []
+
+
+async def test_a_carried_statement_whose_used_unit_changed_shows_the_source_words(tmp_path):
+    saved = await hours_then_reissue(tmp_path, ("The vendor must provide 60 hours of training.", *HOURS[1:]))
+    fact = {f["source_text"]: f for f in saved.facts()}[HOURS[1]]
+    assert fact["text"] == HOURS[1] and fact["text_from"] == "rfp" and "uses" not in fact
+    assert [r["reason"] for r in saved.report()["statements_refused"]] == ["figure not in its units: 40"]

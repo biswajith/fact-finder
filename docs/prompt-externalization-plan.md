@@ -37,7 +37,7 @@ The design (5.2 to 5.6) does not change. One commit, dee5d51, changed the invent
 | `chat/fastpath.py` | sends no text of its own (it decides whether `ANSWER_NOW` is used) |
 
 Checked and unchanged: the playbooks and `definitions.py`, `extract/*` tasks, PICTURE, the pair check, the summaries, the
-write-up, the matrix prompts, the annotator and `extract.VERSION` (`x-5`), `READ_VERSION` (`pic-3`) and the layer
+write-up, the matrix prompts, the annotator and `extract.VERSION` (`x-6`), `READ_VERSION` (`pic-3`) and the layer
 versions. `eval/chat_eval.py` and the other `eval/` modules send no instructions of their own. Embeddings
 (`llm/embed.py`) send no instructions.
 
@@ -108,7 +108,7 @@ conversation, so they move with their systems (each has slots).
 
 1. **A prompt edit does not reach what is already stored.** An extracted document is pinned in the bid manifest and
    never re-read by the app (`bid/process.py`, `Reader.run`). The result store is shared and keyed by
-   `extract.VERSION` (now `x-5`), so a new bid with the same file reuses the old reading until someone bumps that
+   `extract.VERSION` (now `x-6`), so a new bid with the same file reuses the old reading until someone bumps that
    version by hand, as DECISIONS 3.12 asks whenever prompts change. A reissue copies votes and statements from the previous result. `relate_again`
    rewrites `relations.json` inside the old result. GROUP, pair-check, summary, CLASSIFY, WHO, SPEAKERS, matrix and
    write-up answers carry no record of their prompt. PICTURE readings are reused under `pic-3` until someone

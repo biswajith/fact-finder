@@ -38,7 +38,7 @@ from .label import covered as label_covered
 from .label_json import (Shape, covered_json, label_schema, label_task_json, parse_keys_json, parse_labels_json,
                          parse_mentions_json)
 from .state import covered as state_covered
-from .state import parse_statements, state_task
+from .state import Parsed, parse_statements, state_task
 
 # Part of the key a stored result is found by. Change it whenever the prompts or the way the document is cut
 # into units change: a result stored under another version is not reused.
@@ -52,7 +52,9 @@ from .state import parse_statements, state_task
 #      each line of its reading is a `reading` unit after it (`p3.f1.1`), labelled like any unit (DECISIONS 1.16).
 # x-5: a picture unit is never a fact, and a reading line whose words all stand inside another line of the same
 #      reading is not a unit (DECISIONS 1.16). The prompts are those of x-4.
-VERSION = "x-5"
+# x-6: a STATE line is `ID|statement|IDs`: the statement names the other units it took a figure, a name or a condition
+#      from; a fact stores the ones it kept as `uses`, and the report lists the statements refused and why.
+VERSION = "x-6"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 
@@ -60,11 +62,13 @@ JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", 
 @dataclass(frozen=True)
 class Carry:
     """What a reissue keeps from the document it replaces: LABEL and STATE ask only about `only`; the votes of
-    the other units are `voted`, and `statements` holds the statements already written for their coded units."""
+    the other units are `voted`, `statements` holds the statements already written for their coded units, and
+    `named` the units those statements use."""
 
     only: Sequence[str]
     voted: Mapping[str, Voted] = field(default_factory=dict)
     statements: Mapping[str, str] = field(default_factory=dict)
+    named: Mapping[str, tuple[str, ...]] = field(default_factory=dict)
 
 
 @dataclass(frozen=True)
@@ -235,6 +239,7 @@ class _Answers:
     key_passes: list[dict[str, KeyValue]]
     mention_passes: list[dict[str, Names]]
     statements: dict[str, str]
+    named: dict[str, tuple[str, ...]]  # the units each statement names (STATE's `ID|statement|IDs`)
     check_lines: list[CheckLine]
     xres: xref.Result
 
@@ -281,12 +286,15 @@ def _answers(plan: _Plan, results: Sequence[CallResult], doc: Tagged, *, pb: Pla
     n_label, n_state = len(plan.layer_parts), len(plan.state_parts)
     passes, key_passes, mention_passes = _read_layers(plan, results[:n_label], pb=pb, job=job)
     statements: dict[str, str] = {}
+    named: dict[str, tuple[str, ...]] = {}
     for ids, result in zip(plan.state_parts, results[n_label:n_label + n_state]):
-        statements.update(parse_statements(result.text, ids, pb))
+        parsed = parse_statements(result.text, ids, pb)
+        statements.update(parsed.statements)
+        named.update(parsed.named)
     rest = list(results[n_label + n_state:])
     check_lines = parse_check(rest.pop(0).text, doc.anchors) if plan.check else []
     xres = _cross_references(doc, rest.pop(0).text if plan.xref else "", plan.xref)
-    return _Answers(passes, key_passes, mention_passes, statements, check_lines, xres)
+    return _Answers(passes, key_passes, mention_passes, statements, named, check_lines, xres)
 
 
 # --- the result -----------------------------------------------------------------------------
@@ -415,13 +423,16 @@ async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> 
     held = xref.hold_section_refs(answers.xres) if job.hold_section_refs else []
     voted = _vote_all(doc, pb, job, answers=answers)
     groups = _facts.group(voted, list(doc.anchors), pb)
-    statements = {**(job.carry.statements if job.carry else {}), **answers.statements}
+    carry = job.carry or Carry(())
+    statements = Parsed({**carry.statements, **answers.statements}, {**carry.named, **answers.named})
     records = _facts.label_records(groups, doc, statements, deal_id=job.deal_id, run_id=run_id, pb=pb, voted=voted)
+    refused = _facts.refusals(records)
     records += _facts.q_records(answers.check_lines, answers.xres, doc, deal_id=job.deal_id, run_id=run_id)
     facts = [r.to_json() for r in records]
     _facts.mark_conflicts(facts)
     report = _report(doc, pb, job, run_id=run_id, facts=facts, voted=voted, groups=groups)
     report.update(_call_report(ex, results, time.monotonic() - t0, model=job.model, split=job.cfg.layers == "split"))
+    report["statements_refused"] = [*refused]
     report["xref"] = answers.xres.report()
     report["xref_conflicts"] = len(answers.xres.problems)
     return Result(run_id, facts, report, doc, _label_rows(doc, voted), held, list(answers.xres.section_units),

@@ -560,8 +560,9 @@ def as_extracted_now(stored: dict, now: dict) -> dict:
     for key in ("summaries", "groups", "facts_in_groups"):
         del rep[key]
     rep["pipeline"] = VERSION
+    rep["statements_refused"] = now["report"]["statements_refused"]  # new in x-6: pinned in tests/extract/test_state.py
     for c, c_now in zip(rep["calls"], now["report"]["calls"]):
-        if c["kind"] == "label":
+        if c["kind"] in ("label", "state"):
             c["usage"]["input_tokens"] = c_now["usage"]["input_tokens"]
     rep["cache_hit_calls_2_to_n"] = now["report"]["cache_hit_calls_2_to_n"]
     return out
@@ -576,6 +577,17 @@ def with_names(dumped: str) -> str:
     """A JSON text of recorded requests with every keyed LABEL task as it is asked now."""
     rules = json.dumps(label.mention_rules())[1:-1]
     return _LABEL_KEYED.sub(lambda m: f"{m[1]}|mentions{m[2]}\\n{rules}{m[3]}", dumped)
+
+
+# The intended difference of x-6: a STATE line names the other units its statement took something from.
+_STATE_NAMES = ("If the statement takes a figure, a name or a condition from another unit, write that unit's ID after the "
+                "statement, several separated by commas. Otherwise write nothing after it.")
+
+
+def with_statement_ids(dumped: str) -> str:
+    """A JSON text of recorded requests with every STATE task as it is asked now."""
+    dumped = dumped.replace("Line format: ID|statement\\n", "Line format: ID|statement|IDs\\n")
+    return dumped.replace("state the whole point the two make together.\\n", f"state the whole point the two make together.\\n{_STATE_NAMES}\\n")
 
 
 def _with_about(obj):
@@ -762,7 +774,7 @@ def _with_rules(obj):
 def as_prompted_now(stored: dict) -> dict:
     """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names and
     RELATE showing the rules, and the matrix tools in the plan prompts and the judge's setting."""
-    return _with_matrix(_with_rules(json.loads(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")})))))
+    return _with_matrix(_with_rules(json.loads(with_statement_ids(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))
 
 
 def test_fixtures_exist_and_are_small():

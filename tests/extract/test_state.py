@@ -1,9 +1,10 @@
 """STATE (extract/state.py): the statement of a unit, and the rules that decide whether a fact shows it."""
 
-from kit import RFP
+from kit import RFP, run, scripted, tag_pages
 
 from fact_extractor import playbooks
 from fact_extractor.extract import state
+from fact_extractor.read import Page, Paragraph
 
 
 def test_state_task_names_the_document_the_way_the_playbook_does():
@@ -15,29 +16,30 @@ def test_state_task_names_the_document_the_way_the_playbook_does():
 
 def test_parse_statements_drops_no_point_lines_and_what_is_not_a_statement():
     ids = ["p1.1", "p1.2", "p1.3", "p1.4"]
-    assert state.parse_statements("p1.1|Provide a bond|\np1.2|-\np1.3|\nnoise\nEND|3", ids, RFP) == {"p1.1": "Provide a bond"}
+    assert state.parse_statements("p1.1|Provide a bond|\np1.2|-\np1.3|\nnoise\nEND|3", ids, RFP).statements == {"p1.1": "Provide a bond"}
     assert state.stated_ids("p1.1|-\n[p1.2]|Provide a bond\np1.3|\nnotes\nEND|2", ["p1.1", "p1.2", "p1.3"]) == {"p1.1", "p1.2"}
     assert state.covered("p1.1|-\n[p1.2]|Provide a bond\np1.3|\nnotes\nEND|2", ["p1.1", "p1.2", "p1.3"]) == 2
 
 
 def test_a_label_written_in_front_of_a_statement_is_dropped():
     ids = ["p1.1", "p1.2", "p1.3"]
-    leaked = state.parse_statements("p1.1|X: The City may reject it\np1.2|R, post-award: Verify compliance\np1.3|RFP issued: 2024-05-10", ids, RFP)
+    leaked = state.parse_statements("p1.1|X: The City may reject it\np1.2|R, post-award: Verify compliance\np1.3|RFP issued: 2024-05-10", ids, RFP).statements
     assert leaked == {"p1.1": "The City may reject it", "p1.2": "Verify compliance", "p1.3": "RFP issued: 2024-05-10"}
 
 
 def test_a_deal_notes_code_written_in_front_of_a_statement_is_dropped():
     ids = ["p1.1", "p1.2", "p1.3"]
     text = "p1.1|BUDGET: £2m approved\np1.2|X: The client is local\np1.3|Budget: held"
-    deal = state.parse_statements(text, ids, playbooks.load("deal-notes"))
+    deal = state.parse_statements(text, ids, playbooks.load("deal-notes")).statements
     assert deal == {"p1.1": "£2m approved", "p1.2": "X: The client is local", "p1.3": "Budget: held"}
-    rfp = state.parse_statements(text, ids, RFP)
+    rfp = state.parse_statements(text, ids, RFP).statements
     assert rfp == {"p1.1": "BUDGET: £2m approved", "p1.2": "The client is local", "p1.3": "Budget: held"}
 
 
 def fact(main, ids, statements, texts, sections=None):
     sections = sections or {i: "" for i in texts}
-    return state.fact_text(main, ids, statements, texts=texts, sections=sections)
+    got = state.fact_text(main, ids, statements, texts=texts, sections=sections)
+    return got.text, got.text_from
 
 
 def test_a_fact_in_the_source_words_drops_markdown_emphasis():
@@ -94,3 +96,95 @@ def test_list_items_follow_the_markers_in_sequence_only():
     assert state.list_items("Must include: 1. A cover letter 2. Pricing 3. References") == ["A cover letter", "Pricing", "References"]
     assert state.list_items("Insured by U.S. Bank and N.C. State agencies.") == []  # markers out of sequence
     assert state.list_items("(a) Only one item here.") == []
+
+
+# --- a statement that names the units it used -------------------------------------------------
+
+
+def stated(main, ids, statements, texts, named=None):
+    return state.fact_text(main, ids, statements, texts=texts, sections={i: "" for i in texts}, named=named)
+
+
+DISCOUNT = {"p1.1": "Approved to go to 18% off on a 3-year commit.", "p1.2": "Anything deeper needs CRO sign-off."}
+DEEPER = {"p1.2": "Any discount deeper than 18% needs CRO sign-off."}
+
+
+def test_an_old_style_line_names_no_unit():
+    ids = ["p1.1", "p1.2", "p1.3"]
+    got = state.parse_statements("p1.1|Provide a bond\np1.2|Provide a bond|\np1.3|Provide a bond| \nEND|3", ids, RFP)
+    assert got.statements == {i: "Provide a bond" for i in ids} and got.named == {}
+
+
+def test_a_line_names_one_unit_or_several():
+    ids = ["p1.1", "p1.2", "p1.3"]
+    text = "p1.1|Fee is 5%\np1.2|Fee is 5% for a year|p1.1\np1.3|Fee is 5% for a year, in London| [p1.1] , p1.2,,p1.2 \nEND|3"
+    got = state.parse_statements(text, ids, RFP)
+    assert got.statements == {"p1.1": "Fee is 5%", "p1.2": "Fee is 5% for a year", "p1.3": "Fee is 5% for a year, in London"}
+    assert got.named == {"p1.2": ("p1.1",), "p1.3": ("p1.1", "p1.2")}
+    assert state.stated_ids(text, ids) == set(ids)
+
+
+def test_a_figure_only_a_named_unit_has_keeps_the_statement():
+    got = stated("p1.2", ["p1.2"], DEEPER, DISCOUNT, named={"p1.2": ("p1.1",)})
+    assert (got.text, got.text_from, got.uses, got.refused) == (DEEPER["p1.2"], "model", ("p1.1",), "")
+
+
+def test_the_same_statement_without_naming_the_unit_is_refused():
+    got = stated("p1.2", ["p1.2"], DEEPER, DISCOUNT)
+    assert (got.text, got.text_from, got.uses) == (DISCOUNT["p1.2"], "rfp", ())
+    assert got.refused == "figure not in its units: 18"
+
+
+def test_a_figure_in_neither_its_units_nor_the_named_ones_is_refused():
+    got = stated("p1.2", ["p1.2"], {"p1.2": "Any discount deeper than 25% needs CRO sign-off."}, DISCOUNT, named={"p1.2": ("p1.1",)})
+    assert got.text_from == "rfp" and got.uses == () and got.refused == "figure not in its units or the units it names: 25"
+
+
+def test_an_unknown_named_unit_refuses_the_statement_and_is_named():
+    got = stated("p1.2", ["p1.2"], DEEPER, DISCOUNT, named={"p1.2": ("p1.1", "p9.99")})
+    assert got.text_from == "rfp" and got.uses == () and "p9.99" in got.refused and "p1.1" not in got.refused
+
+
+def test_a_named_unit_does_not_excuse_a_dropped_qualifier():
+    texts = {"p1.1": "Fee is 5%.", "p1.2": "Fee is 5% unless waived."}
+    got = stated("p1.2", ["p1.2"], {"p1.2": "Fee is 5%."}, texts, named={"p1.2": ("p1.1",)})
+    assert got.text_from == "rfp" and got.refused == "drops an exception"
+
+
+def test_a_fact_of_a_main_unit_and_a_continuation_takes_the_units_both_name():
+    texts = {"p1.1": "Rate card is attached.", "p1.2": "Base fee is 5%.", "p1.3": "Setup fee is 7%.", "p1.4": "Both start in May."}
+    statements = {"p1.3": "Base fee is 5% and the setup fee is 7%.", "p1.4": "Base fee is 5% and the setup fee is 7%, from May."}
+    got = stated("p1.3", ["p1.3", "p1.4"], statements, texts, named={"p1.3": ("p1.2",), "p1.4": ("p1.3", "p1.2", "p1.1")})
+    assert got.text_from == "model" and got.uses == ("p1.1", "p1.2")  # the fact's own p1.3 is not a use; document order
+
+
+def test_a_statement_that_names_nothing_is_decided_as_before():
+    assert state.fact_text("p1.1", ["p1.1"], {"p1.1": "Support 500 users"}, texts={"p1.1": "Support 500 users."},
+                           sections={"p1.1": ""}, named={}) == state.Stated("Support 500 users", "model")
+
+
+PAGES = [Page(1, "1", [Paragraph.of("Approved to go to 18% off on a 3-year commit. Anything deeper needs CRO sign-off. Bids close soon.")])]
+
+
+async def test_a_fact_stores_the_units_a_kept_statement_used_and_the_report_lists_refusals():
+    doc = tag_pages("deal", PAGES)
+    assert list(doc.anchors) == ["p1.1", "p1.2", "p1.3"]
+    labels = {"p1.1": "D", "p1.2": "R", "p1.3": "D"}
+    kept = await run(doc, scripted(labels=labels, statements={"p1.2": "Any discount deeper than 18% needs CRO sign-off.|p1.1",
+                                                              "p1.1": "Discount of up to 18% on a 3-year commit"}, check="END|0\n"))
+    by_unit = {f["citations"][0]["id"]: f for f in kept.facts}
+    f = by_unit["p1.2"]
+    assert f["text_from"] == "model" and [u["id"] for u in f["uses"]] == ["p1.1"] and f["uses"][0]["doc_id"] == "deal"
+    assert [c["id"] for c in f["citations"]] == ["p1.2"] and f["source_text"] == "Anything deeper needs CRO sign-off."
+    assert "uses" not in by_unit["p1.1"] and "uses" not in by_unit["p1.3"]  # named nothing, or no statement
+    assert kept.report["statements_refused"] == []
+
+    refused = await run(doc, scripted(labels=labels, statements={"p1.2": "Any discount deeper than 18% needs CRO sign-off.",
+                                                                 "p1.3": "Bids close on 2027-03-03|p9.99"}, check="END|0\n"))
+    by_unit = {f["citations"][0]["id"]: f for f in refused.facts}
+    assert by_unit["p1.2"]["text_from"] == "rfp" and "uses" not in by_unit["p1.2"]
+    assert by_unit["p1.2"]["text"] == "Anything deeper needs CRO sign-off."
+    assert refused.report["statements_refused"] == [
+        {"id": "p1.2", "reason": "figure not in its units: 18"},
+        {"id": "p1.3", "reason": "names a unit the document does not have: p9.99"},
+    ]

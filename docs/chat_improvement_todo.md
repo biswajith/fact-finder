@@ -96,6 +96,52 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
   - A question about what the chat can do (chart types, tools) shouldn't search the bid.
   - Each one changes what the chat reads, so measure cost and the Durham cases with it.
 
+### C6. A statement that takes a figure from another line is thrown away
+
+This is in the reading (STATE), not the chat, but the chat is where it shows: a fact that only makes sense with the line
+before it is found by no search, by words or by meaning.
+
+- **Seen on:** the caldera deal notes (`runs/_docs/Caldera_Systems_Deal_Notes__Internal_/res_20261204222245_57b5a6`),
+  unit `p1.42`. The search eval's `own-discount` question needs it ([evals/search/caldera.yaml](../evals/search/caldera.yaml)).
+  No chat eval case yet.
+- **What happens:**
+  - The source has "Approved to go to 18% off on a 3-year commit." (`p1.41`) then "Anything deeper needs CRO sign-off."
+    (`p1.42`). The two are labelled as two points, so they are two facts.
+  - STATE writes, for `p1.42`: "Any discount deeper than 18% requires CRO sign-off."
+  - `fact_text` (`extract/state.py`) keeps a statement only when every figure in it is in the fact's own units or their
+    section heading. "18%" is in `p1.41`, so the statement is dropped and the fact shows the source's words.
+- **How often** (counted offline on 2026-12-04, latest stored reading of each Durham and Caldera document, 824 facts from
+  LABEL): 42 facts show the source's words. 13 of them because the statement has a figure that is in a unit within three
+  lines; 9 a figure that is not nearby (some are real catches: a Durham table row stated with another row's counts); 10
+  dropped a qualifier or a list item; 8 have no statement; 2 other. The 13 were sorted by reading, not checked by a person.
+- **Why:** the answer format is `ID|statement`, so the model has no place to say it used another unit, and the code knows
+  one unit only. The check is right to refuse a figure it cannot place.
+- **Decided fix (the user, 2026-12-04): the model says which units it used; code does not look next door on its own.**
+  - The STATE line becomes `ID|statement|IDs`, and the task gains one sentence: "If the statement takes a figure, a name
+    or a condition from another unit, write that unit's ID after the statement, several separated by commas. Otherwise
+    write nothing after it." The user agreed this wording.
+  - Code checks the figures against the fact's own units and the units named. A figure in neither refuses the statement,
+    as today. A named ID that is not a unit of the document refuses the statement, and the report says why.
+  - A named unit is stored on the fact as `uses`, apart from its citations. The citations stay the fact's own units,
+    because levels, relations, conflicts, the matrix and the page highlights rely on that (changed from "becomes a
+    citation" when it was built).
+  - A statement that names nothing is checked exactly as today, so the change can only keep more statements.
+- **Costs:** a new pipeline version, so every stored reading is out of date; the Java port copies the new format, so it
+  goes in DECISIONS.
+- **How to check:** offline tests first. Then one run of the STATE step per document, which costs model tokens, so ask
+  first. Count how many of the 42 are kept, and that no statement with a figure in no cited unit is.
+- **Also seen, not looked into:**
+  - A statement is refused for a date the source writes another way ("6/30/27" against "2027-06-30").
+  - The same notes read from the Word file had the two lines as one unit, and the fact was right. The PDF reading cut one
+    bullet in two.
+- **Status (2026-12-04):** built, not run on a model. Pipeline version x-6; DECISIONS 8, sub-bullet x-6.
+  Offline tests pass.
+- **Still open:**
+  - The model run above, to count what is kept and how often the model names units.
+  - `uses` is stored but shown nowhere. A person who clicks the fact sees only its own line, not the line the figure
+    came from. Showing it needs the API, the page and the chat's get_fact.
+  - In a reissue, when the used line changed, the fact falls back to the source's words. It is not stated again.
+
 ## Left on purpose
 
 - **An empty plan update is refused.** When it starts carrying out a plan, the chat often sends a plan update with nothing
