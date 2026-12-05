@@ -295,7 +295,8 @@ class ProposePlanArgs(Args):
                     "will place, answer or exclude; empty when it changes nothing. Only these can be changed while the plan runs")] = None
     assumed: Annotated[str | None, Field(
         description="one sentence on what the plan takes for granted that the customer did not say (which fact, document "
-                    "or value they meant); empty when nothing is assumed")] = None
+                    "or value they meant); empty when nothing is assumed. Never a guess between several values the customer might mean "
+                    "(a keyed value they did not name): that is refused, call ask_customer instead")] = None
     answer_only: Annotated[bool | None, Field(
         description="true only when the message asks for information alone (no change, note, conflict, chart, table or summary) "
                     "and what your lookups returned already holds everything the answer needs; the plan is then one step, "

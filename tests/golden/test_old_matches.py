@@ -711,6 +711,20 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact c
                "and how (linked), and any open conflict (conflicts)." + _GET_FACT_ADDED))
 
 
+# The plan prompts after ask_customer may be called while exploring (DECISIONS 1.21, 2026-12-05): the explore prompt names it, and
+# the changes rule sends a doubt between several values to the card instead of `assumed`.
+_ASK_WHILE_PLANNING = (
+    ("with answer_only true.",
+     "with answer_only true. The one other tool that works is ask_customer: when the customer's words could mean several values or "
+     "facts and nothing settles which, call it alone with every one they could mean; it ends the turn with a card of choices and no "
+     "plan is written."),
+    ("when more than one would fit their words. Leave assumed empty",
+     "when more than one would fit their words. If the doubt is which of several keyed values the customer means, do not put it in "
+     "assumed: the plan is refused (or not shown) and the customer is asked to choose between those values instead, with "
+     "ask_customer where you can call tools. Leave assumed empty"),
+)
+
+
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
     (DECISIONS 1.19; the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 1.21)."""
@@ -719,6 +733,8 @@ def _with_chart(obj):
     if isinstance(obj, str):
         for old, new in _CHART_NOW:
             obj = obj.replace(old, new)
+        for old, new in _ASK_WHILE_PLANNING:  # this function may reach a text twice: the new text must not be added again
+            obj = obj if new in obj else obj.replace(old, new)
         return obj
     if not isinstance(obj, list):
         return obj

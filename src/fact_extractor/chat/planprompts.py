@@ -31,7 +31,6 @@ PROPOSE_JSON_PROMPT = load(_pkg, "prompts/plan-json.md") + "\n" + _PLAN_RULES
 
 EXPLORE_REFUSED = load(_pkg, "prompts/plan-refused.md")
 
-ASK_REFUSED = load(_pkg, "prompts/plan-ask-refused.md")
 
 NOT_IN_PLAN = load(_pkg, "prompts/plan-not-listed.md", slots=("id",))
 

@@ -143,14 +143,15 @@ async def test_9_a_second_call_in_the_turn(ledger):
     assert await refused(ctx) == "you already asked the customer this turn; end your answer"
 
 
-async def test_10_not_while_the_chat_is_planning(ledger):
+async def test_10_while_exploring_and_in_the_last_round_before_the_plan_it_works(ledger):
+    for exploring, proposing in ((True, False), (True, True)):
+        ctx = ctx_for(ledger)
+        ctx.exploring, ctx.proposing = exploring, proposing
+        run = await run_tool(ctx, call("ask_customer", **ASK))
+        assert run.event["ok"] and ctx.asked is not None and ctx.asked["question"] == ASK["question"]
     ctx = ctx_for(ledger)
-    ctx.exploring = True
-    run = await run_tool(ctx, call("ask_customer", **ASK))
-    assert run.result["error"].startswith("ask_customer cannot run while you plan: it ends the turn.") and not run.event["ok"]
-    ctx.exploring, ctx.proposing = False, True
-    assert "No more lookups" in (await run_tool(ctx, call("ask_customer", **ASK))).result["error"]
-    assert ctx.asked is None
+    ctx.exploring, ctx.proposing = True, True
+    assert "No more lookups" in (await run_tool(ctx, call("get_values", keys=["go-live.date"]))).result["error"]
 
 
 # --- the labels are written by code -------------------------------------------------------------------------------
@@ -314,3 +315,123 @@ async def test_find_choice_names_what_is_wrong(ledger):
         find_choice([], Choice("a_1", "x"))
     with pytest.raises(BadRequest, match="the last reply asked nothing with choices"):
         find_choice([*stored, {"role": "user", "text": "typed"}], Choice(card["ask_id"], "demo.date"))
+
+
+# --- while exploring: the card replaces the plan (DECISIONS 1.21, 2026-12-05) ---------------------------------------
+
+CALDERA = [*FACTS, keyed("f_k9", "proposal.due", "2026-12-18", "Schedule", "Proposals are due on 2026-12-18.")]
+MOVED = "The buyer moved the date to January 2."
+GUESS = "You mean January 2, 2027, for the proposal due date (proposal.due), rather than another deadline."
+CONFUSABLE = ["proposal.due", "demo.date", "go-live.date", "migration.date", "selection.date"]  # the guessed key first, then the date keys
+
+
+@pytest.fixture
+def caldera(tmp_path):
+    return make_ledger(tmp_path, CALDERA)
+
+
+def plan_guessing(**kw):
+    return dict(steps=["Set the proposal due value to January 2, 2027", "Answer"], assumed=GUESS, **kw)
+
+
+async def explore_turn(ledger, model, message=MOVED):
+    turn = Turn(Agent(ledger, summaries(), model, planning("never"), None, NO_COMPOSE), message)
+    return turn, [e async for e in turn.events()]
+
+
+async def test_ask_customer_while_exploring_ends_the_turn_with_the_card_and_no_plan(caldera):
+    model = ScriptedChat([call("get_values", "c1", keys=["proposal.due"])], [call("ask_customer", "c2", **ASK)])
+    turn, events = await explore_turn(caldera, model)
+    assert turn.trace == [Stage.START, Stage.EXPLORE, Stage.ASK, Stage.FINISH, Stage.DONE]
+    done = events[-1]["message"]
+    assert len(model.chat_calls) == 2  # no more lookup rounds, no JSON plan call, no run
+    assert done["text"] == ASK["question"] and [o["id"] for o in done["ask"]["options"]] == FOUR
+    assert done["planning"]["status"] == "asked" and done["planning"]["question"] == ASK["question"]
+    assert "steps" not in done["planning"] and caldera.log() == []
+    assert [e["ask"] for e in events_of(caldera) if e["event"] == "assistant_message"] == ["by tool"]
+
+
+async def test_while_exploring_the_card_is_refused_with_other_calls_in_the_round_and_asked_alone_in_the_next(caldera):
+    model = ScriptedChat([call("get_values", "c1", keys=["proposal.due"]), call("ask_customer", "c2", **ASK)],
+                         [call("ask_customer", "c3", **ASK)])
+    _, events = await explore_turn(caldera, model)
+    tools = events[-1]["message"]["tools"]
+    assert [(t["name"], t["ok"]) for t in tools] == [("get_values", True), ("ask_customer", False), ("ask_customer", True)]
+    assert "call ask_customer alone" in tools[1]["summary"]
+
+
+async def test_a_plan_that_guesses_which_value_is_refused_and_the_keys_are_kept(caldera):
+    ctx = ctx_for(caldera, MOVED)
+    ctx.exploring = True
+    with pytest.raises(ToolError) as e:
+        await use(ctx, "propose_plan", **plan_guessing())
+    assert str(e.value) == (
+        "assumed: you are guessing which value the customer means (proposal.due); their message does not name it. Do not assume it: "
+        "call ask_customer with kind \"value\" and every key they could mean: " + ", ".join(CONFUSABLE))
+    assert ctx.ambiguous_keys == CONFUSABLE and ctx.proposed is None
+    assert await refused(ctx, options=["proposal.due", "go-live.date"]) == (
+        "options: the set_value refusal listed 5 keys; demo.date, migration.date, selection.date are missing. Give every key it listed")
+    await use(ctx, "ask_customer", question=ASK["question"], kind="value", options=CONFUSABLE)
+
+
+async def test_a_key_the_customer_named_or_picked_is_not_a_guess(caldera):
+    ctx = ctx_for(caldera, "Move the proposal due date to January 2.")
+    ctx.exploring = True
+    await use(ctx, "propose_plan", **plan_guessing())
+    ctx = ctx_for(caldera, MOVED)
+    ctx.exploring, ctx.chosen = True, {"proposal.due"}
+    await use(ctx, "propose_plan", **plan_guessing())
+    ctx = ctx_for(caldera, "The buyer moved the proposal deadline from 2026-12-18 to January 2.")  # its figure, not its words
+    ctx.exploring = True
+    await use(ctx, "propose_plan", **plan_guessing())
+
+
+async def test_an_assumption_that_names_no_key_or_a_key_with_nothing_to_confuse_it_with_is_not_refused(caldera):
+    ctx = ctx_for(caldera, MOVED)
+    ctx.exploring = True
+    await use(ctx, "propose_plan", steps=["Set the date", "Answer"], assumed="You mean the go-live date, not another deadline.")
+    ctx = ctx_for(caldera, "The term is now 5 years.")
+    ctx.exploring = True
+    await use(ctx, "propose_plan", steps=["Set the term", "Answer"], assumed="You mean contract.term, not the notice period.")
+    ctx = ctx_for(caldera, MOVED)
+    ctx.exploring = True
+    await use(ctx, "propose_plan", steps=["Set proposal.due", "Answer"])  # no assumed: set_value's own check guards the write
+
+
+async def test_after_the_refusal_the_model_may_ask_and_the_turn_ends_with_the_card(caldera):
+    model = ScriptedChat([call("propose_plan", "c1", **plan_guessing())],
+                         [call("ask_customer", "c2", question=ASK["question"], kind="value", options=CONFUSABLE)])
+    turn, events = await explore_turn(caldera, model)
+    assert turn.trace == [Stage.START, Stage.EXPLORE, Stage.ASK, Stage.FINISH, Stage.DONE]
+    done = events[-1]["message"]
+    assert [o["id"] for o in done["ask"]["options"]] == CONFUSABLE and done["planning"]["status"] == "asked"
+    assert [(t["name"], t["ok"]) for t in done["tools"]] == [("propose_plan", False), ("ask_customer", True)]
+    assert "you are guessing which value" in done["tools"][0]["summary"]
+
+
+async def test_the_safety_card_applies_when_the_model_writes_prose_after_the_refusal(caldera):
+    model = ScriptedChat([call("propose_plan", "c1", **plan_guessing())], ["Which deadline do you mean?"], ["Which deadline do you mean?"],
+                         ["Which deadline do you mean?"])
+    _, events = await explore_turn(caldera, model)
+    done = events[-1]["message"]
+    assert done["text"] == SAFETY_QUESTION and sorted(o["id"] for o in done["ask"]["options"]) == sorted(CONFUSABLE)
+    assert done["planning"]["status"] == "asked" and caldera.log() == []
+    assert [e["ask"] for e in events_of(caldera) if e["event"] == "assistant_message"] == ["by code"]
+
+
+@pytest.mark.parametrize("where", ["text", "json"])
+async def test_a_plan_written_as_text_that_guesses_is_not_shown_the_safety_card_is(caldera, where):
+    plan = json.dumps({"steps": ["Set the proposal due value to January 2, 2027", "Answer"], "assumed": GUESS, "findings": "x"})
+    model = ScriptedChat([plan]) if where == "text" else ScriptedChat(["I am not sure."], [plan])  # in the lookup round, or the JSON call
+    turn, events = await explore_turn(caldera, model)
+    assert turn.trace == [Stage.START, Stage.EXPLORE, Stage.ASK, Stage.FINISH, Stage.DONE]
+    done = events[-1]["message"]
+    assert done["text"] == SAFETY_QUESTION and sorted(o["id"] for o in done["ask"]["options"]) == sorted(CONFUSABLE)
+    assert done["planning"]["status"] == "asked" and "Set the proposal" not in json.dumps(done["planning"])
+    assert caldera.log() == []
+
+
+async def test_a_plan_written_as_text_that_names_what_the_customer_named_is_kept(caldera):
+    plan = json.dumps({"steps": ["Read proposal.due", "Answer"], "assumed": GUESS})
+    turn, events = await explore_turn(caldera, ScriptedChat([plan], ["Done."]), "Move the proposal due date to January 2.")
+    assert Stage.ASK not in turn.trace and "ask" not in events[-1]["message"]

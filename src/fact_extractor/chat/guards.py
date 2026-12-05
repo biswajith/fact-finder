@@ -1,7 +1,7 @@
 """What refuses a tool call before or while it runs. Each guard is a rule that was added after the model got it wrong:
 
-- before the plan is written nothing can be changed, and in the last round before it only `propose_plan` works; `ask_customer`
-  (it ends the turn) does not run until the plan is under way;
+- before the plan is written nothing can be changed, and in the last round before it only `propose_plan` and `ask_customer` work
+  (`ask_customer` ends the turn with a card: it replaces the plan when the customer must choose between values or facts);
 - while a plan runs, only the facts, conflicts and matrix rows it lists can be changed (a plan's own text did not stop the model editing
   more than it said);
 - an edit to a fact that sits in an open conflict is sent back once, pointing to `resolve_conflict` (the agent edited and left
@@ -21,7 +21,7 @@ from ..text.templates import fill
 from .ctx import Ctx
 from .errors import ToolError
 from .plan import MAX_REPLANS
-from .planprompts import ASK_REFUSED, EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
+from .planprompts import EXPLORE_REFUSED, IN_CONFLICT, IN_CONFLICT_PLANNING, LAST_ROUND, NOT_IN_PLAN, NOT_IN_PLAN_FINAL
 from .points import doc_no
 from .search import documents_of
 
@@ -57,10 +57,8 @@ def check_phase(ctx: Ctx, name: str, changes: bool) -> None:
     """Before the plan is written nothing can be changed; in the last round before it only propose_plan runs."""
     if ctx.exploring and changes:
         raise ToolError(EXPLORE_REFUSED)
-    if ctx.proposing and name != "propose_plan":
+    if ctx.proposing and name not in ("propose_plan", "ask_customer"):  # asking the customer ends the turn: it is the other way out
         raise ToolError(LAST_ROUND)
-    if ctx.exploring and name == "ask_customer":
-        raise ToolError(ASK_REFUSED)
 
 
 def not_listed(ctx: Ctx) -> str:

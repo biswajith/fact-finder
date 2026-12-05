@@ -15,6 +15,7 @@ from .guards import is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
 from .tools_matrix import rows_of
+from .tools_write import guessed_keys
 
 MAX_FINDINGS = 2000  # characters of findings a plan keeps
 MAX_ASSUMED = 400
@@ -114,6 +115,15 @@ def _cut_note(moved: list[str], findings: str, assumed: str) -> str:
     return " ".join(notes)
 
 
+def _refuse_guess(ctx: Ctx, assumed: str, steps: list[str]) -> None:
+    """Refuse a plan whose assumption guesses which value the customer means, and keep the keys they could mean."""
+    guessed = guessed_keys(ctx, assumed, steps)
+    if guessed:
+        ctx.ambiguous_keys = guessed  # ask_customer must give all of them, and the safety net asks if the model writes prose instead
+        raise ToolError(f"assumed: you are guessing which value the customer means ({guessed[0]}); their message does not name it. "
+                        "Do not assume it: call ask_customer with kind \"value\" and every key they could mean: " + ", ".join(guessed))
+
+
 async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     # A running plan that lists its changes may be proposed again, when a change it needs was not listed.
     again = _proposed_again(ctx)
@@ -128,6 +138,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if extra:
         findings = f"{findings}\nAlso relevant: {', '.join(f'[{i}]' for i in extra)}".strip()
     assumed = " ".join((a.assumed or "").split())
+    _refuse_guess(ctx, assumed, steps)
     changes = plan_changes(ctx, [{"op": c.op, "id": c.id} for c in a.changes or []])
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True

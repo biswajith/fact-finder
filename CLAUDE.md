@@ -16,5 +16,6 @@ Why the code is the way it is: `docs/DECISIONS.md`. Never call a model in tests 
   (`web/e2e/helpers.ts`). Never leave Durham changed for the tests after it.
 - Assert behavior, scoped, never just the text you typed; wait for something present before asserting something gone. No
   `try/catch` or conditionals around assertions, no `waitForTimeout`, `networkidle` or `force`.
-- Done means: `npm run build`, then the new tests with `--repeat-each=3` and the whole suite once (`npm --prefix web run e2e`),
-  and a break in the app that turns each new test red. Show the output.
+- Done means: `npm run build`, then the new tests with `--repeat-each=3` and, once, only the existing specs the change
+  affects (`npm --prefix web run e2e -- <spec files>`), not the whole suite; and a break in the app that turns each new test
+  red. Show the output.

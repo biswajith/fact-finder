@@ -3,6 +3,7 @@ start a summary rebuild. Each goes through `Ledger`, the one write API; the chat
 
 from __future__ import annotations
 
+import re
 from collections.abc import Sequence
 
 from pydantic import BaseModel
@@ -87,23 +88,68 @@ async def add_fact_tool(ctx: Ctx, a: AddFactArgs) -> Rec:
 # --- keyed values ---------------------------------------------------------------------------------------
 
 
+def names_key(values: Sequence[Rec], key: str, said: str) -> bool:
+    """Whether the customer's messages name this key: one of its thing-words (proposal.due: "proposal"), or its value's figure when
+    no other key of the kind holds a figure they quoted ("the $7,900,000 is out of date")."""
+    thing, _, attribute = key.rpartition(".")
+    if stems(thing.replace("-", " ")) & stems(said):
+        return True
+    quoted = figures(said)
+    siblings = [v for v in values if v["key"] != key and text(v, "key").rpartition(".")[2] == attribute]
+    mine = next((v for v in values if v["key"] == key), None)
+    return mine is not None and bool(figures(text(mine, "value")) & quoted) and not any(figures(text(v, "value")) & quoted for v in siblings)
+
+
 def ambiguous_key(values: Sequence[Rec], key: str, said: str) -> list[Rec]:
     """The other keys the customer may have meant, or [] when the key is clearly the one: other keys measure the same thing
     (the same attribute: users, due, limit) and the customer's messages name none of this key's own words. Code decides this,
     not the model: a wrong guess silently changes the wrong value."""
-    thing, _, attribute = key.rpartition(".")
+    attribute = key.rpartition(".")[2]
     siblings = [v for v in values if v["key"] != key and text(v, "key").rpartition(".")[2] == attribute]
-    if not siblings or not said:
-        return []
-    if stems(thing.replace("-", " ")) & stems(said):
-        return []
-    # The customer may name the value by its figure instead ("the $7,900,000 is out of date"): that points at this key when no
-    # other key of the kind holds a figure they quoted.
-    quoted = figures(said)
-    mine = next((v for v in values if v["key"] == key), None)
-    if mine is not None and figures(text(mine, "value")) & quoted and not any(figures(text(v, "value")) & quoted for v in siblings):
+    if not siblings or not said or names_key(values, key, said):
         return []
     return [v for v in values if text(v, "key").rpartition(".")[2] == attribute]
+
+
+# Attributes that are a date in the bid. A key with one of them can be confused with every other key with one of them: the customer
+# says "the date" or "the deadline" and each of proposal.due, award.date, go-live.date, contract.start fits (Caldera, 2026-12-05: the
+# chat took "the buyer moved the date to January 2" for proposal.due). Same-attribute siblings alone would miss this, as the
+# attributes differ (due, date, start).
+DATE_ATTRIBUTES = frozenset({"date", "due", "deadline", "start", "end", "expiry", "expires", "open", "close", "closing", "opening"})
+MAX_CANDIDATES = 12
+
+
+def confusable_keys(values: Sequence[Rec], key: str) -> list[str]:
+    """The keys the customer could mean when a plan says `key` and they did not name it: `key` first, then every other key with
+    the same attribute, and, when the attribute is a date's (`DATE_ATTRIBUTES`), every other key with a date attribute. Fewer
+    than two keys means nothing to choose between: []."""
+    attribute = key.rpartition(".")[2]
+    kinds = DATE_ATTRIBUTES if attribute in DATE_ATTRIBUTES else {attribute}
+    keys = [text(v, "key") for v in values if text(v, "key") != key and text(v, "key").rpartition(".")[2] in kinds]
+    return [key, *keys][:MAX_CANDIDATES] if keys else []
+
+
+def _mentions(key: str, said: str) -> bool:
+    return re.search(rf"(?<![\w.-]){re.escape(key)}(?![\w-])", said, re.I) is not None
+
+
+def guessed_keys(ctx: Ctx, assumed: str, steps: Sequence[str]) -> list[str]:
+    """The keys to ask the customer about, when a plan's assumption names a keyed value they did not (DECISIONS 1.21): the plan
+    guesses which of several values they mean. Only a plan with an `assumed` is checked (setting a value is guarded by set_value
+    itself); the keys are looked for in the assumption and the steps, as whole tokens. A key the customer named, or picked on a
+    card last turn, is not a guess. [] when nothing is guessed."""
+    if not assumed.strip() or not ctx.said:
+        return []
+    values = ctx.ledger.state().values
+    mentioned = " ".join([assumed, *steps])
+    for v in values:
+        key = text(v, "key")
+        if key in ctx.chosen or not _mentions(key, mentioned) or names_key(values, key, ctx.said):
+            continue
+        found = confusable_keys(values, key)
+        if found:
+            return found
+    return []
 
 
 RECORDS_NOTE = ("These facts keep their wording as records of what each source said; every reading of them now shows the current "

@@ -1,1 +1,1 @@
-Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps.
+Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps. When the doubt is which of several values or facts the customer means, do not put a guess in assumed: call ask_customer.

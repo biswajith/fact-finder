@@ -12,7 +12,8 @@
 - START stores the customer's message before anything else, so a dropped connection loses nothing.
 - JUDGE sorts the reply to a plan that was waiting (approve, revise, cancel, or a new request) with the Decisions API.
 - EXPLORE looks up what the plan depends on (at most 4 read-only rounds) and proposes it; a plan that must wait for a yes (or a
-  question to the customer) goes to ASK, one that need not goes to SHOW, no plan at all runs as the plain loop.
+  question to the customer, or a card of choices from `ask_customer` called while exploring: no plan then) goes to ASK, one that
+  need not goes to SHOW, no plan at all runs as the plain loop.
 - SHOW tells the customer the plan; RUN carries it out (at most 16 rounds with tools, then one call with them switched off) and writes the reply
   with the compose call; WAIT is a plan proposed again in RUN that now needs a yes.
 - FINISH cleans the answer, stores it, closes the log and ends the stream with `done`. Any failure goes to FINISH too: the stream
@@ -268,7 +269,9 @@ class Turn:
         async for event in explore(s, s.explored, new_question=True):
             yield event
         proposed = s.ctx.proposed
-        if proposed is not None and proposed.question:  # the lookups showed it must be asked first
+        if s.ctx.asked is not None:  # ask_customer (or a text plan that guessed a value) ended exploring: the card is the reply
+            self.goto(S.ASK)
+        elif proposed is not None and proposed.question:  # the lookups showed it must be asked first
             route.question = proposed.question
             self.goto(S.ASK)
         elif proposed is None:  # no usable plan: the turn runs as the plain tool loop
@@ -293,7 +296,9 @@ class Turn:
         assert route is not None
         if s.explored:  # not a plan written again after feedback: that keeps what the first turn read
             route.read = carried_ids(s.explored, [*(st.step for st in route.steps), route.findings, route.question])
-        if route.question:
+        if s.ctx.asked is not None:  # the card of choices in place of a plan; `_ask_card` marks the route asked
+            yield s.say(text(s.ctx.asked, "question"))
+        elif route.question:
             route.status = ASKED  # nothing waits for approval: the answer is routed like any new message
             route.add_note("asked the customer instead of planning")
             yield s.say(route.question)
