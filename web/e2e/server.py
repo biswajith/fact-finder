@@ -30,7 +30,7 @@ from apikit import ScriptedModels, create_app, make_services, settings_for  # no
 from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
-from fact_extractor.chat import ChatStore  # noqa: E402
+from fact_extractor.chat import ChatStore, ask  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
 from fact_extractor.llm import ChatEvent, Scripted  # noqa: E402
 
@@ -174,6 +174,9 @@ def scripted_chat(runs: Path) -> ChatByMessage:
                                                      "Questions due: 2024-05-24 at 2 pm ET.", "Proposals due: 2024-06-10 at 2 pm ET."))
     total = by_text["Total employees: 2,903."]
     shortlist, talks = (next(i for t, i in by_text.items() if t.startswith(p)) for p in ("Short-listed proponents notified", "Partner presentations"))
+    dates = ["award.date", "briefing-call.date", "final-partner-recommendation.date", "meeting.date", "payroll.go-live.date", "presentation.date",
+             "presentations.date"]  # the keys of Durham that end in .date: set_value on any of them is refused as Ambiguous for "the date"
+    picked = ask.value_option(ledger.state(), ledger.state().value("payroll.go-live.date"))["label"]  # the label of the button the test clicks
     plan = chatkit.call("propose_plan", "b", steps=[f"Change [{number}] to state the RFP number in full", "Answer"], changes=[{"op": "edit", "id": number}],
                         findings=f"[{number}] gives the number in short form.", assumed="You meant the RFP's own solicitation fact.")
     return ChatByMessage({
@@ -242,6 +245,25 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [chatkit.call("set_value", "v", key="total-employees.count", value="3,050 employees", kind="update",
                           reason="The customer said total employees is now 3,050"), chatkit.call("update_plan", "u", done=[1])],
             [f"Total employees is now 3,050 [{total}]."],
+        ],
+        # The chat asks with choices (DECISIONS 1.21): set_value is refused as Ambiguous, and the model asks with every key it listed.
+        "Move the date to 2 January 2027": [
+            [chatkit.call("propose_plan", "p", steps=["Change the date", "Answer"], changes=[], findings="The customer wants a date moved.")],
+            [chatkit.call("set_value", "v", key="award.date", value="2027-01-02", kind="update", reason="The customer asked to move the date")],
+            [chatkit.call("ask_customer", "q", question="Which of these dates do you mean?", kind="value", options=dates)],
+        ],
+        # The click on the go-live button: the message is its label, and the key it names goes through.
+        picked: [
+            [chatkit.call("propose_plan", "p", steps=["Change the date", "Answer"], changes=[], findings="The customer picked the date.")],
+            [chatkit.call("set_value", "v", key="payroll.go-live.date", value="2027-01-02", kind="update", reason="The customer picked this date"),
+             chatkit.call("update_plan", "u", done=[1])],
+            ["The payroll go-live date is now 2027-01-02."],
+        ],
+        # The model writes prose after the refusal and never asks: code asks with the keys the refusal listed.
+        "Change the duration to 20 minutes": [
+            [chatkit.call("propose_plan", "p", steps=["Change the duration", "Answer"], changes=[], findings="The customer wants a duration changed.")],
+            [chatkit.call("set_value", "v", key="presentation.duration", value="20 minutes", kind="update", reason="The customer asked for it")],
+            ["I could not tell which duration you mean, so I changed nothing."],
         ],
         "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
             [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),

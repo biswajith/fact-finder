@@ -10,6 +10,7 @@ from fastapi.responses import StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
 from ..chat import timing
+from ..chat.ask import Choice, find_choice
 from ..chat.charts import stored_chart
 from ..domain.records import Rec, text
 from .deps import BidDep, Config, LedgerDep, Svc
@@ -90,8 +91,8 @@ async def delete_sessions(bid: BidDep) -> SessionsDeleted:
     return SessionsDeleted.model_validate(ChatStore(bid).delete_all())
 
 
-async def _events(agent: Agent, message: str) -> AsyncIterator[str]:
-    async for ev in chat(agent, message):
+async def _events(agent: Agent, message: str, choice: Choice | None) -> AsyncIterator[str]:
+    async for ev in chat(agent, message, choice):
         yield sse(ev)
 
 
@@ -125,10 +126,14 @@ async def chart(bid: BidDep, *, chart_id: str) -> ChartView:
 @router.post("/api/bids/{bid}/chat")
 async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config, body: ChatIn) -> StreamingResponse:
     """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
-    conflict, error, done)."""
+    conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
+    anything else is refused with 400."""
     message = body.message.strip()
     if not message:
         raise BadRequest("message must not be empty")
+    choice = Choice(body.choice.ask_id, body.choice.option) if body.choice is not None else None
+    if choice is not None:
+        find_choice(ChatStore(bid).messages(), choice)  # a click must answer the card the last reply ends with: BadRequest
     agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors)
-    return StreamingResponse(_events(agent, message), media_type="text/event-stream",
+    return StreamingResponse(_events(agent, message, choice), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

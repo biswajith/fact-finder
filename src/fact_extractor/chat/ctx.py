@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, field
 
+from ..domain.records import Rec
 from ..ledger import Checker, Ledger
 from ..summaries import SummaryService
 from .log import TurnLog
@@ -44,3 +45,7 @@ class Ctx:
     log_start: int = 0  # entries in the correction log when the turn began: the ones after it are this turn's changes
     unmade_sent: bool = False  # the model was sent back once for an answer that left listed changes unmade
     vectors: Vectors | None = None  # the search by meaning; None: search by words only
+    ambiguous_keys: list[str] = field(default_factory=list)  # the keys the latest set_value refusal as Ambiguous listed: ask_customer must give all
+    chosen: set[str] = field(default_factory=set)  # value keys the customer picked on a card last turn: named, so set_value does not refuse them
+    asked: Rec | None = None  # the card the turn ends with (ask_customer, or the safety net): ask_id, question, kind, options
+    other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone

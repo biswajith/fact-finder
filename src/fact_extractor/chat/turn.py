@@ -30,6 +30,7 @@ from ..ledger import entries
 from ..llm import ChatMessage, ModelUnavailable
 from ..settings import Settings
 from ..text import clip_json
+from . import ask as card
 from .agent import Agent
 from ..summaries.table import stored_tables
 from ..summaries.writeup import stored_writeups
@@ -42,7 +43,8 @@ from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
 from .log import TurnLog
 from .plan import (
-    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, pending_plan, shown_plan,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, pending_plan, picked_prompt,
+    shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
 from .prompt import state_message, system_prompt
@@ -115,9 +117,10 @@ def _report_ids(reply: Rec) -> Rec:
 class Turn:
     """One customer message, from START to DONE. `trace` lists the stages it went through."""
 
-    def __init__(self, agent: Agent, user_text: str) -> None:
+    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | None = None) -> None:
         self.agent = agent
         self.user_text = user_text
+        self.choice = choice  # the button of the chat's own card this message clicks
         self.stage = Stage.START
         self.trace: list[Stage] = [Stage.START]
         self.s: TurnState
@@ -141,6 +144,7 @@ class Turn:
         store = a.store
         stored = store.messages()
         history = model_history(stored)
+        picked = card.find_choice(stored, self.choice) if self.choice is not None else None  # the API checked it; a bad one fails here too
         pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None else None
         asked = asked_route(stored) if a.planning is not None else None
         tlog = TurnLog(store, store.session())
@@ -152,6 +156,12 @@ class Turn:
         ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors)
         # static prefix (system prompt, then history) first, volatile state and the new message last
         messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
+        if picked is not None:
+            ask, option = picked
+            tlog.log("choice", ask_id=text(ask, "ask_id"), option=text(option, "id"))
+            if text(ask, "kind") == "value":
+                ctx.chosen.add(text(option, "id"))  # named by the click: set_value on it is not refused as ambiguous
+            messages.append(system_msg(picked_prompt(text(option, "id"), text(option, "label"))))
         effort = (a.settings or Settings.load()).compose_effort
         return TurnState(a, store, tlog, ctx, self.user_text, history, state_text, cache_key(a.ledger.bid.folder), ids, messages,
                          effort, pending, asked)
@@ -346,11 +356,31 @@ class Turn:
         if report is not None:
             reply["report"] = report
 
+    def _ask_card(self) -> tuple[str, str] | None:
+        """The card the reply carries, and who wrote its question (DECISIONS 1.21). A turn ends with a card when the model called
+        ask_customer, or when set_value refused as Ambiguous and the turn ended with no card: then code builds one from the
+        refused keys, and its question is the reply, so the customer never gets the question as prose alone. The next message
+        is routed as the answer to it (status ASKED), whatever path the turn took. None when there is no card."""
+        s = self.s
+        by = "by tool"
+        if s.ctx.asked is None and s.ctx.ambiguous_keys and not s.error:
+            s.ctx.asked = card.safety_card(s.agent.ledger.state(), s.ctx.ambiguous_keys)
+            by = "by code"
+            if s.ctx.asked is not None:
+                s.text_parts[:] = [text(s.ctx.asked, "question")]
+        if s.ctx.asked is None:
+            return None
+        route = s.route = s.route or Route("forced")
+        route.status, route.question = ASKED, text(s.ctx.asked, "question")
+        route.add_note("asked the customer with choices")
+        return by, text(s.ctx.asked, "ask_id")
+
     async def _finish(self) -> AsyncIterator[Rec]:
         """Clean the answer, store it, close the log, and end the stream."""
         s = self.s
         if s.error:
             yield {"type": "error", "message": s.error}
+        asked = self._ask_card()
         answer = "".join(s.text_parts)
         if "[[" in answer:  # block lines the interface draws from stored facts: only the bid's own facts
             answer = clean_blocks(answer, {str(f["fact_id"]) for f in s.agent.ledger.state().visible()},
@@ -359,19 +389,22 @@ class Turn:
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
             reply["planning"] = s.route.record()
+        if s.ctx.asked is not None:
+            reply["ask"] = s.ctx.asked
         self._report(reply)
         try:
             s.store.append_message(reply)
         except Exception:  # the log must never break the chat
             s.tlog.write_errors += 1
         s.tlog.log("assistant_message", text=reply["text"], tools=len(s.steps), conflict_ids=reply["conflict_ids"],
-                   planning=reply.get("planning"), **_report_ids(reply))
+                   planning=reply.get("planning"), **({"ask": asked[0]} if asked else {}), **_report_ids(reply))
         s.tlog.end(s.error)
         self.goto(S.DONE)
         yield {"type": "done", "message": reply}
 
 
-async def chat(agent: Agent, user_text: str) -> AsyncIterator[Rec]:
-    """Handle one customer message; yield the stream events (text, tool, plan, changed, conflict, error, done)."""
-    async for event in Turn(agent, user_text).events():
+async def chat(agent: Agent, user_text: str, choice: card.Choice | None = None) -> AsyncIterator[Rec]:
+    """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
+    plan, changed, conflict, error, done)."""
+    async for event in Turn(agent, user_text, choice).events():
         yield event

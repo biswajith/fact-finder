@@ -1,6 +1,67 @@
 {
   "components": {
     "schemas": {
+      "AskOptionView": {
+        "additionalProperties": false,
+        "properties": {
+          "detail": {
+            "default": "",
+            "title": "Detail",
+            "type": "string"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "label"
+        ],
+        "title": "AskOptionView",
+        "type": "object"
+      },
+      "AskView": {
+        "additionalProperties": false,
+        "description": "The card a reply ends with: a question and one button for each option; the interface adds \"None of these\".",
+        "properties": {
+          "ask_id": {
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "value",
+              "fact"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/AskOptionView"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask_id",
+          "question",
+          "kind",
+          "options"
+        ],
+        "title": "AskView",
+        "type": "object"
+      },
       "BidIn": {
         "additionalProperties": false,
         "properties": {
@@ -474,6 +535,16 @@
       "ChatIn": {
         "additionalProperties": false,
         "properties": {
+          "choice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ChoiceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -488,6 +559,16 @@
       "ChatMessageView": {
         "additionalProperties": true,
         "properties": {
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "report": {
             "anyOf": [
               {
@@ -742,6 +823,26 @@
           "text"
         ],
         "title": "CheckedFactView",
+        "type": "object"
+      },
+      "ChoiceIn": {
+        "additionalProperties": false,
+        "description": "A click on a button of the chat's own card: the question (`ask_id`) and the option's `id` (a value key or a fact ID).",
+        "properties": {
+          "ask_id": {
+            "title": "Ask Id",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "string"
+          }
+        },
+        "required": [
+          "ask_id",
+          "option"
+        ],
+        "title": "ChoiceIn",
         "type": "object"
       },
       "CitationView": {
@@ -5082,7 +5183,7 @@
         "summary": "Get Chat"
       },
       "post": {
-        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,\nconflict, error, done).",
+        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,\nconflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on\nanything else is refused with 400.",
         "operationId": "post_chat_api_bids__bid__chat_post",
         "parameters": [
           {

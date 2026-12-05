@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asChat } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
 import { keys } from './queries';
-import type { ChatEvent } from '../lib/chatEvents';
+import type { ChatEvent, Choice } from '../lib/chatEvents';
 import type { Chart, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
 
@@ -17,14 +17,14 @@ export function useClearChat(bid: string) {
   });
 }
 
-/** Send one message and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
-export async function streamChat(bid: string, message: string, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+/** Send one message (with the `choice` it makes on a card, if it does) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
+export async function streamChat(bid: string, message: string, choice: Choice | undefined, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
   let res: Response;
   try {
     res = await fetch(`/api/bids/${bid}/chat`, {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ message }),
+      body: JSON.stringify(choice ? { message, choice } : { message }),
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;

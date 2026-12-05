@@ -119,13 +119,23 @@ def _known_key(state: State, a: SetValueArgs) -> None:
         raise ToolError(f"no value has the key {key}; read the keys with get_values, or give new: true to add a new key")
 
 
+def refuse_if_ambiguous(ctx: Ctx, state: State, key: str) -> None:
+    """Refuse a key the customer did not name among several of a kind, unless they clicked it on a card last turn. The refusal sends
+    the model to ask_customer with the keys, which are kept for it (it must offer all) and for the safety net."""
+    others = [] if key in ctx.chosen else ambiguous_key(state.values, key, ctx.said)
+    if not others:
+        return
+    listed = others[:12]
+    ctx.ambiguous_keys = [text(v, "key") for v in listed]
+    raise ToolError("Ambiguous: the customer did not name which of these values to change. Change nothing. Call ask_customer "
+                    "with kind \"value\" and these keys: " + "; ".join(f"{v['key']} = {v['value']}" for v in listed))
+
+
 async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     state = ctx.ledger.state()
-    before = state.value(a.key.strip().lower())
-    others = ambiguous_key(state.values, a.key.strip().lower(), ctx.said)
-    if others:
-        raise ToolError("Ambiguous: the customer did not name which of these values to change. Change nothing and ask which "
-                        "one: " + "; ".join(f"{v['key']} = {v['value']}" for v in others[:12]))
+    key = a.key.strip().lower()
+    before = state.value(key)
+    refuse_if_ambiguous(ctx, state, key)
     _known_key(state, a)
     v = ctx.ledger.set_value(a.key, a.value, a.kind or "update", reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):

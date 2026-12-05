@@ -1,0 +1,97 @@
+"""The card the chat asks with (DECISIONS 1.21): the options of a question as buttons, and the customer's click coming back.
+
+The model names the options by ID (a value key or a fact ID); code writes every label here from the stored value or fact, so a
+choice cannot be dropped, reworded or made up. The card is stored on the reply as `ask`:
+
+    {"ask_id": "a_1b2c3d4e", "question": "...", "kind": "value" | "fact",
+     "options": [{"id": "go-live.date", "label": "Go-live date: 2027-03-01 (Dates, 1. Introduction)", "detail": "..."}]}
+
+"None of these" is not an option here: the card always draws it, and it only puts the cursor in the message box.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+from dataclasses import dataclass
+
+from ..domain.records import Rec, recs, strs, text
+from ..domain.types import Json
+from ..ledger import BadRequest, State, entries
+from .tools_read import section_of
+
+DETAIL_CHARS = 120  # characters of a fact's text a label or detail keeps
+SAFETY_QUESTION = "Which value did you mean to change?"  # asked by code when set_value refused as Ambiguous and the model did not ask
+
+
+@dataclass(frozen=True)
+class Choice:
+    """The click on a card: which question (`ask_id`) and which option (its `id`)."""
+
+    ask_id: str
+    option: str
+
+
+def cut(t: str, chars: int = DETAIL_CHARS) -> str:
+    """The text on one line, at most `chars` characters, with … where it was cut."""
+    one = " ".join(t.split())
+    return one if len(one) <= chars else one[: chars - 1].rstrip() + "…"
+
+
+def key_in_words(key: str) -> str:
+    """`go-live.date` as "Go live date"."""
+    words = key.replace(".", " ").replace("-", " ")
+    return words[:1].upper() + words[1:]
+
+
+def _fact_section(state: State, fact_id: str) -> str:
+    f = state.get(fact_id)
+    return section_of(f)[1] if f is not None else ""
+
+
+def value_option(state: State, v: Rec) -> Rec:
+    """A keyed value as a button: its key in words, its current value and where it comes from (the section of its first fact);
+    the detail is the text of that fact."""
+    ids = strs(v, "fact_ids")
+    section = _fact_section(state, ids[0]) if ids else ""
+    first = state.get(ids[0]) if ids else None
+    label = f"{key_in_words(text(v, 'key'))}: {text(v, 'value')}" + (f" ({section})" if section else "")
+    return {"id": text(v, "key"), "label": label, "detail": cut(text(first, "text")) if first is not None else ""}
+
+
+def fact_option(state: State, f: Rec) -> Rec:
+    """A fact as a button: its text; the detail is its section."""
+    return {"id": text(f, "fact_id"), "label": cut(text(f, "text")), "detail": section_of(f)[1]}
+
+
+def build(state: State, *, question: str, kind: str, ids: Sequence[str]) -> Rec:
+    """The card for `ids` (checked: each is a value key, or a fact ID, as `kind` says)."""
+    options: list[Json] = []
+    for i in ids:
+        row = state.value(i) if kind == "value" else state.get(i)
+        assert row is not None, f"{i} is not a {kind}"
+        options.append(value_option(state, row) if kind == "value" else fact_option(state, row))
+    return {"ask_id": entries.new_id("a_"), "question": question, "kind": kind, "options": options}
+
+
+def safety_card(state: State, keys: Sequence[str]) -> Rec | None:
+    """The card code asks with when set_value refused as Ambiguous and the turn ended with no ask: the refused keys that
+    still exist. None when fewer than two are left (nothing to choose between)."""
+    known = [k for k in dict.fromkeys(keys) if state.value(k) is not None]
+    return build(state, question=SAFETY_QUESTION, kind="value", ids=known) if len(known) >= 2 else None
+
+
+def find_choice(stored: Sequence[Rec], choice: Choice) -> tuple[Rec, Rec]:
+    """The card a click answers, and the option clicked. The card must be on the last stored message, and the option one of
+    its own; anything else is a `BadRequest` that says which."""
+    last = stored[-1] if stored else {}
+    ask = last.get("ask") if last.get("role") == "assistant" else None
+    if not isinstance(ask, dict):
+        raise BadRequest(f"choice.ask_id: no question {choice.ask_id} is waiting; the last reply asked nothing with choices")
+    if text(ask, "ask_id") != choice.ask_id:
+        raise BadRequest(f"choice.ask_id: no question {choice.ask_id} is waiting; the question waiting is {text(ask, 'ask_id')}")
+    options = recs(ask, "options")
+    picked = next((o for o in options if text(o, "id") == choice.option), None)
+    if picked is None:
+        raise BadRequest(f"choice.option: {choice.option} is not an option of question {choice.ask_id}; "
+                         f"the options are: {', '.join(text(o, 'id') for o in options)}")
+    return ask, picked

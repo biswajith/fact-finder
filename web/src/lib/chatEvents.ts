@@ -24,6 +24,12 @@ export interface Planning {
 /** What the chat changed in a reply, and what its plan listed but did not change (made by the server, never the model). */
 export type Report = components['schemas']['ReportView'];
 
+/** The card a reply ends with: a question and one button for each option (the interface adds "None of these"). */
+export type Ask = components['schemas']['AskView'];
+
+/** Which option of a card a click picked: sent with the message so the server need not read it from words. */
+export interface Choice { ask_id: string; option: string }
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';
@@ -33,6 +39,7 @@ export interface ChatMessage {
   conflict_ids?: string[];
   planning?: Planning | null;
   report?: Report | null;
+  ask?: Ask | null;
 }
 
 export type ChatEvent =

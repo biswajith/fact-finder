@@ -129,6 +129,22 @@ class ChartArgs(Args):
     tasks: Annotated[list[ChartTaskArgs] | None, Field(description="gantt: one bar per task, in order", max_length=30)] = None
 
 
+ASK_KINDS = ("value", "fact")
+ASK_OPTIONS = (2, 12)  # the fewest and most options an ask_customer card has
+ASK_QUESTION = (10, 200)  # the shortest and longest question, in characters
+
+
+class AskCustomerArgs(Args):
+    question: Annotated[str, Field(description=(
+        f"one question, {ASK_QUESTION[0]} to {ASK_QUESTION[1]} characters, ending in ?, in plain words; do not list the options in it "
+        "(the card shows them) and put no [[...]] marker in it"))]
+    kind: Annotated[str, Field(json_schema_extra=choice(ASK_KINDS), description=(
+        "value: the options are keys of keyed values, as get_values or a set_value refusal gives them; "
+        "fact: the options are fact IDs that search, get_fact or about returned"))]
+    options: Annotated[list[str], Field(description=(
+        f"{ASK_OPTIONS[0]} to {ASK_OPTIONS[1]} different IDs of that kind: the choices the customer picks between"))]
+
+
 # --- changing ------------------------------------------------------------------------------------------
 
 

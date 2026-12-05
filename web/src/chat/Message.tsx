@@ -7,6 +7,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import styles from './Chat.module.css';
 import { ChatMarkdown } from './Markdown';
 import { Tools, WorkLine } from './PlanViews';
+import { AskCard, type AskActions } from './AskCard';
 import { ReportBlock } from './ReportBlock';
 
 /** The conflicts the assistant raised or showed, as the same cards the Conflicts page has, each with a link into it. */
@@ -24,10 +25,21 @@ export function ConflictRefs({ ids }: { ids: string[] }) {
   );
 }
 
-interface Shown { role: 'user' | 'assistant'; text: string; tools: ToolStep[]; conflictIds: string[]; planning: ChatMessage['planning']; report?: ChatMessage['report']; streaming?: boolean }
+interface Shown { role: 'user' | 'assistant'; text: string; tools: ToolStep[]; conflictIds: string[]; planning: ChatMessage['planning']; report?: ChatMessage['report']; ask?: ChatMessage['ask']; streaming?: boolean }
 
-/** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. */
-export function Message({ bid, m, waiting }: { bid: string; m: Shown; waiting?: boolean }) {
+/** What a reply carries under its words: the conflicts it raised, what it changed, and the question it asks with choices. */
+function Under({ bid, m, asking }: { bid: string; m: Shown; asking?: AskActions }) {
+  return (
+    <>
+      {m.conflictIds.length > 0 && <ConflictRefs ids={m.conflictIds} />}
+      {m.report && <ReportBlock bid={bid} report={m.report} />}
+      {m.ask && asking && <AskCard ask={m.ask} actions={asking} />}
+    </>
+  );
+}
+
+/** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. `asking` says what the card under the message can do. */
+export function Message({ bid, m, waiting, asking }: { bid: string; m: Shown; waiting?: boolean; asking?: AskActions }) {
   if (m.role === 'user') return <div className={`${styles.msg} ${styles.user}`}>{m.text}</div>;
   const plan = planOf(m.text, m.planning);
   const words = plan ? plan.body : m.text;
@@ -37,10 +49,9 @@ export function Message({ bid, m, waiting }: { bid: string; m: Shown; waiting?: 
       {plan && !waiting && <WorkLine bid={bid} plan={plan} tools={m.tools} streaming={m.streaming} />}
       {waiting && <div className={styles.small}>Waiting for your go-ahead on the plan below.</div>}
       {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} />}
-      {m.conflictIds.length > 0 && <ConflictRefs ids={m.conflictIds} />}
-      {m.report && <ReportBlock bid={bid} report={m.report} />}
+      <Under bid={bid} m={m} asking={asking} />
     </div>
   );
 }
 
-export const shownOf = (m: ChatMessage): Shown => ({ role: m.role, text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning, report: m.report });
+export const shownOf = (m: ChatMessage): Shown => ({ role: m.role, text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning, report: m.report, ask: m.ask });

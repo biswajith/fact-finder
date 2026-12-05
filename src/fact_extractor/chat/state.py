@@ -39,8 +39,8 @@ class TurnState:
 
     @property
     def stopped(self) -> bool:
-        """The loop stops here: the plan waits for a yes, or compose has written the reply."""
-        return self.waiting or self.composed
+        """The loop stops here: the plan waits for a yes, compose has written the reply, or the chat asked with a card."""
+        return self.waiting or self.composed or self.ctx.asked is not None
 
     def say(self, text: str) -> Rec:
         """Show `text` to the customer, and keep it for the reply."""

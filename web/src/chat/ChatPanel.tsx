@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react';
 import { ActionButton, Button, Content, Heading, InlineAlert, ProgressCircle, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import { useChat, useClearChat } from '../api/chatQueries';
@@ -6,6 +6,7 @@ import type { ChatMessage, Planning } from '../lib/chatEvents';
 import { useStatus } from '../api/queries';
 import { InlineError } from '../ui/InlineError';
 import styles from './Chat.module.css';
+import type { AskActions } from './AskCard';
 import { ConflictRefs, Message, shownOf } from './Message';
 import { PlanTray, Tools } from './PlanViews';
 import { busyLabel, carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
@@ -15,7 +16,7 @@ const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?'
 
 interface Props { bid: string; draft: string; onClose: () => void }
 
-function Composer({ disabled, sending, draft, onSend }: { disabled: boolean; sending: boolean; draft: string; onSend: (t: string) => void }) {
+function Composer({ disabled, sending, draft, box, onSend }: { disabled: boolean; sending: boolean; draft: string; box: RefObject<ComponentRef<typeof TextArea> | null>; onSend: (t: string) => void }) {
   const [input, setInput] = useState(draft);
   const submit = () => { if (input.trim() && !sending && !disabled) { onSend(input.trim()); setInput(''); } };
   return (
@@ -26,7 +27,7 @@ function Composer({ disabled, sending, draft, onSend }: { disabled: boolean; sen
           <Content>No API key is set on the server, so the assistant cannot answer. You can still read and edit facts.</Content>
         </InlineAlert>
       )}
-      <TextArea label="Message" value={input} onChange={setInput} isDisabled={disabled} width="100%"
+      <TextArea ref={box} label="Message" value={input} onChange={setInput} isDisabled={disabled} width="100%"
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
       <div className={styles.formRow}>
         <span className={styles.hint}>Enter sends, Shift+Enter adds a line.</span>
@@ -62,17 +63,25 @@ function Failure({ error, onDismiss }: { error: string; onDismiss: () => void })
 }
 
 /** The conversation: stored messages, the answer arriving, and what went wrong. A plan waiting for a yes is in the tray, not here. */
-function Conversation({ bid, chat, noKey, waiting }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null }) {
+function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null; onNone: () => void }) {
   const history = useChat(bid);
   const { pending, error, send, dismiss } = chat;
   const log = useRef<HTMLDivElement>(null);
   const messages = history.data ?? [];
   const carried = carriedOutPlans(messages);
+  /** What a card under message `i` can do: it can be answered only while it is the last message and nothing is on its way. Afterwards the
+   *  option picked is the one whose label the next message says (a typed answer picks none). */
+  const asking = (i: number): AskActions => {
+    const ask = messages[i].ask;
+    const next = messages[i + 1];
+    const picked = next?.role === 'user' ? ask?.options.find((o) => o.label === next.text)?.id ?? null : null;
+    return { live: i === messages.length - 1 && !pending && !noKey, picked, onNone, onPick: (o) => { if (ask) void send(o.label, { ask_id: ask.ask_id, option: o.id }); } };
+  };
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages.length, pending]);
   return (
     <div className={styles.log} role="log" aria-live="polite" ref={log}>
       {history.isError && <InlineError title="The chat could not be loaded" error={history.error} />}
-      {messages.filter((m) => !carried.has(m.id)).map((m) => <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} />)}
+      {messages.map((m, i) => carried.has(m.id) ? null : <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} asking={m.ask ? asking(i) : undefined} />)}
       {pending && <PendingAnswer bid={bid} p={pending} />}
       <Failure error={error} onDismiss={dismiss} />
       {isEmpty(history.data, pending) && <Starters disabled={noKey} onSend={(t) => void send(t)} />}
@@ -86,6 +95,7 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
   const status = useStatus();
   const clear = useClearChat(bid);
   const chat = useChatStream(bid);
+  const box = useRef<ComponentRef<typeof TextArea>>(null);
   const noKey = status.data !== undefined && !status.data.has_key;
   const waiting = waitingPlan(history.data, chat.pending);
   return (
@@ -97,9 +107,9 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
           <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>
         </div>
       </header>
-      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} />
+      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => box.current?.focus()} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
-      <Composer key={draft} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
+      <Composer key={draft} box={box} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
     </aside>
   );
 }

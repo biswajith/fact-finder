@@ -1,6 +1,6 @@
 # Plan: the chat asks with choices (`ask_customer`)
 
-Status: plan, not built (2026-12-04).
+Status: built (backend) 2026-12-04: steps 1 and 2 (tool, checks, labels, loop stop, stored `ask`, safety net, `choice` on the API, next turn). Card and Playwright (step 3), eval case and Java-port to-do (step 4) are not done. Built as DECISIONS 1.21.
 
 ## The problem
 

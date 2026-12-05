@@ -320,3 +320,68 @@ async def test_the_timing_of_all_the_sessions_of_a_bid_is_combined(root):
         assert (r["conversations"], r["turns"], r["seconds"], r["per_turn"]) == (2, 4, 35.4, [])
         assert {g["group"]: g["calls"] for g in r["groups"]}["breakdown"] == 4
         assert (await c.get(f"{BID}/chat/timing", params={"session_id": "s_000000000000"})).status_code == 404
+
+
+# --- the card of ask_customer and the click on it (DECISIONS 1.21) ----------------------------------------------------
+
+ASKING = call("ask_customer", "a1", question="Which date do you mean?", kind="fact", options=["f_d1", "f_d2"])
+
+
+async def asked(c):
+    ev = await say(c, "Move the date to January 2.")
+    return ev[-1]["message"]["ask"]
+
+
+async def test_a_reply_that_asks_carries_the_card_in_the_stream_and_in_the_history(root):
+    app, _ = app_with(root, [ASKING])
+    async with client(app) as c:
+        card = await asked(c)
+        assert card["question"] == "Which date do you mean?" and card["kind"] == "fact" and card["ask_id"].startswith("a_")
+        assert card["options"] == [{"id": "f_d1", "label": "Bids due March 3", "detail": "Schedule"},
+                                   {"id": "f_d2", "label": "Bids due March 5", "detail": "Term"}]
+        hist = (await c.get(f"{BID}/chat")).json()
+        assert hist[-1]["ask"] == card and hist[0]["ask"] is None
+
+
+async def test_a_click_that_answers_no_card_is_400(root):
+    app, model = app_with(root, ["Done."])
+    async with client(app) as c:
+        r = await c.post(f"{BID}/chat", json={"message": "x", "choice": {"ask_id": "a_1", "option": "f_d1"}})
+        assert r.status_code == 400
+        assert r.json() == {"detail": "choice.ask_id: no question a_1 is waiting; the last reply asked nothing with choices"}
+        assert (await c.get(f"{BID}/chat")).json() == [] and model.chat_calls == []  # nothing was said or asked
+
+
+async def test_a_click_with_the_wrong_ask_id_or_an_option_the_card_lacks_is_400(root):
+    app, model = app_with(root, [ASKING])
+    async with client(app) as c:
+        card = await asked(c)
+        r = await c.post(f"{BID}/chat", json={"message": "x", "choice": {"ask_id": "a_nope", "option": "f_d1"}})
+        assert r.status_code == 400 and r.json()["detail"] == f"choice.ask_id: no question a_nope is waiting; the question waiting is {card['ask_id']}"
+        r = await c.post(f"{BID}/chat", json={"message": "x", "choice": {"ask_id": card["ask_id"], "option": "f_r1"}})
+        assert r.status_code == 400 and r.json()["detail"] == (
+            f"choice.option: f_r1 is not an option of question {card['ask_id']}; the options are: f_d1, f_d2")
+        assert (await c.post(f"{BID}/chat", json={"message": "x", "choice": {"ask_id": card["ask_id"]}})).status_code == 400  # option is required
+        assert (await c.post(f"{BID}/chat", json={"message": "x", "choice": {"ask_id": "a", "option": "b", "x": 1}})).status_code == 400
+        assert len((await c.get(f"{BID}/chat")).json()) == 2 and len(model.chat_calls) == 1  # still the one question and its card
+
+
+async def test_a_good_click_reaches_the_turn_and_the_model_is_told_what_was_picked(root):
+    app, model = app_with(root, [ASKING], ["Thanks."])
+    async with client(app) as c:
+        card = await asked(c)
+        ev = await c.post(f"{BID}/chat", json={"message": "Bids due March 5", "choice": {"ask_id": card["ask_id"], "option": "f_d2"}})
+        assert ev.status_code == 200, ev.text
+        assert events_of(ev.text)[-1]["message"]["text"] == "Thanks."
+    sent = model.seen[1]
+    assert sent[-1] == {"role": "system", "content": sent[-1]["content"]} and sent[-1]["content"].startswith(
+        "The customer picked: f_d2 (Bids due March 5)\n")
+    assert sent[-2] == {"role": "user", "content": "Bids due March 5"}
+
+
+async def test_a_message_without_a_choice_is_still_handled_as_before(root):
+    app, model = app_with(root, [ASKING], ["Thanks."])
+    async with client(app) as c:
+        await asked(c)
+        await say(c, "The first one")
+    assert not any("The customer picked" in str(m) for m in model.seen[1])

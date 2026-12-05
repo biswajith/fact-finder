@@ -713,7 +713,7 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact c
 
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
-    (DECISIONS 1.19; the table tool and rule 19, docs/widget-table-plan.md)."""
+    (DECISIONS 1.19; the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 1.21)."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -729,7 +729,7 @@ def _with_chart(obj):
            for v in out]  # the tool's definition takes answer_only (DECISIONS 9.33); its calls are as recorded
     if "exclude_matrix_rows" in names and "chart" not in names:
         at = names.index("exclude_matrix_rows") + 1
-        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "table")]
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "table", "ask_customer")]
     return out
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that

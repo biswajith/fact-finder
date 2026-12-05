@@ -1,7 +1,7 @@
 """The tool loop: rounds of the model asking for tools, the tools running, and the final reply.
 
-A turn stops when the model answers without a tool call, or after MAX_ROUNDS rounds (PLAN_ROUNDS when a plan is carried out). On
-the last round the tools are still sent, switched off, so the request starts the same and stays cached, and the model must
+A turn stops when the model answers without a tool call, when it calls ask_customer (its card is the reply), or after MAX_ROUNDS
+rounds (PLAN_ROUNDS when a plan is carried out). On the last round the tools are still sent, switched off, so the request starts the same and stays cached, and the model must
 answer with what it found. A plan's answer that comes while changes the plan lists were never made is sent back once
 (`guards.unmade`); if they are still not made when the turn ends, the reply says which. The loop runs without reasoning (gpt-6-luna rejects tools together with a reasoning effort); the
 reply after a tool round is written again by the compose call with reasoning on and no tools, and the draft is the fallback.
@@ -9,14 +9,15 @@ reply after a tool round is written again by the compose call with reasoning on 
 
 from __future__ import annotations
 
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
 from contextlib import aclosing
 from dataclasses import dataclass, field
 
-from ..domain.records import Rec
+from ..domain.records import Rec, text
 from ..llm import ToolCall, ToolSpec
 from ..text.templates import fill
 from .calls import CallPlan, assistant_calls, assistant_msg, stream_logged, system_msg, tool_msg, user_msg
+from .ctx import Ctx
 from .guards import unmade
 from .plan import Step, change_ids
 from .planprompts import NOT_MADE, NOT_MADE_NOTE
@@ -24,6 +25,7 @@ from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
 from .toolrun import run_logged
 from .tools import BY_NAME, UPDATE_PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
+from .tools_ask import ASK_CUSTOMER
 from .tools_matrix import rows_of
 
 MAX_ROUNDS = 8  # a turn with no plan
@@ -116,10 +118,24 @@ async def _reply(s: TurnState, r: Round, specs: list[ToolSpec]) -> AsyncIterator
             yield event
 
 
+def _others(r: Round) -> int:
+    """The calls of the round that are not ask_customer: it is refused unless it is alone."""
+    return len([c for c in r.calls if c.name != ASK_CUSTOMER])
+
+
+def _until_asked(ctx: Ctx, calls: list[ToolCall]) -> Iterator[ToolCall]:
+    """The calls in order, ending after the one that asked the customer: the card ends the turn, so nothing after it runs."""
+    for c in calls:
+        yield c
+        if ctx.asked is not None:
+            return
+
+
 async def _execute(s: TurnState, r: Round) -> AsyncIterator[Rec]:
     """Run the tool calls of a round in order, adding each result to the conversation; yield what the interface shows."""
     ctx = s.ctx
-    for c in r.calls:
+    ctx.other_calls = _others(r)
+    for c in _until_asked(ctx, r.calls):
         before = len(ctx.conflict_ids)
         run = await run_logged(s, c, r.number + 1)
         s.messages.append(tool_msg(c.id, run.result))
@@ -223,6 +239,9 @@ async def _after_tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec
     s.composed = False
     if r.waiting:
         s.waiting = True
+        return
+    if s.ctx.asked is not None:  # the card is the reply: its question, after any text already shown
+        yield s.say(("\n\n" if s.text_parts else "") + text(s.ctx.asked, "question"))
         return
     if not _all_ticked(s, r):
         return

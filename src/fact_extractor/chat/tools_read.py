@@ -124,7 +124,7 @@ def fact_full(f: Rec, state: State | None = None, documents: Documents | None = 
     return out
 
 
-def _section_of(f: Rec) -> tuple[int, str]:
+def section_of(f: Rec) -> tuple[int, str]:
     """The document and the section of a fact's first citation; the section is "" when it has no citation."""
     cites = recs(f, "citations")
     return points.doc_no(f), text(cites[0], "section") if cites else ""
@@ -136,8 +136,8 @@ def section_facts(read: Sequence[Rec], state: State) -> list[Json]:
     MAX_SECTION_FACTS per section, the nearest to the facts read; `more` says how many were left out."""
     ids = {text(f, "fact_id") for f in read}
     out: list[Json] = []
-    for doc, title in dict.fromkeys(k for k in map(_section_of, read) if k[1]):
-        same = document_order([f for f in state.facts if not f.get("deleted") and _section_of(f) == (doc, title)])
+    for doc, title in dict.fromkeys(k for k in map(section_of, read) if k[1]):
+        same = document_order([f for f in state.facts if not f.get("deleted") and section_of(f) == (doc, title)])
         at = [i for i, f in enumerate(same) if text(f, "fact_id") in ids]
         others = [f for f in same if text(f, "fact_id") not in ids]
         if not others:

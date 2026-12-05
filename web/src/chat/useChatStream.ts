@@ -3,7 +3,7 @@ import { useQueryClient } from '@tanstack/react-query';
 import { streamChat } from '../api/chatQueries';
 import { changed } from '../api/changed';
 import { keys } from '../api/queries';
-import type { ChatMessage } from '../lib/chatEvents';
+import type { ChatMessage, Choice } from '../lib/chatEvents';
 import { appendTurn, applyEvent, changesData, startPending, type Pending } from '../lib/chatStream';
 
 /** Sending a message: the answer as it arrives (`pending`), and what went wrong. The stored history is refetched when the turn ends. */
@@ -14,7 +14,7 @@ export function useChatStream(bid: string) {
   const abort = useRef<AbortController | null>(null);
   useEffect(() => () => abort.current?.abort(), [bid]);
 
-  const send = useCallback(async (message: string) => {
+  const send = useCallback(async (message: string, choice?: Choice) => {
     const ac = new AbortController();
     abort.current = ac;
     let state = startPending(message);
@@ -22,7 +22,7 @@ export function useChatStream(bid: string) {
     setPending(state);
     setError('');
     try {
-      await streamChat(bid, message, (e) => {
+      await streamChat(bid, message, choice, (e) => {
         state = applyEvent(state, e);
         if (e.type === 'done') final = e.message;
         setPending(state);

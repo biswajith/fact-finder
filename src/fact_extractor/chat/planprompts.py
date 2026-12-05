@@ -31,6 +31,8 @@ PROPOSE_JSON_PROMPT = load(_pkg, "prompts/plan-json.md") + "\n" + _PLAN_RULES
 
 EXPLORE_REFUSED = load(_pkg, "prompts/plan-refused.md")
 
+ASK_REFUSED = load(_pkg, "prompts/plan-ask-refused.md")
+
 NOT_IN_PLAN = load(_pkg, "prompts/plan-not-listed.md", slots=("id",))
 
 NOT_IN_PLAN_FINAL = load(_pkg, "prompts/plan-not-listed-final.md", slots=("id",))
@@ -91,3 +93,6 @@ if _JSON_SHAPE not in PROPOSE_JSON_PROMPT:
 def propose_json_prompt() -> str:
     text = fill(PROPOSE_JSON_PROMPT, max_steps=str(MAX_STEPS), max_ids=str(MAX_STEP_IDS))
     return text.replace(_JSON_SHAPE, _JSON_SHAPE_LISTED) + CHANGES_RULE
+
+# What the next message is handed when the customer clicked a button of ask_customer's card.
+PICKED_PROMPT = load(_pkg, "prompts/plan-picked.md", slots=("option", "label"))

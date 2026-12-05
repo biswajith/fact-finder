@@ -23,6 +23,7 @@ from .ctx import Ctx
 from .errors import ToolError
 from .guards import check_listed, check_phase
 from .schema import schema_of
+from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
@@ -107,6 +108,7 @@ TOOLS: tuple[Tool, ...] = (
          + (" requirements again" if a.get("include") else " not requirements")),
     tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
     tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
+    tool(ASK_CUSTOMER, A.AskCustomerArgs, ask_customer_tool, description=T.ASK_CUSTOMER, label="Asked you to choose"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is
@@ -116,7 +118,7 @@ PROPOSE_TOOL = tool("propose_plan", A.ProposePlanArgs, propose_plan_tool, descri
 
 BY_NAME = {t.name: t for t in (*TOOLS, UPDATE_PLAN_TOOL, PROPOSE_TOOL)}
 PLANNING_TOOLS = (UPDATE_PLAN_TOOL.name, PROPOSE_TOOL.name)
-READ_TOOLS = [t.name for t in TOOLS if not t.changes]
+READ_TOOLS = [t.name for t in TOOLS if not t.changes and t.name != ASK_CUSTOMER]  # ask_customer ends the turn: not while planning
 
 
 def spec_of(t: Tool) -> ToolSpec:

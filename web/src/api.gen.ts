@@ -88,7 +88,8 @@ export interface paths {
         /**
          * Post Chat
          * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
-         *     conflict, error, done).
+         *     conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
+         *     anything else is refused with 400.
          */
         post: operations["post_chat_api_bids__bid__chat_post"];
         /** Clear Chat */
@@ -1108,6 +1109,35 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** AskOptionView */
+        AskOptionView: {
+            /**
+             * Detail
+             * @default
+             */
+            detail: string;
+            /** Id */
+            id: string;
+            /** Label */
+            label: string;
+        };
+        /**
+         * AskView
+         * @description The card a reply ends with: a question and one button for each option; the interface adds "None of these".
+         */
+        AskView: {
+            /** Ask Id */
+            ask_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "value" | "fact";
+            /** Options */
+            options: components["schemas"]["AskOptionView"][];
+            /** Question */
+            question: string;
+        };
         /** BidIn */
         BidIn: {
             /**
@@ -1301,11 +1331,13 @@ export interface components {
         };
         /** ChatIn */
         ChatIn: {
+            choice?: components["schemas"]["ChoiceIn"] | null;
             /** Message */
             message: string;
         };
         /** ChatMessageView */
         ChatMessageView: {
+            ask?: components["schemas"]["AskView"] | null;
             report?: components["schemas"]["ReportView"] | null;
             /** Role */
             role: string;
@@ -1442,6 +1474,16 @@ export interface components {
             value_now?: components["schemas"]["ValueNowView"] | null;
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * ChoiceIn
+         * @description A click on a button of the chat's own card: the question (`ask_id`) and the option's `id` (a value key or a fact ID).
+         */
+        ChoiceIn: {
+            /** Ask Id */
+            ask_id: string;
+            /** Option */
+            option: string;
         };
         /** CitationView */
         CitationView: {

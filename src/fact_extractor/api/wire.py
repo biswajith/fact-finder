@@ -134,8 +134,16 @@ class GenerateIn(Wire):
     sections: list[str] | None = None
 
 
+class ChoiceIn(Wire):
+    """A click on a button of the chat's own card: the question (`ask_id`) and the option's `id` (a value key or a fact ID)."""
+
+    ask_id: str
+    option: str
+
+
 class ChatIn(Wire):
     message: str
+    choice: ChoiceIn | None = None
 
 
 # --- responses --------------------------------------------------------------------------------------
@@ -627,10 +635,26 @@ class ReportView(Wire):
     not_made: list[NotMadeView]
 
 
+class AskOptionView(Wire):
+    id: str  # a value key, or a fact ID, as the card's `kind` says
+    label: str  # written by code from the stored value or fact
+    detail: str = ""
+
+
+class AskView(Wire):
+    """The card a reply ends with: a question and one button for each option; the interface adds "None of these"."""
+
+    ask_id: str
+    question: str
+    kind: Literal["value", "fact"]
+    options: list[AskOptionView]
+
+
 class ChatMessageView(Open):
     role: str
     text: str = ""
     report: ReportView | None = None
+    ask: AskView | None = None
 
 
 class SessionDetail(Wire):

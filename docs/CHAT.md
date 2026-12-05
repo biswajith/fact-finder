@@ -33,7 +33,8 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
-| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_table.py` | The tool handlers |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_table.py`, `tools_ask.py` | The tool handlers |
+| `ask.py` | The card `ask_customer` stores (`ask`): option labels written by code, the safety-net card, and the check of a click (`choice`) |
 | `charts.py` | A chart's check against the facts it cites, and the stored charts |
 | `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
 | `tooltext.py` | Each tool's description (measured wording): the constants load the entries of `prompts/tools.md` |
@@ -242,6 +243,7 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `facts_not_in_summary` | read | The facts no summary row cites |
 | `summarise` | read | Writes a checked write-up of the bid, one document (`doc_no`) or a topic (`fact_ids`), stores it, and returns its `[[summary:ID]]` marker (`summaries/writeup.py`). Changes no fact, so it may run while exploring |
 | `chart` | read | A line, bar or Gantt chart. Each value (a number and its label, or a task's dates) is kept only when the facts it cites hold every figure of it; the rest are dropped and listed with why and what their facts say. A Gantt task a fact gives only as a time after another is given as `after` and `offset`, and code counts its date (drawn as estimated). Stores it and returns its `[[chart:ID]]` marker (`chat/charts.py`, DECISIONS 1.19). Changes no fact |
+| `ask_customer` | ends the turn | A question and a card of 2 to 12 choices (`kind` value: keys of keyed values; `fact`: fact IDs); code checks every ID and writes every label, the model never does. Used above all after `set_value` refuses as Ambiguous, with every key it listed. The reply stores `ask`, its status is `asked`, and the next message may carry `choice: {ask_id, option}`, which names the pick (DECISIONS 1.21). Refused while exploring, with other tools in the round, or a second time in the turn |
 | `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |
 | `add_fact` | change | A new fact citing source units (`citation_ids`). Runs the consistency check, which raises a conflict for each likely contradiction |
 | `delete_fact`, `restore_fact` | change | Reject a fact; bring a changed or deleted fact back to its extracted value |
@@ -281,7 +283,7 @@ Each is a rule added after the model got it wrong (`guards.py`, `tools_plan.py`)
 | `check_figures_kept` | An edit that drops more figures than it adds, without `values_removed` |
 | `_checked_steps`, `step_id_problems` | A plan step with an ID no tool returned, IDs not each in their own brackets, or a conflict written as a fact |
 | `update_plan_tool` | Rewording the plan before any tool result |
-| `ambiguous_key` (in `set_value`) | A value change when the customer's words fit several keys |
+| `ambiguous_key` (in `set_value`) | A value change when the customer's words fit several keys, unless the customer clicked that key on a card last turn (`ctx.chosen`); the refusal sends the model to `ask_customer`, and when the turn ends with no card code asks with one itself |
 
 ## 8. The consistency check
 
