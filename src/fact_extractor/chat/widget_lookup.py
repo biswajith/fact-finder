@@ -27,6 +27,7 @@ from ..llm import ChatMessage, ToolCall, ToolSpec
 from ..text.templates import fill, load
 from .agent import Agent
 from .args import ProposeWidgetArgs
+from .badargs import bad_arguments
 from .breakdown import break_down
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg, user_msg
 from .ctx import Ctx
@@ -104,7 +105,7 @@ def check(raw: Rec, *, seen: set[str], names: Sequence[str]) -> tuple[Rec | None
     try:
         a = ProposeWidgetArgs.model_validate(raw)
     except ValidationError as e:
-        return None, "bad arguments: " + "; ".join(f"{'.'.join(str(p) for p in x['loc'])}: {x['msg']}" for x in e.errors())
+        return None, bad_arguments(ProposeWidgetArgs, e)
     unseen = [i for i in a.fact_ids if i not in seen]
     if unseen:
         return None, f"use only fact IDs a tool returned: {', '.join(unseen[:10])} were not"

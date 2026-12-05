@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 
 from ..domain.categories import CATEGORIES, FLAGS
 from ..matrix import ANSWERS
+from .planprompts import MAX_STEP_IDS, MAX_STEPS
 from ..summaries import SECTIONS
 
 
@@ -28,9 +29,11 @@ def soft_required(*names: str) -> ConfigDict:
         required = schema.get("required")
         schema["required"] = [*(required if isinstance(required, list) else []), *names]
 
-    return ConfigDict(coerce_numbers_to_str=True, json_schema_extra=add)
+    return ConfigDict(coerce_numbers_to_str=True, extra="forbid", json_schema_extra=add)
 
 
+FACT_STATUSES = ("valid", "needs_review", "conflict")
+CONFLICT_STATUSES = ("open", "resolved")
 FactId = Annotated[str, Field(description="a fact ID such as f_0123456789")]
 Category = Annotated[str, Field(json_schema_extra=choice(list(CATEGORIES)))]
 Flag = Annotated[str, Field(json_schema_extra=choice(FLAGS))]
@@ -38,9 +41,11 @@ SectionKey = Annotated[str, Field(json_schema_extra=choice([s.key for s in SECTI
 
 
 class Args(BaseModel):
-    """What every tool's arguments share: numbers given for text are read as text, and extra keys are ignored."""
+    """What every tool's arguments share: numbers given for text are read as text, and an argument the tool does not have is
+    refused by name (`badargs.py` words the refusal). The schema sent to the model is unchanged by it (`schema.py` leaves
+    `additionalProperties` out)."""
 
-    model_config = ConfigDict(coerce_numbers_to_str=True)
+    model_config = ConfigDict(coerce_numbers_to_str=True, extra="forbid")
 
 
 # --- reading -------------------------------------------------------------------------------------------
@@ -53,7 +58,7 @@ class SearchArgs(Args):
     label: str | None = None
     category: Category | None = None
     flag: Flag | None = None
-    status: Annotated[str | None, Field(json_schema_extra=choice(("valid", "needs_review", "conflict")))] = None
+    status: Annotated[str | None, Field(json_schema_extra=choice(FACT_STATUSES))] = None
     edited: bool | None = None
     limit: int | None = None
 
@@ -74,7 +79,7 @@ class AboutArgs(Args):
 
 
 class ListConflictsArgs(Args):
-    status: Annotated[str | None, Field(json_schema_extra=choice(("open", "resolved")))] = None
+    status: Annotated[str | None, Field(json_schema_extra=choice(CONFLICT_STATUSES))] = None
 
 
 class GetSummaryArgs(Args):
@@ -159,7 +164,6 @@ class RestoreFactArgs(Args):
 
 
 class ChangeFields(Args):
-    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
     text: str | None = None
     category: Category | None = None
     flags: list[Flag] | None = None
@@ -167,14 +171,12 @@ class ChangeFields(Args):
 
 
 class ConflictChange(Args):
-    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
     op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete")))]
     fact_id: FactId
     fields: ChangeFields | None = None
 
 
 class ConflictOption(Args):
-    model_config = ConfigDict(extra="allow", coerce_numbers_to_str=True)
     label: str
     text: str | None = None
     changes: list[ConflictChange] | None = None
@@ -190,7 +192,7 @@ class RaiseConflictArgs(Args):
 
 class ResolveConflictArgs(Args):
     conflict_id: str
-    option: int | None = None
+    option: Annotated[int | None, Field(description="the chosen option's index, counting from 0, as list_conflicts shows it")] = None
     text: Annotated[str | None, Field(description="a custom answer instead of an option")] = None
 
 
@@ -248,9 +250,10 @@ class PlanChange(Args):
     @model_validator(mode="before")
     @classmethod
     def _id_by_its_kind(cls, data: object) -> object:
-        """`{op, fact_id}` and `{op, conflict_id}` name the same thing as `{op, id}`; `tools_plan._change_of` reads all three."""
-        if isinstance(data, dict) and not data.get("id"):
-            return {**data, "id": data.get("fact_id") or data.get("conflict_id") or ""}
+        """`{op, fact_id}` and `{op, conflict_id}` name the same thing as `{op, id}` (DECISIONS 22): they are read as `id`."""
+        if isinstance(data, dict) and ("fact_id" in data or "conflict_id" in data):
+            named = {k: v for k, v in data.items() if k not in ("fact_id", "conflict_id")}
+            return {**named, "id": data.get("id") or data.get("fact_id") or data.get("conflict_id") or ""}
         return data
 
     op: Annotated[str, Field(json_schema_extra=choice(("edit", "delete", "resolve", "matrix")))]
@@ -258,7 +261,9 @@ class PlanChange(Args):
 
 
 class ProposePlanArgs(Args):
-    steps: Annotated[list[str] | None, Field(description="the steps, in order; the last one answers the customer")] = None
+    steps: Annotated[list[str] | None, Field(
+        description=f"the steps, in order, at most {MAX_STEPS}; the last one answers the customer. At most {MAX_STEP_IDS} fact IDs "
+                    "in a step: the rest go in findings")] = None
     findings: Annotated[str | None, Field(description="a few lines on what you found that the steps rely on, with fact IDs")] = None
     question: Annotated[str | None, Field(description="instead of steps: what to ask the customer, in plain words")] = None
     changes: Annotated[list[PlanChange] | None, Field(

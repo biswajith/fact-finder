@@ -946,6 +946,7 @@ DESCRIBED_LATER = {
         "title": "what the facts disagree about, in a few words", "description": "how they disagree",
         "fact_ids": "the facts that disagree",
         "options": "at least two: each a choice the customer can make, with the changes it makes if chosen"},
+    "resolve_conflict": {"option": "the chosen option's index, counting from 0, as list_conflicts shows it"},
 }
 
 

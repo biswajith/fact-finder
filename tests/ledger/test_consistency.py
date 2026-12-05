@@ -1,7 +1,7 @@
 """Added facts are checked against existing ones (consistency.py). No API call is ever made."""
 
 import pytest
-from chatkit import NO_COMPOSE, ScriptedChat, call, events_of, make_ledger, summaries, types
+from chatkit import NO_COMPOSE, UNIT, with_unit, ScriptedChat, call, events_of, make_ledger, summaries, types
 
 from fact_extractor.chat import Agent, chat
 from fact_extractor.chat.search import related_facts
@@ -114,8 +114,9 @@ async def test_related_facts_leave_out_itself_and_replaced_facts(ws):
 
 async def test_chat_add_fact_reports_the_conflict_and_logs_the_check(ws, svc):
     checker = ConsistencyChecker(client=FakePredicates({"Bids due March 3": 0.9}))
-    model = ScriptedChat([call("add_fact", category="D", text="The buyer moved the bid deadline to March 20")], ["Raised."])
-    events = await turn(ws, svc, model, "They moved the deadline to March 20", checker)
+    model = ScriptedChat([call("add_fact", category="D", text="The buyer moved the bid deadline to March 20", citation_ids=[UNIT])],
+                         ["Raised."])
+    events = await turn(with_unit(ws), svc, model, "They moved the deadline to March 20", checker)
     assert "conflict" in types(events)
     tool_result = model.seen[1][-1]["content"]
     assert "conflicts_raised" in tool_result and "do not resolve it yourself" in tool_result

@@ -13,8 +13,12 @@ from .ctx import Ctx, Proposal
 from .errors import ToolError
 from .guards import is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
-from .planprompts import MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
+from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
 from .tools_matrix import rows_of
+
+MAX_FINDINGS = 2000  # characters of findings a plan keeps
+MAX_ASSUMED = 400
+
 
 def _row_change(cid: str, rows: set[str]) -> Change:
     if cid not in rows:
@@ -97,10 +101,25 @@ def _proposed_again(ctx: Ctx) -> bool:
     return True
 
 
+def _cut_note(moved: list[str], findings: str, assumed: str) -> str:
+    """What the plan was cut by, so the model sees it: fact IDs moved out of steps, findings or the assumption cut short."""
+    notes = []
+    if moved:
+        notes.append(f"A step named more than {MAX_STEP_IDS} fact IDs; the extra ones ({', '.join(moved)}) were moved out of the "
+                     f"steps into the findings. Name at most {MAX_STEP_IDS} per step.")
+    if len(findings) > MAX_FINDINGS:
+        notes.append(f"The findings were cut to {MAX_FINDINGS} characters; keep them shorter.")
+    if len(assumed) > MAX_ASSUMED:
+        notes.append(f"The assumption was cut to {MAX_ASSUMED} characters; keep it to one sentence.")
+    return " ".join(notes)
+
+
 async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     # A running plan that lists its changes may be proposed again, when a change it needs was not listed.
     again = _proposed_again(ctx)
-    if a.question and a.question.strip() and not a.steps:
+    if a.question and a.question.strip() and a.steps:
+        raise ToolError("give steps or question, not both: steps to carry out, or a question to ask the customer first")
+    if a.question and a.question.strip():
         ctx.proposed = Proposal(question=" ".join(a.question.split()))
         return {"ok": True, "asked": True}
     steps, moved = _checked_steps(ctx, a.steps)
@@ -108,18 +127,25 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     extra = [i for i in moved if i not in findings]
     if extra:
         findings = f"{findings}\nAlso relevant: {', '.join(f'[{i}]' for i in extra)}".strip()
+    assumed = " ".join((a.assumed or "").split())
     changes = plan_changes(ctx, [{"op": c.op, "id": c.id} for c in a.changes or []])
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
-    ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:2000],
-                            changes=changes, assumed=" ".join((a.assumed or "").split())[:400],
+    ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:MAX_FINDINGS],
+                            changes=changes, assumed=assumed[:MAX_ASSUMED],
                             answer_only=_answer_only(ctx, a))
-    return {"ok": True, "plan": numbered([Step(s) for s in ctx.proposed.steps])}
+    out: Rec = {"ok": True, "plan": numbered([Step(s) for s in ctx.proposed.steps])}
+    note = _cut_note(moved, findings, assumed)
+    if note:
+        out["note"] = note
+    return out
 
 
 async def update_plan_tool(ctx: Ctx, a: UpdatePlanArgs) -> Rec:
     if ctx.plan is None:
         raise ToolError("there is no plan in this turn")
+    if not a.done and not a.revise:
+        raise ToolError("give done (the numbers of the steps now done) or revise (new steps for the ones not yet done)")
     revise = None if is_no_revision(ctx.plan, a.done, a.revise) else a.revise
     if revise and ctx.tools_run == 0:
         # A revision must come from something a tool found, not from rewording the plan the customer saw.

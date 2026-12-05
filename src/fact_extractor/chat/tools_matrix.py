@@ -12,7 +12,7 @@ from ..matrix import MatrixService, Row, View
 from ..matrix.decide import all_rows, decide
 from ..matrix.model import place_list
 from ..text import stems
-from .args import AnswerMatrixRowsArgs, ExcludeMatrixRowsArgs, GetMatrixArgs, PlaceMatrixRowsArgs
+from .args import LISTS, AnswerMatrixRowsArgs, ExcludeMatrixRowsArgs, GetMatrixArgs, PlaceMatrixRowsArgs
 from .ctx import Ctx
 from .errors import ToolError
 
@@ -44,7 +44,7 @@ def _listed(v: View, show: str) -> list[Row]:
     if show == "unchecked":
         return [r for r in v.rows if r.place.targets and r.place.status != "confirmed"]
     lists = {"matrix": v.rows, "outside": v.outside, "unplaced": v.unplaced, "excluded": v.excluded}
-    return lists.get(show, v.rows)
+    return lists[show]
 
 
 def _found(rows: Sequence[Row], query: str, target: str) -> list[Row]:
@@ -58,6 +58,8 @@ def _found(rows: Sequence[Row], query: str, target: str) -> list[Row]:
 
 
 async def get_matrix_tool(ctx: Ctx, a: GetMatrixArgs) -> Rec:
+    if a.show is not None and a.show not in LISTS:
+        raise ToolError(f"show {a.show} is not one of: {', '.join(LISTS)}")
     v = _service(ctx).view(ctx.ledger)
     if not v.blocks:
         return {"drafted": False, "note": NOT_DRAFTED}

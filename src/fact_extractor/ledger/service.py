@@ -145,12 +145,15 @@ class Ledger:
             self._append([entries.make("add", source, fact_id=fid, fields=clean, reason=reason)])
             return self._fact(fid)
 
+    def undoable(self, fact_id: str) -> list[str]:
+        """The live entries on the fact that `restore` cancels: every one except the one that created it."""
+        by_id = {text(e, "id"): e for e in self.log()}
+        return [c for c in strs(self._fact(fact_id), "corrections") if by_id.get(c, {}).get("op") != "add"]
+
     def restore(self, fact_id: str, source: str = "ui") -> Rec:
         """Cancel every live entry on the fact except the one that created it: one undo for each."""
         with self.lock:
-            fact = self._fact(fact_id)
-            by_id = {text(e, "id"): e for e in self.log()}
-            targets = [c for c in strs(fact, "corrections") if by_id.get(c, {}).get("op") != "add"]
+            targets = self.undoable(fact_id)
             self._append([entries.make("undo", source, target=t) for t in targets])
             return self._fact(fact_id)
 

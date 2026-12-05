@@ -168,6 +168,12 @@ def rows_of(c: Corpus) -> list[Hit]:
     return rows
 
 
+def section_known(c: Corpus, section: str) -> bool:
+    """Whether any row of the bid sits in a section whose heading holds `section` (as a search by section matches it)."""
+    want = section.strip().lower()
+    return any(want in section_of(u, f).lower() for u, f in rows_of(c))
+
+
 def _fact_passes(q: Query, f: Rec) -> bool:
     if q.category and f["category"] != q.category:
         return False

@@ -62,6 +62,16 @@ def make_ledger(tmp_path: Path, facts: list[Rec] | None = None, conflicts: list[
     return Ledger(make_bid(tmp_path, MORE if facts is None else facts, conflicts, documents=documents))
 
 
+UNIT = "d1:p1.1"
+
+
+def with_unit(ledger: Ledger) -> Ledger:
+    """A ledger that knows one source unit, `UNIT`, so a fact can be added citing it (the test bids have no documents)."""
+    ledger.cite = lambda token: ({"id": "p1.1", "page": 1, "page_label": "1", "section": "S", "text": "The County seeks bids.",
+                                  "doc_no": 1} if token == UNIT else None)  # type: ignore[method-assign]
+    return ledger
+
+
 def summaries(answer=cite_all) -> SummaryService:  # type: ignore[no-untyped-def]
     return SummaryService(Scripted(completions=answer))
 

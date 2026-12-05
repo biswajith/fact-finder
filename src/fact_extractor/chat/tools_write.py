@@ -37,6 +37,8 @@ def dump(model: BaseModel) -> Rec:
 
 async def edit_fact_tool(ctx: Ctx, a: EditFactArgs) -> Rec:
     fields = {k: v for k, v in dump(a).items() if k in ("text", "category", "flags", "note")}
+    if not fields:
+        raise ToolError("nothing to change: give at least one of text, category, flags, note")
     current = ctx.ledger.state().get(a.fact_id)
     if current is not None and a.text is not None and a.values_removed is not True:
         check_figures_kept(text(current, "text"), a.text)
@@ -59,10 +61,17 @@ async def delete_fact_tool(ctx: Ctx, a: DeleteFactArgs) -> Rec:
 
 
 async def restore_fact_tool(ctx: Ctx, a: RestoreFactArgs) -> Rec:
+    if not ctx.ledger.undoable(a.fact_id):
+        raise ToolError(f"nothing to restore: {a.fact_id} was never changed")
     return {"ok": True, "fact": points.brief(ctx.ledger.restore(a.fact_id, source="chat"))}
 
 
 async def add_fact_tool(ctx: Ctx, a: AddFactArgs) -> Rec:
+    if not a.citation_ids:
+        raise ToolError("give citation_ids: the source unit IDs (d<no>:<unit>) of the fact it relates to, from get_fact citations or search")
+    unknown = [i for i in a.citation_ids if ctx.ledger.cite(i) is None]
+    if unknown:
+        raise ToolError(f"no source unit {', '.join(unknown)}; cite units as d<no>:<unit ID>, as get_fact shows them")
     f = ctx.ledger.add(dump(a), source="chat")
     out: Rec = {"ok": True, "fact": points.brief(f)}
     found = await check_fact(ctx.ledger, ctx.checker, f, source="chat", tlog=ctx.tlog)
@@ -146,6 +155,8 @@ async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
 
 
 async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
+    if a.option is not None and a.text is not None:
+        raise ToolError("give option or text, not both: option is an index from list_conflicts, text a custom answer")
     known = ctx.ledger.state().conflict(a.conflict_id)
     if known is not None and known["status"] == "resolved":
         chosen = text(sub(known, "resolution"), "label")
@@ -156,5 +167,7 @@ async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
 
 
 async def generate_summary_tool(ctx: Ctx, a: GenerateSummaryArgs) -> Rec:
+    if a.sections is not None and not a.sections:
+        raise ToolError("sections is empty: leave sections out for all, or name at least one")
     started = ctx.summaries.generate(ctx.ledger, section_keys(a.sections))
     return {"ok": True, "started": [*started], "note": "Generation runs in the background; the interface shows progress."}

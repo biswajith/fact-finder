@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from chatkit import ScriptedChat, call, ctx_of, events_of, make_ledger, run_chat, summaries, types, use
+from chatkit import UNIT, ScriptedChat, call, ctx_of, events_of, make_ledger, run_chat, summaries, types, use, with_unit
 from ledger_kit import MORE
 
 from fact_extractor.chat import ChatStore, search
@@ -108,11 +108,11 @@ async def test_system_prompt_is_static_and_state_message_follows_edits(ws, svc):
 
 async def test_stored_tool_steps_keep_arguments_and_a_summary(ws, svc):
     long = "x" * 500
-    model = ScriptedChat([call("search", "c1", query="info tech", note=long), call("get_fact", "c2", fact_id="f_nope")], ["done"])
+    model = ScriptedChat([call("search", "c1", query="info tech", label=long), call("get_fact", "c2", fact_id="f_nope")], ["done"])
     events = await run_chat(ws, svc, model)
     assert events[0] == {"type": "tool", "name": "search", "label": "Searched the document", "ok": True}  # stream unchanged
     steps = ChatStore(ws.bid).messages()[-1]["tools"]
-    assert steps[0]["args"]["query"] == "info tech" and len(steps[0]["args"]["note"]) == 303
+    assert steps[0]["args"]["query"] == "info tech" and len(steps[0]["args"]["label"]) == 303
     assert steps[0]["summary"].endswith("hits")
     assert steps[1]["ok"] is False and steps[1]["summary"].startswith("error: no fact f_nope")
     ok = [s for s in steps if s["ok"]]
@@ -271,8 +271,8 @@ async def test_conflict_and_summary_tools(ws, svc):
 
 
 async def test_add_delete_restore_tools(ws, svc):
-    ctx = ctx_of(ws, svc)
-    added = (await use(ctx, "add_fact", category="R", text="Must have ISO cert", flags=["mandatory"]))["fact"]
+    ctx = ctx_of(with_unit(ws), svc)
+    added = (await use(ctx, "add_fact", category="R", text="Must have ISO cert", flags=["mandatory"], citation_ids=[UNIT]))["fact"]
     assert added["fact_id"].startswith("u_")
     await use(ctx, "delete_fact", fact_id="f_r1", reason="wrong")
     assert ws.state().get("f_r1")["deleted"]

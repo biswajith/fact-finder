@@ -520,7 +520,8 @@
       "type": "string"
      },
      "option": {
-      "type": "integer"
+      "type": "integer",
+      "description": "the chosen option's index, counting from 0, as list_conflicts shows it"
      },
      "text": {
       "type": "string",
@@ -933,7 +934,7 @@
     "properties": {
      "steps": {
       "type": "array",
-      "description": "the steps, in order; the last one answers the customer",
+      "description": "the steps, in order, at most 10; the last one answers the customer. At most 4 fact IDs in a step: the rest go in findings",
       "items": {
        "type": "string"
       }

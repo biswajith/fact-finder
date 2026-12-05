@@ -5,6 +5,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..domain import names as N
+from ..domain.categories import CATEGORIES, FLAGS
 from ..domain import words
 from ..domain.records import Rec, recs, rec_list, strs, text
 from ..domain.types import Json
@@ -12,11 +13,11 @@ from ..ledger import Ledger, State, document_order
 from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
-from .args import AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
 from .ctx import Ctx
 from .errors import ToolError
 from .points import Documents
-from .search import Corpus, Query, documents_of, load_corpus, search
+from .search import Corpus, Query, documents_of, load_corpus, search, section_known
 from .vectors import Near
 
 MAX_FACTS_PER_GET = 20
@@ -33,15 +34,57 @@ _EMPTY: tuple[Json, ...] = (None, "", [], {}, False)
 async def search_tool(ctx: Ctx, a: SearchArgs) -> Rec:
     """Words, and with an embedder the meaning too (chat/vectors.py): a fact worded otherwise than the query is still found.
     A section is read whole, so it is not searched by meaning."""
+    _checked_search(a)
     corpus: Corpus = load_corpus(ctx.ledger)
     q = Query(a.query or "", a.section or "", a.label or "", a.category, a.flag, a.status, a.edited, a.limit)
     asked = a.queries if a.queries is not None else [a.query or ""]
     by_query = not (a.section or "").strip() and any(x.strip() for x in asked)
     near = await _near(ctx, corpus, asked) if by_query else None
     out = search(corpus, q, a.queries, sent=ctx.sent, near=near)
-    if by_query and near is None:
-        out["note"] = " ".join(x for x in (text(out, "note"), "Searched by words only: the search by meaning is not available.") if x)
-    return out
+    return _noted(out, _notes(out, corpus, a.section or "", words_only=by_query and near is None))
+
+
+def _noted(out: Rec, note: str) -> Rec:
+    return {**out, "note": note} if note else out
+
+
+def _notes(out: Rec, corpus: Corpus, section: str, *, words_only: bool) -> str:
+    """The result's own note, and what else a search should say: it ran by words only, or the section it names is not there."""
+    return " ".join(x for x in (text(out, "note"), _WORDS_ONLY if words_only else "", _no_such_section(corpus, section, out)) if x)
+
+
+_WORDS_ONLY = "Searched by words only: the search by meaning is not available."
+
+
+def _no_such_section(corpus: Corpus, section: str, out: Rec) -> str:
+    """Why a search by section found nothing, when no section heading holds the words given."""
+    if not section.strip() or section_known(corpus, section) or not _found_nothing(out):
+        return ""
+    return (f"No section heading contains \"{section.strip()}\". Give part of a heading as a hit's section shows it; "
+            "search with a query to see the headings of the facts about a topic.")
+
+
+def _found_nothing(out: Rec) -> bool:
+    results = recs(out, "results")
+    return all(r.get("count") == 0 for r in results) if results else out.get("count") == 0
+
+
+def _one_of(name: str, value: str | None, allowed: Sequence[str]) -> None:
+    if value is not None and value not in allowed:
+        raise ToolError(f"{name} {value} is not one of: {', '.join(allowed)}")
+
+
+def _checked_search(a: SearchArgs) -> None:
+    """A search says what it looks for, once, and only in the words of its lists; anything else is refused."""
+    if a.query is not None and a.queries is not None:
+        raise ToolError("give query or queries, not both")
+    _one_of("category", a.category, [*CATEGORIES])
+    _one_of("flag", a.flag, FLAGS)
+    _one_of("status", a.status, FACT_STATUSES)
+    asked = a.queries or ([a.query] if a.query else [])
+    filtered = (a.label, a.category, a.flag, a.status, a.edited)
+    if not (any(x.strip() for x in asked) or (a.section or "").strip() or a.queries == [] or any(v is not None for v in filtered)):
+        raise ToolError("give query (or queries), or section, or a filter (label, category, flag, status, edited)")
 
 
 async def _near(ctx: Ctx, corpus: Corpus, asked: list[str]) -> list[Near] | None:
@@ -116,9 +159,15 @@ def _one_id(a: GetFactArgs) -> str:
     return a.fact_id
 
 
+def _not_both(a: GetFactArgs) -> None:
+    if a.fact_id and a.fact_ids is not None:
+        raise ToolError("give fact_id or fact_ids, not both")
+
+
 async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
     """One fact (`fact_id`), or several in one call (`fact_ids`, up to 20). Each section they are cited in comes with its
     other facts (`same_section`: one section, or a list of them for several)."""
+    _not_both(a)
     state, documents = ctx.ledger.state(), documents_of(ctx.ledger)
     if a.fact_ids is None:
         f = state.get(_one_id(a))
@@ -310,6 +359,7 @@ def conflict_view(c: Rec) -> Rec:
 
 
 async def list_conflicts_tool(ctx: Ctx, a: ListConflictsArgs) -> Rec:
+    _one_of("status", a.status, CONFLICT_STATUSES)
     found: list[Json] = [conflict_view(c) for c in ctx.ledger.state().conflicts if not a.status or c["status"] == a.status]
     return {"conflicts": found}
 

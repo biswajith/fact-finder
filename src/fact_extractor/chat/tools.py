@@ -18,6 +18,7 @@ from ..domain.types import Json
 from ..llm import ToolCall, ToolSpec
 from . import args as A
 from . import tooltext as T
+from .badargs import bad_arguments
 from .ctx import Ctx
 from .errors import ToolError
 from .guards import check_listed, check_phase
@@ -49,11 +50,11 @@ class Tool:
 
 
 def parse(model: type[Model], arguments: Rec) -> Model:
-    """The arguments as their model, or a ToolError that says which field is wrong."""
+    """The arguments as their model, or a ToolError that says which argument is wrong and what to send."""
     try:
         return model.model_validate(arguments)
     except ValidationError as e:
-        raise ToolError("bad arguments: " + "; ".join(f"{'.'.join(str(p) for p in err['loc'])}: {err['msg']}" for err in e.errors())) from e
+        raise ToolError(bad_arguments(model, e)) from e
 
 
 def tool(name: str, model: type[Model], handler: Callable[[Ctx, Model], Awaitable[Rec]], *, description: str,

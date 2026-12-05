@@ -39,9 +39,21 @@ async def test_summarise_writes_checks_and_stores_a_writeup_and_gives_its_marker
     assert clean_blocks(f"Here it is. {got['marker']}", set(), writeups={wid}) == f"Here it is.\n{got['marker']}"
 
 
+async def test_summarise_says_when_it_was_cut_to_the_first_facts(tmp_path, monkeypatch):
+    from fact_extractor.chat import tools_writeup
+    from fact_extractor.summaries import writeup
+
+    ledger = make_ledger(tmp_path)
+    fact = ledger.state().visible()[0]
+    monkeypatch.setattr(writeup, "MAX_FACTS", 1)
+    monkeypatch.setattr(tools_writeup, "MAX_FACTS", 1)
+    got = await use(ctx_of(ledger, SummaryService(Scripted(completions=_answers(fact)))), "summarise", about="the bid")
+    assert "Only the first 1 facts were summarised" in got["note"] and "fact_ids" in got["note"] and "doc_no" in got["note"]
+
+
 async def test_summarise_with_no_facts_to_summarise_is_an_error(tmp_path):
     ledger = make_ledger(tmp_path)
-    with pytest.raises(ToolError, match="no facts"):
+    with pytest.raises(ToolError, match="leave doc_no out"):
         await use(ctx_of(ledger, SummaryService(Scripted())), "summarise", about="document 99", doc_no=99)
 
 

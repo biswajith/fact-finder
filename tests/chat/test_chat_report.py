@@ -4,7 +4,7 @@ from the ledger, so it matches the Changes page, and it is never sent to the mod
 import json
 
 import pytest
-from chatkit import ScriptedChat, call, events_of, make_ledger, planning, run_chat, summaries
+from chatkit import UNIT, ScriptedChat, with_unit, call, events_of, make_ledger, planning, run_chat, summaries
 from test_chat_plan import records_ws
 
 from fact_extractor.chat import ChatStore
@@ -110,8 +110,9 @@ async def test_a_change_the_ui_made_during_the_turn_is_not_the_chats(ws, svc):
 
 async def test_a_conflict_the_consistency_check_raised_is_in_the_report(ws, svc):
     checker = Checker(client=FakePredicates({"Bids due March 3": 0.9}))
-    model = ScriptedChat([call("add_fact", category="D", text="The buyer moved the bid deadline to March 20")], ["Raised."])
-    events = await run_chat(ws, svc, model, "They moved the deadline", checker=checker)
+    model = ScriptedChat([call("add_fact", category="D", text="The buyer moved the bid deadline to March 20", citation_ids=[UNIT])],
+                         ["Raised."])
+    events = await run_chat(with_unit(ws), svc, model, "They moved the deadline", checker=checker)
     message = events[-1]["message"]
     rows = message["report"]["changed"]
     assert sorted(r["op"] for r in rows) == ["add", "raise"] and all(r["source"] == "chat" for r in rows)
