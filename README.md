@@ -170,7 +170,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
 - **Old stored runs do not load.** The rewrite reads only its own format. Durham and Ulster have to be read again
   (`scripts/rebuild_bid.py`).
 - **Live runs are few.** The rewrite was run live once on Durham and Ulster (docs/live-run-2026-11-30.md), and pictures on
-  Durham (DECISIONS 1.16). The tests use scripted models and never call one.
+  Durham (DECISIONS 1.15). The tests use scripted models and never call one.
 
 ## Tests
 

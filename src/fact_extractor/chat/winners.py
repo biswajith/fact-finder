@@ -1,5 +1,5 @@
 """What a winning fact points to: when the planner's lookups return a replaced fact, one call works out what the fact that
-replaced it means for the answer, and those lookups run before the planner goes on (DECISIONS 9.35).
+replaced it means for the answer, and those lookups run before the planner goes on (DECISIONS 9.28).
 
 The planner runs without reasoning (9.6). Told in its prompt to read the winning fact and look up what it points to, it read
 the fact and planned at once (4 of 5 runs on Caldera): the rule "contacting other employees may disqualify you" never led it

@@ -1,4 +1,4 @@
-// What the pages show besides text (DECISIONS 1.17): a document's pictures with their readings, a whole table, and the
+// What the pages show besides text (DECISIONS 1.16): a document's pictures with their readings, a whole table, and the
 // address of a picture's image. Read-only: a document's pictures change only when it is read again.
 import { useQuery } from '@tanstack/react-query';
 import { getJson } from './http';

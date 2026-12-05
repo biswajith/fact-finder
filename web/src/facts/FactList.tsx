@@ -9,7 +9,7 @@ import styles from './FactList.module.css';
 
 interface RowProps { f: Fact; to: string; open: boolean; labels: Map<number, string>; nested?: boolean }
 
-/** The key's current value, when it is no longer the one this fact states (DECISIONS 8.6). */
+/** The key's current value, when it is no longer the one this fact states (DECISIONS 8.3). */
 function NowChips({ f }: { f: Fact }) {
   if (!f.value_now) return null;
   return (

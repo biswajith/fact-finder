@@ -109,7 +109,7 @@ def _one_document_bid(args: argparse.Namespace, root: Path) -> tuple[Bid, BidDoc
 
 
 def _pictures(args: argparse.Namespace, settings: Settings) -> PictureReader:
-    """The reader of a document's pictures (DECISIONS 1.16), keeping its readings in the runs folder."""
+    """The reader of a document's pictures (DECISIONS 1.15), keeping its readings in the runs folder."""
     from .store import Layout
 
     return PictureReader(providers.picture(settings, args.model), Layout(_store(args, settings)))

@@ -1,4 +1,4 @@
-"""The chat's chart tool: a line, bar or Gantt chart of values the facts state, checked and stored (charts.py, DECISIONS 1.19)."""
+"""The chat's chart tool: a line, bar or Gantt chart of values the facts state, checked and stored (charts.py, DECISIONS 1.18)."""
 
 from __future__ import annotations
 

@@ -47,7 +47,7 @@ class Options:
     json_shape: JsonShape | None = None
     on_step: Listener | None = None
     log: CallLog | None = None
-    pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.16); None (tests) leaves them unread
+    pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.15); None (tests) leaves them unread
     model: str = ""
     after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
 

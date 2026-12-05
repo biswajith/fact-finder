@@ -704,7 +704,7 @@ async def test_about_lists_names_and_finds_every_fact_naming_one(tmp_path):
     assert "note" in (await about(ctx, {"name": "nobody"}))
 
 
-# --- get_fact brings the other facts of its section (DECISIONS 9.37) ---------------------------------------------------
+# --- get_fact brings the other facts of its section (DECISIONS 9.30) ---------------------------------------------------
 
 def _section_bid(tmp_path, n=4):
     from ledger_kit import cite, fact

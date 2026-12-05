@@ -66,7 +66,7 @@ These come before any step.
    (`src/fact_extractor/cli.py:319-321` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
    (`src/fact_extractor/playbooks/deal-notes.md:14` `visibility: internal`). A handoff that leaves the team quotes only
-   external citations, or says that it leaves internal ones out (D 4.5).
+   external citations, or says that it leaves internal ones out (D 4.4).
 
 ## 3. Intake
 
@@ -76,7 +76,7 @@ Ask these one or two at a time. Fill in what you can find yourself.
 | --- | --- | --- | --- |
 | 1 | The ticket text, word for word | The verdict is about what was asked | |
 | 2 | Which bid? | Everything is under `runs/_bids/<bid>/` | `ls runs/_bids`; `GET /api/bids` |
-| 3 | Which fact, conflict, page or chat message? A link with `?fact=f_...` is best | Turns the ticket into IDs | the URL `/bids/<bid>/facts?fact=f_...` (D 17.14); search `build/facts.json` for the words |
+| 3 | Which fact, conflict, page or chat message? A link with `?fact=f_...` is best | Turns the ticket into IDs | the URL `/bids/<bid>/facts?fact=f_...` (D 14.13); search `build/facts.json` for the words |
 | 4 | When did they see it, and in which time zone? | Matches the ledger's `at` and the chat events' `at`. Every time on disk is UTC | |
 | 5 | What did they expect, and where does it say so (document and page)? | Separates "the app is wrong" from "the source says otherwise" | |
 | 6 | Which server and runs folder? | A server started elsewhere reads another `runs/` | `GET /api/status` gives `runs_folder`, `model`, `has_key` |

@@ -1,4 +1,4 @@
-"""What the pages show besides text (DECISIONS 1.17), through the API on a really read Word document: a picture taken
+"""What the pages show besides text (DECISIONS 1.16), through the API on a really read Word document: a picture taken
 from the file, a document's pictures and their readings, a whole table joined over a page break, citation kinds, and the
 pictures and tables an Overview row's facts come from."""
 

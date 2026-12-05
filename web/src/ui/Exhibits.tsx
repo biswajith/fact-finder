@@ -1,4 +1,4 @@
-// A picture beside what the model read off it, and a whole table with the cited rows marked (DECISIONS 1.17). Shared by
+// A picture beside what the model read off it, and a whole table with the cited rows marked (DECISIONS 1.16). Shared by
 // the fact detail, the Overview, the chat and a document's details.
 import { useState } from 'react';
 import { ActionButton } from '@adobe/react-spectrum';

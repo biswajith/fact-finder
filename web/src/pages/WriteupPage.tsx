@@ -1,4 +1,4 @@
-// A summary the chat wrote, full width: to read, or to copy into a bid document (DECISIONS 1.18).
+// A summary the chat wrote, full width: to read, or to copy into a bid document (DECISIONS 1.17).
 import { Link, useParams } from 'react-router';
 import { WriteupBlock } from '../chat/WriteupBlock';
 import { useCurrentBid } from '../shell/useCurrentBid';

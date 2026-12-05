@@ -10,8 +10,8 @@ bid manager or a bid writer. Ayar walks them through the evidence on disk and in
 problem is in this app, the evidence points elsewhere, or it is unclear) and a handoff that carries the evidence.
 
 Paths are relative to the repository root. `file:line` citations were checked against the worktree on 2026-11-26.
-DECISIONS is cited by section number (`D 7.3`). The same numbering holds in `25f8f7c:docs/rewrite/DECISIONS.md` and in the
-consolidated `docs/DECISIONS.md`, which another agent is writing now (it adds §17 to §19).
+DECISIONS is cited by section number (`D 7.3`). The entries were renumbered when `docs/DECISIONS.md` was rewritten on 2026-12-05
+(old sections 16 to 20 moved into sections 7 to 15, `## Measurements` and `## Open gaps`); `c6ca74a:docs/DECISIONS.md` keeps the old numbers.
 
 ---
 
@@ -108,7 +108,7 @@ Personal `settings.local.json` stays ignored.
 
    Copy with `cp -r runs "$SCRATCH/runs"` and pass `--store "$SCRATCH/runs"` (or `fact-extractor web --runs ...`).
 3. **Deal notes and calls are internal.** `playbooks/deal-notes.md:15` has `visibility: internal`. A handoff that leaves
-   the team quotes only external citations, or says that it leaves internal ones out (D 4.5).
+   the team quotes only external citations, or says that it leaves internal ones out (D 4.4).
 4. **No real key in tests.** Run with `env -u OPENAI_API_KEY` unless the developer agrees to spend tokens. Without a key,
    `bid run` rebuilds from what is stored (`cli.py:283-286`).
 
@@ -124,7 +124,7 @@ Ayar asks the developer these, one or two at a time, and fills in what it can fi
 | --- | --- | --- | --- |
 | 1 | The ticket text, word for word | The verdict is about what was asked | — |
 | 2 | Which bid? | Everything is under `runs/_bids/<bid>/` | `GET /api/bids`; `ls runs/_bids` |
-| 3 | Which fact, conflict, page or chat message? A link with `?fact=f_...` is best | Turns the ticket into IDs | the URL (`/bids/:id/facts?fact=f_...`, D 17.14); search `build/facts.json` for the words |
+| 3 | Which fact, conflict, page or chat message? A link with `?fact=f_...` is best | Turns the ticket into IDs | the URL (`/bids/:id/facts?fact=f_...`, D 14.13); search `build/facts.json` for the words |
 | 4 | When did they see it? | Matches the ledger (`at`) and chat events (`at`) | — |
 | 5 | What did they expect, and where does it say so (document and page)? | Separates "the app is wrong" from "the source says otherwise" | — |
 | 6 | Which server and runs folder? | A server started elsewhere reads another `runs/` | `GET /api/status` gives `runs_folder`, `model`, `has_key` (`api/bids.py:21-24`) |
@@ -185,21 +185,21 @@ Each step names the evidence, then what each outcome means. Each leaf ends in **
      **APP: labelling quality**. Owner: the playbook. The fix must be a general rule, never a case patch, and with no
      wording from the test RFPs (D 0.4, D 0.5).
    - A `?` vote, or a LABEL call `incomplete` or `failed` in `report.json` covering that unit: the unit lost a vote
-     (D 2.12, D 2.14). Look at the call's `log`. A failure with "rate limited too many times" or an API error is
+     (D 2.11, D 2.13). Look at the call's `log`. A failure with "rate limited too many times" or an API error is
      **NOT APP: provider (OpenAI)**. See T7.
-   - `"="` (continuation): the text is on the fact it continues, which can be up to 3 units back (D 2.8). Look for it
+   - `"="` (continuation): the text is on the fact it continues, which can be up to 3 units back (D 2.7). Look for it
      there: **BY DESIGN**.
    - Coded, but the fact is hidden: check `replaced_by`, the `replaced` flag, the "Hide replaced" filter (D 14.5) and the
      view switch (Bid hides post-award facts unless risky or with an amount, D 14.6).
 3. **Was it deleted?** `grep '"fact_id": "<id>"' corrections.jsonl` with `op` `delete`. `source` says who: ui or chat.
    **NOT APP: a user action**, or T5 if the chat did it.
-4. **Is it in a group?** A list or "same" group shows as one card (D 3.10). The fact exists. **BY DESIGN** (UI).
+4. **Is it in a group?** A list or "same" group shows as one card (D 3.9). The fact exists. **BY DESIGN** (UI).
 
 #### T2 "A fact is wrong": wording, category, flag
 
 1. **Wording.** Compare `text`, `text_from` and `source_text`.
    - `text_from` is `rfp`: the RFP's own words are shown, because a figure was not in the units or the statement dropped
-     a qualifier (D 5.8, D 3.14). **BY DESIGN.**
+     a qualifier (D 5.8, D 3.13). **BY DESIGN.**
    - `text_from` is `model` with a wrong figure: the figure check should have stopped it. **APP**, high priority. Attach
      the STATE line from `report.json` (the call `STATE<n>` whose `output` has the unit ID) and the `normalize` inputs.
 2. **Category.** `votes` and `agreement`.
@@ -207,7 +207,7 @@ Each step names the evidence, then what each outcome means. Each leaf ends in **
      X, G, D, S, E, C, R, B (D 2.5, `extract/label.py:4`, `:159`). On Durham, 17 facts are `1/3`, e.g. votes
      `['=','-','B']` gave B. **BY DESIGN**: a missed fact costs more than an extra one.
    - `3/3` and wrong: **APP: playbook quality**, same rule as T1.2.
-3. **Flags.** `mandatory` and `desirable` come from modal verbs in code, only for R, S, G, C and X (D 2.9). "Describe
+3. **Flags.** `mandatory` and `desirable` come from modal verbs in code, only for R, S, G, C and X (D 2.8). "Describe
    your approach" is not mandatory. **BY DESIGN.** `post-award`, `risk` and `unclear` are voted; check `flags` against
    the votes in `labels.json`.
 4. **Level or side wrong** (a call fact at L3 that should be L2): check the speaker's `side` and `acts_for` in
@@ -226,7 +226,7 @@ the `dates` section, written by the model with one row per event, its date and t
    `value`, and to `GET /api/bids/{bid}/values`. On Durham, `proposal.due` has five facts: the RFP says 2 pm
    (`p8.t3r2`, L1), the deal notes say 5 pm (`p9.3`, L4) and also 2 pm (`p9.13`), and the row says "sources disagree on
    the time". The current value is settled in code: the level first, then the later document (`bid/keys.py:1-22`,
-   D 8.5). **BY DESIGN.** The user decides through the open conflict.
+   D 8.2). **BY DESIGN.** The user decides through the open conflict.
 4. The row is older than a change the user made: see T9.
 5. The value is wrong at its source (the RFP itself says the other date): **NOT APP**. Point to the citation, page and
    unit.
@@ -234,18 +234,18 @@ the `dates` section, written by the model with one row per event, its date and t
 #### T4 "This conflict makes no sense" (or "it missed a conflict")
 
 1. `jq '.[]|select(.id=="<conflict>")' build/conflicts.json`. Read its `origin` (check, xref, relate, ladder, pair,
-   consistency, key or raised: D 17.11) and its `reason`.
+   consistency, key or raised: D 7.36) and its `reason`.
 2. By origin:
    - **ladder / relate**: open the later document's `relations.json`, find the unit with `kind: DISAGREES` or
      `REPLACES` and the target, then its line in `report.json` under `relate_calls[].output`.
      - RELATE is one vote per unit, has never been measured on a real addendum, and answers even for `-` units (D 7.10,
-       D 7.26, "Never measured").
+       D 7.25, "Never measured").
      - A wrong DISAGREES is **APP: RELATE quality** (known weak area). The user can work around it: "Keep the RFP fact",
        or reject the relation (`POST /relations/{rid}/reject`).
-   - **key**: two buyer sources hold different figures for one key, and the rule says a person decides (D 8.5).
+   - **key**: two buyer sources hold different figures for one key, and the rule says a person decides (D 8.2).
      **BY DESIGN.**
    - **check / xref**: the Q fact's `origin`, and `xref` in `report.json`. External references and attachments missing
-     from the PDF are never errors (D 6.7).
+     from the PDF are never errors (D 6.5).
    - **pair**: `answers/pairs.json` probability ≥ 0.7. The 0.5 to 0.7 band only marks the fact `stale = "may conflict"`
      (`bid/pairs.py:14`, `:39-40`), and those thresholds are unmeasured.
    - **consistency**: raised when a fact was added or edited, at probability ≥ 0.7 over the top 8 related facts
@@ -269,25 +269,25 @@ the `dates` section, written by the model with one row per event, its date and t
      the user said yes. **NOT APP: user approval.** Show them the plan text.
    - The change is in `changes` but the plan did not wait: approval is `risky` by default, and it stops only for a
      record (call or notes) fact, more than one fact, a conflict resolve, or an `assumed` guess (`chat/plan.py:63-81`,
-     D 9.23). A single edit of one RFP fact runs without asking. **BY DESIGN**, adjustable with
+     D 9.19). A single edit of one RFP fact runs without asking. **BY DESIGN**, adjustable with
      `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always`.
    - The change is **not** in `changes`: the guards refuse unlisted changes (`chat/guards.py:1-10`, `:58`). If the
      ledger shows one anyway, **APP: guard bypass**, high priority.
-   - One value changed in one place but not another: a known weakness, 1 in 5 runs (D 9.27). A keyed value should go
-     through `set_value` (D 9.3 rule 13). **APP: known, measured.**
+   - One value changed in one place but not another: a known weakness, 1 in 5 runs (D 9.20). A keyed value should go
+     through `set_value` (D 9.2 rule 13). **APP: known, measured.**
    - "Keeps asking": `always`, or every plan touches a record or several facts. **BY DESIGN.**
-4. Undo is on the Changes page; an undo cannot itself be undone (D 9.2).
+4. Undo is on the Changes page; an undo cannot itself be undone (D 9.1).
 
 #### T6 "It cost too much"
 
 1. Reading: each document's `report.json`. Sum `usage` per `kind`. About 50k output tokens for an RFP, two thirds of it
-   the three label votes (D 13.3). Reasoning makes a label pass about 11k output tokens (D 2.16).
+   the three label votes (D 13.3). Reasoning makes a label pass about 11k output tokens (D 2.15).
    `cache_hit_calls_2_to_n` is the share of calls 2 to n that hit the cache. The first call warms the cache, so its
    `cached_tokens` is 0 (D 13.2).
 2. Price: `llm/cost.py:30-37`: $0.10 input, $0.01 cached, $0.50 output per million tokens, with a surcharge above 272K
    input. Compare with the estimate the confirm step showed (`POST /api/bids/{bid}/plan`, `bid/plan.py:120`).
 3. A document read twice: the result is found by doc_id, sha256 and version (`store/results.py:1-8`). A bump of
-   `extract/pipeline.py:41` (`VERSION`) or of the playbook version orphans every stored result, by design (D 3.12).
+   `extract/pipeline.py:41` (`VERSION`) or of the playbook version orphans every stored result, by design (D 3.11).
    A new upload with different bytes is a new result.
 4. Chat: `turn_end.totals.cost_usd` per turn; a normal turn costs $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
    in `summaries.json` `cost`.
@@ -299,7 +299,7 @@ the `dates` section, written by the model with one row per event, its date and t
 1. `bid.json`: per document `status` (uploaded, confirmed, extracting, extracted, failed: `bid/manifest.py:24`) and
    `error`.
 2. `failed` with an `error`: the message is the cause, as written (`bid/process.py:243-246`). A failed document does
-   not stop the others (D 7.27).
+   not stop the others (D 7.26).
    - "the document has no text": go to T1.1 (scanned).
    - `CallFailed: rate limited too many times`, an API error or a timeout: **NOT APP: provider**. The retry policy is 5
      backoffs for 429s, one retry for errors, a 120 s timeout (`llm/retry.py:20-24`).
@@ -311,7 +311,7 @@ the `dates` section, written by the model with one row per event, its date and t
    - `bid run` re-reads it, because `todo` keys on `not d.result` (`bid/process.py:307`). That recovers, at a token
      cost.
 4. Still `running` after a long time: look at the job's steps. "queue waiting" means an earlier job of the bid is
-   running, one at a time by design (`bid/jobs.py:70-71`, D 7.27).
+   running, one at a time by design (`bid/jobs.py:70-71`, D 7.26).
 5. Never started: `check_ready` refuses with the missing items (`api/jobs.py:72-80`). Go to T8.
 
 #### T8 "My upload was refused" (or "it won't let me extract")
@@ -345,7 +345,7 @@ The message reaches the user as `{"detail": ...}` (`api/errors.py:26-28`). Ask f
 1. Same bytes, same version: the stored result is reused, so the facts cannot differ (D 0.6). Check `index.json` and
    `result` in the manifest. If they differ, a re-read happened: `--refresh` or a version bump.
 2. A real re-extraction: `uv run fact-extractor eval stability a/facts.json b/facts.json` (no model call). About 1 unit
-   in 10 changes code, mostly on split votes (D 2.6, D 2.7). **BY DESIGN.** Compare any difference with this noise
+   in 10 changes code, mostly on split votes (D 2.6, D 2.6). **BY DESIGN.** Compare any difference with this noise
    before calling it a regression.
 3. A reissued RFP: aligned units keep their votes (D 7.21). See `alignment.json`.
 
@@ -369,31 +369,31 @@ EXPECTED.md holds these. Ayar quotes the entry and its source, then says what th
 | E2 | The same file opened again shows the same facts and costs nothing | Found by doc_id + sha256 + version | `store/results.py:1-8`; D 13.3 |
 | E3 | A fact marked `2/3` (or `1/3`) | A split vote is a "check this" marker; with no majority the earliest code in precedence wins | D 2.5, D 2.6; `extract/label.py:4` |
 | E4 | A heading or boilerplate is not a fact; a question in a call is not a point | Playbook reading rules | D 2 (per-type rules) |
-| E5 | "Describe your approach" is not marked mandatory | `mandatory` comes from modal verbs in code, for R/S/G/C/X only | D 2.9 |
-| E6 | A fact is in the RFP's own words, not a one-line statement | A figure was not in the units, or a qualifier would be dropped | D 5.8; D 3.14 |
+| E5 | "Describe your approach" is not marked mandatory | `mandatory` comes from modal verbs in code, for R/S/G/C/X only | D 2.8 |
+| E6 | A fact is in the RFP's own words, not a one-line statement | A figure was not in the units, or a qualifier would be dropped | D 5.8; D 3.13 |
 | E7 | A call or note that disagrees with the RFP does not change it; both stay and a conflict opens | The ladder: a lower level never changes a higher one | D 7.3; `bid/ladder.py:1-16` |
 | E8 | Addendum 3 uploaded before addendum 2 still applies after it | "Later" means issue order, not upload order | D 7.5 |
-| E9 | Two buyer sources giving different figures make a conflict, not an automatic winner | Buyer against buyer needs a person | D 8.5; `bid/keys.py:12-17` |
-| E10 | A date replaces "TBD" even from a lower level | A dated value beats a placeholder | D 8.5 |
+| E9 | Two buyer sources giving different figures make a conflict, not an automatic winner | Buyer against buyer needs a person | D 8.2; `bid/keys.py:12-17` |
+| E10 | A date replaces "TBD" even from a lower level | A dated value beats a placeholder | D 8.2 |
 | E11 | A call can't be extracted until speakers are confirmed | A wrong side creates false conflicts | D 7.8, D 7.23; `bid/intake.py:309-318` |
 | E12 | An adviser hired by the buyer counts as the buyer | Level 2 when acting for the buyer | D 7.23; README ladder |
-| E13 | The same person listed twice ("Lauren", "Lauren from Budget and Management Services") | A name is kept only as the call writes it | D 1.13; Durham `bid.json` doc 1 |
+| E13 | The same person listed twice ("Lauren", "Lauren from Budget and Management Services") | A name is kept only as the call writes it | D 1.12; Durham `bid.json` doc 1 |
 | E14 | Scanned PDFs give no facts | Text PDFs only | `read/pdf.py:3-4`; `bid/process.py:254` |
-| E15 | An attachment missing from the PDF, or a law cited, is not flagged as an error | Often supplied separately | D 6.7 |
-| E16 | Repeated points show as one card, list items under one title | Groups change presentation, not which facts exist | D 3.9, D 3.10 |
+| E15 | An attachment missing from the PDF, or a law cited, is not flagged as an error | Often supplied separately | D 6.5 |
+| E16 | Repeated points show as one card, list items under one title | Groups change presentation, not which facts exist | D 3.8, D 3.9 |
 | E17 | Corrections never change `facts.json`; the build files stay as extracted | Append-only ledger, replayed | D 9.1; `ledger/service.py:1-12` |
-| E18 | An undo can't be undone; reopening a conflict takes its edits back | Ledger rules | D 9.2 |
-| E19 | The chat asks "Shall I go ahead?" for some changes and not others | `risky`: records, more than one fact, a resolve, or a guess | D 9.23; `chat/plan.py:63-81` |
-| E20 | The chat refuses to edit a fact in an open conflict, once | It must resolve the conflict instead | D 9.15; `chat/guards.py:41` |
-| E21 | The chat refuses an edit that drops figures | Unless the correction says it removes them | D 9.13; `chat/guards.py:86` |
-| E22 | A follow-up question makes the chat search again | History holds only question and answer text | D 9.29 |
+| E18 | An undo can't be undone; reopening a conflict takes its edits back | Ledger rules | D 9.1 |
+| E19 | The chat asks "Shall I go ahead?" for some changes and not others | `risky`: records, more than one fact, a resolve, or a guess | D 9.19; `chat/plan.py:63-81` |
+| E20 | The chat refuses to edit a fact in an open conflict, once | It must resolve the conflict instead | D 9.12; `chat/guards.py:41` |
+| E21 | The chat refuses an edit that drops figures | Unless the correction says it removes them | D 9.10; `chat/guards.py:86` |
+| E22 | A follow-up question makes the chat search again | History holds only question and answer text | D 9.22 |
 | E23 | A summary row shows facts marked "Not verified" | The row's figure was not in its cited facts | D 10.3; `summaries/check.py:3-4` |
 | E24 | Contract and requirements have no summary until asked | Written only on request | D 10.2 |
 | E25 | A summary stays stale after a restart | The rebuild queue is in memory | D 10.6 |
 | E26 | The first call of a reading shows 0 cached tokens | It warms the cache for the rest | D 13.2 |
-| E27 | Two documents dropped together: the second waits | One job at a time per bid | D 7.27; `bid/jobs.py:1-4` |
-| E28 | A setting `FACT_EXTRACTOR_CHAT_PLANNING=heavy` stops the server from starting | Old modes fail loudly | D 16.4; `settings.py:81-87` |
-| E29 | Export CSV for sharing lacks some facts | Facts citing only internal documents are left out | D 4.5; `api/facts.py:81-91` |
+| E27 | Two documents dropped together: the second waits | One job at a time per bid | D 7.26; `bid/jobs.py:1-4` |
+| E28 | A setting `FACT_EXTRACTOR_CHAT_PLANNING=heavy` stops the server from starting | Old modes fail loudly | D 9.34; `settings.py:81-87` |
+| E29 | Export CSV for sharing lacks some facts | Facts citing only internal documents are left out | D 4.4; `api/facts.py:81-91` |
 | E30 | RELATE, the 0.5 review band and the "depends" question are not trustworthy yet | Never measured on real data. Say so; don't defend them | D "Never measured" |
 
 E30 matters: Ayar must not use "by design" to defend unmeasured behaviour. An unmeasured mechanism that gives a wrong

@@ -9,7 +9,7 @@
 Experiments:
     same                 the request as recorded (a control for the day's speed)
     tools-effort         compose with the tool list sent, tool_choice none and reasoning effort low: does the API take it?
-    tools-effort-auto    the same with tool_choice left out (tools allowed): DECISIONS 9.6 says HTTP 400
+    tools-effort-auto    the same with tool_choice left out (tools allowed): DECISIONS 9.4 says HTTP 400
     compose-cached       compose with no reasoning, the tool list sent and switched off (the loop's own cached prefix)
     effort=<e>           the request with another reasoning effort (none, minimal, low, medium)
     edit                 the request with --old words of a system message replaced by --new (a prompt wording tried on

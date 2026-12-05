@@ -87,7 +87,7 @@ def _checked_steps(ctx: Ctx, steps: list[str] | None) -> tuple[list[str], list[s
 
 
 def _answer_only(ctx: Ctx, a: ProposePlanArgs) -> bool:
-    """The planner's closed answer that the lookups answer the message (DECISIONS 9.33); only a plan written while exploring."""
+    """The planner's closed answer that the lookups answer the message (DECISIONS 9.26); only a plan written while exploring."""
     return ctx.exploring and a.answer_only is True
 
 

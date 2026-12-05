@@ -1,4 +1,4 @@
-"""Pictures as units (DECISIONS 1.15): Word and PDF pictures are kept, small ones and logos are not, and the IDs of
+"""Pictures as units (DECISIONS 1.14): Word and PDF pictures are kept, small ones and logos are not, and the IDs of
 the text around a picture never move."""
 
 from __future__ import annotations

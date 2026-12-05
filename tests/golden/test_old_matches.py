@@ -609,7 +609,7 @@ def _with_about(obj):
 
 def _with_summarise(obj):
     """Every recorded tool list (of specs, or of names) with `summarise` after `generate_summary`, and the read tools an
-    exploring step names with it too (DECISIONS 1.18)."""
+    exploring step names with it too (DECISIONS 1.17)."""
     if isinstance(obj, dict):
         return {k: _with_summarise(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -689,7 +689,7 @@ _SEARCH_ADDED = tools.BY_NAME["search"].description.split("Search the labelled t
 _GET_FACT_ADDED = tools.BY_NAME["get_fact"].description.split("and any open conflict (conflicts).", 1)[1]
 _COMPOSE_ADDED = prompt.COMPOSE_INSTRUCTION.split("which sources disagree", 1)[1].split(" Leave out", 1)[0]
 _RULE17 = "\n17. " + prompt.SYSTEM_PROMPT.split("\n17. ", 1)[1].split("\n", 1)[0]
-_RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.34)
+_RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.27)
 _RULE19 = "\n19. " + prompt.SYSTEM_PROMPT.split("\n19. ", 1)[1].split("\n", 1)[0]  # tables
 _TABLE_FORM_ADDED = " When the customer asks for a table" + prompt.ANSWER_FORM.split(" When the customer asks for a table", 1)[1].split(" A [[source:ID]]", 1)[0]
 _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact categories:"),
@@ -697,16 +697,16 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact c
               ("(rules 1-15,", "(rules 1-19,"),
               # the answer form sends a table the customer asks for to the table tool (DECISIONS 1.20)
               (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
-              # rule 3 since Caldera (DECISIONS 7.33): raise a conflict the customer shows, and never invent why one was missed
+              # rule 3 since Caldera (DECISIONS 7.32): raise a conflict the customer shows, and never invent why one was missed
               ("say which facts you updated.\n4. ", "say which facts you updated." + _RULE3_ADDED + "\n4. "),
-              # a plan answered from its lookups (DECISIONS 9.33)
+              # a plan answered from its lookups (DECISIONS 9.26)
               ("you do not need to find the answer yet.\n", "you do not need to find the answer yet." + _ANSWER_ONLY_ADDED + "\n"),
-              # compose keeps each rule's consequence with it (DECISIONS 9.35)
+              # compose keeps each rule's consequence with it (DECISIONS 9.28)
               ("silent on; and which sources disagree. Leave out",
                "silent on; which sources disagree" + _COMPOSE_ADDED + " Leave out"),
-              # search matches meaning too (DECISIONS 9.31)
+              # search matches meaning too (DECISIONS 9.24)
               ("Search the labelled text of the whole document.", "Search the labelled text of the whole document." + _SEARCH_ADDED),
-              # get_fact brings the other facts of each fact's section (DECISIONS 9.37)
+              # get_fact brings the other facts of each fact's section (DECISIONS 9.30)
               ("and how (linked), and any open conflict (conflicts).",
                "and how (linked), and any open conflict (conflicts)." + _GET_FACT_ADDED))
 
@@ -727,7 +727,7 @@ _ASK_WHILE_PLANNING = (
 
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
-    (DECISIONS 1.19; the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 1.21)."""
+    (DECISIONS 1.18, and 1.20 for the table tool and rule 19, docs/widget-table-plan.md), then `ask_customer` (DECISIONS 1.21)."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -742,7 +742,7 @@ def _with_chart(obj):
     names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
     out = [tools.spec_of(tools.PROPOSE_TOOL)
            if isinstance(v, dict) and v.get("function", {}).get("name") == "propose_plan" and "parameters" in v["function"] else v
-           for v in out]  # the tool's definition takes answer_only (DECISIONS 9.33); its calls are as recorded
+           for v in out]  # the tool's definition takes answer_only (DECISIONS 9.26); its calls are as recorded
     if "exclude_matrix_rows" in names and "chart" not in names:
         at = names.index("exclude_matrix_rows") + 1
         out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "table", "ask_customer")]
@@ -761,7 +761,7 @@ _RELATE_NOW = (
      "- Choose targets only among the candidates shown under that unit and the RULES, written exactly as shown, for "
      "example d1:p2.31. Several targets are separated by commas.\n- Check every unit against the RULES: a unit that says "
      "something will be done that a rule forbids DISAGREES with that rule."),
-    # a rule breach is a second BREAKS line under the unit's answer (DECISIONS 7.32)
+    # a rule breach is a second BREAKS line under the unit's answer (DECISIONS 7.31)
     ("- Check every unit against the RULES: a unit that says something will be done that a rule forbids DISAGREES with "
      "that rule.", relate.SYSTEM.split("\n- Check every unit against every RULE", 1)[1].split("\n", 1)[0].join(
          ("- Check every unit against every RULE", ""))),
@@ -771,7 +771,7 @@ _RELATE_NOW = (
      "Answer one line per unit, in the order given, and right under it the unit's BREAKS line when it has one:\n"
      "ID|KIND|target IDs separated by commas, or empty\nID|BREAKS|rule IDs separated by commas\nID is written exactly "
      "as shown, for example d2:p1.4. After the last line write: END|number of units"),
-    # a spoken unit is led by who said it and their side (DECISIONS 7.34)
+    # a spoken unit is led by who said it and their side (DECISIONS 7.33)
     ("Every unit is written [document:unit ID] text. A candidate",
      "Every unit is written [document:unit ID] text. " + relate.SYSTEM.split("[document:unit ID] text. ", 1)[1].split(
          " A candidate", 1)[0] + " A candidate"),
@@ -805,7 +805,7 @@ def test_fixtures_exist_and_are_small():
         load.path(kind)
 
 
-# The intended differences of x-3 (DECISIONS 1.15): a picture is a unit, and a unit has a `ref` (empty but for a Word
+# The intended differences of x-3 (DECISIONS 1.14): a picture is a unit, and a unit has a `ref` (empty but for a Word
 # picture). Taking the picture units out of what the readers give now must give back the stored tagging, so no other
 # unit, ID or line moved; the pictures themselves are pinned below.
 _PICTURE_LINE = re.compile(r"^\[p\d+\.f\d+\] .*\n", re.M)
@@ -959,7 +959,7 @@ def as_chatted_now(stored: dict) -> dict:
     text = json.dumps(stored)
     assert text.count("waiting for the customer: 17. Keyed") == text.count("waiting for the customer: 17.")
     text = text.replace("waiting for the customer: 17. Keyed", "waiting for the customer: 18. Keyed")
-    # a plan step may name a conflict by its own ID (DECISIONS 9.20)
+    # a plan step may name a conflict by its own ID (DECISIONS 9.16)
     text = text.replace("only IDs a tool returned; when a step covers more",
                         "only IDs a tool returned (a conflict by its own ID as the tools gave it, like [d:0123456789] or "
                         "[q:f_0123456789]; never rewrite it as a fact ID); when a step covers more")
@@ -1012,7 +1012,7 @@ def test_scripted_extraction_matches():
     assert now == as_extracted_now(load.read("extract"), now)
 
 
-# A call fact's source names each speaker since DECISIONS 7.34 ("Marco Delgado (buyer) and Sam Whitfield (our side)
+# A call fact's source names each speaker since DECISIONS 7.33 ("Marco Delgado (buyer) and Sam Whitfield (our side)
 # speaking"); the recording has the sides alone. The names are pinned in tests/chat/test_chat_points.py.
 _NAMED_SIDE = re.compile(r"[A-Z][\w.'-]*(?: [A-Z][\w.'-]*)* \((buyer|the buyer's adviser|our side|another party)\)")
 
@@ -1023,7 +1023,7 @@ def without_speaker_names(turn: dict) -> dict:
 
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
-    # Since DECISIONS 9.38 the reply carries a report of what the chat changed, built by code; the recording has none.
+    # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
     for report in (now["reply"].pop("report"), now["events"][-1]["message"].pop("report")):
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
         assert report["not_made"] == []

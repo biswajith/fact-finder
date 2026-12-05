@@ -275,7 +275,7 @@ class PictureLineView(Wire):
 
 
 class PictureView(Wire):
-    """One picture of a document and what the model read off it (DECISIONS 1.16)."""
+    """One picture of a document and what the model read off it (DECISIONS 1.15)."""
 
     id: str
     page: int
@@ -333,7 +333,7 @@ class WriteupChecksView(Wire):
 
 
 class WriteupView(Wire):
-    """A summary the chat wrote and checked (DECISIONS 1.18), as stored."""
+    """A summary the chat wrote and checked (DECISIONS 1.17), as stored."""
 
     id: str
     about: str
@@ -394,7 +394,7 @@ class ChartTaskView(Wire):
 
 
 class ChartView(Wire):
-    """A chart the chat drew (DECISIONS 1.19), as checked and stored: only values the facts it cites hold."""
+    """A chart the chat drew (DECISIONS 1.18), as checked and stored: only values the facts it cites hold."""
 
     id: str
     kind: Literal["line", "bar", "gantt"]
@@ -406,7 +406,7 @@ class ChartView(Wire):
     dropped: list[str]  # the values the model gave that were not drawn, each with why
 
 class ValueNowView(Wire):
-    """The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.6)."""
+    """The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.3)."""
 
     key: str
     value: str

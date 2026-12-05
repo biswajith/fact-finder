@@ -1,6 +1,6 @@
 # Chat: keep what planning read for the next step (plan, 2026-12-04)
 
-**Status:** built (DECISIONS 9.39), with one change from this plan: the sentence for `plan-execute.md` was dropped
+**Status:** built (DECISIONS 9.32), with one change from this plan: the sentence for `plan-execute.md` was dropped
 after the eval. With it, Durham's `lookup-not-stated` passed 0 of 4 runs against 3 of 4; see 9.39 for the measurements.
 
 ## The problem
@@ -16,7 +16,7 @@ The chat looks the same facts up twice when a turn hands over to the next one. S
    and asked about criterion F. "include F" was handled as a new question: breakdown, searches, `get_fact`, `get_values`
    on the same criteria. 154k tokens in, 46 s, the slowest turn of the session.
 
-Why: a turn keeps only the question and answer text (DECISIONS 9.29). After a plan waits, the run step gets only the
+Why: a turn keeps only the question and answer text (DECISIONS 9.22). After a plan waits, the run step gets only the
 plan's `findings`, a paragraph of at most 2000 characters (`plan.execute_prompt`). After a question, nothing.
 `plan-execute.md` doesn't tell the run step to use what planning found, and rule 9 ("do not repeat a search that already
 returned what you need") can't apply, because the run step never saw those searches.
@@ -74,11 +74,11 @@ between shows as it is now. The model still decides whether to look up more.
 - `findings` is kept. It's the planner's reading of the facts (what matters, what disagrees), not the facts themselves.
 - `route.status = ""` for a question in `_ask` is replaced by `asked`; check every reader of `status` (`pending_plan`,
   the web's plan display, `timing.py`, the report) still behaves the same for `asked`.
-- Update `history.py`'s docstring ("a follow-up must search again") and DECISIONS 9.29 to name the exception.
+- Update `history.py`'s docstring ("a follow-up must search again") and DECISIONS 9.22 to name the exception.
 
 ## Docs
 
-- DECISIONS 9.39, new: what is carried, why IDs and not text, the cap, why Part B doesn't fill `ctx.sent`. It
+- DECISIONS 9.32, new: what is carried, why IDs and not text, the cap, why Part B doesn't fill `ctx.sent`. It
   supersedes 9.29 in part.
 - `docs/CHAT.md` and the Developer page's stage names only if a stage changes (none should).
 

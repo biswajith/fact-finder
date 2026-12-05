@@ -1,4 +1,4 @@
-"""How far two runs on the same document agree (docs/DECISIONS.md 0.6 and section 20).
+"""How far two runs on the same document agree (docs/DECISIONS.md 0.6 and Measurements M1, M2).
 
 The model never words a fact the same way twice, so runs are compared on what they
 cite and how they file it, not on text:

@@ -1,4 +1,4 @@
-"""Names the harness's `unit_facts` skill imports (docs/DECISIONS.md section 18, row 8, harness contract): `CATEGORIES`, `FLAGS`,
+"""Names the harness's `unit_facts` skill imports (DECISIONS 15.12, harness contract): `CATEGORIES`, `FLAGS`,
 `Usage`, and the `Anchor` and `TaggedDocument` that `api.document_from_units` returns. Nothing else lives here; the pipeline's own types are in
 `domain/`."""
 

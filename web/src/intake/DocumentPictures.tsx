@@ -1,4 +1,4 @@
-// A read document's pictures beside what the model read off each (DECISIONS 1.17): a misread is easy to spot here, and a
+// A read document's pictures beside what the model read off each (DECISIONS 1.16): a misread is easy to spot here, and a
 // picture set aside (a logo) or not read (a format no model takes) is listed small, so nothing disappears silently.
 import { Disclosure, DisclosurePanel, DisclosureTitle } from '@adobe/react-spectrum';
 import { usePictures } from '../api/exhibitQueries';

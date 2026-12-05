@@ -111,7 +111,7 @@ async def test_a_transition_that_is_not_in_the_table_is_refused(ledger):
         turn.goto(S.CANCEL)
 
 
-# --- the facts planning read are carried to the next message (DECISIONS 9.39) ----------------------------------------------
+# --- the facts planning read are carried to the next message (DECISIONS 9.32) ----------------------------------------------
 
 CRITERIA = [fact(f"f_x{n:02d}", "D", f"Criterion {n} counts {n} points", [cite(f"p{n}.1", 1, f"Criterion {n}.")]) for n in range(1, 46)]
 

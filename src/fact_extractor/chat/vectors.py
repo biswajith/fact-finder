@@ -1,5 +1,5 @@
 """Search by meaning: every fact of a bid as a vector, held in memory, ranked against a query by cosine similarity
-(DECISIONS 9.31).
+(DECISIONS 9.24).
 
 The chat's search matches words, so a fact worded otherwise than the question ("The target ARR is $168,000." for "the
 contract value") was never found, whatever the planner tried. Each visible fact is embedded once, from its text and its
@@ -29,7 +29,7 @@ from ..settings import Settings
 from ..store.layout import BidPaths
 
 TOP = 8  # facts by meaning per query
-MIN_SIMILARITY = 0.3  # cosine; below it a fact is not "like" the query (unmeasured: DECISIONS 9.31)
+MIN_SIMILARITY = 0.3  # cosine; below it a fact is not "like" the query (unmeasured: DECISIONS 9.24)
 
 Vec = npt.NDArray[np.float32]
 Near = dict[str, int]  # fact ID -> rank by meaning, 1 = most alike

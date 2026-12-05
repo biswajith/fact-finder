@@ -274,7 +274,7 @@ class PlanChange(Args):
     @model_validator(mode="before")
     @classmethod
     def _id_by_its_kind(cls, data: object) -> object:
-        """`{op, fact_id}` and `{op, conflict_id}` name the same thing as `{op, id}` (DECISIONS 22): they are read as `id`."""
+        """`{op, fact_id}` and `{op, conflict_id}` name the same thing as `{op, id}` (DECISIONS 9.18): they are read as `id`."""
         if isinstance(data, dict) and ("fact_id" in data or "conflict_id" in data):
             named = {k: v for k, v in data.items() if k not in ("fact_id", "conflict_id")}
             return {**named, "id": data.get("id") or data.get("fact_id") or data.get("conflict_id") or ""}

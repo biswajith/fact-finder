@@ -27,9 +27,9 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
 | `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
 | `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
-| `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.33) |
+| `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.26) |
 | `breakdown.py` | A new question's parts: what its answer is made of, searched before the first lookup |
-| `winners.py` | When a lookup returns a replaced fact, what the fact that won points to (a contact, a channel, a form), searched before the planner goes on (DECISIONS 9.35); facts that only came as a fact's `same_section` are not followed |
+| `winners.py` | When a lookup returns a replaced fact, what the fact that won points to (a contact, a channel, a form), searched before the planner goes on (DECISIONS 9.28); facts that only came as a fact's `same_section` are not followed |
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
@@ -116,7 +116,7 @@ a plan as text instead, it is parsed as JSON or numbered lines (`plan.parse_plan
 switched off must write the plan as JSON. No plan at all: the turn runs as the plain tool loop and the plan record says so.
 A fact read while exploring brings the other facts of its section (section 7), and the `get_fact` description tells the
 model to read the items a fact points to there, and to search the section before it plans an answer that says they are not
-in the facts (DECISIONS 9.37).
+in the facts (DECISIONS 9.30).
 
 ### What a plan holds
 
@@ -126,7 +126,7 @@ in the facts (DECISIONS 9.37).
 | --- | --- |
 | `steps` | 1 to 10 short actions (the prompt asks for 2 to 10; one step is the fast path), in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs of facts or conflicts the bid has (`step_id_problems` checks the bid's visible facts and conflicts, not what a tool returned this turn). A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
 | `findings` | What the lookups found, up to 2,000 characters. Sent along when the plan is carried out, so it need not look again |
-| `changes` | Every fact it will edit or delete, every conflict it will resolve and every compliance-matrix row it will change, as `{op, id}` with `op` edit, delete, resolve or matrix (`CHANGE_OPS`; `{op, fact_id}` and `{op, conflict_id}` are read the same). A `set_value` needs no entry and never makes a plan wait. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.22) |
+| `changes` | Every fact it will edit or delete, every conflict it will resolve and every compliance-matrix row it will change, as `{op, id}` with `op` edit, delete, resolve or matrix (`CHANGE_OPS`; `{op, fact_id}` and `{op, conflict_id}` are read the same). A `set_value` needs no entry and never makes a plan wait. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.18) |
 | `assumed` | What the plan takes for granted that the customer did not say, up to 400 characters |
 | `question` | In place of steps, when the message could mean different facts or changes and nothing settles which |
 
@@ -158,7 +158,7 @@ change." Nothing else runs in that turn.
 
 ### Reporting back
 
-At FINISH, code (not the model) puts a `report` on the stored reply (`report.py`, DECISIONS 9.38): `changed`, the Changes
+At FINISH, code (not the model) puts a `report` on the stored reply (`report.py`, DECISIONS 9.31): `changed`, the Changes
 page's rows for the entries the chat wrote this turn, and `not_made`, the plan's listed changes no tool made, each with a label.
 A turn that changed nothing and left nothing unmade has no `report`. It is never sent to the model. The page draws it under the
 reply as "What changed".
@@ -213,7 +213,7 @@ returned; cite facts as `[f_…]`; do not make facts up; the section summaries r
 be concrete and complete; attribute what each source says and give every row of a list; for "what should we consider" questions
 look up the drivers first; keyed values change with `set_value`; questions about a name use `about`; a requested write-up uses
 `summarise`; the compliance matrix changes only through its tools; a chart shows only values already read; a replaced fact is
-never given as current, and the answer names what replaced it (DECISIONS 9.34).
+never given as current, and the answer names what replaced it (DECISIONS 9.27).
 
 ### Markers in a reply
 
@@ -235,14 +235,14 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | Tool | Kind | Does |
 | --- | --- | --- |
 | `search` | read | Ranks the labelled units and the facts by words and, with a key, by meaning (`chat/vectors.py`: OpenAI embeddings held in memory, merged by reciprocal rank fusion) for one query or up to 10 (`queries`). Filters: section, unit label, category, flag, status, edited. A hit is its whole point (below). A row already sent this turn comes back as `sent_before`; `more` counts what was not shown. Naming a section returns the whole section in document order |
-| `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point, and the other facts of each one's section (`same_section`, DECISIONS 9.37) |
+| `get_fact` | read | Up to 20 facts in full: text, flags, note, cited source text, original values if changed, and the whole point, and the other facts of each one's section (`same_section`, DECISIONS 9.30) |
 | `get_values` | read | The current value of each key (`thing.attribute`), how it was settled, what other sources say and the facts behind it. By `query`, exact `keys`, or `open` for those a person must settle |
 | `about` | read | Every fact that names a person, organisation, team, system, module, site or phase, even in passing, and under `same_values` the facts that state one of their values. With no name, the names and their counts |
 | `list_conflicts` | read | The conflicts with their options; `status` open or resolved |
 | `get_summary` | read | A section's rows (name, text, fact IDs) and whether it is out of date |
 | `facts_not_in_summary` | read | The facts no summary row cites |
 | `summarise` | read | Writes a checked write-up of the bid, one document (`doc_no`) or a topic (`fact_ids`), stores it, and returns its `[[summary:ID]]` marker (`summaries/writeup.py`). Changes no fact, so it may run while exploring |
-| `chart` | read | A line, bar or Gantt chart. Each value (a number and its label, or a task's dates) is kept only when the facts it cites hold every figure of it; the rest are dropped and listed with why and what their facts say. A Gantt task a fact gives only as a time after another is given as `after` and `offset`, and code counts its date (drawn as estimated). Stores it and returns its `[[chart:ID]]` marker (`chat/charts.py`, DECISIONS 1.19). Changes no fact |
+| `chart` | read | A line, bar or Gantt chart. Each value (a number and its label, or a task's dates) is kept only when the facts it cites hold every figure of it; the rest are dropped and listed with why and what their facts say. A Gantt task a fact gives only as a time after another is given as `after` and `offset`, and code counts its date (drawn as estimated). Stores it and returns its `[[chart:ID]]` marker (`chat/charts.py`, DECISIONS 1.18). Changes no fact |
 | `ask_customer` | ends the turn | A question and a card of 2 to 12 choices (`kind` value: keys of keyed values; `fact`: fact IDs); code checks every ID and writes every label, the model never does. Used above all after `set_value` refuses as Ambiguous, with every key it listed. The reply stores `ask`, its status is `asked`, and the next message may carry `choice: {ask_id, option}`, which names the pick (DECISIONS 1.21). Works while exploring too (the turn ends with the card and no plan). Refused with other tools in the round, or a second time in the turn |
 | `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |
 | `add_fact` | change | A new fact citing source units (`citation_ids`). Runs the consistency check, which raises a conflict for each likely contradiction |
@@ -254,14 +254,14 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `get_matrix` | read | The compliance matrix: the buyer's requirements, one row each, and where in the proposal each is answered |
 | `place_matrix_rows`, `answer_matrix_rows`, `exclude_matrix_rows` | change | Where rows are answered; the team's answer (comply, partial, exception, roadmap); rows that are not requirements. Only the rows a running plan lists (`check_rows_listed`) |
 | `propose_plan` | plan | Write the plan (section 4). Refused once a plan runs, except to re-plan |
-| `update_plan` | plan | Mark steps done; replace the steps not yet done. Before the first tool result a rewording is refused; a `revise` equal to the steps left (whitespace aside) is no revision and is never refused (DECISIONS 9.21) |
+| `update_plan` | plan | Mark steps done; replace the steps not yet done. Before the first tool result a rewording is refused; a `revise` equal to the steps left (whitespace aside) is no revision and is never refused (DECISIONS 9.17) |
 
 **A hit is its whole point** (`points.py`): a fact that is one row of a list or table comes with the other rows, with the facts of
 other documents linked to it (disagreements and replacements first, at most 12), with its open conflicts, and with its source
 document and, for a call, the speaker and side. So the model never answers from one row of eight or from one side of a
 disagreement.
 
-**A fact read brings its section** (`tools_read.section_facts`, DECISIONS 9.37): `get_fact` also returns the other facts
+**A fact read brings its section** (`tools_read.section_facts`, DECISIONS 9.30): `get_fact` also returns the other facts
 cited in the same section of the same document (`same_section`, in document order, at most 12, the nearest), so a fact that
 counts or names items ("all five mandatory requirements") comes with the items. `search` hits do not carry it.
 
@@ -327,7 +327,7 @@ spread of one configuration.
 | What a tool does | its handler in `tools_read.py` / `tools_write.py` | `tests/chat/` for the tool |
 | A tool's arguments | `args.py` (the schema follows) | |
 | A tool's description, a rule, a planning prompt | `prompts/tools.md`, `prompts/system.md`, `prompts/plan-*.md` and the other files in `chat/prompts/` | measure with `eval chat`; regenerate the prompt snapshot (`tests/test_prompt_snapshot.py`); update the golden chat turn (`tests/golden/`) |
-| When a plan waits | `plan.why_ask` | DECISIONS 9.23 |
+| When a plan waits | `plan.why_ask` | DECISIONS 9.19 |
 | A new refusal | `guards.py`, with the reason in its docstring | |
 | Round limits | `EXPLORE_ROUNDS` (`explore.py`), `MAX_ROUNDS`, `PLAN_ROUNDS` (`rounds.py`) | |
 | A new stage | `Stage`, `TRANSITIONS` and a handler in `turn.py` | the diagram here and in `turn.py` |

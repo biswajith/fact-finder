@@ -1,4 +1,4 @@
-"""The names the harness (`unit_facts` skill) imports keep their meaning (docs/DECISIONS.md section 18, row 8, harness contract).
+"""The names the harness (`unit_facts` skill) imports keep their meaning (DECISIONS 15.12, harness contract).
 
 If one of these tests has to change, the harness has to change with it: say so in the commit.
 """

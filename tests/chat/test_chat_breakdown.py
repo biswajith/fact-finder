@@ -1,4 +1,4 @@
-"""The question's parts (chat/breakdown.py, DECISIONS 9.32): a new question is broken into what its answer is made of, and
+"""The question's parts (chat/breakdown.py, DECISIONS 9.25): a new question is broken into what its answer is made of, and
 the parts are searched before the planner's first lookup. The chat model is scripted; no model is called."""
 
 from chatkit import JSON_PLAN, ScriptedChat, make_ledger, planning, run_chat, summaries
@@ -31,7 +31,7 @@ async def test_a_new_question_is_broken_into_parts_that_are_searched_before_the_
     model = ScriptedChat([PARTS], [JSON_PLAN], ["Done."], ["Done."], ["Done."])
     events = await run_chat(ledger, summaries(), model, QUESTION, planning("never"), settings=ON)
     first = model.chat_calls[0]
-    assert first.tools == () and first.effort == "low"  # reasoning, no tools (DECISIONS 9.6)
+    assert first.tools == () and first.effort == "low"  # reasoning, no tools (DECISIONS 9.4)
     asked = first.messages[-1]["content"]
     assert "Values the bid records: opportunity.target-arr" in asked and asked.endswith(f"The question: {QUESTION}")
     planner = model.seen[1]  # the planner's first call sees the search of the question and its parts

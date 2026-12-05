@@ -1,4 +1,4 @@
-// The layout of a chart the chat drew (DECISIONS 1.19): pure functions from the stored chart to what the SVG draws.
+// The layout of a chart the chat drew (DECISIONS 1.18): pure functions from the stored chart to what the SVG draws.
 // The values are the server's, checked against the facts they cite; nothing here computes a value that is shown as one.
 import type { Chart, ChartPoint, ChartTask } from '../api/types';
 import { MONTHS, dayText } from './dates';

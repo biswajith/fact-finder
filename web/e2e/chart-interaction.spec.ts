@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { askChat, resetChat } from './helpers';
 
-// Charts the chat draws can be clicked, hovered and used from the keyboard (DECISIONS 1.19). Every mark is a button in the
+// Charts the chat draws can be clicked, hovered and used from the keyboard (DECISIONS 1.18). Every mark is a button in the
 // tab order; picking one opens a panel under the chart with the facts it came from.
 
 test('a bar clicked shows its value and facts in a panel, opens the table at its row, and closes again', async ({ page, request }) => {

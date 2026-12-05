@@ -1,7 +1,7 @@
 # To-do: chat improvements
 
 What is still open after the chat tool work of 2026-12-04 and 2026-12-05. That work is on main (commits 1260856, 1476b40,
-f858bc5, dc8016a). Why it was done is in [DECISIONS.md](DECISIONS.md), entry 1.19 and its 2026-12-05 sub-bullets.
+f858bc5, dc8016a). Why it was done is in [DECISIONS.md](DECISIONS.md), entries 1.18 (the chart tool) and 1.19 (tool refusals, with its 2026-12-05 sub-bullets).
 
 **The rule for every chat tool** (from the user, 2026-12-04):
 
@@ -81,7 +81,7 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
   - Turn 7, "what chart type fits the evaluation criteria?": the chat searches, finds criteria A–F with their points, and
     answers "a horizontal bar chart". The plan is `answer_only`, so nothing waits for a yes.
   - Turn 8, "okay, can you do that please": the facts from turn 7 aren't passed on, because that only happens after a
-    plan that waits for a yes or after the chat's own question (DECISIONS 9.39). The chat searches again and re-reads the
+    plan that waits for a yes or after the chat's own question (DECISIONS 9.32). The chat searches again and re-reads the
     same six point facts, plus three more, before drawing the chart. About 146k input tokens over 7 model calls.
   - Turn 9, "did you say horizontal because that's the only type you can render?": the question is about the chat, not the
     bid. The chat still searches the bid for "supported chart types" and re-reads the six point facts to describe a chart
@@ -148,8 +148,8 @@ before it is found by no search, by words or by meaning.
   done, and the tool now refuses that with what to send. It costs one round, and in every run seen so far the chat
   recovered on its next call. If it shows up as slow in the speed review, accept it as a no-op instead.
 - **Plans may name a change by fact or conflict ID instead of `id`.** That's a silent repair, kept because DECISIONS entry
-  22 (2026-12-03) measured it.
-- **`answer_only` is ignored outside the first plan.** By design (DECISIONS 9.33).
+  9.18 (2026-12-03) measured it.
+- **`answer_only` is ignored outside the first plan.** By design (DECISIONS 9.26).
 - **Adding a fact through the chat now needs its source units.** The tool text always said so, and since f858bc5 the code
   enforces it. If customers need to add information with nothing to cite (a phone call that isn't in the bid), the tool
   needs a way to say so. That would be a decision, not a fix.

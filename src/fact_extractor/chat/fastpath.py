@@ -1,4 +1,4 @@
-"""A plan answered from its lookups: one step, the answer, written by compose at once (DECISIONS 9.33).
+"""A plan answered from its lookups: one step, the answer, written by compose at once (DECISIONS 9.26).
 
 A read-only question used to pay for carrying its plan out: a loop call that read again the facts planning had read, one
 that only ticked the steps, and a draft that compose replaced (about 4 s of a 14 s Caldera turn). When the planner says the
@@ -69,7 +69,7 @@ def answers_now(proposed: Proposal, explored: Sequence[ChatMessage], *, composin
 
 
 def carried_ids(explored: Sequence[ChatMessage], named_in: Sequence[str]) -> list[str]:
-    """The facts planning read in full that the next message gets again (DECISIONS 9.39): those the texts `named_in` (the steps,
+    """The facts planning read in full that the next message gets again (DECISIONS 9.32): those the texts `named_in` (the steps,
     the findings, the question) name first, then the rest in the order they were read; at most CARRY_MAX."""
     read = read_in_full(explored)
     named = set(_NAMED_ID.findall(" ".join(named_in)))

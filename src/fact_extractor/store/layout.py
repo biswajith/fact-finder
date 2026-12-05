@@ -120,7 +120,7 @@ class BidPaths:
         return self.chat / "writeups"
 
     def writeup(self, writeup_id: str) -> Path:
-        """A summary the chat wrote (DECISIONS 1.18), by its ID."""
+        """A summary the chat wrote (DECISIONS 1.17), by its ID."""
         return safe_join(self.writeups, check_name(f"{writeup_id}.json"))
 
     @property

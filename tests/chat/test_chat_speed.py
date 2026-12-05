@@ -1,4 +1,4 @@
-"""The chat's speed changes (DECISIONS 9.33): a one-step plan its lookups answer is written by compose at once; after the last
+"""The chat's speed changes (DECISIONS 9.26): a one-step plan its lookups answer is written by compose at once; after the last
 step is ticked compose writes the reply with no draft round; every call logs its time to the first token. The chat model is
 scripted; no model is called."""
 

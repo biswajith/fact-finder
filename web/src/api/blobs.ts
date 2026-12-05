@@ -5,7 +5,7 @@ import type { ChatMessage } from '../lib/chatEvents';
 
 type S = components['schemas'];
 
-/** A picture or table an Overview row's facts come from (DECISIONS 1.17). */
+/** A picture or table an Overview row's facts come from (DECISIONS 1.16). */
 export type Exhibit =
   | { kind: 'picture'; doc_no: number; picture: string; page_label: string }
   | { kind: 'table'; doc_no: number; row: string; rows_cited: number };

@@ -1,4 +1,4 @@
-"""A picture unit's image, taken again from the original file (DECISIONS 1.16): a Word picture is its part in the
+"""A picture unit's image, taken again from the original file (DECISIONS 1.15): a Word picture is its part in the
 file (`Unit.ref`), a PDF picture is its box on its page, rendered. Nothing is copied when a document is read."""
 
 from __future__ import annotations

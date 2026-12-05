@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { askChat, resetChat, undoValue } from './helpers';
 
-// A keyed value that changes (DECISIONS 8.6): the fact stays as a record of what its source said, and shows the value that
+// A keyed value that changes (DECISIONS 8.3): the fact stays as a record of what its source said, and shows the value that
 // holds now, in its row and in its panel. Before, only the Values page showed it, and no test looked at the fact.
 
 test('when the chat sets a value, the fact its answer cites shows the new value, in its panel and in its row', async ({ page, request }) => {

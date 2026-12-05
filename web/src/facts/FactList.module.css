@@ -16,5 +16,5 @@
 .none { padding: var(--space-6); text-align: center; color: var(--text-muted); }
 .more { padding: var(--space-3); text-align: center; border-top: 1px solid var(--border-soft); }
 
-/* The key's current value, when it is no longer the one this fact states (DECISIONS 8.6). */
+/* The key's current value, when it is no longer the one this fact states (DECISIONS 8.3). */
 .now { display: flex; flex-wrap: wrap; gap: var(--space-1); margin-top: var(--space-1); }

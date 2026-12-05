@@ -1,6 +1,6 @@
 # Plan: a table widget (#2)
 
-Status: built (2026-12-03) with the defaults below: columns in words only, a row merges facts only when they state the same item, no tables in the chat at first (built 2026-12-04, DECISIONS 1.20). DECISIONS 14.12. Follows `docs/overview-widgets-proposal.md` and DECISIONS 10.12.
+Status: built (2026-12-03) with the defaults below: columns in words only, a row merges facts only when they state the same item, no tables in the chat at first (built 2026-12-04, DECISIONS 1.20). DECISIONS 14.12. Follows `docs/overview-widgets-proposal.md` and DECISIONS 14.12.
 
 ## The problem
 
@@ -76,7 +76,7 @@ table is one call. A write-up takes two.
 ### 5. Parity and docs
 
 The new prompt goes in the prompt snapshot (`tests/prompt_snapshot/build.py`), so it is pinned byte for byte for the
-Java port. Built-in Overview cards are untouched. DECISIONS 10.12 and `WEB_UI.md` gain the table shape.
+Java port. Built-in Overview cards are untouched. DECISIONS 14.12 and `WEB_UI.md` gain the table shape.
 
 ## Tests
 

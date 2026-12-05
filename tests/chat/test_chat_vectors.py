@@ -1,4 +1,4 @@
-"""Search by meaning (chat/vectors.py, DECISIONS 9.31): facts as vectors in memory, merged with the word search. The
+"""Search by meaning (chat/vectors.py, DECISIONS 9.24): facts as vectors in memory, merged with the word search. The
 embedder is a stand-in that puts words of one meaning on one axis; no model is called."""
 
 import re

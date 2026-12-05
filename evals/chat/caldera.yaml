@@ -9,7 +9,7 @@
 bid: caldera
 
 cases:
-  # --- a fact the customer replaced: never given as current (DECISIONS 9.34) ------------------------
+  # --- a fact the customer replaced: never given as current (DECISIONS 9.27) ------------------------
   - id: replaced-plan-how
     kind: replaced
     given:
@@ -34,14 +34,14 @@ cases:
     expect:
       answer: ['replac|no longer', 'disqualif', 'Grace']
 
-  # --- a fact that counts or names a list: the answer gives the items, not a pointer (DECISIONS 9.37) ---
+  # --- a fact that counts or names a list: the answer gives the items, not a pointer (DECISIONS 9.30) ---
   - id: mandatory-list
     kind: list
     say: "Which requirements are mandatory?"
     expect:
       answer: ['SaaS|software-as-a-service', 'SOC 2', 'Entra|single sign-on|SSO', 'train', 'March 31, 2027|2027-03-31']
 
-  # --- the next message is handed the facts planning read (DECISIONS 9.39) -----------------------------
+  # --- the next message is handed the facts planning read (DECISIONS 9.32) -----------------------------
   # Two messages each; the runner plays the second: it answers "Yes, go ahead." to a plan that waits (run with
   # planning_approval "always": under "risky" a chart plan runs at once and only the sentence in plan-execute.md is
   # measured), and a question gets `if_asked`. The reply is checked as text: the chart's own bars (A-F: 30, 20, 10,

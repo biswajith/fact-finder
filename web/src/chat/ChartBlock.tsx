@@ -1,4 +1,4 @@
-// A chart the chat drew (DECISIONS 1.19), from what the server checked and stored, never from the model's own text: only
+// A chart the chat drew (DECISIONS 1.18), from what the server checked and stored, never from the model's own text: only
 // values the facts they cite hold are drawn. Under it, every value with its sources, and what could not be drawn and why.
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { KeyboardEvent } from 'react';

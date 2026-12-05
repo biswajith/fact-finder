@@ -24,7 +24,7 @@
 .page { max-width: 100%; border: 1px solid var(--border); border-radius: 6px; margin-top: var(--space-2); }
 .hidden { display: none; }
 
-/* The key's current value, when it is no longer the one this fact states (DECISIONS 8.6). */
+/* The key's current value, when it is no longer the one this fact states (DECISIONS 8.3). */
 .now { padding: var(--space-2) var(--space-3); background: var(--info-soft); border-radius: 6px; margin: var(--space-3) 0; font-size: var(--font-md); }
 .nowValue { font-weight: 700; }
 .nowWhy { margin: var(--space-1) 0 0; color: var(--text-muted); font-size: var(--font-sm); }

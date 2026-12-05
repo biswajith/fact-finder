@@ -119,7 +119,7 @@ def _refine(user: str) -> str:
 
 
 def summaries_model(system: str, user: str) -> str:
-    """The summaries model: the Overview's rows as the tests always had them, the chat's write-ups (DECISIONS 1.18), and
+    """The summaries model: the Overview's rows as the tests always had them, the chat's write-ups (DECISIONS 1.17), and
     the Overview widgets' DEFINE and REFINE."""
     if system.startswith("You turn what a member of a bid team asks to see"):
         return _define(user)
@@ -207,7 +207,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"The procurement dates.\n{MARKER}"],
         ],
-        # Charts (DECISIONS 1.19): each gives one value no fact states, which the server drops.
+        # Charts (DECISIONS 1.18): each gives one value no fact states, which the server drops.
         "Chart the employees by type": [
             [chatkit.call("search", "s", query="employees")],
             [chatkit.call("propose_plan", "p", steps=["Draw the chart", "Answer"], changes=[], findings="Table 3 gives the counts.")],
@@ -238,7 +238,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"The schedule the RFP gives.\n{MARKER}"],
         ],
-        # A keyed value the chat changes (DECISIONS 8.6): the fact stays as a record and shows the value that holds now.
+        # A keyed value the chat changes (DECISIONS 8.3): the fact stays as a record and shows the value that holds now.
         "Total employees is now 3,050": [
             [chatkit.call("propose_plan", "p", steps=[f"Set the total employee count to 3,050 [{total}]", "Answer"], changes=[],
                           findings=f"[{total}] states 2,903.")],

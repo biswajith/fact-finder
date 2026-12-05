@@ -1,4 +1,4 @@
-"""Score a run against a reference list by source ID (docs/DECISIONS.md 12.5).
+"""Score a run against a reference list by source ID (docs/DECISIONS.md 12.3).
 
 A reference fact is found when the run has a fact citing its main (first) ID, and found
 under the right code when that fact has the reference code or one of its alternates.

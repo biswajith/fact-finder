@@ -210,7 +210,7 @@ def _not_made_note(s: TurnState) -> list[Rec]:
 
 def _all_ticked(s: TurnState, r: Round) -> bool:
     """The round only ticked steps off, every step is done, and every listed change is made: nothing is left to look up or
-    change, so the reply is written at once (DECISIONS 9.33). Before, one more loop call wrote a draft that compose then
+    change, so the reply is written at once (DECISIONS 9.26). Before, one more loop call wrote a draft that compose then
     replaced: 1 to 3 s a turn, and once 24 s when OpenAI was slow."""
     plan = s.ctx.plan
     return (s.effort is not None and bool(r.calls) and all(c.name == UPDATE_PLAN_TOOL.name for c in r.calls)

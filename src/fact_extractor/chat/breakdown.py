@@ -1,4 +1,4 @@
-"""The question's parts: before the planner's first lookup, what the answer is made of, each part searched (DECISIONS 9.32).
+"""The question's parts: before the planner's first lookup, what the answer is made of, each part searched (DECISIONS 9.25).
 
 The planner runs without reasoning (9.6) and turned the question's own words into searches. Asked the three-year contract
 value, it searched "three year contract value" and never looked for the yearly figure the total is computed from, so it

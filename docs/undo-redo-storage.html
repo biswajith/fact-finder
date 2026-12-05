@@ -110,7 +110,7 @@ pre .bad { color: var(--bad); }
   <li><b>The build is untouched:</b> <code>build/facts.json</code>, <code>build/conflicts.json</code>, <code>build/report.json</code> and every document result under <code>_docs/</code> stay as they were written.</li>
   <li><b>No "current state" file exists.</b> The effective facts, conflicts and current values are replayed in memory by <code>ledger/replay.py</code>, and kept until one of the files they come from changes.</li>
   <li><b>Two things do write files after an undo:</b> undoing a rejected relation rebuilds <code>build/</code>, and any undo can make a summary stale, which rewrites <code>ledger/summaries.json</code> in the background. See <a href="#edges">below</a>.</li>
-  <li><b>No redo, by decision.</b> <code>Ledger.undo()</code> refuses an <code>undo</code> line as its target, and <code>docs/DECISIONS.md</code> lists "Undo of an undo" as not allowed (section 9, rule 2, and the rejected list, item 33).</li>
+  <li><b>No redo, by decision.</b> <code>Ledger.undo()</code> refuses an <code>undo</code> line as its target, and <code>docs/DECISIONS.md</code> lists "Undo of an undo" as not allowed (entry 9.1, and R32 in its rejected list).</li>
 </ul>
 </section>
 
@@ -241,7 +241,7 @@ pre .bad { color: var(--bad); }
   </div>
   <div><b>Redo undoes the undo</b>
     <p>Redo appends an <code>undo</code> whose target is an <code>undo</code> line. <code>live_entries()</code> would already honour it: a cancelled undo no longer cancels its target. Only <code>Ledger.undo()</code> refuses it.</p>
-    <p>This reverses decision 33 in <code>DECISIONS.md</code>, and the Changes page would have to show changes that are undone, then live again.</p>
+    <p>This reverses R32 in <code>DECISIONS.md</code>, and the Changes page would have to show changes that are undone, then live again.</p>
   </div>
 </div>
 <p>Either way, the files change very little:</p>

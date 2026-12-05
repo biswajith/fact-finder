@@ -6,7 +6,7 @@ same day; the first slice is built (see "Build plan"). A clickable mock is in `w
 ## The idea
 
 Today the Overview shows eight summary sections that the code fixes (`summaries/sections.py`). Their prompts, rows and fact
-categories are the same for every bid. The reader can only arrange them (`summaries/layout.py`, DECISIONS 10.11).
+categories are the same for every bid. The reader can only arrange them (`summaries/layout.py`, DECISIONS 14.11).
 
 The proposal: every card on the Overview is a **widget**, a summary written by the model from a prompt. Nothing about which
 widgets exist is fixed in code. The reader can add a widget on demand, keep it on the bid, and save it to a library that
@@ -57,7 +57,7 @@ custom widget's instance lives beside them.
 
 ### Layout
 
-`overview.json` names instances instead of fixed card keys. The rules of DECISIONS 10.11 stay: a widget added later goes at
+`overview.json` names instances instead of fixed card keys. The rules of DECISIONS 14.11 stay: a widget added later goes at
 the end of a saved layout; one that no longer exists is dropped on read; saves are kept in order.
 
 ### Library
@@ -170,7 +170,7 @@ Phases 1 and 2 mostly join existing parts. Phases 3 and 4 are the real new work.
 ## Build plan: the first slice (2026-12-03)
 
 Accepted to build. The first slice gets widgets working end to end; the rest of the phases follow. Built 2026-12-03:
-DECISIONS 10.12 records what was built and why.
+DECISIONS 14.12 records what was built and why.
 
 **Parity first.** The built-in cards stay on today's code path: `SummaryService`, its prompts and `summaries.json` are not
 touched, so phase 1's refactor is not needed for parity and is dropped. Widgets are a layer beside the summaries. A bid

@@ -10,11 +10,11 @@ Sources: a path with a line is on `main`, relative to `src/fact_extractor/` unle
 
 ## What this reverses
 
-- **17.16** (2026-11-30) removed DeepEval along with goldset. The reasons were goldset's: a reference written by the same model,
+- **12.13** (2026-11-30) removed DeepEval along with goldset. The reasons were goldset's: a reference written by the same model,
   1,300 to 1,600 calls per RFP, never run live. None of them is about DeepEval as a runner. This plan brings DeepEval back
-  **without** goldset and adds a DECISIONS entry that supersedes the DeepEval half of 17.16.
-- **Rejected 19, "DeepEval with its own matcher"**, still holds. Where the stored outputs allow it, a DeepEval metric rebuilds one
-  item and calls the existing scorer, as `ReferenceFound` called `score.score` (12.8). Where they do not (chat, see below), it
+  **without** goldset and adds a DECISIONS entry that supersedes the DeepEval half of 12.13.
+- **R18, "DeepEval with its own matcher"**, still holds. Where the stored outputs allow it, a DeepEval metric rebuilds one
+  item and calls the existing scorer, as `ReferenceFound` called `score.score` (12.6). Where they do not (chat, see below), it
   reads the verdict the scorer stored. DeepEval reports. It never judges in a second way.
 - **12.9**: a model's grading is untrusted until it is checked against hand labels. So the plan has two phases. Phase 1 runs
   the existing checks under DeepEval with no model calls. Phase 2 adds model-graded metrics, and each one reports as
@@ -123,7 +123,7 @@ Read from the installed package, not from memory.
    | matrix | `len(found)` and `len(place_right)` for the two metrics; `blocks_found` less `kind_wrong`; `parts_found` less `limit_wrong` |
    | `chat` | the count of `passed` results, from a scripted `chat_eval.run` |
 
-8. **Docs and cleanup**: a DECISIONS entry (superseding the DeepEval half of 17.16, and marking 12.8 as back), GOAL.md (its
+8. **Docs and cleanup**: a DECISIONS entry (superseding the DeepEval half of 12.13, and marking 12.6 as back), GOAL.md (its
    opening says DeepEval was removed), README "Evals", `docs/unit-labels.md`, `evals/matrix/README.md`. Delete what the change
    makes obsolete: `evals/matrix/score.py` if `test_matrix.py` replaces it (open question 5).
 

@@ -1,4 +1,4 @@
-"""What the pages show besides text (DECISIONS 1.17): a picture of a document, a document's pictures with their
+"""What the pages show besides text (DECISIONS 1.16): a picture of a document, a document's pictures with their
 readings, the whole table a row belongs to, and the pictures and tables an Overview row's facts come from.
 
 Everything here is worked out from the stored units and the facts' citations: no model call, nothing stored. A picture

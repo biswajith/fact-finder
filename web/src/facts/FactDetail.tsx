@@ -61,7 +61,7 @@ function Actions({ bid, fact, onEdit, onAsk }: { bid: string; fact: Fact; onEdit
 }
 
 /** The key's current value, when it is no longer the one this fact states: the fact stays as a record of what its source
- * said, and the value that holds now is shown with it (DECISIONS 8.6). */
+ * said, and the value that holds now is shown with it (DECISIONS 8.3). */
 function ValueNow({ bid, fact, now }: { bid: string; fact: Fact; now: NonNullable<Fact['value_now']> }) {
   return (
     <div className={styles.now} role="note" aria-label="Current value">

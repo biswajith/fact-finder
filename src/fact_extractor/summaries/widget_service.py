@@ -1,6 +1,6 @@
 """Writing the Overview widgets of every bid (docs/overview-widgets-proposal.md).
 
-A widget is written with the chat's write-up pipeline (plan, check, write: DECISIONS 1.18), or as a table (`table.py`,
+A widget is written with the chat's write-up pipeline (plan, check, write: DECISIONS 1.17), or as a table (`table.py`,
 one row for each item, each row checked), from the facts its scope selects. What was written is kept with a fingerprint
 of those facts and the definition's version: either changing makes it out of date. Widgets are written one at a time for each bid, in the background; a failed write keeps what was
 written before and records the error. A widget pinned from the chat keeps the write-up, chart or table it was pinned with.

@@ -1,4 +1,4 @@
-"""What a winning fact points to (chat/winners.py, DECISIONS 9.35): when a lookup returns a replaced fact, one call works out
+"""What a winning fact points to (chat/winners.py, DECISIONS 9.28): when a lookup returns a replaced fact, one call works out
 what the fact that replaced it needs looked up, and that search runs before the planner goes on. The chat model is scripted;
 no model is called."""
 
@@ -30,7 +30,7 @@ async def test_a_replaced_fact_in_a_lookup_has_its_winner_followed_before_the_pl
                          ["Done."], ["Done."], ["Done."])
     events = await run_chat(ledger, summaries(), model, QUESTION, planning("never"), settings=OFF)
     follow = model.chat_calls[1]
-    assert follow.tools == () and follow.effort == "low"  # reasoning, no tools (DECISIONS 9.6)
+    assert follow.tools == () and follow.effort == "low"  # reasoning, no tools (DECISIONS 9.4)
     asked = follow.messages[-1]["content"]
     assert asked.startswith(f"The question: {QUESTION}") and f"Won: Contacting anyone but the named contact" in asked
     planner = model.seen[2]  # the planner's next round sees the search and the note

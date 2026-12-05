@@ -3,7 +3,7 @@
 A result lives in `runs/_docs/<doc>/<result>/` and is found by the document's ID, the SHA-256 of its file and the
 pipeline version, in `runs/_docs/index.json`: one small file read, no scan of the folders. The version is the
 extraction code's version and the playbook's own `name@version`, so changing one playbook does not orphan the results
-of the others (DECISIONS 2.20). A new extraction happens only on request and is stored beside the old one; the newest
+of the others (DECISIONS 2.19). A new extraction happens only on request and is stored beside the old one; the newest
 result for a key is the one found.
 """
 

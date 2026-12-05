@@ -14,7 +14,7 @@ their changes (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 | raised      | the chat agent                                               | `k_` + 8 hex digits        |
 
 An option's changes are ledger changes (`edit`, `delete`, `set_value`). An option whose words promise something carries
-the change that does it (DECISIONS 9.14); an option that only keeps things as they are has none.
+the change that does it (DECISIONS 9.11); an option that only keeps things as they are has none.
 """
 
 from __future__ import annotations

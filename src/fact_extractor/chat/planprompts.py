@@ -50,12 +50,12 @@ IN_CONFLICT_PLANNING = load(_pkg, "prompts/plan-in-conflict-planning.md", slots=
 
 PLANNING_OVER = load(_pkg, "prompts/plan-over.md")
 
-# The plan was one step, the answer, from what the lookups returned (DECISIONS 9.33): no tool runs after planning.
+# The plan was one step, the answer, from what the lookups returned (DECISIONS 9.26): no tool runs after planning.
 ANSWER_NOW = load(_pkg, "prompts/plan-answer-now.md")
 
 EXECUTE_PROMPT = load(_pkg, "prompts/plan-execute.md", slots=("steps",))
 
-# What the next message is handed of the facts planning read (DECISIONS 9.39): after a yes, and after a question to the customer.
+# What the next message is handed of the facts planning read (DECISIONS 9.32): after a yes, and after a question to the customer.
 READ_FACTS = load(_pkg, "prompts/plan-read.md", slots=("facts",))
 
 ASKED_PROMPT = load(_pkg, "prompts/plan-asked.md", slots=("question", "facts"))

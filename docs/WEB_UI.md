@@ -37,7 +37,7 @@ React Router URLs. The server serves `index.html` for any path that is not under
 | `/` | Bids | The bids in a table: name, customer, due, documents, facts, status (Documents or Read), changed. Search. New bid |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
-| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then the cards in two columns: Key dates as a timeline (the next day marked) and a card for each summary section. Every card, summary or widget, is drawn the same way: title and status, a ⋯ menu (Hide, and a widget's own actions), its rows (four, then "Show N more rows"), the tables its rows cite listed once, and one footer line with what was checked and its link. A view picker (All, Bid, After award) and Update summaries. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses, corrects them in words, and can try it after each correction to see what it writes) or take one from the library (DECISIONS 10.11, 10.12) |
+| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then the cards in two columns: Key dates as a timeline (the next day marked) and a card for each summary section. Every card, summary or widget, is drawn the same way: title and status, a ⋯ menu (Hide, and a widget's own actions), its rows (four, then "Show N more rows"), the tables its rows cite listed once, and one footer line with what was checked and its link. A view picker (All, Bid, After award) and Update summaries. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses, corrects them in words, and can try it after each correction to see what it writes) or take one from the library (DECISIONS 14.11, 14.12) |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
 | `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
 | `/bids/:bid/conflicts` | Conflicts | One inbox for every origin |
@@ -107,7 +107,7 @@ value and an optional reason, and is one change that the Changes page can undo.
 
 A fact whose key's current value is no longer its own (set on this page or by the chat, or settled from another source) shows
 it in its row ("Now $210,000" and the status) and in its panel, with the value it states marked as the record's and a link to
-the value here (`value_now`, DECISIONS 8.6).
+the value here (`value_now`, DECISIONS 8.3).
 
 ### Changes
 
@@ -214,7 +214,7 @@ pair check, the build, then every summary section.
 | `changed` | `what`: `facts`, `conflicts`, `summaries` | The page must reload these |
 | `conflict` | `conflict_id` | The agent raised a conflict for the customer to choose |
 | `error` | `message` | Something failed; the stream still ends with `done` |
-| `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.38) |
+| `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.31) |
 
 The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
 `useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status (the steps done and not done, and in the tray each change the plan would make) and the report under a reply ("What changed"), and `Markdown.tsx` draws the reply with its
@@ -259,7 +259,7 @@ values); sections that already have rows are written again in the background, on
 
 Eight sections, all written as the last step of reading a bid (`summaries/sections.py:ON_READ`): buyer, submission, gates,
 scoring, clarifications, contract, requirements, and Key dates (one row per event). Each has fixed rows, and each row cites the
-facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.17). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
+facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.16). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
 shows those facts, marked "Not verified" with the figure that failed (`summaries/check.py`). A deleted or replaced fact never
 feeds a section.
 
@@ -267,7 +267,7 @@ feeds a section.
 bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
 facts and recomputes table comparisons; a WRITE call turns the checked plan into prose. It is stored under the bid's `chat/`
 folder and shown where the reply says `[[summary:ID]]`, and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
-DECISIONS 1.18).
+DECISIONS 1.17).
 
 ## 7. Files on disk
 

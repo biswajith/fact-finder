@@ -5,7 +5,7 @@ affordable, and a plan. Nothing here is built into the product: no file under `s
 `poc/chatspeed/`, the POC cases in `evals/chat/speed-*.yaml`.
 
 Read with [CHAT.md](CHAT.md) (the design) and [DECISIONS.md](DECISIONS.md) section 9 (why each rule exists). An earlier
-plan, [chat-speed-plan.md](chat-speed-plan.md), became DECISIONS 9.33; this review starts from the code after it.
+plan, [chat-speed-plan.md](chat-speed-plan.md), became DECISIONS 9.26; this review starts from the code after it.
 
 ## 1. Summary
 
@@ -37,7 +37,7 @@ Total spend of this review: **375 model calls, about $0.27** (section 2).
 
 - **Cases** (`evals/chat/speed-durham.yaml`, `speed-caldera.yaml`, `speed-durham-changes.yaml`): one of each shape of
   turn. A lookup, the long table of the brief ("Show a table of all vendor commitments that apply post award…"), a Gantt
-  chart, a picture question, the Caldera contract value (the computed value of DECISIONS 9.31/9.32), the Caldera mandatory
+  chart, a picture question, the Caldera contract value (the computed value of DECISIONS 9.24/9.25), the Caldera mandatory
   list (9.37), a note on a fact, and a value change on our notes. Their checks only say the feature still worked (a table
   with citations, a `[[chart:` marker, a `[[source:` marker, 168,000, the edit made). They are not a quality set.
 - **Runner** (`poc/chatspeed/run.py`): `chat_eval.run` as `fact-extractor eval chat` calls it, with the chat model wrapped
@@ -304,7 +304,7 @@ What the logs show:
   turns and gives one answer in place of two. Not built or measured. Port: yes.
 - **10. A cheaper PLAN call** (study). PLAN is about 70% of the tool's time. `EFFORT = "medium"` covers both calls, and
   its comment records a failure of the *writer* at low. Whether PLAN can run at low is an open measurement (its claims are
-  checked by code after it, DECISIONS 1.18): replay recorded PLAN requests at low and compare the claims kept, dropped and
+  checked by code after it, DECISIONS 1.17): replay recorded PLAN requests at low and compare the claims kept, dropped and
   corrected. Not run here. Port: yes (one call's effort).
 - **Not proposed**: skipping the breakdown and the lookups for a whole-bid write-up. It would save 5 to 11 s, but only a
   router could know the message is one (9.17, 9.26), and adding "or a write-up" to item 2's sentence would also take the
@@ -379,7 +379,7 @@ case fails that passed before.
 3. Item 3c (built in its own commit; not yet measured) on its own, after the others: `durham.yaml` change, records, conflict and ambiguous kinds × 3. No regression
    means also: `asks` cases still ask, and no fact changes without a listed change.
 - **Remove once landed**: the `r.draft` fallback path that shows a held draft when compose fails becomes "run the round
-  again" (one path, shared with `_all_ticked`); DECISIONS 9.33 and CHAT.md section 6 reworded; the `NO_CHANGES` refusal
+  again" (one path, shared with `_all_ticked`); DECISIONS 9.26 and CHAT.md section 6 reworded; the `NO_CHANGES` refusal
   text if 3c lands (done with 3c).
 - **Port**: three small behaviours to copy; recorded answers for the cut draft call.
 

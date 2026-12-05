@@ -1,4 +1,4 @@
-"""Reading pictures (DECISIONS 1.16): one call a picture, a stored reading reused by the hash of the image, reading
+"""Reading pictures (DECISIONS 1.15): one call a picture, a stored reading reused by the hash of the image, reading
 units after their picture, and a picture that cannot be read left as it was."""
 
 from __future__ import annotations

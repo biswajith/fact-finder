@@ -1,4 +1,4 @@
-"""The embedding model: texts to vectors, for the chat's search by meaning (chat/vectors.py, DECISIONS 9.31).
+"""The embedding model: texts to vectors, for the chat's search by meaning (chat/vectors.py, DECISIONS 9.24).
 
 OpenAI's embeddings API, at a reduced size (`dimensions`): a bid's few hundred facts fit in memory and are compared there;
 nothing is stored at OpenAI. The SDK is imported when a client is built, and it does not retry: a failed call leaves the

@@ -1,4 +1,4 @@
-"""PICTURE: one model call per picture unit says what the picture is and what it shows (DECISIONS 1.16).
+"""PICTURE: one model call per picture unit says what the picture is and what it shows (DECISIONS 1.15).
 
 The answer is closed where it can be (the kind of picture, whether it carries information) and one line per piece
 of information otherwise. Each line becomes a `reading` unit (`p4.f1.1`, `p4.f1.2`, ...) right after its picture,

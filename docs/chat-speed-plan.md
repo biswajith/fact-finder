@@ -1,14 +1,14 @@
 # Chat speed plan (2026-12-02)
 
 **Outcome (after review):** built changes 1 (in the stricter form below), 2 and the first-token logging of 4; deferred the
-stall retry of 4 and change 3. Recorded as DECISIONS 9.33. The review's findings that changed change 1: an empty `changes`
+stall retry of 4 and change 3. Recorded as DECISIONS 9.26. The review's findings that changed change 1: an empty `changes`
 does not mean nothing changes (add and raise need no entry); a scan of the step text for tool names would not fire; the
 explore prompt said the opposite of `ready`. So change 1 needs a one-step plan, a closed `answer_only` (the explore prompt now
 asks for it), no assumption, a plan from `propose_plan`, a compose step, and every named fact read with its text.
 
 Goal: a planned chat turn takes about 8 s instead of 14 s for a question that only reads, and about 1.5 s less for one
 that changes facts, without losing accuracy. The plan, the stop for changes, the judge, the listed-changes rule, the search
-by meaning and the breakdown stay (DECISIONS 9.18-9.25, 9.31, 9.32). Testing is manual (the user's call); no model eval run.
+by meaning and the breakdown stay (DECISIONS 9.14 to 9.19, 9.24, 9.25). Testing is manual (the user's call); no model eval run.
 
 ## Where the time goes today
 
@@ -42,7 +42,7 @@ In `turn._explore`, after `take`, when the plan does not wait (`ask_reason` empt
 - the steps name no tool that makes something (`chart`, `summarise`, `generate_summary`) — checked by name in the step text,
   as a second guard on `ready`.
 
-Fast path: SHOW the plan as now (D 9.25: every message gets a plan), mark every step done (the plan event shows them done),
+Fast path: SHOW the plan as now (D 9.14: every message gets a plan), mark every step done (the plan event shows them done),
 then go straight to the compose call with the explored conversation plus the shown plan, with no loop rounds. A failed
 compose falls back to running the loop as today (no draft exists to fall back on). Logged: `route` note "answered from
 the lookups".
@@ -89,5 +89,5 @@ with reasoning; meaning search; the breakdown idea; round limits.
 
 ## Docs
 
-DECISIONS 9.33 (fast path, no draft, leaner breakdown, first token and stall retry), CHAT.md, the recorded prompts
+DECISIONS 9.26 (fast path, no draft, leaner breakdown, first token and stall retry), CHAT.md, the recorded prompts
 (`propose_plan` gains `ready`).

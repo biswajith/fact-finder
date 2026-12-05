@@ -23,17 +23,17 @@ The design (5.2 to 5.6) does not change. One commit, dee5d51, changed the invent
 
 | Change in dee5d51 | Effect on this plan |
 |---|---|
-| New call: the question's parts (`chat/breakdown.py`, DECISIONS 9.32): `BREAKDOWN_SYSTEM`, `NOTE` | two chat texts; `asked_with` builds the user message from the bid's value names and the customer's earlier questions (data, stays in code) |
-| New call: what a winning fact points to (`chat/winners.py`, DECISIONS 9.35): `WINNERS_SYSTEM`, `NOTE` | two chat texts; user message in code |
-| New call: our plans against the buyer's rules (`bid/breaches.py`, DECISIONS 7.33): `RULES_SYSTEM`, `rules_task` | a bid prompt, asked through `CallSpec("RULES")` with its own system; its answer is stored in `answers/breaches.json` (a phase 1 row) |
-| `ANSWER_NOW` (`chat/planprompts.py`, DECISIONS 9.33): the one-step answer written at once | one more planning text |
+| New call: the question's parts (`chat/breakdown.py`, DECISIONS 9.25): `BREAKDOWN_SYSTEM`, `NOTE` | two chat texts; `asked_with` builds the user message from the bid's value names and the customer's earlier questions (data, stays in code) |
+| New call: what a winning fact points to (`chat/winners.py`, DECISIONS 9.28): `WINNERS_SYSTEM`, `NOTE` | two chat texts; user message in code |
+| New call: our plans against the buyer's rules (`bid/breaches.py`, DECISIONS 7.32): `RULES_SYSTEM`, `rules_task` | a bid prompt, asked through `CallSpec("RULES")` with its own system; its answer is stored in `answers/breaches.json` (a phase 1 row) |
+| `ANSWER_NOW` (`chat/planprompts.py`, DECISIONS 9.26): the one-step answer written at once | one more planning text |
 | `CHART` tool description (`chat/tooltext.py`, the `chart` tool in `tools_chart.py`) | 23 tool descriptions, not 22; `SEARCH` was reworded |
 | Chat rules 17 (charts) and 18 (replaced facts); rule 3 and rule 11 reworded; `SYSTEM_PROMPT` is 13,428 characters, not 11,446 | the 16-rule wording in 4.8 and the phase 4 text is now 18 rules |
 | `COMPOSE_INSTRUCTION` reworded (rule uses, what happens when a rule is broken, roles named by a fact) | size only |
 | RELATE: a spoken unit is led by `(speaker, side)` (`relate.said`, `_SIDE_WORDS`); `SYSTEM` is 2,221 characters | one more variant in the snapshot: units with a speaker and each side |
 | `group_task` always takes `doc_labels` (no `None` branch) | the GROUP variants in the snapshot |
 | `tests/chat/test_chat_bytes.py` was deleted | the pins that remain are listed in the phase 0 section; docs that still name the file (`docs/CHAT.md` 66 and 291, `docs/DECISIONS.md` 561 and 1101) are stale |
-| `llm/chat.py` repeats a runaway tool call once (DECISIONS 9.30) | no new text: the same request is sent again, so nothing to move |
+| `llm/chat.py` repeats a runaway tool call once (DECISIONS 9.23) | no new text: the same request is sent again, so nothing to move |
 | `chat/fastpath.py` | sends no text of its own (it decides whether `ANSWER_NOW` is used) |
 
 Checked and unchanged: the playbooks and `definitions.py`, `extract/*` tasks, PICTURE, the pair check, the summaries, the
@@ -109,7 +109,7 @@ conversation, so they move with their systems (each has slots).
 1. **A prompt edit does not reach what is already stored.** An extracted document is pinned in the bid manifest and
    never re-read by the app (`bid/process.py`, `Reader.run`). The result store is shared and keyed by
    `extract.VERSION` (now `x-6`), so a new bid with the same file reuses the old reading until someone bumps that
-   version by hand, as DECISIONS 3.12 asks whenever prompts change. A reissue copies votes and statements from the previous result. `relate_again`
+   version by hand, as DECISIONS 3.11 asks whenever prompts change. A reissue copies votes and statements from the previous result. `relate_again`
    rewrites `relations.json` inside the old result. GROUP, pair-check, summary, CLASSIFY, WHO, SPEAKERS, matrix and
    write-up answers carry no record of their prompt. PICTURE readings are reused under `pic-3` until someone
    remembers to bump `READ_VERSION`, and split mode's layer versions are bumped by hand the same way. Three
@@ -126,7 +126,7 @@ conversation, so they move with their systems (each has slots).
    CROSSWALK, PLACE and the annotator. The write-up and the chat have it.
 6. `rfp.md` and `reissued-rfp.md` share a body; the f-string frame repeats the reader text a third time.
 7. No code reads a playbook's `sections`; two playbooks name sections that do not exist.
-8. Stale text: DECISIONS 9.3 and `docs/CHAT.md` (lines 36 and 180) say rules 1–15 (there are 18; the docstring of
+8. Stale text: DECISIONS 9.2 and `docs/CHAT.md` (lines 36 and 180) say rules 1–15 (there are 18; the docstring of
    `chat/prompt.py` was fixed in dee5d51); chat rule 8 omits `dates`; `definitions.py` names `units.SYSTEM`, which is
    gone; `docs/CHAT.md` and DECISIONS name `tests/chat/test_chat_bytes.py`, which was deleted.
 
@@ -359,7 +359,7 @@ Findings 3 to 8, one commit each, each with a before and after on the measures t
 (`eval labels`) for reading prompts, `fact-extractor eval chat` for chat texts, the matrix scorer for matrix prompts.
 These call a model, so each needs a yes first. The snapshot and the recorded hashes change with each, on purpose.
 
-Until a decision below changes it, DECISIONS 3.12 stands: a fix to a reading prompt (round-one system, LABEL, STATE,
+Until a decision below changes it, DECISIONS 3.11 stands: a fix to a reading prompt (round-one system, LABEL, STATE,
 CHECK, XREF) bumps `extract.VERSION` in the same commit, and a PICTURE fix bumps `READ_VERSION`.
 
 Candidates that phase 1 makes possible, each its own decision:

@@ -1,4 +1,4 @@
-"""A whole table from its row units (DECISIONS 1.17): its rows joined over page breaks, its header and cells rebuilt from
+"""A whole table from its row units (DECISIONS 1.16): its rows joined over page breaks, its header and cells rebuilt from
 each row's "Header: value | ..." text (`read.split.table_row_text`), and its "Table ..." caption.
 
 Pure functions over units: the API shows tables with them, and a chat write-up recomputes a comparison from them.

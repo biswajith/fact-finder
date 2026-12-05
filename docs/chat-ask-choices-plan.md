@@ -68,7 +68,7 @@ what was wrong, and what to send instead. The wording is a draft; the tests asse
 - The round loop stops after it, like a plan that waits (`rounds.py`, `r.waiting`): no more tool rounds, no compose. The
   reply text is the question.
 - The stored reply gets `ask: {ask_id, question, kind, options: [{id, label, detail}]}`, and `planning.status` is `ASKED`,
-  so the next message is routed as the answer to the chat's own question (`asked_route`, DECISIONS 9.39).
+  so the next message is routed as the answer to the chat's own question (`asked_route`, DECISIONS 9.32).
 
 ### Labels (code only)
 

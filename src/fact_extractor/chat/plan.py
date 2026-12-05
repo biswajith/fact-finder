@@ -99,7 +99,7 @@ class Route:
     ask_reason: str = ""  # why the plan waits for a yes
     assumed: str = ""  # what the plan takes for granted that the customer did not say
     status: str = ""  # "", AWAITING, ASKED, "approved", "cancelled"
-    read: list[str] = field(default_factory=list)  # IDs of the facts planning read in full, for the next message (DECISIONS 9.39)
+    read: list[str] = field(default_factory=list)  # IDs of the facts planning read in full, for the next message (DECISIONS 9.32)
     feedback: Rec | None = None  # the judge's verdict on the customer's reply to the plan
 
     def add_note(self, note: str) -> None:

@@ -15,7 +15,7 @@ ConflictStatus = Literal["open", "resolved"]
 @dataclass(frozen=True)
 class ConflictOption:
     """One way to settle a conflict. `changes` are the ledger changes choosing it makes (`edit`, `delete`, `set_value`);
-    an option that promises something in its words carries the change that does it (DECISIONS 9.14)."""
+    an option that promises something in its words carries the change that does it (DECISIONS 9.11)."""
 
     label: str
     changes: tuple[Mapping[str, Json], ...] = ()

@@ -1,4 +1,4 @@
-"""RULES (bid/breaches.py): our plans against the buyer's rules, whichever document came first (DECISIONS 7.33)."""
+"""RULES (bid/breaches.py): our plans against the buyer's rules, whichever document came first (DECISIONS 7.32)."""
 
 import json
 import re

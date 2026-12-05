@@ -1,4 +1,4 @@
-// Which pictures and tables a fact's citations lead to (DECISIONS 1.17), worked out from the citations' kinds alone.
+// Which pictures and tables a fact's citations lead to (DECISIONS 1.16), worked out from the citations' kinds alone.
 import type { Citation } from '../api/types';
 
 export const FOLD_ROWS = 12; // a whole table with more rows than this starts folded

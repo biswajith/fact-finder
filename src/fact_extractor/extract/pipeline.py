@@ -47,11 +47,11 @@ from .state import Parsed, parse_statements, state_task
 # x-2: LABEL also lists the names each unit mentions (people, organisations, teams, systems, workstreams), voted by
 #      majority; a fact stores what its units mention as `mentions` (domain/names.py joins the names of a bid).
 # x-3: a picture in a Word or PDF file is a unit (`p3.f1`, text `(picture)` or `(picture: <alt text>)`); the IDs of
-#      the text around it do not change (DECISIONS 1.15). The prompts are those of x-2.
+#      the text around it do not change (DECISIONS 1.14). The prompts are those of x-2.
 # x-4: a picture is read (PICTURE, extract/pictures.py): its unit says what it is, `(picture, diagram: <title>)`, and
-#      each line of its reading is a `reading` unit after it (`p3.f1.1`), labelled like any unit (DECISIONS 1.16).
+#      each line of its reading is a `reading` unit after it (`p3.f1.1`), labelled like any unit (DECISIONS 1.15).
 # x-5: a picture unit is never a fact, and a reading line whose words all stand inside another line of the same
-#      reading is not a unit (DECISIONS 1.16). The prompts are those of x-4.
+#      reading is not a unit (DECISIONS 1.15). The prompts are those of x-4.
 # x-6: a STATE line is `ID|statement|IDs`: the statement names the other units it took a figure, a name or a condition
 #      from; a fact stores the ones it kept as `uses`, and the report lists the statements refused and why.
 VERSION = "x-6"

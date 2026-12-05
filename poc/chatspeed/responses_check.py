@@ -1,5 +1,5 @@
 """POC of docs/chat-speed-review.md: does /v1/responses take function tools together with a reasoning effort for the chat
-model? Chat Completions refuses it (DECISIONS 9.6) and its error names /v1/responses. One small call; spends API tokens.
+model? Chat Completions refuses it (DECISIONS 9.4) and its error names /v1/responses. One small call; spends API tokens.
 
     uv run python poc/chatspeed/responses_check.py
 """

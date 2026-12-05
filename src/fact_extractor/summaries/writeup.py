@@ -1,4 +1,4 @@
-"""A write-up: a summary in sections the chat writes when the customer asks for one (DECISIONS 1.18).
+"""A write-up: a summary in sections the chat writes when the customer asks for one (DECISIONS 1.17).
 
 It is written from the bid's facts, never from a document, in three steps (the split mode of the picture POC, deleted 2026-12-02):
 1. PLAN (one model call): sections, each with the pictures and tables to show under it, the takeaway, and claims, each

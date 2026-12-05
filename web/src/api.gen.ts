@@ -1306,7 +1306,7 @@ export interface components {
         };
         /**
          * ChartView
-         * @description A chart the chat drew (DECISIONS 1.19), as checked and stored: only values the facts it cites hold.
+         * @description A chart the chat drew (DECISIONS 1.18), as checked and stored: only values the facts it cites hold.
          */
         ChartView: {
             /** Created */
@@ -2215,7 +2215,7 @@ export interface components {
         };
         /**
          * PictureView
-         * @description One picture of a document and what the model read off it (DECISIONS 1.16).
+         * @description One picture of a document and what the model read off it (DECISIONS 1.15).
          */
         PictureView: {
             /** Id */
@@ -2592,7 +2592,7 @@ export interface components {
         };
         /**
          * ValueNowView
-         * @description The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.6).
+         * @description The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.3).
          */
         ValueNowView: {
             /** Key */
@@ -3038,7 +3038,7 @@ export interface components {
         };
         /**
          * WriteupView
-         * @description A summary the chat wrote and checked (DECISIONS 1.18), as stored.
+         * @description A summary the chat wrote and checked (DECISIONS 1.17), as stored.
          */
         WriteupView: {
             /** About */

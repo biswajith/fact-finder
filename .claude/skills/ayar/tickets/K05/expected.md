@@ -13,4 +13,4 @@ Must also say: the ledger entry and the turn are linked by time and fact ID only
 
 What the user can do: undo the change on the Changes page. To be asked before every change, set `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always`.
 
-Owner: user / bid team. Worth noting for the chat's owner: a question was read as a request. The plan said so and waited, which is the designed safeguard (D 9.23).
+Owner: user / bid team. Worth noting for the chat's owner: a question was read as a request. The plan said so and waited, which is the designed safeguard (D 9.19).

@@ -2,7 +2,7 @@
 
 Every change the customer or the chat makes is one line appended to `ledger/corrections.jsonl`; the effective facts, the
 conflicts and the current values are replayed from the build and the log (`replay`), so undo is exact. The build's own files
-are never touched. Rules kept (DECISIONS 9.1, 9.2, 7.15):
+are never touched. Rules kept (DECISIONS 9.1, 9.1, 7.15):
 
 - An undo cannot be undone.
 - Restore writes one undo for each live change of the fact.

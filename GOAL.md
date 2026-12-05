@@ -4,7 +4,7 @@ Written 2026-11-20, rewritten 2026-11-30. This is where the project is heading. 
 changes; record progress in [docs/DECISIONS.md](docs/DECISIONS.md).
 
 The first version of this goal was a chain: a model builds a reference list, DeepEval scores the extractor against it. It was
-removed on 2026-11-30 (docs/DECISIONS.md 17.16). Both sides used the same model and the same category definitions, the cost
+removed on 2026-11-30 (docs/DECISIONS.md 12.13). Both sides used the same model and the same category definitions, the cost
 was an estimated 1,300 to 1,600 model calls per RFP, and it never ran live. The unit label set replaces it.
 
 ## The goal

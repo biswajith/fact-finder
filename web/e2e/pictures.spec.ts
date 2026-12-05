@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs';
 import { type APIRequestContext, expect, test } from '@playwright/test';
 import { askChat, fixture, removeBid, resetChat } from './helpers';
 
-// Pictures and tables shown in the app (docs/mocks/pictures, DECISIONS 1.17). The server's scripted picture model reads the
+// Pictures and tables shown in the app (docs/mocks/pictures, DECISIONS 1.16). The server's scripted picture model reads the
 // Word file's picture as a diagram whose first line states a requirement (web/e2e/server.py SCOPE_READING), so the read bid
 // has a fact read from a picture; the file's table gives facts from table rows.
 

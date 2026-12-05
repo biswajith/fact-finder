@@ -27,15 +27,15 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
      a call: **BY DESIGN** (E4). A real requirement: **APP: labelling quality.** Owner: `extract` (the playbook). The
      fix must be a general rule (D 0.4, D 0.5).
    - A `?` vote, or a LABEL call listed in `failed_calls` or `incomplete_calls` of `report.json`: the unit lost a vote
-     (D 2.12, D 2.14). Read that call's `log`. "call failed: rate limited too many times", an API error or a timeout
+     (D 2.11, D 2.13). Read that call's `log`. "call failed: rate limited too many times", an API error or a timeout
      is **NOT APP: provider** when the lost vote decided the label; G4 limits what you can show.
-   - `"="`: a continuation. Its text is on the fact it continues, at most 3 units back (D 2.8). Find that fact: **BY DESIGN.**
+   - `"="`: a continuation. Its text is on the fact it continues, at most 3 units back (D 2.7). Find that fact: **BY DESIGN.**
    - The unit has a code and a fact, but the user does not see it: step 3 and 4, then the filters. "Hide replaced" is
      on by default (D 14.5); the Bid view hides post-award facts unless risky or with an amount (D 14.6): **BY DESIGN**
      (E16 for groups).
 3. **Was it deleted?** Look for the fact ID in `corrections.jsonl` with `op: delete`. `source` says who: `ui` is a
    person, **NOT APP: user action**; `chat` goes to T5; `document` is a later document.
-4. **Is it in a group?** `group_id` on the fact. A list or "same" group shows as one card (D 3.10). The fact exists:
+4. **Is it in a group?** `group_id` on the fact. A list or "same" group shows as one card (D 3.9). The fact exists:
    **BY DESIGN** (E16). The user can ungroup.
 5. **Is its document in the bid at all?** A document with no `result` in `bid.json` contributes nothing: go to T7 or T8.
 
@@ -43,7 +43,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
 
 1. **Wording.** Compare `text`, `text_from` and `source_text` on the fact.
    - `text_from: rfp`: the document's own words are shown, because a figure of the statement was not in the units or
-     the statement dropped a qualifier (D 5.8, D 3.14): **BY DESIGN** (E6).
+     the statement dropped a qualifier (D 5.8, D 3.13): **BY DESIGN** (E6).
    - `text_from: model` with a figure the source does not have: the figure check should have stopped it. **APP**, high
      priority. Owner: `extract`. Attach the `STATE<n>` call of `report.json` whose `output` has the unit ID.
    - The source itself says it: **NOT APP: the document.** Point to the page and unit.
@@ -56,7 +56,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    - `3/3` and wrong: **APP: playbook quality.** Owner: `extract`. Same rule for the fix as T1.2.
 3. **Flags.** `mandatory` and `desirable` come from modal verbs, in code, only for R, S, G, C and X
    (`src/fact_extractor/text/modal.py:9` `BINDS_BIDDER`). "Describe your approach" has no modal verb, so it is not
-   mandatory (D 2.9): **BY DESIGN** (E5). `post-award`, `risk` and `unclear` are voted: check `flags` in `labels.json`.
+   mandatory (D 2.8): **BY DESIGN** (E5). `post-award`, `risk` and `unclear` are voted: check `flags` in `labels.json`.
 4. **Level or side** (a call fact at L3 that should be L2). The level comes from the speaker's side, never from the
    model. Read the speaker's `side` and `acts_for` in `bid.json`. An adviser acting for the buyer counts as the buyer
    (`src/fact_extractor/bid/levels.py:19-20` `the buyer's adviser too`; D 7.23): **BY DESIGN** (E12). The user
@@ -75,13 +75,13 @@ the model writes one row per event, and code checks its date and time against th
 3. `checked: true`, and the row is right about its cited facts, but the facts disagree with each other (one row that
    says so, or two rows for one event with different values). This is not a summary bug. Read the facts' `key` and `value`, then the key's current value (`state.py ... values <key>`).
    - The value is settled in code: the level first, then the later document
-     (`src/fact_extractor/bid/keys.py:10-11` `The source level ranks them`; D 8.5). A lower level never changes a
+     (`src/fact_extractor/bid/keys.py:10-11` `The source level ranks them`; D 8.2). A lower level never changes a
      higher one; both stay and a conflict opens for the user (D 7.3): **BY DESIGN** (E7).
    - Buyer against buyer (levels 1 and 2 with different figures): status `needs_review`, a `key` conflict, a person
      decides (`src/fact_extractor/bid/keys.py:14-15` `needs a person`): **BY DESIGN** (E9).
    - Tell the user which source says what, and which conflict to resolve: the open conflict whose `fact_ids` hold the
      disagreeing facts. Titles repeat; tell conflicts apart by `fact_ids` and `description`.
-   - Editing a fact's text does not change the key's current value. Only `set_value` does (D 8.6). If the user edited
+   - Editing a fact's text does not change the key's current value. Only `set_value` does (D 8.3). If the user edited
      the text and the value did not follow, that is how keys work: tell them to set the value on the Values page.
 4. The row is older than a change the user made: T9.
 5. The value is wrong at its source (the RFP itself gives the other date): **NOT APP: the document.** Point to the
@@ -93,7 +93,7 @@ the model writes one row per event, and code checks its date and time against th
 
 1. Read the conflict in `build/conflicts.json` (or `state.py ... conflicts` for the ones derived from Q facts, whose
    IDs start `q:`). Two conflicts can have the same title: pick by `description`, which quotes the later unit's
-   words, and by `fact_ids`. Note `origin` (check, xref, relate, ladder, pair, consistency, key, raised: D 17.11), `reason`,
+   words, and by `fact_ids`. Note `origin` (check, xref, relate, ladder, pair, consistency, key, raised: D 7.36), `reason`,
    `description`, `fact_ids` and `doc_id`.
 2. By origin:
    - **ladder** or **relate**: a later document's unit was related to an earlier fact. The `description` quotes the
@@ -104,11 +104,11 @@ the model writes one row per event, and code checks its date and time against th
      `d<no>:<unit>|KIND|d<no>:<target>`).
      - The two really disagree: the ladder kept both and asks the user (D 7.3): **BY DESIGN** (E7).
      - The later unit does not speak about the target at all, or is a unit labelled `-`: **APP: RELATE quality.** RELATE
-       answers for every unit, even `-` ones (D 7.10), with one vote (D 7.26), and has never been measured on real data
+       answers for every unit, even `-` ones (D 7.10), with one vote (D 7.25), and has never been measured on real data
        (E30). Do not defend it. The user can choose "Keep the RFP fact", or reject the relation. Owner: `bid` (relate).
-   - **key**: two buyer sources hold different figures for one key (D 8.5): **BY DESIGN** (E9).
+   - **key**: two buyer sources hold different figures for one key (D 8.2): **BY DESIGN** (E9).
    - **check** or **xref**: read the Q fact's `origin` and `xref` in `report.json`. A law cited, or an attachment
-     missing from the PDF, is never an error (D 6.7): if one was flagged, **APP**. A real contradiction inside the
+     missing from the PDF, is never an error (D 6.5): if one was flagged, **APP**. A real contradiction inside the
      document: **NOT APP: the document.**
    - **pair**: `answers/pairs.json` has the probability. 0.7 or more makes a conflict; 0.5 to 0.7 only marks the fact
      `stale = "may conflict"` (`src/fact_extractor/bid/pairs.py:39-40` `REVIEW_BAND = 0.5`). The thresholds are
@@ -127,7 +127,7 @@ the model writes one row per event, and code checks its date and time against th
      `relate_calls` log.
    - RELATE answered `NONE` or `CONFIRMS` for a real disagreement: **APP: RELATE quality** (E30).
    - One of our plans (a call, the notes) breaks a buyer rule: read `answers/breaches.json`. The plan's and the rule's
-     fact IDs must be in `plans` and `rules` (our side's levels 3 and 4; the buyer's G or X at levels 1 and 2, D 7.33).
+     fact IDs must be in `plans` and `rules` (our side's levels 3 and 4; the buyer's G or X at levels 1 and 2, D 7.32).
      Not listed: the rule is not coded G or X, **APP: extract (LABEL)**. Listed, but no pair in `breaks`: **APP: RULES
      quality** (E30). The file is missing or `rules` is empty: the bid was read before RULES, or with no key.
 4. **"It came back."** A later buyer document reopens a conflict the user had resolved, with a note, on purpose (D 7.16): **BY DESIGN.**
@@ -152,29 +152,29 @@ the model writes one row per event, and code checks its date and time against th
      `feedback` has `verdict: approve`: the user said yes. **NOT APP: user approval.** Quote the plan text they were shown.
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
      a record (a call or notes fact), more than one fact, a conflict resolve, or a change that rests on a guess
-     (`src/fact_extractor/chat/plan.py:63-67` `def why_ask`; D 9.23). One edit of one RFP fact runs without asking:
+     (`src/fact_extractor/chat/plan.py:63-67` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
      **BY DESIGN** (E19). `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
    - The change (an `edit`, `delete` or `resolve`) is **not** in the plan's `changes`, yet a `tool` event shows it ran
      with `ok: true`. The guard refuses a change the plan does not list
-     (`src/fact_extractor/chat/guards.py:69-71` `def check_listed`; D 9.22). **APP: guard bypass**, high priority. Owner: `chat`.
+     (`src/fact_extractor/chat/guards.py:69-71` `def check_listed`; D 9.18). **APP: guard bypass**, high priority. Owner: `chat`.
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:35` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:278` `ran without a plan`; D 16.3): **APP (known, unmeasured)**.
-   - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.27).
-     A keyed value should go through `set_value` (D 9.3). **APP (known, measured).** Owner: `chat`.
+       (`src/fact_extractor/chat/turn.py:278` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
+   - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
+     A keyed value should go through `set_value` (D 9.2). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
      back once (E20); an edit that drops figures is
      refused (E21): **BY DESIGN.**
    - "It keeps asking": the setting is `always`, or every plan touches a record, several facts or a conflict: **BY DESIGN** (E19).
    - "It didn't do it": a plan with `status: awaiting_approval` and no approving turn after it. Anything short of a
-     clear yes counts as "revise" (D 9.18): **BY DESIGN.** A `tool` event with `ok: false`: read its `summary`.
-4. Undo is on the Changes page. An undo cannot itself be undone (D 9.2).
+     clear yes counts as "revise" (D 9.15): **BY DESIGN.** A `tool` event with `ok: false`: read its `summary`.
+4. Undo is on the Changes page. An undo cannot itself be undone (D 9.1).
 
 ## T6 "It cost too much"
 
 1. **Reading.** Each document's `report.json`: sum `usage` per call `kind`. An RFP is about 50k output tokens, two
-   thirds of it the three label votes (D 13.3); reasoning makes one label pass about 11k output tokens (D 2.16).
+   thirds of it the three label votes (D 13.3); reasoning makes one label pass about 11k output tokens (D 2.15).
    `cache_hit_calls_2_to_n` is the share of input that calls 2 to n read from the cache. The first call warms the
    cache, so its `cached_tokens` is 0 (D 13.2): **BY DESIGN** (E26).
 2. **Price.** `src/fact_extractor/llm/cost.py:30-33` `"gpt-6-luna": Price(0.10, 0.01, 0.50`: dollars per million
@@ -183,7 +183,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:57` `VERSION = `) or the playbook's version changed (D 3.12, D 2.20):
+   (`src/fact_extractor/extract/pipeline.py:57` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -200,7 +200,7 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:290-291` `status="failed"`). One failed document does not stop the others (D 7.27).
+   (`src/fact_extractor/bid/process.py:290-291` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
      (`src/fact_extractor/bid/manifest.py:249` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
@@ -210,13 +210,13 @@ A reading is a job in the server's memory. The manifest holds only each document
    - "... has N units; the limit is 20000": **BY DESIGN** (T8).
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
-     `failed` in `report.json` and its units get one vote fewer (D 2.14). Look in `failed_calls` and the call's `log`.
+     `failed` in `report.json` and its units get one vote fewer (D 2.13). Look in `failed_calls` and the call's `log`.
 3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:297` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
      Wait. A first step "queue waiting" means an earlier job of the bid is running; jobs run one at a time
-     (`src/fact_extractor/bid/jobs.py:70-71` `an earlier job of this bid is running`; D 7.27): **BY DESIGN** (E27).
+     (`src/fact_extractor/bid/jobs.py:70-71` `an earlier job of this bid is running`; D 7.26): **BY DESIGN** (E27).
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
@@ -311,10 +311,10 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    cited units that kept their code. Then list the facts whose code changed and read their votes in the first run
    (EVIDENCE.md has the line).
    - Both runs cite about the same IDs, about 1 unit in 10 or fewer changed code, and the changes are on split votes
-     (`2/3`, `1/3`): the measured run-to-run noise (D 2.6, D 2.7): **BY DESIGN** (E1). The stored result is the one to
+     (`2/3`, `1/3`): the measured run-to-run noise (D 2.6, D 2.6): **BY DESIGN** (E1). The stored result is the one to
      work from; split votes are the "check this" marker.
    - Changes on `3/3` facts, or far more than 1 in 10, or different IDs cited: not noise. Check `version` and
-     `playbook` in both `meta.json`. Different versions: **BY DESIGN** (the pipeline or playbook changed, D 3.12).
+     `playbook` in both `meta.json`. Different versions: **BY DESIGN** (the pipeline or playbook changed, D 3.11).
      The same version: **APP: regression to investigate.** The model that ran is not stored (G5).
 3. **A reissued RFP:** aligned units keep their votes (D 7.21). See `alignment.json` in the result folder.
 

@@ -1,4 +1,4 @@
-"""One picture and a task about it: the only call that sends an image (DECISIONS 1.16).
+"""One picture and a task about it: the only call that sends an image (DECISIONS 1.15).
 
 It is its own client, like the chat, the completions and the Decisions calls: `Request` (the extraction calls) stays text only. The answer is structured output (a strict JSON schema), not streamed.
 """

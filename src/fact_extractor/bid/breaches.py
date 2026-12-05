@@ -1,4 +1,4 @@
-"""RULES: our plans against the buyer's rules, across the whole bid, whichever document came first (DECISIONS 7.33).
+"""RULES: our plans against the buyer's rules, across the whole bid, whichever document came first (DECISIONS 7.32).
 
 RELATE's BREAKS line (7.30, 7.32) checks a unit of a newer document against the rules of earlier ones. A plan written
 before the rule that forbids it is never checked there: on a bid whose call and notes come before the RFP (the usual

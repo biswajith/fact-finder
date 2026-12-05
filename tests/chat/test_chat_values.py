@@ -1,5 +1,5 @@
 """The chat's value tools: get_values reads the current value of a key with where it comes from, set_value changes it and tells
-the model what it left behind (DECISIONS 8.6). No model is called."""
+the model what it left behind (DECISIONS 8.3). No model is called."""
 
 import pytest
 from chatkit import ctx_of, make_ledger, summaries, use

@@ -1,4 +1,4 @@
-"""The chat's chart tool and the [[chart:ID]] line (DECISIONS 1.19). No model is called."""
+"""The chat's chart tool and the [[chart:ID]] line (DECISIONS 1.18). No model is called."""
 
 import pytest
 from chatkit import ScriptedChat, call, ctx_of, make_ledger, run_chat, summaries, use
