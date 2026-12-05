@@ -424,3 +424,41 @@ async def test_summaries_go_stale_when_only_the_value_the_team_set_changes(tmp_p
     entry = next(c for c in ledger.corrections() if c["fields"].get("value") == "2027-01-03")
     ledger.undo(entry["id"])
     assert hashed() == before
+
+
+def _award_conflict(tmp_path, keep: bool):
+    """A real key conflict on the award date (two buyer sources disagree), resolved as the Conflicts page does it: the chosen
+    option's set_value is written with the conflict's ID."""
+    from fact_extractor.bid import keys as K
+    from fact_extractor.bid.conflicts import conflict_json
+    from fact_extractor.ledger import Ledger
+    from ledger_kit import make_bid
+
+    def keyed(fid, value, level):
+        return {**fact(fid, "D", f"Selection: {value}.", [cite(fid, 3, f"Selection: {value}.")]),
+                "key": "award.date", "value": value, "level": level, "doc_id": "doc"}
+
+    facts = [keyed("f_a", "2027-01-08", 1), keyed("f_b", "2027-01-02", 2)]
+    ledger = Ledger(make_bid(tmp_path, facts, [conflict_json(c) for c in K.key_conflicts(K.values(facts))]))
+    c = next(c for c in ledger.state().conflicts if c["origin"] == "key")
+    n = next(i for i, o in enumerate(c["options"]) if o["changes"] and o["changes"][0]["value"] == ("2027-01-08" if keep else "2027-01-02"))
+    ledger.resolve(c["id"], option=n)
+    ledger._append([entries.make("set_value", "ui", fields=c["options"][n]["changes"][0], reason=c["title"], conflict_id=c["id"])])
+    return ledger, c
+
+
+def test_the_last_change_in_the_log_wins(tmp_path):
+    ledger, c = _award_conflict(tmp_path, keep=False)
+    ledger.set_value("award.date", "2027-01-05", "update", reason="The buyer moved the award again.")  # later, in the chat
+    made = _dates(ledger)[1]
+    assert [(m.kind, m.ref, m.now, m.conflict) for m in made] == [("value", "award.date", "2027-01-05", "")]  # no stale choice
+    assert made[0].now == "2027-01-05" and "2027-01-05" in made[0].label
+
+
+def test_a_choice_reads_as_the_value_it_set(tmp_path):
+    ledger, c = _award_conflict(tmp_path, keep=True)
+    state = ledger.state()
+    kept = [f for f in S.section_facts(S.DATES, state.facts) if f["fact_id"] == "f_a"]  # a section whose fact kept its value
+    made = S.changes(state, kept)
+    assert [(m.kind, m.ref, m.now) for m in made] == [("conflict", c["id"], "2027-01-08")]
+    assert made[0].label.endswith("chose 2027-01-08")  # the value, not "The document's value stands: ..."

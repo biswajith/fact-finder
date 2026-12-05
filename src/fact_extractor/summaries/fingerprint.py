@@ -13,7 +13,7 @@ import json
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
-from ..domain.records import Rec, strs, sub, text
+from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import State
 from ..text import clip
@@ -86,13 +86,22 @@ def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]
     return out
 
 
+def _chosen(c: Rec, r: Rec) -> str:
+    """What the team chose on a conflict: the value its option set ("2026-06-30"), else the option's own words."""
+    opts = recs(c, "options")
+    n = r.get("option")
+    picked = opts[n] if isinstance(n, int) and 0 <= n < len(opts) else {}
+    set_to = [text(x, "value") for x in recs(picked, "changes") if x.get("op") == "set_value" and text(x, "value")]
+    return (set_to[0] if len(set_to) == 1 else text(r, "text") or text(r, "label")).strip()
+
+
 def _choices(state: State, ids: set[str], skip: set[str]) -> list[tuple[Change, int]]:
     """The resolved conflicts that touch the section's facts, except the ones in `skip`, each with its place in the log."""
     place = {text(e, "id"): n for n, e in enumerate(state.live)}
     out: list[tuple[Change, int]] = []
     for c in state.conflicts:
         r = sub(c, "resolution")
-        choice = (text(r, "text") or text(r, "label")).strip()
+        choice = _chosen(c, r)
         touched = tuple(i for i in strs(c, "fact_ids") if i in ids)
         if c["status"] != "resolved" or not choice or not text(r, "at") or not touched or text(c, "id") in skip:
             continue  # one a document settled has no `at`: the team did not decide it
@@ -102,12 +111,26 @@ def _choices(state: State, ids: set[str], skip: set[str]) -> list[tuple[Change, 
     return out
 
 
+def _about(c: Change, keys_of: dict[str, str]) -> set[str]:
+    """The keyed values a change is about: a value's own key, or the keys the conflict's facts state."""
+    return {c.ref} if c.kind == "value" else {k for i in c.fact_ids if (k := keys_of.get(i, ""))}
+
+
+def _newest(found: list[tuple[Change, int]], facts: Sequence[Rec]) -> list[tuple[Change, int]]:
+    """The last change in the log wins: of the changes about the same keyed value, only the newest stays. A conflict chosen
+    and then the value it set changed again (in the chat, on the Values page) leaves only the later change."""
+    keys_of = {text(f, "fact_id"): text(f, "key") for f in facts if text(f, "key")}
+    return [x for x in found if not any((y[0].at, y[1]) > (x[0].at, x[1]) and _about(x[0], keys_of) & _about(y[0], keys_of)
+                                        for y in found)]
+
+
 def changes(state: State, facts: Sequence[Rec]) -> list[Change]:
     """What the bid team changed that touches the section's facts, numbered C1.. in time order: a keyed value set
     (with the stated value it replaced) and a resolved conflict's choice. A conflict whose choice set a value is the one
-    entry of that value. A change that was undone is not here (`state` holds only the live entries)."""
+    entry of that value, and of the changes about one value only the newest stays. A change that was undone is not here (`state` holds only the live entries)."""
     values = _values(state, facts)
     found = [(c, n) for c, _, n in values] + _choices(state, {text(f, "fact_id") for f in facts}, {cid for _, cid, _ in values if cid})
+    found = _newest(found, facts)
     order = {text(f, "fact_id"): n for n, f in enumerate(facts)}
     found.sort(key=lambda x: (x[0].at, x[1]))  # by time, then by place in the log
     return [replace(c, id=f"C{n}", fact_ids=tuple(sorted(c.fact_ids, key=lambda i: order.get(i, 0)))) for n, (c, _) in enumerate(found, start=1)]
