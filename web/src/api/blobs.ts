@@ -16,7 +16,7 @@ export interface Section {
 }
 export interface Summaries { sections: Section[]; updating: boolean }
 
-export interface TimelineRow { fact_id: string; date: string; label: string; time: string; text: string; page: string; replaced: boolean; doc_no: number; internal: boolean }
+export interface TimelineRow { fact_id: string; date: string; label: string; time: string; text: string; stated_label: string; page: string; replaced: boolean; doc_no: number; internal: boolean }
 
 export interface Totals { llm_calls: number; llm_seconds: number; tool_calls: number; seconds: number }
 export interface SessionRow { session_id: string; started: string; run: string; turns: number; current: boolean; totals: Totals }

@@ -139,7 +139,8 @@ async def test_timeline_route(c):
     ids = "f_d3,f_s1,nope"
     rows = (await c.get(f"{BID}/timeline", params={"fact_ids": ids})).json()["rows"]
     assert [r["fact_id"] for r in rows] == ["f_d3", "f_s1"]  # an unknown fact is left out
-    assert set(rows[0]) == {"fact_id", "date", "label", "time", "text", "page", "replaced", "doc_no", "internal"}
+    assert set(rows[0]) == {"fact_id", "date", "label", "time", "text", "stated_label", "page", "replaced",
+                            "doc_no", "internal"}
     assert rows[0]["text"] == "Questions due March 1" and rows[0]["page"] == "2"
     await c.delete(f"{BID}/facts/f_d3")
     rows = (await c.get(f"{BID}/timeline", params={"fact_ids": ids})).json()["rows"]

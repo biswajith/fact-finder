@@ -282,9 +282,7 @@ async def test_key_dates_are_written_by_the_model_and_an_unchecked_row_shows_its
     assert sec(svc, ledger, "dates")["rows"] == [] and svc.generate(ledger, ["dates"]) == ["dates"]
     await settle(svc)
     d = sec(svc, ledger, "dates")
-    from fact_extractor.summaries.prompt import DATES_SYSTEM
-
-    assert m.asked[0][0] == DATES_SYSTEM and not d["stale"]
+    assert m.asked[0][0] == S.system_for(S.DATES) and not d["stale"]
     assert [(r["row"], r["time"], r["text"], r["checked"]) for r in d["rows"]] == [
         ("2027-03-01", "14:00", "Questions due", True),
         ("2027-03-20", "", "Proposals due 2027-03-20", False),  # 25 is in no fact: the fact and its own date
@@ -330,3 +328,36 @@ async def test_build_missing_never_raises_and_keeps_the_error_on_the_section(led
     for key in ("submission", "buyer"):
         d = sec(svc, ledger, key)
         assert d["error"] == "RuntimeError: boom" and d["rows"] == [] and not d["updating"]
+
+
+# --- a value the bid team set ---------------------------------------------------------------
+
+
+def _award_ledger(tmp_path):
+    f = {**fact("f_a", "D", "Selection: 2027-01-08.", [cite("p3.1", 3, "Selection: 2027-01-08.")]),
+         "key": "award.date", "value": "2027-01-08", "level": 1}
+    ledger = ledger_of(tmp_path, [f])
+    ledger.set_value("award.date", "2027-01-02", "update")
+    return ledger
+
+
+async def test_a_value_the_team_set_is_on_the_facts_line_and_a_row_stating_it_is_checked(tmp_path):
+    ledger = _award_ledger(tmp_path)
+    facts = S.section_facts(S.DATES, ledger.state().facts)
+    task = S.brief_task(facts)
+    assert task.splitlines()[2] == "1|Selection: 2027-01-08. (current value: 2027-01-02)"
+    assert "no longer the current one" in S.system_for(S.DATES) and "no longer the current one" in S.system_for(S.REQUIREMENTS)
+    rows = S.parse_dates("2027-01-02||Award|1\n2027-01-09||Award again|1\nEND|2", facts)
+    assert [(r["row"], r["checked"]) for r in rows] == [("2027-01-02", True), ("2027-01-09", False)]  # 01-09 is in no fact
+
+
+async def test_summaries_go_stale_when_only_the_value_the_team_set_changes(tmp_path):
+    ledger = _award_ledger(tmp_path)
+    ids = lambda: S.section_facts(S.DATES, ledger.state().facts)
+    before = S.input_hash(ids(), [])
+    ledger.set_value("award.date", "2027-01-03", "update")
+    assert S.input_hash(ids(), []) != before
+    entry = next(c for c in ledger.corrections() if c["fields"].get("value") == "2027-01-03")
+    ledger.undo(entry["id"])
+    assert S.input_hash(ids(), []) == before
+    assert S.decisions(ledger.state(), ids()) == []  # the value is on the fact's line, not in the decisions

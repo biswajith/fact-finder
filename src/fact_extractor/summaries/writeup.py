@@ -33,7 +33,7 @@ from ..store.layout import BidPaths
 from ..text.templates import load
 from .check import passes
 from .compare import KINDS, Comparison, recompute
-from .prompt import from_picture
+from .prompt import CURRENT_VALUE, current_marker, from_picture
 
 MAX_FACTS = 400
 EFFORT = "medium"  # at low, the writer turned a correct claim into a wrong one (the picture POC, 2026-12-02)
@@ -101,7 +101,7 @@ def _table_lines(t: WholeTable) -> list[str]:
 
 def catalogue(facts: Sequence[Rec], exhibits: Sequence[Exhibit]) -> str:
     """What the planner reads: each fact as `[f_id] (category) text`, then the pictures and tables they come from."""
-    lines = [f"[{text(f, 'fact_id')}] ({text(f, 'category')}) {text(f, 'text')}" for f in facts]
+    lines = [f"[{text(f, 'fact_id')}] ({text(f, 'category')}) {text(f, 'text')}{current_marker(f)}" for f in facts]
     for e in exhibits:
         lines.append(f"{e.id}: {e.kind} from document {e.doc_no}, {e.label}; facts {', '.join(e.facts)}")
         if e.table is not None:
@@ -111,7 +111,7 @@ def catalogue(facts: Sequence[Rec], exhibits: Sequence[Exhibit]) -> str:
 
 # --- the plan ----------------------------------------------------------------------------------
 
-PLAN_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-plan.md")
+PLAN_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-plan.md") + "\n" + CURRENT_VALUE
 WRITE_SYSTEM = load("fact_extractor.summaries", "prompts/writeup-write.md")
 
 

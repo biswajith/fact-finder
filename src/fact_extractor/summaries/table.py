@@ -25,9 +25,10 @@ from ..store.layout import BidPaths
 from ..text.templates import load
 from .check import passes
 from .define import json_object
+from .prompt import CURRENT_VALUE
 from .writeup import EFFORT, Ask, catalogue
 
-TABLE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-table.md")
+TABLE_SYSTEM = load("fact_extractor.summaries", "prompts/widget-table.md") + "\n" + CURRENT_VALUE
 BATCH = 60  # facts in one call: a longer table is written in several calls at once and joined
 
 

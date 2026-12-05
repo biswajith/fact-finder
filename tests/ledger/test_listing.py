@@ -242,7 +242,26 @@ def test_timeline_rows_come_from_the_stored_text_in_time_order():
     assert (a["date"], a["label"], a["time"], a["replaced"]) == ("2027-06-24", "Thu 24 Jun 2027", "14:00", True)
     assert (b["doc_no"], b["internal"], a["doc_no"], a["internal"]) == (2, True, 0, False)
     assert (u["date"], u["label"], u["time"]) == ("", "", "")
-    assert set(b) == {"fact_id", "date", "label", "time", "text", "page", "replaced", "doc_no", "internal"}
+    assert set(b) == {"fact_id", "date", "label", "time", "text", "stated_label", "page", "replaced", "doc_no",
+                      "internal"}
+    assert b["stated_label"] == ""  # no value_now: the row's date is the fact's own
+
+
+def test_timeline_dates_a_fact_by_the_current_value_and_keeps_the_stated_date_as_a_note():
+    changed, kept, unnamed = normalize([
+        fact("D", "Selection: 2027-01-08.", fact_id="f_c"),
+        fact("D", "Questions close 2027-01-05", fact_id="f_k"),
+        fact("D", "Award on 2027-01-08", fact_id="f_n"),
+    ])
+    changed["value_now"] = {"key": "award.date", "value": "2027-01-02", "status": "decided"}
+    unnamed["value_now"] = {"key": "award.date", "value": "to be confirmed", "status": "decided"}
+    rows = {r["fact_id"]: r for r in listing.timeline([changed, kept, unnamed])}
+    c = rows["f_c"]
+    assert (c["date"], c["label"], c["stated_label"]) == ("2027-01-02", "Sat 2 Jan 2027", "Fri 8 Jan 2027")
+    assert c["text"] == "Selection: 2027-01-08."  # facts are not rewritten
+    assert (rows["f_k"]["date"], rows["f_k"]["stated_label"]) == ("2027-01-05", "")
+    assert (rows["f_n"]["date"], rows["f_n"]["stated_label"]) == ("2027-01-08", "")  # a value with no date changes nothing
+    assert [r["fact_id"] for r in listing.timeline([changed, kept])] == ["f_c", "f_k"]  # sorted by the new date
 
 
 def test_timeline_of_nothing_and_of_an_uncited_fact():

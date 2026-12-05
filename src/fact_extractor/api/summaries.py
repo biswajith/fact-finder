@@ -56,7 +56,7 @@ async def generate(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: GenerateIn
 
 @router.get("/api/bids/{bid}/timeline")
 async def timeline(bid: BidDep, ledger: LedgerDep, fact_ids: str = "") -> TimelineView:
-    """The named facts as dated rows in time order. The dates are read from the facts' own text."""
+    """The named facts as dated rows in time order, by the current value where a fact's keyed value was changed."""
     ids = list(dict.fromkeys(i.strip() for i in fact_ids.split(",") if i.strip()))
     if not ids or len(ids) > MAX_TIMELINE:
         raise BadRequest(f"fact_ids must name 1 to {MAX_TIMELINE} facts")

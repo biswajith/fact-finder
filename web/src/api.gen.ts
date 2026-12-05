@@ -765,7 +765,7 @@ export interface paths {
         };
         /**
          * Timeline
-         * @description The named facts as dated rows in time order. The dates are read from the facts' own text.
+         * @description The named facts as dated rows in time order, by the current value where a fact's keyed value was changed.
          */
         get: operations["timeline_api_bids__bid__timeline_get"];
         put?: never;

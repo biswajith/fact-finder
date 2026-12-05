@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from datetime import datetime
 
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, items, number, page_labels, recs, strs, text
+from ..domain.records import Rec, items, number, page_labels, recs, strs, sub, text
 from ..text import when as _when
 from .records import doc_places, document_order
 
@@ -165,14 +165,24 @@ def when(sentence: str) -> tuple[str, str, str]:
 
 
 def timeline(records: Sequence[Rec]) -> list[Rec]:
-    """The chosen facts as timeline rows, dated ones in time order, then the undated ones in the order given. Dates and times
-    are read from the stored text, never supplied by the caller."""
+    """The chosen facts as timeline rows, dated ones in time order, then the undated ones in the order given. A date and time
+    are read from the fact's stored text, never supplied by the caller. A fact whose keyed value the bid team has changed
+    (`value_now`) is dated by the current value when that names a date: `stated_label` is then the date its own text states
+    ("" if none, and when the row's date is the fact's own). The text stays the fact's own."""
     rows: list[Rec] = []
     for r in records:
         day, label, time = when(text(r, "text"))
+        stated = ""
+        now = sub(r, "value_now")
+        if now:
+            d, lab, t = when(text(now, "value"))
+            if d:
+                stated = label
+                day, label, time = d, lab, t
         cites = recs(r, "citations")
         rows.append({
             "fact_id": text(r, "fact_id"), "date": day, "label": label, "time": time, "text": text(r, "text"),
+            "stated_label": stated,
             "page": page_labels(r), "replaced": "replaced" in items(r, "flags"),
             "doc_no": number(r, "doc_no") or (number(cites[0], "doc_no") if cites else 0),
             "internal": bool(cites) and all(text(c, "visibility") == "internal" for c in cites),

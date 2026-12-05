@@ -9,14 +9,21 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..domain.records import Rec, items, page_labels, recs, strs, text
+from ..domain.records import Rec, items, page_labels, recs, strs, sub, text
 from ..text import missing_values, when
 
 
+def current_value(f: Rec) -> str:
+    """The value the bid team has set in place of the one the fact states ("" when the fact's own value stands)."""
+    now = sub(f, "value_now")
+    return text(now, "value") if now and text(now, "status") == "decided" else ""
+
+
 def sources_of(cited: Sequence[Rec]) -> list[str]:
-    """What a row's figures are looked for in: the cited facts' text, their source text when they have one, and their citations."""
+    """What a row's figures are looked for in: the cited facts' text, their source text when they have one, their citations,
+    and the current value of a fact whose own value was changed."""
     return ([text(f, "text") for f in cited] + [text(f, "source_text") for f in cited]
-            + [text(c, "text") for f in cited for c in recs(f, "citations")])
+            + [text(c, "text") for f in cited for c in recs(f, "citations")] + [v for f in cited if (v := current_value(f))])
 
 
 def passes(claim: str, cited: Sequence[Rec]) -> bool:

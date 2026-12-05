@@ -60,7 +60,7 @@ def test_a_fact_read_off_a_picture_is_marked_and_the_prompt_says_to_cite_it():
 def test_key_dates_have_their_own_prompt():
     from fact_extractor.summaries.prompt import DATES_SYSTEM
 
-    assert S.system_for(S.DATES) == DATES_SYSTEM
+    assert S.system_for(S.DATES).startswith(DATES_SYSTEM)
 
 
 def test_parse_brief_joins_items_cited_one_by_one():

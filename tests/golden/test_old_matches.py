@@ -837,12 +837,11 @@ def test_prompts_match():
 
 def test_summary_prompts_match():
     """Changed on purpose since the recording: a section with fixed rows is told to cite the facts read off a picture
-    (DECISIONS 1.17). Durham's recorded facts have none, so the facts sent are unchanged."""
+    (DECISIONS 1.17), and every summary is told what "(current value: X)" after a fact means (8.6). Durham's recorded facts have none, so the facts sent are unchanged."""
     stored = load.read("prompts_summaries")
     for key, section in stored.items():
-        if key != "dates":
-            for call in section["calls"]:
-                call["system"] += "\n" + summaries.prompt.SHOWN_PICTURES
+        for call in section["calls"]:
+            call["system"] += ("" if key == "dates" else "\n" + summaries.prompt.SHOWN_PICTURES) + "\n" + summaries.prompt.CURRENT_VALUE
     assert produce_prompts_summaries() == stored
 
 
