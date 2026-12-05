@@ -13,7 +13,7 @@ Files in this folder. Read each one only when you need it.
 | File | Read it when |
 | --- | --- |
 | `TICKETS.md` | you know the ticket class: one decision tree per class, T1 to T11 |
-| `EXPECTED.md` | before you say "by design": E1 to E31, each with its source |
+| `EXPECTED.md` | before you say "by design": E1 to E32, each with its source |
 | `EVIDENCE.md` | you need the command that reads an artifact |
 | `HANDOFF.md` | you have a verdict: the handoff template |
 | `env.sh`, `state.py` | helpers for the commands (EVIDENCE.md explains them) |
@@ -183,7 +183,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | Gap | What is missing | Hits |
 | --- | --- | --- |
 | G1 | A ledger entry does not name the chat turn that made it. The link is the time plus the fact ID in the tool's arguments | T5 |
-| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:252-255` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
+| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:262-265` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
 | G3 | No single trace for a fact: unit, votes, STATE line, relations, conflicts, group, ledger, summary rows are in 8 files | T1 to T4, T9 |
 | G4 | No provider request ID; rate-limit waits are not logged | T6, T7, T9 |
 | G5 | `meta.json` and `report.json` do not say which model produced a result | T6, T10 |

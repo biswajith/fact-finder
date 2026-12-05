@@ -196,14 +196,14 @@ the model writes one row per event, and code checks its date and time against th
 ## T7 "The reading got stuck" or "failed"
 
 A reading is a job in the server's memory. The manifest holds only each document's `status`
-(`src/fact_extractor/bid/manifest.py:98` `status: str`) and `error`.
+(`src/fact_extractor/bid/manifest.py:104` `status: str`) and `error`.
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
    (`src/fact_extractor/bid/process.py:290-291` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
-     (`src/fact_extractor/bid/manifest.py:249` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
+     (`src/fact_extractor/bid/manifest.py:259` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
      **NOT APP: deployment**, unless the server crashed, which nothing on disk records (**UNCLEAR**, G2). The user
      reads the document again (this spends its tokens again) or removes it.
    - "the document has no text": T1 step 1 (scanned).
@@ -220,7 +220,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
-     (`src/fact_extractor/bid/manifest.py:252-255` `def release_interrupted`). Then it can be read again or removed.
+     (`src/fact_extractor/bid/manifest.py:262-265` `def release_interrupted`). Then it can be read again or removed.
    - The server has been up the whole time and the job never ends: hung inside the process. Calls time out after 120 s
      and rate limits back off 5 times (`src/fact_extractor/llm/retry.py:20-24` `class RetryPolicy`), so a read does
      not take an hour. **APP**, and **UNCLEAR** on the cause: no job record exists on disk (G2). A restart releases it.
@@ -229,7 +229,7 @@ A reading is a job in the server's memory. The manifest holds only each document
      questions. `GET /api/status` has no start time, so a restart is always somebody's word. To show the release, copy
      the runs folder, start a server on the copy (safety rule 2) and read `bid.json` again.
    - **"I can't delete it" / "can't change its type".** While `extracting`, the document counts as done
-     (`src/fact_extractor/bid/manifest.py:104-106` `def done`), so removing it is refused with "an extracted document
+     (`src/fact_extractor/bid/manifest.py:110-112` `def done`), so removing it is refused with "an extracted document
      cannot be removed" (`src/fact_extractor/bid/intake.py:64-65` `if d.done`) and retyping with "an extracted document
      cannot change its type" (`src/fact_extractor/bid/intake.py:195-196` `if d.done`). For a stuck document this is
      part of the same bug: **APP (known, G2).** It ends when the document is released.

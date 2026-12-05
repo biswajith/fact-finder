@@ -15,7 +15,7 @@ from ..read import form_of
 from ..read.mupdf import page_count
 from ..store import content_hash, safe_name
 from . import labels
-from .manifest import SIDES, Bid, BidDocument, Manifest, Speaker, valid_date
+from .manifest import SIDES, Bid, BidDocument, Manifest, Speaker, stamp, valid_date
 from .order import role
 from .stored import stored_of
 
@@ -50,7 +50,7 @@ def add_document(bid: Bid, data: bytes, file_name: str) -> BidDocument:
         doc = BidDocument(
             no, _unique_doc_id(m, base), stored, base, sha, page_count(data) if form_of(base, data) == "pdf" else 0,
             proposed, text(proposed, "playbook", "rfp"), issue_number if isinstance(issue_number, int) else None,
-            issue_date if isinstance(issue_date, str) else None)
+            issue_date if isinstance(issue_date, str) else None, added_at=stamp())
         doc.label = labels.default_label(doc, m.documents)
         m.documents.append(doc)
         bid.save(m)

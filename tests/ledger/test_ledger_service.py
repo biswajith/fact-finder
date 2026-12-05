@@ -2,13 +2,14 @@
 Offline, no model."""
 
 import json
+import os
 import re
 
 import pytest
-from ledger_kit import FACTS, cite, fact, make_ledger
+from ledger_kit import FACTS, cite, fact, make_bid, make_ledger
 
 from fact_extractor.domain.ledger import live_entries
-from fact_extractor.ledger import BadRequest, Conflict, NotFound
+from fact_extractor.ledger import BadRequest, Conflict, Ledger, NotFound, entries
 
 @pytest.fixture
 def ws(tmp_path):
@@ -371,3 +372,40 @@ def test_a_set_value_in_the_feed_names_the_value_it_replaced(tmp_path):
     assert rows[0]["value_name"] == "Contract: Term" and rows[0]["before"] == {"value": "4 years"}
     w.undo(w.log()[-1]["id"])
     assert w.corrections()[0]["description"] == "Set Contract: Term to 5 years"  # undone: it replaced nothing now
+
+
+def award_bid(tmp_path, monkeypatch, *, added_at="", file_mtime=None):
+    """A bid whose Addendum 1 states the award as 22 Jan; the team set it to 2 Jan at 08:30:05 on 5 Dec."""
+    facts = [keyed("f_rfp", "award.date", "2027-01-08", doc="RFP"), keyed("f_add", "award.date", "2027-01-22", doc="ADD")]
+    entry = {"no": 1, "doc_id": "ADD", "file": "1_a.pdf", "file_name": "a.pdf", "label": "Addendum 1", "issue_date": "2026-11-03"}
+    documents = [{"no": 0, "doc_id": "RFP", "file": "0_r.pdf", "file_name": "r.pdf", "label": "RFP", "issue_date": "2026-10-01",
+                  "added_at": "2026-11-01T00:00:00Z"}, {**entry, "added_at": added_at}]
+    w = Ledger(make_bid(tmp_path, facts, documents=documents))
+    if file_mtime is not None:
+        w.bid.put_file("1_a.pdf", b"x")
+        os.utime(w.bid.paths.file("1_a.pdf"), (file_mtime, file_mtime))
+    monkeypatch.setattr(entries, "now", lambda: "2026-12-05T08:30:05Z")
+    w.set_value("award.date", "2027-01-02", "decision", reason="the buyer said so on the phone")
+    return w
+
+
+def test_a_document_added_after_the_teams_change_takes_over_the_value_and_undo_still_works(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T09:29:34Z")
+    v = w.state().value("award.date")
+    assert (v["value"], v["entry_id"], v["earlier"][-1]["value"]) == ("2027-01-22", None, "2027-01-02")
+    assert w.state().get("f_rfp")["value_now"]["value"] == "2027-01-22"
+    w.undo(w.log()[0]["id"])  # the change it replaced is taken back: nothing left to show
+    v = w.state().value("award.date")
+    assert (v["value"], v["status"] != "decided", v["earlier"]) == ("2027-01-22", True, [])
+
+
+def test_a_document_added_before_the_teams_change_leaves_the_team_value(tmp_path, monkeypatch):
+    w = award_bid(tmp_path, monkeypatch, added_at="2026-12-05T08:00:00Z")
+    assert w.state().value("award.date")["value"] == "2027-01-02"
+
+
+def test_a_document_without_added_at_counts_from_its_files_time_and_without_a_file_never_replaces(tmp_path, monkeypatch):
+    later = 1796463000  # 2026-12-05T09:30:00Z
+    assert award_bid(tmp_path / "a", monkeypatch, file_mtime=later).state().value("award.date")["value"] == "2027-01-22"
+    assert award_bid(tmp_path / "b", monkeypatch, file_mtime=later - 7200).state().value("award.date")["value"] == "2027-01-02"
+    assert award_bid(tmp_path / "c", monkeypatch).state().value("award.date")["value"] == "2027-01-02"

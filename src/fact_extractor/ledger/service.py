@@ -17,7 +17,7 @@ from collections.abc import Mapping, Sequence
 from pathlib import Path
 
 from ..bid.build import build
-from ..bid.manifest import Bid
+from ..bid.manifest import Bid, stamp
 from ..bid.reissue import bid_map, map_log
 from ..domain import words
 from ..domain.categories import CATEGORIES
@@ -78,6 +78,20 @@ class Ledger:
         """Each document's issue date by doc_id, for ranking values inside a source level."""
         return {d.doc_id: d.issue_date or "" for d in self.bid.manifest().documents}
 
+    def _added(self) -> dict[str, str]:
+        """When each document was added to the bid, by doc_id: the time kept on its entry, else the modification time of its
+        uploaded file; a document with neither is left out and never replaces a change of the bid team."""
+        out: dict[str, str] = {}
+        for d in self.bid.manifest().documents:
+            path = self.bid.paths.file(d.file) if d.file else None
+            when = d.added_at or (stamp(path.stat().st_mtime) if path is not None and path.is_file() else "")
+            if when:
+                out[d.doc_id] = when
+        return out
+
+    def _labels(self) -> dict[str, str]:
+        return {d.doc_id: d.label for d in self.bid.manifest().documents if d.label}
+
     def _derived(self) -> list[Rec]:
         return rec_list(read_json_or(self.bid.paths.conflicts, []))
 
@@ -94,7 +108,8 @@ class Ledger:
             key = (_stamp(p.facts), _stamp(p.corrections), _stamp(p.conflicts), _stamp(p.manifest))
             if self._state is None or self._state[0] != key:
                 log = self._follow_reissues(self.log())
-                self._state = (key, replay(base, log, cite=self.cite, derived=self._derived(), issued=self._issued()))
+                self._state = (key, replay(base, log, cite=self.cite, derived=self._derived(), issued=self._issued(), added=self._added(),
+                                              labels=self._labels()))
             return self._state[1]
 
     def _fact(self, fact_id: str) -> Rec:

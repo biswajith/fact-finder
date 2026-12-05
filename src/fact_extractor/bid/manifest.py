@@ -30,6 +30,12 @@ def now() -> str:
     return datetime.now(timezone.utc).isoformat(timespec="seconds")
 
 
+def stamp(seconds: float | None = None) -> str:
+    """A UTC time as the ledger writes it, `2026-12-05T09:29:34Z`; now when no time is given."""
+    when = datetime.now(timezone.utc) if seconds is None else datetime.fromtimestamp(seconds, timezone.utc)
+    return when.strftime("%Y-%m-%dT%H:%M:%SZ")
+
+
 def slug(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-") or "bid"
 
@@ -99,6 +105,7 @@ class BidDocument:
     error: str = ""
     label: str = ""  # the short name a person reads ("RFP", "Addendum 1"); see `labels`
     prompts: dict[str, str] = field(default_factory=dict)  # which wording gave each kept model answer: classify, who, speakers
+    added_at: str = ""  # when the entry was added to the bid (UTC, `stamp`); "" for a bid made before this was kept
 
     @property
     def done(self) -> bool:
@@ -118,6 +125,8 @@ class BidDocument:
             out["speakers_model"] = self.speakers_model
         if self.prompts:
             out["prompts"] = dict(self.prompts)
+        if self.added_at:
+            out["added_at"] = self.added_at
         return out
 
     @classmethod
@@ -132,6 +141,7 @@ class BidDocument:
             {k: v for k, v in voices.items() if isinstance(v, str)} if isinstance(voices, dict) else None,
             model if isinstance(model, dict) else None, text(raw, "result"), text(raw, "status", "uploaded"), text(raw, "error"),
             text(raw, "label"), {k: v for k, v in sub(raw, "prompts").items() if isinstance(v, str)},
+            text(raw, "added_at"),
         )
 
 

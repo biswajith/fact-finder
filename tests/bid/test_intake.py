@@ -1,5 +1,7 @@
 """Putting documents into a bid (bid/intake.py): adding, what the user may change, removing, speakers' proposals, readiness."""
 
+import re
+
 import pytest
 from bidkit import new_bid, pdf
 
@@ -25,6 +27,7 @@ def test_add_stores_the_file_and_proposes(bid):
     assert d.proposed["playbook"] == "change-addendum" and d.playbook == "change-addendum"
     assert (d.issue_number, d.issue_date, d.sha256) == (2, "2026-08-01", content_hash(data))
     assert d.speakers == [] and d.result == "" and d.previous is None
+    assert re.fullmatch(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z", d.added_at) and bid.document(d.no).added_at == d.added_at
 
 
 def test_doc_ids_are_unique_and_the_same_file_twice_is_refused(bid):
