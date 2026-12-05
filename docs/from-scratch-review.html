@@ -1,0 +1,592 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact-extractor from scratch</title>
+<style>
+:root{
+  --bg:#fbfaf7;--fg:#1d1d1b;--muted:#66655f;--line:#d6d3c9;--card:#ffffff;--soft:#f3f1ea;
+  --code:#2f7d5b;--code-bg:#e6f2eb;--model:#3b5ea8;--model-bg:#e7edf9;
+  --warn:#a86400;--warn-bg:#fbefd9;--bad:#b3402f;--bad-bg:#f8e3df;--accent:#7a4cc2;--accent-bg:#efe7fa;
+}
+html{color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.4rem;margin:3rem 0 .6rem;padding-top:1rem;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:2.2rem 0 .4rem}
+p,li{max-width:72ch}
+.sub{color:var(--muted);margin:0 0 1.5rem}
+code{font:0.88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:.1em .35em;border-radius:4px}
+a{color:var(--model)}
+.verdict{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px 22px;margin:1.5rem 0}
+.verdict p{margin:.3rem 0 .8rem}
+.verdict h4{margin:1.1rem 0 .2rem;font-size:.95rem;color:var(--muted);text-transform:uppercase;letter-spacing:.03em}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:.6rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card b{display:block;margin-bottom:.2rem}
+.card span{color:var(--muted);font-size:.92rem}
+.card .n{display:inline-block;width:1.6rem;height:1.6rem;border-radius:50%;background:var(--code-bg);color:var(--code);text-align:center;font-weight:700;font-size:.85rem;line-height:1.6rem;margin-right:.4rem}
+.card.done{border-color:var(--code);background:var(--code-bg)}
+.card.done .n{background:var(--code);color:#fff}
+.tag{display:inline-block;font-size:.75rem;font-weight:700;padding:.05em .5em;border-radius:999px;margin-left:.4rem;vertical-align:.1em}
+.tag.done{background:var(--code);color:#fff}
+.tag.open{background:var(--soft);color:var(--muted);border:1px solid var(--line)}
+.status{background:var(--code-bg);border-left:4px solid var(--code);border-radius:6px;padding:10px 14px;margin:1rem 0;font-size:.95rem}
+.card.later .n{background:var(--warn-bg);color:var(--warn)}
+.note{background:var(--warn-bg);border-left:4px solid var(--warn);border-radius:6px;padding:10px 14px;margin:1rem 0;font-size:.95rem}
+figure{margin:1.4rem 0 1.8rem;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+figure svg{display:block;width:100%;height:auto}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.6rem}
+.legend{display:flex;flex-wrap:wrap;gap:14px;font-size:.85rem;color:var(--muted);margin-top:.5rem}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:5px;vertical-align:-1px;border:1.5px solid}
+.lg-code{background:var(--code-bg);border-color:var(--code)!important}
+.lg-model{background:var(--model-bg);border-color:var(--model)!important}
+.lg-warn{background:var(--warn-bg);border-color:var(--warn)!important}
+.lg-bad{background:var(--bad-bg);border-color:var(--bad)!important}
+.lg-plain{background:var(--card);border-color:var(--line)!important}
+.lg-acc{background:var(--accent-bg);border-color:var(--accent)!important}
+.tablewrap{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft)}
+.twocol{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:700px){.twocol{grid-template-columns:1fr}h1{font-size:1.6rem}}
+.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px 16px}
+.box h4{margin:.1rem 0 .4rem;font-size:.95rem}
+.box.was h4{color:var(--bad)}
+.box.new h4{color:var(--code)}
+.box ul{margin:.2rem 0;padding-left:1.1rem}
+.box li{font-size:.93rem}
+.risk li{margin-bottom:.5rem}
+/* svg */
+svg text{font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;fill:var(--fg)}
+svg .t{font-size:14px;font-weight:600}
+svg .s{font-size:12px;fill:var(--muted)}
+svg .f{font-size:12px;fill:var(--fg)}
+svg .m{font-size:12px;font-family:ui-monospace,Menlo,monospace;fill:var(--muted)}
+svg .mf{font-size:13px;font-family:ui-monospace,Menlo,monospace;fill:var(--fg)}
+svg .h{font-size:13px;font-weight:700;fill:var(--muted);letter-spacing:.02em}
+svg .hg{font-size:13px;font-weight:700;fill:var(--code);letter-spacing:.02em}
+svg .plain{fill:var(--card);stroke:var(--line);stroke-width:1.5}
+svg .code{fill:var(--code-bg);stroke:var(--code);stroke-width:1.5}
+svg .model{fill:var(--model-bg);stroke:var(--model);stroke-width:1.5}
+svg .warn{fill:var(--warn-bg);stroke:var(--warn);stroke-width:1.5}
+svg .bad{fill:var(--bad-bg);stroke:var(--bad);stroke-width:1.5}
+svg .acc{fill:var(--accent-bg);stroke:var(--accent);stroke-width:1.5}
+svg .dash{stroke-dasharray:5 4}
+svg .wire{fill:none;stroke:var(--muted);stroke-width:1.5}
+svg .ah{fill:var(--muted)}
+svg .okt{fill:var(--code);font-size:12px;font-weight:600}
+svg .wt{fill:var(--warn);font-size:12px;font-weight:600}
+svg .bt{fill:var(--bad);font-size:12px;font-weight:600}
+svg .strike{stroke:var(--bad);stroke-width:1.5}
+svg .btn{fill:var(--card);stroke:var(--line)}
+svg .btnp{fill:var(--model);stroke:var(--model)}
+svg .btnpt{fill:var(--card);font-size:11px;font-weight:700}
+svg .grid{stroke:var(--line);stroke-width:1}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <marker id="ar" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M0 0 L10 5 L0 10 z" class="ah"/>
+    </marker>
+  </defs>
+</svg>
+<main>
+
+<h1>If I built fact-extractor again from scratch</h1>
+<p class="sub">Written 2 December 2026 and rewritten in plain language on 3 December, when dropping saved-reading reuse became a requirement and parity with today became the test for every fix. Checked against the code, the project goal, the decision notes and the 2 December review with its to-do list. No model was called. <b>Progress updated 3 December, evening</b>: fix 1 is done; fixes 2 to 6 are still open.</p>
+<p class="note"><b>Purpose:</b> this app is the proof of concept and the <b>reference for porting into the production Java app</b>. Freezing today's behaviour is intended: the Java port must match it. So every fix here either keeps today's output exactly, or makes the app a cleaner reference to port from. Section 5's build order doubles as the order for the Java port.</p>
+
+<div class="status"><b>Where things stand (3 December):</b> 1 of the 6 "fix now" items is done.
+<ul>
+<li><b>Done: the prompts are in markdown files</b>, on the main line. The move was redone from today's main line, so none of its improved prompts were lost. Every prompt is pinned byte for byte, and every saved model answer now records which wording of its prompt gave it. The old branch was deleted.</li>
+<li><b>Done, not on the original list: the chat reads a whole section.</b> Asked "Which requirements are mandatory?", the chat found the fact saying there are five, but not the five, and pointed you at the document. Now reading a fact brings the other facts of its section, so the chat lists them. A test question was added, and it passed 5 times out of 5.</li>
+<li><b>Still open:</b> dropping saved-reading reuse (2), retrying when the model is busy (3), the parity baseline (4), repairing the chat tests (5) and the Approve button (6).</li>
+</ul></div>
+
+<div class="verdict">
+  <p><b>Short answer:</b> I'd build it the same way at its core. The big ideas are right, and the project learned them the hard way. What I'd change is <b>smaller than it first looks</b>. Most problems have a small fix, and many are already on the review's to-do list. Read this page as a way to put that list in order, not as a case for starting again.</p>
+  <h4>Worth fixing now (all small)</h4>
+  <div class="cards">
+    <div class="card done"><b><span class="n">1</span>Land the prompts in markdown first<span class="tag done">Done</span></b><span>Every prompt is now a markdown file on the main line, pinned byte for byte, so every later fix and the Java port start from the same prompt files.</span></div>
+    <div class="card"><b><span class="n">2</span>Drop saved-reading reuse (requirement)<span class="tag open">Open</span></b><span>Every reading of a document calls the model. Today the app looks up an earlier reading to skip the model, and it can return the wrong one.</span></div>
+    <div class="card"><b><span class="n">3</span>Try again when the model is busy<span class="tag open">Open</span></b><span>Four of the six ways the app calls the model give up on the first "too busy" reply, so a summary or matrix step just fails.</span></div>
+    <div class="card"><b><span class="n">4</span>Keep parity with today<span class="tag open">Open</span></b><span>Record today's model answers once and replay them through the changed code. The facts, conflicts, Overview and matrix must come out the same. The same recordings become the Java port's acceptance test.</span></div>
+    <div class="card"><b><span class="n">5</span>Repair the chat tests<span class="tag open">Open</span></b><span>14 of 34 test questions point at facts that no longer exist, so we can't measure the chat right now.</span></div>
+    <div class="card"><b><span class="n">6</span>An Approve button for chat changes<span class="tag open">Open</span></b><span>Today you approve by typing, a second model guesses if you meant yes, and the model sometimes claims changes it didn't make.</span></div>
+  </div>
+  <h4>What I'd do differently only when starting over</h4>
+  <div class="cards">
+    <div class="card later"><b><span class="n">A</span>Settle how documents are cut before anyone checks answers</b><span>Checked answers are tied to the pieces. When the cutting changed, checked answers were lost.</span></div>
+    <div class="card later"><b><span class="n">B</span>A checked answer set for every stage</b><span>Not just for facts, but also for how documents relate and for the chat.</span></div>
+    <div class="card later"><b><span class="n">C</span>A chat model that can think while it looks things up</b><span>Today's model can't, so the chat splits each answer into several separate steps.</span></div>
+  </div>
+</div>
+
+<h2>1. What works and should stay</h2>
+<p>The app reads a bid's documents and turns them into facts a bid team can trust. The key idea: <b>plain code does the cutting, checking and deciding, and the model only answers short questions with fixed choices.</b></p>
+
+<figure>
+<svg viewBox="0 0 900 260" role="img" aria-label="Document is cut into pieces, the model answers short questions about each piece, facts are compared, every edit is recorded, screens and chat show the result">
+  <rect x="10" y="30" width="150" height="70" rx="10" class="plain"/>
+  <text x="85" y="60" text-anchor="middle" class="t">Document</text>
+  <text x="85" y="80" text-anchor="middle" class="s">PDF · Word · sheet · call</text>
+  <rect x="195" y="30" width="160" height="70" rx="10" class="code"/>
+  <text x="275" y="60" text-anchor="middle" class="t">Cut into pieces</text>
+  <text x="275" y="80" text-anchor="middle" class="s">plain code, no model</text>
+  <rect x="390" y="30" width="165" height="70" rx="10" class="code"/>
+  <text x="472" y="60" text-anchor="middle" class="t">Each piece has an ID</text>
+  <text x="472" y="80" text-anchor="middle" class="s">"page 12, paragraph 4"</text>
+  <rect x="590" y="30" width="150" height="70" rx="10" class="model"/>
+  <text x="665" y="60" text-anchor="middle" class="t">Model answers</text>
+  <text x="665" y="80" text-anchor="middle" class="s">"is this a fact? what kind?"</text>
+  <rect x="770" y="30" width="120" height="70" rx="10" class="code"/>
+  <text x="830" y="60" text-anchor="middle" class="t">Facts</text>
+  <text x="830" y="80" text-anchor="middle" class="s">each tied to a piece</text>
+  <path d="M160 65 H193" class="wire" marker-end="url(#ar)"/>
+  <path d="M355 65 H388" class="wire" marker-end="url(#ar)"/>
+  <path d="M555 65 H588" class="wire" marker-end="url(#ar)"/>
+  <path d="M740 65 H768" class="wire" marker-end="url(#ar)"/>
+  <path d="M830 100 V125 H105 V148" class="wire" marker-end="url(#ar)"/>
+  <rect x="10" y="150" width="190" height="70" rx="10" class="code"/>
+  <text x="105" y="180" text-anchor="middle" class="t">Compare documents</text>
+  <text x="105" y="200" text-anchor="middle" class="s">code decides which wins</text>
+  <rect x="240" y="150" width="190" height="70" rx="10" class="code"/>
+  <text x="335" y="180" text-anchor="middle" class="t">Edit history</text>
+  <text x="335" y="200" text-anchor="middle" class="s">nothing overwritten · undo</text>
+  <rect x="470" y="150" width="200" height="70" rx="10" class="plain"/>
+  <text x="570" y="180" text-anchor="middle" class="t">Facts · Overview · Matrix</text>
+  <text x="570" y="200" text-anchor="middle" class="s">every fact shows its page</text>
+  <rect x="710" y="150" width="180" height="70" rx="10" class="model"/>
+  <text x="800" y="180" text-anchor="middle" class="t">Chat</text>
+  <text x="800" y="200" text-anchor="middle" class="s">looks things up, holds none</text>
+  <path d="M200 185 H238" class="wire" marker-end="url(#ar)"/>
+  <path d="M430 185 H468" class="wire" marker-end="url(#ar)"/>
+  <path d="M800 220 V242 H335 V222" class="wire dash" marker-end="url(#ar)"/>
+  <text x="570" y="256" text-anchor="middle" class="s">the chat changes things only through the edit history, so every chat change can be undone</text>
+</svg>
+<div class="legend"><span><i class="lg-code"></i>plain code decides</span><span><i class="lg-model"></i>the model answers</span><span><i class="lg-plain"></i>input or screen</span></div>
+<figcaption>Everything green can be rerun for free and gives the same answer every time.</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<tr><th>Idea</th><th>Why it matters</th></tr>
+<tr><td>Code cuts each document into pieces with fixed IDs. The model only answers questions about a piece; it never writes facts itself.</td><td>Before this, the model wrote the fact list freely and the list changed every run: of 578 pieces, only 315 were used by every run and 119 by none. With fixed pieces, results can be scored exactly, every fact can show where it came from, and a person's corrections survive a rerun.</td></tr>
+<tr><td>A fact's ID comes from its document and its piece.</td><td>Corrections and links stay attached to the right fact when the document is read again.</td></tr>
+<tr><td>Every edit is added to a history. Nothing is overwritten, and undo is just one more entry.</td><td>Undo is exact, the Changes page comes for free, and any chat mistake can be undone.</td></tr>
+<tr><td>The model suggests; code decides (which document wins, what the current value is).</td><td>Same input, same answer, every time, and it can be tested without calling a model.</td></tr>
+<tr><td>Code checks every number the model writes down.</td><td>The only guard against wrong figures that doesn't need yet another model.</td></tr>
+<tr><td>When the model says "this points to section 4.2" or "this addendum changes that clause", code checks the target really exists.</td><td>Stops made-up references.</td></tr>
+<tr><td>A reissued document is compared with the old one by its text, not by running the model again.</td><td>The model's answers flip about 1 time in 10, so comparing two runs would show changes that aren't real.</td></tr>
+<tr><td>A document is read only when someone asks (on upload, or "read again"). The bid keeps that reading until then.</td><td>Because answers flip, an automatic reread would change a live bid's facts under the team.</td></tr>
+<tr><td>The chat follows fixed steps and records every turn.</td><td>That record is how we know where a turn's 14 seconds go.</td></tr>
+<tr><td>The start of every prompt stays the same, so the provider can cache it.</td><td>Saves most of the input cost.</td></tr>
+<tr><td>Tests use scripted stand-ins for the model; browser tests run against the real server.</td><td>Thousands of tests run for free, and the screens are tested end to end.</td></tr>
+<tr><td>The page image is shown with the quoted words highlighted.</td><td>This is what makes a bid manager trust a fact.</td></tr>
+<tr><td>Everything is stored in plain files.</td><td>Anyone can open the evidence, and a bid only has a few hundred facts.</td></tr>
+</table></div>
+<p>I would <b>not</b> try again what the project already tested and dropped: a model-built map of the deal (it scored 15–20 out of 24, against 20 for a hand-built one), letting the model write facts freely, and structured JSON answers for labelling (9–15% more cost, and no fewer missed pieces).</p>
+
+<h2>2. What I'd change</h2>
+<p>Each area starts with the problem in plain terms. Then it says what I'd fix in the app as it is now, and what I'd do differently only if starting over.</p>
+
+<h3>2.1 We can't yet tell if extraction got better (parked; parity instead)</h3>
+<p class="note"><b>Decision (3 December):</b> no time for a person to label a sample now. Instead, today's output is the baseline, and every fix must keep parity with it. Anything that needs a trusted score moves to <a href="#future">Future goals</a>.</p>
+<p><b>The problem:</b> there is no trusted score. To score extraction you need a set of answers a person has checked (a yardstick) to compare the app's output against. The project has tried six ways to score itself. Five were dropped. The sixth is built but still waits for a person to fill in the answers.</p>
+<p>A few words used below. The code cuts each document into small pieces: a paragraph, a table row or a picture. Each piece has a fixed ID such as "page 12, paragraph 4". A <b>label</b> is a person's answer for one piece: is there a fact here, and what kind.</p>
+<figure>
+<svg viewBox="0 0 900 170" role="img" aria-label="Six ways of scoring tried; five dropped; the sixth built but with no person's labels yet">
+  <rect x="10" y="20" width="135" height="78" rx="10" class="plain"/>
+  <text x="77" y="46" text-anchor="middle" class="t">Loose text match</text>
+  <text x="77" y="66" text-anchor="middle" class="s">96% or 72%,</text>
+  <text x="77" y="82" text-anchor="middle" class="s">depending on rules</text>
+  <rect x="160" y="20" width="135" height="78" rx="10" class="plain"/>
+  <text x="227" y="46" text-anchor="middle" class="t">A model grades</text>
+  <text x="227" y="66" text-anchor="middle" class="s">yes/no answers</text>
+  <text x="227" y="82" text-anchor="middle" class="s">not consistent</text>
+  <rect x="310" y="20" width="135" height="78" rx="10" class="plain"/>
+  <text x="377" y="46" text-anchor="middle" class="t">Count by ID</text>
+  <text x="377" y="66" text-anchor="middle" class="s">only counts misses,</text>
+  <text x="377" y="82" text-anchor="middle" class="s">not wrong facts</text>
+  <rect x="460" y="20" width="135" height="78" rx="10" class="plain"/>
+  <text x="527" y="46" text-anchor="middle" class="t">A model grades</text>
+  <text x="527" y="62" text-anchor="middle" class="t">wrong facts</text>
+  <text x="527" y="82" text-anchor="middle" class="s">graded an old version</text>
+  <rect x="610" y="20" width="135" height="78" rx="10" class="plain"/>
+  <text x="677" y="46" text-anchor="middle" class="t">Big answer key</text>
+  <text x="677" y="66" text-anchor="middle" class="s">~1,500 model calls,</text>
+  <text x="677" y="82" text-anchor="middle" class="s">never run</text>
+  <rect x="760" y="20" width="130" height="78" rx="10" class="code"/>
+  <text x="825" y="46" text-anchor="middle" class="t">Person labels</text>
+  <text x="825" y="66" text-anchor="middle" class="okt">tools are built</text>
+  <text x="825" y="82" text-anchor="middle" class="wt">~172 still to do</text>
+  <path d="M20 30 L135 88" class="strike"/><path d="M170 30 L285 88" class="strike"/><path d="M320 30 L435 88" class="strike"/><path d="M470 30 L585 88" class="strike"/><path d="M620 30 L735 88" class="strike"/>
+  <rect x="10" y="118" width="880" height="40" rx="8" class="plain"/>
+  <text x="450" y="143" text-anchor="middle" class="t">Now: today's output is the baseline · From scratch: a person labels a sample first</text>
+</svg>
+<figcaption>The labelling tools already exist. All that's missing is one rule decision and a couple of hours of someone's time.</figcaption>
+</figure>
+<div class="twocol">
+  <div class="box new"><h4>Fix now: parity with today</h4><ul>
+    <li><b>Record today's model answers once</b>, for every document in the test bids, with the facts, conflicts, Overview and matrix they produce.</li>
+    <li><b>Replay them through the changed code</b>, with no model calls, and compare. Any difference then comes from the code, not the model, whose answers flip about 1 time in 10 between runs.</li>
+    <li><b>Make the baseline portable to Java.</b> Store it as plain files: each prompt sent, the model's answer, and the expected facts, conflicts, Overview and matrix. The Java app replays the same answers and must produce the same output, and must send the same prompts, word for word.</li>
+    <li><b>Parity shows "the same", not "right".</b> It keeps today's mistakes along with today's correct facts. That is fine for fixes that shouldn't change answers. Fixes that should change answers wait for checked answers (<a href="#future">Future goals</a>).</li>
+    <li><b>Record how often two runs agree</b> in each reading's report (today 90% overall, 52–65% on dates). With no score, a drop in agreement is the one warning sign left.</li>
+    <li><b>Repair the chat tests.</b> Each test lists the facts a good answer must use, by fact ID. Those IDs change when a document is read again, so 14 of 34 tests now point at facts that no longer exist. Point at the place in the document instead, and run each test at least 5 times. This needs no one's time to label.</li>
+  </ul></div>
+  <div class="box"><h4>If starting over</h4><ul>
+    <li><b>Settle the cutting before anyone labels.</b> Labels are tied to piece IDs. Each time the cutting changed, pieces were renumbered (578 became 572, then pictures were added) and labels were lost.</li>
+    <li><b>Write the rules for what counts as which kind of fact early, and expect to change them.</b> Today's rules only took shape after running on real RFPs.</li>
+    <li><b>Have checked answers for every stage:</b> for facts, for how documents relate to each other, and for the chat.</li>
+    <li><b>Run the real model once at the end of every stage.</b> The rewrite had 2,224 passing tests and had never once called the real model.</li>
+  </ul></div>
+</div>
+
+<h3>2.2 Requirement: no saved-reading reuse</h3>
+<p><b>The requirement:</b> every time a document is read, the model is asked. The app never looks up an earlier reading to skip the model.</p>
+<p><b>Why:</b> today a reading is saved and found again by the document, its contents and a version tag. The tag leaves out things that change the answer, such as how many times the model is asked and which model is used. So asking for a more careful five-vote reading can quietly return the old three-vote one. Patching the tag only works until the next setting someone forgets to add. Reading is cheap ($0.07–0.16 per RFP), so the lookup saves little and can be wrong.</p>
+<figure>
+<svg viewBox="0 0 900 250" role="img" aria-label="Today an earlier reading is looked up and can be the wrong one; the requirement is that every reading asks the model">
+  <text x="10" y="18" class="h">TODAY</text>
+  <rect x="10" y="28" width="420" height="76" rx="10" class="bad"/>
+  <text x="26" y="54" class="t">Earlier reading is looked up by:</text>
+  <text x="26" y="76" class="f">document · its contents · version tag</text>
+  <text x="26" y="94" class="s">the tag leaves out: number of asks, which model</text>
+  <path d="M430 66 H478" class="wire" marker-end="url(#ar)"/>
+  <rect x="480" y="28" width="410" height="76" rx="10" class="plain"/>
+  <text x="496" y="54" class="t">You ask for a careful 5-vote reading</text>
+  <text x="496" y="76" class="bt">you get the old 3-vote reading back</text>
+  <text x="496" y="94" class="s">no warning</text>
+
+  <text x="10" y="138" class="hg">REQUIREMENT</text>
+  <rect x="10" y="148" width="420" height="88" rx="10" class="code"/>
+  <text x="26" y="174" class="f">every reading asks the model</text>
+  <text x="26" y="196" class="f">no lookup, no version tag, nothing to get wrong</text>
+  <text x="26" y="218" class="s">the bid still keeps the reading it has</text>
+  <rect x="480" y="148" width="410" height="88" rx="10" class="plain"/>
+  <text x="496" y="174" class="t">Still no automatic rereads</text>
+  <text x="496" y="196" class="f">a document is read on upload or "read again"</text>
+  <text x="496" y="218" class="s">answers flip ~1 in 10, so rereads change live facts</text>
+</svg>
+</figure>
+<div class="twocol">
+  <div class="box new"><h4>What the requirement means</h4><ul>
+    <li><b>Goes:</b> looking up an earlier reading by document, contents and version; the "reused" step; the version tag that does the matching; the "already read" line in the cost estimate; the command-line option to force a fresh reading.</li>
+    <li><b>Stays:</b> the bid keeps the reading it has, because its facts come from it. A reread replaces it only when someone asks.</li>
+    <li><b>Stays:</b> a person's corrections. They are tied to the piece, not to the reading, so they survive a reread.</li>
+    <li><b>Stays:</b> a reissued document still reuses the answers of the version it replaces, piece by piece, by matching the text. That is comparing two documents, not skipping the model for the same one.</li>
+    <li><b>Not in scope:</b> the matrix and the bid-wide comparison steps keep their own saved answers. They are separate and can be decided on their own.</li>
+  </ul></div>
+  <div class="box"><h4>Done when</h4><ul>
+    <li>Replaying today's recorded answers gives the same facts as today.</li>
+    <li>Reading the same document twice asks the model twice.</li>
+    <li>The cost estimate charges for every document it will read.</li>
+    <li>Changing the vote count or the model changes the answer, with no way to get an old reading back by mistake.</li>
+    <li>All tests still run with scripted stand-ins, with no model calls.</li>
+    <li>The code and notes about the lookup and its version tag are deleted, not left unused.</li>
+  </ul></div>
+</div>
+<p><b>Old experiments that lost</b> (about 650 lines of code) are still in the app. Whether to delete them is your call. From scratch, a losing experiment is deleted when its result is written down.</p>
+
+<h3>2.3 One "too busy" reply can fail a whole step</h3>
+<p><b>The problem:</b> when the model provider is busy, it replies "too many requests, try again shortly". The app calls the model in six different ways. Two of them wait and try again. The other four give up straight away, so one busy moment fails a summary, a matrix step, a picture reading or a chat answer.</p>
+<figure>
+<svg viewBox="0 0 900 300" role="img" aria-label="Six ways the app calls the model; two retry; one shared helper fixes all">
+  <text x="10" y="16" class="h">TODAY</text>
+  <rect x="10" y="26" width="230" height="34" rx="8" class="plain"/><text x="22" y="48" class="f">Reading documents</text><text x="230" y="48" text-anchor="end" class="okt">retries</text>
+  <rect x="10" y="70" width="230" height="34" rx="8" class="bad"/><text x="22" y="92" class="f">Chat</text><text x="230" y="92" text-anchor="end" class="bt">gives up</text>
+  <rect x="10" y="114" width="230" height="34" rx="8" class="bad"/><text x="22" y="136" class="f">Summaries, matrix</text><text x="230" y="136" text-anchor="end" class="bt">gives up</text>
+  <rect x="10" y="158" width="230" height="34" rx="8" class="bad"/><text x="22" y="180" class="f">Pictures</text><text x="230" y="180" text-anchor="end" class="bt">gives up</text>
+  <rect x="10" y="202" width="230" height="34" rx="8" class="plain"/><text x="22" y="224" class="f">Yes/no decisions</text><text x="230" y="224" text-anchor="end" class="okt">retries</text>
+  <rect x="10" y="246" width="230" height="34" rx="8" class="bad"/><text x="22" y="268" class="f">Search by meaning</text><text x="230" y="268" text-anchor="end" class="bt">gives up</text>
+  <path d="M240 43 C300 43 300 140 358 140" class="wire"/>
+  <path d="M240 87 C300 87 300 140 358 140" class="wire"/>
+  <path d="M240 131 C300 131 300 140 358 140" class="wire"/>
+  <path d="M240 175 C300 175 300 140 358 140" class="wire"/>
+  <path d="M240 219 C300 219 300 140 358 140" class="wire"/>
+  <path d="M240 263 C300 263 300 140 358 140" class="wire" marker-end="url(#ar)"/>
+  <rect x="360" y="85" width="210" height="110" rx="12" class="code"/>
+  <text x="465" y="120" text-anchor="middle" class="t">One shared helper</text>
+  <text x="465" y="146" text-anchor="middle" class="s">used by every caller;</text>
+  <text x="465" y="164" text-anchor="middle" class="s">each still asks its own way</text>
+  <path d="M570 140 H628" class="wire" marker-end="url(#ar)"/>
+  <rect x="630" y="55" width="260" height="170" rx="12" class="plain"/>
+  <text x="648" y="82" class="h">WHAT IT DOES</text>
+  <text x="648" y="108" class="f">• one rule for trying again</text>
+  <text x="660" y="126" class="s">for chat: only before you see any text</text>
+  <text x="660" y="142" class="s">or a tool has run</text>
+  <text x="648" y="166" class="f">• records cost the same way</text>
+  <text x="648" y="190" class="f">• sets up keys in one place</text>
+  <text x="648" y="214" class="f">• one log of every call</text>
+</svg>
+<figcaption>The six callers ask for different things (streamed text, tool use, images, yes/no, search), so they stay separate. Only the plumbing is shared.</figcaption>
+</figure>
+<p>Cost is not the worry: reading an RFP costs $0.07–0.16 and a chat turn a fraction of a cent. <b>If starting over</b> I'd do the same, and also say early that the app depends on one model vendor. The shared helper is where a second vendor would plug in.</p>
+
+<h3>2.4 Conflicts are found in eight different places</h3>
+<p><b>The problem:</b> a conflict is anything the team should look at because two things disagree. Eight separate parts of the app spot them, each its own way. They already land in one list, so the team sees them together. The real issue is that rule breaches are found twice, by two checks that overlap. Without checked answers we can't tell which check to drop, so both stay: a breach found twice is a nuisance, not a wrong fact.</p>
+<figure>
+<svg viewBox="0 0 900 360" role="img" aria-label="Eight places spot conflicts; next step is finding rule breaches one way; a single pipeline only if measured">
+  <text x="10" y="20" class="h">TODAY · 8 PLACES SPOT CONFLICTS</text>
+  <rect x="10" y="34" width="175" height="44" rx="8" class="plain"/><text x="22" y="53" class="t">Inside a document</text><text x="22" y="70" class="s">parts disagree</text>
+  <rect x="195" y="34" width="175" height="44" rx="8" class="plain"/><text x="207" y="53" class="t">Broken reference</text><text x="207" y="70" class="s">points to nothing</text>
+  <rect x="10" y="86" width="175" height="44" rx="8" class="plain"/><text x="22" y="105" class="t">Addendum vs original</text><text x="22" y="122" class="s">a later document changes it</text>
+  <rect x="195" y="86" width="175" height="44" rx="8" class="plain"/><text x="207" y="105" class="t">Which version wins</text><text x="207" y="122" class="s">by order of issue</text>
+  <rect x="10" y="138" width="175" height="44" rx="8" class="plain"/><text x="22" y="157" class="t">Two facts disagree</text><text x="22" y="174" class="s">compared in pairs</text>
+  <rect x="195" y="138" width="175" height="44" rx="8" class="plain"/><text x="207" y="157" class="t">Same item, 2 values</text><text x="207" y="174" class="s">e.g. two deadlines</text>
+  <rect x="10" y="190" width="175" height="44" rx="8" class="plain"/><text x="22" y="209" class="t">Team edits clash</text><text x="22" y="226" class="s">from the edit history</text>
+  <rect x="195" y="190" width="175" height="44" rx="8" class="plain"/><text x="207" y="209" class="t">Raised by a person</text><text x="207" y="226" class="s">flagged by hand</text>
+  <rect x="10" y="242" width="360" height="44" rx="8" class="warn"/><text x="22" y="261" class="t">Rule breaches are found twice</text><text x="22" y="278" class="s">a rules check and the addendum check overlap</text>
+  <text x="10" y="310" class="f">All eight already end up in one list.</text>
+  <text x="10" y="330" class="s">Every document is compared with every earlier one,</text>
+  <text x="10" y="346" class="s">which is cheap at 5–8 documents per bid.</text>
+
+  <path d="M385 150 H458" class="wire" marker-end="url(#ar)"/>
+
+  <text x="470" y="20" class="hg">FIX NOW</text>
+  <rect x="470" y="30" width="420" height="62" rx="10" class="code"/>
+  <text x="486" y="56" class="t">Keep both breach checks for now</text>
+  <text x="486" y="78" class="s">dropping one needs checked answers (future goal)</text>
+
+  <text x="470" y="122" class="h">FROM SCRATCH, ONLY IF MEASURED AS NO WORSE</text>
+  <rect x="470" y="132" width="420" height="58" rx="10" class="code dash"/>
+  <text x="486" y="156" class="t">1 · Code picks likely pairs</text>
+  <text x="486" y="177" class="s">same item · same heading · shared figures · references</text>
+  <path d="M680 190 V200" class="wire" marker-end="url(#ar)"/>
+  <rect x="470" y="202" width="420" height="58" rx="10" class="model dash"/>
+  <text x="486" y="226" class="t">2 · Model picks one answer per pair</text>
+  <text x="486" y="247" class="s">replaces · contradicts · breaks a rule · none …</text>
+  <path d="M680 260 V270" class="wire" marker-end="url(#ar)"/>
+  <rect x="470" y="272" width="420" height="50" rx="10" class="code dash"/>
+  <text x="486" y="302" class="t">3 · Code decides which wins (as today)</text>
+</svg>
+<figcaption>The single pipeline on the right is a from-scratch idea, not something to migrate to. It would replace six tuned prompts with one. The "inside a document" check would stay separate, because it reads the whole document at once.</figcaption>
+</figure>
+
+<h3>2.5 The screens can't see the shape of some data</h3>
+<p><b>The problem:</b> inside the server, records are kept loose on purpose, and that's fine. But about 15 fields sent to the screens have no declared shape. The screen code sees them as "unknown" and guesses their shape by hand in 6 places, and chat messages are described twice. A server change can break a screen, and no test would notice.</p>
+<figure>
+<svg viewBox="0 0 900 220" role="img" aria-label="Today some fields have no declared shape; the fix declares them and generates the screen types">
+  <text x="10" y="18" class="h">TODAY</text>
+  <rect x="10" y="30" width="200" height="62" rx="9" class="plain"/><text x="110" y="56" text-anchor="middle" class="t">Loose records</text><text x="110" y="76" text-anchor="middle" class="s">inside the server, by choice</text>
+  <rect x="240" y="30" width="200" height="62" rx="9" class="bad"/><text x="340" y="56" text-anchor="middle" class="t">~15 fields, no shape</text><text x="340" y="76" text-anchor="middle" class="s">sent to the screens</text>
+  <rect x="470" y="30" width="200" height="62" rx="9" class="bad"/><text x="570" y="56" text-anchor="middle" class="t">"unknown"</text><text x="570" y="76" text-anchor="middle" class="s">as the screens see it</text>
+  <rect x="700" y="30" width="190" height="62" rx="9" class="warn"/><text x="795" y="56" text-anchor="middle" class="t">6 hand guesses</text><text x="795" y="76" text-anchor="middle" class="s">chat messages described twice</text>
+  <path d="M210 61 H238" class="wire" marker-end="url(#ar)"/><path d="M440 61 H468" class="wire" marker-end="url(#ar)"/><path d="M670 61 H698" class="wire" marker-end="url(#ar)"/>
+
+  <text x="10" y="132" class="hg">FIX NOW</text>
+  <rect x="10" y="142" width="300" height="62" rx="10" class="code"/><text x="160" y="168" text-anchor="middle" class="t">Declare the shapes</text><text x="160" y="188" text-anchor="middle" class="s">summaries, chat, changes, matrix</text>
+  <rect x="350" y="142" width="250" height="62" rx="10" class="code"/><text x="475" y="168" text-anchor="middle" class="t">Server publishes them</text><text x="475" y="188" text-anchor="middle" class="s">chat messages included</text>
+  <rect x="640" y="142" width="250" height="62" rx="10" class="code"/><text x="765" y="168" text-anchor="middle" class="t">Screens use them</text><text x="765" y="188" text-anchor="middle" class="s">the hand guesses go</text>
+  <path d="M310 173 H348" class="wire" marker-end="url(#ar)"/><path d="M600 173 H638" class="wire" marker-end="url(#ar)"/>
+</svg>
+<figcaption><b>If starting over</b> I'd declare these shapes from day one. "Out of date" would also say why, not just yes or no.</figcaption>
+</figure>
+
+<h3>2.6 Storage is fine; a restart forgets running work</h3>
+<figure>
+<svg viewBox="0 0 900 200" role="img" aria-label="Keep plain files; maybe save running jobs to disk">
+  <rect x="10" y="20" width="420" height="160" rx="12" class="code"/>
+  <text x="30" y="48" class="t">Keep: plain files</text>
+  <text x="30" y="78" class="f">• anyone can open the evidence and read it</text>
+  <text x="30" y="102" class="f">• a few hundred facts per bid: no database needed</text>
+  <text x="30" y="126" class="f">• a write can't be left half done</text>
+  <text x="30" y="160" class="s">a database would cost more than it gives, for one user</text>
+  <rect x="480" y="20" width="410" height="160" rx="12" class="warn"/>
+  <text x="500" y="48" class="t">Maybe: save running work to disk</text>
+  <text x="500" y="78" class="f">• today a restart forgets a reading in progress</text>
+  <text x="500" y="102" class="f">• a saved record would let it carry on,</text>
+  <text x="512" y="120" class="f">say what happened, or be cancelled</text>
+  <text x="500" y="160" class="s">the app already tidies up after a restart</text>
+</svg>
+</figure>
+
+<h3>2.7 The chat takes many steps, and approving a change is clumsy</h3>
+<p><b>The problem with questions:</b> the model we use can't think and look things up at the same time. So the chat splits each answer into separate steps: break down the question, look things up, plan, and write the answer. A simple question takes about four model calls and 14 seconds (the goal is 8).</p>
+<p><b>The problem with changes:</b> for a risky change, the chat asks "Shall I go ahead?" and you type a reply. A second model call guesses whether your reply means yes. Then the model makes the changes itself, and code has to catch it when it says it made a change it didn't.</p>
+<p class="status"><b>Fixed 3 December:</b> a question about a list (for example "Which requirements are mandatory?") used to get a fact that names the list and a pointer to the document. Now reading a fact brings the other facts of its section (up to 12, nearest first), and the chat is told to read the items there before saying they are missing. It adds no model call. If all the chat does is point you at the source, you could have read the file yourself.</p>
+<p><b>Keep:</b> the chat only reads and edits through the edit history; code refuses any change the plan didn't list; a failed lookup never crashes a turn; code checks numbers; search works by meaning and by words; every turn is recorded.</p>
+<figure>
+<svg viewBox="0 0 900 390" role="img" aria-label="Chat steps today and next, for a question and for a change">
+  <text x="10" y="18" class="h">TODAY · A QUESTION · ABOUT 4 MODEL CALLS, UP TO 7</text>
+  <rect x="10" y="28" width="166" height="44" rx="8" class="model"/><text x="93" y="55" text-anchor="middle" class="t">Break down question</text>
+  <rect x="188" y="28" width="166" height="44" rx="8" class="model dash"/><text x="271" y="48" text-anchor="middle" class="t">Pick latest version</text><text x="271" y="64" text-anchor="middle" class="s">if a doc was replaced</text>
+  <rect x="366" y="28" width="166" height="44" rx="8" class="model"/><text x="449" y="48" text-anchor="middle" class="t">Look things up</text><text x="449" y="64" text-anchor="middle" class="s">1–4 rounds, then a plan</text>
+  <rect x="544" y="28" width="166" height="44" rx="8" class="model dash"/><text x="627" y="48" text-anchor="middle" class="t">Carry out plan</text><text x="627" y="64" text-anchor="middle" class="s">skipped if simple</text>
+  <rect x="722" y="28" width="168" height="44" rx="8" class="model"/><text x="806" y="55" text-anchor="middle" class="t">Write the answer</text>
+  <path d="M176 50 H186" class="wire" marker-end="url(#ar)"/><path d="M354 50 H364" class="wire" marker-end="url(#ar)"/><path d="M532 50 H542" class="wire" marker-end="url(#ar)"/><path d="M710 50 H720" class="wire" marker-end="url(#ar)"/>
+
+  <text x="10" y="106" class="h">FROM SCRATCH · A QUESTION · 2–4 CALLS</text>
+  <rect x="10" y="116" width="560" height="40" rx="8" class="model"/><text x="290" y="141" text-anchor="middle" class="t">one loop: a model that thinks while it looks things up</text>
+  <rect x="610" y="116" width="280" height="40" rx="8" class="plain"/><text x="750" y="141" text-anchor="middle" class="t">answer with its sources</text>
+  <path d="M570 136 H608" class="wire" marker-end="url(#ar)"/>
+
+  <text x="10" y="194" class="h">TODAY · A RISKY CHANGE · TWO TURNS</text>
+  <rect x="10" y="204" width="116" height="48" rx="8" class="model"/><text x="68" y="233" text-anchor="middle" class="t">Look + plan</text>
+  <rect x="136" y="204" width="116" height="48" rx="8" class="plain"/><text x="194" y="224" text-anchor="middle" class="t">"Shall I</text><text x="194" y="242" text-anchor="middle" class="t">go ahead?"</text>
+  <rect x="262" y="204" width="116" height="48" rx="8" class="plain"/><text x="320" y="224" text-anchor="middle" class="t">You type</text><text x="320" y="242" text-anchor="middle" class="t">a reply</text>
+  <rect x="388" y="204" width="116" height="48" rx="8" class="model"/><text x="446" y="224" text-anchor="middle" class="t">Is that a yes?</text><text x="446" y="242" text-anchor="middle" class="s">a model guesses</text>
+  <rect x="514" y="204" width="116" height="48" rx="8" class="model"/><text x="572" y="224" text-anchor="middle" class="t">Model makes</text><text x="572" y="242" text-anchor="middle" class="t">the changes</text>
+  <rect x="640" y="204" width="116" height="48" rx="8" class="warn"/><text x="698" y="224" text-anchor="middle" class="t">Not made?</text><text x="698" y="242" text-anchor="middle" class="s">sent back</text>
+  <rect x="766" y="204" width="124" height="48" rx="8" class="model"/><text x="828" y="233" text-anchor="middle" class="t">Write answer</text>
+  <path d="M126 228 H134" class="wire" marker-end="url(#ar)"/><path d="M252 228 H260" class="wire" marker-end="url(#ar)"/><path d="M378 228 H386" class="wire" marker-end="url(#ar)"/><path d="M504 228 H512" class="wire" marker-end="url(#ar)"/><path d="M630 228 H638" class="wire" marker-end="url(#ar)"/><path d="M756 228 H764" class="wire" marker-end="url(#ar)"/>
+
+  <text x="10" y="292" class="hg">FIX NOW · A CHANGE</text>
+  <rect x="10" y="302" width="270" height="72" rx="10" class="model"/>
+  <text x="145" y="328" text-anchor="middle" class="t">Plan lists its changes</text>
+  <text x="145" y="350" text-anchor="middle" class="s">it already does this</text>
+  <rect x="310" y="302" width="250" height="72" rx="10" class="plain"/>
+  <text x="435" y="322" text-anchor="middle" class="t">Approval card</text>
+  <rect x="330" y="332" width="72" height="24" rx="5" class="btnp"/><text x="366" y="348" text-anchor="middle" class="btnpt">Approve</text>
+  <rect x="410" y="332" width="60" height="24" rx="5" class="btn"/><text x="440" y="348" text-anchor="middle" class="s" style="fill:var(--fg)">Edit</text>
+  <rect x="478" y="332" width="66" height="24" rx="5" class="btn"/><text x="511" y="348" text-anchor="middle" class="s" style="fill:var(--fg)">Cancel</text>
+  <text x="435" y="370" text-anchor="middle" class="s">typing a reply still works</text>
+  <rect x="590" y="302" width="300" height="72" rx="10" class="code"/>
+  <text x="740" y="328" text-anchor="middle" class="t">Code makes the approved changes</text>
+  <text x="740" y="350" text-anchor="middle" class="s">as one group you can undo; nothing to catch</text>
+  <path d="M280 338 H308" class="wire" marker-end="url(#ar)"/><path d="M560 338 H588" class="wire" marker-end="url(#ar)"/>
+</svg>
+<div class="legend"><span><i class="lg-model"></i>model call</span><span><i class="lg-code"></i>plain code</span><span><i class="lg-warn"></i>catching the model claiming a change it didn't make</span><span><i class="lg-plain"></i>you, or the screen</span></div>
+<figcaption>Only risky plans wait for a yes: editing or deleting a record, changing more than one fact or matrix row, settling a conflict, or a plan that rests on a guess. Editing a single fact never waits.</figcaption>
+</figure>
+<div class="twocol">
+  <div class="box new"><h4>Fix now</h4><ul>
+    <li><b>Add the Approve button.</b> Code makes the approved changes itself. The yes-guessing model stays only for typed replies.</li>
+    <li><b>Keep today's chat model for now.</b> The prompts and safety checks are tuned to it. Its old score (150 out of 170) was measured on old facts and can't be repeated, so repair the chat tests before changing anything here.</li>
+    <li><b>Moving to another page mid-answer:</b> the server already saves your question first. Let it finish the answer and have the page reload the history. Whether the chat stays open across pages is your call. Switching tabs is already fixed.</li>
+  </ul></div>
+  <div class="box"><h4>If starting over</h4><ul>
+    <li>Choose a chat model that can think while it looks things up. Most of the extra steps then go away.</li>
+    <li>Skip the plan for simple questions only after measuring it. Planning first beat answering directly, 150 to 115 out of 170.</li>
+    <li>Build changes as a list with an Approve button from the start, instead of pulling them out of the model's text.</li>
+    <li>Keep the state of a chat turn in one clear record, not in scattered flags.</li>
+  </ul></div>
+</div>
+
+<h3>2.8 Summaries, Overview and compliance matrix</h3>
+<p>Mostly I'd keep these as they are:</p>
+<ul>
+  <li>Every row points to its facts, and code checks the numbers. A row that fails the check shows "Not verified".</li>
+  <li>Decisions the team makes override the model's answers.</li>
+  <li>The matrix is only drafted when someone presses a button, after the cost is shown.</li>
+</ul>
+<p>Two gaps: the matrix's design choices aren't written down with the others. Its browser test is written but not yet saved to the project, and it still needs a scripted stand-in for the model that drafts the matrix.</p>
+
+<h3>2.9 Screens and server</h3>
+<div class="twocol">
+  <div class="box new"><h4>Keep</h4><ul>
+    <li>A thin server with one way of reporting errors</li>
+    <li>What you're looking at is kept in the page address, so links and Back work</li>
+    <li>The upload wizard, which shows the cost and asks you to confirm</li>
+    <li>Page images with the quoted words highlighted</li>
+    <li>The Changes page and undo</li>
+    <li>Browser tests against the real server, with scripted stand-ins for the model</li>
+    <li>Only what's on screen is refreshed after a change</li>
+  </ul></div>
+  <div class="box"><h4>Change</h4><ul>
+    <li>Declared shapes for the data the screens get (2.5)</li>
+    <li>The approval card (2.7)</li>
+    <li>Maybe save running work to disk (2.6)</li>
+    <li>Browser tests that don't depend on what an earlier test left behind (each test gets its own copy of a bid)</li>
+    <li>The old mock-up screens (about 3,500 lines) can drift from the real ones. Keep or delete is your call</li>
+  </ul></div>
+</div>
+
+<h3>2.10 Notes and records</h3>
+<ul>
+  <li>The decision log has about 316 entries. About 200 still hold, 70 are history, 32 are out of date and 12 are contradicted by the code.</li>
+  <li><b>If starting over:</b> one short, dated entry per decision with a status (accepted, replaced, or tried and lost), naming things rather than pointing at line numbers. Experiment results are kept as data, not prose.</li>
+  <li>All run output goes in one folder, not scattered at the top of the project.</li>
+</ul>
+
+<h2>3. What to fix now, in order</h2>
+<p>Every fix is done only when replaying today's recorded model answers gives the same output as today, unless the row says otherwise. Landing the prompts in markdown comes first, whatever else is chosen. After that, the order puts first what makes this app a cleaner reference for the Java port: less code to port, and clear shapes to port to.</p>
+<div class="tablewrap"><table>
+<tr><th>Fix</th><th>Effort</th><th>What it solves</th><th>To-do</th></tr>
+<tr><td><b>First:</b> move the prompts into markdown <span class="tag done">Done 3 Dec</span></td><td>Done: redone on today's main line rather than merging the old branch, so main's improved prompts were kept</td><td>Every prompt sits in one readable file, pinned byte for byte, with no change to what the model is sent. The pinned prompts become the prompt half of the parity baseline, and the Java port can read the same files</td><td>Prompt plan, phases 0–5</td></tr>
+<tr><td><b>Then:</b> record today's model answers and outputs as the parity baseline; record run-to-run agreement in each reading's report <span class="tag open">Open</span></td><td>Small</td><td>Every fix below can be checked without a model call or a person's time (2.1). The prompt half is in place: every prompt is pinned and every saved answer names the wording that gave it</td><td>new</td></tr>
+<tr><td><b>Requirement:</b> drop saved-reading reuse; every reading asks the model <span class="tag open">Open</span></td><td>Small to moderate, mostly deleting</td><td>A careful reading can no longer return an old, less careful one (2.2)</td><td>new</td></tr>
+<tr><td>Delete the experiments that lost</td><td>Small</td><td>About 650 lines nobody has to port or read (2.2)</td><td>D1, P2.1–P2.3</td></tr>
+<tr><td>Declare the shape of the data the screens get</td><td>Moderate</td><td>A server change can't silently break a screen, and the Java port gets a written contract for its screens (2.5)</td><td>P3.12, W8</td></tr>
+<tr><td>Clean the decision log: mark the 32 out-of-date and 12 contradicted entries</td><td>Small to moderate</td><td>Java developers read it to learn why the app works as it does (2.10)</td><td>new</td></tr>
+<tr><td>Every model call tries again when the provider is busy <span class="tag open">Open</span></td><td>One shared helper</td><td>A busy moment no longer fails a summary, matrix step or chat answer (2.3)</td><td>B9, P3.3</td></tr>
+<tr><td>One shared rule for when bid-wide comparison steps can skip work</td><td>Small</td><td>Four copies of the same logic become one</td><td>new</td></tr>
+<tr><td>Point chat tests at places in documents; run each 5 times <span class="tag open">Open</span></td><td>Small to moderate</td><td>The chat can be measured again, including the Approve button (2.1). One new test question (mandatory requirements) was added on 3 December; the 14 broken ones are not fixed yet</td><td>TODO.md</td></tr>
+<tr><td>Approve / Edit / Cancel buttons; code makes the approved changes <span class="tag open">Open</span></td><td>Moderate to large (editing the list on screen is the costly part)</td><td>No more guessing at "yes", no more claimed-but-not-made changes (2.7). Not a parity change: it changes how the chat behaves, so build it here only if the Java app should have it too</td><td>new</td></tr>
+<tr><td>Write down the matrix's design choices; save its browser test</td><td>Small</td><td>The matrix is documented and tested like the rest (2.8)</td><td>P6.1, E1</td></tr>
+<tr><td>Chat across pages; the old mock-up screens</td><td>Your decision</td><td>(2.7, 2.9)</td><td>D5, D6</td></tr>
+</table></div>
+
+<h2 id="future">4. Future goals (need checked answers)</h2>
+<p>These are meant to change the answers, so parity can't check them. Each needs a person's checked answers first. Until then, extraction stays as it is today.</p>
+<div class="tablewrap"><table>
+<tr><th>Goal</th><th>Needs</th><th>Why it waits</th></tr>
+<tr><td>Settle the "repeat" rule; a person labels about 172 pieces (77 in Durham, 95 in Ulster); add one RFP the app has never seen</td><td>1–2 hours of a person's time, then a few more</td><td>This is the checked answer set the other goals depend on (2.1)</td></tr>
+<tr><td>Choose how many times to ask the model for accuracy, not cost</td><td>The labels above</td><td>More votes change the answers. Run-to-run agreement is only a hint, and testing it costs model calls (2.1)</td></tr>
+<tr><td>Rewording any prompt, or changing extraction rules (phase 6 of the prompt plan)</td><td>The labels above</td><td>Without a score, a change is a guess. Moving the prompts into markdown word for word is not this: it is the first fix</td></tr>
+<tr><td>Find rule breaches one way</td><td>A checked set of how documents relate</td><td>We can't tell which of the two checks to drop (2.4)</td></tr>
+<tr><td>From scratch only: one pipeline for all comparisons</td><td>The same checked set, showing nothing lost</td><td>It replaces six tuned prompts with one (2.4)</td></tr>
+</table></div>
+
+<h2>5. Build order, for the Java port or starting over</h2>
+<p><b>For the Java port</b>, the prompts come first: if both apps read the same markdown files, the wording can't drift between them. Stage 1 (people labelling) stays a future goal. Each stage is done when replaying the recorded answers through the Java code gives the same output as this app, and its prompts match word for word.</p>
+<figure>
+<svg viewBox="0 0 900 400" role="img" aria-label="Ten build stages in order; cutting settled before labelling; groundwork built while people label">
+  <text x="230" y="16" class="s">order, not dates →</text>
+  <line x1="230" y1="24" x2="230" y2="372" class="grid"/>
+  <text x="10" y="45" class="t">0 Cut documents, settle</text>   <rect x="230" y="30" width="55" height="24" rx="5" class="code"/>
+  <text x="10" y="79" class="t">1 People label a sample</text>   <rect x="285" y="64" width="110" height="24" rx="5" class="acc"/>
+  <text x="10" y="113" class="t">2 Groundwork</text>              <rect x="285" y="98" width="55" height="24" rx="5" class="code"/>
+  <text x="10" y="147" class="t">3 Facts from a document</text>   <rect x="395" y="132" width="110" height="24" rx="5" class="model"/>
+  <text x="10" y="181" class="t">4 Edit history, Facts page</text><rect x="505" y="166" width="55" height="24" rx="5" class="plain"/>
+  <text x="10" y="215" class="t">5 Compare documents</text>       <rect x="560" y="200" width="110" height="24" rx="5" class="model"/>
+  <text x="10" y="249" class="t">6 Overview</text>                <rect x="670" y="234" width="55" height="24" rx="5" class="plain"/>
+  <text x="10" y="283" class="t">7 Chat answers questions</text>  <rect x="725" y="268" width="55" height="24" rx="5" class="model"/>
+  <text x="10" y="317" class="t">8 Chat makes changes</text>      <rect x="780" y="302" width="55" height="24" rx="5" class="model"/>
+  <text x="10" y="351" class="t">9 Compliance matrix</text>       <rect x="835" y="336" width="55" height="24" rx="5" class="plain"/>
+  <path d="M505 144 l7 -7 l7 7 l-7 7 z" class="warn"/>
+  <path d="M670 212 l7 -7 l7 7 l-7 7 z" class="warn"/>
+  <text x="520" y="128" class="wt">scored against the labels</text>
+  <text x="686" y="196" class="wt">scored on a real addendum</text>
+  <text x="10" y="392" class="s">Stage 2 is built while people label. Every stage ends with one run on the real model and at least one browser test.</text>
+</svg>
+<div class="legend"><span><i class="lg-acc"></i>people labelling</span><span><i class="lg-code"></i>plain code</span><span><i class="lg-model"></i>uses the model</span><span><i class="lg-plain"></i>screens</span><span><i class="lg-warn"></i>measured before moving on</span></div>
+</figure>
+
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Stage</th><th>What it delivers</th><th>Done when</th></tr>
+<tr><td>0</td><td><b>Cut documents, then stop changing the cutting</b></td><td>Pieces with IDs and positions on the page; page images; a viewer that highlights pieces</td><td>Every test document has a saved, approved cutting</td></tr>
+<tr><td>1</td><td><b>People label a sample</b></td><td>Draft rules (including the "repeat" rule); labels for 3 RFPs, 1 RFP held back, 1 call and 1 set of notes; an exact score; how much runs differ on their own</td><td>Every sampled piece has a person's label</td></tr>
+<tr><td>2</td><td><b>Groundwork</b></td><td>Clear record shapes for pieces, facts and conflicts; one helper for model calls with retry; every reading asks the model, with no lookup of earlier readings</td><td>Reading a document twice asks the model twice; the bid keeps its reading until someone asks again</td></tr>
+<tr><td>3</td><td><b>Facts from one document</b></td><td>The model labels pieces (asked as many times as accuracy needs); numbers checked by code; checks inside a document; references checked</td><td>A score for each kind of fact on the held-back RFP; rules revised where it fell short</td></tr>
+<tr><td>4</td><td><b>Edit history and Facts page</b></td><td>Edit, delete, restore; where each fact came from; the Changes page and undo</td><td>A browser test edits then undoes; corrections survive a re-read</td></tr>
+<tr><td>5</td><td><b>Compare documents, with checked answers</b></td><td>A hand-made list of how documents relate; issue order; reissues; which version wins; the Conflicts page</td><td>Scored on a <b>real</b> addendum and a real call</td></tr>
+<tr><td>6</td><td><b>Overview and summaries</b></td><td>Sections that point to their facts; number checks; "out of date" marking; tables and pictures</td><td>Every row shown is checked or marked "Not verified"</td></tr>
+<tr><td>7</td><td><b>Chat answers questions</b></td><td>Chat test questions tied to places in documents; the lookup loop; search</td><td>Each question run 5 times; model calls per answer reported</td></tr>
+<tr><td>8</td><td><b>Chat makes changes</b></td><td>Change list → approval card → code makes the changes as one group</td><td>Each change test run 5 times; nothing risky happens without approval</td></tr>
+<tr><td>9</td><td><b>Compliance matrix</b></td><td>Requirement blocks, cross-references, placement; team decisions in the edit history; spreadsheet export</td><td>Scored against a checked matrix; a browser test</td></tr>
+</table></div>
+
+<h2>6. Where I could be wrong</h2>
+<ul class="risk">
+  <li><b>The approval card.</b> People sometimes want "yes, but not the second one". The Edit button, plus typed replies, should cover that. Measure how often people still type, once the chat tests work again.</li>
+  <li><b>Replay parity doesn't prove live parity.</b> If the Java app builds a prompt even slightly differently, the model can answer differently in production even though every replay passes. Comparing the prompts word for word, as part of the baseline, closes that gap.</li>
+  <li><b>Parity keeps today's mistakes.</b> Every fix is checked against today's output, so a wrong fact today stays wrong. That is the trade for not labelling now; the future goals are how it gets paid back.</li>
+  <li><b>No saved-reading reuse.</b> Uploading the same file to a second bid, or a developer rereading while testing prompts, now costs a model call each time. At $0.07–0.16 per RFP that is small, but a busy test day adds up. Tests are not affected: they use scripted stand-ins.</li>
+  <li><b>Saving running work to disk.</b> A reading takes about a minute (56–72 seconds per RFP), and the app already tidies up after a restart, so this may never be worth it.</li>
+  <li><b>Declaring every data shape.</b> Some fields carry records that change often. Leaving those partly loose may be the better trade.</li>
+  <li><b>A chat model that thinks while it looks things up.</b> It may be slower or cost more per answer. Today's split was chosen partly on price.</li>
+  <li><b>The cost of changing course.</b> 2,394 tests, carefully pinned prompts and measured scores are worth a lot. Every "fix now" item above keeps them.</li>
+</ul>
+
+</main>
+</body>
+</html>

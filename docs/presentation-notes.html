@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Fact-extractor briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;700&display=swap">
+<style>
+/* VOICE work: a briefing to rehearse before a leader's questions
+   IDEA a precision instrument panel: one long line from document to answer, each station opens its readout
+   PICTURE the pipeline rail, clickable; below it three live simulators (page load, addendum, chat history)
+   COLOUR aluminium ground, black ink, orange pointer; night #141517
+   TYPE Geist 700 + Geist
+   LAYOUT rail across the top, readout panel under it; simulators in two columns; Q&A list with search; one column on phones */
+:root{color-scheme:light;--bg:#e9eaec;--panel:#ffffff;--ink:#121315;--mute:#555a62;--line:#c9ccd1;--acc:#ff4f00;--acc2:#fff1ea;--ok:#11743c;--warn:#9a5a00}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Geist,system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+h1{font-size:clamp(32px,5vw,48px);line-height:1.05;letter-spacing:-.02em;margin:0 0 10px;text-wrap:balance}
+h2{font-size:26px;line-height:1.15;letter-spacing:-.01em;margin:0 0 8px}
+h3{font-size:18px;margin:18px 0 6px}
+p{margin:0 0 10px;max-width:70ch}
+.lead{font-size:18px;color:var(--mute);max-width:62ch}
+.big{border-left:4px solid var(--acc);padding:8px 14px;background:var(--panel);margin:18px 0 0;max-width:70ch;font-weight:500}
+nav.scroll{display:flex;gap:8px;overflow-x:auto;padding:10px max(5vw,16px,calc((100% - 1240px)/2));border-bottom:1px solid var(--line);background:var(--bg)}
+nav a{flex:none;color:var(--ink);text-decoration:none;padding:8px 12px;border:1px solid var(--line);border-radius:999px;font-size:14px;background:var(--panel)}
+nav a:hover,nav a:focus-visible{border-color:var(--acc);outline:none}
+nav.scroll{position:sticky;top:0;z-index:5}
+html{scroll-padding-top:72px}
+.rail{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:0;margin-top:26px;position:relative}
+.rail::before{content:"";position:absolute;left:4%;right:4%;top:27px;height:3px;background:var(--ink)}
+.st{position:relative;background:none;border:0;color:var(--ink);font:inherit;cursor:pointer;padding:0 4px 8px;text-align:center;min-height:44px}
+.st .dot{display:block;width:56px;height:56px;margin:0 auto 8px;border-radius:50%;background:var(--panel);border:3px solid var(--ink);display:grid;place-items:center;font-weight:700;font-size:18px;transition:transform .2s}
+.st b{display:block;font-size:14px;line-height:1.2}
+.st small{display:block;color:var(--mute);font-size:13px;line-height:1.25;margin-top:2px}
+.st[aria-pressed=true] .dot{background:var(--acc);border-color:var(--acc);color:#fff;transform:scale(1.08)}
+.st:focus-visible .dot{outline:3px solid var(--acc);outline-offset:3px}
+.readout{background:var(--panel);border:1px solid var(--line);border-top:4px solid var(--acc);padding:18px 20px;margin-top:14px}
+.readout ul{margin:6px 0 0;padding-left:20px}.readout li{margin:3px 0}
+.eg{background:var(--acc2);padding:8px 12px;margin-top:10px;font-size:15px}
+.stack2{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+.card{background:var(--panel);border:1px solid var(--line);padding:18px 20px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0}
+button.b{font:inherit;font-size:15px;min-height:44px;padding:8px 14px;border:1px solid var(--ink);background:var(--panel);color:var(--ink);cursor:pointer}
+button.b:hover{border-color:var(--acc);color:var(--acc)}
+button.b:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+button.b.pri{background:var(--ink);color:var(--bg)}
+.log{list-style:none;margin:8px 0 0;padding:0;font-size:15px;max-width:80ch;border-top:1px solid var(--line)}
+.log li{padding:7px 0;border-bottom:1px solid var(--line);display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px}
+.tag{font-size:13px;font-weight:700;padding:1px 8px;border-radius:999px;white-space:nowrap;align-self:start}
+.t0{background:rgba(17,116,60,.18);color:var(--ok)}
+.t1{background:rgba(255,79,0,.18);color:var(--acc)}
+.tw{background:rgba(154,90,0,.2);color:var(--warn)}
+.facts{display:grid;gap:6px;margin-top:8px}
+.fact{border:1px solid var(--line);padding:8px 10px;font-size:15px;transition:opacity .3s}
+.fact.old{opacity:.5;text-decoration:line-through}
+.fact .who{font-size:13px;color:var(--mute);display:block}
+.range{width:100%;accent-color:var(--acc);min-height:44px}
+.bar{display:flex;height:34px;border:1px solid var(--line);margin-top:8px;overflow:hidden}
+.bar span{display:block;height:100%}
+.bar .drop{background:repeating-linear-gradient(45deg,var(--line) 0 6px,transparent 6px 12px)}
+.bar .sent{background:var(--acc)}
+.figs{display:grid;grid-template-columns:repeat(auto-fill,minmax(9em,14em));gap:10px;margin-top:10px}
+.figs div{border-top:2px solid var(--ink);padding-top:4px}
+.figs strong{display:block;font-size:clamp(24px,3vw,32px);line-height:1.1;font-variant-numeric:tabular-nums}
+.figs span{font-size:13px;color:var(--mute)}
+input[type=search]{font:inherit;font-size:16px;width:100%;max-width:480px;min-height:44px;padding:8px 12px;border:1px solid var(--ink);background:var(--panel);color:var(--ink)}
+details{background:var(--panel);border:1px solid var(--line);margin-top:8px}
+summary{cursor:pointer;padding:12px 16px;font-weight:500;min-height:44px}
+summary:focus-visible{outline:3px solid var(--acc)}
+details>div{padding:0 16px 14px;color:var(--ink)}
+.area{font-size:13px;color:var(--mute);font-weight:400;margin-left:6px}
+.empty{color:var(--mute);padding:10px 0}
+.weak li{margin:6px 0}
+table{border-collapse:collapse;width:100%;margin-top:14px;font-size:15px}
+th,td{padding:8px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{font-weight:500;color:var(--mute);border-bottom:2px solid var(--ink)}
+th:not(:first-child){text-align:right}
+td{font-variant-numeric:tabular-nums}
+@media(max-width:600px){.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flex;justify-content:space-between;gap:12px;border:0;padding:3px 0;text-align:right!important}.stack td::before{content:attr(data-l);color:var(--mute);text-align:left}}
+code{font-size:14px;overflow-wrap:anywhere;background:var(--acc2);padding:0 4px}
+footer{color:var(--mute);font-size:14px}
+@media(max-width:700px){.rail{grid-template-columns:minmax(0,1fr);gap:6px}.rail::before{left:27px;right:auto;top:10px;bottom:10px;width:3px;height:auto}.st{display:grid;grid-template-columns:56px minmax(0,1fr);gap:12px;text-align:left;align-items:center;padding:0}.st .dot{margin:0}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important}}
+</style>
+</head>
+<body>
+<nav class="scroll" aria-label="Sections">
+  <a href="#top">How it works</a>
+  <a href="#load">Page load</a><a href="#addendum">Addendum</a><a href="#history">Chat history</a><a href="#cost">Time and cost</a><a href="#qa">Likely questions</a><a href="#weak">Weak spots</a>
+</nav>
+
+<header class="band" id="top"><div class="wrap">
+  <h1>Fact-extractor: how it works</h1>
+  <p class="lead">Notes to rehearse with. Click a station on the line to read about it, try the three simulators, and search the likely questions at the bottom.</p>
+  <p class="big">The one idea: the model never writes the facts. It gives short fixed-choice answers; our code builds, checks and logs everything.</p>
+  <div class="rail" id="rail" role="group" aria-label="From document to answer"></div>
+  <div class="readout" id="readout" aria-live="polite"></div>
+</div></header>
+
+
+<section class="band" id="sims"><div class="wrap stack2">
+  <div class="card" id="load">
+    <h2>Does the Overview re-run on every load?</h2>
+    <p>No. Opening the page only compares fingerprints (a hash of the facts a card uses). That's code, not a model call. Click through a day on a bid:</p>
+    <div class="btns">
+      <button class="b pri" data-ev="open">Open Overview</button>
+      <button class="b" data-ev="edit">Edit a fact</button>
+      <button class="b" data-ev="addw">Add a widget</button>
+      <button class="b" data-ev="reset">Reset</button>
+    </div>
+    <div class="figs"><div><strong id="calls">0</strong><span>model calls so far</span></div><div><strong id="opens">0</strong><span>page opens</span></div></div>
+    <ul class="log" id="loadlog"></ul>
+  </div>
+
+  <div class="card" id="addendum">
+    <h2>An addendum moves a date</h2>
+    <p>The RFP says proposals are due 10 July. Addendum 1 says 17 July. Step through what happens.</p>
+    <div class="btns"><button class="b pri" id="addNext">Next step</button><button class="b" id="addReset">Start again</button></div>
+    <div class="facts" id="addFacts"></div>
+    <ul class="log" id="addlog"></ul>
+  </div>
+</div></section>
+
+<section class="band" id="history" style="padding-top:0"><div class="wrap card">
+  <h2>How many old messages does the chat send each turn?</h2>
+  <p>It <strong>does</strong> send earlier messages: every earlier question and answer in the current conversation, as plain text, up to 40 messages. Past 40 it drops the oldest in jumps of 20 (so the cached part stays the same between turns), keeping 20 to 39. It never sends earlier tool results, so a follow-up searches again. "New chat" starts a conversation with none.</p>
+  <label for="n">Messages already in this conversation (a question and its answer count as 2): <strong id="nOut">10</strong></label>
+  <input class="range" type="range" id="n" min="0" max="120" step="2" value="10">
+  <div class="bar" aria-hidden="true"><span class="drop" id="bDrop"></span><span class="sent" id="bSent"></span></div>
+  <div class="figs">
+    <div><strong id="hSent">10</strong><span>old messages sent</span></div>
+    <div><strong id="hDrop">0</strong><span>oldest left out</span></div>
+    <div><strong id="hPairs">5</strong><span>earlier questions it can see</span></div>
+  </div>
+  <h3>Smaller helpers see less</h3>
+  <ul>
+    <li>The question breakdown (splitting a question into parts) sees the last 3 questions.</li>
+    <li>The judge that reads your reply to a plan ("yes", "change it") sees the last 6 messages, each cut to 600 characters.</li>
+    <li>After you say yes to a plan, or answer the chat's own question, the facts it already read are carried into the next message so it doesn't look them up again.</li>
+  </ul>
+  <p class="eg">Checked in real logs: on Caldera, the first question went out as 4 messages; the sixth, with 10 earlier messages stored, went out as 20.</p>
+</div></section>
+
+<section class="band" id="cost" style="padding-top:0"><div class="wrap card">
+  <h2>How fast and how much: Durham and Caldera, measured</h2>
+  <p>Read from the stored run reports of the last real reads (no new model calls). Prices: $0.10 per million input tokens, $0.01 cached, $0.50 output.</p>
+  <div class="figs">
+    <div><strong>$0.08</strong><span>Durham: one 23-page RFP, everything</span></div>
+    <div><strong>$0.09</strong><span>Caldera: 5 documents, 27 pages, everything</span></div>
+    <div><strong>50 s</strong><span>Durham reading time</span></div>
+    <div><strong>~2.5 min</strong><span>Caldera reading time, 5 documents one after another</span></div>
+  </div>
+  <div class="scroll"><table class="stack" id="costT">
+    <thead><tr><th>Document</th><th>Pages</th><th>Units</th><th>Facts</th><th>Calls</th><th>Time</th><th>Cost</th></tr></thead>
+    <tbody></tbody>
+  </table></div>
+  <h3>Steps across the whole bid (Caldera)</h3>
+  <ul>
+    <li>Comparing each document with the earlier ones (RELATE): 23 calls, $0.027, run in parallel per document (longest call 15 s).</li>
+    <li>Grouping repeated facts: 6 calls, $0.004. Checking our plans against the buyer's rules: 1 call, under $0.001.</li>
+    <li>Writing the 8 Overview summaries: 8 calls in parallel, $0.004 in total, about 9 s.</li>
+  </ul>
+  <p class="eg">Durham's two diagram pictures were read in an earlier run and reused here at no cost. Caldera's documents were read on different days, so the 2.5 minutes is the sum of each document's reading time, not one timed run. Older notes said Durham took 27–46 s; the latest run, with pictures, took 50 s.</p>
+</div></section>
+
+<section class="band" id="qa" style="padding-top:0"><div class="wrap">
+  <h2>Likely questions</h2>
+  <p>Type a word (widget, undo, cost, addendum…) to filter. <span id="qaCount"></span></p>
+  <input type="search" id="q" placeholder="Search the questions" aria-label="Search the questions">
+  <div id="qaList"></div>
+</div></section>
+
+<section class="band" id="weak" style="padding-top:0"><div class="wrap card">
+  <h2>Weak spots</h2>
+  <p>If asked what's weak, say these yourself before someone else finds them:</p>
+  <ul class="weak">
+    <li><strong>Linking addendum sentences to old facts is barely tested on real addenda.</strong> Durham's "Addendum 1" is really a full reissue. We've seen wrong links on Caldera; the "not restated" rule limits the damage, and the user can reject a link.</li>
+    <li><strong>Labels aren't perfectly stable.</strong> Agreement tops out at 90% (the target was 97%). Split votes are marked so people know where to look.</li>
+    <li><strong>Picking a widget's facts by keywords is hard to get right first time.</strong> That's why the user sees the facts and corrects them in words.</li>
+    <li><strong>Not built yet for widgets:</strong> profiles, suggestions, a library page, editing columns by hand, picking facts by meaning.</li>
+    <li><strong>Some chat tuning rests on few cases</strong> (the question breakdown was tuned on one Caldera question).</li>
+  </ul>
+  <details><summary>Where it is in the code (only if asked)</summary><div>
+    <p>Every decision and measurement: <code>docs/DECISIONS.md</code>. Reading: <code>read/</code>, <code>extract/pipeline.py</code>, <code>extract/label.py</code>. Type detection: <code>extract/classify.py</code>, <code>bid/upload.py</code>, <code>playbooks/*.md</code>. Addendum: <code>bid/relate.py</code>, <code>bid/ladder.py</code>, <code>bid/keys.py</code>. Change log: <code>ledger/</code>, <code>ledger/doc_changes.py</code>. Summaries: <code>summaries/service.py</code>, <code>summaries/fingerprint.py</code>. Widgets: <code>summaries/widget_service.py</code>, <code>summaries/prompts/widget-define.md</code>, <code>web/src/overview/WidgetCard.tsx</code>. Chat: <code>chat/</code>, history in <code>chat/history.py</code>.</p>
+  </div></details>
+</div></section>
+
+<footer class="band" style="padding-top:0"><div class="wrap">Paths are under <code>src/fact_extractor/</code> unless they start with docs/ or web/. Written 4 Dec 2026 from the code on main.</div></footer>
+
+<script>
+{
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+const STATIONS = [
+  {k:'Upload', s:'what is this file?', h:'Detecting the document type', p:['Rules first, free: the first page or ~400 words. "Addendum" or "amendment" means a change addendum; "questions and answers" means a Q&A addendum; anything else is an RFP. It also picks up the addendum number and the first date.','Then one small model call reads the first ~3000 words and answers one line: type | issue number | date. Code checks each part: a type we know, a number really on the pages, a date really in the text. A part that fails keeps the rules’ guess and is marked "check it".','The person confirms type, date, issue number and, for calls, each speaker’s side. No tokens are spent on reading until they do.'], eg:'Types: RFP, reissued RFP, change addendum, Q&A addendum, buyer’s fill-in form, call transcript, deal notes. Each sets an authority level (1 buyer documents, 2 buyer on a call, 3 us on a call, 4 our notes), a role (base, change, context) and visibility.'},
+  {k:'Cut', s:'code splits it', h:'Code cuts the document into units', p:['Every sentence, heading, list item, table row and picture gets a fixed ID like p12.4 (page 12, sentence 4). Same cut every time, before any model call.','PDF, Word, Excel/CSV, JSON and text are all supported; the file format decides how it’s cut.','Pictures are read once by the model and stored by the image’s fingerprint, so the same picture is never paid for twice.'], eg:'Why: the set of candidate facts must not depend on the model.'},
+  {k:'Label', s:'3 votes', h:'One round of parallel model calls', p:['LABEL three times: what each unit is (requirement, gate, scoring, date, risk, nothing) plus any value it states and names it mentions.','Chunks: each LABEL call answers about 60 units, always whole pages (a new chunk starts at the first page break after 60, so one can run over). STATE takes about 40 units per call. CHECK and XREF are one call over the whole document, since a contradiction can link places far apart.','Each call still sees the whole document as its cached prefix; the chunk only says which units it must answer. Durham’s 572 units make about 9–10 chunks × 3 votes, roughly 27–30 LABEL calls, all in parallel (up to 48 at once).','STATE: a clean one-line wording. CHECK: contradictions inside the document. XREF: cross-references.','The document is sent once and cached, so the other calls are cheap. Durham takes 27–46 seconds; most of the cost is the three label votes.'], eg:'Example answer: p12.4|R — "unit p12.4 is a requirement". The model can only answer about IDs it was shown.'},
+  {k:'Facts', s:'code builds', h:'Code votes and builds the facts', p:['Majority of the three votes wins. A 2-against-1 split is kept as a "check this" marker: 96% of 3-of-3 facts stay the same between runs, against 54% of split ones.','"Mandatory" and "desirable" come from the verbs (must, shall, should) in code.','Every number in the clean wording must be in the source. Results are stored and shown again, never regenerated: asking again takes 0.2 s and no call.'], eg:'Runs vary: about 1 unit in 10 gets a different label run to run. That’s why we run once and keep the result.'},
+  {k:'Relate', s:'vs earlier docs', h:'A new document is compared with earlier ones', p:['Earlier documents are not extracted again. For each sentence of the new one the model picks REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES or NONE, and which earlier fact it’s about, from up to 12 candidates code found.','The ladder applies it in code: higher authority wins; between buyer documents the later issue wins (by issue number and date, not upload order); only an addendum can replace. Buyer-against-buyer disagreement becomes a conflict for a person.','The old fact is never deleted: it’s marked replaced and points to its replacement. A fact the user edited isn’t silently replaced; a conflict is raised instead.'], eg:'If Addendum 1 says "Section 1.4 is replaced" but gives no new date, the old date is kept and marked "not restated in Addendum 1", not emptied.'},
+  {k:'Log', s:'every change', h:'The change log', p:['Every change is a line added to a log: edit, delete, add, raise or resolve conflict, set value, reject link, undo. The original facts file is never edited.','What you see is the original facts with the log replayed on top. Undo adds an undo line; nothing is erased. Who made each change (page or chat) is recorded.','The Changes page shows word-level before and after, with Undo. Documents show there too ("Read Addendum 1": values moved, facts replaced, conflicts raised), worked out fresh each time so it can’t go stale.'], eg:'An added or edited fact is checked against the 8 most similar facts (about $0.0002). A disagreement raises a conflict; nothing resolves itself.'},
+  {k:'Use', s:'Overview + chat', h:'Overview cards and the chat', p:['Summary cards: fixed sections for every RFP. Every figure in a row must be in the facts it cites, or the row says "Not verified".','Widgets: the user writes a short request; one call (DEFINE) turns it into a title, a task, a shape (summary or table) and which facts to use, picking by flag where it can. The user sees the facts and corrects in words.','Chat: the model holds no facts. It looks them up and changes them only through tools that write to the same log. Risky changes wait for a yes; a change not on the plan is refused.'], eg:'"After we win" picks the 41 facts flagged post-award on Durham. Keywords alone picked 4 or 123.'}
+];
+
+let cur = 0;
+function showStation(i){
+  cur = i;
+  [...document.querySelectorAll('.st')].forEach((b,j)=>b.setAttribute('aria-pressed', String(j===i)));
+  const s = STATIONS[i];
+  $('readout').innerHTML = `<h2>${esc(s.h)}</h2><ul>${s.p.map(x=>`<li>${esc(x)}</li>`).join('')}</ul><div class="eg">${esc(s.eg)}</div>`;
+}
+$('rail').innerHTML = STATIONS.map((s,i)=>`<button class="st" type="button" aria-pressed="false" data-i="${i}"><span class="dot">${i+1}</span><span><b>${esc(s.k)}</b><small>${esc(s.s)}</small></span></button>`).join('');
+$('rail').addEventListener('click', e => { const b = e.target.closest('.st'); if (b) showStation(+b.dataset.i); });
+$('rail').addEventListener('keydown', e => {
+  if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return;
+  const n = (cur + (e.key === 'ArrowRight' ? 1 : STATIONS.length - 1)) % STATIONS.length;
+  showStation(n); document.querySelectorAll('.st')[n].focus();
+});
+showStation(0);
+
+/* page-load simulator */
+const L = {calls:0, opens:0, written:{}, changed:false};
+const CARDS = ['Key dates','Scoring','Requirements'];
+function logLoad(tag, cls, text){ const li = document.createElement('li'); li.innerHTML = `<span class="tag ${cls}">${esc(tag)}</span><span>${esc(text)}</span>`; $('loadlog').append(li); }
+function syncLoad(){ $('calls').textContent = L.calls; $('opens').textContent = L.opens; }
+function loadEv(ev){
+  if (ev === 'reset'){ Object.assign(L,{calls:0,opens:0,written:{},changed:false}); $('loadlog').innerHTML=''; syncLoad(); return; }
+  if (ev === 'open'){
+    L.opens++;
+    let any = false;
+    for (const c of CARDS){
+      if (!L.written[c]){ logLoad('0 calls','t0',`${c}: already written when the bid was read. Fingerprint matches, shown as stored.`); L.written[c]='ok'; any=true; }
+      else if (L.written[c]==='stale'){ L.calls++; L.written[c]='ok'; logLoad('1 call','t1',`${c}: its facts changed, so it was rewritten once (in the background) and is now up to date.`); any=true; }
+    }
+    if (L.written.widget === 'new'){ L.calls += 2; L.written.widget='ok'; logLoad('2 calls','t1','Widget "After we win": never written, so it is written once now (plan, then write).'); any=true; }
+    else if (L.written.widget === 'stale'){ L.calls += 2; L.written.widget='ok'; logLoad('2 calls','t1','Widget: out of date, written once more.'); any=true; }
+    if (!any) logLoad('0 calls','t0','Nothing changed since last time: every fingerprint matches. No model call.');
+    L.changed = false;
+  }
+  if (ev === 'edit'){
+    if (!L.written['Key dates']) { logLoad('note','tw','Open the Overview first.'); return; }
+    L.calls++; if (L.written.widget==='ok') L.written.widget='stale'; L.changed = true;
+    logLoad('1 call','t1','You changed the due date (logged). Only cards using that fact go out of date: the Key dates summary is rebuilt now, in the background. Scoring and Requirements are untouched.' + (L.written.widget==='stale' ? ' The widget is written next time it is shown.' : ''));
+  }
+  if (ev === 'addw'){ L.written.widget='new'; L.changed = true; logLoad('setup','tw','"After we win" added: one DEFINE call picked 41 post-award facts. (Try it first costs 2 calls; saving an unchanged try reuses it.)'); L.calls++; }
+  syncLoad();
+}
+document.querySelectorAll('[data-ev]').forEach(b=>b.addEventListener('click',()=>loadEv(b.dataset.ev)));
+
+/* addendum walkthrough */
+const STEPS = [
+  {log:'Upload: rules see "Addendum No. 1" and a date; the model agrees; you confirm.', tag:'type'},
+  {log:'Addendum 1 is read on its own. The RFP is not read again. It is told the value names the bid uses, so the due date gets the same name.', tag:'read'},
+  {log:'RELATE: the sentence "Proposals are due 17 July" REPLACES the RFP’s due-date fact.', tag:'link'},
+  {log:'Ladder: both are buyer documents; Addendum 1 is the later issue, so it wins. The RFP fact is marked replaced and points to the new one.', tag:'apply', old:true},
+  {log:'The due-date value is now 17 July. The site-visit fact that shares the old date is flagged for review, never rewritten.', tag:'value'},
+  {log:'Key dates summary is out of date (its facts changed), so it is rewritten as the last step. Widgets using it show "Out of date" and rewrite when next shown.', tag:'summary'},
+  {log:'Changes page: "Read Addendum 1 — Proposal due 10 Jul → 17 Jul". Undo one link with "Reject link" on the fact.', tag:'feed'}
+];
+let step = 0;
+function drawAdd(){
+  const old = step >= 4;
+  $('addFacts').innerHTML = `<div class="fact ${old?'old':''}"><span class="who">RFP · level 1 · issued 1 Jun</span>Proposals are due 10 July 2024.</div>` +
+    (step >= 3 ? `<div class="fact"><span class="who">Addendum 1 · level 1 · issued 20 Jun</span>Proposals are due 17 July 2024.</div>` : '');
+  $('addlog').innerHTML = STEPS.slice(0, step).map((s,i)=>`<li><span class="tag ${i===step-1?'t1':'t0'}">${i+1}. ${esc(s.tag)}</span><span>${esc(s.log)}</span></li>`).join('');
+  $('addNext').disabled = step >= STEPS.length;
+  $('addNext').textContent = step >= STEPS.length ? 'Done' : `Next step (${step+1} of ${STEPS.length})`;
+}
+$('addNext').addEventListener('click',()=>{ if (step < STEPS.length){ step++; drawAdd(); } });
+$('addReset').addEventListener('click',()=>{ step = 0; drawAdd(); });
+drawAdd();
+
+/* chat history: same rule as chat/history.py */
+const MAX = 40, MIN = 20, BLOCK = MAX - MIN;
+function drawHist(){
+  const n = +$('n').value;
+  const start = n <= MAX ? 0 : Math.floor((n - MIN) / BLOCK) * BLOCK;
+  const sent = n - start;
+  $('nOut').textContent = n; $('hSent').textContent = sent; $('hDrop').textContent = start; $('hPairs').textContent = Math.floor(sent / 2);
+  $('bDrop').style.width = n ? (start / n * 100) + '%' : '0';
+  $('bSent').style.width = n ? (sent / n * 100) + '%' : '0';
+}
+$('n').addEventListener('input', drawHist); drawHist();
+
+// measured cost, from the stored run reports (report.json of each result under runs/_docs)
+const COST = [
+  ['Durham RFP','23','585','403','37','50 s','$0.074'],
+  ['Caldera RFP','13','280','208','23','41 s','$0.024'],
+  ['Caldera deal notes','2','60','47','5','27 s','$0.004'],
+  ['Caldera discovery call','5','163','90','14','21 s','$0.008'],
+  ['Caldera buyer’s form (Excel)','5','110','91','9','18 s','$0.007'],
+  ['Caldera Addendum 1','2','86','46','6','33 s','$0.007']
+];
+const HEADS = ['Document','Pages','Units','Facts','Calls','Time','Cost'];
+document.querySelector('#costT tbody').innerHTML = COST.map(r=>`<tr>${r.map((c,i)=>`<td data-l="${HEADS[i]}"${i?' style="text-align:right;white-space:nowrap"':''}>${esc(c)}</td>`).join('')}</tr>`).join('');
+
+/* questions */
+const QA = [
+  ['Overview','Does anything re-run when the page loads?','No. Loading only compares fingerprints in code. A card is written only if it was never written, its facts changed, or its definition changed, and then once, in the background, one at a time. A failed write keeps the old text and is not retried in a loop.'],
+  ['Overview','What makes a card "out of date"?','A change to any fact it uses (wording, category, flags, replaced or deleted), a decision on a conflict about those facts, a value the team set, or editing the widget itself.'],
+  ['Widgets','How does Add widget know what’s needed from a short prompt?','One call (DEFINE) is told every category and flag, what each means and how many facts have it. It returns a title, a task, a shape (summary or table with 2–5 columns) and which facts to use: categories, flags and up to 12 word-starts. It is told to pick too many rather than too few.'],
+  ['Widgets','What if it picks the wrong facts?','The user sees the facts it picked (how many, from which documents, examples), not the keywords. They correct in words ("leave out our notes"); one call (REFINE) adjusts it and lists what it dropped and added.'],
+  ['Widgets','Can a widget make up a number?','No. It’s written with the chat’s write-up pipeline: plan, then code checks every figure against the facts cited (a claim that fails is dropped), then write. A table checks every row and lists the facts no row used.'],
+  ['Widgets','Is "Try it" wasted if I then save?','No. If the widget is saved with the same task, shape and facts, the try is kept as its text and nothing is written again.'],
+  ['Upload','How do you detect what kind of document it is?','Free word rules on the first page, then one small model call whose answer code checks part by part, then the person confirms. Nothing is read until they do.'],
+  ['Upload','What if the same file is uploaded twice?','Refused: the same file fingerprint can’t be in one bid twice. An unreadable file is still kept and can be typed by hand.'],
+  ['Facts','Why three votes?','One labelling is unstable. Voting lifts agreement from 84% to 90%, and the split marks where to look.'],
+  ['Facts','What is the chunk size in the label step?','About 60 units per LABEL call, cut at page breaks so a page is never split (a chunk can run over 60). Each chunk is asked 3 times. STATE uses about 40 units; CHECK and XREF are not chunked. Every call still sees the whole document, cached; the chunk only says which units to answer. Why chunk: one line per unit for a whole RFP would hit the output limit and run slowly.'],
+  ['Facts','Can the model invent a citation?','No. It only answers about unit IDs it was shown; anything else is thrown away by code.'],
+  ['Cost','How fast and how much?','Durham (one 23-page RFP): 50 s to read, about $0.08 with its summaries. Caldera (RFP, deal notes, call, buyer’s form, addendum; 27 pages): about 2.5 minutes of reading in all and about $0.09, comparisons and summaries included. A stored result comes back in 0.2 s with no call. The review step shows a cost estimate before anything is read.'],
+  ['Cost','What if a model call fails?','Rate limits back off and retry up to 5 times. Other failures retry once; a call that answered only part is re-asked once.'],
+  ['Addendum','Do you re-extract the RFP when an addendum arrives?','No. Stored results are reused; only the new document costs tokens.'],
+  ['Addendum','What wins when documents disagree?','Higher authority first (buyer documents over calls over notes), then the later issue. Two buyer documents that disagree without replacing need a person.'],
+  ['Addendum','Can I undo a whole addendum?','Not in one click. Each replacement is undone with "Reject link" on the fact.'],
+  ['Change log','Is there an audit trail?','Yes. The log is append-only, records who and when, and an undo is itself a logged line.'],
+  ['Change log','Can the chat change facts behind my back?','No. It writes through the same log, every change shows on the Changes page, and the reply’s "What changed" box is built from the log by code, not from the model’s words.'],
+  ['Chat','Does the chat remember earlier messages?','Yes: earlier questions and answers of this conversation, as text, up to 40 messages (then the oldest drop in jumps of 20). Not the tool results, so it searches again for a follow-up.'],
+  ['Chat','When does it ask before acting?','When a plan would change a call or notes record, change more than one fact, resolve a conflict, or rests on an assumption. A change not on the plan is refused by code.'],
+  ['Chat','Can text inside a document trick it?','Document text is treated as data, never instructions. It also never resolves a conflict without the user’s stated choice.'],
+  ['Chat','How do you know it’s good?','A chat evaluation of 40 cases on two bids, each on its own copy, scoring facts changed, conflicts resolved, whether it asked, and the answer. Tests never call a model.']
+];
+function drawQA(){
+  const q = $('q').value.trim().toLowerCase();
+  const hit = QA.filter(([a,t,b]) => !q || (a+' '+t+' '+b).toLowerCase().includes(q));
+  $('qaCount').textContent = `${hit.length} of ${QA.length} shown.`;
+  $('qaList').innerHTML = hit.length ? hit.map(([a,t,b])=>`<details><summary>${esc(t)}<span class="area">${esc(a)}</span></summary><div><p>${esc(b)}</p></div></details>`).join('') : '<p class="empty">No question matches. Try a shorter word.</p>';
+}
+$('q').addEventListener('input', drawQA); drawQA();
+}
+</script>
+</body>
+</html>

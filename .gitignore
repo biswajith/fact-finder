@@ -20,6 +20,8 @@ dist/
 # --- run data: never committed ---
 # Results stored by `extract` and the web workspace (fact-extractor web).
 runs/
+# DeepEval writes its cache and last run here.
+.deepeval/
 # Anything a run writes, wherever it lands.
 facts*.json
 report*.json
