@@ -10,6 +10,7 @@
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
         chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), tables/<id>.json (widget tables), charts/<id>.json,
+                            outlines/<id>.json (proposal outlines),
                             vectors/<model>-<dims>.npz (the facts by meaning)
       _docs/
         index.json          result key -> result folder
@@ -130,6 +131,14 @@ class BidPaths:
     def table(self, table_id: str) -> Path:
         """A table written for an Overview widget, by its ID."""
         return safe_join(self.tables, check_name(f"{table_id}.json"))
+
+    @property
+    def outlines(self) -> Path:
+        return self.chat / "outlines"
+
+    def outline(self, outline_id: str) -> Path:
+        """An outline of the proposal, by its ID."""
+        return safe_join(self.outlines, check_name(f"{outline_id}.json"))
 
     @property
     def charts(self) -> Path:

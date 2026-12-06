@@ -1,0 +1,431 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: the outline tool</title>
+<style>
+:root{
+  --bg:#fbfaf7;--fg:#1d1d1b;--muted:#66655f;--line:#d6d3c9;--card:#ffffff;--soft:#f3f1ea;
+  --code:#2f7d5b;--code-bg:#e6f2eb;--model:#3b5ea8;--model-bg:#e7edf9;
+  --warn:#a86400;--warn-bg:#fbefd9;--bad:#b3402f;--bad-bg:#f8e3df;--accent:#7a4cc2;--accent-bg:#efe7fa;
+}
+html{color-scheme:light;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:980px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.4rem;margin:3rem 0 .6rem;padding-top:1rem;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:2rem 0 .4rem}
+p,li{max-width:72ch}
+.sub{color:var(--muted);margin:0 0 1.5rem}
+code{font:0.88em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:.1em .35em;border-radius:4px}
+.status{background:var(--code-bg);border-left:4px solid var(--code);border-radius:6px;padding:10px 14px;margin:1rem 0;font-size:.95rem}
+.note{background:var(--warn-bg);border-left:4px solid var(--warn);border-radius:6px;padding:10px 14px;margin:1rem 0;font-size:.95rem}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:.6rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card b{display:block;margin-bottom:.2rem}
+.card span{color:var(--muted);font-size:.92rem}
+.tablewrap{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.92rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft)}
+blockquote{margin:1rem 0;padding:12px 16px;background:var(--card);border:1px solid var(--line);border-left:4px solid var(--model);border-radius:6px;font-size:.95rem}
+.flow{display:flex;flex-wrap:wrap;gap:8px;align-items:stretch;margin:1rem 0}
+.step{flex:1 1 150px;border-radius:10px;padding:10px 12px;font-size:.9rem;border:1.5px solid}
+.step b{display:block}
+.step.c{background:var(--code-bg);border-color:var(--code)}
+.step.m{background:var(--model-bg);border-color:var(--model)}
+.legend{font-size:.85rem;color:var(--muted)}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:3px;margin:0 5px 0 12px;vertical-align:-1px;border:1.5px solid}
+.mock{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:1rem 0;font-size:.93rem}
+.mock h4{margin:.9rem 0 .2rem}
+.mock .cov{background:var(--soft);border-radius:8px;padding:8px 12px;margin:.4rem 0}
+.mock .gate{background:var(--bad-bg);border-radius:8px;padding:8px 12px;margin:.4rem 0}
+.mock .int{background:var(--accent-bg);border-radius:8px;padding:8px 12px;margin:.4rem 0}
+.mock small{color:var(--muted)}
+.phase{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 18px;margin:1rem 0}
+.phase h3{margin:.2rem 0 .3rem}
+.phase .meta{color:var(--muted);font-size:.88rem;margin:0 0 .5rem}
+ul.todo{list-style:none;padding-left:0;margin:.4rem 0}
+ul.todo li{padding-left:1.7rem;position:relative;margin:.35rem 0}
+ul.todo li::before{content:"";position:absolute;left:0;top:.3rem;width:1rem;height:1rem;border:1.5px solid var(--muted);border-radius:3px;background:#fff}
+.tag{display:inline-block;font-size:.72rem;font-weight:700;padding:.05em .5em;border-radius:999px;margin-left:.3rem;vertical-align:.1em}
+.tag.you{background:var(--warn-bg);color:var(--warn)}
+.tag.cost{background:var(--model-bg);color:var(--model)}
+.tag.off{background:var(--code-bg);color:var(--code)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Plan: the outline tool</h1>
+<p class="sub">A chat tool that plans the proposal the way a proposal manager would, and accounts for every requirement, every
+scoring criterion and every pass/fail condition. 2026-12-05.</p>
+
+<div class="status"><b>Status: plan only.</b> Nothing is built. Two pieces of wording and one screen mock need your approval
+before code is written. Cost figures are estimates, not measured. Phase 0 is counted on Caldera (section 6); its four rules
+are agreed. Added the same day: attachments and prescribed tables (3.1), and splitting a section into subsections (3.2).</div>
+
+<h2>1. What it is, in short</h2>
+<div class="cards">
+  <div class="card"><b>Complete</b><span>Every requirement, scoring criterion and pass/fail condition is placed under a section
+  or listed as "not placed" with a reason. Code counts them. Nothing can be silently missing.</span></div>
+  <div class="card"><b>Thought through</b><span>The model plans as a proposal manager: buyer's order and words, pass/fail first,
+  effort by score weight, what earns the marks, what is at risk.</span></div>
+  <div class="card"><b>Grounded</b><span>The three lists come from the bid, not from what the chat happens to find. Every line
+  cites facts; a figure not in those facts drops the line.</span></div>
+  <div class="card"><b>Safe</b><span>Our own notes from calls and deal notes appear only when the customer asks, in a block
+  marked internal. Code enforces it, not wording.</span></div>
+</div>
+
+<h3>Decided with you</h3>
+<ul>
+  <li>It is a <b>tool</b>, built like the table and summary tools. No "skills" layer.</li>
+  <li><b>Go/no-go</b> means the buyer's pass/fail conditions, not our decision whether to bid.</li>
+  <li><b>Address</b> means: say where each item is answered and what must be said there. It does not draft the answer.</li>
+  <li>When the RFP <b>prescribes no structure</b>, the tool proposes one and marks it as proposed.</li>
+  <li>The model is told to <b>think like a proposal manager</b>.</li>
+</ul>
+
+<h2>2. What goes in</h2>
+<div class="tablewrap"><table>
+<tr><th>Input</th><th>What it is</th><th>Required</th></tr>
+<tr><td><b>about</b></td><td>What the outline is for, in the customer's words ("the technical volume", "the whole response").</td><td>yes</td></tr>
+<tr><td><b>volume</b></td><td>One of the buyer's prescribed volumes. Left out means all.</td><td>no</td></tr>
+<tr><td><b>internal</b></td><td>Add our own notes from calls and deal notes: yes or no. No default, so the chat must have asked.</td><td>yes</td></tr>
+<tr><td><b>fact_ids</b></td><td>Further facts the chat found first, to be placed (for example a buyer priority).</td><td>no</td></tr>
+<tr><td><b>sections</b></td><td>Section titles the customer gave. Used instead of a proposed structure.</td><td>no</td></tr>
+</table></div>
+<p>The chat does <b>not</b> pass in the requirements, criteria or pass/fail conditions. Code reads them from the bid.</p>
+
+<h2>3. How it works</h2>
+<div class="flow">
+  <div class="step c"><b>1. Three lists</b>Code reads every requirement, criterion and pass/fail condition from the bid.</div>
+  <div class="step c"><b>2. Structure</b>The buyer's parts, or the customer's sections.</div>
+  <div class="step m"><b>2b. Or propose</b>Only when there is neither: the model proposes sections.</div>
+  <div class="step c"><b>3. Place the known</b>Where the compliance matrix already says an item goes.</div>
+  <div class="step m"><b>4. Place the rest</b>For each item: a section, or "nowhere" with a reason.</div>
+  <div class="step c"><b>5. Count</b>In = out. Missing ones are asked again, then shown as "not placed: no answer".</div>
+  <div class="step m"><b>6. Plan each section</b>What it must prove, the evidence, the risks.</div>
+  <div class="step m"><b>7. Split into subsections</b>Where a section holds several goals. "No split" is a valid answer.</div>
+  <div class="step c"><b>8. Check and store</b>Counts again per section. Figures against cited facts. Internal facts kept apart.</div>
+</div>
+<p class="legend"><i style="background:var(--code-bg);border-color:var(--code)"></i>code <i style="background:var(--model-bg);border-color:var(--model)"></i>model</p>
+
+<h3>Where the three lists come from</h3>
+<div class="tablewrap"><table>
+<tr><th>List</th><th>Source in the bid today</th><th>To settle in phase 0</th></tr>
+<tr><td>Requirements</td><td>The rows of the compliance matrix: placed, placed outside the proposal, not yet placed. Rows the team excluded are counted apart.</td><td>Whether excluded rows show in the outline at all.</td></tr>
+<tr><td>Scoring criteria</td><td>The criteria the matrix already ties to each part, plus the bid's evaluation facts with their weights.</td><td>One criterion stated in two places must count once.</td></tr>
+<tr><td>Pass/fail conditions</td><td>Not a list of its own today. Candidates: the buyer's gate and exclusion facts, and requirements marked mandatory.</td><td><b>The exact rule.</b> "Mandatory" is not always "pass/fail". This needs counting on real bids and your OK.</td></tr>
+</table></div>
+
+<h3 id="attach">3.1 Attachments, appendices and prescribed tables</h3>
+<p>A proposal is not only written sections. The buyer also asks for forms to fill in, documents to attach, and tables in a
+set layout. A proposal manager plans these too, because a missing form fails the bid as surely as a missing answer.</p>
+<p><b>What the bid holds already</b> (counted on Caldera): the compliance matrix lists forms and attachments as parts of the
+proposal. 5 of its 15 parts are things to return, not to write: the requirements matrix form, the price form, the
+certification form, the certificate of insurance, the contract exceptions. 39 of its 137 rows are rows of those forms.</p>
+<p><b>What the outline adds:</b></p>
+<ul>
+  <li><b>Every part says what kind of thing it is:</b> a section to write, a form to complete, a document to attach, or a table
+  to supply. Code takes this from how the matrix read the part; the model does not guess it.</li>
+  <li><b>A "what to return" checklist at the top,</b> next to the pass/fail summary: every form, attachment and appendix, the
+  file it goes in and any naming or signing rule the buyer gives.</li>
+  <li><b>A prescribed table keeps its shape.</b> When the buyer sets out a table to fill in (its columns, its rows), the outline
+  shows that layout under the section that must contain it, taken from the document's own table, not retyped by the model.</li>
+  <li><b>A form is not split or re-planned.</b> The outline says what it is, who signs it and what it must agree with elsewhere
+  in the proposal (for example: the section named for each requirement in the buyer's form must match the outline).</li>
+  <li><b>Coverage counts them.</b> The coverage line gains "Forms and attachments 5 of 5".</li>
+</ul>
+<p><b>Checked on Caldera (2026-12-05):</b> the matrix marks each form as a block of its own with its table rows (7 form
+blocks: the requirements form, the price form in four parts, the certification form). So a form's layout is on record. Not
+on record: which of the RFP's other 8 tables is one the proposal must reproduce, as opposed to one that only informs
+(a schedule, a scoring table). Caldera has no clear case of a table prescribed inside a written section, so that part is
+untested. Until it is, the outline shows a table only when it belongs to a form.</p>
+
+<h3 id="subs">3.2 Splitting a section into subsections</h3>
+<p>Once every item has its section, each section is looked at again: does it hold several separate goals that would read
+better as subsections?</p>
+<ul>
+  <li><b>The buyer's own subheadings come first.</b> When the buyer says how a section must be divided, those are the
+  subsections, in the buyer's order and words, and they are marked as prescribed. Checked on Caldera: such an instruction
+  is stored as an ordinary requirement of the section ("use the challenge IDs as subheadings"), and code cannot tell it
+  from the others. So the model points to the requirement it followed, and code checks that requirement is in the section.
+  Without one, the split is marked proposed.</li>
+  <li><b>Otherwise the model proposes them,</b> as a proposal manager would: one subsection for each thing the section must
+  prove, grouped so an evaluator scoring one criterion finds its evidence together. They are marked as proposed.</li>
+  <li><b>"No split" is a valid answer.</b> A short section, or one with a single goal, stays whole. The page limit counts:
+  a two-page section is not cut into six.</li>
+  <li><b>One level only.</b> No subsections of subsections.</li>
+  <li><b>Coverage holds inside the section.</b> Every item of the section lands in a subsection or stays at section level.
+  Code counts again: what went in comes out. A subsection with no item behind it is refused.</li>
+  <li><b>Forms, attachments and prescribed tables are never split.</b></li>
+</ul>
+<p>Cost: one more model call for each section that has enough in it to be worth asking about.</p>
+
+<h3>What code refuses, and says</h3>
+<ul>
+  <li>The requirements have not been drafted yet: "draft the compliance matrix first".</li>
+  <li>A volume the buyer does not name: refused, with the volumes that exist.</li>
+  <li><code>internal</code> is no, and a given fact is from a call or our notes: refused, naming the fact.</li>
+  <li>A fact ID that is not in the bid, or was deleted: refused, naming it.</li>
+  <li>Sections given with an empty or repeated title: refused, naming it. Nothing is cut or merged.</li>
+</ul>
+
+<h2>4. What comes out</h2>
+<h3>What the customer sees (sketch)</h3>
+<div class="mock">
+  <b>Outline: Technical volume</b> <small>structure prescribed by the buyer</small>
+  <div class="cov"><b>Coverage</b> &nbsp; Requirements 212 of 212 placed · Criteria 6 of 6 · Pass/fail 9 of 9, 1 not placed</div>
+  <div class="gate"><b>Pass/fail conditions</b> &nbsp; 9 in all. Each one, where it is met, and its source. <br>Not placed: "Signed bond form" <small>(no part of this volume takes forms)</small></div>
+  <div class="cov"><b>What to return</b> &nbsp; 5 forms and attachments: each one, the file it goes in, who signs it.</div>
+  <h4>3. Technical approach <small>section to write · limit: "not to exceed 20 pages" · 40% of the score</small></h4>
+  <ul>
+    <li><b>Subsections</b> <small>(proposed)</small>: 3.1 … · 3.2 … · 3.3 … each with the items it answers.</li>
+    <li><b>Table to supply:</b> the layout the buyer sets out, as the document shows it. <small>[source]</small></li>
+    <li><b>Must prove:</b> what a strong answer has to show for this criterion, and the evidence it needs. <small>[facts]</small></li>
+    <li><b>Pass/fail here:</b> the conditions this section must meet. <small>[facts]</small></li>
+    <li><b>Requirements to answer:</b> R-12, R-13, R-14 … each with what the response must say. <small>[facts]</small></li>
+    <li><b>Risks:</b> the page limit is tight for 38 requirements.</li>
+  </ul>
+  <div class="int"><b>Our notes (internal, not for the buyer)</b> &nbsp; Priorities and pain points heard on calls, placed where they score. Only when asked for.</div>
+  <h4>Not placed anywhere</h4><small>Each item and the reason.</small>
+  <h4>Open conflicts that touch this outline</h4>
+  <h4>The documents are silent on</h4><small>For example: a part with no page limit.</small>
+</div>
+
+<h3>What the chat gets back</h3>
+<ul>
+  <li>The outline's ID, title and the marker to put in its reply.</li>
+  <li>Whether the structure is the buyer's, the customer's or proposed.</li>
+  <li>Per part: title, limit, how many items it holds.</li>
+  <li>Counts placed and not placed for each of the three lists.</li>
+  <li>What is not placed and why; open conflicts; lines dropped and why.</li>
+  <li>Not the text itself. The customer sees the stored outline.</li>
+</ul>
+<p>The outline is stored and can be pinned to the Overview, like a table. When the facts or the matrix change afterwards, it shows
+as out of date, like a summary does.</p>
+
+<h2>5. Wording for you to approve</h2>
+<div class="note">Both texts are drafts. They state principles only, with nothing taken from the test RFPs. Neither is used until you approve it.</div>
+
+<h3>5.1 Instructions for the model inside the tool</h3>
+<blockquote>You are a proposal manager planning the response to this bid. Plan it for the people who will score it: follow the
+buyer's order and the buyer's own words, so an evaluator finds each answer where they look for it. A pass/fail condition comes
+before anything else: missing one loses the bid. Give each part the attention its share of the score deserves, and say so when a
+page limit is tight for what must go in it. For each scoring criterion, say what a strong answer has to show and what evidence
+it needs, not only what was asked. Say plainly what is at risk: an item that fits nowhere, a criterion with nothing asked under
+it, a conflict that changes a part. State only what the facts support, and cite them.</blockquote>
+
+<h3>5.2 The tool's description, read by the chat</h3>
+<blockquote>Make an outline of the proposal for the customer that accounts for every requirement, every scoring criterion and
+every pass/fail condition of the bid. Code takes those three lists from the bid, never from you: do not search for them or pass
+them in. The outline has one block for each part of the proposal, in the buyer's order, with its page limit in the buyer's
+words, the criteria it is scored under, the requirements to answer there and the pass/fail conditions it must meet, each with
+what the response must say and the facts that state it. Every item is placed under one part, or listed as not placed with the
+reason; none is left out. When the buyer prescribes a structure, the parts are the buyer's. When the buyer prescribes none, the
+tool proposes one from the scoring criteria and the document's own requirement groups, and marks the outline as proposed, not
+prescribed; when the customer gave their own sections, give them as sections and they are used instead. about says what the
+outline is for, in the customer's words. volume names one prescribed volume; leave it out for all; a volume the buyer does not
+name is refused with the ones it does. internal says whether to add our own notes from calls and deal notes, in a block of their
+own marked internal: ask the customer first, never choose it yourself. fact_ids are further facts you found first with search or
+about, to place under the part they belong to; with internal false, a fact from a call or our notes is refused. The tool needs
+the bid's requirements to be drafted; when they are not, it refuses and says so. It returns the outline's ID, whether the
+structure is the buyer's or proposed, each part with its limit and how many items it holds, the counts placed and not placed for
+requirements, criteria and pass/fail conditions, what is not placed and why, the open conflicts that touch it, and the marker;
+it does not send the text back. Put the marker on a line of its own in your reply, say whether the structure is the buyer's or
+proposed, and name every item that is not placed. Use it only when the customer asks for an outline or a structure of the
+proposal.</blockquote>
+
+<h2>6. To-do list</h2>
+<p>Each phase is built by a subagent, then reviewed and tested in the main session before the next starts. Nothing is committed
+until you say so.
+<span class="tag you">you</span> needs your decision ·
+<span class="tag cost">model</span> costs model tokens, asked first, run once ·
+<span class="tag off">offline</span> no model.</p>
+
+<div class="phase">
+<h3>Phase 0. Pin down the three lists <span class="tag off">offline</span> <span class="tag you">you</span></h3>
+<p class="meta">Why first: the coverage promise is only as good as the lists. Done when you agree the rule for each list.</p>
+<p><b>Counted so far (Caldera, 2026-12-05; the matrix drafted once on a scratch copy, so the numbers are noisy):</b></p>
+<div class="tablewrap"><table>
+<tr><th>List</th><th>Count</th><th>What it showed</th></tr>
+<tr><td>Requirements</td><td>137 matrix rows (123 inside the proposal, 14 outside it), none unplaced</td><td>33 apply to a whole volume or the whole proposal; many are answered in more than one section. 11 rows come from forms or contract terms and have no fact behind them. <b>9 requirements from Addendum 1 are in no row</b>: the matrix does not read addenda.</td></tr>
+<tr><td>Scoring criteria</td><td>6 (A to F, with points), already tied to parts</td><td>31 facts are labelled "evaluation", but most describe how the evaluation runs.</td></tr>
+<tr><td>Pass/fail</td><td>5 gates + 6 disqualification facts</td><td>The 5 gates are exactly the buyer's five mandatory requirements. "Mandatory" as a marker is on 21 rows and means "must", not pass/fail.</td></tr>
+<tr><td>Forms and attachments</td><td>5 of the 15 parts; 39 form rows</td><td>Tables prescribed inside a written section: not counted yet.</td></tr>
+</table></div>
+<p><b>Rules, agreed 2026-12-05:</b></p>
+<ol>
+  <li><b>Requirements</b> = every row of the compliance matrix, plus any buyer requirement fact no row covers (shown as "not in the compliance matrix"), so an addendum cannot be missed.</li>
+  <li><b>Criteria</b> = the criteria the matrix ties to the parts, each counted once. Other evaluation facts become a short "how the evaluation runs" note.</li>
+  <li><b>Pass/fail</b> = every gate and disqualification fact, placed in a section or shown at the top as "applies to the whole proposal".</li>
+  <li><b>Count rule</b> = every item has at least one place (it may have several), or is listed as not placed with a reason.</li>
+</ol>
+<ul class="todo">
+  <li>Write the exact rule for "requirement", "scoring criterion" and "pass/fail condition" from what the bid already stores. <i>(proposed above)</i></li>
+  <li>Check how the reading stores a table the buyer prescribes inside a written section, on Caldera and Durham.</li>
+  <li>Check where the buyer's own subheading instructions are stored, and whether they can be told apart from other instructions.</li>
+  <li>Count each list on Caldera and Durham from stored data. Show the counts and 10 examples of each.</li>
+  <li>List the doubtful cases: mandatory but not pass/fail; a criterion stated twice; a requirement the team excluded.</li>
+  <li>You confirm the rules, or correct them.</li>
+  <li>You approve the two texts in section 5.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 1. The outline record and the coverage count <span class="tag off">offline</span> <span class="tag off">built 2026-12-05, not committed</span></h3>
+<p class="meta">Pure code, no model. Done when tests pass and a fake placement that loses an item is caught.</p>
+<ul class="todo">
+  <li>The stored outline: structure and where it came from, items per part, not-placed with reasons, coverage counts, what it was built from.</li>
+  <li>Where outlines are kept, next to tables and charts.</li>
+  <li>The three lists as code, following the phase 0 rules.</li>
+  <li>The structure from the buyer's parts, filtered by volume; from the customer's sections; refusals for bad input.</li>
+  <li>Placing what the matrix already knows: requirement to part, criterion to part.</li>
+  <li>The count check: every item in at least one part, or in "not placed" with a reason. An item in neither is an error.</li>
+  <li>The kind of each part (section to write, form, attachment, table to supply) from the matrix; the "what to return" checklist.</li>
+  <li>Buyer requirement facts that no matrix row covers join the list, marked "not in the compliance matrix".</li>
+  <li>"Out of date" when facts or the matrix changed since it was made.</li>
+  <li>Tests for each of the above, including a 300-requirement bid.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 2. Placing what is left <span class="tag off">offline</span></h3>
+<p class="meta">One kind of model call with a closed answer per item. Tested with recorded answers. Done when a call that skips items is asked again for exactly those.</p>
+<ul class="todo">
+  <li>The call: items not yet placed, the list of parts; answer per item is a part or "nowhere" plus a short reason.</li>
+  <li>Batches for large bids, so no item is cut off by length.</li>
+  <li>Strict reading of the answer: an unknown part or an item not asked about is refused, not repaired.</li>
+  <li>One re-ask for missing items; what is still missing becomes "not placed: no answer".</li>
+  <li>Pass/fail conditions that belong to the whole proposal rather than one part are shown in the top summary.</li>
+  <li>Prompt file and snapshot; tests with scripted answers.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 3. Planning each section as a proposal manager <span class="tag off">offline</span></h3>
+<p class="meta">Uses the approved text 5.1. Done when a line with a figure not in its cited facts is dropped and reported.</p>
+<ul class="todo">
+  <li>The call, one part at a time: its criteria, weights, limit, items and their facts in; "must prove", evidence, "what to say" per item, and risks out.</li>
+  <li>Every line cites facts; code keeps a line only when its figures are in those facts (same check as tables).</li>
+  <li>Weight and page limit shown from the buyer's words only. No page budget is computed.</li>
+  <li>The internal block: only with <code>internal</code> yes; internal facts never appear outside it; test both ways.</li>
+  <li>Open conflicts that touch a part are listed, not resolved.</li>
+  <li>A prescribed table is shown from the document's own table under its section; forms and attachments are described, not planned as prose.</li>
+  <li>Rows with no fact behind them (forms, contract terms) cite the document line instead.</li>
+  <li>Prompt file and snapshot; tests with scripted answers.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 4. Proposing a structure when the buyer gives none <span class="tag off">offline</span></h3>
+<p class="meta">Can be built alongside phase 3: different files. Done when the outline says "proposed" and coverage still holds.</p>
+<ul class="todo">
+  <li>The call: the scoring criteria and the document's own requirement groups in; an ordered list of sections out, each tied to what it is built from.</li>
+  <li>A proposed section tied to nothing is refused.</li>
+  <li>The outline is marked "proposed, not prescribed by the buyer" in the record, the result and the screen.</li>
+  <li>The customer's own sections win over a proposal.</li>
+  <li>Prompt file and snapshot; tests.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 4b. Splitting sections into subsections <span class="tag off">offline</span></h3>
+<p class="meta">After phases 2 and 3. Done when an item lost in a split is caught, and a one-goal section comes back whole.</p>
+<ul class="todo">
+  <li>Prescribed subheadings: the model names the requirement that prescribes them; code checks it is one of the section's.</li>
+  <li>The call, one written section at a time: its items, criteria and limit in; subsections with their items out, or "no split".</li>
+  <li>Strict reading: an item the section does not hold, or a subsection with no item, is refused.</li>
+  <li>The count per section; one level only; forms, attachments and tables never split.</li>
+  <li>Prompt file (wording for your approval) and snapshot; tests with scripted answers.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 5. The chat tool <span class="tag off">offline</span></h3>
+<p class="meta">Uses the approved text 5.2. Done when every refusal says what was wrong and what to send.</p>
+<ul class="todo">
+  <li>The tool's inputs with strict checks; unknown inputs refused.</li>
+  <li>The result the chat reads, and the marker.</li>
+  <li>How it sits in a plan: it makes something but changes no fact, like a table.</li>
+  <li>The description in the tools file; snapshots regenerated.</li>
+  <li>The reply rule: the chat names every item not placed and says whether the structure is proposed.</li>
+  <li>Tests of every refusal and of a full run with scripted answers.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 6. The screen <span class="tag you">you</span> <span class="tag off">offline</span></h3>
+<p class="meta">A mock first, as with pictures. Done per the Playwright rules: build, new tests three times, each one turned red by a break.</p>
+<ul class="todo">
+  <li>A mock of the outline in the chat and on the Overview. You approve it.</li>
+  <li>The route that serves a stored outline.</li>
+  <li>The outline shown where the marker is: coverage line, pass/fail summary, parts, not placed, internal block clearly marked.</li>
+  <li>Each cited fact opens its source, as elsewhere.</li>
+  <li>Pin to the Overview; "out of date" shown.</li>
+  <li>Playwright tests, data set up through the API, Durham left unchanged.</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 7. Try it on real bids <span class="tag cost">model</span> <span class="tag you">you</span></h3>
+<p class="meta">One run per case. A single run is noisy, and the result will say so.</p>
+<ul class="todo">
+  <li>New chat eval checks: an outline was made; its coverage counts; structure prescribed or proposed; no internal fact outside the internal block.</li>
+  <li>Cases: outline asked on Caldera; on Durham; one volume only; internal yes and no; a bid with no prescribed structure; requirements not drafted; a plain question that must not make an outline.</li>
+  <li>You OK the spend. Run once.</li>
+  <li>You read two outlines as a proposal manager would. Your notes decide whether text 5.1 needs changing.</li>
+  <li>The existing chat cases, once, to see nothing else moved (the tool list changes for every turn).</li>
+</ul>
+</div>
+
+<div class="phase">
+<h3>Phase 8. Records <span class="tag off">offline</span></h3>
+<ul class="todo">
+  <li>A DECISIONS entry exact enough for the Java port: the three list rules, the count rule, the refusals, the two texts.</li>
+  <li>The chat and screen how-it-works pages.</li>
+  <li>Ayar's files: what is by design, and where the evidence for an outline is.</li>
+  <li>The compliance-matrix to-do: "editing the outline for an RFP that prescribes none" now points here.</li>
+  <li>Remove anything this made unneeded.</li>
+</ul>
+</div>
+
+<h3>Order</h3>
+<p>0 → 1 → 2 → (3 and 4 together) → 4b → 5 → 6 → 7 → 8. Phase 6's mock can be drawn while 1 to 4 are built.</p>
+
+<h2>7. What this plan leaves out</h2>
+<ul>
+  <li><b>Drafting the answers.</b> The outline says what must be said, not the words.</li>
+  <li><b>Editing the outline on the page.</b> A change today means asking the chat again.</li>
+  <li><b>A page budget in numbers.</b> It shows the buyer's limit and weight and flags a tight fit. It computes nothing.</li>
+  <li><b>Addenda as changes.</b> An addendum makes the outline "out of date"; it does not show what moved.</li>
+  <li><b>Our bid/no-bid decision.</b></li>
+</ul>
+
+<h2>8. Risks and open questions</h2>
+<ul>
+  <li><b>The pass/fail rule</b> is the weakest point. If the bid's stored data cannot tell pass/fail from "mandatory", phase 0 will say so and we decide then.</li>
+  <li><b>Cost and time.</b> A large RFP means several model calls (placing in batches, one call per part). Likely the heaviest thing the chat does. Unmeasured until phase 7.</li>
+  <li><b>It depends on the compliance matrix.</b> A wrong requirement row or a wrong place there carries into the outline.</li>
+  <li><b>The proposal-manager text may make the model say more than the facts hold.</b> The figure check catches numbers, not claims in words. Your read in phase 7 is the check for that.</li>
+  <li><b>The compliance matrix does not read addenda.</b> Rule 1 catches their requirements as facts, but they arrive unplaced and some are form wording, so the model has more to place and dismiss.</li>
+  <li><b>Subsections are a judgement code cannot check,</b> only count. Your read in phase 7 is the check.</li>
+  <li><b>Open:</b> do rows the team excluded appear in the outline, greyed, or not at all?</li>
+  <li><b>Open:</b> is one outline per volume enough, or do you want one outline across volumes with a shared pass/fail summary?</li>
+</ul>
+
+<h2>Details</h2>
+<ul>
+  <li>Modelled on the table tool: <code>chat/tools_table.py</code>, <code>summaries/table.py</code>; stored under the bid's <code>chat/</code> folder beside <code>tables/</code> and <code>charts/</code> (<code>store/layout.py</code>).</li>
+  <li>Requirements and parts: <code>matrix/service.py</code> <code>View</code> (<code>rows</code>, <code>outside</code>, <code>unplaced</code>, <code>excluded</code>, <code>parts</code>); <code>matrix/model.py</code> <code>Row</code> (<code>priority</code>, <code>place</code>, <code>fact_ids</code>), <code>Part</code> (<code>limit</code>, <code>criteria</code>, <code>cite</code>).</li>
+  <li>Tool declaration and refusals: <code>chat/tools.py</code>, <code>chat/args.py</code>, <code>chat/errors.py</code>; descriptions in <code>chat/prompts/tools.md</code>; snapshots under <code>tests/fixtures/prompts/</code>.</li>
+  <li>Marker rendering in the web app: <code>web/src/lib/chatBlocks.ts</code>.</li>
+  <li>Evals: <code>eval/chat_eval.py</code>, <code>evals/chat/</code>.</li>
+</ul>
+
+</main>
+</body>
+</html>
