@@ -172,3 +172,12 @@ async def test_the_last_round_before_the_plan_is_not_refused(tmp_path):
     ctx = exploring(tmp_path)
     ctx.proposing = True  # only propose_plan runs: nothing could be read
     assert (await use(ctx, "propose_plan", found=False, **STEPS))["ok"] is True
+
+
+def test_a_section_named_as_the_contents_page_writes_it_finds_the_document_heading():
+    from fact_extractor.chat.search import heading_key
+
+    assert heading_key("3.17 Proposal Format") in heading_key("3.17. Proposal Format")
+    assert heading_key("Proposal Format") in heading_key("3.17. Proposal Format")
+    assert heading_key("5.3 Volume 1: Technical") in heading_key("5.3 Volume 1: Technical and Management Proposal")
+    assert heading_key("Pricing") not in heading_key("3.17. Proposal Format")

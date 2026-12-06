@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import dataclasses
 import math
+import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
@@ -174,10 +175,16 @@ def rows_of(c: Corpus) -> list[Hit]:
     return rows
 
 
+def heading_key(heading: str) -> str:
+    """A heading as a section search compares it: lower case, punctuation as spaces, so "3.17 Proposal Format" (as the
+    contents page writes it) finds "3.17. Proposal Format" (as the document does)."""
+    return " ".join(re.sub(r"[^0-9a-z]+", " ", heading.lower()).split())
+
+
 def section_known(c: Corpus, section: str) -> bool:
     """Whether any row of the bid sits in a section whose heading holds `section` (as a search by section matches it)."""
-    want = section.strip().lower()
-    return any(want in section_of(u, f).lower() for u, f in rows_of(c))
+    want = heading_key(section)
+    return any(want in heading_key(section_of(u, f)) for u, f in rows_of(c))
 
 
 def _fact_passes(q: Query, f: Rec) -> bool:
@@ -194,7 +201,7 @@ def passes(q: Query, hit: Hit, want_section: str) -> bool:
     u, f = hit
     if q.label and (u or {}).get("label") != q.label:
         return False
-    if want_section and want_section not in section_of(u, f).lower():
+    if want_section and want_section not in heading_key(section_of(u, f)):
         return False
     if f is not None and text(f, "fact_id") == q.exclude and q.exclude:  # related facts leave out the fact itself
         return False
@@ -234,7 +241,7 @@ def score_rows(query: set[str], kept: list[tuple[int, Rec | None, Rec | None]]) 
 def ranked(c: Corpus, q: Query) -> list[Scored]:
     """The rows a query selects, best first. A named section is read whole in document order: the query does not choose
     rows. With a query, rows far below the best match are left out."""
-    want_section = q.section.strip().lower()
+    want_section = heading_key(q.section)
     terms = search_terms(q.query)
     kept = [(i, u, f) for i, (u, f) in enumerate(rows_of(c)) if passes(q, (u, f), want_section)]
     if want_section or not (terms or q.near):
