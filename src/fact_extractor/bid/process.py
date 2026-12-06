@@ -30,7 +30,7 @@ from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_row
 from . import group as group_mod
 from . import breaches, intake, pairs, reissue, relate
 from .build import build, counts
-from .levels import apply_levels, with_voices
+from .levels import apply_levels, with_said_by, with_voices
 from .manifest import Bid, BidDocument, Manifest
 from .roles import PurposeReader, Roles
 from .order import authority, issue_order
@@ -338,6 +338,8 @@ class Reader:
             result.report["roles"] = roles.summary
         for r in result.facts:
             apply_levels(r, pb)
+            if pb.spoken:
+                with_said_by(r)
         self._say(no, "extract", "done", detail=f"{len(result.facts)} facts")
         rel = None
         if "RELATE" in pb.calls:

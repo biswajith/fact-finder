@@ -1,6 +1,6 @@
 # Plan: the app writes who spoke, the model writes what was said
 
-Status: plan only (2026-12-04). Nothing is built. The prompt wording below needs the user's approval.
+Status: built, not run on a model (2026-12-05). The prompt wording below is approved. Recorded in DECISIONS §7.37.
 
 ## The problem
 
@@ -49,11 +49,13 @@ gets it without being touched.
 ## Steps
 
 1. **Instruction for calls.** One new line in the call instructions (wording below).
-2. **Add the speaker when the bid's list is built.** For a fact whose lines all have the same recorded speaker, the
-   shown text becomes "Name: sentence". This is the step that already sets each call fact's level from who spoke, so
-   it uses the speakers as they are now. If a person corrects a speaker later, the name follows at the next build.
-3. **Remove what this makes unneeded.** The chat adds "X speaking" to each call fact today, and the conflict view has
-   its own "who said it" line. Review both and delete what the new text already covers.
+2. **Record the speaker when the call is read, show it when the bid's list is built (changed from the plan).** At reading
+   time a fact whose lines all have the same recorded speaker gets `said_by`; at build, right after the levels are set,
+   the shown text becomes "Name: sentence". Old readings have no `said_by` and are not prefixed. Speakers of a read call
+   cannot be changed, so the name cannot go stale.
+3. **Keep what the prefix does not cover (changed from the plan: nothing removed).** The chat's "X speaking" label and the
+   conflict view's "who said it" line also give the SIDE, which the prefix does not, and they serve old readings that
+   already name the speaker. Both stay as they were.
 4. **Leave these as they are:**
    - A fact that spans both sides (our question, their "yes") already shows the transcript's own words.
    - A fact shown in the transcript's own words keeps them. When those words do not already carry the name (a line in
@@ -86,7 +88,7 @@ One line added to the call instructions, under the rules for a conversation:
 ## How to check
 
 - Offline tests: the text is built from the recorded speaker; a mixed-speaker fact is untouched; an edited fact is
-  untouched; a corrected speaker shows at the next build.
+  untouched; building twice gives one prefix. (A corrected speaker does not apply: speakers of a read call cannot change.)
 - Then one reading of the Caldera call, which costs model tokens, so ask first. Look for:
   - no sentence that starts with a speaker's name typed by the model;
   - every call fact shows its recorded speaker;

@@ -63,6 +63,15 @@ def test_state_is_replayed_only_when_a_file_changes(ws):
     assert ws.state().get("f_b1")["text"] == "Buyer is the City of Durham"
 
 
+def test_an_edit_replaces_the_built_text_whole_the_recorded_speaker_included(ws):
+    rows = json.loads(ws.bid.paths.facts.read_text())
+    rows[0]["text"] = "Marcus Bell: Does Caldera run win-theme sessions today?"  # as the build shows a call fact
+    ws.bid.paths.facts.write_text(json.dumps(rows))
+    f = ws.edit_fact(rows[0]["fact_id"], {"text": "Caldera runs win-theme sessions."})
+    assert f["text"] == "Caldera runs win-theme sessions." and f["edited"]
+    assert ws.state().get(rows[0]["fact_id"])["text"] == "Caldera runs win-theme sessions."
+
+
 def test_edit_back_to_extracted_value_is_not_changed(ws):
     ws.edit_fact("f_b1", {"text": "x"})
     f = ws.edit_fact("f_b1", {"text": "Buyer is the County"})

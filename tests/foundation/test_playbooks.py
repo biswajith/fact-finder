@@ -99,4 +99,4 @@ async def test_transcript_run_makes_no_check_and_no_xref():
     assert {r.system for r in client.requests if task_name(r) == "LABEL"} == {pb.system()}
     facts = [f for f in res.facts if f["category"] != "Q"]
     assert [(f["category"], f["citations"][0]["id"], f["playbook"]) for f in facts] == [("QUESTION", "p1.2", "call-transcript")]
-    assert res.report["playbook"] == "call-transcript@1"
+    assert res.report["playbook"] == "call-transcript@2"

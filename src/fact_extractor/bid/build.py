@@ -23,7 +23,7 @@ from ..store import read_json_or, read_jsonl, write_json
 from . import breaches, group, keys, ladder, pairs
 from .conflicts import conflict_json
 from .labels import name_of
-from .levels import apply_levels, citation_level
+from .levels import apply_levels, citation_level, show_speaker
 from .manifest import Bid, BidDocument, Manifest
 from .order import issue_order, role
 from .reissue import bid_map
@@ -68,6 +68,7 @@ def _stamp(built: _Built, manifest: Manifest) -> None:
     for r in built.facts:
         pb = load_playbook(by_id[text(r, "doc_id")].playbook)
         apply_levels(r, pb)
+        show_speaker(r)
         r["doc_no"], r["playbook"] = nos[text(r, "doc_id")], pb.name
         for c in recs(r, "citations"):
             c["doc_id"] = text(c, "doc_id") or text(r, "doc_id")

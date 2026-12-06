@@ -1,7 +1,7 @@
 """The order documents were issued in (bid/order.py) and the level of a fact (bid/levels.py)."""
 
 from fact_extractor import playbooks
-from fact_extractor.bid.levels import BUYER_ADVISER, level_of
+from fact_extractor.bid.levels import BUYER_ADVISER, level_of, show_speaker, with_said_by
 from fact_extractor.bid.manifest import BidDocument, Manifest
 from fact_extractor.bid.order import issue_order
 
@@ -49,3 +49,21 @@ def test_a_buyers_adviser_counts_as_the_buyer():
     assert level_of(pb, [BUYER_ADVISER]) == (2, [])
     assert level_of(pb, [BUYER_ADVISER, "ours"]) == (2, ["both-sides"])
     assert level_of(pb, ["other"]) == (3, [])
+
+
+def cited(*speakers):
+    return {"text": "Does Caldera run win-theme sessions today?", "citations": [{"speaker": s} for s in speakers]}
+
+
+def test_said_by_is_the_one_speaker_of_every_cited_unit_as_the_unit_carries_it():
+    assert with_said_by(cited("Dana Pike (Fenwick)", "Dana Pike (Fenwick)"))["said_by"] == "Dana Pike (Fenwick)"
+    assert "said_by" not in with_said_by(cited("Dana Pike", "Tom Okafor"))
+    assert "said_by" not in with_said_by(cited("Dana Pike", ""))
+    assert "said_by" not in with_said_by(cited(""))
+
+
+def test_the_speaker_goes_in_front_of_the_statement_unless_it_is_there_or_not_recorded():
+    assert show_speaker({"text": "Does Caldera run it?", "said_by": "Marcus Bell"})["text"] == "Marcus Bell: Does Caldera run it?"
+    same = {"text": "Marcus Bell: Does Caldera run it?", "said_by": "Marcus Bell"}
+    assert show_speaker(same)["text"] == "Marcus Bell: Does Caldera run it?"
+    assert show_speaker({"text": "Does Caldera run it?"})["text"] == "Does Caldera run it?"

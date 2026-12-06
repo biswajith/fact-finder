@@ -8,7 +8,8 @@ from conftest import ScriptedClient
 from fact_extractor.bid import intake, process
 from fact_extractor.bid.build import build
 from fact_extractor.bid.manifest import list_bids
-from fact_extractor.store import read_json
+from fact_extractor.bid.stored import stored_of
+from fact_extractor.store import read_json, write_json
 
 
 async def make_bid(tmp_path):
@@ -45,6 +46,30 @@ async def test_build_writes_the_fact_list_in_issue_order(tmp_path):
     assert rep["pages"] == 1 and "summaries" not in rep  # the summaries are the service's, not copied from a document
     assert build(bid) == facts  # deterministic
     assert not list(bid.folder.glob(".*tmp"))
+
+
+async def test_a_call_fact_shows_its_recorded_speaker_in_front_once(tmp_path):
+    bid = await make_bid(tmp_path)
+    facts = build(bid)
+    budget = next(f for f in facts if f["doc_no"] == 3 and "fixed at 90,000" in f["source_text"])
+    assert budget["said_by"] == "Dana Pike" and budget["text"].startswith("Dana Pike: ")
+    assert build(bid) == facts  # a second build starts from the stored facts: one prefix, not two
+    kept = next(f for f in stored_of(bid.layout, bid.document(3)).facts() if f["fact_id"] == budget["fact_id"])
+    assert kept["said_by"] == "Dana Pike" and not kept["text"].startswith("Dana Pike:")  # the stored text stays unprefixed
+    both = next(f for f in facts if "both-sides" in f["flags"])
+    assert "said_by" not in both and both["text"] == both["source_text"]
+    assert all("said_by" not in f for f in facts if f["doc_no"] != 3)  # only a call records who spoke
+
+
+async def test_a_reading_without_said_by_is_built_as_it_was_read(tmp_path):
+    bid = await make_bid(tmp_path)
+    paths = stored_of(bid.layout, bid.document(3)).paths
+    old = read_json(paths.facts)
+    for f in old:
+        f.pop("said_by", None)  # an old reading
+    write_json(paths.facts, old)
+    facts = build(bid)
+    assert not [f for f in facts if f["doc_no"] == 3 and f["text"].startswith("Dana Pike: ")]
 
 
 async def test_a_bid_is_listed_once_as_a_bid_and_never_as_a_stored_result(tmp_path):

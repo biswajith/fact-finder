@@ -99,6 +99,8 @@ async def test_a_call_gets_levels_from_the_side_of_its_units(bid):
     assert ours_with_buyer["text"] == ours_with_buyer["source_text"] and ours_with_buyer["text_from"] == "rfp"
     assert {c["side"] for c in ours_with_buyer["citations"]} == {"ours", "buyer"}
     assert unknown["level"] == 3 and "unclear" in unknown["flags"]
+    assert buyer["said_by"] == "Dana Pike" and unknown["said_by"] == "+1 845-555-0142"  # written at reading time
+    assert "said_by" not in ours_with_buyer  # units of two speakers: no one said it
     units_json = json.loads(saved.paths.units.read_text())
     assert {u["side"] for u in units_json} == {"", "buyer", "ours", "unknown"}  # "": the header, which no one speaks
 
@@ -115,6 +117,7 @@ async def test_another_party_gives_level_3_without_unclear_and_its_units_name_it
     budget = next(f for f in saved.facts() if "The budget is fixed at 90,000 dollars." in f["source_text"])
     assert budget["level"] == 3 and "unclear" not in budget["flags"]
     assert [(c["speaker"], c["side"]) for c in budget["citations"]] == [("Dana Pike (Fenwick Advisory)", "other")]
+    assert budget["said_by"] == "Dana Pike (Fenwick Advisory)"  # exactly as the unit carries it
     phone = next(f for f in saved.facts() if "Maybe the budget grows." in f["source_text"])
     assert phone["level"] == 3 and "unclear" not in phone["flags"] and phone["citations"][0]["speaker"] == "+1 845-555-0142"
     assert stored_of(bid.layout, bid.document(d.no)) is not None

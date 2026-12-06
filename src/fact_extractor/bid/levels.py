@@ -45,6 +45,26 @@ def apply_levels(record: Rec, pb: Playbook) -> Rec:
     return record
 
 
+def with_said_by(record: Rec) -> Rec:
+    """Record who spoke a fact of a call. Written once, when the document is read: `said_by` is the speaker as the cited
+    units carry it, when every cited unit has the same non-empty speaker; a fact with units of several speakers, or of
+    none, has no `said_by`. Stored only when non-empty."""
+    voices = {text(c, "speaker") for c in recs(record, "citations")}
+    if len(voices) == 1 and "" not in voices:
+        record["said_by"] = voices.pop()
+    return record
+
+
+def show_speaker(record: Rec) -> Rec:
+    """Put the recorded speaker in front of a fact's statement, once, when the bid's fact list is built: "Name: text". A
+    fact without `said_by` (an old reading, a mixed-speaker or both-sides fact) is left as it is, and so is one whose text
+    already begins with the speaker's label (source words of a line that carries it)."""
+    said_by = text(record, "said_by")
+    if said_by and not text(record, "text").startswith(f"{said_by}:"):
+        record["text"] = f"{said_by}: {text(record, 'text')}"
+    return record
+
+
 def citation_level(pb: Playbook, citation: dict[str, Json]) -> int:
     return level_of(pb, [text(citation, "side")])[0]
 

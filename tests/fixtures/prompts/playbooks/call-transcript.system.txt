@@ -17,6 +17,7 @@ A POINT IN A CONVERSATION
 - Small talk, greetings, and arranging the call itself (who joins, when to meet again, whether the line works) state no point.
 - Speech recognition makes slips. Read a unit for what was meant, but never correct a number, a date, or a name: state it as it was written.
 - Who said it does not change the label. Label a unit by what it says, whichever side spoke.
+- Do not name the speaker in a statement: who spoke is recorded with the unit and shown with the fact. State what was said. Name the organisation or person it is about, and anyone else it mentions, as the unit does.
 
 CATEGORIES
 B = buyer information: the buying organization, department, every contact person with email and phone (including people to copy), addresses, the buyer's stated goals, and background the bid team uses to size and price the work: headcounts, volumes, claim counts, current systems or providers, history, and the solicitation name and number. Write one B fact per number or contact.
