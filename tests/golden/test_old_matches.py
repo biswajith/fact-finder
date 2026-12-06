@@ -50,6 +50,7 @@ from fact_extractor.domain import ids  # noqa: E402
 from fact_extractor.read import cut_pages, read, tag  # noqa: E402
 from fact_extractor.domain.units import Document, Tagged, Unit  # noqa: E402
 from fact_extractor import chat as C  # noqa: E402
+from fact_extractor.chat import contents  # noqa: E402
 from fact_extractor import summaries  # noqa: E402
 from fact_extractor.chat import history, planprompts, prompt, tools  # noqa: E402
 from fact_extractor.llm import Scripted, ToolCall  # noqa: E402
@@ -691,10 +692,12 @@ _COMPOSE_ADDED = prompt.COMPOSE_INSTRUCTION.split("which sources disagree", 1)[1
 _RULE17 = "\n17. " + prompt.SYSTEM_PROMPT.split("\n17. ", 1)[1].split("\n", 1)[0]
 _RULE18 = "\n18. " + prompt.SYSTEM_PROMPT.split("\n18. ", 1)[1].split("\n", 1)[0]  # replaced facts (DECISIONS 9.27)
 _RULE19 = "\n19. " + prompt.SYSTEM_PROMPT.split("\n19. ", 1)[1].split("\n", 1)[0]  # tables
+_SEARCH_MAP = tools.BY_NAME["search"].description.split("In a bid, source says which document a fact is from and, for a call, who was speaking.", 1)[1]
+_RULE20 = "\n20. " + prompt.SYSTEM_PROMPT.split("\n20. ", 1)[1].split("\n", 1)[0]  # read the section the contents point to
 _TABLE_FORM_ADDED = " When the customer asks for a table" + prompt.ANSWER_FORM.split(" When the customer asks for a table", 1)[1].split(" A [[source:ID]]", 1)[0]
-_CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact categories:"),
+_CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + "\n\nFact categories:"),
               ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, table)"),
-              ("(rules 1-15,", "(rules 1-19,"),
+              ("(rules 1-15,", "(rules 1-20,"),
               # the answer form sends a table the customer asks for to the table tool (DECISIONS 9.39)
               (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
               # rule 3 since Caldera (DECISIONS 7.32): raise a conflict the customer shows, and never invent why one was missed
@@ -706,6 +709,8 @@ _CHART_NOW = (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + "\n\nFact c
                "silent on; which sources disagree" + _COMPOSE_ADDED + " Leave out"),
               # search matches meaning too (DECISIONS 9.24)
               ("Search the labelled text of the whole document.", "Search the labelled text of the whole document." + _SEARCH_ADDED),
+              # search says where a list item or table row sits, brings its list, and reads a section by the contents page (DECISIONS 9.41)
+              (" Naming a section returns that whole section in document order, whatever the query (limit then defaults to 50).", _SEARCH_MAP),
               # get_fact brings the other facts of each fact's section (DECISIONS 9.30)
               ("and how (linked), and any open conflict (conflicts).",
                "and how (linked), and any open conflict (conflicts)." + _GET_FACT_ADDED))
@@ -1027,12 +1032,25 @@ def without_speaker_names(turn: dict) -> dict:
     return json.loads(_NAMED_SIDE.sub(r"\1", json.dumps(turn)))
 
 
+def without_document_map(turn: dict) -> None:
+    """Since the document map (DECISIONS 9.41) a bid with read documents sends its contents page as the second message of
+    every model call, and a search hit at a list item or table row says where it sits; the recording has neither. Each call
+    has the page, and both are taken out here."""
+    for call in turn["model_calls"]:
+        page = call["messages"].pop(1)
+        assert page["role"] == "system" and page["content"].startswith(contents.HEADER)
+        for m in call["messages"]:
+            if m["role"] == "tool":
+                m["content"] = re.sub(r', "where": "[^"]*"|"where": "[^"]*", ', "", m["content"])
+
+
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
     # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
     for report in (now["reply"].pop("report"), now["events"][-1]["message"].pop("report")):
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
         assert report["not_made"] == []
+    without_document_map(now)
     assert now == as_chatted_now(load.read("chat_turn"))
 
 

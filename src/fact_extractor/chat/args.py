@@ -301,6 +301,9 @@ class ProposePlanArgs(Args):
         description="true only when the message asks for information alone (no change, note, conflict, chart, table or summary) "
                     "and what your lookups returned already holds everything the answer needs; the plan is then one step, "
                     "the answer")] = None
+    found: Annotated[bool | None, Field(
+        description="false when your lookups did not find what the customer's message asks about (you would answer that the "
+                    "documents do not state it); true or left out otherwise")] = None
 
 
 # --- making an Overview widget (chat/widget_lookup.py) ---------------------------------------------------------

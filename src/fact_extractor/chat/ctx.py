@@ -7,6 +7,7 @@ from dataclasses import dataclass, field
 from ..domain.records import Rec
 from ..ledger import Checker, Ledger
 from ..summaries import SummaryService
+from .contents import Places
 from .log import TurnLog
 from .plan import Change, Step
 from .vectors import Vectors
@@ -48,4 +49,6 @@ class Ctx:
     ambiguous_keys: list[str] = field(default_factory=list)  # the keys the latest set_value refusal as Ambiguous listed: ask_customer must give all
     chosen: set[str] = field(default_factory=set)  # value keys the customer picked on a card last turn: named, so set_value does not refuse them
     asked: Rec | None = None  # the card the turn ends with (ask_customer, or the safety net): ask_id, question, kind, options
+    places: Places = field(default_factory=Places)  # where the bid's list items and table rows are, built once a turn (chat/contents.py)
+    sections_read: set[str] = field(default_factory=set)  # sections a search read whole this turn (its `section`, lower case): propose_plan with found false needs one
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone

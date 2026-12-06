@@ -63,6 +63,11 @@ def _speaking(fact: Rec) -> str:
     return (" and ".join(who) + " speaking") if who else "speaker's side not known"
 
 
+def doc_name(no: int, playbook: str) -> str:
+    """A document as the chat names it: `d2 change addendum` (its number and its type)."""
+    return f"d{no} {_playbook_name(playbook.split('@')[0])}".strip()
+
+
 def source_label(fact: Rec, documents: Documents) -> str:
     """Where a fact comes from, for the model to read: the document, its type and, for a call, who was speaking.
     "" for a bid with no documents on record, or an unknown document."""
@@ -71,7 +76,7 @@ def source_label(fact: Rec, documents: Documents) -> str:
     if doc is None:
         return ""
     playbook = (doc.playbook or text(fact, "playbook")).split("@")[0]
-    name = f"d{no} {_playbook_name(playbook)}"
+    name = doc_name(no, playbook)
     level = fact.get("level")
     lv = f"level {level}" if level else ""
     if playbook == "call-transcript":

@@ -38,6 +38,7 @@ from ..summaries.writeup import stored_writeups
 from .blocks import clean_blocks
 from .calls import assistant_msg, system_msg, user_msg
 from .charts import stored_charts
+from .contents import contents_text, maps_of, places_of
 from .ctx import Ctx
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
@@ -51,6 +52,7 @@ from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNI
 from .prompt import state_message, system_prompt
 from .report import build as build_report
 from .rounds import answer, run_rounds
+from .search import documents_of
 from .state import TurnState
 from .tools_read import carried_rows
 
@@ -155,8 +157,12 @@ class Turn:
         state_text = state_message(a.ledger.state())
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
         ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors)
-        # static prefix (system prompt, then history) first, volatile state and the new message last
-        messages = [system_msg(system_prompt()), *as_messages(history), system_msg(state_text), user_msg(self.user_text)]
+        maps = maps_of(a.ledger)  # built once a turn
+        ctx.places = places_of(maps)
+        contents = contents_text(maps, documents_of(a.ledger))
+        # static prefix (system prompt, the contents page, then history) first, volatile state and the new message last
+        messages = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(history),
+                    system_msg(state_text), user_msg(self.user_text)]
         if picked is not None:
             ask, option = picked
             tlog.log("choice", ask_id=text(ask, "ask_id"), option=text(option, "id"))

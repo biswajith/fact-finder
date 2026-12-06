@@ -30,6 +30,7 @@ from ..ledger.consistency import MAX_RELATED
 from ..store import read_json_or
 from ..text import search_terms
 from . import points
+from .contents import Places, facts_by_unit, list_items, where_of
 from .errors import ToolError
 from .points import Documents, DocInfo
 
@@ -71,6 +72,7 @@ class Corpus:
     conflicts: list[Rec]
     labels: dict[str, Rec]  # the labelling pass by unit ID, in document order
     documents: Documents
+    places: Places = Places()  # where the list items and table rows of the bid are (built once a turn)
 
 
 def documents_of(ledger: Ledger) -> Documents:
@@ -82,11 +84,11 @@ def documents_of(ledger: Ledger) -> Documents:
     return {d.no: DocInfo(d.file_name, d.playbook) for d in docs}
 
 
-def load_corpus(ledger: Ledger) -> Corpus:
+def load_corpus(ledger: Ledger, places: Places = Places()) -> Corpus:
     state = ledger.state()
     rows = read_json_or(ledger.bid.paths.build / "labels.json", [])
     labels = {text(r, "id"): r for r in rec_list(rows) if "id" in r}
-    return Corpus(state.facts, state.visible(), state.conflicts, labels, documents_of(ledger))
+    return Corpus(state.facts, state.visible(), state.conflicts, labels, documents_of(ledger), places)
 
 
 def limit_of(asked: int | None, default: int, top: int = 50) -> int:
@@ -133,11 +135,15 @@ def unit_row(u: Rec) -> Rec:
     return row
 
 
-def row_of(u: Rec | None, f: Rec | None, documents: Documents, *, by_id: Mapping[str, Rec] | None = None) -> Rec:
+def row_of(u: Rec | None, f: Rec | None, documents: Documents, *, by_id: Mapping[str, Rec] | None = None,
+           places: Places | None = None) -> Rec:
     """One search hit, as small as it can be: a fact row gives the fact line (get_fact has its source text); a unit row (no
     fact) gives the source text. Fields at their usual value are left out."""
     if f is not None:
         row = fact_row(u, f, documents, by_id=by_id)
+        where = where_of(places, f) if places is not None else ""
+        if where:
+            row["where"] = where
     else:
         assert u is not None
         row = unit_row(u)
@@ -275,6 +281,8 @@ def _expanded(c: Corpus, scored: list[Scored], limit: int, *, sent: set[str]) ->
     """Each fact hit is its whole point, and what the result sends in full counts as sent: a row sent before comes back as
     its ID. The facts inside a hit are not hits of their own."""
     by_id = {text(f, "fact_id"): f for f in c.everything}
+    by_unit = facts_by_unit(c.facts)
+    here = frozenset(text(f, "fact_id") for _, _, _, _, f in scored[:limit] if f is not None)  # hits of this result: in full there
     covered: set[str] = set()
     hits: list[Json] = []
     left = 0
@@ -284,7 +292,7 @@ def _expanded(c: Corpus, scored: list[Scored], limit: int, *, sent: set[str]) ->
         if len(hits) >= limit:
             left += 1
             continue
-        row = row_of(u, f, c.documents, by_id=by_id)
+        row = row_of(u, f, c.documents, by_id=by_id, places=c.places)
         key = _row_key(row)
         seen = bool(key) and key in sent
         sent.add(key)
@@ -294,6 +302,7 @@ def _expanded(c: Corpus, scored: list[Scored], limit: int, *, sent: set[str]) ->
             covered |= inside  # the rest of its point is in this hit, or was sent with it before
             if not seen:
                 row.update(points.point_parts(p, text(f, "fact_id")))
+                row.update(list_items(c.places, f, by_unit=by_unit, sent=sent, here=here))  # its facts are not yet sent: their text shows
                 sent |= inside
         hits.append({("fact_id" if row.get("fact_id") else "unit_id"): key, "sent_before": True} if seen else row)
     res: Rec = {"count": len(hits) + left, "hits": hits}

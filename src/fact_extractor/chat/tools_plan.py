@@ -19,6 +19,9 @@ from .tools_write import guessed_keys
 
 MAX_FINDINGS = 2000  # characters of findings a plan keeps
 MAX_ASSUMED = 400
+NOT_READ = ("found is false, but no section was read whole this turn. Before the documents are said not to state it, look at the "
+            "contents page for the section it would be in, read that section with search and section=<its title>, then propose "
+            "the plan again (found false only if that section does not state it either).")
 
 
 def _row_change(cid: str, rows: set[str]) -> Change:
@@ -91,6 +94,13 @@ def _answer_only(ctx: Ctx, a: ProposePlanArgs) -> bool:
     return ctx.exploring and a.answer_only is True
 
 
+def _refuse_unread(ctx: Ctx, a: ProposePlanArgs) -> None:
+    """Refuse a plan that says the lookups found nothing when no section was read whole: look at the contents, read the section
+    it points to, and propose again. Not in the last round before the plan, when only propose_plan runs and nothing can be read."""
+    if a.found is False and not ctx.sections_read and not ctx.proposing:
+        raise ToolError(NOT_READ)
+
+
 def _proposed_again(ctx: Ctx) -> bool:
     """Whether this call re-proposes the running plan; a running plan that cannot be proposed again, or no plan, is refused."""
     if ctx.exploring:
@@ -132,6 +142,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if a.question and a.question.strip():
         ctx.proposed = Proposal(question=" ".join(a.question.split()))
         return {"ok": True, "asked": True}
+    _refuse_unread(ctx, a)
     steps, moved = _checked_steps(ctx, a.steps)
     findings = (a.findings or "").strip()
     extra = [i for i in moved if i not in findings]

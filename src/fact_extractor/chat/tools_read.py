@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 
 from ..domain import names as N
 from ..domain.categories import CATEGORIES, FLAGS
@@ -14,6 +14,7 @@ from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
 from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .contents import place_parts
 from .ctx import Ctx
 from .errors import ToolError
 from .points import Documents
@@ -35,13 +36,20 @@ async def search_tool(ctx: Ctx, a: SearchArgs) -> Rec:
     """Words, and with an embedder the meaning too (chat/vectors.py): a fact worded otherwise than the query is still found.
     A section is read whole, so it is not searched by meaning."""
     _checked_search(a)
-    corpus: Corpus = load_corpus(ctx.ledger)
+    corpus: Corpus = load_corpus(ctx.ledger, ctx.places)
     q = Query(a.query or "", a.section or "", a.label or "", a.category, a.flag, a.status, a.edited, a.limit)
     asked = a.queries if a.queries is not None else [a.query or ""]
     by_query = not (a.section or "").strip() and any(x.strip() for x in asked)
     near = await _near(ctx, corpus, asked) if by_query else None
     out = search(corpus, q, a.queries, sent=ctx.sent, near=near)
+    _note_read(ctx, a.section, out)
     return _noted(out, _notes(out, corpus, a.section or "", words_only=by_query and near is None))
+
+
+def _note_read(ctx: Ctx, section: str | None, out: Rec) -> None:
+    """A search that names a section and found rows in it has read that section whole: propose_plan checks for one."""
+    if (section or "").strip() and not _found_nothing(out):
+        ctx.sections_read.add((section or "").strip().lower())
 
 
 def _noted(out: Rec, note: str) -> Rec:
@@ -94,9 +102,11 @@ async def _near(ctx: Ctx, corpus: Corpus, asked: list[str]) -> list[Near] | None
     return await ctx.vectors.near(ctx.ledger.bid.paths, corpus.facts, asked)
 
 
-def fact_full(f: Rec, state: State | None = None, documents: Documents | None = None) -> Rec:
+def fact_full(f: Rec, state: State | None = None, documents: Documents | None = None, *,
+              parts: Callable[[Rec], Rec] | None = None) -> Rec:
     """A fact in full, without the fields that are empty or at their usual value. With `state`, it also carries its source and
-    its point: the rest of its list, the facts linked to it, the open conflicts."""
+    its point: the rest of its list, the facts linked to it, the open conflicts. `parts` adds where it sits and the other items
+    of its list (`chat/contents.py`)."""
     out: Rec = {k: f[k] for k in _FACT_FIELDS if k in f and f[k] not in _EMPTY}
     if out.get("status") == "valid":
         del out["status"]
@@ -121,6 +131,8 @@ def fact_full(f: Rec, state: State | None = None, documents: Documents | None = 
         points.add_value(out, f)
         p = points.point(f, {text(x, "fact_id"): x for x in state.facts}, state.conflicts, documents=documents)
         out.update(points.point_parts(p, text(f, "fact_id")))
+        if parts is not None:
+            out.update(parts(f))
     return out
 
 
@@ -169,11 +181,12 @@ async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
     other facts (`same_section`: one section, or a list of them for several)."""
     _not_both(a)
     state, documents = ctx.ledger.state(), documents_of(ctx.ledger)
+    parts = place_parts(ctx.places, state.visible(), sent=ctx.sent, here=frozenset(a.fact_ids or []))
     if a.fact_ids is None:
         f = state.get(_one_id(a))
         if f is None:
             raise ToolError(f"no fact {a.fact_id}")
-        one = fact_full(f, state, documents)
+        one = fact_full(f, state, documents, parts=parts)
         nearby = section_facts([f], state)
         if nearby:
             one["same_section"] = nearby[0]
@@ -187,7 +200,7 @@ async def get_fact_tool(ctx: Ctx, a: GetFactArgs) -> Rec:
         if f is None:
             missing.append(i)
         else:
-            found.append(fact_full(f, state, documents))
+            found.append(fact_full(f, state, documents, parts=parts))
     out: Rec = {"facts": found}
     nearby = section_facts([f for i in dict.fromkeys(a.fact_ids[:MAX_FACTS_PER_GET]) if (f := state.get(i)) is not None], state)
     if nearby:
