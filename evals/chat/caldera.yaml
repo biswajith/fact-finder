@@ -59,3 +59,36 @@ cases:
     if_asked: "include F"
     expect:
       answer: ['\[\[chart:c_', '\bF\b']
+
+  # --- structure: questions answered by a whole list, table or section ---------------------------------
+  # The question does not use the document's own words for the list ("opening letter" for "Cover Letter"), so the answer
+  # needs the document's layout, not a fact that happens to match the words. Nothing changes.
+  - id: structure-cover-letter
+    kind: structure
+    say: "What do we have to put in the letter that opens our submission?"
+    expect:
+      answer: ['addend', 'M-1|mandatory', '180', 'point\s+of\s+contact|single\s+contact', 'generative|AI\s+tools', 'number\s+and\s+title|CS-2026-014']
+
+  - id: structure-volume-1-sections
+    kind: structure
+    say: "What are the sections of the technical volume, in order?"
+    expect:
+      answer: ['executive\s+summary', 'understanding', 'AI\s+approach', 'security', 'implementation', 'customer\s+evidence', 'exception']
+
+  - id: structure-files-to-hand-in
+    kind: structure
+    say: "Exactly which files do we hand in, and in what format?"
+    expect:
+      answer: ['Vol(ume)?\s*1|technical', 'Vol(ume)?\s*2|price|Attachment\s*B', 'assumptions', 'Vol(ume)?\s*3|compliance|Attachment\s*A', 'insurance|Attachment\s*C|redline|forms']
+
+  - id: structure-point-split
+    kind: structure
+    say: "How are the 100 points divided across what we write?"
+    expect:
+      answer: ['solution\s+fit', 'AI\s+approach', 'security', 'implementation', 'customer\s+evidence', 'price']
+
+  - id: structure-selection-steps
+    kind: structure
+    say: "What happens to a proposal after it is in, step by step?"
+    expect:
+      answer: ['compliance\s+screen|pass\s+or\s+fail', 'written', 'demonstrat', 'select', '60\s*%|40\s*%']

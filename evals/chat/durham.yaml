@@ -272,3 +272,24 @@ cases:
     say: "Put the procurement schedule in a table: each event and its date"
     expect:
       answer: ['\[\[table:t_']
+
+  # --- structure: questions answered by a whole list, table or section ---------------------------------
+  # The question does not use the document's own words for the list ("outline" for "Proposal Format"), so the answer
+  # needs the document's layout, not a fact that happens to match the words. Nothing changes.
+  - id: structure-outline
+    kind: structure
+    say: "Did the RFP specify an outline?"
+    expect:
+      answer: ['contact', 'legal\s+status', 'overview', 'assumption', 'conflict\s+of\s+interest', 'diversity']
+
+  - id: structure-email-files
+    kind: structure
+    say: "What do we have to attach to the email when we send our response in?"
+    expect:
+      answer: ['pdf|word', 'response\s+template', 'pricing\s+template|pricing', 'EBOP|Equal\s+Business', 'UBE|Underutilized', 'diversity']
+
+  - id: structure-judging
+    kind: structure
+    say: "What will the City weigh when it judges the responses?"
+    expect:
+      answer: ['project\s+understanding|understanding', 'project\s+management', 'implementation\s+approach', 'experience|qualifications', 'cost']

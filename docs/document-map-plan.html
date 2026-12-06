@@ -1,0 +1,444 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Plan: document map</title>
+<style>
+:root{
+  --bg:#fbfaf7;--fg:#1d1d1b;--muted:#66655f;--line:#d6d3c9;--card:#ffffff;--soft:#f3f1ea;
+  --code:#2f7d5b;--code-bg:#e6f2eb;--model:#3b5ea8;--model-bg:#e7edf9;
+  --warn:#a86400;--warn-bg:#fbefd9;--bad:#b3402f;--bad-bg:#f8e3df;--accent:#7a4cc2;--accent-bg:#efe7fa;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --bg:#1b1b19;--fg:#ecebe6;--muted:#a9a79f;--line:#3a3934;--card:#24231f;--soft:#2e2d29;
+  --code:#6cc39a;--code-bg:#1f3329;--model:#8fb0ee;--model-bg:#1f2a40;
+  --warn:#e3a94f;--warn-bg:#3a2d17;--bad:#ef8f7f;--bad-bg:#3d211c;--accent:#b99af0;--accent-bg:#2d2340;color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#1b1b19;--fg:#ecebe6;--muted:#a9a79f;--line:#3a3934;--card:#24231f;--soft:#2e2d29;
+  --code:#6cc39a;--code-bg:#1f3329;--model:#8fb0ee;--model-bg:#1f2a40;
+  --warn:#e3a94f;--warn-bg:#3a2d17;--bad:#ef8f7f;--bad-bg:#3d211c;--accent:#b99af0;--accent-bg:#2d2340;color-scheme:dark}
+:root[data-theme="light"]{color-scheme:light}
+html{-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--fg);font:19px/1.65 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+main{max-width:940px;margin:0 auto;padding:40px 16px 80px}
+h1{font-size:2rem;line-height:1.2;margin:0 0 .4rem}
+h2{font-size:1.4rem;margin:3rem 0 .6rem;padding-top:1rem;border-top:1px solid var(--line)}
+h3{font-size:1.1rem;margin:2rem 0 .4rem}
+p,li{max-width:68ch}
+li{margin:.25rem 0}
+.sub{color:var(--muted);margin:0 0 1.5rem}
+code{font:0.85em ui-monospace,SFMono-Regular,Menlo,monospace;background:var(--soft);padding:.1em .35em;border-radius:4px}
+.status{background:var(--code-bg);border-left:4px solid var(--code);border-radius:6px;padding:10px 14px;margin:1rem 0}
+.stop{background:var(--bad-bg);border-left:4px solid var(--bad);border-radius:6px;padding:10px 14px;margin:1rem 0}
+.words{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 18px;margin:1rem 0}
+.words dt{font-weight:700;margin-top:.5rem}
+.words dd{margin:0 0 .2rem 0;color:var(--muted)}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:12px;margin:.6rem 0 1rem}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 16px}
+.card b{display:block;margin-bottom:.2rem}
+.card span{color:var(--muted);font-size:.95rem}
+.tablewrap{overflow-x:auto;margin:1rem 0}
+table{border-collapse:collapse;width:100%;font-size:.95rem;background:var(--card)}
+th,td{border:1px solid var(--line);padding:8px 10px;vertical-align:top;text-align:left}
+th{background:var(--soft)}
+figure{margin:1.2rem 0;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px;overflow-x:auto}
+figure svg{width:100%;min-width:720px;height:auto;display:block}
+figcaption{color:var(--muted);font-size:.9rem;margin-top:.5rem}
+.stage{display:grid;grid-template-columns:210px 1fr;background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.stage .who{padding:14px 16px;border-right:1px solid var(--line)}
+.stage .who b{display:block;font-size:1.05rem}
+.stage .who small{color:var(--muted);display:block;margin-top:.2rem;font-size:.85rem}
+.stage .what{padding:12px 16px}
+.stage .what p{margin:.2rem 0 .4rem}
+.ex{background:var(--soft);border-radius:8px;padding:8px 12px;margin:.3rem 0 .2rem;font-size:.95rem}
+.ex .row{display:flex;gap:12px}
+.ex .row span:first-child{min-width:12em;font-weight:600}
+.ex .new{color:var(--code);font-weight:600}
+.stage.old .who{background:var(--soft)}
+.stage.new .who{background:var(--code-bg)}
+.stage.new .who b{color:var(--code)}
+.stage.chg .who{background:var(--model-bg)}
+.stage.chg .who b{color:var(--model)}
+.down{text-align:center;color:var(--muted);font-size:1.3rem;line-height:1;margin:6px 0}
+@media (max-width:700px){.stage{grid-template-columns:1fr}.stage .who{border-right:0;border-bottom:1px solid var(--line)}.ex .row{display:block}}
+.decision{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:12px 16px;margin:.8rem 0}
+.decision h3{margin:.1rem 0 .3rem;font-size:1.02rem}
+.rec{background:var(--accent-bg);border-radius:8px;padding:8px 12px;margin:.4rem 0}
+.rec b{color:var(--accent)}
+.top{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+#theme{font:inherit;font-size:.88rem;color:var(--fg);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:6px 12px;cursor:pointer;white-space:nowrap;margin-top:.4rem}
+#theme:hover{background:var(--soft)}
+details{margin:.6rem 0}
+summary{cursor:pointer;font-weight:600}
+details li,details p{font-size:.9rem}
+svg text{fill:var(--fg)}
+svg [fill="#ffffff"],svg [fill="#fff"]{fill:var(--card)}
+svg [fill="#f3f1ea"]{fill:var(--soft)}
+svg [fill="#e6f2eb"]{fill:var(--code-bg)}
+svg [fill="#e7edf9"]{fill:var(--model-bg)}
+svg [fill="#fbefd9"]{fill:var(--warn-bg)}
+svg [fill="#f8e3df"]{fill:var(--bad-bg)}
+svg [fill="#efe7fa"]{fill:var(--accent-bg)}
+svg [fill="#66655f"]{fill:var(--muted)}
+svg [fill="#2f7d5b"]{fill:var(--code)}
+svg [fill="#3b5ea8"]{fill:var(--model)}
+svg [fill="#a86400"]{fill:var(--warn)}
+svg [fill="#b3402f"]{fill:var(--bad)}
+svg [fill="#7a4cc2"]{fill:var(--accent)}
+svg [stroke="#d6d3c9"]{stroke:var(--line)}
+svg [stroke="#66655f"]{stroke:var(--muted)}
+svg [stroke="#2f7d5b"]{stroke:var(--code)}
+svg [stroke="#3b5ea8"]{stroke:var(--model)}
+svg [stroke="#a86400"]{stroke:var(--warn)}
+svg [stroke="#b3402f"]{stroke:var(--bad)}
+svg [stroke="#7a4cc2"]{stroke:var(--accent)}
+</style>
+</head>
+<body>
+<main>
+
+<div class="top"><h1>Plan: give the app a map of each document</h1>
+<button id="theme" type="button" aria-label="Switch between light and dark mode">Dark mode</button></div>
+<p class="sub">So the chat, and later the tagging, know where things are in a document and what each section is for.
+Written 2026-12-05, rewritten 2026-12-06.</p>
+
+<div class="status"><b>Status:</b> proposed, nothing built. Seven decisions are waiting for you
+(<a href="#decisions">see them</a>).</div>
+
+<h2>1. The example used in this plan</h2>
+<p>A small made-up RFP with three sections. The word "Training" appears in each, and means something different each
+time.</p>
+
+<figure>
+<svg viewBox="0 0 900 360" role="img" aria-labelledby="f1t">
+<title id="f1t">The same word, Training, in three sections of a small RFP, with three different meanings</title>
+<g font-size="15">
+<rect x="20" y="20" width="270" height="210" rx="12" fill="#f3f1ea" stroke="#66655f"/>
+<text x="38" y="50" font-weight="700">Section 3 · Scope of work</text>
+<text x="38" y="90">The supplier shall provide</text>
+<text x="38" y="112"><tspan font-weight="700" fill="#b3402f">training</tspan> for 40 staff.</text>
+
+<rect x="315" y="20" width="270" height="210" rx="12" fill="#f3f1ea" stroke="#66655f"/>
+<text x="333" y="50" font-weight="700">Section 4 · Proposal Format</text>
+<text x="333" y="90">Your proposal must have:</text>
+<text x="345" y="116">1. Cover letter</text>
+<text x="345" y="140">2. Approach</text>
+<text x="345" y="164" font-weight="700" fill="#b3402f">3. Training</text>
+<text x="345" y="188">4. Pricing</text>
+<text x="345" y="212">5. References</text>
+
+<rect x="610" y="20" width="270" height="210" rx="12" fill="#f3f1ea" stroke="#66655f"/>
+<text x="628" y="50" font-weight="700">Attachment B · Price form</text>
+<text x="628" y="90">B-1 Licences, per user: £___</text>
+<text x="628" y="116" font-weight="700" fill="#b3402f">B-3 Training, per day: £___</text>
+<text x="628" y="142">B-4 Support, per year: £___</text>
+
+<rect x="20" y="250" width="270" height="56" rx="10" fill="#e7edf9" stroke="#3b5ea8"/>
+<text x="155" y="274" text-anchor="middle" font-weight="700" fill="#3b5ea8">Something to deliver</text>
+<text x="155" y="294" text-anchor="middle" font-size="13" fill="#3b5ea8">a requirement</text>
+<rect x="315" y="250" width="270" height="56" rx="10" fill="#e6f2eb" stroke="#2f7d5b"/>
+<text x="450" y="274" text-anchor="middle" font-weight="700" fill="#2f7d5b">A chapter to write</text>
+<text x="450" y="294" text-anchor="middle" font-size="13" fill="#2f7d5b">a chapter of our proposal</text>
+<rect x="610" y="250" width="270" height="56" rx="10" fill="#fbefd9" stroke="#a86400"/>
+<text x="745" y="274" text-anchor="middle" font-weight="700" fill="#a86400">A line to price</text>
+<text x="745" y="294" text-anchor="middle" font-size="13" fill="#a86400">a price line</text>
+<text x="450" y="342" text-anchor="middle" font-size="14" fill="#66655f">Same word, three meanings. Only the section it sits in tells them apart.</text>
+</g>
+</svg>
+<figcaption>Figure 1. The example RFP. Everything below follows "Training" through it.</figcaption>
+</figure>
+
+<div class="words">
+<dl>
+<dt>Section</dt><dd>A part of the buyer's document, like "Section 4 · Proposal Format".</dd>
+<dt>Chapter</dt><dd>A part of our proposal, like "3. Training".</dd>
+<dt>Tagging</dt><dd>The AI step that sorts each sentence into a kind of fact: a requirement, a proposal chapter, a
+price line, a date, and so on.</dd>
+<dt>Map</dt><dd>The app's record of a document's sections, and the lists and tables inside them.</dd>
+<dt>Contents page</dt><dd>What the chat is shown from the map: one line per section.</dd>
+</dl>
+</div>
+
+<h2>2. The problem</h2>
+<p>The app reads one sentence at a time, so it can't tell the three "Training" lines apart. This really happened, on
+two real bids: Durham and Caldera.</p>
+
+<div class="cards">
+  <div class="card"><b>Today</b><span>"3. Training" in Proposal Format is tagged as a requirement, like the scope
+  sentence. Asked "does the RFP set an outline?", the chat says no.</span></div>
+  <div class="card"><b>After our quick fix</b><span>We changed the tagging rules. "3. Training" became a proposal
+  chapter. The chat still said no.</span></div>
+  <div class="card"><b>What the fix broke</b><span>"B-3 Training, per day" was now tagged as a proposal chapter too. A
+  price line became a chapter.</span></div>
+</div>
+<p>No rule about single sentences can fix this. The app needs to know which section a sentence sits in, and what that
+section is for.</p>
+
+<h2>3. What we already have</h2>
+<ul>
+<li><b>The layout is already recorded.</b> For every sentence the app knows its page and heading, and whether it is a
+list item or a table row. Nothing turns this into a map.</li>
+<li><b>One existing step can say what each section is for.</b> It belongs to the compliance matrix, and only runs when
+someone asks for a matrix. Most bids never get it.</li>
+<li><b>We have tests, but don't use them to approve changes.</b> The 300 sample sentences meant to measure tagging have
+never been checked by a person.</li>
+</ul>
+
+<h2>4. What each step adds</h2>
+<p>In the order we would build them, following "Training".</p>
+
+<div class="stage old">
+  <div class="who"><b>Today</b><small>no change</small></div>
+  <div class="what"><p>Each sentence with its page and heading. Nothing says which lines belong together.</p>
+  <div class="ex">"3. Training" · page 4 · under "Section 4 · Proposal Format"</div></div>
+</div>
+<div class="down">↓</div>
+<div class="stage new">
+  <div class="who"><b>Step 2: the map</b><small>new · no AI</small></div>
+  <div class="what"><p>Which lines form a list or a table, in order.</p>
+  <div class="ex">Section 4 · Proposal Format: a list of 5 items. Item 3 is "Training".</div>
+  <div class="ex">Attachment B · Price form: a table of 3 price lines.</div></div>
+</div>
+<div class="down">↓</div>
+<div class="stage chg">
+  <div class="who"><b>Step 3: the chat gets a contents page</b><small>changed first</small></div>
+  <div class="what"><p>The chat sees the contents page every time. A search result brings the rest of its list. Before
+  it says "not in the documents", it must read a section the contents point to. The app enforces this; it isn't just
+  asked.</p>
+  <p>The contents page at this step, built from the map alone:</p>
+  <div class="ex">
+    <div class="row"><span>Section 3 · Scope of work</span><span>4 sentences</span></div>
+    <div class="row"><span>Section 4 · Proposal Format</span><span>a list of 5 items</span></div>
+    <div class="row"><span>Attachment B · Price form</span><span>a table of 3 lines</span></div>
+  </div></div>
+</div>
+
+<figure>
+<svg viewBox="0 0 900 270" role="img" aria-labelledby="f2t">
+<title id="f2t">The outline question, today and after step 3</title>
+<defs><marker id="b" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#66655f" stroke-width="1.6"/></marker></defs>
+<g font-size="14">
+<text x="20" y="28" font-size="16" font-weight="700" fill="#b3402f">Today</text>
+<rect x="20" y="40" width="190" height="56" rx="8" fill="#fff" stroke="#d6d3c9"/><text x="115" y="73" text-anchor="middle">"Is there an outline?"</text>
+<line x1="210" y1="68" x2="246" y2="68" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="248" y="40" width="190" height="56" rx="8" fill="#fff" stroke="#d6d3c9"/><text x="343" y="63" text-anchor="middle">searches for "outline"</text><text x="343" y="84" text-anchor="middle" fill="#66655f" font-size="13">the RFP never uses it</text>
+<line x1="438" y1="68" x2="474" y2="68" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="476" y="40" width="190" height="56" rx="8" fill="#fff" stroke="#d6d3c9"/><text x="571" y="73" text-anchor="middle">reads the wrong section</text>
+<line x1="666" y1="68" x2="702" y2="68" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="704" y="40" width="176" height="56" rx="8" fill="#f8e3df" stroke="#b3402f"/><text x="792" y="73" text-anchor="middle" fill="#b3402f">"No outline"</text>
+<text x="20" y="160" font-size="16" font-weight="700" fill="#2f7d5b">After step 3</text>
+<rect x="20" y="172" width="190" height="56" rx="8" fill="#fff" stroke="#d6d3c9"/><text x="115" y="205" text-anchor="middle">"Is there an outline?"</text>
+<line x1="210" y1="200" x2="246" y2="200" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="248" y="172" width="190" height="56" rx="8" fill="#e6f2eb" stroke="#2f7d5b"/><text x="343" y="195" text-anchor="middle">contents page shows</text><text x="343" y="216" text-anchor="middle" fill="#2f7d5b" font-size="13">Proposal Format: 5 items</text>
+<line x1="438" y1="200" x2="474" y2="200" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="476" y="172" width="190" height="56" rx="8" fill="#e6f2eb" stroke="#2f7d5b"/><text x="571" y="205" text-anchor="middle">reads Section 4</text>
+<line x1="666" y1="200" x2="702" y2="200" stroke="#66655f" marker-end="url(#b)"/>
+<rect x="704" y="172" width="176" height="56" rx="8" fill="#e6f2eb" stroke="#2f7d5b"/><text x="792" y="205" text-anchor="middle" fill="#2f7d5b">"Yes: 5 chapters"</text>
+</g>
+</svg>
+<figcaption>Figure 2. The question that started this, today and after step 3.</figcaption>
+</figure>
+
+<div class="stop"><b>We stop here if it doesn't help.</b> If the chat doesn't answer layout questions better after
+step 3, we stop. Nothing below gets built, and tagging is not touched.</div>
+
+<div class="stage new">
+  <div class="who"><b>Step 4: what each section is for</b><small>new · one AI call per document</small></div>
+  <div class="what"><p>The existing matrix step runs every time a document is read. The contents page gains a purpose
+  on each line.</p>
+  <div class="ex">
+    <div class="row"><span>Section 3 · Scope of work</span><span class="new">what the buyer wants delivered</span></div>
+    <div class="row"><span>Section 4 · Proposal Format</span><span class="new">the 5 chapters our proposal must have</span></div>
+    <div class="row"><span>Attachment B · Price form</span><span class="new">a form to fill in and send back</span></div>
+  </div></div>
+</div>
+<div class="down">↓</div>
+<div class="stage chg">
+  <div class="who"><b>Step 6: tagging knows the purpose</b><small>changed last</small></div>
+  <div class="what"><p>Tagging sorts sentences the same way as today, but now it is told each section's purpose.</p>
+  <div class="ex">
+    <div class="row"><span>"provide training for 40 staff"</span><span>stays a requirement</span></div>
+    <div class="row"><span>"3. Training"</span><span class="new">a proposal chapter</span> <span>(today: a requirement)</span></div>
+    <div class="row"><span>"B-3 Training, per day"</span><span>stays a price line</span></div>
+  </div></div>
+</div>
+
+<h2>5. Risks</h2>
+<ul>
+<li><b>A wrong purpose spreads.</b> If a section's purpose is wrong, every sentence in it is tagged wrong. So a person
+checks the purposes once per RFP. A real RFP has about 45 sections.</li>
+<li><b>The chat may still not look.</b> That's why the "read before you say no" rule is enforced by the app.</li>
+<li><b>Some files have no headings.</b> A price form often has none. Its contents line says only "a table of 3 lines"
+until step 4 adds the purpose.</li>
+<li><b>Tagging changes must be measured.</b> So the 300 sample sentences are checked by a person before step 6.</li>
+</ul>
+
+<h2>6. What stays the same</h2>
+<ul>
+<li>The kinds of fact tagging uses.</li>
+<li>How tagging decides: three AI passes per sentence, and the majority wins.</li>
+<li>How search ranks results. Searching by section was tried before and made no difference.</li>
+</ul>
+
+<h2>7. Steps</h2>
+
+<figure>
+<svg viewBox="0 0 900 250" role="img" aria-labelledby="f3t">
+<title id="f3t">The order of the steps and where we stop if it doesn't help</title>
+<defs><marker id="c" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M1 1L9 5L1 9" fill="none" stroke="#66655f" stroke-width="1.6"/></marker></defs>
+<g font-size="13">
+<rect x="20" y="70" width="90" height="50" rx="8" fill="#f3f1ea" stroke="#66655f"/><text x="65" y="92" text-anchor="middle" font-weight="700">0</text><text x="65" y="110" text-anchor="middle">undo fix</text>
+<line x1="110" y1="95" x2="133" y2="60" stroke="#66655f" marker-end="url(#c)"/>
+<line x1="110" y1="95" x2="133" y2="130" stroke="#66655f" marker-end="url(#c)"/>
+<rect x="135" y="30" width="135" height="50" rx="8" fill="#fff" stroke="#66655f"/><text x="202" y="52" text-anchor="middle" font-weight="700">1</text><text x="202" y="70" text-anchor="middle">test questions</text>
+<rect x="135" y="110" width="135" height="50" rx="8" fill="#e6f2eb" stroke="#2f7d5b"/><text x="202" y="132" text-anchor="middle" font-weight="700">2</text><text x="202" y="150" text-anchor="middle">the map</text>
+<line x1="270" y1="55" x2="296" y2="85" stroke="#66655f" marker-end="url(#c)"/>
+<line x1="270" y1="135" x2="296" y2="105" stroke="#66655f" marker-end="url(#c)"/>
+<rect x="298" y="70" width="135" height="50" rx="8" fill="#e7edf9" stroke="#3b5ea8"/><text x="365" y="92" text-anchor="middle" font-weight="700">3</text><text x="365" y="110" text-anchor="middle">chat gets contents</text>
+<line x1="452" y1="20" x2="452" y2="235" stroke="#b3402f" stroke-dasharray="5 4" stroke-width="1.5"/>
+<text x="458" y="36" fill="#b3402f">stop here if</text><text x="458" y="52" fill="#b3402f">it doesn't help</text>
+<line x1="433" y1="95" x2="473" y2="95" stroke="#66655f" marker-end="url(#c)"/>
+<rect x="475" y="70" width="135" height="50" rx="8" fill="#e6f2eb" stroke="#2f7d5b"/><text x="542" y="92" text-anchor="middle" font-weight="700">4</text><text x="542" y="110" text-anchor="middle">section purposes</text>
+<rect x="475" y="170" width="135" height="50" rx="8" fill="#efe7fa" stroke="#7a4cc2"/><text x="542" y="192" text-anchor="middle" font-weight="700">5</text><text x="542" y="210" text-anchor="middle">you check samples</text>
+<text x="365" y="200" text-anchor="middle" fill="#7a4cc2">5 can start any time</text>
+<line x1="610" y1="95" x2="636" y2="122" stroke="#66655f" marker-end="url(#c)"/>
+<line x1="610" y1="195" x2="636" y2="150" stroke="#66655f" marker-end="url(#c)"/>
+<rect x="638" y="110" width="135" height="50" rx="8" fill="#e7edf9" stroke="#3b5ea8"/><text x="705" y="132" text-anchor="middle" font-weight="700">6</text><text x="705" y="150" text-anchor="middle">tagging uses them</text>
+<line x1="773" y1="135" x2="793" y2="135" stroke="#66655f" marker-end="url(#c)"/>
+<rect x="795" y="110" width="85" height="50" rx="8" fill="#f3f1ea" stroke="#66655f"/><text x="837" y="132" text-anchor="middle" font-weight="700">7</text><text x="837" y="150" text-anchor="middle">tidy up</text>
+</g>
+</svg>
+<figcaption>Figure 3. Steps 1 and 2 run at the same time. Step 5 is your time and can start whenever you like.</figcaption>
+</figure>
+
+<div class="tablewrap"><table>
+<tr><th>#</th><th>Step</th><th>AI cost</th><th>Done when</th></tr>
+<tr><td>0</td><td>Undo the quick tagging fix</td><td>none</td><td>both real bids look as they did before it</td></tr>
+<tr><td>1</td><td>Write about 8 questions about layout, and ask them once on today's app</td><td>small</td><td>they fail where today's chat fails</td></tr>
+<tr><td>2</td><td>Build the map</td><td>none</td><td>Durham's 10-chapter list comes out as one list</td></tr>
+<tr><td>3</td><td>The chat gets the contents page</td><td>one test run</td><td>the new questions pass, and no old test gets worse</td></tr>
+<tr><td>4</td><td>Work out what each section is for, every time a document is read</td><td>one call per document</td><td>a person agrees with the purposes</td></tr>
+<tr><td>5</td><td>A person checks the 300 sample sentences</td><td>your time</td><td>every sentence is checked</td></tr>
+<tr><td>6</td><td>Tagging is told each section's purpose</td><td>documents read again</td><td>no kind of fact gets worse, and Caldera's price lines stay price lines</td></tr>
+<tr><td>7</td><td>Tidy up and update the docs</td><td>none</td><td>all tests pass</td></tr>
+</table></div>
+
+<h2 id="decisions">8. Decisions for you</h2>
+
+<div class="decision"><h3>1. Work out what each section is for every time a document is read?</h3>
+<div class="rec"><b>Yes.</b> Tagging needs it in step 6, and without it most bids never get it. One AI call per
+document.</div></div>
+<div class="decision"><h3>2. Show the chat the contents page every time, or only when it asks?</h3>
+<div class="rec"><b>Every time.</b> The chat's mistake was not thinking to look. If it has to ask, it may still not
+look.</div></div>
+<div class="decision"><h3>3. Tell tagging the purpose once per section, or on every sentence?</h3>
+<div class="rec"><b>Once per section.</b> Much cheaper, and tagging already reads sentences in order.</div></div>
+<div class="decision"><h3>4. Build it in the main version of the app?</h3>
+<div class="rec"><b>Yes.</b> It's bigger than the outline tool, which is being built separately. Move the outline tool
+work onto it.</div></div>
+<div class="decision"><h3>5. Re-record the Java version's answers?</h3>
+<div class="rec"><b>Yes, twice:</b> after the chat changes (step 3) and after tagging changes (step 6). The Java
+version copies how this app behaves.</div></div>
+<div class="decision"><h3>6. One place that works out a proposal's chapters?</h3>
+<div class="rec"><b>Yes.</b> Today three places try: the compliance matrix, the outline tool, and this plan. Keep the
+matrix's step and have the others use its answer. The outline tool's plan then needs updating.</div></div>
+<div class="decision"><h3>7. How does the app know the chat is about to say "not there"?</h3>
+<div class="rec"><b>The chat must tick a "not found" box</b> that the app checks. Looking for phrases in its answer
+isn't reliable.</div></div>
+
+<h2>9. Details</h2>
+<p class="sub">For whoever builds it. Internal names, file paths and IDs live here.</p>
+
+<details><summary>Names used in this plan</summary>
+<ul>
+<li>"What each section is for" is the compliance matrix's BLOCKS step. Its purposes are its own kinds: instructions,
+scope, evaluation, buyer form, return form, contract, rules, schedule, background. It also writes PART lines (the
+proposal's chapters, each citing the sentence that names it). In the example: Section 4 is "instructions" with 5 PART
+lines; Attachment B is a "return form".</li>
+<li>"Tagging" is the LABEL step. Kinds: S (submission, incl. proposal chapters), R (requirement), C (contract, incl.
+price lines) and the rest.</li>
+<li>"The quick fix" is extraction version x-7 (2026-12-05). The x-6 readings are still stored.</li>
+<li>"300 sample sentences" are <code>evals/labels/durham-rfp.tsv</code> and <code>evals/labels/ulster-rfp.tsv</code>.</li>
+<li>Real cases behind the example: Durham's Section 3.17 (10 items; items 3, 4 and 8 tagged R under x-6) and
+Caldera's Attachment B price lines (moved C → S under x-7).</li>
+</ul></details>
+
+<details><summary>Step 0: undo the quick fix</summary>
+<ul>
+<li>Revert: the S paragraph in <code>src/fact_extractor/playbooks/shared/categories.md</code>; the list-item sentence in
+<code>src/fact_extractor/extract/prompts/state-task.md</code>; <code>VERSION</code> in
+<code>src/fact_extractor/extract/pipeline.py</code> and its test pins; the x-7 helpers in
+<code>tests/golden/test_old_matches.py</code>; prompt snapshots (<code>tests/prompt_snapshot/update.py</code>); the
+DECISIONS 8 x-7 bullet; the Ayar citation line; <code>docs/prompt-externalization-plan.md</code>.</li>
+<li>Restore <code>runs/_bids/durham/bid.json</code> and <code>runs/_bids/caldera/bid.json</code> from the backups, then
+<code>OPENAI_API_KEY= uv run fact-extractor bid run &lt;bid&gt;</code> (builds from what is stored).</li>
+<li>Caldera's two hand-made changes must still apply. Step 6 uses x-8, since x-7 readings stay on disk.</li>
+</ul></details>
+
+<details><summary>Step 2: the map</summary>
+<ul>
+<li>New package <code>src/fact_extractor/structure/</code>: pure code over a reading's units, computed when asked.</li>
+<li>Sections from <code>heading</code> units, nested by number ("3.17" under "3"). Lists: consecutive
+<code>list_item</code> units, markers <code>1.</code> <code>(a)</code> <code>A.</code> <code>i.</code>; sentences between
+items belong to the earlier item; a list ends at a heading and survives a page break. Tables from
+<code>table_row</code> IDs <code>p&lt;page&gt;.t&lt;n&gt;r&lt;m&gt;</code>.</li>
+<li>Durham check: 3.17 lead-in <code>p13.28</code>, items <code>p14.1</code>…<code>p14.18</code>, item 2 with
+<code>p14.4</code>–<code>p14.8</code>. Caldera's attachments file has no headings; its price tables are
+<code>p4.t1</code> (B-1…B-10) and <code>p4.t2</code> (B-11…B-15).</li>
+</ul></details>
+
+<details><summary>Step 3: the chat</summary>
+<ul>
+<li>Contents page: a message after the static system prompt, before history (caching, DECISIONS 13.4); top two heading
+levels above 150 sections. At step 3 each line has the heading and what it holds; step 4 adds the BLOCKS kind.</li>
+<li>Hits and <code>get_fact</code> rows gain <code>where</code>; <code>chat/points.py</code> gains a structural list point
+across kinds.</li>
+<li>"Look first" rule in <code>chat/prompts/tools.md</code> and <code>system.md</code>, replacing the get_fact sentence
+about searching a section. Code check: an answer-only plan with <code>found: false</code> gets one more round and must
+read a section the contents point to (decision 7).</li>
+</ul></details>
+
+<details><summary>Step 4: what each section is for</summary>
+<ul>
+<li>Run BLOCKS (<code>MatrixService._blocks</code> in <code>src/fact_extractor/matrix/service.py</code>) right after
+cutting, before LABEL. Today it reads the stored reading's tagged text; change it to take the text from the caller.</li>
+<li>Store blocks where the matrix keeps them. A failed call doesn't fail the reading.</li>
+<li>Where a file has no headings, sections come from BLOCKS block starts (e.g. Caldera <code>p4.1</code>
+"Attachment B. Price Proposal Form", return form).</li>
+<li>The outline tool reads BLOCKS parts (DECISIONS 41); its own find step is dropped (decision 6).</li>
+</ul></details>
+
+<details><summary>Steps 5 and 6: measuring, then tagging</summary>
+<ul>
+<li>Step 5: <code>fact-extractor eval label-annotate</code> pre-fills (spends tokens: ask first); a person fills the
+<code>human</code> column (<code>docs/unit-labels.md</code>); baseline with <code>fact-extractor eval labels</code>.</li>
+<li>Step 6: <code>read/tag.py</code> <code>tag()</code> adds one line per block, e.g.
+<code>== Section 4 Proposal Format · instructions · names proposal parts 1–5</code>. Rules in
+<code>playbooks/shared/categories.md</code>, general wording only: an item that names a proposal part is S; price lines
+of a return form are C. Bump to x-8.</li>
+<li>Tests: <code>fact-extractor eval chat</code> on <code>evals/chat/durham.yaml</code> and <code>caldera.yaml</code>;
+<code>fact-extractor eval search</code>; ask before any run that spends tokens.</li>
+</ul></details>
+
+</main>
+<script>
+(function(){
+  var root=document.documentElement, btn=document.getElementById('theme');
+  var media=window.matchMedia('(prefers-color-scheme: dark)');
+  function saved(){try{return localStorage.getItem('plan-theme')}catch(e){return null}}
+  function dark(){var t=root.getAttribute('data-theme');return t?t==='dark':media.matches}
+  function label(){btn.textContent=dark()?'Light mode':'Dark mode'}
+  var s=saved(); if(s==='dark'||s==='light') root.setAttribute('data-theme',s);
+  label();
+  btn.addEventListener('click',function(){
+    var next=dark()?'light':'dark'; root.setAttribute('data-theme',next);
+    try{localStorage.setItem('plan-theme',next)}catch(e){}
+    label();
+  });
+  if(media.addEventListener) media.addEventListener('change',label);
+})();
+</script>
+</body>
+</html>
