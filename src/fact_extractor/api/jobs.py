@@ -16,6 +16,7 @@ from ..bid.steps import Listener
 from ..extract.pictures import PictureReader
 from ..ledger import BadRequest, NotFound
 from ..llm import CallLog
+from ..matrix import MatrixService
 from ..store import ResultStore
 from .deps import BidDep, Config, Svc
 from .services import Services
@@ -51,7 +52,8 @@ class ReadingJob:
 
         client = self.svc.models.pictures(self.model, log)
         pictures = PictureReader(client, self.svc.layout) if client is not None else None
-        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=log, after_build=summarise, pictures=pictures)
+        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=log, after_build=summarise, pictures=pictures,
+                         purposes=MatrixService(writer.model).roles)
         reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
         return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)
 

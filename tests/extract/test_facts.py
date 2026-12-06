@@ -37,7 +37,7 @@ async def test_facts_are_units(doc):
     assert len(qs) == 1 and [c["id"] for c in qs[0]["citations"]] == ["p1.3", "p3.2"] and qs[0]["origin"] == "CHECK"
 
     r = res.report
-    assert r["pipeline"] == VERSION == "x-6" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
+    assert r["pipeline"] == VERSION == "x-8" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
     # The cache hit rate counts the calls after the first one, and every call sends the document.
     later = r["calls"][1:]
     hit = sum(c["usage"]["cached_tokens"] for c in later) / sum(c["usage"]["input_tokens"] for c in later)

@@ -1,0 +1,6 @@
+Document: RFP
+
+LAYOUT p1.h1 | 1. Scope | 1 sentence
+
+[p1.h1] 1. Scope
+[p1.2] The vendor shall host it.

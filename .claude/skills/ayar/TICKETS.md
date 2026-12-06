@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:300-301` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:325-326` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -183,7 +183,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:57` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
+   (`src/fact_extractor/extract/pipeline.py:60` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -200,7 +200,7 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:290-291` `status="failed"`). One failed document does not stop the others (D 7.26).
+   (`src/fact_extractor/bid/process.py:315-316` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
      (`src/fact_extractor/bid/manifest.py:259` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
@@ -211,7 +211,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.13). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:297` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:322` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
@@ -250,8 +250,8 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
 | "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:73-78` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
-| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:82-83` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
-| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:88-89` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
+| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:84-85` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
+| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:90-91` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 

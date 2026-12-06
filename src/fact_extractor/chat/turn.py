@@ -38,7 +38,7 @@ from ..summaries.writeup import stored_writeups
 from .blocks import clean_blocks
 from .calls import assistant_msg, system_msg, user_msg
 from .charts import stored_charts
-from .contents import contents_text, maps_of, places_of
+from .contents import contents_text, maps_of, places_of, purposes_of
 from .ctx import Ctx
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
@@ -159,7 +159,7 @@ class Turn:
         ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors)
         maps = maps_of(a.ledger)  # built once a turn
         ctx.places = places_of(maps)
-        contents = contents_text(maps, documents_of(a.ledger))
+        contents = contents_text(maps, documents_of(a.ledger), purposes_of(a.ledger, maps))
         # static prefix (system prompt, the contents page, then history) first, volatile state and the new message last
         messages = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(history),
                     system_msg(state_text), user_msg(self.user_text)]

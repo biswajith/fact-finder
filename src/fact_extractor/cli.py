@@ -309,6 +309,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     from .bid import process
     from .ledger import Checker, Ledger
     from .store import Layout, ResultStore
+    from .matrix import MatrixService
     from .summaries import SummaryService
 
     bid = _open_bid(args, settings)
@@ -332,7 +333,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     try:
         opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
                                model=args.model or settings.model, on_step=say, after_build=summarise,
-                               pictures=_pictures(args, settings))
+                               pictures=_pictures(args, settings), purposes=MatrixService(summaries.model).roles)
     except ValueError as e:
         return _fail(str(e))
     reader = process.Reader(bid, providers.reader(settings, args.model), ResultStore(Layout(_store(args, settings))), opts=opts)

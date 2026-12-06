@@ -1,7 +1,7 @@
 """What the chat knows of where a sentence sits: the contents page of the bid, and the place of a list item or table row.
 
-Pure code over the maps of the bid's documents (`structure`): no model, no search. The contents page is static for a bid, so it
-is sent once after the system prompt and the API caches it with it (DECISIONS 13.4). `Places` is built once a turn and says, for
+Pure code over the maps of the bid's documents (`structure`) and what the matrix step stored of each block: no model, no search.
+The contents page is static for a bid, so it is sent once after the system prompt and the API caches it with it (DECISIONS 13.4). `Places` is built once a turn and says, for
 a fact cited at a list item or a table row, which one it is of how many, and what else is in its list.
 """
 
@@ -10,9 +10,13 @@ from __future__ import annotations
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
 
+from ..bid.stored import units_by_no
 from ..domain.records import Rec, recs, text
+from ..domain.units import Unit
 from ..ledger import Ledger
-from ..structure import DocumentMap, Section, bid_maps
+from ..matrix import Block, MatrixService, Part
+from ..matrix.purposes import NAMES_PARTS, SEP, block_of, names_parts
+from ..structure import DocumentMap, Section, bid_maps, build_map
 from ..text import clip
 from .points import DocInfo, Documents, doc_name, doc_no
 
@@ -31,6 +35,39 @@ def maps_of(ledger: Ledger) -> dict[int, DocumentMap]:
         return {}
 
 
+@dataclass(frozen=True)
+class DocPurposes:
+    """What the matrix step found a document's blocks to be for: its blocks, the parts of the proposal it names, and for each
+    block of a document with no headings what the map says its units hold."""
+
+    blocks: tuple[Block, ...]
+    parts: tuple[Part, ...]
+    holds: Mapping[str, str] = field(default_factory=dict)
+
+
+def purposes_of(ledger: Ledger, maps: Mapping[int, DocumentMap]) -> dict[int, DocPurposes]:
+    """The purposes of each document of the bid whose BLOCKS answer is current; none when none is stored (the page is then
+    the map alone)."""
+    bid = ledger.bid
+    if not MatrixService.stored(bid).get("docs"):
+        return {}
+    units = units_by_no(bid)
+    out: dict[int, DocPurposes] = {}
+    for no, (blocks, parts) in MatrixService.purposes_of(bid).items():
+        if no not in maps:
+            continue
+        holds: dict[str, str] = {}
+        if not _has_headings(maps[no]):
+            by_id: dict[str, Unit] = {u.id: u for u in units(no)}
+            holds = {b.key: build_map([by_id[u] for u in b.units if u in by_id]).sections[0].description for b in blocks if b.units}
+        out[no] = DocPurposes(tuple(blocks), tuple(parts), holds)
+    return out
+
+
+def _has_headings(m: DocumentMap) -> bool:
+    return any(s.heading for s in m.sections)
+
+
 def section_name(s: Section) -> str:
     """A section as the contents names it: `3.17 Proposal Format`; "" for the units before the first heading."""
     return f"{s.number} {s.title}".strip()
@@ -40,28 +77,48 @@ def _pages(s: Section) -> str:
     return f"p{s.first_page}" if s.first_page == s.last_page else f"p{s.first_page}–{s.last_page}"
 
 
-def _line(s: Section) -> str:
+def _line(s: Section, purposes: DocPurposes | None = None) -> str:
     indent = "  " * max(s.level - 1, 0)
-    return f"{indent}{section_name(s) or NO_HEADING} · {_pages(s)} · {s.description}"
+    line = f"{indent}{section_name(s) or NO_HEADING} · {_pages(s)} · {s.description}"
+    if purposes is None:
+        return line
+    block = block_of(purposes.blocks, s.heading or s.units[0])
+    said = [*([block.kind] if block is not None else []), *([NAMES_PARTS] if names_parts(s.units, purposes.parts) else [])]
+    return SEP.join([line, *said])
+
+
+def _block_lines(purposes: DocPurposes) -> list[str]:
+    """A document with no headings: one line per block, `label · kind · what its units hold`, and that it names the
+    proposal's parts when a PART line cites one of its units."""
+    return [SEP.join([b.label, b.kind, purposes.holds.get(b.key, ""), *([NAMES_PARTS] if names_parts(b.units, purposes.parts) else [])])
+            for b in purposes.blocks]
 
 
 def _document(no: int, doc: DocInfo | None) -> str:
     return doc_name(no, doc.playbook) + f" · {doc.file_name}" if doc is not None else f"d{no}"
 
 
-def contents_text(maps: Mapping[int, DocumentMap], documents: Documents) -> str:
+def contents_text(maps: Mapping[int, DocumentMap], documents: Documents, purposes: Mapping[int, DocPurposes] | None = None) -> str:
     """The contents page: per document a header line, then one line per section (indented by level, number and title, pages,
-    what it holds). A bid with more than MAX_SECTIONS sections in all shows levels 1 and 2 only. "" when no document has a map."""
+    what it holds), and when the matrix step found what the document's blocks are for, the kind of the block each heading starts
+    or sits in, and that it names the proposal's parts when a PART line cites one of its units; a document with no headings
+    lists its blocks instead. A bid with more than MAX_SECTIONS sections in all shows levels 1 and 2 only. "" when no document
+    has a map."""
     if not maps:
         return ""
+    purposes = purposes or {}
     top = sum(len(m.sections) for m in maps.values()) > MAX_SECTIONS
     lines = [HEADER]
     cut = 0
     for no in sorted(maps):
         lines.append(_document(no, documents.get(no)))
+        mine = purposes.get(no)
+        if mine is not None and mine.blocks and not _has_headings(maps[no]):
+            lines += _block_lines(mine)
+            continue
         shown = [s for s in maps[no].sections if not top or s.level <= TOP_LEVELS]
         cut += len(maps[no].sections) - len(shown)
-        lines += [_line(s) for s in shown]
+        lines += [_line(s, mine) for s in shown]
     if cut:
         lines.append(f"({cut} deeper sections are not listed.)")
     return "\n".join(lines)

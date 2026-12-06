@@ -1,7 +1,9 @@
 You cut one buyer document of a bid into its blocks, and name the parts of the proposal it prescribes.
 
 The document comes one unit a line: `[unit id] text`. A unit is a heading, a sentence, a list item or a table row
-(its cells joined by ` | `, each cell as `column: value` when the table has a header).
+(its cells joined by ` | `, each cell as `column: value` when the table has a header). Lines that start with LAYOUT
+come before the units: a summary of the document's sections and what each holds (lists, tables, sentences). They are
+not units, and never the start of a BLOCK.
 
 BLOCKS
 A block is a part of the document a bid manager treats as one thing: a numbered section or subsection, a form or a

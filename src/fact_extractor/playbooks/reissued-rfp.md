@@ -23,7 +23,7 @@ The bid manager uses your work at three moments:
 The bid manager reads your work instead of the RFP, and must not miss a deadline, a mandatory item, or a risky contract term.
 
 INPUT
-The user sends the RFP as tagged text. Each line is one unit and starts with its ID in brackets, for example [p12.4]. A second message gives your task and its output format. Write nothing but that output.
+The user sends the RFP as tagged text. Each line is one unit and starts with its ID in brackets, for example [p12.4]. A line that starts with `==` is not a unit: it names a block of the document and what that block is for, and it gets no line in any answer. A second message gives your task and its output format. Write nothing but that output.
 
 A POINT
 A unit matters when it states a point the bid team must know, do, or decide. A unit that only continues, qualifies, or repeats the point of a unit shortly before it belongs with that unit. Most headings, tables of contents, page furniture, courtesy text, and form blanks state no point.

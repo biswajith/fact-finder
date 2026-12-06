@@ -211,6 +211,9 @@ def _matrix(out: dict[str, str]) -> None:
     out["matrix/crosswalk-system"] = crosswalk.SYSTEM
     out["matrix/places-system"] = places.SYSTEM
     out["matrix/blocks-user"] = m_blocks.user_message("RFP", "[p1.1] 1. Scope\n[p1.2] The vendor shall host it.")
+    shown = [Unit("p1.h1", "heading", "1. Scope", 1, "1", ""), Unit("p1.2", "sentence", "The vendor shall host it.", 1, "1", "")]
+    out["matrix/blocks-user.layout"] = m_blocks.user_message("RFP", "[p1.h1] 1. Scope\n[p1.2] The vendor shall host it.",
+                                                             m_blocks.layout_lines(shown))
     parts = [Part("Vol 1 / Tab A", "Vol 1", "Tab A", "Technical approach", "20 pages", 1, "p3.1")]
     blocks = [Block("rfp|1. Scope", 1, "1. Scope", "scope", "p1.1", ("p1.1", "p1.2"))]
     ch = crosswalk.choices(parts, blocks)

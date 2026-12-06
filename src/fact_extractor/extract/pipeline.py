@@ -54,7 +54,10 @@ from .state import Parsed, parse_statements, state_task
 #      reading is not a unit (DECISIONS 1.15). The prompts are those of x-4.
 # x-6: a STATE line is `ID|statement|IDs`: the statement names the other units it took a figure, a name or a condition
 #      from; a fact stores the ones it kept as `uses`, and the report lists the statements refused and why.
-VERSION = "x-6"
+# x-8: the document text a reading shares has a line `== <block> · <kind>[ · names the proposal's parts]` before the unit where
+#      each block of a buyer's base document starts (what the block is for, from BLOCKS); units and IDs are unchanged. x-7 is
+#      skipped on purpose: readings an abandoned change stored under it still exist and must not be reused.
+VERSION = "x-8"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 

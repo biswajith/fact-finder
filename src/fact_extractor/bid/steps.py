@@ -9,7 +9,7 @@ from dataclasses import dataclass
 @dataclass(frozen=True)
 class StepEvent:
     no: int  # the document's number; 0 for the bid's own steps (plan, group, pairs, rules, build, summaries)
-    step: str  # plan, cut, extract, relate, save, group, pairs, rules, build, summaries, queue (the job waits for an earlier one)
+    step: str  # plan, cut, roles, extract, relate, save, group, pairs, rules, build, summaries, queue (the job waits for an earlier one)
     status: str  # running, done, reused, failed
     detail: str = ""
 

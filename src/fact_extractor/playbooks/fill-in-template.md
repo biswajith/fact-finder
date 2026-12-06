@@ -14,6 +14,8 @@ level: 1
 visibility: external
 version: 1
 ---
+A line that starts with `==` is not a unit: it names a block of the document and what that block is for, and it gets no line in any answer.
+
 A POINT ON A FORM
 A form is made to be filled in, so most of it is blanks. The bid manager needs to know what must be filled in and what the buyer has already said.
 - A row or field the bidder must fill in is a point. It is S when it is a thing to submit (a form, a signature, a certificate, a price sheet) and R when it is a requirement the bidder must answer or confirm.

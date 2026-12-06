@@ -10,6 +10,7 @@ from fact_extractor.chat.errors import ToolError
 from fact_extractor.chat.points import DocInfo
 from fact_extractor.chat.search import Corpus, Query, search_one
 from fact_extractor.domain.units import Unit
+from fact_extractor.matrix.model import Block, Part
 from fact_extractor.structure import build_map
 
 DOCS = {1: DocInfo("rfp.pdf", "rfp"), 2: DocInfo("notes.md", "deal-notes")}
@@ -39,6 +40,52 @@ def test_contents_page_lines():
         "d2 deal notes · notes.md",
         "(no heading) · p1 · 2 sentences",
     ]
+
+
+def purposes_of_rfp():
+    """What BLOCKS found in rfp(): three blocks, and a PART line citing the second item of the list."""
+    blocks = (Block("rfp|front", 1, "Front matter", "background", "p1.1", ("p1.1",)),
+              Block("rfp|3", 1, "3 Scope", "scope", "p1.h1", ("p1.h1", "p1.2")),
+              Block("rfp|3.17", 1, "3.17 Proposal Format", "instructions", "p1.h2",
+                    ("p1.h2", "p1.3", "p2.1", "p2.2", "p3.1", "p3.t1r1", "p3.t1r2")))
+    return CT.DocPurposes(blocks, (Part("Section 1", "", "Section 1", "Contact", "", 1, "p2.2"),))
+
+
+def test_each_section_line_says_what_its_block_is_for_and_whether_it_names_the_proposals_parts():
+    page = CT.contents_text({1: rfp(), 2: build_map([unit("p1.1", "sentence")])}, DOCS, {1: purposes_of_rfp()})
+    assert page.splitlines() == [
+        CT.HEADER,
+        "d1 RFP · rfp.pdf",
+        "(no heading) · p1 · 1 sentence · background",
+        "3 Scope · p1 · 1 sentence · scope",
+        "  3.17 Proposal Format · p1–3 · a list of 3 items, a table of 2 rows, 1 sentence · instructions · names the proposal's parts",
+        "d2 deal notes · notes.md",
+        "(no heading) · p1 · 1 sentence",
+    ]
+
+
+def test_a_section_inside_a_block_has_the_kind_of_the_block_it_sits_in():
+    units = [unit("p1.h1", "heading", "4. Evaluation"), unit("p1.1", "sentence"), unit("p1.h2", "heading", "4.1. Price"), unit("p1.2", "sentence")]
+    blocks = (Block("rfp|4", 1, "4. Evaluation", "evaluation", "p1.h1", ("p1.h1", "p1.1", "p1.h2", "p1.2")),)
+    page = CT.contents_text({1: build_map(units)}, DOCS, {1: CT.DocPurposes(blocks, ())})
+    assert page.splitlines()[2:] == ["4 Evaluation · p1 · 1 sentence · evaluation", "  4.1 Price · p1 · 1 sentence · evaluation"]
+
+
+def test_a_document_with_no_headings_lists_its_blocks_instead_of_one_line():
+    units = [unit("p1.1", "sentence"), unit("p1.2", "sentence"), unit("p4.t1r1", "table_row", "Item: B-1 | Price: 1"),
+             unit("p4.t1r2", "table_row", "Item: B-2 | Price: 2")]
+    blocks = (Block("form|cover", 1, "Cover", "background", "p1.1", ("p1.1", "p1.2")),
+              Block("form|B", 1, "Attachment B. Price Form", "return form", "p4.t1r1", ("p4.t1r1", "p4.t1r2")))
+    holds = {"form|cover": "2 sentences", "form|B": "a table of 2 rows"}
+    page = CT.contents_text({1: build_map(units)}, DOCS, {1: CT.DocPurposes(blocks, (), holds)})
+    assert page.splitlines()[1:] == ["d1 RFP · rfp.pdf", "Cover · background · 2 sentences", "Attachment B. Price Form · return form · a table of 2 rows"]
+    assert CT.contents_text({1: build_map(units)}, DOCS, {1: CT.DocPurposes((), ())}).splitlines()[2] == "(no heading) · p1–4 · a table of 2 rows, 2 sentences"
+
+
+def test_with_no_blocks_stored_the_page_is_as_before():
+    maps = {1: rfp()}
+    assert CT.contents_text(maps, DOCS, {}) == CT.contents_text(maps, DOCS) == CT.contents_text(maps, DOCS, None)
+    assert "instructions" not in CT.contents_text(maps, DOCS, {})
 
 
 def test_contents_page_of_a_bid_with_no_maps_is_empty():

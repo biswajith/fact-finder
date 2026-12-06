@@ -15,6 +15,7 @@ from collections.abc import Mapping, Sequence
 from dataclasses import dataclass
 
 from ..domain.units import Unit
+from ..structure import build_map
 from ..text.templates import load
 from .model import KINDS, Block, Part, compact, part_key
 
@@ -27,8 +28,18 @@ _NUMBER = re.compile(r"\d[\d,]*(?:\.\d+)?")
 _WORD = re.compile(r"[A-Za-z]{4,}")
 
 
-def user_message(label: str, tagged_text: str) -> str:
-    return f"Document: {label}\n\n{tagged_text}"
+def layout_lines(units: Sequence[Unit]) -> str:
+    """The document's layout for the model, one `LAYOUT <heading unit> | <heading> | <what it holds>` line a section
+    (code, from the document map). The units before the first heading are one section with no heading, named by their
+    first unit."""
+    heads: dict[str, str] = {u.id: " ".join(u.text.split()) for u in units if u.kind == "heading"}
+    return "\n".join(f"LAYOUT {s.heading or s.units[0]} | {heads.get(s.heading, '(no heading)')} | {s.description}"
+                     for s in build_map(units).sections)
+
+
+def user_message(label: str, tagged_text: str, layout: str = "") -> str:
+    """The document's label, then its layout (when there is one), then its units."""
+    return f"Document: {label}\n\n" + (f"{layout}\n\n" if layout else "") + tagged_text
 
 
 @dataclass(frozen=True)

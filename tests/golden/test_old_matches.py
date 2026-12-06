@@ -16,6 +16,7 @@ from __future__ import annotations
 import asyncio
 import contextlib
 import dataclasses
+import hashlib
 import itertools
 import json
 import re
@@ -548,7 +549,7 @@ def as_extracted_now(stored: dict, now: dict) -> dict:
     - a fact's `source_call` is now `origin`;
     - there are no GROUP and BRIEF calls (they moved out of the per-document extraction), so the calls of the report,
       its token total and its `summaries`, `groups` and `facts_in_groups` are gone;
-    - the report names the new pipeline version (`extract.VERSION`);
+    - the report names the new pipeline version (`extract.VERSION`), and its calls count the longer system prompt of x-8;
     - LABEL asks for the names each unit mentions, and the answers recorded have none. Its task is longer, so the scripted
       model counts more input tokens for each LABEL call and the cache hit moves: those two are taken from `now` (the bytes of
       the LABEL task are checked in tests/extract/test_prompt_bytes.py)."""
@@ -564,6 +565,9 @@ def as_extracted_now(stored: dict, now: dict) -> dict:
     rep["statements_refused"] = now["report"]["statements_refused"]  # new in x-6: pinned in tests/extract/test_state.py
     for c, c_now in zip(rep["calls"], now["report"]["calls"]):
         if c["kind"] in ("label", "state"):
+            c["usage"]["input_tokens"] = c_now["usage"]["input_tokens"]
+        c["usage"]["cached_tokens"] = c_now["usage"]["cached_tokens"]  # x-8: the shared system prompt is longer (`_ROLE_WORDS`)
+        if c["kind"] in ("check", "xref"):
             c["usage"]["input_tokens"] = c_now["usage"]["input_tokens"]
     rep["cache_hit_calls_2_to_n"] = now["report"]["cache_hit_calls_2_to_n"]
     return out
@@ -589,6 +593,36 @@ def with_statement_ids(dumped: str) -> str:
     """A JSON text of recorded requests with every STATE task as it is asked now."""
     dumped = dumped.replace("Line format: ID|statement\\n", "Line format: ID|statement|IDs\\n")
     return dumped.replace("state the whole point the two make together.\\n", f"state the whole point the two make together.\\n{_STATE_NAMES}\\n")
+
+
+# The intended difference of x-8 (DECISIONS 2.23): an RFP playbook says what a `==` line is, and the category words say what an
+# item of a list that names the proposal's parts and a line of a price form are.
+_ROLE_WORDS = (
+    ("for example [p12.4]. A second message", "for example [p12.4]. A line that starts with `==` is not a unit: it names a block of the "
+     "document and what that block is for, and it gets no line in any answer. A second message"),
+    ("a deadline, a required action, or a risk.", "a deadline, a required action, or a risk. A line of a price form (a return form whose "
+     "lines are priced) is a C fact."),
+    ("what a section or an answer must say is an R fact.", "what a section or an answer must say is an R fact. An item of a list in a "
+     "block that names the proposal's parts is an S fact (a part of the proposal), even when it names a topic to cover; a sentence under "
+     "such an item that says what to write is an R fact."),
+)
+
+
+def with_role_words(dumped: str) -> str:
+    """A JSON text of recorded requests with the playbook words of x-8 (the input sentence is only in the RFP playbooks)."""
+    for old, new in _ROLE_WORDS:
+        dumped = dumped.replace(old, new)
+    return dumped
+
+
+def with_cache_keys(obj):
+    """Every recorded request with the cache key its system prompt and document give now (`extract.pipeline._cache_key`)."""
+    if isinstance(obj, dict):
+        out = {k: with_cache_keys(v) for k, v in obj.items()}
+        if str(out.get("cache_key")).startswith("fx-") and "system" in out and "document" in out:
+            out["cache_key"] = "fx-" + hashlib.sha256((out["system"] + out["document"]).encode()).hexdigest()[:24]
+        return out
+    return [with_cache_keys(v) for v in obj] if isinstance(obj, list) else obj
 
 
 def _with_about(obj):
@@ -800,7 +834,7 @@ def _with_rules(obj):
 def as_prompted_now(stored: dict) -> dict:
     """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names and
     RELATE showing the rules, and the matrix tools in the plan prompts and the judge's setting."""
-    return _with_matrix(_with_rules(json.loads(with_statement_ids(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))
+    return with_cache_keys(_with_matrix(_with_rules(json.loads(with_role_words(with_statement_ids(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))))
 
 
 def test_fixtures_exist_and_are_small():

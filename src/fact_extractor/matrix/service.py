@@ -1,7 +1,8 @@
 """The compliance matrix of one bid: the model's stored answers, the team's decisions over them, and the view.
 
-Three steps ask the model, only on request (`draft`): BLOCKS once for each buyer document, CROSSWALK once for the bid,
-PLACE for the rows a block does not settle. Each answer is kept in `answers/matrix.json` with what it was asked about, so
+Three steps ask the model, only on request (`draft`): BLOCKS once for each buyer document, CROSSWALK once for the bid, PLACE
+for the rows a block does not settle. A buyer's base document is asked BLOCKS when it is read (`roles`), and its answer is
+kept here for the result that reading made, so the draft finds it current. Each answer is kept in `answers/matrix.json` with what it was asked about, so
 it is never asked twice and a re-read document is known to need asking again. Everything else is code: the rows, and
 the team's decisions from the ledger (`matrix` entries), which win over every answer.
 
@@ -19,19 +20,32 @@ from dataclasses import dataclass, field, replace
 
 from ..bid.manifest import Bid, BidDocument
 from ..bid.order import authority, issue_order, role
+from ..bid.roles import Roles
 from ..bid.stored import stored_of
 from ..domain.ids import prompt_hash
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, rec_list, strs, sub, text
 from ..domain.types import Json
-from ..domain.units import Unit
+from ..domain.units import Tagged, Unit
 from ..ledger import Ledger
 from ..ledger import entries as ledger_entries
 from ..llm import CompletionClient, ModelUnavailable
 from ..store import read_json_or, write_json
 from . import blocks as blocks_step
-from . import crosswalk, places, rows
+from . import crosswalk, places, purposes, rows
 from .model import NONE, ROW_KINDS, VOLUME, WHOLE, Block, Part, Place, Row, place_list, unit_ref
+
+
+class BlocksFailed(Exception):
+    """The BLOCKS call of a document being read failed; the message is the call's error."""
+
+
+@dataclass(frozen=True)
+class AskedBlocks:
+    raw: str  # the model's answer
+    error: str  # why the call failed; "" when it did not
+    answer: blocks_step.Answer | None  # its blocks and parts, checked; None when the call failed
+
 
 @dataclass(frozen=True)
 class DocState:
@@ -81,6 +95,11 @@ def buyer_documents(bid: Bid) -> list[BidDocument]:
     replaced = {d.previous for d in m.documents if d.previous}
     return [d for d in issue_order(m) if d.result and stored_of(bid.layout, d) is not None and authority(d) == "buyer"
             and role(d) == "base" and d.doc_id not in replaced]
+
+
+def _current(got: Rec, d: BidDocument) -> bool:
+    """Whether a document's stored BLOCKS answer was made for the result the document has now."""
+    return text(got, "result") == d.result and got.get("blocks") is not None
 
 
 def _hash(value: object) -> str:
@@ -139,7 +158,7 @@ class MatrixService:
         problems: list[str] = []
         for d in docs:
             got = sub(saved, str(d.no))
-            current = text(got, "result") == d.result and got.get("blocks") is not None
+            current = _current(got, d)
             status = "read" if current else "failed" if got.get("error") else "stale" if got.get("blocks") else "missing"
             states.append(DocState(d.no, d.label, status, text(got, "error"), tuple(strs(got, "problems"))))
             if not current:
@@ -153,6 +172,19 @@ class MatrixService:
             for raw in rec_list(got.get("parts")):
                 _add_part(parts, Part.from_json(raw))
         return docs, units, states, found, [*parts.values()], problems
+
+    @staticmethod
+    def purposes_of(bid: Bid) -> dict[int, tuple[list[Block], list[Part]]]:
+        """The blocks and parts of each buyer document whose stored answer is current, by document number; a document with
+        none stored, or read again since, is left out. Each document's own parts (not merged across documents)."""
+        saved = sub(MatrixService.stored(bid), "docs")
+        out: dict[int, tuple[list[Block], list[Part]]] = {}
+        for d in buyer_documents(bid):
+            got = sub(saved, str(d.no))
+            if _current(got, d):
+                out[d.no] = ([Block.from_json(b) for b in rec_list(got.get("blocks"))],
+                             [Part.from_json(p) for p in rec_list(got.get("parts"))])
+        return out
 
     # --- the view -----------------------------------------------------------------------------
 
@@ -196,8 +228,8 @@ class MatrixService:
         bid = ledger.bid
         docs, units, states, _, _, _ = self._read(bid)
         todo = [d for d in docs if fresh or next(s for s in states if s.no == d.no).status != "read"]
-        await asyncio.gather(*(self._blocks(bid, d, units=units[d.no], line=lineage({x.doc_id: x for x in bid.manifest().documents}, d))
-                               for d in todo))
+        docs_by_id = {x.doc_id: x for x in bid.manifest().documents}
+        await asyncio.gather(*(self._blocks(bid, d, line=lineage(docs_by_id, d)) for d in todo))
         docs, units, states, blocks, parts, _ = self._read(bid)
         if any(s.status != "read" for s in states):
             return
@@ -219,21 +251,46 @@ class MatrixService:
         except Exception as e:  # recorded on its step, shown on the page
             return "", str(e) if isinstance(e, ModelUnavailable) else f"{type(e).__name__}: {e}"
 
-    async def _blocks(self, bid: Bid, doc: BidDocument, *, units: Mapping[str, Unit], line: str) -> None:
+    async def ask_blocks(self, label: str, tagged: Tagged, *, doc_no: int, lineage: str, purpose: str) -> AskedBlocks:
+        """BLOCKS over a tagged document the caller passes: the model is shown the document's layout (code, from its map)
+        and then its units. The raw answer and its blocks and parts, or the error of the call."""
+        units = [*tagged.anchors.values()]
+        user = blocks_step.user_message(label, tagged.text, blocks_step.layout_lines(units))
+        raw, error = await self._ask(blocks_step.SYSTEM, user, purpose)
+        ans = None if error else blocks_step.parse(raw, {str(k): u for k, u in tagged.anchors.items()}, doc_no=doc_no, lineage=lineage)
+        return AskedBlocks(raw, error, ans)
+
+    def _keep_blocks(self, bid: Bid, doc: BidDocument, asked: AskedBlocks, *, result: str) -> None:
+        """What the matrix keeps of a document's BLOCKS answer, with the result it was asked about: a later draft finds it
+        current (`_read`) for as long as the document is not read again."""
+        ans = asked.answer
+        if ans is None:  # keep what the last good answer gave; the error shows on the page
+            got: Rec = {**sub(sub(self.stored(bid), "docs"), str(doc.no)), "error": asked.error}
+        else:
+            got = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": asked.raw, "prompt": prompt_hash(blocks_step.SYSTEM),
+                   "result": result, "blocks": [b.to_json() for b in ans.blocks], "parts": [p.to_json() for p in ans.parts],
+                   "problems": [*ans.problems], "error": None}
+        self._save(bid, _doc_saver(doc.no, got))
+
+    async def _blocks(self, bid: Bid, doc: BidDocument, *, line: str) -> None:
         s = stored_of(bid.layout, doc)
         tagged = s.tagged() if s else None
         if tagged is None:
             return
-        raw, error = await self._ask(blocks_step.SYSTEM, blocks_step.user_message(doc.label, tagged.text),
-                                     f"MATRIX BLOCKS d{doc.no}")
-        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": raw, "prompt": prompt_hash(blocks_step.SYSTEM)}
-        if error:  # keep what the last good answer gave; the error shows on the page
-            got = {**sub(sub(self.stored(bid), "docs"), str(doc.no)), "error": error}
-        else:
-            ans = blocks_step.parse(raw, units, doc_no=doc.no, lineage=line)
-            got |= {"result": doc.result, "blocks": [b.to_json() for b in ans.blocks],
-                    "parts": [p.to_json() for p in ans.parts], "problems": [*ans.problems], "error": None}
-        self._save(bid, _doc_saver(doc.no, got))
+        asked = await self.ask_blocks(doc.label, tagged, doc_no=doc.no, lineage=line, purpose=f"MATRIX BLOCKS d{doc.no}")
+        self._keep_blocks(bid, doc, asked, result=doc.result)
+
+    async def roles(self, bid: Bid, doc: BidDocument, tagged: Tagged) -> Roles:
+        """BLOCKS for a document being read (it is not stored yet): what each block is for, as the lines the reading shows
+        before each block's first unit, and the way to keep the answer for the result the reading makes. Raises
+        `BlocksFailed` when the call fails."""
+        line = lineage({x.doc_id: x for x in bid.manifest().documents}, doc)
+        asked = await self.ask_blocks(doc.label, tagged, doc_no=doc.no, lineage=line, purpose=f"MATRIX BLOCKS d{doc.no}")
+        ans = asked.answer
+        if ans is None:
+            raise BlocksFailed(asked.error)
+        return Roles(purposes.role_lines(ans.blocks, ans.parts), lambda result: self._keep_blocks(bid, doc, asked, result=result),
+                     f"{len(ans.blocks)} blocks, {len(ans.parts)} parts")
 
     async def _crosswalk(self, bid: Bid, docs: Sequence[BidDocument], *, units: Mapping[int, Mapping[str, Unit]],
                          blocks: Sequence[Block], parts: Sequence[Part]) -> bool:

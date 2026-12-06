@@ -67,8 +67,8 @@ def test_each_layer_task_stands_alone_and_reuses_the_rules():
 
 
 def test_the_mode_is_part_of_the_stored_version_of_a_split_result_only():
-    assert version_for(Config()) == VERSION == "x-6"
-    assert version_for(SPLIT) == "x-6+split" != VERSION
+    assert version_for(Config()) == VERSION == "x-8"
+    assert version_for(SPLIT) == "x-8+split" != VERSION
 
 
 async def test_the_default_sends_the_calls_it_always_sent(doc):

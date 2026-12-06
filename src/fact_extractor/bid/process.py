@@ -25,13 +25,14 @@ from ..extract import extract as extract_facts
 from ..extract import facts as _facts
 from ..extract.pictures import PictureReader, PictureReport
 from ..llm import CallLog, DecisionsClient, LLMClient
-from ..read import read_bytes, tag
+from ..read import read_bytes, tag, with_roles
 from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
 from . import group as group_mod
 from . import breaches, intake, pairs, reissue, relate
 from .build import build, counts
 from .levels import apply_levels, with_voices
 from .manifest import Bid, BidDocument, Manifest
+from .roles import PurposeReader, Roles
 from .order import authority, issue_order
 from .steps import Listener, StepEvent
 from .stored import Stored, stored_of
@@ -48,6 +49,7 @@ class Options:
     on_step: Listener | None = None
     log: CallLog | None = None
     pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.15); None (tests) leaves them unread
+    purposes: PurposeReader | None = None  # asks what each block of a buyer's base document is for (DECISIONS 9.42); None (tests) asks nothing
     model: str = ""
     after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
 
@@ -243,6 +245,29 @@ class Reader:
         self._picture_reports[d.no] = report
         return document
 
+    async def _roles(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged) -> Roles | None:
+        """What each block of a buyer's base document is for, asked once before it is labelled; None for any other document,
+        when no reader of purposes was given, or when the call fails (the document is then read without purposes)."""
+        if self.opts.purposes is None or pb.authority != "buyer" or pb.role != "base":
+            return None
+        self._say(d.no, "roles", "running")
+        try:
+            roles = await self.opts.purposes(self.bid, d, tagged)
+        except Exception as e:  # never fails the reading
+            self._say(d.no, "roles", "failed", detail=f"read without purposes: {e}")
+            return None
+        self._say(d.no, "roles", "done", detail=roles.summary)
+        return roles
+
+    def _keep_roles(self, d: BidDocument, roles: Roles | None, result_id: str) -> None:
+        """Store the purposes where the matrix keeps them, for the result just stored."""
+        if roles is None:
+            return
+        try:
+            roles.keep(result_id)
+        except Exception as e:  # the reading is stored; the matrix asks again when it is drafted
+            self._say(d.no, "roles", "failed", detail=f"not kept: {e}")
+
     async def _extract(self, d: BidDocument, pb: playbooks.Playbook, tagged: Tagged) -> Result:
         deal, cfg = self.bid.manifest().deal_id, config_for(pb, self.opts)
         before = self._previous(d, pb)
@@ -302,12 +327,15 @@ class Reader:
         pictures = self._picture_reports.pop(no, None)
         seen = f", {pictures.pictures} pictures ({pictures.read} read, {pictures.reused} reused)" if pictures else ""
         self._say(no, "cut", "done", detail=f"{len(tagged.anchors)} units{seen}")
+        roles = await self._roles(d, pb, tagged)
         self._say(no, "extract", "running")
-        result = await self._extract(d, pb, tagged)
+        result = await self._extract(d, pb, with_roles(tagged, roles.lines) if roles is not None else tagged)
         if self.opts.model:
             result.report["model"] = self.opts.model
         if pictures is not None:
             result.report["pictures"] = dataclasses.asdict(pictures)
+        if roles is not None:
+            result.report["roles"] = roles.summary
         for r in result.facts:
             apply_levels(r, pb)
         self._say(no, "extract", "done", detail=f"{len(result.facts)} facts")
@@ -320,6 +348,7 @@ class Reader:
             self._say(no, "relate", "done", detail=f"{len(items(rel, 'units'))} units, {len(items(rel, 'incomplete'))} left out")
         self._say(no, "save", "running")
         saved = self._save(d, pb, tagged, result=result, rel=rel)
+        self._keep_roles(d, roles, saved.result_id)
         self._say(no, "save", "done")
         return saved
 
