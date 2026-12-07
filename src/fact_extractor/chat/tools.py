@@ -70,6 +70,7 @@ def tool(name: str, model: type[Model], handler: Callable[[Ctx, Model], Awaitabl
 
 
 _FACTS = ("facts", "conflicts", "summaries")
+_OUTLINES = ("outlines",)
 _MATRIX = ("matrix",)
 
 
@@ -110,9 +111,11 @@ TOOLS: tuple[Tool, ...] = (
          + (" requirements again" if a.get("include") else " not requirements")),
     tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
     tool("calendar", A.CalendarArgs, calendar_tool, description=T.CALENDAR, label="Made a calendar"),
-    tool("outline", A.OutlineArgs, outline_tool, description=T.OUTLINE, label="Made the outline"),
+    # Both store an outline and cost several minutes of model calls: a step of the plan, never a lookup made while planning.
+    tool("outline", A.OutlineArgs, outline_tool, description=T.OUTLINE, changes=_OUTLINES, label="Made the outline"),
     tool("get_outline", A.GetOutlineArgs, get_outline_tool, description=T.GET_OUTLINE, label="Read the outline"),
-    tool("answer_outline", A.AnswerOutlineArgs, answer_outline_tool, description=T.ANSWER_OUTLINE, label="Answered the outline's question"),
+    tool("answer_outline", A.AnswerOutlineArgs, answer_outline_tool, description=T.ANSWER_OUTLINE, changes=_OUTLINES,
+         label="Answered the outline's question"),
     tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
     tool(ASK_CUSTOMER, A.AskCustomerArgs, ask_customer_tool, description=T.ASK_CUSTOMER, label="Asked you to choose"),
 )

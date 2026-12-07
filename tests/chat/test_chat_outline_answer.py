@@ -92,7 +92,7 @@ async def test_answering_stores_a_new_outline_and_tells_the_summary_and_what_was
     assert new != old and stored_outlines(ledger.bid.paths) == {old, new} and got["marker"] == f"[[outline:{new}]]"
     assert answering.seen == [{"id": old, "finding": "F1", "option": "S2", "words": None}]
     assert got["questions"] == [] and got["answered"] == {"question": "Where does the price form go?", "answer": "S2 Price", "did": ["moved R5 to S2"]}
-    assert text(stored_outline(ledger.bid.paths, new), "answered_from") == old and BY_NAME["answer_outline"].changes == ()
+    assert text(stored_outline(ledger.bid.paths, new), "answered_from") == old and BY_NAME["answer_outline"].changes == ("outlines",)
 
 
 async def test_the_customers_own_words_are_passed_on(tmp_path, answering):

@@ -15,7 +15,7 @@ from chatkit import ScriptedChat, call, ctx_of, run_chat, types, use  # noqa: E4
 from outlinekit import bid_view, make_bid  # noqa: E402
 
 from fact_extractor.chat.errors import ToolError  # noqa: E402
-from fact_extractor.chat.tools import BY_NAME, run_tool  # noqa: E402
+from fact_extractor.chat.tools import BY_NAME, READ_TOOLS, run_tool  # noqa: E402
 from fact_extractor.domain.records import text  # noqa: E402
 from fact_extractor.llm import ToolCall  # noqa: E402
 from fact_extractor.outline.stored import stored_outline, stored_outlines  # noqa: E402
@@ -58,7 +58,7 @@ async def test_an_outline_is_made_stored_and_told_with_its_marker_and_counts(tmp
     assert (got["left_out"], got["sending"], got["not_placed"], got["questions"], got["faults"]) == (1, 0, 0, [], 3)  # three cites the made-up bid has no lines for
     record = stored_outline(ledger.bid.paths, oid)
     assert record["about"] == "the whole response" and record["markdown"].startswith("# Outline for the whole response")
-    assert BY_NAME["outline"].changes == () and BY_NAME["get_outline"].changes == ()  # it changes no fact
+    assert BY_NAME["outline"].changes == ("outlines",) and BY_NAME["get_outline"].changes == ()  # making one is a step of the plan
 
 
 async def test_an_outline_says_what_it_covers_when_asked(tmp_path):
@@ -208,3 +208,13 @@ def test_the_open_questions_are_told_with_their_finding_and_the_keys_and_labels_
                                 "questions": [{"finding": "f1", "question": "Which part holds the form?",
                                                "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
                                 "marker": "[[outline:o_0123456789]]"}
+
+
+async def test_while_exploring_the_outline_is_refused_so_one_turn_makes_it_once(tmp_path):
+    ledger, ctx = setup(tmp_path)
+    ctx.exploring = True
+    for name in ("outline", "answer_outline"):
+        assert name not in READ_TOOLS
+        result = await run_tool(ctx, ToolCall("c1", name, "{}"))
+        assert result.event["ok"] is False and "Put this change in the plan as a step" in result.result["error"]
+    assert stored_outlines(ledger.bid.paths) == set()

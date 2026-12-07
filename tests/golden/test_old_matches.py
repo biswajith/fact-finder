@@ -741,7 +741,7 @@ _MORE_NOW = (("it is never written as a paragraph. Never join", "it is never wri
              ("Two markers the interface fills in from the stored facts.", "Five markers the interface draws: the first two from the stored facts, the third from a stored calendar, the fourth from a stored outline, the fifth as a button."),
              ("do not also list the dates.\n", "do not also list the dates.\n" + _CALENDAR_BULLET + "\n" + _OUTLINE_BULLET + "\n" + _MORE_BULLET + "\n"))
 _CHART_NOW = _MORE_NOW + (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + _RULE21 + _RULE22 + "\n\nFact categories:"),
-              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, calendar, outline, get_outline, answer_outline, table)"),
+              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, calendar, get_outline, table)"),
               ("(rules 1-15,", "(rules 1-22,"),
               # the answer form sends a table the customer asks for to the table tool (DECISIONS 9.39)
               (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
