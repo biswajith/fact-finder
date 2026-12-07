@@ -280,6 +280,13 @@ cases:
     kind: structure
     say: "Did the RFP specify an outline?"
     expect:
+      answer: ['\byes\b', '\[\[more:Show']
+
+  # The click on the button of the case above: its label is the next message, and the list comes.
+  - id: structure-outline-more
+    kind: structure
+    say: ["Did the RFP specify an outline?", "Show the items"]
+    expect:
       answer: ['contact', 'legal\s+status', 'overview', 'assumption', 'conflict\s+of\s+interest', 'diversity']
 
   - id: structure-email-files

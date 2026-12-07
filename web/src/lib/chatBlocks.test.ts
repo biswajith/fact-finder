@@ -88,4 +88,21 @@ describe('splitBlocks', () => {
   it('shows an unfinished last line that does not start with [[', () => {
     expect(splitBlocks('Answer [[sour', { streaming: true })).toEqual([{ kind: 'text', text: 'Answer [[sour' }]);
   });
+
+  it('reads a [[more:...]] line as a button with its label', () => {
+    expect(splitBlocks('Yes, ten items.\n[[more:Show the ten items]]')).toEqual([
+      { kind: 'text', text: 'Yes, ten items.' },
+      { kind: 'more', label: 'Show the ten items' },
+    ]);
+  });
+
+  it('keeps a [[more:...]] label that is not valid as text', () => {
+    for (const label of ['Show', 'List the items', 'Show the <b>items</b>', 'Show the ten items of the proposal format list', 'Show everything the proposal format has in it']) {
+      expect(splitBlocks(`[[more:${label}]]`)).toEqual([{ kind: 'text', text: `[[more:${label}]]` }]);
+    }
+  });
+
+  it('cuts a [[more:...]] marker out of a sentence onto its own line', () => {
+    expect(splitBlocks('Yes. [[more:Show the items]]')[1]).toEqual({ kind: 'more', label: 'Show the items' });
+  });
 });

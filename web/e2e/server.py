@@ -186,6 +186,9 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [chatkit.call("update_plan", "u", done=[1, 2])],
             [GOLIVE.format(fact=golive)],
         ],
+        # A yes/no question about the documents (DECISIONS 9.43): the short answer, and a button that asks for the detail.
+        "Did the RFP specify an outline?": [["Yes: Proposal Format lists ten items the proposal must contain.\n[[more:Show the ten items]]"]],
+        "Show the ten items": [["The ten items are listed in Proposal Format."]],
         "Write the solicitation number out in full": [[plan]],
         # A plan that lists an edit and never makes it: the reply's report says so, and the plan's line says not every step was done.
         "Change the full-time employee count to 2,500": [

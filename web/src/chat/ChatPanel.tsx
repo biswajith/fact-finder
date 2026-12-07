@@ -94,7 +94,7 @@ function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat
   return (
     <div className={styles.log} role="log" aria-live="polite" ref={log}>
       {history.isError && <InlineError title="The chat could not be loaded" error={history.error} />}
-      {messages.map((m, i) => carried.has(m.id) ? null : <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} asking={m.ask ? asking(i) : undefined} />)}
+      {messages.map((m, i) => carried.has(m.id) ? null : <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} asking={m.ask ? asking(i) : undefined} onMore={i === messages.length - 1 && !pending && !noKey ? (t) => void send(t) : undefined} />)}
       {pending && <PendingAnswer bid={bid} p={pending} />}
       <Failure error={error} onDismiss={dismiss} />
       {isEmpty(history.data, pending) && <Starters disabled={noKey} onSend={(t) => void send(t)} />}

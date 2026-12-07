@@ -416,6 +416,10 @@ about to change before you change it: a decision here holds until a later edit t
     - A failed call never fails the reading: the document is read without purposes and the failure is reported; the draft asks again later.
     - The contents page (§9.41) adds to each section line the kind of the block its heading starts or sits in, and `names the proposal's parts` when a PART line cites a unit of that section. A document with no headings lists its blocks (`label · kind · what its units hold`) instead of one "(no heading)" line. With no blocks stored the page is as before.
     - Not yet run on a model: how often the layout lines change where BLOCKS cuts, and what the extra call costs per document.
+43. **A yes/no question about the documents is answered first in one or two sentences, with a "Show ..." button under it** (the customer's choice, 2026-12-06). Why: the answer to "did they specify an outline" was "yes, ten items" with nothing listed; the customer chose answer-first with a button over asking first or a rule that forces the full list.
+    - The reply ends with `[[more:LABEL]]` on its own line (system prompt marker list; a label of 2 to 6 words starting with Show, e.g. `Show the ten items`). The writer does not list what the button shows. The interface draws the button under the latest answer only, while the chat is idle and has a key; a click sends the label as the customer's next message, and the chat then lists the detail.
+    - Code checks the marker like the others (`chat/blocks.py`, `web/src/lib/chatBlocks.ts`, same rule): 2 to 6 words, at most 40 characters, starts with Show, only letters, digits, spaces, hyphens and apostrophes; one that fails is dropped, and only the last valid one of a reply stays.
+    - Known limit: the writer still answers the planner's one-line step on the answer-now path (fastpath), so other narrowed answers are not fixed by this. Eval cases `structure-outline` (short answer and marker) and `structure-outline-more` (the click, then the list); not run yet.
 
 ---
 

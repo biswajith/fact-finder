@@ -433,6 +433,17 @@ def test_clean_blocks_drops_unknown_ids_and_short_timelines():
     assert clean_blocks("plain [f_aaaaaaaaaa]", known) == "plain [f_aaaaaaaaaa]"
 
 
+def test_clean_blocks_keeps_one_valid_more_button():
+    ok = "[[more:Show the ten items]]"
+    assert clean_blocks(f"Yes, ten.\n{ok}", set()) == f"Yes, ten.\n{ok}"
+    assert clean_blocks("Yes.\n[[more:Show the ten items of the list in the proposal format]]", set()) == "Yes.\n"  # 11 words
+    assert clean_blocks("Yes.\n[[more:Show everything about the proposal format sections]]", set()) == "Yes.\n"  # over 40 characters
+    assert clean_blocks("Yes.\n[[more:Show]]\n[[more:List the items]]\n[[more:Show the <b>items</b>]]", set()) == "Yes.\n"
+    assert clean_blocks("Yes.\n[[more:Show the items]]\n[[more:Show the rows]]", set()) == "Yes.\n[[more:Show the rows]]"
+    assert clean_blocks("Yes.\n[[more:Show the items]]\n[[more:Show the rows too much of it]]", set()) == "Yes.\n[[more:Show the items]]\n"
+    assert clean_blocks(f"Yes. {ok} ok", set()) == f"Yes.\n{ok}\nok"
+
+
 async def test_stored_answer_is_cleaned_but_the_stream_is_not(ws, svc):
     real = ws.state().visible()[0]["fact_id"]
     answer = f"Here.\n[[source:{real}]]\n[[source:f_0000000000]]\n"

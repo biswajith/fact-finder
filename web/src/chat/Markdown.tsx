@@ -1,6 +1,7 @@
 import ReactMarkdown, { defaultUrlTransform } from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { linkifyFactTokens } from '../lib/factTokens';
+import { Button } from '@adobe/react-spectrum';
 import { splitBlocks } from '../lib/chatBlocks';
 import { ChartBlock } from './ChartBlock';
 import { CiteChip } from './CiteChip';
@@ -37,8 +38,8 @@ function Markdown({ bid, text }: { bid: string; text: string }) {
   );
 }
 
-/** An answer: Markdown parts, with the source, timeline, summary, chart and table blocks drawn from stored data. `streaming` holds back an unfinished block line. */
-export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; text: string; streaming?: boolean }) {
+/** An answer: Markdown parts, with the source, timeline, summary, chart and table blocks drawn from stored data and the `more` button drawn only when `onMore` is given (the latest answer, DECISIONS 9.43). `streaming` holds back an unfinished block line. */
+export function ChatMarkdown({ bid, text, streaming = false, onMore }: { bid: string; text: string; streaming?: boolean; onMore?: (label: string) => void }) {
   return (
     <>
       {splitBlocks(text, { streaming }).map((p, i) =>
@@ -47,6 +48,7 @@ export function ChatMarkdown({ bid, text, streaming = false }: { bid: string; te
             : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} pinnable />
               : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} pinnable />
                 : p.kind === 'table' ? <TableBlock key={i} bid={bid} tableId={p.tableId} pinnable />
+                : p.kind === 'more' ? (onMore ? <div key={i}><Button variant="secondary" onPress={() => onMore(p.label)}>{p.label}</Button></div> : null)
                 : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>
   );

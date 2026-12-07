@@ -38,8 +38,8 @@ function Under({ bid, m, asking }: { bid: string; m: Shown; asking?: AskActions 
   );
 }
 
-/** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. `asking` says what the card under the message can do. */
-export function Message({ bid, m, waiting, asking }: { bid: string; m: Shown; waiting?: boolean; asking?: AskActions }) {
+/** One message of the chat, or the answer that is still arriving. `waiting` marks the plan shown in the tray, which is not repeated here. `asking` says what the card under the message can do; `onMore` is given only to the latest answer while the chat is idle, and then a \"Show ...\" button sends its label. */
+export function Message({ bid, m, waiting, asking, onMore }: { bid: string; m: Shown; waiting?: boolean; asking?: AskActions; onMore?: (label: string) => void }) {
   if (m.role === 'user') return <div className={`${styles.msg} ${styles.user}`}>{m.text}</div>;
   const plan = planOf(m.text, m.planning);
   const words = plan ? plan.body : m.text;
@@ -48,7 +48,7 @@ export function Message({ bid, m, waiting, asking }: { bid: string; m: Shown; wa
       {!plan && <Tools tools={m.tools} />}
       {plan && !waiting && <WorkLine bid={bid} plan={plan} tools={m.tools} streaming={m.streaming} />}
       {waiting && <div className={styles.small}>Waiting for your go-ahead on the plan below.</div>}
-      {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} />}
+      {words.trim() && <ChatMarkdown bid={bid} text={words} streaming={m.streaming} onMore={onMore} />}
       <Under bid={bid} m={m} asking={asking} />
     </div>
   );
