@@ -901,6 +901,51 @@
  {
   "type": "function",
   "function": {
+   "name": "calendar",
+   "description": "Make a calendar file of dates the facts state, after you have read those facts: each event's fact must be one a tool result already showed you, never one you expect from a lookup in the same reply. title says what the calendar is (1 to 80 characters). events are 1 to 50, one for each date, each with name (the event in the customer's words, 1 to 80 characters) and fact_id (the one fact that states its date). Do not give dates or times: code reads them from the fact, from its current value when the bid team changed it. Give date (YYYY-MM-DD) only when the fact names more than one date, to say which one the event is; it must be one of the dates the fact names, and the event is then all-day. Code drops an event when its fact is not one the bid has, names no date, or names several and no date says which; when its name holds a figure the fact does not; when date is not one the fact names; or when the same fact and date are given twice. A name or title outside its limits is refused, not cut. It returns the calendar's ID, how many events were kept (events), those dropped and why (dropped), and the marker; the customer sees the stored calendar and can download it as an .ics file for Outlook, Google Calendar or Apple Calendar. Put the marker on a line of its own in your reply, do not list the events again, and say which events were left out and why. Use it only when the customer asks for a calendar, a calendar file, an .ics, or to add dates to their calendar (Outlook, Google, Apple).",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "title": {
+      "type": "string",
+      "description": "what the calendar is"
+     },
+     "events": {
+      "type": "array",
+      "description": "one per date, in any order",
+      "items": {
+       "type": "object",
+       "properties": {
+        "name": {
+         "type": "string",
+         "description": "the event, in the customer's words (Proposals due)"
+        },
+        "fact_id": {
+         "type": "string",
+         "description": "a fact ID such as f_0123456789"
+        },
+        "date": {
+         "type": "string",
+         "description": "YYYY-MM-DD; only when the fact names more than one date: which one this event is"
+        }
+       },
+       "required": [
+        "name",
+        "fact_id"
+       ]
+      }
+     }
+    },
+    "required": [
+     "title",
+     "events"
+    ]
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "table",
    "description": "Make a table for the customer: one row for each item, from facts you have already found. Give fact_ids (found first with search or about) or one document's doc_no; a table of the whole bid is refused, so find the facts first. about says what the table shows, in the customer's words. columns are 2 to 5 short names (at most 40 characters, all different), the first naming the item each row is about; a name outside those limits is refused, not cut. Give no Source column: every row shows the facts it cites. It writes the rows from those facts only, and code keeps a row only when every figure in its cells is in the facts the row cites; a row that fails is dropped. It returns the table's ID and title, how many rows were kept (rows) and dropped (dropped), the facts you gave that no row uses (uncovered), and the marker; it does not send the cells back, the customer sees the stored table. Put the marker on a line of its own in your reply, and say how many rows were left out and which facts are in no row when that matters to the question. Use it only when the customer asks for a table or to put something in a table.",
    "parameters": {

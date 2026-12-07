@@ -29,6 +29,7 @@ from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
     about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
+from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
 from .tools_table import table_tool
 from .tools_writeup import summarise_tool
@@ -107,6 +108,7 @@ TOOLS: tuple[Tool, ...] = (
          changes=_MATRIX, label=lambda a: f"Marked {len(items(a, 'row_ids'))} matrix rows"
          + (" requirements again" if a.get("include") else " not requirements")),
     tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
+    tool("calendar", A.CalendarArgs, calendar_tool, description=T.CALENDAR, label="Made a calendar"),
     tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
     tool(ASK_CUSTOMER, A.AskCustomerArgs, ask_customer_tool, description=T.ASK_CUSTOMER, label="Asked you to choose"),
 )

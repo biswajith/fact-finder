@@ -129,6 +129,21 @@ class ChartArgs(Args):
     tasks: Annotated[list[ChartTaskArgs] | None, Field(description="gantt: one bar per task, in order", max_length=30)] = None
 
 
+CALENDAR_EVENTS = (1, 50)  # the fewest and most events a calendar has
+CALENDAR_NAME = 80  # the longest title or event name, in characters
+
+
+class CalendarEventArgs(Args):
+    name: Annotated[str, Field(description="the event, in the customer's words (Proposals due)", min_length=1, max_length=CALENDAR_NAME)]
+    fact_id: FactId
+    date: Annotated[str | None, Field(description="YYYY-MM-DD; only when the fact names more than one date: which one this event is")] = None
+
+
+class CalendarArgs(Args):
+    title: Annotated[str, Field(description="what the calendar is", min_length=1, max_length=CALENDAR_NAME)]
+    events: Annotated[list[CalendarEventArgs], Field(description="one per date, in any order", min_length=CALENDAR_EVENTS[0], max_length=CALENDAR_EVENTS[1])]
+
+
 ASK_KINDS = ("value", "fact")
 ASK_OPTIONS = (2, 12)  # the fewest and most options an ask_customer card has
 ASK_QUESTION = (10, 200)  # the shortest and longest question, in characters

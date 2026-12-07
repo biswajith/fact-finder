@@ -10,6 +10,7 @@
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes), summaries.json
         chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), tables/<id>.json (widget tables), charts/<id>.json,
+                            calendars/<id>.json (the chat's calendars),
                             outlines/<id>.json (proposal outlines),
                             vectors/<model>-<dims>.npz (the facts by meaning)
       _docs/
@@ -147,6 +148,14 @@ class BidPaths:
     def chart(self, chart_id: str) -> Path:
         """A chart the chat drew, by its ID."""
         return safe_join(self.charts, check_name(f"{chart_id}.json"))
+
+    @property
+    def calendars(self) -> Path:
+        return self.chat / "calendars"
+
+    def calendar(self, calendar_id: str) -> Path:
+        """A calendar the chat made, by its ID."""
+        return safe_join(self.calendars, check_name(f"{calendar_id}.json"))
 
     def vectors(self, model: str, dimensions: int) -> Path:
         """The vectors of the bid's facts for the chat's search by meaning (chat/vectors.py), per embedding model."""

@@ -241,6 +241,16 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"The schedule the RFP gives.\n{MARKER}"],
         ],
+        # A calendar (DECISIONS 9.45): the last event cites a fact that names no date, which the server drops.
+        "Give me a calendar of the procurement dates": [
+            [chatkit.call("search", "s", query="procurement dates")],
+            [chatkit.call("propose_plan", "p", steps=["Make the calendar", "Answer"], changes=[], findings="The RFP gives the dates.")],
+            [chatkit.call("calendar", "c", title="Procurement dates", events=[
+                {"name": "Proposals due", "fact_id": due}, {"name": "RFP issued", "fact_id": issued, "date": "2024-05-10"},
+                {"name": "Questions due", "fact_id": questions}, {"name": "Staff count", "fact_id": full}]),
+             chatkit.call("update_plan", "u", done=[1])],
+            [f"The dates the RFP gives.\n{MARKER}"],
+        ],
         # A keyed value the chat changes (DECISIONS 8.3): the fact stays as a record and shows the value that holds now.
         "Total employees is now 3,050": [
             [chatkit.call("propose_plan", "p", steps=[f"Set the total employee count to 3,050 [{total}]", "Answer"], changes=[],

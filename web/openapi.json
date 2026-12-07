@@ -312,6 +312,91 @@
         "title": "BidView",
         "type": "object"
       },
+      "CalendarEventView": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "date",
+          "label",
+          "time",
+          "fact_id",
+          "text",
+          "page"
+        ],
+        "title": "CalendarEventView",
+        "type": "object"
+      },
+      "CalendarView": {
+        "additionalProperties": false,
+        "description": "A calendar the chat made (DECISIONS 9.45), as checked and stored: every date is one a fact it cites states.",
+        "properties": {
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "dropped": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Dropped",
+            "type": "array"
+          },
+          "events": {
+            "items": {
+              "$ref": "#/components/schemas/CalendarEventView"
+            },
+            "title": "Events",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "created",
+          "events",
+          "dropped"
+        ],
+        "title": "CalendarView",
+        "type": "object"
+      },
       "ChangeView": {
         "additionalProperties": true,
         "properties": {
@@ -5272,6 +5357,102 @@
           }
         },
         "summary": "Post Chat"
+      }
+    },
+    "/api/bids/{bid}/chat/calendars/{calendar_id}": {
+      "get": {
+        "description": "A calendar the chat made, as it was checked and stored: what a `[[calendar:ID]]` line of an answer shows.",
+        "operationId": "calendar_api_bids__bid__chat_calendars__calendar_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "calendar_id",
+            "required": true,
+            "schema": {
+              "title": "Calendar Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar"
+      }
+    },
+    "/api/bids/{bid}/chat/calendars/{calendar_id}/file": {
+      "get": {
+        "description": "The calendar as an .ics file, to import into Outlook, Google Calendar or Apple Calendar.",
+        "operationId": "calendar_file_api_bids__bid__chat_calendars__calendar_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "calendar_id",
+            "required": true,
+            "schema": {
+              "title": "Calendar Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar File"
       }
     },
     "/api/bids/{bid}/chat/charts/{chart_id}": {

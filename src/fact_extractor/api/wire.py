@@ -415,6 +415,26 @@ class ChartView(Wire):
     tasks: list[ChartTaskView]  # gantt
     dropped: list[str]  # the values the model gave that were not drawn, each with why
 
+class CalendarEventView(Wire):
+    name: str
+    date: str  # YYYY-MM-DD
+    label: str  # "Thu 24 Jun 2027"
+    time: str  # "14:00", as the fact states it; empty for an all-day event
+    fact_id: str
+    text: str  # the fact's text
+    page: str
+
+
+class CalendarView(Wire):
+    """A calendar the chat made (DECISIONS 9.45), as checked and stored: every date is one a fact it cites states."""
+
+    id: str
+    title: str
+    created: str
+    events: list[CalendarEventView]  # in date order
+    dropped: list[str]  # the events the model gave that were left out, each with why
+
+
 class ValueNowView(Wire):
     """The current value of a fact's key, when it is no longer the value the fact states (DECISIONS 8.3)."""
 

@@ -281,12 +281,16 @@ def missing_values(fact: str, sources: list[str]) -> set[str]:
     return {v for v in values(fact) - have if not (v.startswith("date:") and "md:" + v[10:] in have)}
 
 
+def dates(claim: str) -> list[str]:
+    """Every calendar date a text names (YYYY-MM-DD), earliest first."""
+    return sorted(t.split(":", 1)[1] for t in values(claim) if t.startswith("date:"))
+
+
 def when(claim: str) -> tuple[str, str]:
     """The first calendar date a text names (YYYY-MM-DD) and its time; both empty when it names none. A time is given only
     when the text names a single date."""
-    tokens = values(claim)
-    days = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("date:"))
-    times = sorted(t.split(":", 1)[1] for t in tokens if t.startswith("time:"))
+    days = dates(claim)
+    times = sorted(t.split(":", 1)[1] for t in values(claim) if t.startswith("time:"))
     if not days:
         return "", ""
     return days[0], times[0] if times and len(days) == 1 else ""

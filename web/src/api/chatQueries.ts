@@ -1,6 +1,7 @@
 // The chat of a bid: its stored messages, clearing it, and sending a message (a stream of events).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asChat } from './blobs';
+import type { Calendar } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
 import { keys } from './queries';
 import type { ChatEvent, Choice } from '../lib/chatEvents';
@@ -46,3 +47,10 @@ export const useTable = (bid: string, tableId: string, enabled = true) =>
 /** A chart the chat drew, as the server checked and stored it (DECISIONS 9.37). A stored chart never changes. */
 export const useChart = (bid: string, chartId: string) =>
   useQuery({ queryKey: keys.chart(bid, chartId), queryFn: () => getJson<Chart>(`/bids/${bid}/chat/charts/${chartId}`), staleTime: Infinity });
+
+/** A calendar the chat made, as the server stored it. A stored calendar never changes. */
+export const useCalendar = (bid: string, calendarId: string) =>
+  useQuery({ queryKey: keys.calendar(bid, calendarId), queryFn: () => getJson<Calendar>(`/bids/${bid}/chat/calendars/${calendarId}`), staleTime: Infinity });
+
+/** Where the calendar's .ics file is downloaded from. */
+export const calendarFileUrl = (bid: string, calendarId: string): string => `/api/bids/${bid}/chat/calendars/${calendarId}/file`;

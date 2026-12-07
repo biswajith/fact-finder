@@ -99,6 +99,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/chat/calendars/{calendar_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar
+         * @description A calendar the chat made, as it was checked and stored: what a `[[calendar:ID]]` line of an answer shows.
+         */
+        get: operations["calendar_api_bids__bid__chat_calendars__calendar_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/chat/calendars/{calendar_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar File
+         * @description The calendar as an .ics file, to import into Outlook, Google Calendar or Apple Calendar.
+         */
+        get: operations["calendar_file_api_bids__bid__chat_calendars__calendar_id__file_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/chat/charts/{chart_id}": {
         parameters: {
             query?: never;
@@ -1216,6 +1256,39 @@ export interface components {
             team: components["schemas"]["TeamMember"][];
         } & {
             [key: string]: unknown;
+        };
+        /** CalendarEventView */
+        CalendarEventView: {
+            /** Date */
+            date: string;
+            /** Fact Id */
+            fact_id: string;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Page */
+            page: string;
+            /** Text */
+            text: string;
+            /** Time */
+            time: string;
+        };
+        /**
+         * CalendarView
+         * @description A calendar the chat made (DECISIONS 9.45), as checked and stored: every date is one a fact it cites states.
+         */
+        CalendarView: {
+            /** Created */
+            created: string;
+            /** Dropped */
+            dropped: string[];
+            /** Events */
+            events: components["schemas"]["CalendarEventView"][];
+            /** Id */
+            id: string;
+            /** Title */
+            title: string;
         };
         /** ChangeView */
         ChangeView: {
@@ -3430,6 +3503,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_api_bids__bid__chat_calendars__calendar_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    calendar_file_api_bids__bid__chat_calendars__calendar_id__file_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                calendar_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

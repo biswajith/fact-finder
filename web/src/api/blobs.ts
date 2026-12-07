@@ -20,6 +20,10 @@ export interface Summaries { sections: Section[]; updating: boolean }
 
 export interface TimelineRow { fact_id: string; date: string; label: string; time: string; text: string; stated_label: string; page: string; replaced: boolean; doc_no: number; internal: boolean }
 
+/** A calendar the chat made: its dated events, already in date order, and the dates the server left out and why. */
+export interface CalendarEvent { name: string; date: string; label: string; time: string; fact_id: string; text: string; page: string }
+export interface Calendar { id: string; title: string; created: string; events: CalendarEvent[]; dropped: string[] }
+
 export interface Totals { llm_calls: number; llm_seconds: number; tool_calls: number; seconds: number }
 export interface SessionRow { session_id: string; started: string; run: string; turns: number; current: boolean; totals: Totals }
 export interface LogEvent { seq: number; event: string; at: string; turn_id?: string; [k: string]: unknown }

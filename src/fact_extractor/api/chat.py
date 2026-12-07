@@ -6,18 +6,20 @@ import json
 from collections.abc import AsyncIterator
 
 from fastapi import APIRouter
-from fastapi.responses import StreamingResponse
+from fastapi.responses import Response, StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
 from ..chat import timing
 from ..chat.ask import Choice, find_choice
+from ..chat.calendars import stored_calendar
 from ..chat.charts import stored_chart
+from ..chat.ics import ics_name, to_ics
 from ..domain.records import Rec, text
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
 from ..summaries.table import stored_table
 from ..summaries.writeup import stored_writeup
-from .wire import ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob
+from .wire import CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob
 
 router = APIRouter()
 
@@ -121,6 +123,25 @@ async def chart(bid: BidDep, *, chart_id: str) -> ChartView:
     if found is None:
         raise NotFound(f"no chart {chart_id}")
     return ChartView.model_validate(found)
+
+
+@router.get("/api/bids/{bid}/chat/calendars/{calendar_id}")
+async def calendar(bid: BidDep, *, calendar_id: str) -> CalendarView:
+    """A calendar the chat made, as it was checked and stored: what a `[[calendar:ID]]` line of an answer shows."""
+    found = stored_calendar(bid.paths, calendar_id)
+    if found is None:
+        raise NotFound(f"no calendar {calendar_id}")
+    return CalendarView.model_validate(found)
+
+
+@router.get("/api/bids/{bid}/chat/calendars/{calendar_id}/file")
+async def calendar_file(bid: BidDep, *, calendar_id: str) -> Response:
+    """The calendar as an .ics file, to import into Outlook, Google Calendar or Apple Calendar."""
+    found = stored_calendar(bid.paths, calendar_id)
+    if found is None:
+        raise NotFound(f"no calendar {calendar_id}")
+    return Response(to_ics(found), media_type="text/calendar; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{ics_name(found)}"'})
 
 
 @router.post("/api/bids/{bid}/chat")
