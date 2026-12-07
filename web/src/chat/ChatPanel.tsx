@@ -7,6 +7,7 @@ import { useStatus } from '../api/queries';
 import { InlineError } from '../ui/InlineError';
 import styles from './Chat.module.css';
 import type { AskActions } from './AskCard';
+import { OutlineAnsweringContext, type OutlineAnswering } from './outlineAnswering';
 import { ConflictRefs, Message, shownOf } from './Message';
 import { PlanTray, Tools } from './PlanViews';
 import { busyLabel, carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
@@ -88,10 +89,12 @@ function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat
     const ask = messages[i].ask;
     const next = messages[i + 1];
     const picked = next?.role === 'user' ? ask?.options.find((o) => o.label === next.text)?.id ?? null : null;
-    return { live: i === messages.length - 1 && !pending && !noKey, picked, onNone, onPick: (o) => { if (ask) void send(o.label, { ask_id: ask.ask_id, option: o.id }); } };
+    return { live: i === messages.length - 1 && !pending && !noKey, picked, onNone, onPick: (o) => { if (ask) void send(o.label, { choice: { ask_id: ask.ask_id, option: o.id } }); } };
   };
+  const answering: OutlineAnswering = { live: !pending && !noKey, onNone, onPick: (label, outline_choice) => void send(label, { outline_choice }) };
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages.length, pending]);
   return (
+    <OutlineAnsweringContext value={answering}>
     <div className={styles.log} role="log" aria-live="polite" ref={log}>
       {history.isError && <InlineError title="The chat could not be loaded" error={history.error} />}
       {messages.map((m, i) => carried.has(m.id) ? null : <Message key={m.id} bid={bid} m={shownOf(m)} waiting={m === waiting} asking={m.ask ? asking(i) : undefined} onMore={i === messages.length - 1 && !pending && !noKey ? (t) => void send(t) : undefined} />)}
@@ -99,6 +102,7 @@ function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat
       <Failure error={error} onDismiss={dismiss} />
       {isEmpty(history.data, pending) && <Starters disabled={noKey} onSend={(t) => void send(t)} />}
     </div>
+    </OutlineAnsweringContext>
   );
 }
 

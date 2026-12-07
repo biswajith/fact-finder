@@ -1462,6 +1462,7 @@ export interface components {
             choice?: components["schemas"]["ChoiceIn"] | null;
             /** Message */
             message: string;
+            outline_choice?: components["schemas"]["OutlineChoiceIn"] | null;
         };
         /** ChatMessageView */
         ChatMessageView: {
@@ -2319,6 +2320,25 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /** OutlineAnswerView */
+        OutlineAnswerView: {
+            /** Answer */
+            answer: string;
+            /** Question */
+            question: string;
+        };
+        /**
+         * OutlineChoiceIn
+         * @description A click on an option of an open question of a response outline: the outline, the question's `finding` and the option's `key`.
+         */
+        OutlineChoiceIn: {
+            /** Finding */
+            finding: string;
+            /** Option */
+            option: string;
+            /** Outline Id */
+            outline_id: string;
+        };
         /** OutlineCountsView */
         OutlineCountsView: {
             /** Items */
@@ -2335,6 +2355,10 @@ export interface components {
         OutlineOut: {
             /** About */
             about: string;
+            /** Answerable */
+            answerable: boolean;
+            /** Answers */
+            answers: components["schemas"]["OutlineAnswerView"][];
             /** Changes */
             changes: number;
             counts: components["schemas"]["OutlineCountsView"];
@@ -2348,6 +2372,13 @@ export interface components {
             parts: components["schemas"]["OutlinePartView"][];
             /** Questions */
             questions: components["schemas"]["OutlineQuestionView"][];
+        };
+        /** OutlineOptionView */
+        OutlineOptionView: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /** OutlinePartView */
         OutlinePartView: {
@@ -2366,8 +2397,10 @@ export interface components {
         };
         /** OutlineQuestionView */
         OutlineQuestionView: {
+            /** Finding */
+            finding: string;
             /** Options */
-            options: string[];
+            options: components["schemas"]["OutlineOptionView"][];
             /** Question */
             question: string;
         };

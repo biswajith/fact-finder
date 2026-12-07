@@ -4,7 +4,7 @@ import { asChat } from './blobs';
 import type { Calendar } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
 import { keys } from './queries';
-import type { ChatEvent, Choice } from '../lib/chatEvents';
+import type { ChatEvent, Pick } from '../lib/chatEvents';
 import type { Chart, OutlineOut, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
 
@@ -18,14 +18,14 @@ export function useClearChat(bid: string) {
   });
 }
 
-/** Send one message (with the `choice` it makes on a card, if it does) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
-export async function streamChat(bid: string, message: string, choice: Choice | undefined, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
+/** Send one message (with the `pick` it makes on a card, if it does) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
+export async function streamChat(bid: string, message: string, pick: Pick | undefined, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
   let res: Response;
   try {
     res = await fetch(`/api/bids/${bid}/chat`, {
       method: 'POST', signal,
       headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify(choice ? { message, choice } : { message }),
+      body: JSON.stringify({ message, ...pick }),
     });
   } catch (e) {
     if (e instanceof DOMException && e.name === 'AbortError') throw e;
@@ -55,9 +55,9 @@ export const useCalendar = (bid: string, calendarId: string) =>
 /** Where the calendar's .ics file is downloaded from. */
 export const calendarFileUrl = (bid: string, calendarId: string): string => `/api/bids/${bid}/chat/calendars/${calendarId}/file`;
 
-/** A response outline the chat built, as the server stored it. A stored outline never changes. */
+/** A response outline the chat built, as the server stored it. Its parts never change, but whether its questions can still be answered does: it is refetched when a chat turn ends. */
 export const useOutline = (bid: string, outlineId: string) =>
-  useQuery({ queryKey: keys.outline(bid, outlineId), queryFn: () => getJson<OutlineOut>(`/bids/${bid}/chat/outlines/${outlineId}`), staleTime: Infinity });
+  useQuery({ queryKey: keys.outline(bid, outlineId), queryFn: () => getJson<OutlineOut>(`/bids/${bid}/chat/outlines/${outlineId}`) });
 
 /** Where the outline's Markdown file is downloaded from. */
 export const outlineFileUrl = (bid: string, outlineId: string): string => `/api/bids/${bid}/chat/outlines/${outlineId}/outline.md`;

@@ -31,6 +31,15 @@ class Choice:
     option: str
 
 
+@dataclass(frozen=True)
+class OutlineChoice:
+    """The click on a button of an open question of a stored outline: the outline, the question's `finding` and the option's key."""
+
+    outline_id: str
+    finding: str
+    option: str
+
+
 def cut(t: str, chars: int = DETAIL_CHARS) -> str:
     """The text on one line, at most `chars` characters, with … where it was cut."""
     one = " ".join(t.split())

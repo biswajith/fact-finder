@@ -400,6 +400,18 @@ def test_one_question_a_finding():
     assert refused(d, ask) == f"ask_customer: finding {k} already has a question; one question per finding"
 
 
+def test_a_choice_between_the_same_parts_is_asked_once_in_whatever_order():
+    d = refreshed()
+    i = ids(d)
+    ask = call("ask_customer", i["K3"], kind="part", question="Which part answers it?", options=["S1", "S3"])
+    applied(d, ask)
+    other = call("ask_customer", i["K2"], kind="part", question="Which one is the file?", options=["S3", "S1"])
+    assert refused(d, other) == (f"ask_customer: the customer is already asked to choose between S3, S1 (finding {i['K3']}); one question per choice. "
+                                 "This finding waits on the same answer: call no_change for it with that as the reason.")
+    assert applied(d, {**other, "options": ["S1", "S2"]}) == "Asked the customer: Which one is the file? Options: S1, S2"
+    assert len(d.questions) == 2
+
+
 # ---- no_change and read_section
 def test_no_change_leaves_a_finding_with_the_reason():
     d = refreshed()

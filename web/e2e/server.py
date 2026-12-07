@@ -308,7 +308,7 @@ def outline_record() -> dict[str, object]:
         "totals": {"requirement": totals, "criterion": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0},
                    "gate": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0}},
         "questions": [{"question": "Should the social value plan be its own part?", "kind": "part",
-                       "options": [{"key": "own", "label": "Its own part"}, {"key": "inside", "label": "Inside the cover letter"}], "finding": "", "reason": ""}],
+                       "options": [{"key": "own", "label": "Its own part"}, {"key": "inside", "label": "Inside the cover letter"}], "finding": "social-value-part", "reason": ""}],
         "repair": None, "faults": [], "calls": {}, "markdown": OUTLINE_MARKDOWN,
     }
 

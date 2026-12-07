@@ -95,3 +95,6 @@ def propose_json_prompt() -> str:
 
 # What the next message is handed when the customer clicked a button of ask_customer's card.
 PICKED_PROMPT = load(_pkg, "prompts/plan-picked.md", slots=("option", "label"))
+
+# What the next message is handed when the customer clicked a button of an open question of an outline.
+OUTLINE_PICKED_PROMPT = load(_pkg, "prompts/plan-outline-picked.md", slots=("outline_id", "question", "finding", "option", "label"))

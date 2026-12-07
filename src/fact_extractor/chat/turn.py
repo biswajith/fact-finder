@@ -47,7 +47,7 @@ from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
 from .log import TurnLog
 from .plan import (
-    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, pending_plan, picked_prompt,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, outline_picked_prompt, pending_plan, picked_prompt,
     shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
@@ -56,6 +56,7 @@ from .report import build as build_report
 from .rounds import answer, run_rounds
 from .search import documents_of
 from .state import TurnState
+from .tools_outline import clicked
 from .tools_read import carried_rows
 
 JUDGE_CONTEXT_MESSAGES = 6  # recent chat messages the feedback judge sees, each clipped
@@ -122,10 +123,10 @@ def _report_ids(reply: Rec) -> Rec:
 class Turn:
     """One customer message, from START to DONE. `trace` lists the stages it went through."""
 
-    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | None = None) -> None:
+    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | None = None) -> None:
         self.agent = agent
         self.user_text = user_text
-        self.choice = choice  # the button of the chat's own card this message clicks
+        self.choice = choice  # the button of the chat's own card (or of an outline's open question) this message clicks
         self.stage = Stage.START
         self.trace: list[Stage] = [Stage.START]
         self.s: TurnState
@@ -149,10 +150,11 @@ class Turn:
         store = a.store
         stored = store.messages()
         history = model_history(stored)
-        picked = card.find_choice(stored, self.choice) if self.choice is not None else None  # the API checked it; a bad one fails here too
+        picked = card.find_choice(stored, self.choice) if isinstance(self.choice, card.Choice) else None  # the API checked it; a bad one fails here too
         pending = pending_plan(stored) if a.planning is not None and a.planning.judge is not None else None
         asked = asked_route(stored) if a.planning is not None else None
         tlog = TurnLog(store, store.session())
+        outline_note = self._outline_click(tlog)  # before the message is stored: a bad click stores nothing
         ids: Rec = {"session_id": tlog.session_id, "turn_id": tlog.turn_id}
         store.append_message({**message("user", self.user_text), **ids})
         tlog.log("user_message", text=self.user_text)
@@ -171,9 +173,20 @@ class Turn:
             if text(ask, "kind") == "value":
                 ctx.chosen.add(text(option, "id"))  # named by the click: set_value on it is not refused as ambiguous
             messages.append(system_msg(picked_prompt(text(option, "id"), text(option, "label"))))
+        messages.extend(outline_note)
         effort = (a.settings or Settings.load()).compose_effort
         return TurnState(a, store, tlog, ctx, self.user_text, history, state_text, cache_key(a.ledger.bid.folder), ids, messages,
                          effort, pending, asked)
+
+    def _outline_click(self, tlog: TurnLog) -> list[ChatMessage]:
+        """The note that tells the model which button of an outline's open question was clicked; none for any other message. The API
+        checked the click; a bad one fails here too."""
+        click = self.choice
+        if not isinstance(click, card.OutlineChoice):
+            return []
+        question, option = clicked(self.agent.ledger.bid.paths, click)
+        tlog.log("outline_choice", outline_id=click.outline_id, finding=click.finding, option=click.option)
+        return [system_msg(outline_picked_prompt(click.outline_id, question, option))]
 
     def first(self) -> Stage:
         s = self.s
@@ -417,7 +430,7 @@ class Turn:
         yield {"type": "done", "message": reply}
 
 
-async def chat(agent: Agent, user_text: str, choice: card.Choice | None = None) -> AsyncIterator[Rec]:
+async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | None = None) -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
     progress, plan, changed, conflict, error, done)."""
     async for event in Turn(agent, user_text, choice).events():

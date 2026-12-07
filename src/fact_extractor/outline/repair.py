@@ -39,7 +39,7 @@ def message(draft: Draft, turn: int, last: list[str]) -> str:
     L += ["", "OPEN FINDINGS (id | check | what | parts | items | the buyer's words it rests on)"]
     L += [f"{f['id']} | {f['check']} | {cell(f['what'])} | {', '.join(strs(f, 'parts')) or 'none'} | {', '.join(strs(f, 'labels')) or 'none'} | "
           f"{cell(f['evidence']) or 'none'}" for f in op] or ["(none)"]
-    L += named_lines(draft, op)
+    L += answer_lines(draft, op) + named_lines(draft, op)
     L += ["", "HEADINGS OF THE BUYER'S DOCUMENTS (ref | title)"] + [f"{r} | {cell(h.get('title'))}" for r, h in draft.heading_of.items()]
     L += ["", "RESULTS OF YOUR LAST TURN"] + (last or ["(none: this is your first turn)"])
     L += ["", "SETTLED FINDINGS (id | state)"]
@@ -65,6 +65,19 @@ def files_lines(draft: Draft) -> list[str]:
         return []
     return ["", "FILES PARTS ARE RETURNED AS (name | parts | why)"] + [
         f"{cell(q.get('name'))} | {', '.join(labels_of(q.get('parts')))} | {cell(q.get('why'))}" for q in draft.returned_files()]
+
+
+def answer_lines(draft: Draft, op: list[Rec]) -> list[str]:
+    """The customer's answer to the open findings that carry one (`answer.py`); nothing when none does."""
+    given = [f for f in op if f.get("answer")]
+    if not given:
+        return []
+    L = ["", "THE CUSTOMER'S ANSWER (finding | the question asked | the options shown | their answer)"]
+    for f in given:
+        a = sub(f, "answer")
+        shown = "; ".join(f"{o['key']} {o['label']}" for o in recs(a, "options"))
+        L.append(f"{f['id']} | {cell(a.get('question'))} | {cell(shown)} | {cell(a.get('text'))}")
+    return L
 
 
 def named_lines(draft: Draft, op: list[Rec]) -> list[str]:
@@ -314,20 +327,22 @@ async def repair_outline(asker: Asker, draft: Draft) -> Rec:
     return report(draft, before, dropped, turns=turns)
 
 
-async def repair_turns(asker: Asker, draft: Draft) -> int:
-    """The turns of the agent: it sees the findings and the results of its last turn, and answers with calls. Returns the turns used."""
+async def repair_turns(asker: Asker, draft: Draft, *, step: str = "4b-repair", purpose: str = P_REPAIR,
+                       saying: str = "Fixing what the check found") -> int:
+    """The turns of the agent: it sees the findings and the results of its last turn, and answers with calls. Returns the turns used.
+    The step, the purpose of the calls and the progress line are the run's own; the application of an answer (`answer.py`) gives its own."""
     last: list[str] = []
     turns = 0
     for turn in range(1, REPAIR_TURNS + 1):
         if not open_findings(draft):
             break
-        asker.say(f"Fixing what the check found (turn {turn} of {REPAIR_TURNS})")
-        ans, _ = await asker.call(f"4b-repair-{turn}", REPAIR, message(draft, turn, last), purpose=P_REPAIR)
+        asker.say(f"{saying} (turn {turn} of {REPAIR_TURNS})")
+        ans, _ = await asker.call(f"{step}-{turn}", REPAIR, message(draft, turn, last), purpose=purpose)
         turns = turn
         calls = ans.get("calls") if ans is not None else None
         last = []
         if not isinstance(calls, list):
-            asker.fault(f"4b-repair-{turn}", "the answer has no list of calls")
+            asker.fault(f"{step}-{turn}", "the answer has no list of calls")
             last = ['your answer was not usable: send JSON only, exactly {"calls": [...]}; nothing was applied']
             continue
         if not calls:
@@ -376,7 +391,8 @@ def report(draft: Draft, before: Rec, dropped: list[Rec], *, turns: int) -> Rec:
             "questions": as_list(draft.questions), "review_dropped": as_list(dropped),
             "parts_before": len(recs(before, "parts")), "parts_after": len(recs(after, "parts")),
             "moved_items": moved, "places_added": draft.n_added, "places_removed": draft.n_removed, "items_moved": draft.n_moved,
-            "counts": {k: n for k, n in Counter(text(f, "state") for f in fs).items()}, "before_titles": titles(before), "after_titles": titles(after)}
+            "counts": {k: n for k, n in Counter(text(f, "state") for f in fs).items()}, "before_titles": titles(before), "after_titles": titles(after),
+            "before": before, "after": after}
 
 
 def titles(snapshot: Rec) -> list[Json]:

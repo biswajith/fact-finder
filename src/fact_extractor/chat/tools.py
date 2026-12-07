@@ -31,7 +31,7 @@ from .tools_read import (
 )
 from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
-from .tools_outline import get_outline_tool, outline_tool
+from .tools_outline import answer_outline_tool, get_outline_tool, outline_tool
 from .tools_table import table_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
@@ -112,6 +112,7 @@ TOOLS: tuple[Tool, ...] = (
     tool("calendar", A.CalendarArgs, calendar_tool, description=T.CALENDAR, label="Made a calendar"),
     tool("outline", A.OutlineArgs, outline_tool, description=T.OUTLINE, label="Made the outline"),
     tool("get_outline", A.GetOutlineArgs, get_outline_tool, description=T.GET_OUTLINE, label="Read the outline"),
+    tool("answer_outline", A.AnswerOutlineArgs, answer_outline_tool, description=T.ANSWER_OUTLINE, label="Answered the outline's question"),
     tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
     tool(ASK_CUSTOMER, A.AskCustomerArgs, ask_customer_tool, description=T.ASK_CUSTOMER, label="Asked you to choose"),
 )

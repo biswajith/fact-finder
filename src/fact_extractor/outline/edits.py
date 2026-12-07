@@ -11,7 +11,7 @@ import re
 from collections import Counter
 from collections.abc import Callable
 
-from ..domain.records import Rec, as_list, number, strs, text
+from ..domain.records import Rec, as_list, number, recs, strs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .draft import (FILE_KINDS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place)
@@ -529,12 +529,15 @@ def remove_place(draft: Draft, a: Rec) -> str:
 def ask_customer(draft: Draft, a: Rec) -> str:
     t = "ask_customer"
     q, kind = a["question"], a["kind"]
+    if draft.findings[text(a, "finding")].get("answer"):
+        raise Refuse(f"{t}: the customer already answered this finding: settle it by their answer with the other tools, or call no_change with the reason")
     if kind != "part":
         raise Refuse(f'{t}: kind must be "part" (the options are keys of parts of the outline); got {kind!r}')
     opts = check_options(draft, t, a["options"])
+    f = draft.findings[text(a, "finding")]
+    check_same_choice(draft, t, opts=opts, finding=text(f, "id"))
     question = check_question(t, q)
     check_names_no_option(draft, t, question, opts=opts)
-    f = draft.findings[text(a, "finding")]
     if any(x["finding"] == f["id"] for x in draft.questions):
         raise Refuse(f"{t}: finding {f['id']} already has a question; one question per finding")
     f["state"], f["reason"] = "asked", text(a, "reason").strip()
@@ -559,6 +562,14 @@ def check_options(draft: Draft, t: str, opts: Json) -> list[str]:
     if unknown:
         raise Refuse(f"{t}: options: no part {', '.join(repr(u) for u in unknown)}; use part keys of the outline ({', '.join(draft.keys())})")
     return names
+
+
+def check_same_choice(draft: Draft, t: str, *, opts: list[str], finding: str) -> None:
+    """A choice between these parts is asked once: another finding that ends in the same options waits on the same answer."""
+    for x in draft.questions:
+        if x["finding"] != finding and {text(o, "key") for o in recs(x, "options")} == set(opts):
+            raise Refuse(f"{t}: the customer is already asked to choose between {', '.join(opts)} (finding {x['finding']}); "
+                         "one question per choice. This finding waits on the same answer: call no_change for it with that as the reason.")
 
 
 def check_question(t: str, q: Json) -> str:

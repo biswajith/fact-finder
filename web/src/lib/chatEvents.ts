@@ -30,6 +30,12 @@ export type Ask = components['schemas']['AskView'];
 /** Which option of a card a click picked: sent with the message so the server need not read it from words. */
 export interface Choice { ask_id: string; option: string }
 
+/** Which option of an open question of a response outline a click picked (`option` is the option's key). */
+export type OutlineChoice = components['schemas']['OutlineChoiceIn'];
+
+/** What a click on a card sends with its message: the card's own choice, or an outline question's. Never both. */
+export type Pick = { choice: Choice } | { outline_choice: OutlineChoice };
+
 export interface ChatMessage {
   id: string;
   role: 'user' | 'assistant';

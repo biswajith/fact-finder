@@ -2,7 +2,9 @@
 """Score a saved outline run against an answer key. Offline, no model calls.
 
 Usage: python3 score_outline.py <key.yaml> <run_dir> [--json]
-Scores draft-before.json and draft-after.json of the run.
+       python3 score_outline.py <key.yaml> --record <o_....json> [--json]
+Scores draft-before.json and draft-after.json of a trial run, or repair.before and repair.after of the record the app stores
+(the reading comes from prescribed.found, the items from items, the questions from questions).
 """
 import collections
 import json
@@ -30,9 +32,19 @@ def load_items(run):
     return items
 
 
-def check_key(key, run, items):
-    reading = json.load(open(os.path.join(run, "1b-from-reading.json"), encoding="utf-8"))
-    labels = ["P%d" % i for i in range(1, len(reading["parts"]) + 1)]
+def load_record(path):
+    """The items, the number of prescribed parts and the drafts {name: draft} of a record the app stored."""
+    rec = json.load(open(path, encoding="utf-8"))
+    rep = rec.get("repair") or {}
+    found = (rec.get("prescribed") or {}).get("found")
+    if found is None or "before" not in rep or "after" not in rep:
+        die("%s has no prescribed.found / repair.before / repair.after: it was made before the record kept them" % path)
+    drafts = {"draft-before": rep["before"], "draft-after": {**rep["after"], "questions": rec.get("questions") or []}}
+    return rec["items"], len(found), drafts
+
+
+def check_key(key, n_parts, items):
+    labels = ["P%d" % i for i in range(1, n_parts + 1)]
     used = collections.Counter()
     for p in key["parts"]:
         used.update(p["source"])
@@ -47,7 +59,7 @@ def check_key(key, run, items):
         if n > 1:
             die("P label %s is used %d times in the key" % (lab, n))
         if lab not in labels:
-            die("P label %s is not in the run's 1b-from-reading.json" % lab)
+            die("P label %s is not among the prescribed parts of the run" % lab)
     ids = [p["id"] for p in key["parts"]]
     if len(set(ids)) != len(ids):
         die("duplicate part id")
@@ -366,23 +378,29 @@ def show(name, o):
 
 
 def main():
-    args = [a for a in sys.argv[1:] if not a.startswith("--")]
-    if len(args) != 2:
+    argv = sys.argv[1:]
+    record = argv[argv.index("--record") + 1] if "--record" in argv and argv.index("--record") + 1 < len(argv) else None
+    args = [a for a in argv if not a.startswith("--") and a != record]
+    if len(args) != (1 if record else 2) or ("--record" in argv and not record):
         print(__doc__)
         sys.exit(2)
     key = yaml.safe_load(open(args[0], encoding="utf-8"))
-    run = args[1]
-    items = load_items(run)
-    if not items:
-        die("no items found in items.md")
-    ids, topics = check_key(key, run, items)
     res = {}
-    for n in ("draft-before", "draft-after"):
-        f = os.path.join(run, n + ".json")
-        if os.path.exists(f):
-            res[n] = score(key, items, json.load(open(f, encoding="utf-8")), ids, topics)
-    if not res:
-        die("run has neither draft-before.json nor draft-after.json")
+    if record:
+        items, n_parts, drafts = load_record(record)
+    else:
+        run = args[1]
+        items = load_items(run)
+        n_parts = len(json.load(open(os.path.join(run, "1b-from-reading.json"), encoding="utf-8"))["parts"])
+        drafts = {n: json.load(open(os.path.join(run, n + ".json"), encoding="utf-8"))
+                  for n in ("draft-before", "draft-after") if os.path.exists(os.path.join(run, n + ".json"))}
+        if not items:
+            die("no items found in items.md")
+        if not drafts:
+            die("run has neither draft-before.json nor draft-after.json")
+    ids, topics = check_key(key, n_parts, items)
+    for n, d in drafts.items():
+        res[n] = score(key, items, d, ids, topics)
     if "--json" in sys.argv:
         print(json.dumps(res, indent=1, default=str))
     else:

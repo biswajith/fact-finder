@@ -44,14 +44,19 @@ def plan_answer(user: str) -> Rec:
 
 
 def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structure_answer(user),
-        place: Callable[[str, int], Rec | str] = lambda user, n: place_answer(user)) -> Scripted:
-    """A model that answers every step well. `structure(user, n)` and `place(user, n)` give the answer to the n-th ask (from 1) and may be
+        place: Callable[[str, int], Rec | str] = lambda user, n: place_answer(user),
+        plan: Callable[[str, int], Rec | str] = lambda user, n: plan_answer(user),
+        review_all: Rec = {"same": [], "file_of": []}, repair: Callable[[str, int], Rec | str] = lambda user, n: {"calls": []}) -> Scripted:
+    """A model that answers every step well. `structure(user, n)` and `place(user, n)` and `plan(user, n)` (n counts the asks of all parts) give the answer to the n-th ask (from 1) and may be
     replaced to give a bad one."""
-    seen = {"structure": 0, "place": 0}
+    seen = {"structure": 0, "place": 0, "plan": 0, "repair": 0}
 
     def reply(system: str, user: str) -> str:
-        if system in (REVIEW_ALL, REVIEW_PART, REPAIR):
-            out: Rec | str = {"same": [], "file_of": []} if system == REVIEW_ALL else {"findings": []} if system == REVIEW_PART else {"calls": []}
+        if system == REPAIR:
+            seen["repair"] += 1
+            out: Rec | str = repair(user, seen["repair"])
+        elif system in (REVIEW_ALL, REVIEW_PART):
+            out = review_all if system == REVIEW_ALL else {"findings": []}
         elif system == STRUCTURE:
             seen["structure"] += 1
             out = structure(user, seen["structure"])
@@ -60,7 +65,8 @@ def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structur
             out = place(user, seen["place"])
         else:
             assert system == PLAN
-            out = plan_answer(user)
+            seen["plan"] += 1
+            out = plan(user, seen["plan"])
         return out if isinstance(out, str) else json.dumps(out)
 
     return Scripted(completions=reply)

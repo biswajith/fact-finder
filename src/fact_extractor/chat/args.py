@@ -155,6 +155,16 @@ class OutlineArgs(Args):
     about: Annotated[str | None, Field(description=f"what the outline covers, in the customer's words, {OUTLINE_ABOUT[0]} to {OUTLINE_ABOUT[1]} characters; leave it out for the whole response", min_length=OUTLINE_ABOUT[0], max_length=OUTLINE_ABOUT[1])] = None
 
 
+ANSWER_WORDS = (1, 500)  # the fewest and most characters of the customer's own answer to an outline question
+
+
+class AnswerOutlineArgs(Args):
+    finding: Annotated[str, Field(description="the finding of the open question, as the outline's questions list it", min_length=1)]
+    option: Annotated[str | None, Field(description="the key of one of that question's options; give this or words, not both")] = None
+    words: Annotated[str | None, Field(description=f"the customer's own answer, {ANSWER_WORDS[0]} to {ANSWER_WORDS[1]} characters, when no option fits; give this or option, not both", min_length=ANSWER_WORDS[0], max_length=ANSWER_WORDS[1])] = None
+    outline_id: Annotated[str | None, Field(description="the ID of the outline the question is in (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
+
+
 class GetOutlineArgs(Args):
     outline_id: Annotated[str | None, Field(description="an outline ID as the outline tool returned it (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
     part: Annotated[str | None, Field(description="a part's key (S3): read that part in full; leave it out for the parts in order and the counts")] = None

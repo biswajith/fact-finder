@@ -6,6 +6,7 @@ documents only) finds the structure, places the items, takes part in the check a
 `make_outline` runs all of it and returns the record; `store_outline` keeps it with the bid. How it works: docs/outline-how-it-works.md.
 """
 
+from .answer import Answer, answer_question, answerable, check_answer
 from .errors import OutlineError
 from .gather import fingerprint, gather
 from .lists import build_lists
@@ -13,5 +14,5 @@ from .model import Item
 from .run import make_outline
 from .stored import latest_outline, outline_id, store_outline, stored_outline, stored_outlines
 
-__all__ = ["Item", "OutlineError", "build_lists", "fingerprint", "gather", "latest_outline", "make_outline", "outline_id",
-           "store_outline", "stored_outline", "stored_outlines"]
+__all__ = ["Answer", "Item", "OutlineError", "answer_question", "answerable", "build_lists", "check_answer", "fingerprint", "gather", "latest_outline",
+           "make_outline", "outline_id", "store_outline", "stored_outline", "stored_outlines"]

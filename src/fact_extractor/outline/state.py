@@ -30,8 +30,12 @@ class Run:
     first_faults: Counter[str] = field(default_factory=Counter)  # placing faults of the first ask, by what was wrong
     final_faults: Counter[str] = field(default_factory=Counter)  # and after asking again
     repair: Rec | None = None  # the report of the check and repair stage
-    questions: list[Rec] = field(default_factory=list)
-    plans: dict[str, Rec] = field(default_factory=dict)  # part key -> {"plan": the answer or None, "check": [faults]}
+    questions: list[Rec] = field(default_factory=list)  # the questions still open
+    answers: list[Rec] = field(default_factory=list)  # the customer's answers to the questions of the outlines this one was made from
+    answered_from: str = ""  # the ID of the outline the last answer was applied to
+    moved: list[str] = field(default_factory=list)  # the labels the repair moved itself
+    gone: dict[str, str] = field(default_factory=dict)  # a removed part's key -> the part its items went to
+    plans: dict[str, Rec] = field(default_factory=dict)  # part key -> {"plan": the answer or None, "check": [faults left], "first": [faults of the first ask]}
     part_items: dict[str, list[Entry]] = field(default_factory=dict)
     group_rules: dict[str, list[Entry]] = field(default_factory=dict)
     where: dict[str, str] = field(default_factory=dict)  # label -> bucket

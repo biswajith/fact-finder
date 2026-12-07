@@ -141,9 +141,18 @@ class ChoiceIn(Wire):
     option: str
 
 
+class OutlineChoiceIn(Wire):
+    """A click on a button of an open question of a stored outline: the outline, the question's `finding` and the option's `key`."""
+
+    outline_id: str
+    finding: str
+    option: str
+
+
 class ChatIn(Wire):
     message: str
     choice: ChoiceIn | None = None
+    outline_choice: OutlineChoiceIn | None = None  # not together with `choice`
 
 
 # --- responses --------------------------------------------------------------------------------------
@@ -447,9 +456,20 @@ class OutlinePartView(Wire):
     items: int  # the requirements, criteria and gates placed in it
 
 
+class OutlineOptionView(Wire):
+    key: str
+    label: str
+
+
 class OutlineQuestionView(Wire):
+    finding: str  # names the question when it is answered
     question: str
-    options: list[str]  # the labels of the choices
+    options: list[OutlineOptionView]
+
+
+class OutlineAnswerView(Wire):
+    question: str
+    answer: str  # the option's label or the customer's words
 
 
 class OutlineCountsView(Wire):
@@ -465,7 +485,9 @@ class OutlineOut(Wire):
     about: str
     created: str
     parts: list[OutlinePartView]
-    questions: list[OutlineQuestionView]
+    questions: list[OutlineQuestionView]  # the open ones
+    answers: list[OutlineAnswerView]  # the questions the customer answered on the way to this outline; empty for an older one
+    answerable: bool  # this is the bid's latest outline and one of its questions can be answered
     counts: OutlineCountsView
     changes: int  # edits the repair made
     faults: int  # steps that failed

@@ -33,7 +33,7 @@ Rules the owner set, which every step follows:
 | Chat tools `outline` and `get_outline`, the `[[outline:ID]]` block, the routes that read a stored outline, the web card and the download | `chat/tools_outline.py`, `api/chat.py`, `web/src/chat/OutlineBlock.tsx` | In the app. |
 | Trial script and page of a run | `poc/outline/outline_trial.py`, `render_outline.py` | Kept as the record the port was checked against. Frozen: do not change it. |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` | Drafted by a model from the RFPs. **Not yet checked by a person** (`checked_by` is empty). |
-| Scorer | `poc/outline/score_outline.py` | Trial, offline. It reads a trial run folder, not the app's stored record. |
+| Scorer | `poc/outline/score_outline.py` | Offline. It reads a trial run folder, or the app's stored record (`--record`). |
 | Every edit tool with good and bad input | `poc/outline/repair_harness.py`, `tests/outline/test_outline_edits.py` | Offline. |
 
 The saved runs (prompts, answers, outlines before and after repair) are in the scratch folder
@@ -118,13 +118,20 @@ statement of fact); risks; and whether to divide the part into subsections (a fo
 answers on several topics; an attachment or table never).
 
 **Code checks:** every item of the part appears once; a criterion is never given as an item; no item is lost in a
-split.
+split. A plan with faults (or no answer) is asked again once, with its earlier answer and the faults; the second answer is
+the one kept, and what is still wrong stays in the part's `plan_faults`.
 
 ### Step 6: write (code)
 
 `outline.md`, `items.md` (every item and where it went), `report.json` (counts, faults, calls, the repair record),
 `draft-before.json` and `draft-after.json` (the outline before and after repair), and every prompt and answer under
 `steps/`.
+
+The app keeps the same in one stored record (`chat/outlines/<id>.json`), and since 2026-12-06 it keeps what the scorer
+needs: each part has `from` (the prescribed items, P labels, it comes from); the top level has `returned_as` (the files, as
+the draft holds them after repair: label, name, parts, why); `prescribed.found` is the list of prescribed parts with their P
+labels; `repair.before` and `repair.after` are the outline before the review and at the end (parts, returned_as, not_parts,
+groups, criteria_whole, placements). The record's `items` and `questions` complete it.
 
 ## 5. The check and repair stage
 
@@ -255,9 +262,10 @@ calls are the check and repair stage.
 | 5 | The first draft varies between runs (Durham: 16, 18, 19, 20 parts with the same wording) | Durham | Not planned: the structure step is frozen and the repair stage is meant to absorb this. Not yet measured. |
 | 6 | K3 matches the words "Section N" literally. It cannot tell a section of the buyer's document from a section of the response | Caldera | Open |
 | 7 | A structure answer came back empty twice: the app caps a completion at 8,000 tokens, thinking included, and Durham's input is large | Durham | **Fixed for the outline's own calls:** every outline call asks for 32,000 tokens (`outline/texts.MAX_TOKENS`). The rest of the app keeps the 8,000 default; a cap per kind of call is still open. |
-| 8 | Planning now and then loses an item in a split, or lists a criterion as an item (0 to 3 parts a run) | both | Reported as a fault; not asked again |
+| 8 | Planning now and then loses an item in a split, or lists a criterion as an item (0 to 3 parts a run) | both | **Fixed 2026-12-06.** Planning asks again once, as the structure step does: same input, its earlier answer and the faults (step `5-plan-again-<part>`). A first-pass fault is recorded as `first pass: ...`; what is still wrong after the second answer stays in the part's `plan_faults` |
 | 9 | The old 20-page limit is still handed over beside the addendum's 22 | Caldera | A reading bug, not the outline's: `chat_improvement_todo.md` C7 |
 | 10 | Neither open rule of the keys ended in a question | both | See 8.2 below |
+| 11 | Two findings about the same pair of parts each ended in `ask_customer` with the same options, so the customer got one question twice in different words | Durham (the app run) | **Fixed 2026-12-06.** `ask_customer` refuses a choice between the same set of parts (order ignored) that is already asked in this draft, names that finding, and tells the agent to call `no_change` for this one |
 
 ## 8. What is missing
 
@@ -269,13 +277,20 @@ replay of both recorded runs. What is still not there:
 
 - **No recorded answers for the Java port.** The recorded runs are in the scratch folder, which is temporary.
 - **The edit tools are not offered to the customer.** Only the repair agent calls them.
-- **No change of the outline in the customer's words**, and no answer to a question the outline asks (8.2, 8.3).
+- **No change of the outline in the customer's words** (8.3). A question the outline asks can be answered (8.2).
 - **The cost is not shown before the run.** `outline` takes several minutes and about 45 model calls; the customer sees only
   its progress lines.
 
-### 8.2 The question does not come back
+### 8.2 The question comes back
 
-- `ask_customer` records a question; nobody can answer it, and an answer changes nothing.
+Built 2026-12-07 (`outline/answer.py`):
+
+- `ask_customer` records a question; the customer's answer (an option's key, or their own words) is applied by the same repair
+  agent, with the same tools and prompt, on the draft rebuilt from the stored record. The answered finding ends `fixed` or `left`;
+  if it cannot be settled nothing is stored. Only the parts that changed are planned again. The result is a new outline
+  (`answered_from`, `answers`); the old one stays. Refused with a precise message: an outline made before answers were
+  supported, a finding with no open question, a bad option or words, a bid that changed since the outline was made.
+- "None of these" is not an answer: the page only puts the cursor in the message box; the customer then answers in words.
 - The chat's `ask_customer` has no kind "part" yet.
 - The agent is not made to ask when the documents do not settle something. On Durham it added the Section 4 items to
   the template part as well, which is safe, but the key says the right outcome is a question.
@@ -313,8 +328,9 @@ replay of both recorded runs. What is still not there:
 3. **Fix faults 1 to 3** (section 7) and score again. Code only, no wording.
 4. **Measure the spread.** Three runs per bid, scored, to learn how much the first draft varies and whether the repair
    narrows it. This costs model calls, so it needs a yes.
-5. **Close the question loop.** Give the chat's `ask_customer` the kind "part"; apply the customer's pick as a tool
-   call (merge, place, or leave); let "None of these" keep the finding open with the customer's words.
+5. **Close the question loop.** Done 2026-12-07 (`outline/answer.py`, chat tool `answer_outline`, buttons on the outline card):
+   the customer's pick or words are applied by the repair agent as tool calls (merge, place, or leave) on the stored
+   outline, and the result is a new outline. Still open: the chat's `ask_customer` has no kind "part".
 6. **Make "ask when the documents do not settle it" a code rule where it can be one.** For example: a K3 finding whose
    part is returned as a file that was not uploaded cannot be closed by `add_place` alone; it also needs a question or
    an upload.
@@ -352,5 +368,5 @@ replay of both recorded runs. What is still not there:
 | Trial script, renderer, scorer, tool harness | `poc/outline/outline_trial.py`, `render_outline.py`, `score_outline.py`, `repair_harness.py` |
 | Latest recorded runs (the port was checked against them) | `/tmp/claude-1000/s/934055397088/scratchpad/trial-durham13`, `trial-caldera12` (temporary) |
 | Run the trial offline | `OPENAI_API_KEY= uv run python poc/outline/outline_trial.py <copy of runs> <bid> <out> --fake` |
-| Score a run | `python3 poc/outline/score_outline.py evals/outline/<bid>.yaml <run folder>` |
+| Score a run | `python3 poc/outline/score_outline.py evals/outline/<bid>.yaml <run folder>` or `... --record <o_id.json>` for a stored record |
 | Page of a run | `python3 poc/outline/render_outline.py <run folder> <out.html> "<title>"` |

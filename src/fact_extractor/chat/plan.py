@@ -25,7 +25,7 @@ from typing import Protocol
 from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
 from ..text.templates import fill
-from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, PICKED_PROMPT, READ_FACTS
+from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, OUTLINE_PICKED_PROMPT, PICKED_PROMPT, READ_FACTS
 
 VERDICTS = ("approve", "revise", "cancel", "new_request")
 AWAITING = "awaiting_approval"
@@ -224,6 +224,12 @@ def asked_prompt(question: str, facts: Sequence[Rec]) -> str:
 def picked_prompt(option: str, label: str) -> str:
     """What the answer is sent when it is a click on a button of the chat's own card: the key or fact ID picked, and its label."""
     return fill(PICKED_PROMPT, option=option, label=label)
+
+
+def outline_picked_prompt(outline_id: str, question: Rec, option: Rec) -> str:
+    """What the answer is sent when it is a click on a button of an outline's open question: which outline, question and option."""
+    return fill(OUTLINE_PICKED_PROMPT, outline_id=outline_id, question=text(question, "question"), finding=text(question, "finding"),
+                option=text(option, "key"), label=text(option, "label"))
 
 
 def is_no_revision(steps: Sequence[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> bool:

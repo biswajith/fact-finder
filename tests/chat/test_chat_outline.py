@@ -198,12 +198,13 @@ async def test_get_outline_says_stale_when_a_fact_changed_after_the_outline_was_
     assert again["stale"] is True and again["outline_id"] == got["outline_id"] and text(again, "marker") == got["marker"]
 
 
-def test_the_open_questions_are_told_with_the_labels_of_their_options():
+def test_the_open_questions_are_told_with_their_finding_and_the_keys_and_labels_of_their_options():
     from fact_extractor.chat.tools_outline import _summary
 
     record = {"id": "o_0123456789", "parts": [], "totals": {"requirement": {"left_out": 2, "not_placed": 1}, "gate": {"left_out": 1, "not_placed": 0}},
-              "questions": [{"question": "Which part holds the form?", "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
+              "questions": [{"question": "Which part holds the form?", "finding": "f1", "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
               "faults": [{"step": "x", "fault": "y"}]}
     assert _summary(record) == {"outline_id": "o_0123456789", "parts": [], "left_out": 3, "not_placed": 1, "faults": 1,
-                                "questions": [{"question": "Which part holds the form?", "options": ["S1 Technical", "S2 Price"]}],
+                                "questions": [{"finding": "f1", "question": "Which part holds the form?",
+                                               "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
                                 "marker": "[[outline:o_0123456789]]"}

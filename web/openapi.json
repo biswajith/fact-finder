@@ -648,6 +648,16 @@
           "message": {
             "title": "Message",
             "type": "string"
+          },
+          "outline_choice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutlineChoiceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           }
         },
         "required": [
@@ -2698,6 +2708,50 @@
         "title": "OptionView",
         "type": "object"
       },
+      "OutlineAnswerView": {
+        "additionalProperties": false,
+        "properties": {
+          "answer": {
+            "title": "Answer",
+            "type": "string"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "answer"
+        ],
+        "title": "OutlineAnswerView",
+        "type": "object"
+      },
+      "OutlineChoiceIn": {
+        "additionalProperties": false,
+        "description": "A click on a button of an open question of a stored outline: the outline, the question's `finding` and the option's `key`.",
+        "properties": {
+          "finding": {
+            "title": "Finding",
+            "type": "string"
+          },
+          "option": {
+            "title": "Option",
+            "type": "string"
+          },
+          "outline_id": {
+            "title": "Outline Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "outline_id",
+          "finding",
+          "option"
+        ],
+        "title": "OutlineChoiceIn",
+        "type": "object"
+      },
       "OutlineCountsView": {
         "additionalProperties": false,
         "properties": {
@@ -2722,6 +2776,25 @@
         "title": "OutlineCountsView",
         "type": "object"
       },
+      "OutlineOptionView": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "label"
+        ],
+        "title": "OutlineOptionView",
+        "type": "object"
+      },
       "OutlineOut": {
         "additionalProperties": false,
         "description": "A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows.",
@@ -2729,6 +2802,17 @@
           "about": {
             "title": "About",
             "type": "string"
+          },
+          "answerable": {
+            "title": "Answerable",
+            "type": "boolean"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineAnswerView"
+            },
+            "title": "Answers",
+            "type": "array"
           },
           "changes": {
             "title": "Changes",
@@ -2770,6 +2854,8 @@
           "created",
           "parts",
           "questions",
+          "answers",
+          "answerable",
           "counts",
           "changes",
           "faults"
@@ -2822,9 +2908,13 @@
       "OutlineQuestionView": {
         "additionalProperties": false,
         "properties": {
+          "finding": {
+            "title": "Finding",
+            "type": "string"
+          },
           "options": {
             "items": {
-              "type": "string"
+              "$ref": "#/components/schemas/OutlineOptionView"
             },
             "title": "Options",
             "type": "array"
@@ -2835,6 +2925,7 @@
           }
         },
         "required": [
+          "finding",
           "question",
           "options"
         ],
@@ -5471,7 +5562,7 @@
         "summary": "Get Chat"
       },
       "post": {
-        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,\nchanged, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on\nanything else is refused with 400.",
+        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,\nchanged, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on\nan option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.",
         "operationId": "post_chat_api_bids__bid__chat_post",
         "parameters": [
           {

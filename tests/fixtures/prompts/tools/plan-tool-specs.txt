@@ -963,7 +963,7 @@
   "type": "function",
   "function": {
    "name": "outline",
-   "description": "Make the outline of the response: its parts in the buyer's order, where each requirement and pass/fail condition is answered, and what to write in each part. You give it no facts: code gathers every requirement, scoring criterion and pass/fail condition of the bid and the parts the buyer prescribes, and the outline is built, checked and corrected from the buyer's documents alone. about says what the outline covers (1 to 80 characters); leave it out for the whole response. It takes several minutes, and the customer sees its progress. It returns the outline's ID, its parts in order (key, title, kind, proposed when the buyer does not prescribe it, the files it is returned as, how many items it holds), how many items were left out (left_out) or could not be placed (not_placed), the questions the check could not settle from the documents (questions), how many steps had a fault (faults), and the marker; the customer sees the stored outline and can download it. Put the marker on a line of its own in your reply, do not list the parts again, and say how many items were left out or not placed and what the open questions are. Call it alone, never with another tool in the same reply. Use it only when the customer asks for an outline of the response or proposal, or for what to write in each part.",
+   "description": "Make the outline of the response: its parts in the buyer's order, where each requirement and pass/fail condition is answered, and what to write in each part. You give it no facts: code gathers every requirement, scoring criterion and pass/fail condition of the bid and the parts the buyer prescribes, and the outline is built, checked and corrected from the buyer's documents alone. about says what the outline covers (1 to 80 characters); leave it out for the whole response. It takes several minutes, and the customer sees its progress. It returns the outline's ID, its parts in order (key, title, kind, proposed when the buyer does not prescribe it, the files it is returned as, how many items it holds), how many items were left out (left_out) or could not be placed (not_placed), the questions the check could not settle from the documents (questions: each with its finding, the question and its options, each a key and a label), how many steps had a fault (faults), and the marker; the customer sees the stored outline and can download it. Put the marker on a line of its own in your reply, do not list the parts again, and say how many items were left out or not placed and what the open questions are; the customer can answer one with answer_outline. Call it alone, never with another tool in the same reply. Use it only when the customer asks for an outline of the response or proposal, or for what to write in each part.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -980,7 +980,7 @@
   "type": "function",
   "function": {
    "name": "get_outline",
-   "description": "Read an outline the outline tool stored; it does not make one. outline_id is the ID that tool returned; leave it out for the latest one. Without part it returns the parts in order, the counts, the open questions, the marker, and stale: true when the bid has changed since the outline was made. part is a part's key (S3): it returns that part in full, with what to write in it and every item placed in it. Use it to answer a question about an outline already made.",
+   "description": "Read an outline the outline tool stored; it does not make one. outline_id is the ID that tool returned; leave it out for the latest one. Without part it returns the parts in order, the counts, the open questions (each with its finding, the question and its options, each a key and a label), the marker, and stale: true when the bid has changed since the outline was made. part is a part's key (S3): it returns that part in full, with what to write in it and every item placed in it. Use it to answer a question about an outline already made.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -994,6 +994,37 @@
      }
     },
     "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "answer_outline",
+   "description": "Answer one open question of an outline, the kind the outline or get_outline tool lists under questions: the check could not settle it from the buyer's documents, and the customer settles it. Use it when the customer picks an option of an open question (a button, or their words naming one) or answers it in their own words. finding is the question's finding, as listed. Give exactly one of option (the key of one of that question's options) and words (the customer's own answer, 1 to 500 characters, only when no option fits it). outline_id is the outline the question is in; leave it out for the latest outline: only the latest outline of the bid can be answered, and an outline that cannot be answered (the bid has changed since it was made, for one) is refused with the reason. It applies the answer, checks the outline again and stores a new outline (the old one stays stored); it takes several minutes, and the customer sees its progress. It returns the same summary as the outline tool for the new outline (its ID, parts, counts, the questions still open, the marker) and answered: the question, the answer as recorded and what was done (did). Put the new marker on a line of its own in your reply, say what was done, and say what is still open. Call it alone, never with another tool in the same reply. Do not use it to change a fact: the answer settles where the outline places things, not what a fact says.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "finding": {
+      "type": "string",
+      "description": "the finding of the open question, as the outline's questions list it"
+     },
+     "option": {
+      "type": "string",
+      "description": "the key of one of that question's options; give this or words, not both"
+     },
+     "words": {
+      "type": "string",
+      "description": "the customer's own answer, 1 to 500 characters, when no option fits; give this or option, not both"
+     },
+     "outline_id": {
+      "type": "string",
+      "description": "the ID of the outline the question is in (o_ and ten hex digits); leave it out for the latest outline"
+     }
+    },
+    "required": [
+     "finding"
+    ]
    }
   }
  },

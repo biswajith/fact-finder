@@ -1,20 +1,22 @@
 import { useId } from 'react';
 import { Button } from '@adobe/react-spectrum';
-import type { Ask } from '../lib/chatEvents';
 import styles from './AskCard.module.css';
+
+/** What the card draws of a question: the words and the options (`detail` is optional). */
+export interface Asked { question: string; options: { id: string; label: string; detail?: string }[] }
 
 /** What the chat does with a card: whether it can still be answered, the option the next message picked, and the two ways to answer. */
 export interface AskActions {
   live: boolean;
   /** The id of the option the customer picked, or null when they typed an answer or none yet. */
   picked: string | null;
-  onPick: (option: Ask['options'][number]) => void;
+  onPick: (option: Asked['options'][number]) => void;
   /** "None of these": the customer writes their own answer. */
   onNone: () => void;
 }
 
 /** The question a reply ends with, one button for each option (its label, and below it where it comes from), and "None of these". */
-export function AskCard({ ask, actions }: { ask: Ask; actions: AskActions }) {
+export function AskCard({ ask, actions }: { ask: Asked; actions: AskActions }) {
   const id = useId();
   const { live, picked } = actions;
   return (

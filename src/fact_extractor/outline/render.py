@@ -82,6 +82,10 @@ def _checked(wr: _Writer) -> None:
         wr.w += ["", f"- {q['question']} (finding {q['finding']})"] + [f"  - {o['label']}" for o in recs(q, "options")] + ["  - None of these"]
     if not recs(rep, "questions"):
         wr.w.append("- none")
+    if wr.run.answers:
+        wr.w += ["", "### Answered questions"]
+        for a in wr.run.answers:
+            wr.w += ["", f"- {a['question']} (finding {a['finding']})", f"  - Answer: {a['answer']}"]
     wr.w += ["", "### Findings left as they are", *_finding_lines(findings)]
 
 

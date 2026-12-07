@@ -4,16 +4,16 @@ the progress lines and the counts. No real model is called."""
 from __future__ import annotations
 
 import pytest
-from runkit import LEFT_OUT, bid, bot, outline_of, place_answer, structure_answer
+from runkit import LEFT_OUT, bid, bot, outline_of, place_answer, plan_answer, structure_answer
 
 from fact_extractor.domain.records import recs, strs, sub, text
 from fact_extractor.outline import OutlineError
 from fact_extractor.outline.gather import LABEL
 from fact_extractor.outline.stored import store_outline, stored_outline
-from fact_extractor.outline.texts import PLACE, STRUCTURE
+from fact_extractor.outline.texts import PLACE, PLAN, STRUCTURE
 
-FIELDS = ["about", "created", "built_from", "model", "parts", "groups", "not_parts", "items", "totals", "questions", "repair", "faults", "calls",
-          "prescribed", "markdown"]
+FIELDS = ["about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "totals", "questions", "repair", "faults", "calls",
+          "prescribed", "answers", "answered_from", "resume", "markdown"]
 
 
 def adds_up(record) -> None:
@@ -31,9 +31,15 @@ async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_pa
         ("S1", "3 Technical", "section", False, ""), ("S2", "4 Management", "section", False, ""), ("S3", "Form P Price form", "section", False, "")]
     s1 = record["parts"][0]
     assert s1["items"] == ["R1", "R2", "R3", "R4", "R6", "R7", "C1", "C2", "G1", "G2", "G3"] and record["parts"][1]["items"] == []
-    assert s1["limit"] == "" and set(s1) == {"key", "title", "kind", "proposed", "limit", "group", "buyer_words", "returned_as", "items", "rules",
+    assert s1["limit"] == "" and set(s1) == {"key", "title", "kind", "proposed", "limit", "from", "group", "buyer_words", "returned_as", "items", "rules",
                                              "plan", "plan_faults"}
     assert sub(s1, "plan")["what_it_is"] == "A part" and s1["plan_faults"] == [] and record["parts"][1]["plan"]["items"] == []
+    assert [p["from"] for p in record["parts"]] == [["P1"], ["P2"], ["P3"]] and record["returned_as"] == []
+    found = record["prescribed"]["found"]
+    assert [q["label"] for q in found] == ["P1", "P2", "P3"] and record["prescribed"]["parts"] == 3 and "title" in found[0]
+    before, after = record["repair"]["before"], record["repair"]["after"]
+    assert [p["key"] for p in before["parts"]] == [p["key"] for p in after["parts"]] == ["S1", "S2", "S3"]
+    assert set(after) == {"parts", "returned_as", "not_parts", "groups", "criteria_whole", "placements"} and after["placements"]["R1"]["places"] == ["S1"]
     left = next(i for i in record["items"] if i["label"] == LEFT_OUT)
     assert (left["places"], left["status"], left["where"], left["reason"]) == ([], "left out", "left_out", "it is not about the response")
     assert {i["where"] for i in record["items"] if i["label"] != LEFT_OUT} == {"in_parts"}
@@ -95,6 +101,54 @@ async def test_an_item_the_model_does_not_answer_is_asked_again_and_counted_as_n
     assert (r2["where"], r2["places"], r2["status"]) == ("not_placed", [], "")
     assert record["totals"]["requirement"]["not_placed"] == 1
     adds_up(record)
+
+
+def _loses_r1(user):
+    """A plan of the first part that leaves out the item R1."""
+    ans = plan_answer(user)
+    ans["items"] = [r for r in ans["items"] if r["label"] != "R1"]
+    return ans
+
+
+def _is_first_ask_of_s1(user):
+    return user.split("\n")[1].startswith("S1 | ") and "YOUR EARLIER ANSWER" not in user
+
+
+def _plan_asks(model, key="S1"):
+    """What the model was sent to plan one part: the part is the second line of the input."""
+    return [u for s, u in model.asked if s == PLAN and u.split("\n")[1].startswith(f"{key} | ")]
+
+
+async def test_a_plan_that_loses_an_item_is_asked_again_once_and_the_second_answer_is_kept(tmp_path):
+    model = bot(plan=lambda user, n: _loses_r1(user) if _is_first_ask_of_s1(user) else plan_answer(user))
+    record = await outline_of(model, tmp_path)
+    asked = _plan_asks(model)
+    assert len(asked) == 2 and asked[1].startswith(asked[0]) and "YOUR EARLIER ANSWER" in asked[1]
+    assert "items omitted from 'items': R1" in asked[1].split("FAULTS IN YOUR EARLIER ANSWER")[1]
+    s1 = record["parts"][0]
+    assert s1["plan_faults"] == [] and [r["label"] for r in s1["plan"]["items"]].count("R1") == 1
+    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1"]
+    assert record["calls"]["5-plan"] == 4
+    adds_up(record)
+
+
+async def test_a_plan_that_is_still_faulty_after_the_second_ask_keeps_its_faults(tmp_path):
+    model = bot(plan=lambda user, n: _loses_r1(user) if user.split("\n")[1].startswith("S1 | ") else plan_answer(user))
+    record = await outline_of(model, tmp_path)
+    assert len(_plan_asks(model)) == 2
+    assert record["parts"][0]["plan_faults"] == ["items omitted from 'items': R1"]
+    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1",
+                                                                                   "items omitted from 'items': R1"]
+
+
+async def test_a_plan_with_no_answer_is_asked_again_and_a_clean_plan_is_asked_once(tmp_path):
+    model = bot(plan=lambda user, n: "not json" if _is_first_ask_of_s1(user) else plan_answer(user))
+    record = await outline_of(model, tmp_path)
+    assert len(_plan_asks(model)) == 2 and record["parts"][0]["plan_faults"] == []
+    clean = _plan_asks(model, "S2")
+    assert len(clean) == 1 and "YOUR EARLIER ANSWER" not in clean[0]
+    assert "(empty)" not in _plan_asks(model)[1] and "not json" in _plan_asks(model)[1]
+    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"][1:] == ["first pass: the call gave nothing usable"]
 
 
 async def test_an_internal_fact_in_a_prompt_stops_the_run_before_any_call(tmp_path):

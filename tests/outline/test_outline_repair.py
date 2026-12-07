@@ -190,6 +190,21 @@ def test_the_loop_checks_then_repairs_and_reports_what_it_did():
     assert d.placements["R5"]["places"] == ["S1", "S3"]
 
 
+def test_a_second_finding_that_ends_in_the_same_choice_is_refused_and_left():
+    d = draft()
+    i = ids(refreshed())
+    ask = {"kind": "part", "options": ["S1", "S3"]}
+    turn1 = {"calls": [call("ask_customer", i["K3"], question="Which part answers it?", **ask),
+                       call("ask_customer", i["K2"], question="Which one is the file?", **{**ask, "options": ["S3", "S1"]})]}
+    turn2 = {"calls": [call("no_change", i["K2"], reason="it waits on the answer to the same choice")]}
+    a, _ = asker(by_prompt(repair=[turn1, turn2, {"calls": []}]))
+    out = run(repair_outline(a, d))
+    assert [r["message"].split(";")[0] for r in out["refusals"]] == [
+        f"ask_customer: the customer is already asked to choose between S3, S1 (finding {i['K3']})"]
+    assert d.findings[i["K2"]]["state"] == "left" and d.findings[i["K3"]]["state"] == "asked"
+    assert [q["finding"] for q in out["questions"]] == [i["K3"]]
+
+
 def test_the_agent_is_asked_with_the_repair_prompt_and_the_message_of_the_turn():
     d = refreshed()
     first = message(d, 1, [])

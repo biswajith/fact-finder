@@ -27,7 +27,7 @@ from .render import render_outline
 from .repair import repair_outline
 from .shaping import check_criteria, check_structure, criteria_answers, groups_of, labels_of, returned_by_part, structure_input
 from .state import BUCKETS, Run
-from .texts import FIND, P_FIND, P_PLACE, P_PLACE_AGAIN, P_PLAN, P_STRUCTURE, PLACE, PLAN, STRUCTURE
+from .texts import FIND, P_FIND, P_PLACE, P_PLACE_AGAIN, P_PLAN, P_PLAN_AGAIN, P_STRUCTURE, PLACE, PLAN, STRUCTURE
 
 NOTHING = "the call gave nothing usable"  # a part's plan
 NO_FIND = "the find call gave nothing usable"
@@ -144,20 +144,31 @@ async def _place(run: Run) -> None:
 
 
 # ---- step 4b: check and repair
-async def _repair(run: Run) -> None:
-    g, s = run.gathered, run.structure
-    info: dict[str, Rec] = {x.label: {"heading": x.heading, "text": one_line(x.item.text), "kind": x.item.list, "hint": x.hint} for x in g.items}
-    draft = Draft(run.parts, run.groups, items(s, "returned_as"), items(s, "not_parts"), run.placed, items(s, "attachments"),
-                  strs(s, "criteria_whole"), info, g.headings, g.units_by_doc)
-    run.repair = await repair_outline(run.asker, draft)
+def items_info(g: Gathered) -> dict[str, Rec]:
+    """What the repair agent and the reviewers are shown of each item: its heading, its text, its list and what the matrix says."""
+    return {x.label: {"heading": x.heading, "text": one_line(x.item.text), "kind": x.item.list, "hint": x.hint} for x in g.items}
+
+
+def take_draft(run: Run, draft: Draft) -> None:
+    """The outline as the repair left it becomes the run's parts, groups, placements and structure."""
+    s = run.structure
     run.parts, run.groups, run.placed, run.questions = draft.parts, draft.groups, draft.placements, draft.questions
+    run.moved, run.gone = sorted(draft.moved), dict(draft.gone)
     s.update({"parts": as_list(draft.parts), "groups": as_list(draft.groups), "returned_as": draft.returned_as,
               "not_parts": draft.not_parts, "criteria_whole": as_list(draft.criteria_whole)})
     run.returned = returned_by_part(s)
 
 
+async def _repair(run: Run) -> None:
+    g, s = run.gathered, run.structure
+    draft = Draft(run.parts, run.groups, items(s, "returned_as"), items(s, "not_parts"), run.placed, items(s, "attachments"),
+                  strs(s, "criteria_whole"), items_info(g), g.headings, g.units_by_doc)
+    run.repair = await repair_outline(run.asker, draft)
+    take_draft(run, draft)
+
+
 # ---- step 5: what to write in each part
-def _sort_items(run: Run) -> None:
+def sort_items(run: Run) -> None:
     """Which items sit in each part, which are rules of a group, and the bucket each went to."""
     run.part_items = {text(p, "key"): [] for p in run.parts}
     run.group_rules = {text(g, "key"): [] for g in run.groups}
@@ -172,29 +183,48 @@ def _sort_items(run: Run) -> None:
     run.still = [x.label for x in run.gathered.items if x.label not in run.placed]
 
 
-async def _plan_part(run: Run, part: Rec, sem: asyncio.Semaphore) -> None:
+def _plan_checks(part: Rec, plan: Rec | None, *, entries: Sequence[Entry], rules: Sequence[Entry]) -> list[str]:
+    if not plan:
+        return [NOTHING]
+    return check_plan(plan, [x.label for x in entries], text(part, "kind"), rule_labels=[x.label for x in rules])
+
+
+async def plan_part(run: Run, part: Rec, sem: asyncio.Semaphore) -> None:
     k = text(part, "key")
     async with sem:
         entries = run.part_items[k]
         g = next((g for g in run.groups if k in labels_of(g.get("parts"))), None)
         rules = run.group_rules.get(text(g, "key"), []) if g else []
         user = plan_input(part, entries, run.gathered.headings, group=g, rules=rules, returned=run.returned.get(k, []))
-        ans, _ = await run.asker.call(f"5-plan-{k}", PLAN, user, purpose=P_PLAN)
-        check = check_plan(ans, [x.label for x in entries], text(part, "kind"), rule_labels=[x.label for x in rules]) if ans else [NOTHING]
-        run.plans[k] = {"plan": ans, "check": as_list(check)}
+        ans, raw = await run.asker.call(f"5-plan-{k}", PLAN, user, purpose=P_PLAN)
+        check = _plan_checks(part, ans, entries=entries, rules=rules)
+        first: list[str] = []
+        if check:  # asked again once, the second answer is the one kept
+            first = check
+            ans, _ = await run.asker.call(f"5-plan-again-{k}", PLAN, _ask_again(user, raw, check), purpose=P_PLAN_AGAIN)
+            check = _plan_checks(part, ans, entries=entries, rules=rules)
+        run.plans[k] = {"plan": ans, "check": as_list(check), "first": as_list(first)}
 
 
 async def _plan(run: Run) -> None:
     run.asker.say(f"Writing what goes in each of the {len(run.parts)} parts")
+    await plan_parts(run, run.parts)
+
+
+async def plan_parts(run: Run, parts: Sequence[Rec]) -> None:
+    """Plan these parts, a few at a time, and keep the faults of each in the order of the parts."""
     sem = asyncio.Semaphore(PLAN_AT_ONCE)
-    await asyncio.gather(*(_plan_part(run, p, sem) for p in run.parts))
-    for p in run.parts:  # in the order of the parts, not of the answers
-        for c in strs(run.plans[text(p, "key")], "check"):
-            run.asker.fault(f"5-plan-{text(p, 'key')}", c)
+    await asyncio.gather(*(plan_part(run, p, sem) for p in parts))
+    for p in parts:  # in the order of the parts, not of the answers
+        k = text(p, "key")
+        for c in strs(run.plans[k], "first"):
+            run.asker.fault(f"5-plan-{k}", f"first pass: {c}")
+        for c in strs(run.plans[k], "check"):
+            run.asker.fault(f"5-plan-{k}", c)
 
 
 # ---- step 6: the record
-def _totals(run: Run) -> None:
+def add_totals(run: Run) -> None:
     for lst in LABEL:
         labs = [x.label for x in run.gathered.items if x.item.list == lst]
         n = {b: sum(1 for lab in labs if run.where.get(lab) == b) for b in BUCKETS}
@@ -211,26 +241,34 @@ def _item_record(run: Run, x: Entry) -> Rec:
             "reason": text(p, "reason") if p else "", "where": run.where.get(x.label, "not_placed")}
 
 
-def _part_record(run: Run, p: Rec) -> Rec:
+def part_record(run: Run, p: Rec) -> Rec:
     k = text(p, "key")
     g = next((g for g in run.groups if k in labels_of(g.get("parts"))), None)
     pl = run.plans.get(k, {})
     return {"key": k, "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True, "limit": text(p, "limit"),
-            "group": text(g, "key") if g else "", "buyer_words": text(p, "buyer_words"), "returned_as": as_list(run.returned.get(k, [])),
+            "from": as_list(labels_of(p.get("from"))), "group": text(g, "key") if g else "", "buyer_words": text(p, "buyer_words"), "returned_as": as_list(run.returned.get(k, [])),
             "items": [x.label for x in run.part_items[k]], "rules": [x.label for x in run.group_rules.get(text(g, "key"), [])] if g else [],
             "plan": pl.get("plan"), "plan_faults": as_list(strs(pl, "check"))}
 
 
-def _record(run: Run, client: CompletionClient, view: View) -> Rec:
+def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
+    """The record of a finished run. `run.answers` and `run.answered_from` are for an outline made from another by the customer's
+    answer (`answer.py`); the "resume" part is what that step needs besides the repair's last snapshot."""
     found = run.found or {}
+    st = run.structure
     repair: Json = {k: v for k, v in run.repair.items() if k not in ("counts", "before_titles", "after_titles")} if run.repair else None
     return {"about": run.about, "created": datetime.now(timezone.utc).isoformat(timespec="seconds"),
             "built_from": fingerprint(run.gathered, view), "model": str(getattr(client, "model", "")),
-            "parts": [_part_record(run, p) for p in run.parts], "groups": as_list(run.groups),
-            "not_parts": items(run.structure, "not_parts"), "items": [_item_record(run, x) for x in run.gathered.items],
+            "parts": [part_record(run, p) for p in run.parts], "groups": as_list(run.groups),
+            "not_parts": items(run.structure, "not_parts"), "returned_as": items(run.structure, "returned_as"), "items": [_item_record(run, x) for x in run.gathered.items],
             "totals": dict(run.totals), "questions": as_list(run.questions), "repair": repair, "faults": as_list(run.asker.faults),
             "calls": dict(run.asker.calls),
-            "prescribed": {"answer": found.get("prescribed", "not found"), "parts": len(items(found, "parts")), "problems": as_list(run.found_problems)},
+            "prescribed": {"answer": found.get("prescribed", "not found"), "parts": len(items(found, "parts")), "problems": as_list(run.found_problems),
+                           "found": [{"label": lab, **q} for lab, q in prescribed_parts(run.found)]},
+            "answers": as_list(run.answers), "answered_from": run.answered_from,
+            "resume": {"attachments": items(st, "attachments"), "found_why": text(found, "why"), "structure_source": text(st, "source"),
+                       "structure_why": text(st, "why"), "structure_problems": as_list(run.structure_problems),
+                       "moved": as_list(run.moved), "gone": dict(run.gone)},
             "markdown": render_outline(run)}
 
 
@@ -250,8 +288,8 @@ async def make_outline(client: CompletionClient, ledger: Ledger, view: View, *, 
     _settle_structure(run)
     await _place(run)
     await _repair(run)
-    _sort_items(run)
+    sort_items(run)
     await _plan(run)
     run.asker.say("Putting the outline together")
-    _totals(run)
-    return _record(run, client, view)
+    add_totals(run)
+    return record_of(run, client, view)

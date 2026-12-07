@@ -34,7 +34,8 @@ async def test_an_outline_is_served_as_the_page_shows_it_and_as_a_markdown_downl
         assert (view.id, view.about, view.created, view.changes, view.faults) == (made["id"], "Bid A", RECORD["created"], 2, 1)
         assert [(p.key, p.title, p.kind, p.proposed, p.returned_as, p.items) for p in view.parts] == [
             ("S1", "Technical", "section", False, ["PDF"], 3), ("S2", "Price", "form", True, [], 0)]
-        assert [(q.question, q.options) for q in view.questions] == [("Where does X go?", ["Technical", "Price"])]
+        assert [(q.finding, q.question, [(o.key, o.label) for o in q.options]) for q in view.questions] == [
+            ("f", "Where does X go?", [("S1", "Technical"), ("S2", "Price")])]
         assert (view.counts.items, view.counts.left_out, view.counts.not_placed) == (7, 1, 3)
         file = await c.get(f"{BID}/chat/outlines/{made['id']}/outline.md")
         assert file.status_code == 200 and file.headers["content-type"] == "text/markdown; charset=utf-8"
