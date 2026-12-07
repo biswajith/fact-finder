@@ -204,6 +204,14 @@ def test_completion_effort_none_and_default_purpose(wire: Callable[..., Wire]) -
     assert log.entries[0].purpose == "completion"
 
 
+def test_completion_sends_the_given_answer_cap_with_its_headroom(wire: Callable[..., Wire]) -> None:
+    w = wire(_message([_text("ok")]))
+    asyncio.run(AnthropicCompletion("claude-haiku-5-5", api_key="x", log=CallLog()).ask("S", "U", effort="none", max_tokens=20000))
+    assert w.bodies[0]["max_tokens"] == 20000
+    asyncio.run(AnthropicCompletion("claude-haiku-5-5", api_key="x", log=CallLog()).ask("S", "U"))
+    assert w.bodies[1]["max_tokens"] == 8000 + 8000
+
+
 def test_completion_errors_are_mapped_and_logged(wire: Callable[..., Wire]) -> None:
     log = CallLog()
     wire(status=429)

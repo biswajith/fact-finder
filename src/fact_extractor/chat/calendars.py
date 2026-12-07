@@ -4,6 +4,9 @@ The model names each event and the one fact that states its date. Code reads the
 timeline does (`ledger.listing`): from the current value when the bid team changed the fact's keyed value and it names a date,
 else from the fact's own text. The model gives a date only to say which one a fact that names several means. An event is kept
 only when its fact names that date and every figure of its name is in the fact; anything else is dropped and said why.
+
+An event a fact gives only as a time after another ("30 days after the preceding event") names that event and the offset. The
+offset is checked like any figure and code counts the date (offsets.py); the event is stored as estimated and all-day.
 """
 
 from __future__ import annotations
@@ -23,6 +26,7 @@ from ..summaries.check import readable, sources_of
 from ..text import dates, missing_values
 from .args import CalendarArgs, CalendarEventArgs
 from .errors import ToolError
+from .offsets import OFFSET_NEEDED, TIME_AFTER, cannot_count, later, number_text, offset_text, whole
 
 _ID = re.compile(r"k_[0-9a-f]{10}")
 
@@ -46,45 +50,81 @@ def _day(e: CalendarEventArgs, named: list[str]) -> tuple[str, str]:
     return e.date, ""
 
 
-def _event(e: CalendarEventArgs, facts: dict[str, Rec], seen: set[tuple[str, str]]) -> tuple[Rec | None, str]:
+def _dated(e: CalendarEventArgs, stated: str, named: list[str]) -> tuple[tuple[str, str, str, Rec] | None, str]:
+    """The day, label, time and counting of an event its fact dates, or why not."""
+    day, why = _day(e, named)
+    if why:
+        return None, why
+    _, label, time = when(stated if len(named) == 1 else day)
+    return (day, label, time, {}), ""
+
+
+def _counted(e: CalendarEventArgs, sources: list[str], kept: list[Rec]) -> tuple[tuple[str, str, str, Rec] | None, str]:
+    """The day, label, time and counting of an event its fact gives only as a time after another event, or why not."""
+    if e.date is not None:
+        return None, "give either date or a time after another event, not both"
+    unit = e.offset_unit or "days"
+    if e.offset is None or not whole(e.offset, unit):
+        return None, OFFSET_NEEDED
+    anchor = next((k for k in kept if text(k, "name").strip().lower() == (e.after or "").strip().lower()), None)
+    if anchor is None:
+        return None, f"no event {e.after!r} is in the calendar before it"
+    cannot = cannot_count(sources, unit, "the fact it cites")
+    if cannot:
+        return None, cannot
+    missing = sorted(readable(v) for v in missing_values(number_text(e.offset), sources))
+    if missing:
+        return None, f"{', '.join(missing)} is not in the fact it cites"
+    offset = int(e.offset)
+    day = later(date.fromisoformat(text(anchor, "date")), offset, unit).isoformat()
+    counting: Rec = {"estimated": True, "after": text(anchor, "name"), "offset": offset_text(offset, unit)}
+    return (day, when(day)[1], "", counting), ""
+
+
+def _event(e: CalendarEventArgs, facts: dict[str, Rec], kept: list[Rec]) -> tuple[Rec | None, str]:
     """The event as it will be stored, or why it cannot be."""
     fact = facts.get(e.fact_id)
     if fact is None:
         return None, "it cites no fact the bid has"
     stated = _stated(fact)
     named = dates(stated)
-    if not named:
-        return None, "its fact names no date"
-    missing = sorted(readable(v) for v in missing_values(e.name, [*sources_of([fact]), stated]))
-    if missing:
-        return None, f"{', '.join(missing)} is not in the fact it cites"
-    day, why = _day(e, named)
-    if why:
+    sources = [*sources_of([fact]), stated]
+    missing = sorted(readable(v) for v in missing_values(e.name, sources))
+    absent = f"{', '.join(missing)} is not in the fact it cites"
+    if e.after:
+        placed, why = _counted(e, sources, kept)
+        if placed and missing:
+            placed, why = None, absent
+    elif not named:
+        return None, ("its fact gives a time after another event, not a date: give after (that event's name, earlier in events), "
+                      "offset and offset_unit" if any(TIME_AFTER.search(s) for s in sources) else "its fact names no date")
+    else:
+        placed, why = (None, absent) if missing else _dated(e, stated, named)
+    if placed is None:
         return None, why
-    if (e.fact_id, day) in seen:
+    day, label, time, counting = placed
+    if any((text(k, "fact_id"), text(k, "date")) == (e.fact_id, day) for k in kept):
         return None, "the same event is given twice"
-    seen.add((e.fact_id, day))
-    _, label, time = when(stated if len(named) == 1 else day)
     return {"name": e.name, "date": day, "label": label, "time": time, "fact_id": e.fact_id, "text": text(fact, "text"),
-            "page": page_labels(fact)}, ""
+            "page": page_labels(fact), "estimated": False, "after": "", "offset": "", **counting}, ""
 
 
 def check_calendar(a: CalendarArgs, visible: Sequence[Rec]) -> Rec:
-    """The calendar as it will be shown and downloaded, with what was dropped and why. A ToolError when no event is left."""
+    """The calendar as it will be shown and downloaded, with what was dropped and why. A ToolError when no event is left. Events
+    are checked in the order given: one counted after another needs that one kept before it."""
     facts = {text(f, "fact_id"): f for f in visible}
-    kept: list[Json] = []
+    kept: list[Rec] = []
     dropped: list[Json] = []
-    seen: set[tuple[str, str]] = set()
     for e in a.events:
-        event, why = _event(e, facts, seen)
+        event, why = _event(e, facts, kept)
         if event is None:
             dropped.append(f"{e.name}: {why}")
         else:
             kept.append(event)
     if not kept:
         raise ToolError("nothing could be put in the calendar: " + "; ".join(str(d) for d in dropped))
-    kept.sort(key=lambda x: (text(x, "date"), text(x, "time") or "99:99") if isinstance(x, dict) else ("", ""))
-    return {"title": a.title, "events": kept, "dropped": dropped}
+    events: list[Json] = [*sorted(kept, key=lambda x: (text(x, "date"), text(x, "time") or "99:99"))]
+    return {"title": a.title, "events": events, "dropped": dropped}
 
 
 def store_calendar(paths: BidPaths, calendar: Rec) -> Rec:

@@ -16,12 +16,13 @@ class InTurnLog:
     def __init__(self, inner: CompletionClient, tlog: TurnLog) -> None:
         self.inner, self.tlog = inner, tlog
 
-    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
+                  max_tokens: int | None = None) -> str:
         log = getattr(self.inner, "log", None)
         before = len(log.entries) if isinstance(log, CallLog) else 0
         started, answer, error = time.monotonic(), "", None
         try:
-            answer = await self.inner.ask(system, user, purpose, effort=effort)
+            answer = await self.inner.ask(system, user, purpose, effort=effort, max_tokens=max_tokens)
             return answer
         except Exception as e:
             error = f"{type(e).__name__}: {e}"[:300]

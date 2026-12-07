@@ -23,8 +23,8 @@ from .plan import Step, change_ids
 from .planprompts import NOT_MADE, NOT_MADE_NOTE
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
-from .toolrun import run_logged
-from .tools import BY_NAME, UPDATE_PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
+from .toolrun import run_with_progress
+from .tools import BY_NAME, ToolRun, UPDATE_PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
 from .tools_ask import ASK_CUSTOMER
 from .tools_matrix import rows_of
 
@@ -137,7 +137,11 @@ async def _execute(s: TurnState, r: Round) -> AsyncIterator[Rec]:
     ctx.other_calls = _others(r)
     for c in _until_asked(ctx, r.calls):
         before = len(ctx.conflict_ids)
-        run = await run_logged(s, c, r.number + 1)
+        done: list[ToolRun] = []
+        async with aclosing(run_with_progress(s, c, r.number + 1, done=done)) as running:
+            async for progress in running:
+                yield progress  # a line the tool said, at once
+        run = done[0]
         s.messages.append(tool_msg(c.id, run.result))
         yield run.event
         if s.route is not None and c.name == UPDATE_PLAN_TOOL.name and run.event["ok"]:

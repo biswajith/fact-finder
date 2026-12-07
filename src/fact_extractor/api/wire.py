@@ -423,6 +423,9 @@ class CalendarEventView(Wire):
     fact_id: str
     text: str  # the fact's text
     page: str
+    estimated: bool = False  # counted from a time after another event, not stated; calendars stored before this have none
+    after: str = ""  # the event it is counted from
+    offset: str = ""  # "30 days"
 
 
 class CalendarView(Wire):
@@ -433,6 +436,39 @@ class CalendarView(Wire):
     created: str
     events: list[CalendarEventView]  # in date order
     dropped: list[str]  # the events the model gave that were left out, each with why
+
+
+class OutlinePartView(Wire):
+    key: str
+    title: str
+    kind: str  # section, form, attachment or table
+    proposed: bool  # the outline proposes this part; the buyer's documents do not name it
+    returned_as: list[str]  # how the buyer wants it returned
+    items: int  # the requirements, criteria and gates placed in it
+
+
+class OutlineQuestionView(Wire):
+    question: str
+    options: list[str]  # the labels of the choices
+
+
+class OutlineCountsView(Wire):
+    items: int  # everything the outline sorted: requirements, criteria and gates
+    left_out: int  # left out on purpose, with a reason
+    not_placed: int  # placed in no part
+
+
+class OutlineOut(Wire):
+    """A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows."""
+
+    id: str
+    about: str
+    created: str
+    parts: list[OutlinePartView]
+    questions: list[OutlineQuestionView]
+    counts: OutlineCountsView
+    changes: int  # edits the repair made
+    faults: int  # steps that failed
 
 
 class ValueNowView(Wire):

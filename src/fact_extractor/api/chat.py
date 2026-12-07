@@ -14,12 +14,13 @@ from ..chat.ask import Choice, find_choice
 from ..chat.calendars import stored_calendar
 from ..chat.charts import stored_chart
 from ..chat.ics import ics_name, to_ics
-from ..domain.records import Rec, text
+from ..domain.records import Rec, items, number, recs, sub, text
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
+from ..outline.stored import stored_outline
 from ..summaries.table import stored_table
 from ..summaries.writeup import stored_writeup
-from .wire import CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob
+from .wire import (CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, OutlineOut, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob)
 
 router = APIRouter()
 
@@ -144,10 +145,45 @@ async def calendar_file(bid: BidDep, *, calendar_id: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{ics_name(found)}"'})
 
 
+def _outline_out(found: Rec) -> OutlineOut:
+    """The stored outline as the page shows it: the parts with their counts, the questions, and the sums of its totals."""
+    totals = [sub(sub(found, "totals"), k) for k in sub(found, "totals")]
+    repair = sub(found, "repair")
+    return OutlineOut.model_validate({
+        "id": text(found, "id"), "about": text(found, "about"), "created": text(found, "created"),
+        "parts": [{"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
+                   "returned_as": [str(r) for r in items(p, "returned_as")], "items": len(items(p, "items"))}
+                  for p in recs(found, "parts")],
+        "questions": [{"question": text(q, "question"), "options": [text(o, "label") for o in recs(q, "options")]}
+                      for q in recs(found, "questions")],
+        "counts": {"items": sum(number(t, "total") for t in totals), "left_out": sum(number(t, "left_out") for t in totals),
+                   "not_placed": sum(number(t, "not_placed") for t in totals)},
+        "changes": len(items(repair, "changes")), "faults": len(items(found, "faults"))})
+
+
+@router.get("/api/bids/{bid}/chat/outlines/{outline_id}")
+async def outline(bid: BidDep, *, outline_id: str) -> OutlineOut:
+    """A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows."""
+    found = stored_outline(bid.paths, outline_id)
+    if found is None:
+        raise NotFound(f"no outline {outline_id}")
+    return _outline_out(found)
+
+
+@router.get("/api/bids/{bid}/chat/outlines/{outline_id}/outline.md")
+async def outline_file(bid: BidDep, *, outline_id: str) -> Response:
+    """The outline as a Markdown file to download."""
+    found = stored_outline(bid.paths, outline_id)
+    if found is None:
+        raise NotFound(f"no outline {outline_id}")
+    return Response(text(found, "markdown"), media_type="text/markdown; charset=utf-8",
+                    headers={"Content-Disposition": 'attachment; filename="outline.md"'})
+
+
 @router.post("/api/bids/{bid}/chat")
 async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config, body: ChatIn) -> StreamingResponse:
-    """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
-    conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
+    """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,
+    changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
     anything else is refused with 400."""
     message = body.message.strip()
     if not message:

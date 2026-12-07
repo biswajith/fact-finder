@@ -63,7 +63,8 @@ class _Logging:
     def __init__(self, answers) -> None:
         self.inner, self.log = Scripted(completions=answers), CallLog()
 
-    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
+                  max_tokens: int | None = None) -> str:
         out = await self.inner.ask(system, user, purpose, effort=effort)
         self.log.record(purpose, "gpt-6-luna", Usage(2000, 500, 300), seconds=0.1)
         return out

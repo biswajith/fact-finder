@@ -5,7 +5,7 @@ import type { Calendar } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
 import { keys } from './queries';
 import type { ChatEvent, Choice } from '../lib/chatEvents';
-import type { Chart, Writeup, WrittenTable } from './types';
+import type { Chart, OutlineOut, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
 
 export const useChat = (bid: string) => useQuery({ queryKey: keys.chat(bid), queryFn: async () => asChat(await getJson(`/bids/${bid}/chat`)) });
@@ -54,3 +54,10 @@ export const useCalendar = (bid: string, calendarId: string) =>
 
 /** Where the calendar's .ics file is downloaded from. */
 export const calendarFileUrl = (bid: string, calendarId: string): string => `/api/bids/${bid}/chat/calendars/${calendarId}/file`;
+
+/** A response outline the chat built, as the server stored it. A stored outline never changes. */
+export const useOutline = (bid: string, outlineId: string) =>
+  useQuery({ queryKey: keys.outline(bid, outlineId), queryFn: () => getJson<OutlineOut>(`/bids/${bid}/chat/outlines/${outlineId}`), staleTime: Infinity });
+
+/** Where the outline's Markdown file is downloaded from. */
+export const outlineFileUrl = (bid: string, outlineId: string): string => `/api/bids/${bid}/chat/outlines/${outlineId}/outline.md`;

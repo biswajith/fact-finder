@@ -20,8 +20,8 @@ export interface Summaries { sections: Section[]; updating: boolean }
 
 export interface TimelineRow { fact_id: string; date: string; label: string; time: string; text: string; stated_label: string; page: string; replaced: boolean; doc_no: number; internal: boolean }
 
-/** A calendar the chat made: its dated events, already in date order, and the dates the server left out and why. */
-export interface CalendarEvent { name: string; date: string; label: string; time: string; fact_id: string; text: string; page: string }
+/** A calendar the chat made: its events (an estimated one is counted from the time its fact gives after another event), already in date order, and the dates the server left out and why. */
+export interface CalendarEvent { name: string; date: string; label: string; time: string; fact_id: string; text: string; page: string; estimated: boolean; after: string; offset: string }
 export interface Calendar { id: string; title: string; created: string; events: CalendarEvent[]; dropped: string[] }
 
 export interface Totals { llm_calls: number; llm_seconds: number; tool_calls: number; seconds: number }

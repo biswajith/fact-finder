@@ -33,6 +33,7 @@ from ..settings import Settings
 from ..text import clip_json
 from . import ask as card
 from .agent import Agent
+from ..outline.stored import stored_outlines
 from ..summaries.table import stored_tables
 from ..summaries.writeup import stored_writeups
 from .blocks import clean_blocks
@@ -397,7 +398,7 @@ class Turn:
         if "[[" in answer:  # block lines the interface draws from stored facts: only the bid's own facts
             answer = clean_blocks(answer, {str(f["fact_id"]) for f in s.agent.ledger.state().visible()},
                                   writeups=stored_writeups(s.agent.ledger.bid.paths), charts=stored_charts(s.agent.ledger.bid.paths),
-                                  calendars=stored_calendars(s.agent.ledger.bid.paths),
+                                  calendars=stored_calendars(s.agent.ledger.bid.paths), outlines=stored_outlines(s.agent.ledger.bid.paths),
                                   tables=stored_tables(s.agent.ledger.bid.paths))
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
@@ -418,6 +419,6 @@ class Turn:
 
 async def chat(agent: Agent, user_text: str, choice: card.Choice | None = None) -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
-    plan, changed, conflict, error, done)."""
+    progress, plan, changed, conflict, error, done)."""
     async for event in Turn(agent, user_text, choice).events():
         yield event

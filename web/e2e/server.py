@@ -10,6 +10,7 @@ any other root is refused, never deleted. Never use the port of a real server (8
 from __future__ import annotations
 
 import argparse
+import asyncio
 import json
 import re
 import shutil
@@ -26,12 +27,14 @@ import harbor  # noqa: E402  (tests/fixtures/harbor/harbor.py: a second, made-up
 import load  # noqa: E402  (tests/fixtures/golden/load.py: the Durham bid in the layout the API reads)
 import uvicorn  # noqa: E402
 from fastapi import FastAPI  # noqa: E402
+from fastapi.responses import StreamingResponse  # noqa: E402
 from apikit import ScriptedModels, create_app, make_services, settings_for  # noqa: E402
 from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
 from fact_extractor.chat import ChatStore, ask  # noqa: E402
 from fact_extractor.ledger import Ledger  # noqa: E402
+from fact_extractor.outline.stored import store_outline  # noqa: E402
 from fact_extractor.llm import ChatEvent, Scripted  # noqa: E402
 
 from fact_extractor.api.services import STATIC, MupdfRenderer  # noqa: E402
@@ -241,13 +244,14 @@ def scripted_chat(runs: Path) -> ChatByMessage:
              chatkit.call("update_plan", "u", done=[1])],
             [f"The schedule the RFP gives.\n{MARKER}"],
         ],
-        # A calendar (DECISIONS 9.45): the last event cites a fact that names no date, which the server drops.
+        # A calendar (DECISIONS 9.45): one event is counted 30 days after another, and the staff count event cites a fact that names no date, which the server drops.
         "Give me a calendar of the procurement dates": [
             [chatkit.call("search", "s", query="procurement dates")],
             [chatkit.call("propose_plan", "p", steps=["Make the calendar", "Answer"], changes=[], findings="The RFP gives the dates.")],
             [chatkit.call("calendar", "c", title="Procurement dates", events=[
                 {"name": "Proposals due", "fact_id": due}, {"name": "RFP issued", "fact_id": issued, "date": "2024-05-10"},
-                {"name": "Questions due", "fact_id": questions}, {"name": "Staff count", "fact_id": full}]),
+                {"name": "Questions due", "fact_id": questions}, {"name": "Staff count", "fact_id": full},
+                {"name": "Short-list", "fact_id": shortlist, "after": "Proposals due", "offset": 30, "offset_unit": "days"}]),
              chatkit.call("update_plan", "u", done=[1])],
             [f"The dates the RFP gives.\n{MARKER}"],
         ],
@@ -286,6 +290,29 @@ def scripted_chat(runs: Path) -> ChatByMessage:
     })
 
 
+OUTLINE_MARKDOWN = "# Response outline\n\n1. Cover letter\n2. Pricing schedule (returned as pricing.xlsx)\n3. Social value plan\n"
+
+
+def outline_record() -> dict[str, object]:
+    """A small stored outline: three parts (the buyer prescribed one, the app proposed one, one comes back as a file) and one open question."""
+    totals = {"total": 12, "in_parts": 8, "group": 0, "whole": 1, "left_out": 3, "no_response": 0, "not_criteria": 0, "not_placed": 1}
+    part = {"limit": "", "group": "", "buyer_words": "", "rules": [], "plan": "", "plan_faults": []}
+    return {
+        "about": "The response to the Durham payroll RFP", "created": "2026-12-06T20:00:00Z", "built_from": [], "model": "scripted",
+        "parts": [
+            {**part, "key": "cover-letter", "title": "Cover letter", "kind": "section", "proposed": False, "returned_as": [], "items": ["i1", "i2", "i3"]},
+            {**part, "key": "pricing", "title": "Pricing schedule", "kind": "attachment", "proposed": False, "returned_as": ["pricing.xlsx"], "items": ["i4", "i5"]},
+            {**part, "key": "social-value", "title": "Social value plan", "kind": "section", "proposed": True, "returned_as": [], "items": ["i6", "i7", "i8"]},
+        ],
+        "groups": [], "items": [],
+        "totals": {"requirement": totals, "criterion": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0},
+                   "gate": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0}},
+        "questions": [{"question": "Should the social value plan be its own part?", "kind": "part",
+                       "options": [{"key": "own", "label": "Its own part"}, {"key": "inside", "label": "Inside the cover letter"}], "finding": "", "reason": ""}],
+        "repair": None, "faults": [], "calls": {}, "markdown": OUTLINE_MARKDOWN,
+    }
+
+
 def add_test_routes(app: FastAPI, runs: Path) -> None:
     """Routes only this server has, to set data up that no scripted chat can make (a session log with known seconds)."""
 
@@ -298,6 +325,38 @@ def add_test_routes(app: FastAPI, runs: Path) -> None:
         sid = store.session()
         store.append_events(sid, chatkit.timed_session(sid))
         return {"session_id": sid}
+
+    @app.post("/api/test/outline")
+    async def make_outline() -> dict[str, str]:
+        """Stores the small outline in Durham and returns its ID, so a test can show it (outline.spec.ts). The ID comes from the record, so asking again is the same file."""
+        return {"id": str(store_outline(Bid(Layout(runs), "durham").paths, outline_record())["id"])}
+
+    held = {"tool": asyncio.Event(), "done": asyncio.Event()}
+
+    @app.post("/api/test/held-chat")
+    async def held_chat() -> StreamingResponse:
+        """A chat reply that stops after two progress lines of the outline tool until `/api/test/held-chat/release/tool`, sends the tool's own
+        event and waits again for `/api/test/held-chat/release/done`, then sends the answer and done. A test sends the page's chat message
+        here to see a progress line while the tool runs and the turn still going once it has ended."""
+        for e in held.values():
+            e.clear()
+
+        async def events() -> AsyncIterator[str]:
+            def sse(e: dict[str, object]) -> str:
+                return f"data: {json.dumps(e)}\n\n"
+            yield sse({"type": "progress", "name": "outline", "text": "listing 142 items"})
+            yield sse({"type": "progress", "name": "outline", "text": "placing 142 items"})
+            await held["tool"].wait()
+            yield sse({"type": "tool", "name": "outline", "label": "Made the outline", "ok": True})
+            await held["done"].wait()
+            yield sse({"type": "text", "delta": "The outline is ready."})
+            yield sse({"type": "done", "message": {"id": "m_held", "role": "assistant", "at": "2026-12-06T20:00:00Z", "text": "The outline is ready."}})
+        return StreamingResponse(events(), media_type="text/event-stream")
+
+    @app.post("/api/test/held-chat/release/{stage}")
+    async def release_held_chat(stage: str) -> dict[str, bool]:
+        held[stage].set()
+        return {"ok": True}
 
 
 def main() -> None:

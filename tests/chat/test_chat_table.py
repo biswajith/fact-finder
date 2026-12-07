@@ -109,7 +109,8 @@ class _Logging:
 
         self.inner, self.log = Scripted(completions=lambda s, u: json.dumps({"title": "T", "rows": ROWS[:1]})), CallLog()
 
-    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
+                  max_tokens: int | None = None) -> str:
         from fact_extractor.domain.usage import Usage
 
         out = await self.inner.ask(system, user, purpose, effort=effort)

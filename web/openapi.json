@@ -315,9 +315,19 @@
       "CalendarEventView": {
         "additionalProperties": false,
         "properties": {
+          "after": {
+            "default": "",
+            "title": "After",
+            "type": "string"
+          },
           "date": {
             "title": "Date",
             "type": "string"
+          },
+          "estimated": {
+            "default": false,
+            "title": "Estimated",
+            "type": "boolean"
           },
           "fact_id": {
             "title": "Fact Id",
@@ -329,6 +339,11 @@
           },
           "name": {
             "title": "Name",
+            "type": "string"
+          },
+          "offset": {
+            "default": "",
+            "title": "Offset",
             "type": "string"
           },
           "page": {
@@ -2681,6 +2696,149 @@
           "label"
         ],
         "title": "OptionView",
+        "type": "object"
+      },
+      "OutlineCountsView": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "left_out": {
+            "title": "Left Out",
+            "type": "integer"
+          },
+          "not_placed": {
+            "title": "Not Placed",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "items",
+          "left_out",
+          "not_placed"
+        ],
+        "title": "OutlineCountsView",
+        "type": "object"
+      },
+      "OutlineOut": {
+        "additionalProperties": false,
+        "description": "A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "changes": {
+            "title": "Changes",
+            "type": "integer"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/OutlineCountsView"
+          },
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "faults": {
+            "title": "Faults",
+            "type": "integer"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePartView"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineQuestionView"
+            },
+            "title": "Questions",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "about",
+          "created",
+          "parts",
+          "questions",
+          "counts",
+          "changes",
+          "faults"
+        ],
+        "title": "OutlineOut",
+        "type": "object"
+      },
+      "OutlinePartView": {
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "title": "Items",
+            "type": "integer"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "boolean"
+          },
+          "returned_as": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Returned As",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "kind",
+          "proposed",
+          "returned_as",
+          "items"
+        ],
+        "title": "OutlinePartView",
+        "type": "object"
+      },
+      "OutlineQuestionView": {
+        "additionalProperties": false,
+        "properties": {
+          "options": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "question": {
+            "title": "Question",
+            "type": "string"
+          }
+        },
+        "required": [
+          "question",
+          "options"
+        ],
+        "title": "OutlineQuestionView",
         "type": "object"
       },
       "OverviewLayoutIn": {
@@ -5313,7 +5471,7 @@
         "summary": "Get Chat"
       },
       "post": {
-        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,\nconflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on\nanything else is refused with 400.",
+        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,\nchanged, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on\nanything else is refused with 400.",
         "operationId": "post_chat_api_bids__bid__chat_post",
         "parameters": [
           {
@@ -5502,6 +5660,102 @@
           }
         },
         "summary": "Chart"
+      }
+    },
+    "/api/bids/{bid}/chat/outlines/{outline_id}": {
+      "get": {
+        "description": "A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows.",
+        "operationId": "outline_api_bids__bid__chat_outlines__outline_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outline_id",
+            "required": true,
+            "schema": {
+              "title": "Outline Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlineOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Outline"
+      }
+    },
+    "/api/bids/{bid}/chat/outlines/{outline_id}/outline.md": {
+      "get": {
+        "description": "The outline as a Markdown file to download.",
+        "operationId": "outline_file_api_bids__bid__chat_outlines__outline_id__outline_md_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "outline_id",
+            "required": true,
+            "schema": {
+              "title": "Outline Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Outline File"
       }
     },
     "/api/bids/{bid}/chat/sessions": {

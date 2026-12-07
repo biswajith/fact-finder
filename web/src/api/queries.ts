@@ -32,6 +32,7 @@ export const keys = {
   writeup: (id: string, writeupId: string) => ['bid', id, 'writeup', writeupId] as const,
   chart: (id: string, chartId: string) => ['bid', id, 'chart', chartId] as const,
   calendar: (id: string, calendarId: string) => ['bid', id, 'calendar', calendarId] as const,
+  outline: (id: string, outlineId: string) => ['bid', id, 'outline', outlineId] as const,
   writtenTable: (id: string, tableId: string) => ['bid', id, 'written-table', tableId] as const,
   report: (id: string) => ['bid', id, 'report'] as const,
   sessions: (id: string) => ['bid', id, 'sessions'] as const,

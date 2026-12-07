@@ -1,13 +1,17 @@
-"""The outline of a proposal: the bid's requirements, criteria and pass/fail conditions, each placed in a part or listed as
-not placed. Design: docs/outline-tool-plan.html. This package is code only; nothing here asks a model."""
+"""The response outline of a bid: its parts in the buyer's order, where each requirement, scoring criterion and pass/fail condition is
+answered, and what to write in each part.
 
-from .build import Scoped, is_stale, make, scope
-from .coverage import apply_placements, check, coverage
+Code gathers the lists from the bid's stored facts and checks every answer strictly; a model (asked through `asking.Asker`, buyer's
+documents only) finds the structure, places the items, takes part in the check and repair of the draft, and plans each part.
+`make_outline` runs all of it and returns the record; `store_outline` keeps it with the bid. How it works: docs/outline-how-it-works.md.
+"""
+
 from .errors import OutlineError
-from .keep import store, stored_outline, stored_outlines
+from .gather import fingerprint, gather
 from .lists import build_lists
-from .model import Item, Outline, OutlinePart
-from .structure import Structure, structure
+from .model import Item
+from .run import make_outline
+from .stored import latest_outline, outline_id, store_outline, stored_outline, stored_outlines
 
-__all__ = ["Item", "Outline", "OutlineError", "OutlinePart", "Scoped", "Structure", "apply_placements", "build_lists", "check",
-           "coverage", "is_stale", "make", "scope", "store", "stored_outline", "stored_outlines", "structure"]
+__all__ = ["Item", "OutlineError", "build_lists", "fingerprint", "gather", "latest_outline", "make_outline", "outline_id",
+           "store_outline", "stored_outline", "stored_outlines"]

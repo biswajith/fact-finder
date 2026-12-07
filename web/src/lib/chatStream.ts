@@ -8,16 +8,23 @@ export interface Pending {
   tools: ToolStep[];
   conflictIds: string[];
   planning: Planning | null;
+  /** The latest line a running tool said about its work (a long tool, like the outline), gone when that tool's own event arrives. */
+  progress: { name: string; text: string } | null;
   /** The error the server reported, "" for none. */
   error: string;
 }
 
-export const startPending = (user: string): Pending => ({ user, text: '', tools: [], conflictIds: [], planning: null, error: '' });
+export const startPending = (user: string): Pending => ({ user, text: '', tools: [], conflictIds: [], planning: null, progress: null, error: '' });
+
+/** A tool that ended: its step is added, and the progress line it was saying goes. */
+const withTool = (p: Pending, e: ToolStep): Pending =>
+  ({ ...p, progress: p.progress?.name === e.name ? null : p.progress, tools: [...p.tools, { name: e.name, label: e.label, ok: e.ok }] });
 
 export function applyEvent(p: Pending, e: ChatEvent): Pending {
   switch (e.type) {
     case 'text': return { ...p, text: p.text + e.delta };
-    case 'tool': return { ...p, tools: [...p.tools, { name: e.name, label: e.label, ok: e.ok }] };
+    case 'progress': return { ...p, progress: { name: e.name, text: e.text } };
+    case 'tool': return withTool(p, e);
     case 'conflict': return { ...p, conflictIds: [...p.conflictIds, e.conflict_id] };
     case 'plan': return { ...p, planning: { status: e.status, steps: e.steps, findings: e.findings, assumed: e.assumed, changes: e.changes } };
     case 'error': return { ...p, error: e.message };

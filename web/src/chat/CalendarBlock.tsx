@@ -17,14 +17,18 @@ export function CalendarBlock({ bid, calendarId }: { bid: string; calendarId: st
       <ul className={styles.events}>
         {c.events.map((e) => (
           <li key={`${e.fact_id}-${e.name}`} className={styles.event}>
-            <span className={styles.when}>{e.time ? `${e.label}, ${e.time}` : e.label}</span>
-            <span>{e.name} <CiteChip bid={bid} id={e.fact_id} /></span>
+            <span className={styles.when}>{e.estimated ? `about ${e.label}` : e.time ? `${e.label}, ${e.time}` : e.label}</span>
+            <span>
+              {e.name} <CiteChip bid={bid} id={e.fact_id} />
+              {e.estimated && <span className={styles.counted}> Estimated: {e.offset} after {e.after}</span>}
+            </span>
           </li>
         ))}
       </ul>
       <a className={styles.download} href={calendarFileUrl(bid, c.id)} download>Download calendar</a>
       <p className={styles.note}>
         Opens in Outlook, Google Calendar and Apple Calendar.{c.events.some((e) => e.time) && ' Times are as the document states them, with no time zone.'}
+        {c.events.some((e) => e.estimated) && ' Estimated dates are counted from the time their fact gives after another event.'}
       </p>
       {dropped > 0 && (
         <details className={styles.dropped}>

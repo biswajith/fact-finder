@@ -104,10 +104,11 @@ class AnthropicCompletion:
         self.log = log if log is not None else CallLog()
         self._client: anthropic.AsyncAnthropic | None = None
 
-    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
+                  max_tokens: int | None = None) -> str:
         started = time.monotonic()
         try:
-            text, usage = await self._ask(system, user, effort or COMPLETION_EFFORT)
+            text, usage = await self._ask(system, user, effort or COMPLETION_EFFORT, cap=max_tokens or COMPLETION_MAX_TOKENS)
         except Exception as e:
             self.log.record(purpose or "completion", self.model, Usage(), seconds=time.monotonic() - started,
                             error=f"{type(e).__name__}: {e}")
@@ -115,7 +116,7 @@ class AnthropicCompletion:
         self.log.record(purpose or "completion", self.model, usage, seconds=time.monotonic() - started)
         return text
 
-    async def _ask(self, system: str, user: str, effort: str) -> tuple[str, Usage]:
+    async def _ask(self, system: str, user: str, effort: str, *, cap: int) -> tuple[str, Usage]:
         import anthropic
 
         if self._client is None:
@@ -128,7 +129,7 @@ class AnthropicCompletion:
                 messages=[{"role": "user", "content": user}],
                 thinking=thinking_param(effort),
                 output_config=_output_config(effort, None),
-                max_tokens=max_tokens(COMPLETION_MAX_TOKENS, effort),
+                max_tokens=max_tokens(cap, effort),
             )
         except (anthropic.APIError, TimeoutError) as e:
             raise failure(e) from e

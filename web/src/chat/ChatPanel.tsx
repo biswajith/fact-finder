@@ -138,6 +138,11 @@ function Busy({ label }: { label: string }) {
   );
 }
 
+/** The latest line a long tool says about its work, announced politely as it changes. */
+function Progress({ progress }: { progress: { name: string; text: string } }) {
+  return <div className={styles.busy} role="status" aria-live="polite" aria-label="Progress">{progress.name === 'outline' ? `Making the outline: ${progress.text}` : progress.text}</div>;
+}
+
 function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ReturnType<typeof useChatStream>['pending']> }) {
   const speaking = p.text !== '' || p.planning !== null;
   return (
@@ -147,6 +152,7 @@ function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ReturnType<type
         ? <Message bid={bid} m={{ role: 'assistant', text: p.text, tools: p.tools, conflictIds: p.conflictIds, planning: p.planning, streaming: true }} />
         : <div className={styles.msg}><Tools tools={p.tools} /><ConflictRefs ids={p.conflictIds} /></div>}
       <Busy label={busyLabel(p.text, p.planning, p.tools)} />
+      {p.progress && <Progress progress={p.progress} />}
     </>
   );
 }

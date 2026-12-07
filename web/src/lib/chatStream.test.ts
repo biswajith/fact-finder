@@ -18,6 +18,15 @@ describe('applyEvent', () => {
     expect(p.planning).toEqual({ status: 'awaiting_approval', steps: [{ step: 'Look up', done: false }] });
   });
 
+  it('shows the latest progress line of a running tool, replaces it with each new one, and drops it when that tool ends', () => {
+    const lines = run([{ type: 'progress', name: 'outline', text: 'listing the items' }, { type: 'progress', name: 'outline', text: 'placing 142 items' }]);
+    expect(lines.progress).toEqual({ name: 'outline', text: 'placing 142 items' });
+    expect(applyEvent(lines, { type: 'tool', name: 'search', label: 'Searched', ok: true }).progress).toEqual(lines.progress);
+    const ended = applyEvent(lines, { type: 'tool', name: 'outline', label: 'Made the outline', ok: true });
+    expect(ended.progress).toBeNull();
+    expect(ended.tools).toEqual([{ name: 'outline', label: 'Made the outline', ok: true }]);
+  });
+
   it('keeps an error the stored message does not carry, and drops one it does', () => {
     const failed = run([{ type: 'error', message: 'The model is busy' }]);
     expect(failed.error).toBe('The model is busy');

@@ -45,6 +45,7 @@ export interface ChatMessage {
 export type ChatEvent =
   | { type: 'text'; delta: string }
   | ({ type: 'tool' } & ToolStep)
+  | { type: 'progress'; name: string; text: string }
   | { type: 'changed' }
   | { type: 'conflict'; conflict_id: string }
   | ({ type: 'plan' } & Planning)

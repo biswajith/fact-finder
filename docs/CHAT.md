@@ -33,17 +33,18 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
-| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_table.py`, `tools_ask.py` | The tool handlers |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_calendar.py`, `tools_outline.py`, `tools_table.py`, `tools_ask.py` | The tool handlers |
 | `ask.py` | The card `ask_customer` stores (`ask`): option labels written by code, the safety-net card, and the check of a click (`choice`) |
 | `charts.py` | A chart's check against the facts it cites, and the stored charts |
-| `calendars.py`, `ics.py`, `tools_calendar.py` | A calendar's check (dates and times read from the facts it cites), the stored calendars, the .ics writer, and the `calendar` tool |
+| `offsets.py` | A date a fact gives only as a time after another event: the units, the offset check and the counting, shared by the Gantt chart and the calendar |
+| `calendars.py`, `ics.py`, `tools_calendar.py` | A calendar's check (dates and times read from the facts it cites, or counted from a time after another event with `offsets.py`), the stored calendars, the .ics writer, and the `calendar` tool |
 | `args.py`, `schema.py` | Each tool's arguments as a pydantic model; the plain JSON schema the model is sent |
 | `tooltext.py` | Each tool's description (measured wording): the constants load the entries of `prompts/tools.md` |
 | `guards.py` | The rules that refuse a tool call before or while it runs |
 | `search.py`, `points.py` | The ranked search over units and facts, and the "whole point" each hit comes with |
-| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 19), the state message, the compose and wrap-up prompts; the planning and judge prompts. Their words are the markdown files in `prompts/` (`system.md`, `answer-form.md`, `compose.md`, `wrap-up.md`, `plan-*.md`, `feedback*.md`); `breakdown.py` and `winners.py` load `breakdown-*.md` and `winners-*.md` the same way |
+| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 22), the state message, the compose and wrap-up prompts; the planning and judge prompts. Their words are the markdown files in `prompts/` (`system.md`, `answer-form.md`, `compose.md`, `wrap-up.md`, `plan-*.md`, `feedback*.md`); `breakdown.py` and `winners.py` load `breakdown-*.md` and `winners-*.md` the same way |
 | `history.py` | What is sent of the earlier conversation, and the prompt-cache key |
-| `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]`, `[[chart:]]`, `[[calendar:]]` and `[[table:]]` marker lines of a reply |
+| `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]`, `[[chart:]]`, `[[calendar:]]`, `[[outline:]]` and `[[table:]]` marker lines of a reply |
 | `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
 | `calls.py`, `toolrun.py`, `log.py`, `sessions.py` | One model call and its log line; one tool run and its log line; the session log; the chat on disk |
 | `ctx.py`, `state.py` | What the tools of one turn share (`Ctx`); what the turn knows as it goes (`TurnState`) |
@@ -184,7 +185,7 @@ probability, goes to the session log.
 ## 6. The tool loop and the reply
 
 `rounds.py`. Each round streams one model call with the tool list. The text comes out as `text` events; tool calls run in order
-and each result goes back as a tool message. The loop ends when the model answers without a tool call.
+and each result goes back as a tool message. A long tool may say what it is doing with `ctx.progress(line)`: each line is streamed at once as `{"type": "progress", "name": tool, "text": line}` before the tool's own event, and is not logged. The loop ends when the model answers without a tool call.
 
 - **Rounds:** 8 rounds with tools without a plan (`MAX_ROUNDS`), 16 while a plan runs (`PLAN_ROUNDS`), then one more call
   (`run_rounds` loops `limit + 1` times). On that last call the tools are still sent but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
@@ -202,7 +203,7 @@ and each result goes back as a tool message. The loop ends when the model answer
 
 | Message | Content |
 | --- | --- |
-| System prompt | `prompt.SYSTEM_PROMPT` (`prompts/system.md`): rules 1 to 21 (below), the category and flag lists, how to write the answer, the source, timeline, summary, chart, calendar and table markers. Static |
+| System prompt | `prompt.SYSTEM_PROMPT` (`prompts/system.md`): rules 1 to 22 (below), the category and flag lists, how to write the answer, the source, timeline, summary, chart, calendar, outline and table markers. Static |
 | History | The text of earlier questions and answers only, never tool results: a follow-up must search again. Up to 40 messages whole; past that the start moves in blocks of 20, always to a user message (`history.py`), so the prefix stays cached |
 | State | "Current state": fact counts by category, open conflicts, keyed values and how many need a person, and the answer-form reminder (`ANSWER_FORM`) |
 | The message | The customer's text |
@@ -227,7 +228,8 @@ and moves a marker written inside a sentence to its own line.
 | `[[timeline:ID,ID,…]]` | 2 to 12 facts as dated rows in time order |
 | `[[summary:ID]]` | A write-up the `summarise` tool stored (`GET /api/bids/{bid}/chat/writeups/{id}`) |
 | `[[chart:ID]]` | A line, bar or Gantt chart the `chart` tool stored (`GET /api/bids/{bid}/chat/charts/{id}`), with every value and its facts |
-| `[[calendar:ID]]` | A calendar the `calendar` tool stored (`GET /api/bids/{bid}/chat/calendars/{id}`), with a download of it as an .ics file (`.../file`); each date is read by code from the fact it cites (DECISIONS 9.45) |
+| `[[calendar:ID]]` | A calendar the `calendar` tool stored (`GET /api/bids/{bid}/chat/calendars/{id}`), with a download of it as an .ics file (`.../file`); each date is read by code from the fact it cites, or counted from a time after another event and shown as estimated (DECISIONS 9.45) |
+| `[[outline:ID]]` | A response outline stored under `chat/outlines` (`GET /api/bids/{bid}/chat/outlines/{id}`: parts, questions, counts; its Markdown at `.../outline.md`); kept only when the bid has stored it |
 | `[[table:ID]]` | A table the `table` tool stored (`GET /api/bids/{bid}/chat/tables/{id}`), one row for each item with the facts it cites; the reply carries no Markdown copy (DECISIONS 9.39) |
 
 ## 7. The tools
@@ -246,7 +248,9 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `facts_not_in_summary` | read | The facts no summary row cites |
 | `summarise` | read | Writes a checked write-up of the bid, one document (`doc_no`) or a topic (`fact_ids`), stores it, and returns its `[[summary:ID]]` marker (`summaries/writeup.py`). Changes no fact, so it may run while exploring |
 | `chart` | read | A line, bar or Gantt chart. Each value (a number and its label, or a task's dates) is kept only when the facts it cites hold every figure of it; the rest are dropped and listed with why and what their facts say. A Gantt task a fact gives only as a time after another is given as `after` and `offset`, and code counts its date (drawn as estimated). Stores it and returns its `[[chart:ID]]` marker (`chat/charts.py`, DECISIONS 9.37). Changes no fact |
-| `calendar` | read | A calendar of 1 to 50 events (a name of at most 80 characters and the fact that states the date), a title of at most 80 characters. Code reads each date and time from the fact; `date` only picks one of several a fact names. An event is dropped, with why, when its fact is unknown or has no date, has several and no `date`, does not name the `date`, repeats, or its name has a figure the fact lacks |
+| `calendar` | read | A calendar of 1 to 50 events (a name of at most 80 characters and the fact that states the date), a title of at most 80 characters. Code reads each date and time from the fact; `date` only picks one of several a fact names. An event a fact gives only as a time after another is given as `after` (an earlier event), `offset` and `offset_unit`, and code counts its date (all-day, estimated; the result also says how many are `estimated`). An event is dropped, with why, when its fact is unknown or has no date, has several and no `date`, does not name the `date`, repeats, its name has a figure the fact lacks, or its `after` is wrong (with a `date` too, no whole offset, no earlier event of that name, a unit or business days the fact does not give, an offset figure not in the fact) |
+| `outline` | read | Makes the outline of the response (`outline/run.py`): the parts in the buyer's order, where each requirement, scoring criterion and pass/fail condition is answered, and what to write in each part. The model gives no facts, only `about` (1 to 80 characters; the whole response when left out): code gathers the lists and the buyer's prescribed parts, and the outline is built, checked and corrected from the buyer's documents alone (never a call or deal notes). It takes several minutes and says each step as a progress line. Stored; returns the ID, the parts (key, title, kind, proposed, files returned as, item count), `left_out`, `not_placed`, the open `questions`, `faults` and the `[[outline:ID]]` marker. Refused unless called alone in its reply; changes no fact (DECISIONS 9.46) |
+| `get_outline` | read | A stored outline: `outline_id` (the latest when left out; an unknown ID names the stored ones) gives the same summary plus `stale` (the bid has changed since it was made); `part` (a key such as S3; an unknown one lists the keys) gives that part in full, with its plan and every item placed in it |
 | `table` | read | A table of 2 to 5 columns (`MIN_COLUMNS`, `MAX_COLUMNS`, each name at most `MAX_COLUMN` characters, different from the others, the first naming the item of each row) from `fact_ids` (up to 120, found first) or one document's `doc_no`, never both missing. The model writes one row for each item, citing facts; a row is kept only when the facts it cites hold its figures, and the rest are dropped. Returns the table's ID, how many rows held up and were dropped, the facts no row cites (the first 20, the rest counted) and its `[[table:ID]]` marker; the rows are not sent back. Only the first 400 facts (`MAX_FACTS`) are used, and a note says so (`chat/tools_table.py`, `summaries/table.py`, DECISIONS 9.39). Changes no fact |
 | `ask_customer` | ends the turn | A question and a card of 2 to 12 choices (`kind` value: keys of keyed values; `fact`: fact IDs); code checks every ID and writes every label, the model never does. Used above all after `set_value` refuses as Ambiguous, with every key it listed. The reply stores `ask`, its status is `asked`, and the next message may carry `choice: {ask_id, option}`, which names the pick (DECISIONS 9.40). Works while exploring too (the turn ends with the card and no plan). Refused with other tools in the round, or a second time in the turn |
 | `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |

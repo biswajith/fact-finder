@@ -10,13 +10,12 @@ the offset is checked like any figure, and code, not the model, counts the date.
 
 from __future__ import annotations
 
-import calendar
 import hashlib
 import json
 import re
 from collections.abc import Collection, Sequence
 from dataclasses import dataclass, field
-from datetime import date, datetime, timedelta, timezone
+from datetime import date, datetime, timezone
 
 from ..domain.records import Rec, strs, text
 from ..domain.types import Json
@@ -26,16 +25,9 @@ from ..summaries.check import readable, sources_of
 from ..text import clip, missing_values
 from .args import CHART_KINDS, ChartArgs, ChartPointArgs, ChartTaskArgs
 from .errors import ToolError
+from .offsets import OFFSET_NEEDED, TIME_AFTER, cannot_count, later, number_text, offset_text, whole
 
 _ID = re.compile(r"c_[0-9a-f]{10}")
-_UNIT = {"days": "day", "weeks": "week", "months": "month"}
-_TIME_AFTER = re.compile(rf"\b\d+\s+(?:{'|'.join(_UNIT.values())})s?\b[^.;]*\bafter\b", re.I)
-_NOT_CALENDAR = re.compile(r"\b(business|working)\s+days?\b", re.I)
-
-
-def number_text(value: float) -> str:
-    """A value as the check reads it: 2000.0 is 2000, not 2000.0."""
-    return str(int(value)) if value.is_integer() else repr(value)
 
 
 @dataclass
@@ -75,14 +67,6 @@ def _iso(value: str | None) -> date | None:
         return None
 
 
-def _later(day: date, offset: int, unit: str) -> date:
-    if unit == "months":
-        month = day.month - 1 + offset
-        year, month = day.year + month // 12, month % 12 + 1
-        return date(year, month, min(day.day, calendar.monthrange(year, month)[1]))
-    return day + timedelta(days=offset * (7 if unit == "weeks" else 1))
-
-
 def _point(c: _Check, p: ChartPointArgs, seen: set[tuple[str, str]]) -> None:
     series = (p.series or "").strip()
     what = f"{series + ': ' if series else ''}{p.label} = {number_text(p.value)}"
@@ -105,7 +89,7 @@ def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
         return None, "it ends before it starts"
     why = c.why(f"{t.start} {t.end or ''}", t.fact_ids)
     if why:
-        if any(_TIME_AFTER.search(s) for s in c.texts(t.fact_ids)):
+        if any(TIME_AFTER.search(s) for s in c.texts(t.fact_ids)):
             why = ("its facts give it as a time after another task, not a date: give after (that task's name), offset and "
                    "offset_unit instead")
         return None, why
@@ -115,23 +99,21 @@ def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
 def _counted(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
     """A task the facts place only as a time after another task: its date counted from that task's, or why not."""
     unit = t.offset_unit or "days"
-    if t.offset is None or not t.offset.is_integer() or t.offset < 0 or unit not in _UNIT:
-        return None, "after needs a whole offset in days, weeks or months"
+    if t.offset is None or not whole(t.offset, unit):
+        return None, OFFSET_NEEDED
     anchor = next((k for k in c.kept if text(k, "task").strip().lower() == (t.after or "").strip().lower()), None)
     if anchor is None:
         return None, f"no task {t.after!r} is drawn before it"
-    sources = c.texts(t.fact_ids)
-    if not any(_UNIT[unit] in s.lower() for s in sources):
-        return None, f"the facts it cites do not count in {unit}"
-    if any(_NOT_CALENDAR.search(s) for s in sources):
-        return None, "the facts it cites count business days, which a calendar cannot place"
+    cannot = cannot_count(c.texts(t.fact_ids), unit, "the facts it cites")
+    if cannot:
+        return None, cannot
     why = c.why(number_text(t.offset), t.fact_ids)
     if why:
         return None, why
     offset = int(t.offset)
-    day = _later(date.fromisoformat(text(anchor, "end") or text(anchor, "start")), offset, unit)
+    day = later(date.fromisoformat(text(anchor, "end") or text(anchor, "start")), offset, unit)
     return {"task": t.task, "start": day.isoformat(), "end": "", "fact_ids": [*t.fact_ids], "estimated": True,
-            "after": text(anchor, "task"), "offset": f"{offset} {unit if offset != 1 else unit[:-1]}"}, ""
+            "after": text(anchor, "task"), "offset": offset_text(offset, unit)}, ""
 
 
 def _task(c: _Check, t: ChartTaskArgs) -> None:

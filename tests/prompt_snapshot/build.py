@@ -27,6 +27,7 @@ from fact_extractor.llm import Request, Scripted
 from fact_extractor.matrix import blocks as m_blocks
 from fact_extractor.matrix import crosswalk, places
 from fact_extractor.matrix.model import Block, Part, Row
+from fact_extractor.outline import texts as outline_texts
 from fact_extractor.read import Heading, Page, Paragraph, cut_pages, tag
 from fact_extractor.summaries import prompt as s_prompt
 from fact_extractor.summaries import define as w_define
@@ -294,6 +295,12 @@ def _eval(out: dict[str, str]) -> None:
         out[f"annotate/task.{name}"] = annotate.task_text(IDS, pb)
 
 
+def _outline(out: dict[str, str]) -> None:
+    """The seven system prompts of the outline's steps, as they are sent (the user message of each is built from the bid)."""
+    for name in ("FIND", "STRUCTURE", "PLACE", "PLAN", "REVIEW_ALL", "REVIEW_PART", "REPAIR"):
+        out[f"outline/{name.lower().replace('_', '-')}.system"] = getattr(outline_texts, name)
+
+
 def _hashes(out: dict[str, str]) -> None:
     """The wording hashes stored with each answer (phase 1): they change exactly when a prompt does, and not when the words
     move from Python to markdown."""
@@ -319,7 +326,7 @@ def _hashes(out: dict[str, str]) -> None:
 
 
 PARTS: tuple[Callable[[dict[str, str]], None], ...] = (
-    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _eval, _hashes)
+    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _outline, _eval, _hashes)
 
 
 def build() -> dict[str, str]:

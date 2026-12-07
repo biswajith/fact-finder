@@ -87,8 +87,8 @@ export interface paths {
         put?: never;
         /**
          * Post Chat
-         * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, plan, changed,
-         *     conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
+         * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,
+         *     changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
          *     anything else is refused with 400.
          */
         post: operations["post_chat_api_bids__bid__chat_post"];
@@ -151,6 +151,46 @@ export interface paths {
          * @description A chart the chat drew, as it was checked and stored: what a `[[chart:ID]]` line of an answer shows.
          */
         get: operations["chart_api_bids__bid__chat_charts__chart_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/chat/outlines/{outline_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outline
+         * @description A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows.
+         */
+        get: operations["outline_api_bids__bid__chat_outlines__outline_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/chat/outlines/{outline_id}/outline.md": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Outline File
+         * @description The outline as a Markdown file to download.
+         */
+        get: operations["outline_file_api_bids__bid__chat_outlines__outline_id__outline_md_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1259,14 +1299,29 @@ export interface components {
         };
         /** CalendarEventView */
         CalendarEventView: {
+            /**
+             * After
+             * @default
+             */
+            after: string;
             /** Date */
             date: string;
+            /**
+             * Estimated
+             * @default false
+             */
+            estimated: boolean;
             /** Fact Id */
             fact_id: string;
             /** Label */
             label: string;
             /** Name */
             name: string;
+            /**
+             * Offset
+             * @default
+             */
+            offset: string;
             /** Page */
             page: string;
             /** Text */
@@ -2263,6 +2318,58 @@ export interface components {
             text: string;
         } & {
             [key: string]: unknown;
+        };
+        /** OutlineCountsView */
+        OutlineCountsView: {
+            /** Items */
+            items: number;
+            /** Left Out */
+            left_out: number;
+            /** Not Placed */
+            not_placed: number;
+        };
+        /**
+         * OutlineOut
+         * @description A response outline the chat built, as stored: what an `[[outline:ID]]` line of an answer shows.
+         */
+        OutlineOut: {
+            /** About */
+            about: string;
+            /** Changes */
+            changes: number;
+            counts: components["schemas"]["OutlineCountsView"];
+            /** Created */
+            created: string;
+            /** Faults */
+            faults: number;
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: components["schemas"]["OutlinePartView"][];
+            /** Questions */
+            questions: components["schemas"]["OutlineQuestionView"][];
+        };
+        /** OutlinePartView */
+        OutlinePartView: {
+            /** Items */
+            items: number;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Proposed */
+            proposed: boolean;
+            /** Returned As */
+            returned_as: string[];
+            /** Title */
+            title: string;
+        };
+        /** OutlineQuestionView */
+        OutlineQuestionView: {
+            /** Options */
+            options: string[];
+            /** Question */
+            question: string;
         };
         /**
          * OverviewLayoutIn
@@ -3599,6 +3706,70 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ChartView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outline_api_bids__bid__chat_outlines__outline_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outline_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlineOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    outline_file_api_bids__bid__chat_outlines__outline_id__outline_md_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                outline_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

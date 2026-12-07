@@ -381,6 +381,8 @@ async def test_completion_sends_system_and_user_at_low_effort() -> None:
     assert (entry.purpose, entry.usage.input_tokens, entry.usage.cached_tokens, entry.usage.output_tokens) == ("SUMMARY buyer", 500, 400, 7)
     assert seen["messages"] == [{"role": "system", "content": "sys"}, {"role": "user", "content": "user"}]
     assert seen["reasoning_effort"] == "low" and seen["max_completion_tokens"] == 8000
+    await c.ask("sys", "user", "OUTLINE", max_tokens=20000)
+    assert seen["max_completion_tokens"] == 20000
 
 
 # --- decisions --------------------------------------------------------------------------------

@@ -363,7 +363,8 @@ class RecordingCompletion:
     def __init__(self) -> None:
         self.calls: list[dict] = []
 
-    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None) -> str:
+    async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
+                  max_tokens: int | None = None) -> str:
         self.calls.append({"system": system, "user": user})
         if "date|time|event|fact numbers" in system:
             n = [ln.split(".")[0].split()[0] for ln in user.splitlines() if ln[:1].isdigit()]
@@ -730,16 +731,18 @@ _SEARCH_MAP = tools.BY_NAME["search"].description.split("In a bid, source says w
 _RULE20 = "\n20. " + prompt.SYSTEM_PROMPT.split("\n20. ", 1)[1].split("\n", 1)[0]  # read the section the contents point to
 _TABLE_FORM_ADDED = " When the customer asks for a table" + prompt.ANSWER_FORM.split(" When the customer asks for a table", 1)[1].split(" A [[source:ID]]", 1)[0]
 _RULE21 = "\n21. " + prompt.SYSTEM_PROMPT.split("\n21. ", 1)[1].split("\n", 1)[0]  # calendars
+_RULE22 = "\n22. " + prompt.SYSTEM_PROMPT.split("\n22. ", 1)[1].split("\n", 1)[0]  # outlines
+_OUTLINE_BULLET = "- [[outline:ID]]" + prompt.SYSTEM_PROMPT.split("- [[outline:ID]]", 1)[1].split("\n", 1)[0]
 _CALENDAR_BULLET = "- [[calendar:ID]]" + prompt.SYSTEM_PROMPT.split("- [[calendar:ID]]", 1)[1].split("\n", 1)[0]
 _MORE_BULLET = "- [[more:LABEL]]" + prompt.SYSTEM_PROMPT.split("- [[more:LABEL]]", 1)[1].split("\n", 1)[0]
 # the more button (DECISIONS 9.43): the recording has none of it
 _MORE_NOW = (("it is never written as a paragraph. Never join", "it is never written as a paragraph (except in a [[more:...]] answer, which does not list it). Never join"),
              ("never a few rows after the word including.", "never a few rows after the word including, except in a [[more:...]] answer."),
-             ("Two markers the interface fills in from the stored facts.", "Four markers the interface draws: the first two from the stored facts, the third from a stored calendar, the fourth as a button."),
-             ("do not also list the dates.\n", "do not also list the dates.\n" + _CALENDAR_BULLET + "\n" + _MORE_BULLET + "\n"))
-_CHART_NOW = _MORE_NOW + (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + _RULE21 + "\n\nFact categories:"),
-              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, calendar, table)"),
-              ("(rules 1-15,", "(rules 1-21,"),
+             ("Two markers the interface fills in from the stored facts.", "Five markers the interface draws: the first two from the stored facts, the third from a stored calendar, the fourth from a stored outline, the fifth as a button."),
+             ("do not also list the dates.\n", "do not also list the dates.\n" + _CALENDAR_BULLET + "\n" + _OUTLINE_BULLET + "\n" + _MORE_BULLET + "\n"))
+_CHART_NOW = _MORE_NOW + (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + _RULE21 + _RULE22 + "\n\nFact categories:"),
+              ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, calendar, outline, get_outline, table)"),
+              ("(rules 1-15,", "(rules 1-22,"),
               # the answer form sends a table the customer asks for to the table tool (DECISIONS 9.39)
               (" A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own.", _TABLE_FORM_ADDED + " A [[source:ID]] or [[timeline:ID,ID]] marker goes on a line of its own."),
               # rule 3 since Caldera (DECISIONS 7.32): raise a conflict the customer shows, and never invent why one was missed
@@ -792,7 +795,7 @@ def _with_chart(obj):
            for v in out]  # the tool's definition takes answer_only (DECISIONS 9.26); its calls are as recorded
     if "exclude_matrix_rows" in names and "chart" not in names:
         at = names.index("exclude_matrix_rows") + 1
-        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "calendar", "table", "ask_customer")]
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "calendar", "outline", "get_outline", "table", "ask_customer")]
     return out
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that

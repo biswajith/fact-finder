@@ -49,9 +49,12 @@ def _event(calendar_id: str, stamp: str, e: Rec) -> list[str]:
     day = date.fromisoformat(text(e, "date"))
     time = text(e, "time")
     fact_id = text(e, "fact_id")
-    described = [text(e, "text"), *([text(e, "page")] if text(e, "page") else []), f"Fact {fact_id}"]
+    estimated = bool(e.get("estimated"))
+    counted = [f"Estimated: {text(e, 'offset')} after {text(e, 'after')}."] if estimated else []
+    described = [*counted, text(e, "text"), *([text(e, "page")] if text(e, "page") else []), f"Fact {fact_id}"]
+    name = f"{text(e, 'name')} (estimated)" if estimated else text(e, "name")
     lines = ["BEGIN:VEVENT", f"UID:{calendar_id}-{fact_id}-{day:%Y%m%d}@fact-extractor", f"DTSTAMP:{stamp}",
-             f"SUMMARY:{_escape(text(e, 'name'))}", f"DESCRIPTION:{_escape(chr(10).join(described))}"]
+             f"SUMMARY:{_escape(name)}", f"DESCRIPTION:{_escape(chr(10).join(described))}"]
     if time:
         lines.append(f"DTSTART:{day:%Y%m%d}T{time.replace(':', '')}00")
     else:

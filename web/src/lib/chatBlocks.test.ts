@@ -54,6 +54,15 @@ describe('splitBlocks', () => {
     expect(splitBlocks('[[calendar:k_xyz]]')).toEqual([{ kind: 'text', text: '[[calendar:k_xyz]]' }]);
     expect(splitBlocks('[[calendar:k_0123456789]]', { streaming: true })).toEqual([]);
   });
+  it('turns an outline token into a block, on its own line even when written inside a sentence, and holds it back while streaming', () => {
+    expect(splitBlocks('Here is the outline: [[outline:o_0123456789]]')).toEqual([
+      { kind: 'text', text: 'Here is the outline:' },
+      { kind: 'outline', outlineId: 'o_0123456789' },
+    ]);
+    expect(splitBlocks('[[outline:k_0123456789]]')).toEqual([{ kind: 'text', text: '[[outline:k_0123456789]]' }]);
+    expect(splitBlocks('[[outline:o_xyz]]')).toEqual([{ kind: 'text', text: '[[outline:o_xyz]]' }]);
+    expect(splitBlocks('[[outline:o_0123456789]]', { streaming: true })).toEqual([]);
+  });
   it('turns a timeline token into a block, accepting user-added ids and spaces around it', () => {
     expect(splitBlocks(`Dates:\n  [[timeline:${A},${U},${B}]]  `)).toEqual([
       { kind: 'text', text: 'Dates:' },

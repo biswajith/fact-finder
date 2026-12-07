@@ -191,7 +191,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/chat/timing[?session_id=]` | Where the chat's seconds and dollars went, by stage: all sessions combined, or one session with the same for each turn, its first-words time and the plain name of each model call |
 | `GET /bids/{bid}/chat/writeups/{id}` | A write-up the chat stored, as checked: what a `[[summary:ID]]` line shows |
 | `GET /bids/{bid}/chat/charts/{id}` | A chart the chat stored, as checked: what a `[[chart:ID]]` line shows |
-| `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows |
+| `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows (an estimated event, counted from a time after another, has `estimated`, `after` and `offset`, and shows as `about <date>` with `Estimated: <offset> after <after>`) |
 | `GET /bids/{bid}/chat/calendars/{id}/file` | The same calendar as an .ics file to download |
 | `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview widget, as checked: its columns, rows with their facts, and the facts in no row |
 | `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
@@ -222,6 +222,10 @@ pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the 
 The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
 `useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status (the steps done and not done, and in the tray each change the plan would make) and the report under a reply ("What changed"), and `Markdown.tsx` draws the reply with its
 `[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`), `[[summary:]]` (`WriteupBlock`) and `[[chart:]]` (`ChartBlock`) lines.
+
+The outline block (`OutlineBlock`) draws an `[[outline:ID]]` line from `GET /bids/{bid}/chat/outlines/{id}`: "Response outline" and what it is about, the parts in order (title, then in brackets its kind when it is not a plain section, "proposed" when the buyer did not prescribe it, "returned as <file>" and its number of items), one line of counts ("142 items · 3 left out · 0 not placed", a zero left out except the items), the open questions with their options as plain text (answering them is not built), and a "Download outline" link to `.../outlines/{id}/outline.md`. The wording is in `lib/outlineView.ts`.
+
+A long tool (the outline takes minutes) sends `progress` events (`name`, `text`) before its own `tool` event. While the turn streams, the panel shows the latest line under the working spinner, as a polite status named "Progress" ("Making the outline: placing 142 items"); each line replaces the last, and the line goes when that tool's `tool` event arrives. It is kept in the pending reply only, never in the stored message.
 
 How a turn runs, the plan and when it waits for a yes, the judge, the tools and their guards, the prompts and the session log:
 [CHAT.md](CHAT.md).

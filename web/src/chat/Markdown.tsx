@@ -4,6 +4,7 @@ import { linkifyFactTokens } from '../lib/factTokens';
 import { Button } from '@adobe/react-spectrum';
 import { splitBlocks } from '../lib/chatBlocks';
 import { CalendarBlock } from './CalendarBlock';
+import { OutlineBlock } from './OutlineBlock';
 import { ChartBlock } from './ChartBlock';
 import { CiteChip } from './CiteChip';
 import styles from './Markdown.module.css';
@@ -39,7 +40,7 @@ function Markdown({ bid, text }: { bid: string; text: string }) {
   );
 }
 
-/** An answer: Markdown parts, with the source, timeline, summary, chart, table and calendar blocks drawn from stored data and the `more` button drawn only when `onMore` is given (the latest answer, DECISIONS 9.43). `streaming` holds back an unfinished block line. */
+/** An answer: Markdown parts, with the source, timeline, summary, chart, table, calendar and outline blocks drawn from stored data and the `more` button drawn only when `onMore` is given (the latest answer, DECISIONS 9.43). `streaming` holds back an unfinished block line. */
 export function ChatMarkdown({ bid, text, streaming = false, onMore }: { bid: string; text: string; streaming?: boolean; onMore?: (label: string) => void }) {
   return (
     <>
@@ -50,6 +51,7 @@ export function ChatMarkdown({ bid, text, streaming = false, onMore }: { bid: st
               : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} pinnable />
                 : p.kind === 'table' ? <TableBlock key={i} bid={bid} tableId={p.tableId} pinnable />
                 : p.kind === 'calendar' ? <CalendarBlock key={i} bid={bid} calendarId={p.calendarId} />
+                : p.kind === 'outline' ? <OutlineBlock key={i} bid={bid} outlineId={p.outlineId} />
                 : p.kind === 'more' ? (onMore ? <div key={i}><Button variant="secondary" onPress={() => onMore(p.label)}>{p.label}</Button></div> : null)
                 : <Timeline key={i} bid={bid} factIds={p.factIds} />)}
     </>

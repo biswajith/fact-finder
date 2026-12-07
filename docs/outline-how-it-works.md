@@ -1,6 +1,6 @@
 # The response outline: how it works, its tools, and what is missing
 
-Written 2026-12-06. This describes the outline as it stands on main: the phase 1 code in the app and the trial script in `poc/outline/`.
+Written 2026-12-06, updated the same day when the trial was ported into the app. This describes the outline as it stands: the pipeline in `src/fact_extractor/outline/` (made by the chat's `outline` tool) and the frozen trial script in `poc/outline/` it was ported from.
 The plan it grew from is [outline-tool-plan.html](outline-tool-plan.html), which is older than this page: where the two
 differ, this page is right. Sample outputs: [outline-durham-trial.html](outline-durham-trial.html) (latest run) and
 [outline-caldera-trial.html](outline-caldera-trial.html) (an early run, before the check and repair stage).
@@ -29,19 +29,18 @@ Rules the owner set, which every step follows:
 
 | Piece | Where | State |
 | --- | --- | --- |
-| Lists, structure from the matrix, count check, stored record | `src/fact_extractor/outline/` (phase 1) | In the repo, tested, no model. DECISIONS 9.44. |
-| The steps that use a model (structure, place, plan), the check and repair stage, the outputs | trial script `poc/outline/outline_trial.py` | A trial, not part of the app. Runs against copies of the two test bids. |
-| Page of a run | `poc/outline/render_outline.py` | Trial. |
+| The lists, the steps that use a model (find, structure, place, plan), the check and repair stage, the text of the outline, the stored record | `src/fact_extractor/outline/` (`run.py` runs it: `make_outline`) | In the app, tested offline. Prompts are markdown files with snapshots. DECISIONS 9.44 (lists), 9.46. |
+| Chat tools `outline` and `get_outline`, the `[[outline:ID]]` block, the routes that read a stored outline, the web card and the download | `chat/tools_outline.py`, `api/chat.py`, `web/src/chat/OutlineBlock.tsx` | In the app. |
+| Trial script and page of a run | `poc/outline/outline_trial.py`, `render_outline.py` | Kept as the record the port was checked against. Frozen: do not change it. |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` | Drafted by a model from the RFPs. **Not yet checked by a person** (`checked_by` is empty). |
-| Scorer | `poc/outline/score_outline.py` | Trial, offline. |
-| Every edit tool with good and bad input | `poc/outline/repair_harness.py` | Trial, offline. |
-| Chat tool, API route, web page | | Not built. |
+| Scorer | `poc/outline/score_outline.py` | Trial, offline. It reads a trial run folder, not the app's stored record. |
+| Every edit tool with good and bad input | `poc/outline/repair_harness.py`, `tests/outline/test_outline_edits.py` | Offline. |
 
 The saved runs (prompts, answers, outlines before and after repair) are in the scratch folder
 `/tmp/claude-1000/s/934055397088/scratchpad/`. It is temporary: a reboot can clear it. The scripts were copied into
 `poc/outline/` on 2026-12-06 so they are not lost; the runs were not, because `poc/` keeps scripts only.
 
-The work was merged into main on 2026-12-06 (it was on the branch `outline-tool` until then).
+The work was merged into main on 2026-12-06 (it was on the branch `outline-tool` until then). On the same day the trial's steps were ported into the app with the three repair fixes of section 7; every prompt of the structure and placing steps of both recorded runs is reproduced byte for byte by the port, and so is the text of the outline.
 
 ## 3. What it reads
 
@@ -249,13 +248,13 @@ calls are the check and repair stage.
 
 | # | Fault | Seen on | Planned fix |
 | --- | --- | --- | --- |
-| 1 | The item tools moved a scoring criterion into a part | Durham | Item tools refuse criteria; the per-part checker is not shown criteria as items |
-| 2 | K4 raised a false alarm (a workbook whose two forms are already parts) and the agent spent all 6 turns on it | Caldera | K4 counts a document as covered when a part comes from it; the loop gives up on a finding it failed to settle twice running and lists it as not settled |
-| 3 | The first draft proposes a varying number of parts (3 one run, 7 the next), some overlapping | Durham | A new check for two proposed parts that draw on the same buyer sections; the agent merges or leaves with a reason |
+| 1 | The item tools moved a scoring criterion into a part | Durham | **Fixed 2026-12-06 (in the app).** Item tools refuse criteria; the per-part checker is not shown criteria as items |
+| 2 | K4 raised a false alarm (a workbook whose two forms are already parts) and the agent spent all 6 turns on it | Caldera | **Fixed 2026-12-06.** K4 counts a document as covered when a part comes from it; the loop gives up on a finding it failed to settle twice running and lists it as not settled |
+| 3 | The first draft proposes a varying number of parts (3 one run, 7 the next), some overlapping | Durham | **Fixed 2026-12-06 (K5).** A new check for two proposed parts that draw on the same buyer sections; the agent merges or leaves with a reason |
 | 4 | The doubled EBOP form is still two parts | Durham | None: the RFP contradicts itself, so it is now a question for the customer |
 | 5 | The first draft varies between runs (Durham: 16, 18, 19, 20 parts with the same wording) | Durham | Not planned: the structure step is frozen and the repair stage is meant to absorb this. Not yet measured. |
 | 6 | K3 matches the words "Section N" literally. It cannot tell a section of the buyer's document from a section of the response | Caldera | Open |
-| 7 | A structure answer came back empty twice: the app caps a completion at 8,000 tokens, thinking included, and Durham's input is large | Durham | The trial raises the cap to 32,000 for itself. The app needs a cap per kind of call. |
+| 7 | A structure answer came back empty twice: the app caps a completion at 8,000 tokens, thinking included, and Durham's input is large | Durham | **Fixed for the outline's own calls:** every outline call asks for 32,000 tokens (`outline/texts.MAX_TOKENS`). The rest of the app keeps the 8,000 default; a cap per kind of call is still open. |
 | 8 | Planning now and then loses an item in a split, or lists a criterion as an item (0 to 3 parts a run) | both | Reported as a fault; not asked again |
 | 9 | The old 20-page limit is still handed over beside the addendum's 22 | Caldera | A reading bug, not the outline's: `chat_improvement_todo.md` C7 |
 | 10 | Neither open rule of the keys ended in a question | both | See 8.2 below |
@@ -264,11 +263,15 @@ calls are the check and repair stage.
 
 ### 8.1 Not in the app at all
 
-- **No way to ask for an outline.** There is no chat tool, no API route and no page. Everything runs from a script.
-- **Nothing is stored.** Phase 1 has a stored record with an ID and an "out of date" check; the trial does not use it.
-- **The model steps and the repair stage are not in the repo.** Their wording is in a Python file, not in markdown
-  prompt files as the rest of the app's prompts are.
-- **No tests for the model steps in the repo**, no prompt snapshots, no recorded answers for the Java port.
+Done 2026-12-06: the chat tools `outline` and `get_outline`, the stored record, the routes that read it, the card on the page
+and a Markdown download; the model steps and the repair stage as markdown prompt files with snapshots; offline tests, and a
+replay of both recorded runs. What is still not there:
+
+- **No recorded answers for the Java port.** The recorded runs are in the scratch folder, which is temporary.
+- **The edit tools are not offered to the customer.** Only the repair agent calls them.
+- **No change of the outline in the customer's words**, and no answer to a question the outline asks (8.2, 8.3).
+- **The cost is not shown before the run.** `outline` takes several minutes and about 45 model calls; the customer sees only
+  its progress lines.
 
 ### 8.2 The question does not come back
 
@@ -316,11 +319,11 @@ calls are the check and repair stage.
    part is returned as a file that was not uploaded cannot be closed by `add_place` alone; it also needs a question or
    an upload.
 7. **Move it into the app, a phase at a time**, each with offline tests and recorded answers:
-   - the model steps as `OUTLINE` steps with markdown prompt files and prompt snapshots;
-   - the outline stored through the phase 1 record, with the changes, questions and findings in it;
-   - a completion cap per kind of call (fault 7);
+   - the model steps as `OUTLINE` steps with markdown prompt files and prompt snapshots (done 2026-12-06);
+   - the outline stored with the changes, questions and findings in it (done 2026-12-06; the phase 1 record was removed);
+   - a completion cap per kind of call (fault 7; done for the outline's calls only);
    - the edit tools behind one code path, used by both the repair agent and the chat.
-8. **Chat tools.** `make_outline`, `get_outline`, and the edit tools, so the customer changes the outline in words and
+8. **Chat tools.** `outline` and `get_outline` are done (2026-12-06). Still to do: the edit tools, so the customer changes the outline in words and
    the same strict checks apply. Follows the rule for every chat tool in `chat_improvement_todo.md`.
 9. **The page.** Parts in order, the "what was checked and changed" block, questions as cards, left-out items with a
    "put back" action, each item linked to its line in the document.
@@ -341,12 +344,13 @@ calls are the check and repair stage.
 
 | What | Path |
 | --- | --- |
-| Phase 1 code | `src/fact_extractor/outline/` (`lists.py`, `structure.py`, `coverage.py`, `keep.py`, `model.py`, `build.py`, `errors.py`) |
-| Phase 1 tests | `tests/outline/` |
-| Why phase 1 is the way it is | [DECISIONS.md](DECISIONS.md) 9.44 |
+| The pipeline | `src/fact_extractor/outline/`: `run.py` (`make_outline`), `render.py` (the text), `state.py`; steps `gather.py`, `prescribed.py`, `shaping.py`, `placing.py`, `planning.py`; check and repair `repair.py`, `draft.py`, `findings.py`, `edits.py`; `asking.py` (one model call), `texts.py` and `prompts/` (the seven system prompts), `lists.py`, `model.py` (`Item`), `stored.py`, `errors.py` |
+| The chat tools | `src/fact_extractor/chat/tools_outline.py` (`outline`, `get_outline`) |
+| Tests | `tests/outline/`, `tests/chat/test_chat_outline.py`, `tests/api/test_api_outline.py` |
+| Why it is the way it is | [DECISIONS.md](DECISIONS.md) 9.44 (the lists), 9.46 |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` |
 | Trial script, renderer, scorer, tool harness | `poc/outline/outline_trial.py`, `render_outline.py`, `score_outline.py`, `repair_harness.py` |
-| Latest runs | `/tmp/claude-1000/s/934055397088/scratchpad/trial-durham13`, `trial-caldera12` (temporary) |
+| Latest recorded runs (the port was checked against them) | `/tmp/claude-1000/s/934055397088/scratchpad/trial-durham13`, `trial-caldera12` (temporary) |
 | Run the trial offline | `OPENAI_API_KEY= uv run python poc/outline/outline_trial.py <copy of runs> <bid> <out> --fake` |
 | Score a run | `python3 poc/outline/score_outline.py evals/outline/<bid>.yaml <run folder>` |
 | Page of a run | `python3 poc/outline/render_outline.py <run folder> <out.html> "<title>"` |

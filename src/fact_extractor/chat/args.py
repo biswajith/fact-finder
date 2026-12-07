@@ -134,14 +134,30 @@ CALENDAR_NAME = 80  # the longest title or event name, in characters
 
 
 class CalendarEventArgs(Args):
-    name: Annotated[str, Field(description="the event, in the customer's words (Proposals due)", min_length=1, max_length=CALENDAR_NAME)]
+    name: Annotated[str, Field(description="the event's name only, in the customer's words (Proposals due), with no date, time or offset in it", min_length=1, max_length=CALENDAR_NAME)]
     fact_id: FactId
     date: Annotated[str | None, Field(description="YYYY-MM-DD; only when the fact names more than one date: which one this event is")] = None
+    after: Annotated[str | None, Field(description="when the fact gives the date only as a time after another event: that event's name, as given earlier in events")] = None
+    offset: Annotated[float | None, Field(description="with after: the number of days, weeks or months the fact states")] = None
+    offset_unit: Annotated[str | None, Field(json_schema_extra=choice(("days", "weeks", "months")))] = None
 
 
 class CalendarArgs(Args):
     title: Annotated[str, Field(description="what the calendar is", min_length=1, max_length=CALENDAR_NAME)]
-    events: Annotated[list[CalendarEventArgs], Field(description="one per date, in any order", min_length=CALENDAR_EVENTS[0], max_length=CALENDAR_EVENTS[1])]
+    events: Annotated[list[CalendarEventArgs], Field(description="one per event that has a date, or a time after another event; an event counted after another comes after it in this list", min_length=CALENDAR_EVENTS[0], max_length=CALENDAR_EVENTS[1])]
+
+
+OUTLINE_ABOUT = (1, 80)  # the fewest and most characters of what an outline covers
+OUTLINE_ID = r"^o_[0-9a-f]{10}$"
+
+
+class OutlineArgs(Args):
+    about: Annotated[str | None, Field(description=f"what the outline covers, in the customer's words, {OUTLINE_ABOUT[0]} to {OUTLINE_ABOUT[1]} characters; leave it out for the whole response", min_length=OUTLINE_ABOUT[0], max_length=OUTLINE_ABOUT[1])] = None
+
+
+class GetOutlineArgs(Args):
+    outline_id: Annotated[str | None, Field(description="an outline ID as the outline tool returned it (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
+    part: Annotated[str | None, Field(description="a part's key (S3): read that part in full; leave it out for the parts in order and the counts")] = None
 
 
 ASK_KINDS = ("value", "fact")

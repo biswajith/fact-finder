@@ -10,7 +10,6 @@ from fact_extractor.ledger import Ledger
 from fact_extractor.matrix import View
 from fact_extractor.matrix.model import Block, Part, Place, Row
 from fact_extractor.matrix.service import BlockView
-from fact_extractor.outline import Scoped, scope
 
 TECH = "Volume 1 / 3"
 MGMT = "Volume 1 / 4"
@@ -70,8 +69,3 @@ def make_bid(tmp_path: Path, facts: list[dict] | None = None) -> tuple[Ledger, V
     ledger.delete("f_r3")
     ledger.delete("f_g3")
     return ledger, bid_view()
-
-
-def scoped(tmp_path: Path, **kw) -> Scoped:
-    ledger, view = make_bid(tmp_path)
-    return scope(ledger, view, **kw)
