@@ -123,8 +123,8 @@ def test_a_keyed_fact_replaced_by_a_statement_with_no_value_is_kept_and_marked_n
     assert o["flags"] == [] and o["replaced_by"] == "" and o["stale"] == f"{L.NOT_RESTATED} ADD1"
     assert o["value"] == "2026-10-29" and o["key"] == "schedule.questions_due"
     assert len(o["relations"]) == 1 and o["relations"] == n["relations"] and o["relations"][0]["kind"] == "REPLACES"
-    # a statement coded to another key, or to the same key with no value, gives nothing either
-    for other in ({"key": "schedule.due", "value": "2026-11-05"}, {"key": old["key"], "value": ""}):
+    # a statement with no value gives nothing, whatever its key
+    for other in ({"key": "schedule.due", "value": ""}, {"key": old["key"], "value": ""}):
         got = run([RFP, ADD1], {"RFP": [old], "ADD1": [{**new, **other}]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]})
         assert by_id(got)[old["fact_id"]]["flags"] == [] and by_id(got)[old["fact_id"]]["stale"].startswith(L.NOT_RESTATED)
     # a statement with no fact at all too
@@ -148,6 +148,24 @@ def test_a_keyed_fact_replaced_by_a_statement_with_the_same_key_and_a_new_value_
     got = by_id(run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}))
     assert got[old["fact_id"]]["flags"] == ["replaced"] and got[old["fact_id"]]["replaced_by"] == new["fact_id"]
     assert got[old["fact_id"]]["stale"] == ""
+
+
+def test_a_plain_unit_is_replaced_by_a_statement_whose_value_is_under_another_key():
+    old = keyed(fact("RFP", "p1.1", "Total length must not exceed 20 pages."), key="proposal.page-limit", value="20 pages")
+    new = keyed(fact("ADD1", "p1.4", "The length limit is now 22 pages."), key="sections.page-limit", value="22 pages")
+    got = by_id(run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}))
+    o = got[old["fact_id"]]
+    assert o["flags"] == ["replaced"] and o["replaced_by"] == new["fact_id"] and o["stale"] == ""
+
+
+def test_a_heading_replaced_by_a_statement_with_another_key_keeps_the_keyed_facts_of_the_section():
+    rfp_units = units(("p3.1", "heading"), ("p3.2", "sentence"))
+    old = keyed(fact("RFP", "p3.2", "Questions due Oct 29"))
+    new = keyed(fact("ADD1", "p2.1", "Font is now 12 point"), key="format.font-size", value="12 point")
+    got = by_id(run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p2.1", "REPLACES", ("RFP", "p3.1"))]},
+                    units_by_doc={"RFP": rfp_units, "ADD1": units(("p2.1", "sentence"))}))
+    o = got[old["fact_id"]]
+    assert o["flags"] == [] and o["replaced_by"] == "" and o["stale"] == f"{L.NOT_RESTATED} ADD1"
 
 
 def test_a_statement_that_gives_the_value_replaces_in_either_order_and_no_mark_is_left():

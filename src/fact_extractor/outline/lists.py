@@ -1,7 +1,7 @@
 """The three lists an outline must account for, read from the bid, never from the model.
 
 Requirements: every row of the compliance matrix (in it, placed outside the proposal, or not placed yet), and every current
-buyer requirement fact that no row holds. Criteria: the distinct criteria of the parts. Pass/fail conditions: every current
+buyer requirement or submission-layout fact (category R or S) that no row holds. Criteria: the distinct criteria of the parts. Pass/fail conditions: every current
 buyer gate or exclusion fact. A row the team excluded is not an item; a fact held by an excluded row is not one either.
 
 A "current buyer fact" is a fact of `ledger.state().visible()` (not deleted) of level 1 (a buyer document; a call is
@@ -20,7 +20,7 @@ from ..matrix.rows import priority_of
 from .model import Item
 
 GATE_CODES = ("G", "X")
-REQUIREMENT_CODE = "R"
+REQUIREMENT_CODES = ("R", "S")  # S: how the response is laid out and submitted; a writer or the bid manager needs it too
 
 
 def current_facts(ledger: Ledger) -> list[Rec]:
@@ -41,10 +41,10 @@ def _fact_item(f: Rec, kind: str, places: tuple[str, ...] = ()) -> Item:
 
 
 def requirements(facts: Sequence[Rec], view: View) -> list[Item]:
-    """The rows (in the matrix, outside it, not placed), then the requirement facts no row holds."""
+    """The rows (in the matrix, outside it, not placed), then the requirement and layout facts no row holds."""
     shown = [*view.rows, *view.outside, *view.unplaced]
     held = {fid for r in [*shown, *view.excluded] for fid in r.fact_ids}
-    loose = [f for f in facts if text(f, "category") == REQUIREMENT_CODE and text(f, "fact_id") not in held]
+    loose = [f for f in facts if text(f, "category") in REQUIREMENT_CODES and text(f, "fact_id") not in held]
     return [*(_row_item(r) for r in shown), *(_fact_item(f, "requirement") for f in loose)]
 
 

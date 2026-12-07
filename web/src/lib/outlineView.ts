@@ -16,10 +16,11 @@ export function partNotes(p: Part): string[] {
   return out;
 }
 
-/** "142 items · 3 left out · 0 not placed", leaving out a zero count other than the items. */
+/** "142 items · 3 left out · 5 for sending · 0 not placed", leaving out a zero count other than the items. */
 export function countsLine(c: OutlineOut['counts']): string {
   const out = [`${c.items} ${c.items === 1 ? 'item' : 'items'}`];
   if (c.left_out) out.push(`${c.left_out} left out`);
+  if (c.sending) out.push(`${c.sending} for sending`);
   if (c.not_placed) out.push(`${c.not_placed} not placed`);
   return out.join(' · ');
 }

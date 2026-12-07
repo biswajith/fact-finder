@@ -2347,6 +2347,8 @@ export interface components {
             left_out: number;
             /** Not Placed */
             not_placed: number;
+            /** Sending */
+            sending: number;
         };
         /**
          * OutlineOut

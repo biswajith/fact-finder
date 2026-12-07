@@ -12,7 +12,7 @@ from fact_extractor.outline.gather import LABEL
 from fact_extractor.outline.stored import store_outline, stored_outline
 from fact_extractor.outline.texts import PLACE, PLAN, STRUCTURE
 
-FIELDS = ["about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "totals", "questions", "repair", "faults", "calls",
+FIELDS = ["about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
           "prescribed", "answers", "answered_from", "resume", "markdown"]
 
 
@@ -43,7 +43,7 @@ async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_pa
     left = next(i for i in record["items"] if i["label"] == LEFT_OUT)
     assert (left["places"], left["status"], left["where"], left["reason"]) == ([], "left out", "left_out", "it is not about the response")
     assert {i["where"] for i in record["items"] if i["label"] != LEFT_OUT} == {"in_parts"}
-    assert record["totals"]["requirement"] == {"total": 7, "in_parts": 6, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "not_criteria": 0, "not_placed": 0}
+    assert record["totals"]["requirement"] == {"total": 7, "in_parts": 6, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
     adds_up(record)
     assert record["calls"] == {"2-structure": 1, "3-place": 1, "4b-review": 2, "5-plan": 3} and record["questions"] == []
     assert record["repair"]["findings"] == [] and "counts" not in record["repair"]
@@ -161,3 +161,21 @@ async def test_an_internal_fact_in_a_prompt_stops_the_run_before_any_call(tmp_pa
 async def test_the_outline_holds_nothing_of_the_internal_facts(tmp_path):
     record = await outline_of(bot(), tmp_path)
     assert "said on a call" not in str(record) and not any(strs(i, "fact_ids") == ["f_r5"] for i in recs(record, "items"))
+
+
+def sending_for_r5(user: str, n: int):
+    ans = place_answer(user)
+    for row in ans["placements"]:
+        if row["label"] == LEFT_OUT:
+            row.update(status="sending", reason="the files and how they are sent")
+    return ans
+
+
+async def test_an_item_for_sending_is_counted_and_written_in_its_own_block(tmp_path):
+    record = await outline_of(bot(place=sending_for_r5), tmp_path)
+    item = next(i for i in record["items"] if i["label"] == LEFT_OUT)
+    assert (item["places"], item["status"], item["where"], item["reason"]) == ([], "sending", "sending", "the files and how they are sent")
+    assert record["totals"]["requirement"]["sending"] == 1 and record["totals"]["requirement"]["left_out"] == 0
+    assert all(t["sending"] == 0 for k, t in record["totals"].items() if k != "requirement")
+    adds_up(record)
+    assert "## Packaging and sending\n- R5 (" in record["markdown"] and "## Left out\n\n" in record["markdown"] and record["due"] is None

@@ -8,7 +8,7 @@ from fact_extractor.outline.stored import store_outline
 from fact_extractor.store import Layout
 
 BID = "/api/bids/b1"
-ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "not_criteria": 0, "not_placed": 0}
+ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
 RECORD = {
     "about": "Bid A", "created": "2026-12-06T10:00:00+00:00", "built_from": "x", "model": "m",
     "parts": [
@@ -17,8 +17,8 @@ RECORD = {
         {"key": "S2", "title": "Price", "kind": "form", "proposed": True, "limit": "", "group": "", "buyer_words": "",
          "returned_as": [], "items": [], "rules": [], "plan": None, "plan_faults": []}],
     "groups": [], "items": [],
-    "totals": {"requirement": {**ZERO, "total": 5, "left_out": 1, "not_placed": 2}, "criterion": {**ZERO, "total": 2, "not_placed": 1},
-               "gate": ZERO},
+    "totals": {"requirement": {**ZERO, "total": 5, "left_out": 1, "sending": 2, "not_placed": 2}, "criterion": {**ZERO, "total": 2, "not_placed": 1},
+               "gate": {k: v for k, v in ZERO.items() if k != "sending"}},  # a gate counted before there was "sending"
     "questions": [{"question": "Where does X go?", "kind": "part", "options": [{"key": "S1", "label": "Technical"},
                                                                               {"key": "S2", "label": "Price"}],
                    "finding": "f", "reason": "r"}],
@@ -36,7 +36,7 @@ async def test_an_outline_is_served_as_the_page_shows_it_and_as_a_markdown_downl
             ("S1", "Technical", "section", False, ["PDF"], 3), ("S2", "Price", "form", True, [], 0)]
         assert [(q.finding, q.question, [(o.key, o.label) for o in q.options]) for q in view.questions] == [
             ("f", "Where does X go?", [("S1", "Technical"), ("S2", "Price")])]
-        assert (view.counts.items, view.counts.left_out, view.counts.not_placed) == (7, 1, 3)
+        assert (view.counts.items, view.counts.left_out, view.counts.sending, view.counts.not_placed) == (7, 1, 2, 3)
         file = await c.get(f"{BID}/chat/outlines/{made['id']}/outline.md")
         assert file.status_code == 200 and file.headers["content-type"] == "text/markdown; charset=utf-8"
         assert file.headers["content-disposition"] == 'attachment; filename="outline.md"'

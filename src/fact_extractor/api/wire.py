@@ -475,6 +475,7 @@ class OutlineAnswerView(Wire):
 class OutlineCountsView(Wire):
     items: int  # everything the outline sorted: requirements, criteria and gates
     left_out: int  # left out on purpose, with a reason
+    sending: int  # about packaging and sending the response, for the bid manager
     not_placed: int  # placed in no part
 
 

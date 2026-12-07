@@ -20,7 +20,7 @@ from fact_extractor.outline import OutlineError  # noqa: E402
 from fact_extractor.outline.stored import store_outline, stored_outline, stored_outlines  # noqa: E402
 from fact_extractor.summaries import SummaryService  # noqa: E402
 
-ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "not_criteria": 0, "not_placed": 0}
+ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
 QUESTION = {"question": "Where does the price form go?", "kind": "part", "finding": "F1", "reason": "r",
             "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}
 

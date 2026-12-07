@@ -2766,11 +2766,16 @@
           "not_placed": {
             "title": "Not Placed",
             "type": "integer"
+          },
+          "sending": {
+            "title": "Sending",
+            "type": "integer"
           }
         },
         "required": [
           "items",
           "left_out",
+          "sending",
           "not_placed"
         ],
         "title": "OutlineCountsView",

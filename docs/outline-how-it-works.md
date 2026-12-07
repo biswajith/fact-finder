@@ -13,13 +13,15 @@ parts to writers, and for the writer, who needs to know what a part must say.
 
 Rules the owner set, which every step follows:
 
-- **Writing instructions only.** How to send the response (portal, file names, copies, deadlines) is not in it.
-- **Conduct rules may be left out** (no contact with evaluators, no lobbying). A condition on what the response must
+- **Writing instructions, and how to send them.** What a writer must write goes in the parts. How the response is packaged and
+  sent (files and names, format, size, portal, copies, the due date) is not a part: it is listed for the bid manager under
+  "Packaging and sending". The due date comes from the buyer's facts, never from a model.
+- **Conduct rules may be left out** (no contact with evaluators, no lobbying), with a reason. A condition on what the response must
   say or prove is never left out.
 - **Limits and scoring criteria stay at the level of a main part.** They are not pushed down into subsections.
 - **Nothing disappears silently.** Every requirement and pass/fail condition is placed in a part, placed at the whole
-  response, left out with a reason, or marked "needs no response" with a reason. Left-out items are shown in their own
-  section for the customer to decide.
+  response, left out (conduct) with a reason, marked "sending" (packaging and sending) with a reason, or marked "needs no response" with a
+  reason. Left-out items are shown in their own section for the customer to decide.
 - **Code gathers, checks, counts and applies. The model makes every judgement.** Code never quietly repairs a model
   answer: a wrong answer is refused with what was wrong and what to send instead.
 - **Our own notes stay out.** Deal notes and call transcripts are internal. No prompt of the outline contains them, and
@@ -48,13 +50,14 @@ All of it comes from the bid's stored reading. The outline never reads a file it
 
 | Input | From | Used for |
 | --- | --- | --- |
-| Requirements (label `R…`) | Every compliance-matrix row, plus every current buyer fact of category R that no row holds | The things a writer must answer |
+| Requirements (label `R…`) | Every compliance-matrix row, plus every current buyer fact of category R or S (how the response is laid out and submitted) that no shown or excluded row holds | The things a writer must answer, and how it must be laid out and sent |
 | Pass/fail conditions (`G…`) | Every current buyer fact of category G or X | Conditions that lose the bid when missed |
 | Scoring criteria (`C…`) | The criteria the reading attached to the proposal parts; when there are none, every evaluation fact | What each part is scored under |
 | The buyer's prescribed parts (`P1, P2, …`) | The parts the reading names when it cuts a buyer document into blocks (the BLOCKS step, which since x-8 runs when a buyer's base document is read) | The skeleton of the outline |
 | The buyer's words for each prescribed part | The cited line and the lines under it, up to the next list item, heading or table row | So each step reads what the buyer says goes in a part |
 | Headings and tables of the buyer's documents | Stored units | Context for the structure step; `read_section` in the repair stage |
-| Layout and evaluation facts | Current buyer facts of category S and E | Context for the structure step |
+| Layout and evaluation facts | Current buyer facts of category S and E | Context for the structure step (an S fact no row holds is also a requirement) |
+| The due date | The current buyer fact with the key `proposal.due`, settled as the Overview settles a key (the latest document wins) | The "Due" line of "Packaging and sending" |
 | The compliance matrix's place for a requirement | The matrix view | A hint shown next to the item ("compliance matrix says: …") |
 
 "Current buyer fact" means: not deleted, level 1 (a buyer document), not replaced by a later document.
@@ -69,8 +72,8 @@ One run, in order. The model is `gpt-6-luna` at medium effort for every call.
 
 ### Step 1: gather (code)
 
-Builds the three lists, gives each item a label, finds the buyer heading each item comes from, and collects the
-prescribed parts with the buyer's words. No model.
+Builds the three lists, gives each item a label, finds the buyer heading each item comes from, finds the due date, and
+collects the prescribed parts with the buyer's words. No model.
 
 ### Step 2: structure (one model call, one ask-again)
 
@@ -99,8 +102,10 @@ message. A structure that still fails stops the run; a criteria fault alone does
 pass/fail conditions, each with its heading and the matrix hint.
 
 **Decides,** for each item: the part or parts it is answered in (an item may sit in several), or the whole response,
-or a group; or no place, with status "left out" (packaging, sending, conduct) or "no response" (the buyer only states a
-fact) and a reason.
+or a group; or no place, with status "sending" (how the finished response is packaged and sent), "left out" (conduct
+during the bid) or "no response" (the buyer only states a fact) and a reason. Any other status is refused with a message
+naming the three. A rule that is partly about sending and asks for something a writer produces is placed at the part that
+produces it; a rule for how pages are written or laid out is placed, not "sending".
 
 **Code checks:** every item answered once; places exist; an item with no place has a status and a reason.
 
@@ -123,6 +128,11 @@ the one kept, and what is still wrong stays in the part's `plan_faults`.
 
 ### Step 6: write (code)
 
+The text of the outline (`outline.md` in the trial, `markdown` in the record) has, after the coverage lines (which count "N packaging and sending"), the
+checks, the pass/fail conditions and "What to return", a block "Packaging and sending": the line `Due: <value> (<document>)` when the bid has a due date, then one bullet per
+item marked "sending" with its reason. "Left out" holds only the conduct items. The frozen trial in `poc/outline/` still has the two older statuses; its scorer
+accepts "sending" (a key written before it expects `left-out` for packaging, and a "sending" item still counts as right there).
+
 `outline.md`, `items.md` (every item and where it went), `report.json` (counts, faults, calls, the repair record),
 `draft-before.json` and `draft-after.json` (the outline before and after repair), and every prompt and answer under
 `steps/`.
@@ -131,7 +141,8 @@ The app keeps the same in one stored record (`chat/outlines/<id>.json`), and sin
 needs: each part has `from` (the prescribed items, P labels, it comes from); the top level has `returned_as` (the files, as
 the draft holds them after repair: label, name, parts, why); `prescribed.found` is the list of prescribed parts with their P
 labels; `repair.before` and `repair.after` are the outline before the review and at the end (parts, returned_as, not_parts,
-groups, criteria_whole, placements). The record's `items` and `questions` complete it.
+groups, criteria_whole, placements). The record's `items` and `questions` complete it. `due` is `{"value", "fact_id", "doc"}` (the buyer's `proposal.due` and the name of
+its document) or `null`. `totals` hold a `sending` count per list; a record made before it existed has none, and it reads as 0.
 
 ## 5. The check and repair stage
 

@@ -16,8 +16,8 @@ from .gather import Entry
 from .shaping import item_line, parts_block
 
 BATCH = 50  # items asked in one call
-NO_PLACE = ("left out", "no response")  # what an item with no place may be called in step 3
-BUCKET_OF_STATUS = {"left out": "left_out", "no response": "no_response", "not criteria": "not_criteria"}
+NO_PLACE = ("left out", "no response", "sending")  # what an item with no place may be called in step 3
+BUCKET_OF_STATUS = {"left out": "left_out", "no response": "no_response", "sending": "sending", "not criteria": "not_criteria"}
 
 
 def place_input(parts: Sequence[Rec], groups: Sequence[Rec], batch: Sequence[Entry], *, faults: Mapping[str, str] | None = None,
@@ -57,9 +57,9 @@ def _judge(r: Rec, ok: Collection[str]) -> tuple[Rec | None, str]:
 
 
 def _judge_no_place(r: Rec, given: str) -> tuple[Rec | None, str]:
-    """A label with no place: it must be left out or no response, with a reason."""
+    """A label with no place: it must be left out, no response or sending, with a reason."""
     if given not in NO_PLACE:
-        return None, f'places is empty but status is {given.strip() or "missing"}, not "left out" or "no response"'
+        return None, f'places is empty but status is {given.strip() or "missing"}, not "left out", "no response" or "sending"'
     reason = r.get("reason")
     if not (isinstance(reason, str) and reason.strip()):
         return None, f"{given} with no reason"
@@ -97,7 +97,7 @@ def check_placements(answer: Json, asked: Sequence[str], *, part_keys: Collectio
 
 
 def bucket(places: Sequence[Json], status: str, group_keys: Collection[str]) -> str:
-    """Where an item went: parts, group, whole, left_out, no_response or not_criteria."""
+    """Where an item went: parts, group, whole, left_out, no_response, sending or not_criteria."""
     if not places:
         return BUCKET_OF_STATUS[status]
     if places == [WHOLE]:

@@ -67,3 +67,20 @@ def test_keys_are_unique(tmp_path):
     ledger, view = make_bid(tmp_path)
     keys = [i.key for i in build_lists(ledger, view)]
     assert len(keys) == len(set(keys))
+
+
+def test_a_layout_fact_no_row_holds_is_an_item_and_one_a_row_holds_is_not_doubled(tmp_path):
+    from outlinekit import FACTS, f, row
+
+    facts = [*FACTS, f("f_s1", "S", "Proposers must name each file by the part it holds"), f("f_s2", "S", "Pages are numbered", flags=("mandatory",)),
+             f("f_s3", "S", "A layout rule a call stated", level=2), f("f_s4", "S", "A layout rule of an excluded row"),
+             f("f_s5", "S", "A deleted layout rule"), f("f_e9", "E", "An evaluation fact is not an item")]
+    ledger, view = make_bid(tmp_path, facts)
+    ledger.delete("f_s5")
+    view.rows.append(row("r9", "R-9", "Number the pages", (TECH,), ("f_s2",)))
+    view.excluded.append(row("r10", "R-10", "Not ours", (TECH,), ("f_s4",)))
+    got = {i.key: i for i in build_lists(ledger, view)}
+    assert [k for k in got if k.startswith("fact:")] == ["fact:f_r2", "fact:f_s1"]  # f_s2 is in a row, f_s3 is a call, f_s4 is excluded, f_s5 is deleted
+    s1 = got["fact:f_s1"]
+    assert (s1.list, s1.source, s1.places, s1.fact_ids, s1.text) == ("requirement", "fact", (), ("f_s1",), "Proposers must name each file by the part it holds")
+    assert [i.key for i in got.values() if "f_s2" in i.fact_ids] == ["row:r9"]

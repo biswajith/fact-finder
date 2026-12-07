@@ -15,8 +15,9 @@ from collections.abc import Mapping
 from dataclasses import dataclass
 from pathlib import Path
 
+from ..bid import keys
 from ..bid.manifest import Bid, BidDocument
-from ..domain.records import Rec, number, rec_list, text
+from ..domain.records import Rec, number, rec_list, strs, text
 from ..domain.types import Json
 from ..ledger import Ledger
 from ..matrix import View
@@ -26,6 +27,7 @@ from .model import Item
 
 INTERNAL_PLAYBOOKS = ("call-transcript", "deal-notes")
 LAYOUT_CODES = ("S", "E")  # S: submission delivery; E: evaluation criterion
+DUE_KEY = "proposal.due"
 LABEL = {"requirement": "R", "criterion": "C", "gate": "G"}
 LIST_NAME = {"requirement": "Requirements", "criterion": "Scoring criteria", "gate": "Pass/fail conditions"}
 
@@ -50,6 +52,7 @@ class Gathered:
     tables: list[Rec]  # ref, doc_no, table_id, section, page, rows, start, all_rows
     facts: list[Rec]  # the buyer's facts in force
     units_by_doc: dict[int, list[Rec]]  # doc no -> the units of that buyer document, in stored order
+    due: Rec | None = None  # {"value", "fact_id", "doc"}: when the response is due, from the buyer's facts; None when none states it
 
     @property
     def answer_items(self) -> list[Entry]:
@@ -168,6 +171,20 @@ def _entries(items_raw: list[Item], names: Mapping[str, str], *, section_of: Map
     return tuple(out)
 
 
+def due_of(facts: list[Rec], docs: list[BidDocument]) -> Rec | None:
+    """When the response is due: the current value of the key `proposal.due` among the buyer's facts in force (the same rule as the
+    Overview: the later document wins). {"value", "fact_id", "doc"} (the name of the document), or None when no fact states it."""
+    issued = {d.doc_id: d.issue_date or "" for d in docs}
+    got = next(iter(keys.values([f for f in facts if text(f, "key") == DUE_KEY], issued)), None)
+    ids, value = (strs(got, "fact_ids"), text(got, "value")) if got else ([], "")
+    states = [f for f in facts if text(f, "fact_id") in ids and text(f, "value") == value]
+    if not states:
+        return None
+    fact = states[0]
+    name = next((d.label or d.file_name for d in docs if d.doc_id == text(fact, "doc_id")), "")
+    return {"value": text(fact, "value"), "fact_id": text(fact, "fact_id"), "doc": name}
+
+
 def gather(bid: Bid, ledger: Ledger, view: View) -> Gathered:
     items_raw = _items_to_answer(ledger, view)
     cur = current_facts(ledger)
@@ -179,7 +196,7 @@ def gather(bid: Bid, ledger: Ledger, view: View) -> Gathered:
     internal_docs = [d for d in docs_all if d.playbook in INTERNAL_PLAYBOOKS]
     headings, tables, units_by_doc, section_of = _document_parts(bid, buyer_docs)
     entries = _entries(items_raw, _place_names(view), section_of=section_of, by_fact=by_fact)
-    return Gathered(entries, layout_facts, buyer_docs, internal_docs, headings, tables, cur, units_by_doc)
+    return Gathered(entries, layout_facts, buyer_docs, internal_docs, headings, tables, cur, units_by_doc, due_of(cur, buyer_docs))
 
 
 def internal_guard(ledger: Ledger, gathered: Gathered) -> tuple[list[str], list[str]]:

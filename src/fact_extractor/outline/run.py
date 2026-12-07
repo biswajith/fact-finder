@@ -261,7 +261,7 @@ def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
             "built_from": fingerprint(run.gathered, view), "model": str(getattr(client, "model", "")),
             "parts": [part_record(run, p) for p in run.parts], "groups": as_list(run.groups),
             "not_parts": items(run.structure, "not_parts"), "returned_as": items(run.structure, "returned_as"), "items": [_item_record(run, x) for x in run.gathered.items],
-            "totals": dict(run.totals), "questions": as_list(run.questions), "repair": repair, "faults": as_list(run.asker.faults),
+            "due": run.gathered.due, "totals": dict(run.totals), "questions": as_list(run.questions), "repair": repair, "faults": as_list(run.asker.faults),
             "calls": dict(run.asker.calls),
             "prescribed": {"answer": found.get("prescribed", "not found"), "parts": len(items(found, "parts")), "problems": as_list(run.found_problems),
                            "found": [{"label": lab, **q} for lab, q in prescribed_parts(run.found)]},

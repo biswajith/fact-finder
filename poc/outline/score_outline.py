@@ -76,11 +76,11 @@ def check_key(key, n_parts, items):
         if not n.get("cite"):
             die("not_part %s has no cite" % n["source"])
     topics = [t["topic"] for t in key.get("proposed_ok") or []]
-    valid = set(ids) | {"whole", "left-out"} | {"proposed:" + t for t in topics}
+    valid = set(ids) | {"whole", "left-out", "sending"} | {"proposed:" + t for t in topics}
     for r in key["sections"]:
         for h in r.get("home") or []:
             if h not in valid:
-                die("home %r of rule %r is not a part id / whole / left-out / proposed:<topic>" % (h, r["heading"]))
+                die("home %r of rule %r is not a part id / whole / left-out / sending / proposed:<topic>" % (h, r["heading"]))
         if r.get("open"):
             for q in r.get("question_about") or []:
                 if q not in ids:
@@ -289,6 +289,10 @@ def score(key, items, d, ids, topics):
                 mapped.append(x)
         if st == "left out":
             mapped.append("left-out")
+        if st == "sending":  # packaging and sending; a key written before this status expects "left-out", which still counts
+            mapped.append("sending")
+            if "left-out" in (r.get("home") or []):
+                mapped.append("left-out")
         if r.get("open"):
             row = open_rows.setdefault(rule_label(r), {"items": 0, "where": collections.Counter(), "rule": r})
             row["items"] += 1

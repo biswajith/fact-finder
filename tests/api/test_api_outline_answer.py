@@ -14,7 +14,7 @@ from fact_extractor.outline.stored import store_outline
 from fact_extractor.store import Layout
 
 BID = "/api/bids/b1"
-ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "not_criteria": 0, "not_placed": 0}
+ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
 QUESTION = {"question": "Where does the price form go?", "kind": "part", "finding": "F1", "reason": "r",
             "options": [{"key": "S1", "label": "Technical"}, {"key": "S2", "label": "Price"}]}
 RECORD = {"about": "Bid A", "created": "2026-12-06T10:00:00+00:00", "built_from": "x", "model": "m", "parts": [], "groups": [], "items": [],

@@ -325,8 +325,8 @@ class _Run:
                 options=[option("Use the new document's fact (mark mine replaced)", new_text, [replace_change(tf)]),
                          option("Keep my edit", old_text)]))
             return
-        if st.kind != "REMOVES" and text(tf, "key") and text(tf, "value") and not self._restates(st, tf):
-            # The statement replaces the place the value was in but gives no value for its key: keep the value, say so.
+        if self._keeps_value(st, tf, t):
+            # The statement replaces the place the value was in but gives no value for it: keep the value, say so.
             # A fact already replaced stays replaced; a statement that does give the key a value clears this in `_mark`.
             if not is_replaced(tf) and not self._gives_key(st.doc_id, text(tf, "key")):
                 tf["stale"] = f"{NOT_RESTATED} {self.ix.name(st.doc_id)}"
@@ -342,9 +342,14 @@ class _Run:
         return any(text(f, "key") == key and text(f, "value") for f in self.facts.get(doc_id, []))
 
     @staticmethod
-    def _restates(st: _Statement, tf: Rec) -> bool:
-        """Whether the statement gives the old fact's key a value."""
-        return st.fact is not None and text(st.fact, "key") == text(tf, "key") and bool(text(st.fact, "value"))
+    def _keeps_value(st: _Statement, tf: Rec, t: _Target) -> bool:
+        """Whether a keyed old fact keeps its value: the statement does not restate it. A plain unit is restated by any
+        statement fact with a value, whatever its key (keys are voted per fact and can differ for the same thing); a
+        heading replaces a whole section, so only a value under the old fact's own key restates it."""
+        if st.kind == "REMOVES" or not (text(tf, "key") and text(tf, "value")):
+            return False
+        given = st.fact is not None and bool(text(st.fact, "value"))
+        return not (given and (not t.heading or text(st.fact or {}, "key") == text(tf, "key")))
 
     def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
         old_text, new_text = clip(text(tf, "text")), clip(st.text)

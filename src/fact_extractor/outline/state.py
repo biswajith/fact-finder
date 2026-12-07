@@ -10,7 +10,7 @@ from ..domain.records import Rec
 from .asking import Asker
 from .gather import Entry, Gathered
 
-BUCKETS = ("in_parts", "group", "whole", "left_out", "no_response", "not_criteria")  # where an item can go, besides "not placed"
+BUCKETS = ("in_parts", "group", "whole", "left_out", "no_response", "sending", "not_criteria")  # where an item can go, besides "not placed"
 
 
 @dataclass

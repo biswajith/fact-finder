@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+from dataclasses import replace
+
 from runkit import bot, outline_of
 from stepkit import small
 
@@ -27,9 +29,9 @@ def a_run() -> Run:
                   "C2": {"places": ["whole"], "status": "", "reason": ""}}
     run.part_items = {"S1": [g.by_label["R1"], g.by_label["G1"], g.by_label["C1"]], "S2": [g.by_label["G1"]]}
     run.where = {"R1": "in_parts", "R2": "left_out", "G1": "in_parts", "C1": "in_parts", "C2": "whole"}
-    run.totals = {"requirement": {"total": 2, "in_parts": 1, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "not_criteria": 0, "not_placed": 0},
-                  "criterion": {"total": 2, "in_parts": 1, "group": 0, "whole": 1, "left_out": 0, "no_response": 0, "not_criteria": 0, "not_placed": 0},
-                  "gate": {"total": 1, "in_parts": 1, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "not_criteria": 0, "not_placed": 0}}
+    run.totals = {"requirement": {"total": 2, "in_parts": 1, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
+                  "criterion": {"total": 2, "in_parts": 1, "group": 0, "whole": 1, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
+                  "gate": {"total": 1, "in_parts": 1, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}}
     run.plans = {"S1": {"plan": {"what_it_is": "The technical answer", "must_show": [{"text": "It works", "labels": ["R1", "C1"]}],
                                  "items": [{"label": "R1", "say": "Say it works"}, {"label": "G1", "say": "no", "nothing_to_write": True}],
                                  "risks": ["Late"], "split": {"decision": "no split", "reason": "short"}}, "check": ["a fault"]},
@@ -41,7 +43,7 @@ def test_the_head_says_what_the_buyer_prescribes_and_counts_each_list():
     md = render_outline(a_run()).splitlines()
     assert md[:6] == ["# Outline for the whole response", "", "Buyer prescribes the outline: yes. the buyer lists them", "",
                       "Structure source: buyer. the buyer prescribes the parts", ""]
-    assert "- Requirements: 2 in all; 1 placed in parts, 0 at a group of parts, 0 whole response, 1 left out, 0 need no response, " \
+    assert "- Requirements: 2 in all; 1 placed in parts, 0 at a group of parts, 0 whole response, 1 left out, 0 packaging and sending, 0 need no response, " \
            "0 not scoring criteria, 0 not placed" in md
     assert any(line.startswith("- Scoring criteria: 2 in all; 1 placed in parts") for line in md)
 
@@ -59,8 +61,33 @@ def test_a_part_shows_where_it_comes_from_what_it_must_show_and_the_plan_checks_
 
 def test_forms_files_and_read_only_attachments_are_listed_as_what_to_return():
     md = render_outline(a_run())
-    assert ("## What to return\n- S2 Price form (form)\n- Prices.xlsx (file; answers S2) - it says so\n\n"
-            "## Attachments only to be read\n- T1: Scores - context\n") in md
+    assert "## What to return\n- S2 Price form (form)\n- Prices.xlsx (file; answers S2) - it says so\n" in md
+    assert "## Attachments only to be read\n- T1: Scores - context\n" in md
+
+
+def sending_run(due: dict | None) -> Run:
+    """The run of `a_run` where R2 is for sending and the bid's due date is `due`."""
+    run = a_run()
+    run.gathered = replace(run.gathered, due=due)
+    run.placed["R2"] = {"places": [], "status": "sending", "reason": "two files, by email"}
+    run.where["R2"] = "sending"
+    run.totals["requirement"].update(left_out=0, sending=1)
+    return run
+
+
+def test_packaging_and_sending_follows_what_to_return_with_the_due_date_and_each_item_for_sending():
+    md = render_outline(sending_run({"value": "2026-12-04 14:00 MT", "fact_id": "f_d9", "doc": "Addendum 1"}))
+    assert ("## Packaging and sending\nDue: 2026-12-04 14:00 MT (Addendum 1)\n\n- R2 (Data must be kept for 7 years): two files, by email\n"
+            "\n## Attachments only to be read") in md
+    assert md.index("## What to return") < md.index("## Packaging and sending") < md.index("## Parts")
+    assert "## Left out\n\n## Needs no response" in md  # the item is no longer left out
+    assert "0 left out, 1 packaging and sending, 0 need no response" in md
+
+
+def test_packaging_and_sending_has_no_due_line_when_the_bid_has_no_due_date_and_leaves_out_an_empty_doc_name():
+    assert "## Packaging and sending\n- R2 (Data must be kept for 7 years): two files, by email\n" in render_outline(sending_run(None))
+    assert "Due: 3 March\n" in render_outline(sending_run({"value": "3 March", "fact_id": "f_d9", "doc": ""}))
+    assert "## Packaging and sending\n\n## Attachments" in render_outline(a_run())  # nothing to send and no date: the heading alone
 
 
 def test_items_with_no_part_are_listed_under_their_own_headings():

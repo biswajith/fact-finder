@@ -239,3 +239,23 @@ def test_the_repair_message_has_no_answer_block_unless_a_finding_carries_an_answ
     assert block.endswith(f"\n\n{BLOCK}\n{f['id']} | {ASK} | S1 Technical response; S4 Certification form | S4 Certification form\n\n")
     f["state"] = "fixed"
     assert BLOCK not in message(d, 1, [])
+
+
+def place_r3_for_sending(user: str, n: int) -> Rec:
+    """R2 goes to the second part and R3 is for sending."""
+    ans = place_r2_at_s2(user, n)
+    for row in ans["placements"]:
+        if row["label"] == "R3":
+            row.update(places=[], status="sending", reason="how the files are sent")
+    return ans
+
+
+async def test_an_item_for_sending_stays_for_sending_through_an_answer(tmp_path):
+    ledger, view = make_bid(tmp_path)
+    record = {"id": "o_0123456789", **await make_outline(bot(place=place_r3_for_sending, review_all=SAME, repair=asking), ledger, view, about="the whole response")}
+    assert next(i for i in record["items"] if i["label"] == "R3")["where"] == "sending"
+    new = await answer_question(bot(repair=settle(MERGE)), ledger, view, record=record, answer=Answer(text(record["questions"][0], "finding"), "S3"))
+    r3 = next(i for i in new["items"] if i["label"] == "R3")
+    assert (r3["places"], r3["status"], r3["where"], r3["reason"]) == ([], "sending", "sending", "how the files are sent")
+    assert new["totals"]["requirement"]["sending"] == 1 and new["totals"]["requirement"]["not_placed"] == 0
+    assert "## Packaging and sending\n- R3 (" in new["markdown"] and "how the files are sent" in new["markdown"]

@@ -163,7 +163,7 @@ def _outline_out(paths: BidPaths, found: Rec) -> OutlineOut:
         "answers": [{"question": text(a, "question"), "answer": text(a, "answer")} for a in recs(found, "answers")],
         "answerable": not replaced_by(paths, found) and not answerable(found),
         "counts": {"items": sum(number(t, "total") for t in totals), "left_out": sum(number(t, "left_out") for t in totals),
-                   "not_placed": sum(number(t, "not_placed") for t in totals)},
+                   "sending": sum(number(t, "sending") for t in totals), "not_placed": sum(number(t, "not_placed") for t in totals)},
         "changes": len(items(repair, "changes")), "faults": len(items(found, "faults"))})
 
 

@@ -24,7 +24,7 @@ def _alone(name: str) -> str:
 
 
 def _summary(record: Rec) -> Rec:
-    """What both tools tell the model of an outline: its parts in order with their counts, what was left out, the open questions."""
+    """What both tools tell the model of an outline: its parts in order with their counts, what was left out or is for sending, the open questions."""
     totals = [sub(sub(record, "totals"), k) for k in sub(record, "totals")]
     parts: list[Json] = [{"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
                           "returned_as": as_list(strs(p, "returned_as")), "items": len(items(p, "items"))} for p in recs(record, "parts")]
@@ -32,8 +32,8 @@ def _summary(record: Rec) -> Rec:
                               "options": [{"key": text(o, "key"), "label": text(o, "label")} for o in recs(q, "options")]}
                              for q in recs(record, "questions")]
     return {"outline_id": text(record, "id"), "parts": parts, "left_out": sum(number(t, "left_out") for t in totals),
-            "not_placed": sum(number(t, "not_placed") for t in totals), "questions": questions, "faults": len(items(record, "faults")),
-            "marker": f"[[outline:{text(record, 'id')}]]"}
+            "sending": sum(number(t, "sending") for t in totals), "not_placed": sum(number(t, "not_placed") for t in totals),
+            "questions": questions, "faults": len(items(record, "faults")), "marker": f"[[outline:{text(record, 'id')}]]"}
 
 
 async def outline_tool(ctx: Ctx, a: OutlineArgs) -> Rec:

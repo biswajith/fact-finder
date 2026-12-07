@@ -8,8 +8,9 @@ from ledger_kit import cite
 from outlinekit import CRIT_PRICE, CRIT_TECH, FACTS, bid_view, f, make_bid, part
 from stepkit import durham, small
 
+from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.matrix.model import Part
-from fact_extractor.outline.gather import Entry, fingerprint, gather, internal_guard, one_line
+from fact_extractor.outline.gather import Entry, due_of, fingerprint, gather, internal_guard, one_line
 from fact_extractor.outline.model import Item
 
 
@@ -147,3 +148,41 @@ def test_the_fingerprint_ignores_what_the_model_never_sees(tmp_path):
 def test_a_small_hand_built_bid_has_the_shapes_the_later_steps_read():
     g = small()
     assert [e.label for e in g.answer_items] == ["R1", "R2", "G1"] and [e.label for e in g.criteria] == ["C1", "C2"]
+
+
+def dated(fid: str, value: str, doc_id: str, *, level: int = 1, flags: tuple[str, ...] = ()) -> dict:
+    """A date fact that states the key proposal.due."""
+    return {**f(fid, "D", f"Proposals due: {value}", level=level, flags=flags), "key": "proposal.due", "value": value, "doc_id": doc_id}
+
+
+def paper(no: int, doc_id: str, label: str, issued: str | None) -> BidDocument:
+    return BidDocument(no, doc_id, f"{doc_id}.pdf", f"{doc_id}.pdf", "x", issue_date=issued, label=label)
+
+
+DOCS = [paper(1, "rfp", "RFP", "2026-10-01"), paper(2, "add1", "Addendum 1", "2026-11-20")]
+
+
+def test_the_due_date_is_the_value_of_proposal_due_from_the_latest_document():
+    facts = [dated("f_a", "2026-11-20", "rfp"), dated("f_b", "2026-12-04 2:00 PM MT", "add1")]
+    assert due_of(facts, DOCS) == {"value": "2026-12-04 2:00 PM MT", "fact_id": "f_b", "doc": "Addendum 1"}
+    assert due_of(facts[:1], DOCS) == {"value": "2026-11-20", "fact_id": "f_a", "doc": "RFP"}
+
+
+def test_the_due_date_ignores_other_keys_a_call_and_a_bid_that_states_none():
+    other = {**dated("f_c", "2026-12-30", "add1"), "key": "questions.due"}
+    call = dated("f_d", "2027-01-15", "rfp", level=2)
+    assert due_of([dated("f_a", "2026-11-20", "rfp"), other, call], DOCS)["fact_id"] == "f_a"  # a call ranks below a buyer document
+    assert due_of([other], DOCS) is None and due_of([], DOCS) is None
+    assert due_of([{**dated("f_e", "", "rfp")}], DOCS) is None
+
+
+def test_a_due_date_whose_document_is_not_known_has_no_name(tmp_path):
+    assert due_of([dated("f_a", "2026-11-20", "gone")], DOCS) == {"value": "2026-11-20", "fact_id": "f_a", "doc": ""}
+
+
+def test_gather_carries_the_due_date_of_the_buyers_facts_in_force(tmp_path):
+    _, _, g = made_up(tmp_path, with_facts(dated("f_due", "March 3", "doc")))
+    assert g.due == {"value": "March 3", "fact_id": "f_due", "doc": ""}  # the made-up bid lists no documents
+    _, _, g = made_up(tmp_path, with_facts(dated("f_due", "March 3", "doc", flags=("replaced",))))
+    assert g.due is None
+    assert made_up(tmp_path / "other")[2].due is None

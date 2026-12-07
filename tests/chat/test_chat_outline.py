@@ -50,12 +50,12 @@ async def made(tmp_path):
 async def test_an_outline_is_made_stored_and_told_with_its_marker_and_counts(tmp_path):
     ledger, ctx, got = await made(tmp_path)
     oid = got["outline_id"]
-    assert list(got) == ["outline_id", "parts", "left_out", "not_placed", "questions", "faults", "marker"]
+    assert list(got) == ["outline_id", "parts", "left_out", "sending", "not_placed", "questions", "faults", "marker"]
     assert got["marker"] == f"[[outline:{oid}]]" and oid.startswith("o_") and stored_outlines(ledger.bid.paths) == {oid}
     assert got["parts"] == [{"key": "S1", "title": "3 Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 11},
                             {"key": "S2", "title": "4 Management", "kind": "section", "proposed": False, "returned_as": [], "items": 0},
                             {"key": "S3", "title": "Form P Price form", "kind": "section", "proposed": False, "returned_as": [], "items": 0}]
-    assert (got["left_out"], got["not_placed"], got["questions"], got["faults"]) == (1, 0, [], 3)  # three cites the made-up bid has no lines for
+    assert (got["left_out"], got["sending"], got["not_placed"], got["questions"], got["faults"]) == (1, 0, 0, [], 3)  # three cites the made-up bid has no lines for
     record = stored_outline(ledger.bid.paths, oid)
     assert record["about"] == "the whole response" and record["markdown"].startswith("# Outline for the whole response")
     assert BY_NAME["outline"].changes == () and BY_NAME["get_outline"].changes == ()  # it changes no fact
@@ -201,10 +201,10 @@ async def test_get_outline_says_stale_when_a_fact_changed_after_the_outline_was_
 def test_the_open_questions_are_told_with_their_finding_and_the_keys_and_labels_of_their_options():
     from fact_extractor.chat.tools_outline import _summary
 
-    record = {"id": "o_0123456789", "parts": [], "totals": {"requirement": {"left_out": 2, "not_placed": 1}, "gate": {"left_out": 1, "not_placed": 0}},
+    record = {"id": "o_0123456789", "parts": [], "totals": {"requirement": {"left_out": 2, "sending": 4, "not_placed": 1}, "gate": {"left_out": 1, "not_placed": 0}},  # a gate counted before there was "sending"
               "questions": [{"question": "Which part holds the form?", "finding": "f1", "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
               "faults": [{"step": "x", "fault": "y"}]}
-    assert _summary(record) == {"outline_id": "o_0123456789", "parts": [], "left_out": 3, "not_placed": 1, "faults": 1,
+    assert _summary(record) == {"outline_id": "o_0123456789", "parts": [], "left_out": 3, "sending": 4, "not_placed": 1, "faults": 1,
                                 "questions": [{"finding": "f1", "question": "Which part holds the form?",
                                                "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
                                 "marker": "[[outline:o_0123456789]]"}

@@ -15,8 +15,12 @@ describe('partNotes', () => {
 
 describe('countsLine', () => {
   it('leaves out a zero count other than the items', () => {
-    expect(countsLine({ items: 142, left_out: 3, not_placed: 0 })).toBe('142 items · 3 left out');
-    expect(countsLine({ items: 0, left_out: 0, not_placed: 2 })).toBe('0 items · 2 not placed');
-    expect(countsLine({ items: 1, left_out: 0, not_placed: 0 })).toBe('1 item');
+    expect(countsLine({ items: 142, left_out: 3, sending: 0, not_placed: 0 })).toBe('142 items · 3 left out');
+    expect(countsLine({ items: 0, left_out: 0, sending: 0, not_placed: 2 })).toBe('0 items · 2 not placed');
+    expect(countsLine({ items: 1, left_out: 0, sending: 0, not_placed: 0 })).toBe('1 item');
+  });
+  it('shows the items about sending between the left out and the not placed', () => {
+    expect(countsLine({ items: 12, left_out: 3, sending: 5, not_placed: 1 })).toBe('12 items · 3 left out · 5 for sending · 1 not placed');
+    expect(countsLine({ items: 9, left_out: 0, sending: 1, not_placed: 0 })).toBe('9 items · 1 for sending');
   });
 });

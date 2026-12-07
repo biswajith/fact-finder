@@ -18,7 +18,7 @@ def checked(rows, asked=ASKED):
 
 
 def test_the_constants_the_trial_uses():
-    assert BATCH == 50 and NO_PLACE == ("left out", "no response")
+    assert BATCH == 50 and NO_PLACE == ("left out", "no response", "sending")
 
 
 def test_place_input_lists_the_parts_the_groups_and_each_item_with_what_the_matrix_says():
@@ -57,10 +57,10 @@ def test_with_no_list_of_placements_every_label_has_no_answer(answer):
     ({"label": "R1", "places": "S1"}, "places is not a list of words"),
     ({"label": "R1", "places": ["S1", 2]}, "places is not a list of words"),
     ({"label": "R1"}, "places is not a list of words"),
-    ({"label": "R1", "places": []}, 'places is empty but status is missing, not "left out" or "no response"'),
-    ({"label": "R1", "places": [], "status": "  "}, 'places is empty but status is missing, not "left out" or "no response"'),
-    ({"label": "R1", "places": [], "status": "dropped"}, 'places is empty but status is dropped, not "left out" or "no response"'),
-    ({"label": "R1", "places": [], "status": 3}, 'places is empty but status is 3, not "left out" or "no response"'),
+    ({"label": "R1", "places": []}, 'places is empty but status is missing, not "left out", "no response" or "sending"'),
+    ({"label": "R1", "places": [], "status": "  "}, 'places is empty but status is missing, not "left out", "no response" or "sending"'),
+    ({"label": "R1", "places": [], "status": "dropped"}, 'places is empty but status is dropped, not "left out", "no response" or "sending"'),
+    ({"label": "R1", "places": [], "status": 3}, 'places is empty but status is 3, not "left out", "no response" or "sending"'),
     ({"label": "R1", "places": [], "status": "left out"}, "left out with no reason"),
     ({"label": "R1", "places": [], "status": "no response", "reason": " "}, "no response with no reason"),
     ({"label": "R1", "places": ["S1"], "status": "left out"}, "a status given together with a place"),
@@ -92,7 +92,7 @@ def test_a_label_is_answered_in_place_or_not_answered_never_both():
 
 
 @pytest.mark.parametrize("places, status, expected", [
-    ([], "left out", "left_out"), ([], "no response", "no_response"), ([], "not criteria", "not_criteria"),
+    ([], "left out", "left_out"), ([], "no response", "no_response"), ([], "sending", "sending"), ([], "not criteria", "not_criteria"),
     (["whole"], "", "whole"), (["V1"], "", "group"), (["V1", "V2"], "", "group"), (["S1"], "", "in_parts"), (["S1", "V1"], "", "in_parts"),
     (["whole", "S1"], "", "in_parts")])
 def test_bucket_says_where_an_item_went(places, status, expected):
@@ -100,4 +100,13 @@ def test_bucket_says_where_an_item_went(places, status, expected):
 
 
 def test_every_status_has_a_bucket():
-    assert BUCKET_OF_STATUS == {"left out": "left_out", "no response": "no_response", "not criteria": "not_criteria"}
+    assert BUCKET_OF_STATUS == {"left out": "left_out", "no response": "no_response", "sending": "sending", "not criteria": "not_criteria"}
+
+
+def test_a_label_for_sending_is_accepted_with_a_reason_and_refused_without_one():
+    good, faults = checked([{"label": "R1", "places": [], "status": "sending", "reason": " two files "}])
+    assert good["R1"] == {"places": [], "status": "sending", "reason": "two files"} and faults == {"R2": "not answered", "G1": "not answered"}
+    _, faults = checked([{"label": "R1", "places": [], "status": "sending"}])
+    assert faults["R1"] == "sending with no reason"
+    _, faults = checked([{"label": "R1", "places": [], "status": "send"}])
+    assert faults["R1"] == 'places is empty but status is send, not "left out", "no response" or "sending"'

@@ -44,7 +44,8 @@ def _head(wr: _Writer) -> None:
     wr.w += ["## Coverage"]
     for lst, t in r.totals.items():
         wr.w.append(f"- {LIST_NAME[lst]}: {t['total']} in all; {t['in_parts']} placed in parts, {t['group']} at a group of parts, "
-                    f"{t['whole']} whole response, {t['left_out']} left out, {t['no_response']} need no response, "
+                    f"{t['whole']} whole response, {t['left_out']} left out, {t['sending']} packaging and sending, "
+                    f"{t['no_response']} need no response, "
                     f"{t['not_criteria']} not scoring criteria, {t['not_placed']} not placed")
 
 
@@ -107,8 +108,20 @@ def _returns(wr: _Writer) -> None:
             wr.w.append(f"- {p['key']} {p.get('title')} ({p['kind']}){' - limit: ' + str(p['limit']) if p.get('limit') else ''}")
     for q in recs(r.structure, "returned_as") if r.returned else []:
         wr.w.append(f"- {q.get('name')} (file; answers {', '.join(labels_of(q.get('parts')))}) - {q.get('why')}")
+
+
+def _sending(wr: _Writer) -> None:
+    r = wr.run
+    wr.w += ["", "## Packaging and sending"]
+    due = r.gathered.due
+    if due:
+        wr.w += [f"Due: {due['value']}" + (f" ({due['doc']})" if due["doc"] else ""), ""]
+    wr.w += [f"- {wr.label(lab)}: {r.placed[lab]['reason']}" for lab, b in r.where.items() if b == "sending"]
+
+
+def _attachments(wr: _Writer) -> None:
     wr.w += ["", "## Attachments only to be read"]
-    for a in recs(r.structure, "attachments"):
+    for a in recs(wr.run.structure, "attachments"):
         if a.get("decision") == "read only":
             wr.w.append(f"- {a.get('ref')}: {a.get('what')} - {a.get('reason')}")
 
@@ -182,6 +195,6 @@ def _tail(wr: _Writer) -> None:
 def render_outline(run: Run) -> str:
     """The outline of a finished run as Markdown."""
     wr = _Writer(run)
-    for step in (_head, _checked, _gates, _returns, _parts, _tail):
+    for step in (_head, _checked, _gates, _returns, _sending, _attachments, _parts, _tail):
         step(wr)
     return "\n".join(wr.w) + "\n"
