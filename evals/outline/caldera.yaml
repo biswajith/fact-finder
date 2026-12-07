@@ -1,0 +1,107 @@
+# Answer key: Caldera (RFP CS-2026-014, AI-Native Proposal and RFP Response Platform; RFP + Attachments A-B + Addendum No. 1, as they stand after the addendum).
+# DRAFT, not yet checked by a person. Cites: d1 = RFP, d3 = Attachments A-B workbook, d5 = Addendum No. 1.
+# TO CHECK (look at these first):
+#  1. Tab 2 Table of Contents is a part because 5.3 lists it, but it holds no writing (5.2 only says "include a table of contents").
+#  2. P15 (redline of Attachment D, Volume 3) is a part of its own, apart from Section 7 Exceptions and Assumptions (P9). The buyer links them
+#     ("If you take no exceptions, say so in Section 7"), so a person may prefer the redline as a file returned for Section 7.
+#  3. Pricing assumptions (P11) and Attachment B (P10) are two parts: the buyer's Volume 2 is not a listed part, so no file is "returned as".
+#  4. R-30 (evaluators score supplier submissions) is in Attachment A but 4.1 says scoring supplier submissions is out of scope. Left open.
+#  5. Detailed requirements R-01..R-30 (heading "not known" in items.md): home is Attachment A or the related Volume 1 section. 4.3 says Attachment A
+#     "records compliance" and Volume 1 explains the ones "that matter most"; the exact Volume 1 section is the bidder's choice.
+#  6. Item "two-page executive summary" (5.1) was overruled by Addendum Q1 (1,000 words, no page limit); item "20 pages" (5.3) is now 22 and
+#     Section 2 is 10 pages. The key follows the addendum.
+#  7. 4.2 mandatory requirements: both = cover letter + Attachment A because 4.2 says "Confirm each one in the cover letter and in Attachment A".
+bid: caldera
+checked_by: ""
+parts:
+  - {id: cover-letter, title: "Tab 1 Cover Letter", source: [P1], kind: section, returned_as: "", cite: ["d1:p8.t1r1", "d1:p9.2"]}
+  - {id: toc, title: "Tab 2 Table of Contents", source: [P2], kind: section, returned_as: "", cite: ["d1:p8.t1r2", "d1:p8.10"]}
+  - {id: exec-summary, title: "1 Executive Summary", source: [P3], kind: section, returned_as: "", cite: ["d1:p8.t1r3", "d5:p2.11", "d5:p2.12"]}
+  - {id: understanding, title: "2 Understanding and Proposed Solution", source: [P4], kind: section, returned_as: "", cite: ["d1:p8.t1r4", "d5:p1.15"]}
+  - {id: ai-governance, title: "3 AI Approach and Governance", source: [P5], kind: section, returned_as: "", cite: ["d1:p8.t1r5"]}
+  - {id: security, title: "4 Security and Data Protection", source: [P6], kind: section, returned_as: "", cite: ["d1:p8.t1r6"]}
+  - {id: implementation, title: "5 Implementation, Migration and Adoption", source: [P7], kind: section, returned_as: "", cite: ["d1:p8.t1r7"]}
+  - {id: evidence, title: "6 Customer Evidence", source: [P8], kind: section, returned_as: "", cite: ["d1:p8.t1r8", "d5:p1.19", "d5:p1.20"]}
+  - {id: exceptions, title: "7 Exceptions and Assumptions", source: [P9], kind: section, returned_as: "", cite: ["d1:p8.t1r9", "d1:p9.23"]}
+  - {id: price-form, title: "Attachment B Price Proposal Form", source: [P10], kind: form, returned_as: "", cite: ["d1:p9.10", "d1:p9.11", "d3:p4.1"]}
+  - {id: pricing-assumptions, title: "Pricing assumptions", source: [P11], kind: attachment, returned_as: "", cite: ["d1:p9.14", "d1:p10.t1r3"]}
+  - {id: attachment-a, title: "Attachment A Requirements Compliance Matrix", source: [P12], kind: form, returned_as: "", cite: ["d1:p9.17", "d1:p9.18", "d3:p2.1"]}
+  - {id: attachment-c, title: "Attachment C Proposer Certification Form", source: [P13], kind: form, returned_as: "", cite: ["d1:p9.20", "d1:p13.2"]}
+  - {id: insurance-cert, title: "Certificate of insurance", source: [P14], kind: attachment, returned_as: "", cite: ["d1:p9.21"]}
+  - {id: attachment-d-redline, title: "Exceptions to Attachment D (redline)", source: [P15], kind: attachment, returned_as: "", cite: ["d1:p9.22", "d1:p9.23"]}
+files: []
+not_parts: []
+proposed_ok: []
+sections:
+  - {heading: "4.2", match: "SaaS|software-as-a-service|SOC 2|single sign-on|fine-tune|go-live", home: [cover-letter, attachment-a, security, ai-governance, implementation], why: "\"Confirm each one in the cover letter and in Attachment A.\" (M-1 to M-5)", cite: ["d1:p7.4", "d1:p9.6"]}
+  - {heading: "", match: "score supplier submissions", home: [], open: true, question_about: [attachment-a, understanding], why: "R-30 asks the solution to let evaluators score supplier submissions; 4.1 says scoring supplier submissions is out of scope. The documents do not settle whether to answer it.", cite: ["d3:p3.t2r4", "d1:p7.2"]}
+  - {heading: "5.3", match: "Tab 1", home: [cover-letter], why: "Tab 1 Cover Letter.", cite: ["d1:p8.t1r1"]}
+  - {heading: "5.3", match: "Tab 2", home: [toc], why: "Tab 2 Table of Contents.", cite: ["d1:p8.t1r2"]}
+  - {heading: "5.3", match: "Section 1 must", home: [exec-summary], why: "Section 1 Executive Summary.", cite: ["d1:p8.t1r3"]}
+  - {heading: "5.3", match: "Section 3 must", home: [ai-governance], why: "Section 3 AI Approach and Governance.", cite: ["d1:p8.t1r5"]}
+  - {heading: "5.3", match: "Section 4 must", home: [security], why: "Section 4 Security and Data Protection.", cite: ["d1:p8.t1r6"]}
+  - {heading: "5.3", match: "Section 5 must", home: [implementation], why: "Section 5 Implementation, Migration and Adoption.", cite: ["d1:p8.t1r7"]}
+  - {heading: "5.3", match: "Section 6 must", home: [evidence], why: "Section 6 Customer Evidence.", cite: ["d1:p8.t1r8"]}
+  - {heading: "5.3", match: "Section 7 must", home: [exceptions], why: "Section 7 Exceptions and Assumptions.", cite: ["d1:p8.t1r9"]}
+  - {heading: "5.4", match: "subcontractor", home: [security], why: "\"Name every subcontractor and every sub-processor ... in Section 4.\"", cite: ["d1:p8.24"]}
+  - {heading: "5.4", match: "certification", home: [whole, security], why: "Rule on how certifications are cited; applies in every volume, mostly in Section 4.", cite: ["d1:p8.19", "d1:p8.20", "d1:p8.21"]}
+  - {heading: "5.6", match: "assumptions document", home: [pricing-assumptions], why: "\"You may include a pricing assumptions document of no more than one page.\"", cite: ["d1:p9.14"]}
+  - {heading: "5.7", match: "Attachment A|compliance response|Roadmap", home: [attachment-a], why: "Volume 3 (a).", cite: ["d1:p9.17", "d1:p9.18", "d1:p9.19"]}
+  - {heading: "5.7", match: "Attachment C", home: [attachment-c], why: "Volume 3 (b).", cite: ["d1:p9.20"]}
+  - {heading: "5.7", match: "certificate of insurance", home: [insurance-cert], why: "Volume 3 (c).", cite: ["d1:p9.21"]}
+  - {heading: "5.7", match: "no exceptions", home: [exceptions], why: "\"If you take no exceptions, say so in Section 7 of Volume 1.\"", cite: ["d1:p9.23"]}
+  - {heading: "5.7", match: "redline", home: [attachment-d-redline], why: "Volume 3 (d).", cite: ["d1:p9.22"]}
+  - {heading: "8.", match: "redline", home: [exceptions, attachment-d-redline], why: "Exceptions to Attachment D go in the redline and in Section 7.", cite: ["d1:p9.22", "d1:p8.t1r9"]}
+  - {heading: "Part A.", match: "German", home: [understanding, attachment-a], why: "\"Address R-31 in Volume 1, Section 2, under C-1, and add a row for R-31 at the end of Attachment A.\"", cite: ["d5:p2.3", "d5:p2.6"]}
+  - {heading: "Part B.", match: "SMEs to answer", home: [understanding], why: "Challenge C-3 outcome (answer 6).", cite: ["d5:p2.33"]}
+  - {heading: "Part B.", match: "certification or alignment", home: [ai-governance, attachment-a], why: "\"State which applies to you, following Section 5.4(c)\" under criterion B (R-17).", cite: ["d5:p2.39", "d5:p2.40"]}
+  - {heading: "Part B.", match: "EU hosting option", home: [security, price-form], why: "\"Describe any EU hosting option in Section 4 of Volume 1 and price it as optional item O-3.\"", cite: ["d5:p2.46"]}
+  - {heading: "Part B.", match: "EU data residency|US hosting meets", home: [security, left-out], why: "Answer 8: not required; US hosting meets M-1.", cite: ["d5:p2.44", "d5:p2.45"]}
+  - {heading: "Part B.", match: "every control", home: [ai-governance], why: "\"Section 3, challenge C-4, lists every control Proposers must address in the written proposal.\"", cite: ["d5:p2.52"]}
+  - {heading: "C-4", match: "model provider", home: [ai-governance, security], why: "Control (d) disclose every model provider; Section 4 also names AI model providers.", cite: ["d1:p6.22", "d1:p8.t1r6"]}
+  - {heading: "not known", match: "CAS-AI-02|AI management", home: [attachment-a, ai-governance], why: "AI governance requirements R-12 to R-17.", cite: ["d3:p2.t5r1", "d3:p2.t5r6"]}
+  - {heading: "not known", match: "Encryption|Role-based access|penetration", home: [attachment-a, security], why: "Security requirements R-24 to R-26.", cite: ["d3:p2.t8r1", "d3:p3.t1r1", "d3:p3.t1r2"]}
+  - {heading: "not known", match: "customer references", home: [attachment-a, evidence], why: "R-27 customer references.", cite: ["d3:p3.t2r1"]}
+  - {heading: "not known", match: "Attachment B|unit prices|Recurring subscription|One-time services|Optional items|Prices remain valid|Payment terms|annual increase cap|reduce SME contributor|commercial term", home: [price-form], why: "Attachment B lines and its commercial terms table (Accept? Yes/No).", cite: ["d3:p1.10", "d3:p4.t1r1", "d3:p4.t4r2"]}
+  - {heading: "not known", match: "Attachment A|compliance response", home: [attachment-a], why: "How to complete Attachment A.", cite: ["d3:p1.9", "d3:p2.2"]}
+  - {heading: "not known", match: "yellow cells", home: [attachment-a, price-form, whole], why: "Workbook-wide instruction for both forms.", cite: ["d3:p1.8", "d3:p1.12"]}
+  - {heading: "1.2", home: [whole, left-out, understanding], why: "Purpose and what kind of response (narrative, evidence, not product literature).", cite: ["d1:p3.6", "d1:p3.9", "d1:p3.10", "d1:p3.11"]}
+  - {heading: "1.3", home: [left-out], why: "\"all communication about this RFP must go to the procurement contact\".", cite: ["d1:p3.12", "d1:p3.13"]}
+  - {heading: "1.5", home: [left-out], why: "\"Report any conflict or ambiguity in writing before the question deadline.\"", cite: ["d1:p4.1"]}
+  - {heading: "2.2", home: [implementation, exec-summary, left-out], why: "Why go-live is March 31, 2027; the response must show how it is reached.", cite: ["d1:p5.5", "d1:p8.t1r3", "d1:p8.t1r7"]}
+  - {heading: "3.", home: [understanding], why: "\"Use the challenge IDs as subheadings in Section 2 of Volume 1.\"", cite: ["d1:p6.2", "d1:p8.t1r4"]}
+  - {heading: "C-1", home: [understanding], why: "Section 2 addresses C-1 to C-5 in order.", cite: ["d1:p8.t1r4"]}
+  - {heading: "C-2", home: [understanding], why: "Section 2 addresses C-1 to C-5 in order.", cite: ["d1:p8.t1r4"]}
+  - {heading: "C-3", home: [understanding], why: "Section 2 addresses C-1 to C-5 in order.", cite: ["d1:p8.t1r4"]}
+  - {heading: "C-4", home: [ai-governance], why: "Section 3 meets each CAS-AI-02 control (a) to (f) in that order.", cite: ["d1:p8.t1r5", "d1:p6.19", "d1:p6.24"]}
+  - {heading: "C-5", home: [understanding], why: "Section 2 addresses C-1 to C-5 in order.", cite: ["d1:p8.t1r4"]}
+  - {heading: "4.1", home: [understanding, whole, left-out], why: "What is in and out of scope; the response describes the solution against it.", cite: ["d1:p7.1", "d1:p7.2"]}
+  - {heading: "4.2", home: [cover-letter, attachment-a, whole], why: "\"will not evaluate a proposal further unless it meets all five mandatory requirements\".", cite: ["d1:p7.3", "d1:p7.4"]}
+  - {heading: "4.3", home: [attachment-a, understanding, whole], why: "Attachment A records compliance; Volume 1 explains the requirements that matter most.", cite: ["d1:p7.10", "d1:p7.12", "d1:p7.13"]}
+  - {heading: "5.1", home: [whole, exec-summary], why: "Three volumes, section order; the executive summary line is overruled by Addendum Q1 (1,000 words).", cite: ["d1:p8.1", "d1:p8.3", "d5:p2.11"]}
+  - {heading: "5.2", home: [whole, toc], why: "\"Volume 1 must\" ... \"include a table of contents\".", cite: ["d1:p8.5", "d1:p8.10"]}
+  - {heading: "5.3", home: [whole], why: "Page limits and the combined limit (now 22 pages) apply across sections.", cite: ["d1:p8.12", "d1:p8.13", "d5:p1.16"]}
+  - {heading: "5.4", home: [whole], why: "\"These rules apply to every volume.\"", cite: ["d1:p8.14", "d1:p8.15"]}
+  - {heading: "5.5", home: [cover-letter], why: "Section 5.5 is the cover letter.", cite: ["d1:p9.2", "d1:p9.3"]}
+  - {heading: "5.6", home: [price-form], why: "\"Complete Attachment B in the workbook provided.\"", cite: ["d1:p9.10", "d1:p9.13"]}
+  - {heading: "5.7", home: [attachment-a, attachment-c, insurance-cert, attachment-d-redline, exceptions], why: "Volume 3 lists (a) to (d).", cite: ["d1:p9.16", "d1:p9.17", "d1:p9.20", "d1:p9.21", "d1:p9.22"]}
+  - {heading: "6.2", home: [left-out], why: "How to submit.", cite: ["d1:p10.4"]}
+  - {heading: "6.3", home: [left-out], why: "File names, formats, sizes.", cite: ["d1:p10.6", "d1:p10.7", "d1:p10.8"]}
+  - {heading: "6.4", home: [whole], why: "What makes a proposal non-compliant.", cite: ["d1:p10.9"]}
+  - {heading: "7.1", home: [whole], why: "Stage 1 compliance screen: what makes a response pass.", cite: ["d1:p11.1", "d1:p11.2"]}
+  - {heading: "8.", home: [exceptions], why: "\"subject to any exceptions Caldera accepts\"; exceptions are listed in Section 7.", cite: ["d1:p12.9", "d1:p8.t1r9"]}
+  - {heading: "Attachment C.", home: [attachment-c], why: "The certification form itself.", cite: ["d1:p13.1", "d1:p13.2"]}
+  - {heading: "Part A.", home: [evidence], why: "A-3 amends 5.4(f) customer references.", cite: ["d5:p1.19", "d5:p1.20"]}
+  - {heading: "Part B.", home: [whole, left-out], why: "Answers that only clarify; items with a clear home are in match rules.", cite: ["d5:p2.53"]}
+  - {heading: "not known", home: [attachment-a, understanding, ai-governance, security, implementation, evidence], why: "Detailed requirements R-01 to R-30: \"Attachment A records compliance. Volume 1 is where Caldera expects you to explain how you meet the requirements that matter most.\"", cite: ["d1:p7.12", "d1:p7.13", "d3:p2.t2r1"]}
+both:
+  - {heading: "4.2", match: "SaaS|software-as-a-service|SOC 2|single sign-on|fine-tune|go-live", parts: [cover-letter, attachment-a], why: "\"Confirm each one in the cover letter and in Attachment A.\"", cite: ["d1:p7.4"]}
+  - {heading: "Part A.", match: "German", parts: [understanding, attachment-a], why: "R-31 goes in Volume 1 Section 2 and in a new Attachment A row.", cite: ["d5:p2.6"]}
+  - {heading: "Part B.", match: "EU hosting option", parts: [security, price-form], why: "Describe in Section 4 and price as O-3.", cite: ["d5:p2.46"]}
+order_rule: "proposed parts come after the buyer's parts"
+notes:
+  - "Caldera is explicit about its parts (5.3 table plus Volume 2 and 3 lists) and about most homes; the buyer's own words give a home for nearly every heading."
+  - "Addendum No. 1 changes: proposals due Dec 4, 2026; Section 2 limit 10 pages and combined 22; 5.4(f) now says at least one of three references in energy, utilities or industrial manufacturing; new R-31 (German); Q1 says the 1,000-word limit governs the Executive Summary."
+  - "Attachment A R-27 still says at least two references in energy, utilities or industrial manufacturing; the addendum (A-3) says at least one of the three. The addendum governs."
+  - "Items with heading 'not known' come from the Attachments A-B workbook; items under Part A / Part B come from the addendum. Scoring criteria (C) are not scored for placement."
+  - "Group places (a whole volume) are accepted by the scorer only where whole is an allowed home."

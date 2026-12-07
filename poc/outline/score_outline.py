@@ -1,0 +1,397 @@
+#!/usr/bin/env python3
+"""Score a saved outline run against an answer key. Offline, no model calls.
+
+Usage: python3 score_outline.py <key.yaml> <run_dir> [--json]
+Scores draft-before.json and draft-after.json of the run.
+"""
+import collections
+import json
+import os
+import re
+import sys
+
+import yaml
+
+
+def die(msg):
+    print("KEY ERROR: " + msg, file=sys.stderr)
+    sys.exit(1)
+
+
+# ---------------------------------------------------------------- load
+def load_items(run):
+    """Return [{label, kind, text, heading}] from items.md."""
+    items = []
+    pat = re.compile(r"^- \*\*([A-Z]+\d+)\*\* \((.*?)\) (.*?)  _heading: (.*?)(?:;|_$)")
+    for line in open(os.path.join(run, "items.md"), encoding="utf-8"):
+        m = pat.match(line.rstrip("\n"))
+        if m:
+            items.append({"label": m.group(1), "text": m.group(3), "heading": m.group(4).strip()})
+    return items
+
+
+def check_key(key, run, items):
+    reading = json.load(open(os.path.join(run, "1b-from-reading.json"), encoding="utf-8"))
+    labels = ["P%d" % i for i in range(1, len(reading["parts"]) + 1)]
+    used = collections.Counter()
+    for p in key["parts"]:
+        used.update(p["source"])
+    for f in key.get("files") or []:
+        used.update(f["source"])
+    for n in key.get("not_parts") or []:
+        used.update(n["source"])
+    for lab in labels:
+        if used[lab] == 0:
+            die("P label %s of the run is not in the key" % lab)
+    for lab, n in used.items():
+        if n > 1:
+            die("P label %s is used %d times in the key" % (lab, n))
+        if lab not in labels:
+            die("P label %s is not in the run's 1b-from-reading.json" % lab)
+    ids = [p["id"] for p in key["parts"]]
+    if len(set(ids)) != len(ids):
+        die("duplicate part id")
+    fids = [f["id"] for f in key.get("files") or []]
+    for p in key["parts"]:
+        if p.get("returned_as") and p["returned_as"] not in fids:
+            die("part %s returned_as unknown file %s" % (p["id"], p["returned_as"]))
+        if not p.get("cite"):
+            die("part %s has no cite" % p["id"])
+    for f in key.get("files") or []:
+        if not f.get("cite"):
+            die("file %s has no cite" % f["id"])
+    for n in key.get("not_parts") or []:
+        if not n.get("cite"):
+            die("not_part %s has no cite" % n["source"])
+    topics = [t["topic"] for t in key.get("proposed_ok") or []]
+    valid = set(ids) | {"whole", "left-out"} | {"proposed:" + t for t in topics}
+    for r in key["sections"]:
+        for h in r.get("home") or []:
+            if h not in valid:
+                die("home %r of rule %r is not a part id / whole / left-out / proposed:<topic>" % (h, r["heading"]))
+        if r.get("open"):
+            for q in r.get("question_about") or []:
+                if q not in ids:
+                    die("question_about %r is not a part id" % q)
+        else:
+            if not r.get("home"):
+                die("rule %r has no home and is not open" % r["heading"])
+            if not r.get("cite"):
+                die("rule %r has no cite" % r["heading"])
+    for b in key.get("both") or []:
+        for h in b["parts"]:
+            if h not in ids:
+                die("both rule names unknown part %s" % h)
+    plain = [r for r in key["sections"] if not r.get("match")]
+    for it in items:
+        if it["label"][0] not in "RG":
+            continue
+        if not any(it["heading"].startswith(r["heading"]) and r["heading"] for r in plain):
+            die("heading %r (item %s) is covered by no plain section rule" % (it["heading"], it["label"]))
+    return ids, topics
+
+
+# ---------------------------------------------------------------- rules
+def rule_label(r):
+    return r["heading"] + (" ~/%s/" % r["match"] if r.get("match") else "")
+
+
+def find_rule(key, it):
+    h, t = it["heading"], it["text"]
+    for r in key["sections"]:
+        if r.get("match") and (r["heading"] == "" or h.startswith(r["heading"])) and re.search(r["match"], t, re.I):
+            return r
+    best = None
+    for r in key["sections"]:
+        if not r.get("match") and r["heading"] and h.startswith(r["heading"]):
+            if best is None or len(r["heading"]) > len(best["heading"]):
+                best = r
+    return best
+
+
+# ---------------------------------------------------------------- score
+def strings_of(o):
+    if isinstance(o, str):
+        yield o
+    elif isinstance(o, dict):
+        for v in o.values():
+            yield from strings_of(v)
+    elif isinstance(o, list):
+        for v in o:
+            yield from strings_of(v)
+
+
+def score(key, items, d, ids, topics):
+    out = {}
+    kparts = key["parts"]
+    dparts = d["parts"]
+    by_key = {p["key"]: p for p in dparts}
+    groups = {g["key"]: g for g in d.get("groups") or []}
+    placements = d.get("placements") or {}
+
+    # 1. parts found
+    found, miss1, merged = {}, [], []
+    for kp in kparts:
+        cand = [p for p in dparts if set(kp["source"]) <= set(p.get("from") or [])]
+        if len(cand) == 1:
+            found[kp["id"]] = cand[0]
+            others = [o["id"] for o in kparts if o is not kp and set(o["source"]) <= set(cand[0].get("from") or [])]
+            if others:
+                merged.append("%s merged with %s" % (kp["id"], ",".join(others)))
+        else:
+            part = [p["key"] for p in dparts if set(kp["source"]) & set(p.get("from") or [])]
+            why = "%d draft parts hold it" % len(cand) if cand else (
+                "no draft part" if not part else "labels split or only partly held by %s" % ",".join(part))
+            miss1.append("%s (%s)" % (kp["id"], why))
+    out["parts"] = {"ok": len(found), "of": len(kparts), "miss": miss1, "merged": merged}
+
+    # draft part -> key part id
+    dkey2id = {}
+    for kid, p in found.items():
+        dkey2id[p["key"]] = kid
+    for p in dparts:
+        if p["key"] in dkey2id:
+            continue
+        for kp in kparts:
+            if set(p.get("from") or []) & set(kp["source"]):
+                dkey2id[p["key"]] = kp["id"]
+                break
+
+    # 2. files and not parts
+    files = key.get("files") or []
+    still, unmarked, wrong = [], [], []
+    ra = d.get("returned_as") or []
+    for f in files:
+        fs = set(f["source"])
+        if any(fs & set(p.get("from") or []) for p in dparts):
+            still.append(f["id"])
+        r = [x for x in ra if x.get("label") in fs]
+        if not r:
+            unmarked.append(f["id"])
+        else:
+            want = {kp["id"] for kp in kparts if kp.get("returned_as") == f["id"]}
+            got = {dkey2id.get(k, "?" + k) for k in r[0].get("parts") or []}
+            if got != want:
+                wrong.append("%s: got %s want %s" % (f["id"], sorted(got), sorted(want)))
+    bad_files = set(still) | set(unmarked) | {w.split(":")[0] for w in wrong}
+    nps = key.get("not_parts") or []
+    np_miss = []
+    dnp = {x.get("label") for x in d.get("not_parts") or []}
+    for n in nps:
+        if not set(n["source"]) <= dnp:
+            np_miss.append(",".join(n["source"]))
+    out["files"] = {"ok": len(files) - len(bad_files) + len(nps) - len(np_miss), "of": len(files) + len(nps),
+                    "file_still_a_part": still, "file_not_marked": unmarked, "marked_for_wrong_parts": wrong,
+                    "not_part_missed": np_miss}
+
+    # items per draft part (for the half rule)
+    scored = [it for it in items if it["label"][0] in "RG" and it["label"] in placements]
+    rule_of = {it["label"]: find_rule(key, it) for it in items if it["label"][0] in "RG"}
+    placed_at = collections.defaultdict(list)
+    for it in scored:
+        for pl in placements[it["label"]].get("places") or []:
+            placed_at[pl].append(it)
+
+    def topic_of(part):
+        its = placed_at.get(part["key"], [])
+        if not its:
+            return None
+        cnt = collections.Counter()
+        for it in its:
+            seen = set()
+            r = rule_of.get(it["label"])
+            for h in (r.get("home") or []) if r else []:
+                if h.startswith("proposed:"):
+                    seen.add(h[9:])
+            for t in key.get("proposed_ok") or []:
+                if any(it["heading"].startswith(h) for h in t.get("headings") or []):
+                    seen.add(t["topic"])
+            cnt.update(seen)
+        if cnt:
+            t, n = cnt.most_common(1)[0]
+            if n * 2 >= len(its):
+                return t
+        return None
+
+    # 3. extra parts
+    extra, prop_ok, prop_no = [], [], []
+    for p in dparts:
+        if p["key"] in dkey2id:
+            continue
+        if p.get("proposed") or not p.get("from"):
+            t = topic_of(p)
+            if t:
+                prop_ok.append("%s %s -> %s" % (p["key"], p["title"], t))
+                dkey2id[p["key"]] = "proposed:" + t
+            else:
+                hc = collections.Counter(it["heading"] for it in placed_at.get(p["key"], []))
+                prop_no.append("%s \"%s\" (%d items; top headings: %s)" % (
+                    p["key"], p["title"], len(placed_at.get(p["key"], [])),
+                    "; ".join("%s x%d" % (h, n) for h, n in hc.most_common(3))))
+                dkey2id[p["key"]] = "proposed:?"
+        else:
+            extra.append("%s %s" % (p["key"], p["title"]))
+            dkey2id[p["key"]] = "extra:" + p["key"]
+    out["extra"] = {"n": len(extra), "list": extra, "proposed_ok": prop_ok, "proposed_no_topic": prop_no}
+
+    # 4. order
+    idx = {kid: dparts.index(p) for kid, p in found.items()}
+    pairs_ok, bad_pairs = 0, []
+    for a, b in zip(kparts, kparts[1:]):
+        if a["id"] in idx and b["id"] in idx and idx[a["id"]] < idx[b["id"]]:
+            pairs_ok += 1
+        else:
+            bad_pairs.append("%s -> %s" % (a["id"], b["id"]))
+    last = max(idx.values()) if idx else -1
+    late = [p["title"] for i, p in enumerate(dparts) if p.get("proposed") and i < last]
+    out["order"] = {"pairs_ok": pairs_ok, "pairs": len(kparts) - 1, "bad_pairs": bad_pairs,
+                    "proposed_before_last_buyer_part": late,
+                    "ok": not bad_pairs and not late}
+
+    # 5. placement
+    right = wrong_n = noresp = unplaced = 0
+    table = collections.OrderedDict()
+    open_rows = collections.OrderedDict()
+    for it in items:
+        if it["label"][0] not in "RG" or not it["heading"]:
+            continue
+        pl = placements.get(it["label"])
+        r = rule_of[it["label"]]
+        if pl is None:
+            unplaced += 1
+            continue
+        st = pl.get("status") or ""
+        if st == "no response":
+            noresp += 1
+            continue
+        places = pl.get("places") or []
+        mapped = []
+        for x in places:
+            if x == "whole":
+                mapped.append("whole")
+            elif x in by_key:
+                mapped.append(dkey2id.get(x, x))
+            elif x in groups:
+                mapped.append("group:" + x)
+            else:
+                mapped.append(x)
+        if st == "left out":
+            mapped.append("left-out")
+        if r.get("open"):
+            row = open_rows.setdefault(rule_label(r), {"items": 0, "where": collections.Counter(), "rule": r})
+            row["items"] += 1
+            row["where"].update(mapped or ["(none)"])
+            continue
+        home = set(r["home"])
+        ok = any(m in home or (m.startswith("group:") and "whole" in home) for m in mapped)
+        row = table.setdefault(rule_label(r), {"items": 0, "right": 0, "where": collections.Counter()})
+        row["items"] += 1
+        if ok:
+            row["right"] += 1
+            right += 1
+        else:
+            wrong_n += 1
+            row["where"].update(mapped or ["(none)"])
+    qs = d.get("questions") or []
+    asked_keys = {o.get("key") if isinstance(o, dict) else o for q in qs if isinstance(q, dict) for o in q.get("options") or []}
+    open_out = []
+    for lab, row in open_rows.items():
+        want = row["rule"].get("question_about") or []
+        # asked: a question has, as one of its options, the draft part that maps to a part the key names
+        asked = any(dkey2id.get(k) == kid for kid in want for k in asked_keys if k)
+        open_out.append({"rule": lab, "items": row["items"], "where": dict(row["where"].most_common(5)), "asked": asked})
+    out["placement"] = {"right": right, "scored": right + wrong_n, "no_response": noresp, "unplaced": unplaced,
+                        "table": {k: {"items": v["items"], "right": v["right"],
+                                      "wrong_where": dict(v["where"].most_common(3))} for k, v in table.items()},
+                        "open": open_out}
+
+    # 6. both
+    bo, bt, bmiss = 0, 0, []
+    for b in key.get("both") or []:
+        want = set(b["parts"])
+        for it in items:
+            if it["label"][0] not in "RG" or it["label"] not in placements:
+                continue
+            if not it["heading"].startswith(b["heading"]):
+                continue
+            if b.get("match") and not re.search(b["match"], it["text"], re.I):
+                continue
+            bt += 1
+            got = {dkey2id.get(x, x) for x in placements[it["label"]].get("places") or []}
+            if want <= got:
+                bo += 1
+            else:
+                bmiss.append("%s (has %s)" % (it["label"], sorted(got & want)))
+    out["both"] = {"ok": bo, "of": bt, "miss": bmiss}
+
+    # 7. summary
+    nopen = len(open_out)
+    asked = sum(1 for o in open_out if o["asked"])
+    pl = out["placement"]
+    pct = (100 * pl["right"] // pl["scored"]) if pl["scored"] else 0
+    out["summary"] = "parts %d/%d · files %d/%d · extra %d · order %s · placement %d/%d (%d%%) · open rules asked %d/%d · both %d/%d" % (
+        out["parts"]["ok"], out["parts"]["of"], out["files"]["ok"], out["files"]["of"], out["extra"]["n"],
+        "ok" if out["order"]["ok"] else "not", pl["right"], pl["scored"], pct, asked, nopen, bo, bt)
+    return out
+
+
+# ---------------------------------------------------------------- print
+def show(name, o):
+    print("=== %s ===" % name)
+    print(o["summary"])
+    p = o["parts"]
+    print("1 parts found %d of %d%s" % (p["ok"], p["of"], "; misses: " + ", ".join(p["miss"]) if p["miss"] else ""))
+    for m in p["merged"]:
+        print("    note: " + m)
+    f = o["files"]
+    print("2 not-parts %d of %d; file still a part: %s; file not marked: %s; marked for wrong parts: %s; not_part missed: %s" % (
+        f["ok"], f["of"], f["file_still_a_part"] or "-", f["file_not_marked"] or "-", f["marked_for_wrong_parts"] or "-", f["not_part_missed"] or "-"))
+    e = o["extra"]
+    print("3 extra parts %d: %s" % (e["n"], "; ".join(e["list"]) or "-"))
+    print("  accepted proposed: %s" % ("; ".join(e["proposed_ok"]) or "-"))
+    print("  proposed part with no accepted topic: %s" % ("; ".join(e["proposed_no_topic"]) or "-"))
+    od = o["order"]
+    print("4 order pairs %d of %d%s; proposed before last buyer part: %s" % (
+        od["pairs_ok"], od["pairs"], " (bad: %s)" % ", ".join(od["bad_pairs"]) if od["bad_pairs"] else "", od["proposed_before_last_buyer_part"] or "none"))
+    pl = o["placement"]
+    print("5 placement %d of %d scored (no response %d, unplaced %d)" % (pl["right"], pl["scored"], pl["no_response"], pl["unplaced"]))
+    print("  %-52s %5s %5s  wrong ones sit at" % ("rule", "items", "right"))
+    for k, v in pl["table"].items():
+        print("  %-52s %5d %5d  %s" % (k[:52], v["items"], v["right"], ", ".join("%s x%d" % kv for kv in v["wrong_where"].items())))
+    for r in pl["open"]:
+        print("  OPEN %-47s %5d        sit at %s; question asked: %s" % (r["rule"][:47], r["items"], r["where"], "yes" if r["asked"] else "no"))
+    b = o["both"]
+    print("6 both %d of %d%s" % (b["ok"], b["of"], "; misses: " + ", ".join(b["miss"][:8]) if b["miss"] else ""))
+    print()
+
+
+def main():
+    args = [a for a in sys.argv[1:] if not a.startswith("--")]
+    if len(args) != 2:
+        print(__doc__)
+        sys.exit(2)
+    key = yaml.safe_load(open(args[0], encoding="utf-8"))
+    run = args[1]
+    items = load_items(run)
+    if not items:
+        die("no items found in items.md")
+    ids, topics = check_key(key, run, items)
+    res = {}
+    for n in ("draft-before", "draft-after"):
+        f = os.path.join(run, n + ".json")
+        if os.path.exists(f):
+            res[n] = score(key, items, json.load(open(f, encoding="utf-8")), ids, topics)
+    if not res:
+        die("run has neither draft-before.json nor draft-after.json")
+    if "--json" in sys.argv:
+        print(json.dumps(res, indent=1, default=str))
+    else:
+        for n, o in res.items():
+            show(n, o)
+        print("SUMMARY")
+        for n, o in res.items():
+            print("%-13s %s" % (n, o["summary"]))
+
+
+if __name__ == "__main__":
+    main()

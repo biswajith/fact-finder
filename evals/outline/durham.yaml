@@ -1,0 +1,102 @@
+# Answer key: Durham (City of Durham RFP #24-0031, Oracle ERP Implementation Partner, Addendum 1 version).
+# DRAFT, not yet checked by a person.
+# TO CHECK (look at these first):
+#  1. The buyer names two forms twice with the attachment letters swapped: 3.17 item 9 "Workforce Diversity form: completed
+#     Attachment A" and item 10 "EBOP ... Forms: completed Attachment B", but 3.15 calls Attachment A the EBOP form. I followed the NAMES,
+#     so workforce-diversity = P10+P17 and ebop = P11+P15 (each is one thing named twice, not a part plus a file).
+#  2. UBE Statement of Intent (P16) is in the 3.15 send list only, not in 3.17. I made it a part (a separate document the bidder writes).
+#  3. Section 4 (open rule): 3.17 item 5 says the Response Template represents "the functional requirements as described in Section 4",
+#     but the template was not provided and Section 4 is mostly narrative (methodology, testing). I left 4. open.
+#  4. Homes marked "whole or proposed:terms": the "Accept X, or list exceptions" items. The buyer only says objections go in the proposal (1.5).
+#  5. 3.18 Partnerships: no prescribed part; I allow solution-overview, a proposed part, or whole.
+#  6. Items under a wrong buyer heading in items.md (support text under 4.2.3, section 6 intro under 5.2, "Accept 8." under 7.5) are handled
+#     by `match` rules; check the regexes still fit if the item wording changes.
+bid: durham
+checked_by: ""
+parts:
+  - {id: exec-summary, title: "Executive Summary of the ERP offering", source: [P1], kind: section, returned_as: "", cite: ["p13.28"]}
+  - {id: contact, title: "1. Contact information", source: [P2], kind: section, returned_as: "", cite: ["p14.1", "p14.2"]}
+  - {id: legal-status, title: "2. Legal Status of the Proponent and Signers", source: [P3], kind: section, returned_as: "", cite: ["p14.3", "p14.4"]}
+  - {id: solution-overview, title: "3. An overview of the solution and components being proposed", source: [P4], kind: section, returned_as: "", cite: ["p14.9"]}
+  - {id: assumptions, title: "4. Assumptions regarding City of Durham actions and participation", source: [P5], kind: section, returned_as: "", cite: ["p14.10", "p14.11"]}
+  - {id: functional, title: "5. Functional Requirements", source: [P6], kind: table, returned_as: response-template, cite: ["p14.12"]}
+  - {id: qualifications, title: "6. Proponent Qualifications and References", source: [P7], kind: table, returned_as: response-template, cite: ["p14.13"]}
+  - {id: pricing, title: "7. Pricing", source: [P8], kind: table, returned_as: pricing-template, cite: ["p14.14", "p14.15"]}
+  - {id: conflict, title: "8. Conflict of Interest", source: [P9], kind: section, returned_as: "", cite: ["p14.16"]}
+  - {id: workforce-diversity, title: "9. Workforce Diversity form", source: [P10, P17], kind: form, returned_as: "", cite: ["p14.17", "p13.4"]}
+  - {id: ebop, title: "10. Equal Business Opportunity Program Procurement Forms", source: [P11, P15], kind: form, returned_as: "", cite: ["p14.18", "p12.26"]}
+  - {id: ube-statement, title: "UBE Statement of Intent", source: [P16], kind: attachment, returned_as: "", cite: ["p13.1", "p13.2", "p13.3"]}
+files:
+  - {id: response-template, name: "Proponent Response Template (Microsoft Excel)", source: [P13], cite: ["p12.24", "p14.12", "p14.13"]}
+  - {id: pricing-template, name: "Proponent Pricing Template (Microsoft Excel)", source: [P14], cite: ["p12.25", "p14.14"]}
+not_parts:
+  - source: [P12]
+    why: "The proposal response in PDF or Word is the response as a whole, not a part of it."
+    cite: ["p12.23"]
+proposed_ok:
+  - {topic: support-training, title: "Support and training", headings: ["5."]}
+  - {topic: partnerships, title: "Partnerships and subcontractors", headings: ["3.18."]}
+  - {topic: terms, title: "Contract terms, exceptions and notices", headings: ["1.5.", "2.6.", "3.1.", "3.2.", "3.4.", "3.7.", "3.8.", "3.13.", "8."]}
+# Rule order: rules with `match` (a regex on the item text, case-insensitive) are tried first, in file order, when the heading prefix fits
+# (heading "" fits any heading); otherwise the plain rule with the longest heading prefix. Every heading needs a plain rule.
+sections:
+  - {heading: "", match: "^Accept .*or list exceptions|^Contract on Appendix A", home: [whole, "proposed:terms"], why: "1.5: \"If a proponent objects to any of the contract, it should state the objections in its proposal.\"", cite: ["p5.23"]}
+  - {heading: "3.17.", match: "name and address", home: [contact], why: "Item 1 Contact information.", cite: ["p14.1", "p14.2"]}
+  - {heading: "3.17.", match: "legal status|legal name|individual, corporation|certificate of authority|entity exists|sign the contract", home: [legal-status], why: "Item 2 Legal Status of the Proponent and Signers.", cite: ["p14.3", "p14.8"]}
+  - {heading: "3.17.", match: "overview of the proposed solution", home: [solution-overview], why: "Item 3.", cite: ["p14.9"]}
+  - {heading: "3.17.", match: "assum", home: [assumptions], why: "Item 4.", cite: ["p14.10", "p14.11"]}
+  - {heading: "3.17.", match: "Pricing|indicative", home: [pricing], why: "Item 7 Pricing and its indicative-pricing line.", cite: ["p14.14", "p14.15"]}
+  - {heading: "3.17.", match: "functional requirements", home: [functional], why: "Item 5.", cite: ["p14.12"]}
+  - {heading: "3.17.", match: "proponent requirements", home: [qualifications], why: "Item 6.", cite: ["p14.13"]}
+  - {heading: "3.17.", match: "conflict of interest", home: [conflict], why: "Item 8.", cite: ["p14.16"]}
+  - {heading: "3.17.", match: "Workforce Diversity", home: [workforce-diversity], why: "Item 9.", cite: ["p14.17"]}
+  - {heading: "3.17.", match: "Equal Business Opportunity", home: [ebop], why: "Item 10.", cite: ["p14.18"]}
+  - {heading: "3.15.", match: "Pricing Template", home: [pricing], why: "The pricing template is how item 7 is answered.", cite: ["p12.25", "p14.14"]}
+  - {heading: "3.15.", match: "Proponent Response Template", home: [functional, qualifications], why: "One template answers items 5 and 6.", cite: ["p12.24", "p14.12", "p14.13"]}
+  - {heading: "3.15.", match: "EBOP", home: [ebop], why: "The EBOP form.", cite: ["p12.26", "p14.18"]}
+  - {heading: "3.15.", match: "Workforce Diversity Questionnaire", home: [workforce-diversity, left-out], why: "The questionnaire is item 9; how to request a printable copy is how-to-send.", cite: ["p13.4", "p13.5"]}
+  - {heading: "3.15.", match: "Underutilized Business", home: [ube-statement], why: "\"In a separate document please address the two following questions\".", cite: ["p13.1", "p13.2", "p13.3"]}
+  - {heading: "3.15.", match: "PDF or Microsoft Word", home: [left-out, whole], why: "File format of the response as a whole.", cite: ["p12.23"]}
+  - {heading: "", match: "boycott of Israel", home: [whole, "proposed:terms"], why: "A statement the proposal makes by submitting unless it states otherwise.", cite: ["p11.16"]}
+  - {heading: "4.2.3.", match: "support levels or tiers|Post-implementation support|ongoing training options", home: ["proposed:support-training"], why: "Section 5 text that sits under 4.2.3 in the items list: \"describe various support levels/tiers\".", cite: ["p20.18", "p20.19", "p20.20"]}
+  - {heading: "5.2.", match: "Disclose.*partnerships", home: [qualifications, solution-overview, "proposed:partnerships"], why: "Section 6 intro: \"All partnerships and third parties proposed ... must be disclosed\".", cite: ["p21.12"]}
+  - {heading: "5.2.", match: "company and service information|Partner Response Template", home: [qualifications], why: "Section 6 intro, answered in the Partner Response Template.", cite: ["p21.11", "p21.13"]}
+  - {heading: "7.1.", match: "managed-services", home: [pricing, "proposed:support-training"], why: "\"proponents are encouraged to provide their options for managed services\".", cite: ["p22.25"]}
+  - {heading: "3.21.", match: "100%", home: [whole], why: "\"The submission must meet 100% of the mandatory requirements to be considered\".", cite: ["p16.1"]}
+  - {heading: "1.1.", home: [exec-summary, solution-overview, qualifications, whole, left-out], why: "Purpose and context; the one instruction (\"demonstrate a comprehensive approach\") applies to the whole response.", cite: ["p4.2", "p4.5"]}
+  - {heading: "1.2.", home: [left-out, whole], why: "Cooperation and no direct contact are conduct rules.", cite: ["p5.6", "p5.9", "p5.11"]}
+  - {heading: "1.4.", home: [whole], why: "Meaning of \"should\" applies to every part.", cite: ["p5.18", "p5.19"]}
+  - {heading: "1.5.", home: [whole, "proposed:terms"], why: "Objections to the contract go in the proposal.", cite: ["p5.22", "p5.23"]}
+  - {heading: "2.6.", home: [whole, "proposed:terms"], why: "\"Proponents are asked to notify the City as part of their proposals if they would not be available to present\".", cite: ["p8.4"]}
+  - {heading: "3.1.", home: [whole, "proposed:terms"], why: "Understanding of the RFP; disqualification for lack of it applies to the whole.", cite: ["p8.7", "p8.8"]}
+  - {heading: "3.2.", home: [whole, "proposed:terms"], why: "Pre-contractual expenses (terms).", cite: ["p8.12"]}
+  - {heading: "3.4.", home: [whole, "proposed:terms"], why: "No use of City logos without approval.", cite: ["p9.5"]}
+  - {heading: "3.7.", home: [whole, "proposed:terms"], why: "Governing law.", cite: ["p10.14"]}
+  - {heading: "3.8.", home: [whole, "proposed:terms"], why: "Insurance terms.", cite: ["p10.17", "p10.19"]}
+  - {heading: "3.9.", home: [workforce-diversity, left-out], why: "The questionnaire is part 9; when and how to submit it is how-to-send.", cite: ["p11.5", "p11.8"]}
+  - {heading: "3.10.", home: [ebop, ube-statement, left-out], why: "UBE forms are in the EBOP attachment; printing and online versions are how-to-send.", cite: ["p11.10", "p11.12", "p11.13"]}
+  - {heading: "3.13.", home: [whole, "proposed:terms"], why: "City values the proponent is expected to follow.", cite: ["p11.26", "p12.1"]}
+  - {heading: "3.14.", home: [left-out], why: "How questions are asked and answered.", cite: ["p12.10", "p12.14"]}
+  - {heading: "3.15.", home: [whole], why: "Rules for the proposal as a whole: comply with the law, respond to all requirements, same answering sequence, concise, appendix for the rest.", cite: ["p13.7", "p13.10", "p13.15", "p13.16", "p13.17"]}
+  - {heading: "3.17.", home: [whole], why: "\"each proposal must contain the following items\".", cite: ["p13.28"]}
+  - {heading: "3.18.", home: [solution-overview, "proposed:partnerships", whole], why: "\"Each proposal must include a comprehensive overview of the roles and responsibilities of the proponent and its partners.\"", cite: ["p14.19", "p14.21", "p14.23"]}
+  - {heading: "3.21.", home: [qualifications, whole], why: "Oracle approved partner status and implementation experience.", cite: ["p16.t2r1", "p16.t2r2"]}
+  - heading: "4."
+    home: []
+    open: true
+    question_about: [functional]
+    why: "Item 5 says the template represents \"the functional requirements as described in Section 4\", but the template was not provided and Section 4 is narrative (methodology, testing, integration). Documents do not say which Section 4 content goes in the template."
+    cite: ["p14.12"]
+  - {heading: "5.", home: ["proposed:support-training"], why: "\"describe various support levels/tiers\"; no prescribed part. Support pricing goes in the pricing template.", cite: ["p20.18", "p22.24"]}
+  - {heading: "6.", home: [qualifications], why: "\"Specifically, please provide the below information in the ... Partner Response Template\".", cite: ["p21.10", "p21.13", "p14.13"]}
+  - {heading: "7.", home: [pricing], why: "Item 7: pricing outline \"as described in Section 7\"; \"Proponents are required to provide pricing information by using the ... Pricing Response Template\".", cite: ["p14.14", "p22.33"]}
+  - {heading: "8.", home: [whole, "proposed:terms"], why: "Terms of contract.", cite: ["p23.8", "p23.9"]}
+both:
+  - {heading: "3.15.", match: "Proponent Response Template", parts: [functional, qualifications], why: "The buyer says one template answers items 5 and 6.", cite: ["p14.12", "p14.13"]}
+order_rule: "proposed parts come after the buyer's parts"
+notes:
+  - "The list items (3.17 numbered 1-10, preceded by the Executive Summary line) and the 3.15 send list overlap: the template, EBOP and workforce-diversity entries name the same things."
+  - "Attachment letters conflict: 3.17 says Workforce Diversity form = Attachment A and EBOP forms = Attachment B; 3.15 says Attachment A = EBOP form. Parts are matched by name."
+  - "Heading attribution in items.md is loose for this run (section 5 text under 4.2.3, section 6 intro under 5.2, 'Accept 8.' under 7.5). The key follows the buyer's text and uses match rules for these."
+  - "Durham is explicit about its part list (numbered) but silent on where the narrative sections 4, 5, 3.18 go; Caldera is explicit about almost everything."
+  - "Items with heading 'not known' are scoring criteria (C), which are not scored for placement."

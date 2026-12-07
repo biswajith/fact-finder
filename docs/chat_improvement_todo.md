@@ -142,6 +142,34 @@ before it is found by no search, by words or by meaning.
     came from. Showing it needs the API, the page and the chat's get_fact.
   - In a reissue, when the used line changed, the fact falls back to the source's words. It is not stated again.
 
+### C7. An addendum's change is not applied when page limits share one key
+
+- **Case:** Caldera, Addendum No. 1 (found 2026-12-05 while trying the outline). Not a chat eval case yet.
+- **What happens:** the addendum says "the combined page limit for Sections 2 through 6 is 22 pages, increased from 20
+  pages". The old 20-page fact (`f_47f8d14860`) stays current: no `replaced` flag, no mark that says 22 wins. The chat is
+  handed both as current facts, so is the outline, and the compliance matrix still says 20.
+- **Why:** the REPLACES link is found and not rejected, but `_replace` in `bid/ladder.py` returns early (DECISIONS 7.34:
+  a later document that replaces a value but gives none keeps the old value). It decides "gives none" by key:
+  - the old fact's key is `proposal.page-limit` (20 pages); the replacing fact's key is
+    `sections-2-through-6.page-limit` (22 pages), so it does not count as restating the key;
+  - another sentence of the addendum ("Section 2 has a 10-page limit") carries `proposal.page-limit`, so `_gives_key` is
+    true and the old fact gets no mark at all.
+  - Root cause: 12 different page limits in the RFP share the key `proposal.page-limit`.
+- **How widespread (Caldera):** 23 facts are targets of a REPLACES link. 16 are marked replaced. 5 are schedule dates the
+  addendum did not restate, kept on purpose (7.34). 2 are this bug: the 20-page limit and "begin Volume 1 with a two-page
+  executive summary" (`f_c86d0c4341`). No other bid has an addendum.
+- **Same root cause:** the open conflict "Two values for proposal page limit: 10 pages or 2 pages" (`d:e9f818c187`)
+  compares Section 2's limit with the cover letter's. They were never in conflict.
+- **Ideas, not decided:**
+  - Small, code only: when the replacing statement's own fact gives a value under a different key, it does give a value,
+    so mark the old fact replaced. Must not break the schedule-dates case of 7.34; re-check its tests and the golden
+    build.
+  - Real fix: a key for each limit, so "Sections 2 to 6 combined" and "Section 2" do not share one. The key is assigned
+    in the LABEL vote, so this is prompt wording (needs approval) and a model run (ask first).
+- **Do not use `stale` as "superseded":** "section partly replaced" is on 39 Caldera facts that are fully valid (US
+  hosting, SOC 2, single sign-on). "not restated in ..." means keep the value.
+- **Status:** found, nothing changed.
+
 ## Left on purpose
 
 - **An empty plan update is refused.** When it starts carrying out a plan, the chat often sends a plan update with nothing
