@@ -15,15 +15,23 @@ export interface BuildItem { label: string; text: string; list: 'requirement' | 
 
 export type FindingState = 'open' | 'fixed' | 'question' | 'left' | 'not_settled';
 
-/** A thing the check found, and what was done about it so far. */
-export interface BuildFinding { id: string; text: string; state: FindingState; did: string[] }
+/** Where a finding is in its telling: found (what is wrong), fixing (what is being done), fixed, or not settled by me (asking you, or
+ *  could not settle). */
+export type Stage = 'found' | 'fixing' | 'fixed' | 'asking' | 'unsettled';
+
+/** One thing said about a finding: its stage and the words (the finding's text, or the latest thing done). */
+export interface Beat { stage: Stage; text: string }
+
+/** A thing the check found, and what was done about it so far. `parts` are the keys of the parts it names; `beats` are what was said
+ *  about it, in order (the history kept so each beat stays visible); `at` is the event it last changed on. */
+export interface BuildFinding { id: string; text: string; state: FindingState; did: string[]; parts: string[]; beats: Beat[]; at: number }
 
 export type BuildEvent =
   | { kind: 'read'; counts: BuildCounts }
   | { kind: 'prescribed'; titles: string[] }
   | { kind: 'parts'; parts: BuildPart[] }
   | { kind: 'items'; items: BuildItem[] }
-  | ({ kind: 'finding' } & BuildFinding)
+  | { kind: 'finding'; id: string; text: string; state: FindingState; did: string[]; parts?: string[] }
   | { kind: 'written'; part: string; plan: OutlinePlan };
 
 export interface OutlineDraft {
@@ -38,11 +46,13 @@ export interface OutlineDraft {
   findings: BuildFinding[];
   /** The plans of the parts written so far, by part key. */
   written: Record<string, OutlinePlan>;
+  /** The number of events folded so far. */
+  seq: number;
   /** What the latest event changed: the labels of the items that arrived or moved, the keys of the parts that are new, changed or written. */
   changed: { items: string[]; parts: string[] };
 }
 
-export const emptyDraft = (): OutlineDraft => ({ counts: null, prescribed: null, parts: [], items: [], findings: [], written: {}, changed: { items: [], parts: [] } });
+export const emptyDraft = (): OutlineDraft => ({ counts: null, prescribed: null, parts: [], items: [], findings: [], written: {}, seq: 0, changed: { items: [], parts: [] } });
 
 const KINDS = new Set(['read', 'prescribed', 'parts', 'items', 'finding', 'written']);
 
@@ -66,25 +76,52 @@ function withItems(d: OutlineDraft, incoming: BuildItem[]): OutlineDraft {
   return { ...d, items, changed: { items: changed, parts: [] } };
 }
 
+/** The stage a finding's state and what was done so far put it in. */
+export function stageOf(state: FindingState, did: string[]): Stage {
+  if (state === 'fixed') return 'fixed';
+  if (state === 'question' || state === 'left') return 'asking';
+  if (state === 'not_settled') return 'unsettled';
+  return did.length ? 'fixing' : 'found';
+}
+
+/** The beats of a finding with its latest event told: a finding first met past "found" is told from "found" first, and a beat that says
+ *  what the last one did is not added again. */
+function withBeat(beats: Beat[], e: { text: string; state: FindingState; did: string[] }): Beat[] {
+  const stage = stageOf(e.state, e.did);
+  const last = e.did[e.did.length - 1] ?? e.text;
+  const next: Beat = { stage, text: stage === 'fixing' || stage === 'fixed' ? last : e.text };
+  const out = beats.length || stage === 'found' ? beats : [{ stage: 'found' as const, text: e.text }];
+  const was = out[out.length - 1];
+  return was && was.stage === next.stage && was.text === next.text ? out : [...out, next];
+}
+
 /** The draft after one event; the same draft for a kind it does not know. */
-export function applyBuild(d: OutlineDraft, e: { kind: string }): OutlineDraft {
-  if (!knownBuildEvent(e)) return d;
+export function applyBuild(d0: OutlineDraft, e: { kind: string }): OutlineDraft {
+  if (!knownBuildEvent(e)) return d0;
+  const d = { ...d0, seq: d0.seq + 1 };
   const none = { items: [], parts: [] };
   switch (e.kind) {
     case 'read': return { ...d, counts: e.counts, changed: none };
     case 'prescribed': return { ...d, prescribed: e.titles, changed: none };
-    case 'parts': {
-      const parts = e.parts.filter((p) => { const old = d.parts.find((o) => o.key === p.key); return !old || !samePart(old, p); }).map((p) => p.key);
-      return { ...d, parts: e.parts, changed: { items: [], parts } };
-    }
+    case 'parts': return withParts(d, e.parts);
     case 'items': return withItems(d, e.items);
-    case 'finding': {
-      const f: BuildFinding = { id: e.id, text: e.text, state: e.state, did: e.did };
-      const findings = d.findings.some((x) => x.id === f.id) ? d.findings.map((x) => (x.id === f.id ? f : x)) : [...d.findings, f];
-      return { ...d, findings, changed: none };
-    }
+    case 'finding': return withFinding(d, e);
     case 'written': return { ...d, written: { ...d.written, [e.part]: e.plan }, changed: { items: [], parts: [e.part] } };
   }
+}
+
+/** The parts as the latest `parts` event gave them, marking the ones that are new or changed. */
+function withParts(d: OutlineDraft, incoming: BuildPart[]): OutlineDraft {
+  const parts = incoming.filter((p) => { const old = d.parts.find((o) => o.key === p.key); return !old || !samePart(old, p); }).map((p) => p.key);
+  return { ...d, parts: incoming, changed: { items: [], parts } };
+}
+
+/** A finding upserted by id, with what was said about it told once more. */
+function withFinding(d: OutlineDraft, e: Extract<BuildEvent, { kind: 'finding' }>): OutlineDraft {
+  const old = d.findings.find((x) => x.id === e.id);
+  const f: BuildFinding = { id: e.id, text: e.text, state: e.state, did: e.did, parts: e.parts ?? [], beats: withBeat(old?.beats ?? [], e), at: d.seq };
+  const findings = old ? d.findings.map((x) => (x.id === f.id ? f : x)) : [...d.findings, f];
+  return { ...d, findings, changed: { items: [], parts: [] } };
 }
 
 /** "198 requirements · 10 pass/fail conditions · 32 scoring criteria · 34 rules on submission and layout". */
@@ -93,34 +130,6 @@ export function countsLine(c: BuildCounts): string {
   return [n(c.requirements, 'requirement', 'requirements'), n(c.gates, 'pass/fail condition', 'pass/fail conditions'),
     n(c.criteria, 'scoring criterion', 'scoring criteria'), n(c.rules, 'rule on submission and layout', 'rules on submission and layout')].join(' · ');
 }
-
-/** The buyer's titles that no part has exactly, and how many parts were added (not the buyer's). */
-export function compareParts(prescribed: string[], parts: BuildPart[]): { missing: string[]; added: number } {
-  const titles = new Set(parts.map((p) => p.title));
-  return { missing: prescribed.filter((t) => !titles.has(t)), added: parts.filter((p) => p.added).length };
-}
-
-/** A part with the items it answers in full and the items it only mentions, each in the order they came, and its plan once written. */
-export interface DraftPart { part: BuildPart; main: BuildItem[]; also: BuildItem[]; plan: OutlinePlan | null }
-
-export function draftParts(d: OutlineDraft): DraftPart[] {
-  return d.parts.map((part) => ({
-    part,
-    main: d.items.filter((x) => x.where === 'part' && x.main === part.key),
-    also: d.items.filter((x) => x.also.includes(part.key)),
-    plan: d.written[part.key] ?? null,
-  }));
-}
-
-/** The places outside the parts, in the order the page shows them. */
-export const OUTSIDE: { where: Exclude<BuildWhere, 'part'>; title: string }[] = [
-  { where: 'whole', title: 'The whole response' },
-  { where: 'left_out', title: 'Left out' },
-  { where: 'no_response', title: 'Needs no response' },
-  { where: 'sending', title: 'Packaging and sending' },
-  { where: 'not_criteria', title: 'Not scoring criteria' },
-  { where: 'not_placed', title: 'Not placed yet' },
-];
 
 /** The items of each place outside the parts. An item whose part is gone (a fix removed or merged it) waits under "not placed" until its
  *  next placement arrives. */
@@ -134,16 +143,20 @@ export function outsideItems(d: OutlineDraft): Record<Exclude<BuildWhere, 'part'
   return out;
 }
 
-const STATE_WORDS: Record<FindingState, string> = { open: 'Open', fixed: 'Fixed', question: 'Question for you', left: 'Left', not_settled: 'Not settled' };
+/** What each stage is called on the page. */
+export const BEAT_NAME: Record<Stage, string> = { found: 'Found', fixing: 'Fixing', fixed: 'Fixed', asking: 'Not sure \u2014 asking you', unsettled: 'Not settled' };
 
-/** A finding's state in words; an unknown state is shown as it came. */
-export const findingState = (s: string): string => STATE_WORDS[s as FindingState] ?? s;
-
-/** The findings with the open ones first, each group in the order found. */
-export const findingsInOrder = (fs: BuildFinding[]): BuildFinding[] => [...fs.filter((f) => f.state === 'open'), ...fs.filter((f) => f.state !== 'open')];
-
-/** "12 answered here · 3 mentioned"; "Nothing placed yet" for a part with neither. */
-export function partCounts(main: number, also: number): string {
-  const said = [main ? `${main} answered here` : '', also ? `${also} mentioned` : ''].filter(Boolean);
-  return said.length ? said.join(' · ') : 'Nothing placed yet';
+/** A beat in the assistant's own words: what is wrong as it is, what is being done after "I'm fixing this", the result after "Fixed". */
+export function beatLine(b: Beat): string {
+  if (b.stage === 'fixing') return `I'm fixing this: ${b.text}`;
+  if (b.stage === 'fixed') return `Fixed: ${b.text}`;
+  return b.text;
 }
+
+/** The finding being fixed now: the open one that changed last. */
+export function currentFinding(fs: BuildFinding[]): BuildFinding | undefined {
+  return fs.filter((f) => f.state === 'open').sort((a, b) => b.at - a.at)[0];
+}
+
+/** The latest beat of a finding. */
+export const lastBeat = (f: BuildFinding): Beat => f.beats[f.beats.length - 1] ?? { stage: stageOf(f.state, f.did), text: f.text };

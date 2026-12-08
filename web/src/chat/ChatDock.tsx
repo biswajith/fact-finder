@@ -1,10 +1,11 @@
-import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from 'react';
 import { CHAT_WIDTH_DEFAULT, CHAT_WIDTH_MAX, CHAT_WIDTH_MIN, clampChatWidth, readChatWidth, saveChatWidth } from '../lib/chatWidth';
 import styles from './Chat.module.css';
 import { ChatPanel } from './ChatPanel';
 
-/** The chat docked at the right edge, its width dragged at its left edge (or with the arrow keys) between 340 and 960 px, with room kept for the page. */
-export function ChatDock({ bid, onClose }: { bid: string; onClose: () => void }) {
+/** The chat docked at the right edge, its width dragged at its left edge (or with the arrow keys) between 340 and 960 px, with room kept for the page.
+ *  It holds the chat of `bid`, or the panel given as `children` (the Bids page's chat). */
+export function ChatDock(props: { bid: string; onClose: () => void; children?: undefined } | { children: ReactNode; bid?: undefined; onClose?: undefined }) {
   const [width, setWidthState] = useState(() => clampChatWidth(readChatWidth(), window.innerWidth));
   const [dragging, setDragging] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
@@ -37,7 +38,7 @@ export function ChatDock({ bid, onClose }: { bid: string; onClose: () => void })
       <div className={`${styles.resizer} ${dragging ? styles.dragging : ''}`} role="separator" aria-orientation="vertical" aria-label="Width of the chat"
         aria-valuemin={CHAT_WIDTH_MIN} aria-valuemax={CHAT_WIDTH_MAX} aria-valuenow={width} tabIndex={0}
         title="Drag to resize. Double-click to reset." onPointerDown={down} onKeyDown={key} onDoubleClick={() => setWidth(CHAT_WIDTH_DEFAULT)} />
-      <ChatPanel bid={bid} onClose={onClose} />
+      {props.bid !== undefined ? <ChatPanel bid={props.bid} onClose={props.onClose} /> : props.children}
     </div>
   );
 }

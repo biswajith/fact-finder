@@ -10,3 +10,5 @@
 .link:hover { text-decoration: underline; }
 .more { align-self: flex-start; margin-top: var(--space-3); border: 0; background: none; padding: 0; color: var(--accent); font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; }
 .more:hover { text-decoration: underline; }
+.added { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px 2px 6px; border-radius: 999px; background: #f1edff; color: var(--ai-ink, #5b3fd6); font-size: 11px; font-weight: 600; white-space: nowrap; }
+.lock { display: inline-flex; align-items: center; font-size: 11.5px; font-weight: 500; color: var(--text-faint); white-space: nowrap; }

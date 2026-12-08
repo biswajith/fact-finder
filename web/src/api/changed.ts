@@ -11,6 +11,7 @@ export const EVERYTHING: readonly Kind[] = ['facts', 'conflicts', 'values', 'cha
 export function changed(qc: QueryClient, bid: string, kinds: readonly Kind[] = EVERYTHING): Promise<unknown> {
   return Promise.all([
     ...kinds.map((k) => qc.invalidateQueries({ queryKey: ['bid', bid, k] })),
+    ...(kinds.includes('overview') ? [qc.invalidateQueries({ queryKey: keys.overviewLayout(bid) })] : []), // the layout sits beside the overview's counts
     qc.invalidateQueries({ queryKey: keys.bids }),
   ]);
 }

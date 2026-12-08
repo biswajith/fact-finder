@@ -3,6 +3,7 @@ import { BidFrame } from './shell/BidFrame';
 import { PlainFrame } from './shell/PlainFrame';
 import { BidHomePage } from './pages/BidHomePage';
 import { BidsPage } from './pages/BidsPage';
+import { HomePage } from './home/HomePage';
 import { ChangesPage } from './changes/ChangesPage';
 import { OverviewPage } from './overview/OverviewPage';
 import { ValuesPage } from './values/ValuesPage';
@@ -14,13 +15,14 @@ import { MatrixPage } from './matrix/MatrixPage';
 import { OutlinePage } from './outline/OutlinePage';
 import { WriteupPage } from './pages/WriteupPage';
 
-/** The URL scheme: `/` the bids, `/bids/:bid` its home, `/bids/:bid/(intake|overview|facts|matrix|outline|conflicts|values|changes|dev)`.
+/** The URL scheme: `/` home, `/bids` the list of bids, `/bids/:bid` its home, `/bids/:bid/(intake|overview|facts|matrix|outline|conflicts|values|changes|dev)`.
  *  `?fact=f_...` on the facts page opens a fact. */
 export function App() {
   return (
     <Routes>
       <Route element={<PlainFrame />}>
-        <Route index element={<BidsPage />} />
+        <Route index element={<HomePage />} />
+        <Route path="bids" element={<BidsPage />} />
       </Route>
       <Route path="bids/:bid" element={<BidFrame />}>
         <Route index element={<BidHomePage />} />

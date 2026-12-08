@@ -4,7 +4,7 @@ import { Fragment, createContext, useContext, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { factsLink } from '../lib/factsView';
 import type { Piece } from '../lib/outlinePageView';
-import styles from './OutlinePage.module.css';
+import styles from './Labels.module.css';
 
 interface Facts { bid: string; ids: Map<string, string[]> }
 

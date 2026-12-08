@@ -66,3 +66,10 @@ it('draws a widget card the bid has, and not one it no longer has', () => {
   const l: Layout = { columns: [['wg_1'], ['wg_2']], hidden: [] };
   expect(drawn(l, [], [{ id: 'wg_2' }])).toEqual([[], ['wg_2']]);
 });
+
+describe('hiding a card the assistant keeps shown', () => {
+  it('leaves a locked card where it is and hides any other', () => {
+    expect(hide(L, 'gates', ['gates', 'dates'])).toBe(L);
+    expect(hide(L, 'buyer', ['gates', 'dates']).hidden).toEqual(['contract', 'buyer']);
+  });
+});

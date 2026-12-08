@@ -107,3 +107,14 @@ describe('a team correction against a document', () => {
     expect(whoMade('document', { label: 'Addendum 1' })).toBe('Addendum 1');
   });
 });
+
+describe('an Overview change', () => {
+  it('is worded as a change to the Overview, and can be undone while it stands', () => {
+    expect(opLabel('overview', {}, 'chat')).toBe('Changed the Overview');
+    expect(canUndo({ undone: false, op: 'overview' })).toBe(true);
+    expect(canUndo({ undone: true, op: 'overview' })).toBe(false);
+  });
+  it('takes its words from the description the server wrote', () => {
+    expect(detailsOf({ description: "Overview: card 'Insurance levels' added" }).description).toBe("Overview: card 'Insurance levels' added");
+  });
+});

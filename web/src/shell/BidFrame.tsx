@@ -1,6 +1,5 @@
 import { ProgressCircle } from '@adobe/react-spectrum';
-import { useEffect, useState } from 'react';
-import { Link, Outlet, useLocation, useMatch, useNavigate, useParams, useSearchParams } from 'react-router';
+import { Link, Outlet, useMatch, useParams, useSearchParams } from 'react-router';
 import { ChatDock } from '../chat/ChatDock';
 import { ChatStreamProvider } from '../chat/ChatStreamContext';
 import { useBid, useBids } from '../api/queries';
@@ -8,30 +7,9 @@ import { InlineError } from '../ui/InlineError';
 import page from '../ui/Page.module.css';
 import { BidNav } from './BidNav';
 import { Header } from './Header';
+import { useChatOpen } from './useChatOpen';
 import { CurrentBid } from './useCurrentBid';
 import styles from './Shell.module.css';
-
-/**
- * Whether the assistant is open, kept across the pages of a bid. Links to other pages drop the query string, so when the
- * path changes and `chat=1` is gone, the assistant stays open (no unmount, so the unsent message survives) and `chat=1` is put
- * back, replacing the entry so Back does not bounce. Closing it changes only the query, so a close on a page stays closed.
- */
-function useChatOpen() {
-  const { pathname, search } = useLocation();
-  const navigate = useNavigate();
-  const inUrl = new URLSearchParams(search).get('chat') === '1';
-  const [last, setLast] = useState({ pathname, open: inUrl });
-  const restore = !inUrl && last.open && last.pathname !== pathname;
-  // What the URL said last is state, brought up to date while rendering (not in an effect), except while `chat=1` is being put back.
-  if (!restore && (last.pathname !== pathname || last.open !== inUrl)) setLast({ pathname, open: inUrl });
-  useEffect(() => {
-    if (!restore) return;
-    const params = new URLSearchParams(search);
-    params.set('chat', '1');
-    void navigate({ pathname, search: `?${params}` }, { replace: true });
-  }, [restore, pathname, search, navigate]);
-  return inUrl || restore;
-}
 
 /** The assistant docked beside any page but Facts (which docks it itself), while the URL has `?chat=1`. */
 function PageChat({ bid, open }: { bid: string; open: boolean }) {
@@ -62,7 +40,7 @@ export function BidFrame() {
               {bid.isError && (
                 <div className={page.page}>
                   <InlineError title="This bid could not be opened" error={bid.error} />
-                  <p><Link to="/">Back to bids</Link></p>
+                  <p><Link to="/bids">Back to bids</Link></p>
                 </div>
               )}
               {bid.data && <CurrentBid.Provider value={bid.data}><Outlet /></CurrentBid.Provider>}

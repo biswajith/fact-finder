@@ -1,6 +1,114 @@
 {
   "components": {
     "schemas": {
+      "ArrangementRoleIn": {
+        "additionalProperties": false,
+        "properties": {
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "ArrangementRoleIn",
+        "type": "object"
+      },
+      "ArrangementStandardIn": {
+        "additionalProperties": false,
+        "properties": {
+          "standard": {
+            "title": "Standard",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "standard"
+        ],
+        "title": "ArrangementStandardIn",
+        "type": "object"
+      },
+      "ArrangementView": {
+        "additionalProperties": false,
+        "description": "How the assistant laid out the bid's Overview. `planned` is false for a bid it did not lay out: every other field is then empty.",
+        "properties": {
+          "arranged_by_reader": {
+            "default": false,
+            "title": "Arranged By Reader",
+            "type": "boolean"
+          },
+          "left_off": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Left Off",
+            "type": "array"
+          },
+          "locked": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Locked",
+            "type": "array"
+          },
+          "planned": {
+            "title": "Planned",
+            "type": "boolean"
+          },
+          "planned_at": {
+            "default": "",
+            "title": "Planned At",
+            "type": "string"
+          },
+          "planned_by": {
+            "default": "",
+            "title": "Planned By",
+            "type": "string"
+          },
+          "role": {
+            "default": "",
+            "title": "Role",
+            "type": "string"
+          },
+          "roles": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Roles",
+            "type": "array"
+          },
+          "standard": {
+            "default": false,
+            "title": "Standard",
+            "type": "boolean"
+          },
+          "suggestions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/SuggestionView"
+            },
+            "title": "Suggestions",
+            "type": "array"
+          },
+          "why": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/WhyLine"
+            },
+            "title": "Why",
+            "type": "array"
+          }
+        },
+        "required": [
+          "planned"
+        ],
+        "title": "ArrangementView",
+        "type": "object"
+      },
       "AskOptionView": {
         "additionalProperties": false,
         "properties": {
@@ -131,6 +239,17 @@
             ],
             "title": "Name"
           },
+          "pinned": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Pinned"
+          },
           "precedence": {
             "anyOf": [
               {
@@ -201,8 +320,49 @@
             "title": "Name",
             "type": "string"
           },
+          "open_conflicts": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Open Conflicts"
+          },
+          "pinned": {
+            "default": false,
+            "title": "Pinned",
+            "type": "boolean"
+          },
+          "reading": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReadingView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "run": {
             "title": "Run",
+            "type": "string"
+          },
+          "state": {
+            "default": "documents",
+            "enum": [
+              "documents",
+              "reading",
+              "ready"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "status_line": {
+            "default": "",
+            "title": "Status Line",
             "type": "string"
           }
         },
@@ -310,6 +470,48 @@
           "run"
         ],
         "title": "BidView",
+        "type": "object"
+      },
+      "BriefingRow": {
+        "additionalProperties": false,
+        "description": "One line of \"Since your last visit\", built by code from what is stored.",
+        "properties": {
+          "bid_id": {
+            "title": "Bid Id",
+            "type": "string"
+          },
+          "bid_name": {
+            "title": "Bid Name",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "read",
+              "moved",
+              "conflicts",
+              "due",
+              "reading"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "to": {
+            "title": "To",
+            "type": "string"
+          }
+        },
+        "required": [
+          "bid_id",
+          "bid_name",
+          "kind",
+          "text",
+          "to"
+        ],
+        "title": "BriefingRow",
         "type": "object"
       },
       "CalendarEventView": {
@@ -1998,6 +2200,77 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "HomeChatIn": {
+        "additionalProperties": false,
+        "description": "A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them.",
+        "properties": {
+          "context": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Context",
+            "type": "array"
+          },
+          "message": {
+            "title": "Message",
+            "type": "string"
+          }
+        },
+        "required": [
+          "message"
+        ],
+        "title": "HomeChatIn",
+        "type": "object"
+      },
+      "HomeMessageView": {
+        "additionalProperties": true,
+        "description": "A message of the Bids-page chat: the bids it was asked about (their IDs) are kept with it.",
+        "properties": {
+          "ask": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AskView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "context": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Context",
+            "type": "array"
+          },
+          "report": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ReportView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          },
+          "text": {
+            "default": "",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "HomeMessageView",
+        "type": "object"
+      },
       "ItemView": {
         "additionalProperties": false,
         "properties": {
@@ -3384,6 +3657,15 @@
             "title": "Questions",
             "type": "array"
           },
+          "repair": {
+            "$ref": "#/components/schemas/OutlineRepairView",
+            "default": {
+              "findings": [],
+              "moved_items": 0,
+              "parts_after": 0,
+              "parts_before": 0
+            }
+          },
           "sending": {
             "items": {
               "$ref": "#/components/schemas/OutlineItemView"
@@ -3612,6 +3894,11 @@
       "OutlinePlanItemView": {
         "additionalProperties": false,
         "properties": {
+          "headline": {
+            "default": "",
+            "title": "Headline",
+            "type": "string"
+          },
           "labels": {
             "items": {
               "type": "string"
@@ -3708,6 +3995,77 @@
           "options"
         ],
         "title": "OutlineQuestionView",
+        "type": "object"
+      },
+      "OutlineRepairFindingView": {
+        "additionalProperties": false,
+        "properties": {
+          "did": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Did",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "state": {
+            "title": "State",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text",
+          "state",
+          "did",
+          "parts"
+        ],
+        "title": "OutlineRepairFindingView",
+        "type": "object"
+      },
+      "OutlineRepairView": {
+        "additionalProperties": false,
+        "description": "What the check of the draft found and did, as stored with the outline; empty for an outline stored without it.",
+        "properties": {
+          "findings": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OutlineRepairFindingView"
+            },
+            "title": "Findings",
+            "type": "array"
+          },
+          "moved_items": {
+            "default": 0,
+            "title": "Moved Items",
+            "type": "integer"
+          },
+          "parts_after": {
+            "default": 0,
+            "title": "Parts After",
+            "type": "integer"
+          },
+          "parts_before": {
+            "default": 0,
+            "title": "Parts Before",
+            "type": "integer"
+          }
+        },
+        "title": "OutlineRepairView",
         "type": "object"
       },
       "OutlineSplitView": {
@@ -4158,6 +4516,26 @@
         "title": "ProposalView",
         "type": "object"
       },
+      "ReadingView": {
+        "additionalProperties": false,
+        "description": "How far a running reading is: documents finished of the documents it reads.",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "of": {
+            "title": "Of",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "done",
+          "of"
+        ],
+        "title": "ReadingView",
+        "type": "object"
+      },
       "ReasonIn": {
         "additionalProperties": false,
         "properties": {
@@ -4561,6 +4939,59 @@
           "detail"
         ],
         "title": "StepView",
+        "type": "object"
+      },
+      "SuggestionAnswerIn": {
+        "additionalProperties": false,
+        "properties": {
+          "accept": {
+            "title": "Accept",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "accept"
+        ],
+        "title": "SuggestionAnswerIn",
+        "type": "object"
+      },
+      "SuggestionView": {
+        "additionalProperties": false,
+        "description": "What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "show",
+              "add"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "key",
+          "title",
+          "text"
+        ],
+        "title": "SuggestionView",
         "type": "object"
       },
       "SummariesView": {
@@ -5076,6 +5507,36 @@
         "title": "VoiceView",
         "type": "object"
       },
+      "WhyLine": {
+        "additionalProperties": false,
+        "description": "Why a card is on the Overview or left off: a line built from counts by code, never by a model.",
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "kind",
+          "text"
+        ],
+        "title": "WhyLine",
+        "type": "object"
+      },
       "WidgetChange": {
         "additionalProperties": false,
         "description": "The facts a correction dropped and added: the first few of each, and how many.",
@@ -5110,6 +5571,31 @@
           "added_count"
         ],
         "title": "WidgetChange",
+        "type": "object"
+      },
+      "WidgetChangesView": {
+        "additionalProperties": false,
+        "description": "What a \"changes\" widget shows: the documents read, the values they moved and the ones they kept.",
+        "properties": {
+          "documents": {
+            "title": "Documents",
+            "type": "integer"
+          },
+          "kept": {
+            "title": "Kept",
+            "type": "integer"
+          },
+          "moved": {
+            "title": "Moved",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "documents",
+          "moved",
+          "kept"
+        ],
+        "title": "WidgetChangesView",
         "type": "object"
       },
       "WidgetFields": {
@@ -5485,6 +5971,14 @@
             "title": "Flags",
             "type": "array"
           },
+          "playbooks": {
+            "default": [],
+            "items": {
+              "type": "string"
+            },
+            "title": "Playbooks",
+            "type": "array"
+          },
           "skip_levels": {
             "default": [],
             "items": {
@@ -5597,6 +6091,16 @@
             "title": "About",
             "type": "string"
           },
+          "changes": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/WidgetChangesView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "chart_id": {
             "title": "Chart Id",
             "type": "string"
@@ -5653,6 +6157,11 @@
             "title": "Pinned From",
             "type": "string"
           },
+          "planned": {
+            "default": "",
+            "title": "Planned",
+            "type": "string"
+          },
           "refresh": {
             "enum": [
               "on_open",
@@ -5668,7 +6177,8 @@
             "enum": [
               "writeup",
               "table",
-              "chart"
+              "chart",
+              "changes"
             ],
             "title": "Shape",
             "type": "string"
@@ -8708,6 +9218,244 @@
         "summary": "Overview"
       }
     },
+    "/api/bids/{bid}/overview/arrange": {
+      "post": {
+        "description": "Lay the Overview out now, as the first read does: one model call at most (a library pick), after the summaries are written.\nA bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose Overview the reader\narranged; 400 when no model key is set.",
+        "operationId": "arrange_api_bids__bid__overview_arrange_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrangementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Arrange"
+      }
+    },
+    "/api/bids/{bid}/overview/arrangement": {
+      "get": {
+        "operationId": "get_arrangement_api_bids__bid__overview_arrangement_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrangementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Arrangement"
+      }
+    },
+    "/api/bids/{bid}/overview/arrangement/role": {
+      "put": {
+        "description": "Read the Overview as another role (no model call). 409 once the reader arranged it by hand.",
+        "operationId": "put_role_api_bids__bid__overview_arrangement_role_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArrangementRoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrangementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Role"
+      }
+    },
+    "/api/bids/{bid}/overview/arrangement/standard": {
+      "put": {
+        "description": "Show the standard Overview (`standard`: true), or the assistant's layout again.",
+        "operationId": "put_standard_api_bids__bid__overview_arrangement_standard_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ArrangementStandardIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrangementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Put Standard"
+      }
+    },
+    "/api/bids/{bid}/overview/arrangement/suggestions/{suggestion_id}": {
+      "post": {
+        "description": "Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`\nentry from the page) or decline it (it is not made again). 404 when it is not among the current suggestions.",
+        "operationId": "answer_suggestion_api_bids__bid__overview_arrangement_suggestions__suggestion_id__post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "suggestion_id",
+            "required": true,
+            "schema": {
+              "title": "Suggestion Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuggestionAnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ArrangementView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Suggestion"
+      }
+    },
     "/api/bids/{bid}/overview/layout": {
       "delete": {
         "operationId": "reset_layout_api_bids__bid__overview_layout_delete",
@@ -9916,6 +10664,130 @@
           }
         },
         "summary": "Write"
+      }
+    },
+    "/api/briefing": {
+      "get": {
+        "description": "What changed across the bids since `since` (an ISO 8601 time; the last seven days when it is left out): 400 for a time that is not one.",
+        "operationId": "briefing_route_api_briefing_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "since",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Since"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/BriefingRow"
+                  },
+                  "title": "Response Briefing Route Api Briefing Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Briefing Route"
+      }
+    },
+    "/api/chat": {
+      "delete": {
+        "operationId": "clear_home_chat_api_chat_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Ok"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Clear Home Chat"
+      },
+      "get": {
+        "operationId": "get_home_chat_api_chat_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HomeMessageView"
+                  },
+                  "title": "Response Get Home Chat Api Chat Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Home Chat"
+      },
+      "post": {
+        "description": "One message of the Bids page; `context` names the bids it is about (at most 5, each once; none: a question about all of them).\nThe reply is a `text/event-stream` of the bid chat's events (text, tool, progress, error, done), read only. 400 for an empty\nmessage or a bad context, 404 for an unknown bid, 409 for a bid still being read.",
+        "operationId": "post_home_chat_api_chat_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeChatIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Post Home Chat"
       }
     },
     "/api/jobs/{job}": {

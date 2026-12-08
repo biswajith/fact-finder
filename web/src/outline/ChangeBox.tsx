@@ -5,7 +5,7 @@ import { useStatus } from '../api/queries';
 import type { Pick } from '../lib/chatEvents';
 import { changeMessage } from '../lib/outlinePageView';
 import { useSharedChatStream, type ChatStream } from '../chat/ChatStreamContext';
-import styles from './OutlinePage.module.css';
+import styles from './outline.module.css';
 
 /** What the page does with the chat: send a message in the bid's one chat turn and open the docked chat to show it. */
 export interface OutlineChat {
@@ -30,9 +30,9 @@ export function useOutlineChat(): OutlineChat {
 export const NO_KEY = 'No API key is set on the server, so the assistant cannot change the outline.';
 
 /** The box to change the outline in words. `blocked` is why the outline cannot be changed now ("" when it can); `why` is said
- * under the box (empty when the page says it elsewhere). */
-export function ChangeBox({ chat, blocked, why }: { chat: OutlineChat; blocked: boolean; why: string }) {
-  const [text, setText] = useState('');
+ * under the box (empty when the page says it elsewhere). `initial` is what the box starts with. */
+export function ChangeBox({ chat, blocked, why, initial = '' }: { chat: OutlineChat; blocked: boolean; why: string; initial?: string }) {
+  const [text, setText] = useState(initial);
   const disabled = blocked || chat.noKey || chat.sending;
   const submit = () => { if (!disabled && text.trim()) { chat.say(changeMessage(text.trim())); setText(''); } };
   return (

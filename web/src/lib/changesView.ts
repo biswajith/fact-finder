@@ -54,7 +54,7 @@ export function fieldName(field: string): string {
 const OP_LABEL: Record<string, string> = {
   edit: 'Edited a fact', delete: 'Deleted a fact', restore: 'Restored a fact', add: 'Added a fact', raise: 'Found a conflict',
   resolve: 'Resolved a conflict', reopen: 'Reopened a conflict', undo: 'Undid a change', reject_relation: 'Rejected a link', ungroup: 'Ungrouped statements', matrix: 'Changed the compliance matrix',
-  set_value: 'Set a value', retire: 'Retired a team value',
+  set_value: 'Set a value', retire: 'Retired a team value', overview: 'Changed the Overview',
 };
 
 /** A change in words: "Read Addendum 1" for a document, whose fields carry its name; the choice a document made itself on a

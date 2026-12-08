@@ -3,9 +3,11 @@
 // draws a card of its own, so every card reads the same way.
 import { ActionMenu, Item } from '@adobe/react-spectrum';
 import type { ReactNode } from 'react';
+import { LOCKED_REASON } from '../lib/arrangementView';
+import { Spark } from '../home/Spark';
 import styles from './OverviewCard.module.css';
 
-export interface MenuAction { key: string; label: string; run: () => void }
+export interface MenuAction { key: string; label: string; run: () => void; disabled?: boolean }
 
 interface Props {
   title: string;
@@ -23,7 +25,8 @@ export function OverviewCard({ title, status, actions, meta, link, children }: P
       <header className={styles.head}>
         <h2 className={styles.title}>{title}</h2>
         {status}
-        <ActionMenu isQuiet aria-label={`Actions for ${title}`} align="end" onAction={(k) => run.get(String(k))?.()}>
+        <ActionMenu isQuiet aria-label={`Actions for ${title}`} align="end" disabledKeys={actions.filter((a) => a.disabled).map((a) => a.key)}
+          onAction={(k) => run.get(String(k))?.()}>
           {actions.map((a) => <Item key={a.key}>{a.label}</Item>)}
         </ActionMenu>
       </header>
@@ -54,3 +57,17 @@ export function MoreButton({ hidden, open, onToggle }: { hidden: number; open: b
 
 /** The footer's one link, styled the same on every card. */
 export const footLink = styles.link;
+
+/** What marks a card the assistant made or picked for this bid. */
+export function AddedBadge() {
+  return <span className={styles.added} title="Made or picked by the assistant for this bid"><Spark size={11} />Added by the assistant</span>;
+}
+
+/** What marks a card the assistant keeps on the Overview: its Hide is off. */
+export function LockHint() {
+  return <span className={styles.lock} title={LOCKED_REASON}>Always shown</span>;
+}
+
+/** The card's menu entry for Hide: off, with the reason in its name, on a card the assistant keeps shown. */
+export const hideAction = (run: () => void, locked: boolean): MenuAction =>
+  locked ? { key: 'hide', label: 'Hide (always shown on this Overview)', run, disabled: true } : { key: 'hide', label: 'Hide from the Overview', run };

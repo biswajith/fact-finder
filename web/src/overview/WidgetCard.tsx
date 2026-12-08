@@ -12,7 +12,7 @@ import { WriteupBlock, writeupText } from '../chat/WriteupBlock';
 import { REFRESH_LABEL, formText, tableCsv, usesText, wantsWriting } from '../lib/widgetsView';
 import { Chip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
-import { CheckedText, OverviewCard, footLink, type MenuAction } from './OverviewCard';
+import { AddedBadge, CheckedText, LockHint, OverviewCard, footLink, hideAction, type MenuAction } from './OverviewCard';
 import { TableBlock } from './TableBlock';
 import styles from './WidgetCard.module.css';
 
@@ -30,7 +30,12 @@ function useWriteWhenShown(bid: string, w: Widget) {
   return write;
 }
 
-function Status({ w }: { w: Widget }) {
+/** What the header says: that the assistant added it, that it is always shown, and that it is being written or out of date. */
+function Status({ w, byAssistant, locked }: { w: Widget; byAssistant: boolean; locked: boolean }) {
+  return <>{byAssistant && <AddedBadge />}{locked && <LockHint />}<Progress w={w} /></>;
+}
+
+function Progress({ w }: { w: Widget }) {
   if (w.writing) return <span className={styles.writing} role="status"><ProgressCircle size="S" isIndeterminate aria-label={`Writing ${w.title}`} />Writing</span>;
   if (w.stale) return <Chip tone="warn" title="Its facts or what it asks for changed after it was written">Out of date</Chip>;
   return null;
@@ -64,7 +69,8 @@ function useWritten(bid: string, w: Widget) {
   return { known: !!(writeup ?? table), unchecked, copy, isTable: !!table };
 }
 
-interface Props { bid: string; w: Widget; onEdit: (w: Widget) => void; onHide: () => void }
+/** `byAssistant`: the assistant made or picked it for this bid; `locked`: it keeps it shown, so it cannot be hidden. */
+interface Props { bid: string; w: Widget; onEdit: (w: Widget) => void; onHide: () => void; byAssistant: boolean; locked: boolean }
 
 function ErrorBar({ w, onRetry }: { w: Widget; onRetry: () => void }) {
   return (
@@ -78,7 +84,7 @@ function ErrorBar({ w, onRetry }: { w: Widget; onRetry: () => void }) {
 type Written = ReturnType<typeof useWritten>;
 
 /** What the card's menu offers. A chart pinned from the chat is not written here: it is only hidden or removed. */
-function menu(w: Widget, written: Written, how: boolean, run: { write: () => void; edit: () => void; library: () => void; how: () => void; hide: () => void; remove: () => void }): MenuAction[] {
+function menu(w: Widget, written: Written, how: boolean, locked: boolean, run: { write: () => void; edit: () => void; library: () => void; how: () => void; hide: () => void; remove: () => void }): MenuAction[] {
   const byWriting = w.shape !== 'chart';
   const copy = written.copy;
   return [
@@ -86,7 +92,7 @@ function menu(w: Widget, written: Written, how: boolean, run: { write: () => voi
     ...(byWriting && w.origin === 'bid' ? [{ key: 'library', label: 'Save to library', run: run.library }] : []),
     { key: 'how', label: how ? 'Hide how this is made' : 'How this is made', run: run.how },
     ...(copy ? [{ key: 'copy', label: written.isTable ? 'Copy as CSV' : 'Copy', run: () => void navigator.clipboard.writeText(copy()) }] : []),
-    { key: 'hide', label: 'Hide from the Overview', run: run.hide },
+    hideAction(run.hide, locked),
     { key: 'remove', label: 'Remove from this bid', run: run.remove },
   ];
 }
@@ -104,20 +110,20 @@ function Meta({ w, written }: { w: Widget; written: Written }) {
 
 /** A widget in the Overview's one card. Its menu holds what the reader does with it: write it again, edit it, keep it in
  * the library, see how it is made, copy it, hide it, or take it off the bid. */
-export function WidgetCard({ bid, w, onEdit, onHide }: Props) {
+export function WidgetCard({ bid, w, onEdit, onHide, byAssistant, locked }: Props) {
   const write = useWriteWhenShown(bid, w);
   const toLibrary = useToLibrary(bid);
   const remove = useRemoveWidget(bid);
   const written = useWritten(bid, w);
   const [how, setHow] = useState(false);
   const failed = write.error ?? toLibrary.error ?? remove.error;
-  const actions = menu(w, written, how, {
+  const actions = menu(w, written, how, locked, {
     write: () => write.mutate(w.id), edit: () => onEdit(w), library: () => toLibrary.mutate(w.id), how: () => setHow(!how),
     hide: onHide, remove: () => remove.mutate(w.id),
   });
   const page = w.writeup_id && !w.table_id && !w.chart_id;
   return (
-    <OverviewCard title={w.title} status={<Status w={w} />} actions={actions} meta={<Meta w={w} written={written} />}
+    <OverviewCard title={w.title} status={<Status w={w} byAssistant={byAssistant} locked={locked} />} actions={actions} meta={<Meta w={w} written={written} />}
       link={page ? <Link className={footLink} to={`/bids/${bid}/summaries/${w.writeup_id}`}>Open as a page</Link> : undefined}>
       {w.error && <ErrorBar w={w} onRetry={() => write.mutate(w.id)} />}
       {failed && <InlineError title="That did not work" error={failed} />}

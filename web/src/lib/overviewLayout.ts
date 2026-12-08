@@ -56,8 +56,9 @@ export function moveBy(l: Layout, key: string, step: Step): Layout {
 /** The column a card shown again, or a new one, goes to: the one with fewer cards (the left on a tie). */
 const shorter = (l: Layout): 0 | 1 => (l.columns[1].length < l.columns[0].length ? 1 : 0);
 
-export function hide(l: Layout, key: string): Layout {
-  if (!find(l, key)) return l;
+/** Hide a card; one the assistant keeps always shown (`locked`) stays where it is. */
+export function hide(l: Layout, key: string, locked: readonly string[] = []): Layout {
+  if (!find(l, key) || locked.includes(key)) return l;
   return { columns: [l.columns[0].filter((k) => k !== key), l.columns[1].filter((k) => k !== key)], hidden: [...l.hidden, key] };
 }
 

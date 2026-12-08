@@ -5,6 +5,7 @@ import DragHandle from '@spectrum-icons/workflow/DragHandle';
 import LockClosed from '@spectrum-icons/workflow/LockClosed';
 import VisibilityOff from '@spectrum-icons/workflow/VisibilityOff';
 import { useEffect, useRef, useState, type DragEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { LOCKED_REASON } from '../lib/arrangementView';
 import { find, hide, moveBy, moveTo, show, type Layout, type Step } from '../lib/overviewLayout';
 import { PageHead } from '../ui/PageHead';
 import styles from './LayoutEditor.module.css';
@@ -43,16 +44,18 @@ function useDrag(draft: Layout, setDraft: (l: Layout) => void) {
 
 type Drag = ReturnType<typeof useDrag>;
 
-interface CardProps { k: string; title: string; line: string; drag: Drag; setRef: (el: HTMLLIElement | null) => void; onKey: (e: KeyboardEvent) => void; onHide: () => void }
+interface CardProps { k: string; title: string; line: string; locked: boolean; drag: Drag; setRef: (el: HTMLLIElement | null) => void; onKey: (e: KeyboardEvent) => void; onHide: () => void }
 
-function EditCard({ k, title, line, drag, setRef, onKey, onHide }: CardProps) {
+function EditCard({ k, title, line, locked, drag, setRef, onKey, onHide }: CardProps) {
   return (
     <li ref={setRef} className={`${styles.card} ${drag.dragging === k ? styles.lifted : ''}`} tabIndex={0} draggable
       aria-label={title} aria-describedby="layout-keys"
       onDragStart={drag.start(k)} onDragEnd={drag.end} onDragOver={drag.over(k)} onDrop={drag.drop} onKeyDown={onKey}>
       <span className={styles.grip} aria-hidden><DragHandle size="S" /></span>
       <span className={styles.text}><span className={styles.title}>{title}</span><span className={styles.line}>{line}</span></span>
-      <button type="button" className={styles.hide} aria-label={`Hide ${title}`} onClick={onHide}><VisibilityOff size="S" /></button>
+      {locked
+        ? <button type="button" className={styles.hide} disabled aria-label={`Hide ${title} (always shown)`} title={LOCKED_REASON}><LockClosed size="S" /></button>
+        : <button type="button" className={styles.hide} aria-label={`Hide ${title}`} onClick={onHide}><VisibilityOff size="S" /></button>}
     </li>
   );
 }
@@ -105,13 +108,14 @@ interface Props {
   title: (key: string) => string;
   lineOf: (key: string) => string; // the card's one line: "6 rows · from 98 facts"
   counts: ReactNode; // the counts bar, shown fixed above the columns
+  locked?: readonly string[]; // cards the assistant keeps shown: they cannot be hidden
   saved: boolean;
   onDone: (l: Layout) => void;
   onCancel: () => void;
   onReset: () => void;
 }
 
-export function LayoutEditor({ initial, title, lineOf, counts, saved, onDone, onCancel, onReset }: Props) {
+export function LayoutEditor({ initial, title, lineOf, counts, locked = [], saved, onDone, onCancel, onReset }: Props) {
   const [draft, setDraft] = useState(initial);
   const [focusKey, setFocusKey] = useState<string | null>(null);
   const refs = useRef(new Map<string, HTMLLIElement>());
@@ -120,10 +124,10 @@ export function LayoutEditor({ initial, title, lineOf, counts, saved, onDone, on
   useEffect(() => { if (focusKey) refs.current.get(focusKey)?.focus(); }, [draft, focusKey]);
   const onKey = (k: string) => (e: KeyboardEvent) => {
     if (KEYS[e.key]) { e.preventDefault(); setDraft(moveBy(draft, k, KEYS[e.key])); setFocusKey(k); }
-    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); setDraft(hide(draft, k)); }
+    if (e.key === 'Delete' || e.key === 'Backspace') { e.preventDefault(); setDraft(hide(draft, k, locked)); }
   };
   const card = (k: string) => (
-    <EditCard key={k} k={k} title={title(k)} line={lineOf(k)} drag={drag} onKey={onKey(k)} onHide={() => setDraft(hide(draft, k))}
+    <EditCard key={k} k={k} title={title(k)} line={lineOf(k)} locked={locked.includes(k)} drag={drag} onKey={onKey(k)} onHide={() => setDraft(hide(draft, k, locked))}
       setRef={(el) => { if (el) refs.current.set(k, el); else refs.current.delete(k); }} />
   );
   return (

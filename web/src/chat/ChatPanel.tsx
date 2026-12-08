@@ -5,6 +5,7 @@ import { useChat, useClearChat } from '../api/chatQueries';
 import type { ChatMessage, Planning } from '../lib/chatEvents';
 import { useStatus } from '../api/queries';
 import { InlineError } from '../ui/InlineError';
+import { LockedChip } from '../homechat/LockedChip';
 import styles from './Chat.module.css';
 import type { AskActions } from './AskCard';
 import { OutlineAnsweringContext, type OutlineAnswering } from './outlineAnswering';
@@ -22,7 +23,7 @@ interface Props { bid: string; onClose: () => void }
 /** What "None of these" puts in the message box, so the customer sees where to write which one they meant. */
 const NONE_OF_THESE = 'None of these. I meant ';
 
-function Composer({ disabled, sending, box, none, onSend }: { disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
+function Composer({ bid, disabled, sending, box, none, onSend }: { bid: string; disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
   const { text: input, set: setInput } = useChatDraft();
   useEffect(() => {
     if (!none) return;
@@ -43,6 +44,7 @@ function Composer({ disabled, sending, box, none, onSend }: { disabled: boolean;
           <Content>No API key is set on the server, so the assistant cannot answer. You can still read and edit facts.</Content>
         </InlineAlert>
       )}
+      <LockedChip bid={bid} />
       <TextArea ref={box} label="Message" value={input} onChange={setInput} isDisabled={disabled} width="100%"
         onKeyDown={(e) => { if (e.key === 'Enter' && !e.shiftKey && !e.nativeEvent.isComposing) { e.preventDefault(); submit(); } }} />
       <div className={styles.formRow}>
@@ -129,7 +131,7 @@ export function ChatPanel({ bid, onClose }: Props) {
       </header>
       <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => setNone((n) => n + 1)} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
-      <Composer box={box} none={none} disabled={noKey} sending={chat.sending} onSend={(t) => void chat.send(t)} />
+      <Composer bid={bid} box={box} none={none} disabled={noKey} sending={chat.sending} onSend={(t) => void chat.send(t)} />
     </aside>
   );
 }

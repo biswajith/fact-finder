@@ -30,7 +30,7 @@ export const pinnedFrom = (widgets: Widget[], storedId: string): Widget | undefi
 export function widgetPreview(w: Widget): string {
   if (w.writing) return 'Being written';
   if (!w.writeup_id && !w.table_id && !w.chart_id) return 'Not written yet';
-  const what = { chart: 'A chart', table: 'A table', writeup: 'A summary' }[w.shape];
+  const what = { chart: 'A chart', table: 'A table', writeup: 'A summary', changes: 'A count of what changed' }[w.shape];
   return `${what} from ${w.fact_count} ${w.fact_count === 1 ? 'fact' : 'facts'}`;
 }
 

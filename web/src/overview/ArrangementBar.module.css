@@ -1,0 +1,16 @@
+/* The assistant's accent: the gradient hairline and soft violet of the assistant-first screens (tokens from tokens.css). */
+.wrap { display: flex; flex-direction: column; gap: var(--space-2); margin-bottom: var(--space-4); }
+.bar { border: 1px solid transparent; border-radius: var(--r-lg, 16px); padding: var(--space-3) var(--space-4); background: linear-gradient(#fcfbff, #fcfbff) padding-box, linear-gradient(135deg, rgba(139, 92, 246, 0.5), rgba(59, 130, 246, 0.5)) border-box; }
+.top { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: var(--space-3) var(--space-4); }
+.byline { display: flex; align-items: center; gap: var(--space-2); margin: 0; font-size: var(--font-md); font-weight: 600; }
+.tools { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-3); }
+.lock { margin: var(--space-2) 0 0; font-size: var(--font-sm); color: var(--text-muted); }
+.banner { display: flex; align-items: center; flex-wrap: wrap; gap: var(--space-2) var(--space-3); padding: var(--space-2) var(--space-3); border-radius: 12px; background: var(--ai-soft); border: 1px solid rgba(139, 92, 246, 0.22); font-size: var(--font-md); }
+.grow { flex: 1; min-width: 0; }
+.why { width: 360px; max-width: 100%; }
+.whyTitle { display: flex; align-items: center; gap: 6px; margin: 0 0 var(--space-2); font-size: var(--font-md); font-weight: 650; }
+.whyList { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-1); }
+.whyList li { display: grid; grid-template-columns: 92px minmax(0, 1fr); gap: var(--space-2); padding: 6px 4px; font-size: 13px; line-height: 1.4; color: var(--text-muted); }
+.whyList b { color: var(--text); font-weight: 600; }
+.kind { font-size: 11px; font-weight: 600; color: var(--ai-ink, #5b3fd6); padding-top: 1px; }
+.off { color: var(--text-faint); }

@@ -18,7 +18,17 @@ a.item:hover { background: var(--hover); }
 .sub { display: flex; flex-direction: column; padding-left: var(--space-3); }
 .main { overflow: auto; min-height: 0; min-width: 0; }
 .mainBare { overflow: hidden; min-height: 0; min-width: 0; position: relative; }
-.mainPlain { overflow: auto; min-height: 0; }
+.mainPlain { overflow: auto; min-height: 0; min-width: 0; background: var(--bg); font-family: var(--font-ui); color: var(--ink); }
 .stage { display: flex; min-height: 0; min-width: 0; }
 .stage > main { flex: 1; }
 .assistant { margin-left: auto; }
+.tabs { display: flex; align-items: center; gap: 2px; margin-left: var(--space-3); }
+.tab { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 8px; font-size: 13.5px; font-weight: 500; color: var(--ink-2); text-decoration: none; transition: background 120ms, color 120ms; }
+.tab:hover { background: #f1f1ee; color: var(--ink); }
+.tab[aria-current='page'] { background: #f1f1ee; color: var(--ink); font-weight: 650; }
+.tabCount { font-size: 11.5px; font-weight: 600; color: var(--ink-3); background: #ecece8; border-radius: 999px; padding: 1px 7px; }
+.tab[aria-current='page'] .tabCount { background: var(--card); box-shadow: 0 0 0 1px var(--line); color: var(--ink-2); }
+.trail { display: flex; align-items: center; gap: 2px; margin-left: var(--space-2); }
+.crumbLink { color: var(--ink-2); font-size: 14px; font-weight: 500; text-decoration: none; padding: 6px 8px; border-radius: 8px; }
+.crumbLink:hover { background: #f1f1ee; color: var(--ink); }
+.crumb { color: var(--ink-3); font-size: 14px; }

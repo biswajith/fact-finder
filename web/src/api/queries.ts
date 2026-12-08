@@ -3,11 +3,12 @@
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { rememberJob } from '../lib/wizard';
 import { ApiError, getJson, uploadFile, writeJson } from './http';
-import type { Bid, BidDocument, BidPatch, BidSummary, DocumentPatch, Job, Lines, Plan, Status } from './types';
+import type { Bid, BidDocument, BidPatch, BidSummary, BriefingRow, DocumentPatch, Job, Lines, Plan, Status } from './types';
 
 export const keys = {
   bids: ['bids'] as const,
   bid: (id: string) => ['bid', id] as const,
+  briefing: (since: string) => ['briefing', since] as const,
   plan: (id: string, votes: number) => ['plan', id, votes] as const,
   job: (id: string) => ['job', id] as const,
   lines: (id: string, no: number) => ['lines', id, no] as const,
@@ -44,6 +45,8 @@ export const keys = {
 
 export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: () => getJson<Status>('/status') });
 export const useBids = () => useQuery({ queryKey: keys.bids, queryFn: () => getJson<BidSummary[]>('/bids') });
+/** "Since your last visit": the lines the server builds from what is stored, from `since` (an ISO time) on. */
+export const useBriefing = (since: string) => useQuery({ queryKey: keys.briefing(since), queryFn: () => getJson<BriefingRow[]>(`/briefing?since=${encodeURIComponent(since)}`) });
 export const useBid = (id: string) => useQuery({ queryKey: keys.bid(id), queryFn: () => getJson<Bid>(`/bids/${id}`) });
 
 /** What reading would cost for these documents at this accuracy: a calculation on the server, no model call. */
@@ -108,6 +111,15 @@ export function usePatchBid(id: string) {
   return useMutation({
     mutationFn: (body: BidPatch) => writeJson<Bid>('PATCH', `/bids/${id}`, body),
     onSuccess: () => touched(qc, id),
+  });
+}
+
+/** Pins or unpins these bids (the bids list and the home page). */
+export function usePinBids() {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (v: { ids: string[]; pinned: boolean }) => Promise.all(v.ids.map((id) => writeJson<Bid>('PATCH', `/bids/${id}`, { pinned: v.pinned } satisfies BidPatch))),
+    onSettled: () => qc.invalidateQueries({ queryKey: keys.bids }),
   });
 }
 

@@ -11,10 +11,11 @@ import { valueMark } from '../lib/valuesView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { Chip, StatusChip } from '../ui/Chip';
 import { PictureCard, TableFigure } from '../ui/Exhibits';
-import { CheckedText, MoreButton, OverviewCard, footLink } from './OverviewCard';
+import { CheckedText, LockHint, MoreButton, OverviewCard, footLink, hideAction } from './OverviewCard';
 import styles from './SectionCard.module.css';
 
-interface Props { bid: string; s: Section; view: ViewName; onHide: () => void }
+/** `locked`: the assistant keeps this card shown, so it cannot be hidden. */
+interface Props { bid: string; s: Section; view: ViewName; onHide: () => void; locked?: boolean }
 
 /** Where the row comes from, on its own line under the text; a long list is cut to two with the rest in a tooltip. */
 function Sources({ r }: { r: SummaryRow }) {
@@ -98,13 +99,13 @@ function Exhibits({ bid, rows }: { bid: string; rows: SummaryRow[] }) {
 }
 
 /** The parts every summary card shares: its title and status, its menu, and the footer with its one link. */
-function SummaryCard({ bid, s, view, onHide, children }: Props & { children: React.ReactNode }) {
+function SummaryCard({ bid, s, view, onHide, locked = false, children }: Props & { children: React.ReactNode }) {
   const unchecked = s.rows.filter((r) => r.text && !r.checked).length;
   return (
     <OverviewCard
       title={s.title}
-      status={s.stale && <Chip tone="warn" title="A fact changed after this was written">Out of date</Chip>}
-      actions={[{ key: 'hide', label: 'Hide from the Overview', run: onHide }]}
+      status={<>{s.stale && <Chip tone="warn" title="A fact changed after this was written">Out of date</Chip>}{locked && <LockHint />}</>}
+      actions={[hideAction(onHide, locked)]}
       meta={<>From {s.fact_count} facts · <CheckedText unchecked={unchecked} what="row" /></>}
       link={<Link className={footLink} to={showFactsLink(bid, s, view)}>Show the facts</Link>}>
       {s.rows.length === 0 ? <p className={styles.note}>Not written yet. Update summaries writes it from the facts.</p> : children}

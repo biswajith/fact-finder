@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import type { Change } from '../api/types';
@@ -161,17 +161,35 @@ function Document({ c }: { c: Change }) {
   );
 }
 
+/** A change of the Overview's layout: the server's words (which card, hidden, shown, moved or added) and a link to the page. */
+function OverviewChange({ d }: { d: ChangeDetails }) {
+  const bid = useCurrentBid().bid_id;
+  return (
+    <p className={styles.diff}>
+      {d.description}{d.description && ' '}
+      <Link to={`/bids/${bid}/overview`} className={styles.link}>Open the Overview</Link>
+    </p>
+  );
+}
+
+type Body = (c: Change, d: ChangeDetails) => ReactNode;
+
+/** What each kind of change shows; any other shows its description, when it has one. */
+const BODIES: Record<string, Body> = {
+  document: (c) => <Document c={c} />,
+  overview: (_, d) => <OverviewChange d={d} />,
+  edit: (c, d) => <>{Object.entries(c.fields).map(([k, after]) => <Field key={k} field={k} before={d.before[k]} after={after} />)}</>,
+  add: (c, d) => <Added c={c} page={d.page} />,
+  delete: (c) => <p className={`${styles.diff} ${styles.removed}`}>{c.fact_text}</p>,
+  raise: (_, d) => <p className={styles.diff}>{d.conflictTitle}</p>,
+  resolve: (_, d) => <Choice d={d} />,
+  set_value: (c, d) => (d.valueName ? <SetValue c={c} d={d} /> : <p className={styles.diff}>{d.description}</p>),
+};
+
 /** What one change did, as a marked-up text, a sentence, or the words of the conflict and the choice. */
 export function ChangeBody({ c }: { c: Change }) {
   const d = detailsOf(c);
-  switch (c.op) {
-    case 'document': return <Document c={c} />;
-    case 'edit': return <>{Object.entries(c.fields).map(([k, after]) => <Field key={k} field={k} before={d.before[k]} after={after} />)}</>;
-    case 'add': return <Added c={c} page={d.page} />;
-    case 'delete': return <p className={`${styles.diff} ${styles.removed}`}>{c.fact_text}</p>;
-    case 'raise': return <p className={styles.diff}>{d.conflictTitle}</p>;
-    case 'resolve': return <Choice d={d} />;
-    case 'set_value': return d.valueName ? <SetValue c={c} d={d} /> : <p className={styles.diff}>{d.description}</p>;
-    default: return d.description ? <p className={styles.diff}>{d.description}</p> : null;
-  }
+  const body = BODIES[c.op];
+  if (body) return body(c, d);
+  return d.description ? <p className={styles.diff}>{d.description}</p> : null;
 }

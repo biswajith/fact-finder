@@ -28,3 +28,4 @@
 .keys { margin: var(--space-4) 0 0 2px; font-size: 13px; color: var(--text-muted); }
 .keys kbd { font: inherit; font-size: var(--font-sm); border: 1px solid var(--border); border-bottom-width: 2px; border-radius: var(--radius-sm); padding: 0 5px; background: var(--surface); }
 @media (max-width: 1000px) { .lanes { grid-template-columns: minmax(0, 1fr); } }
+.hide:disabled { cursor: not-allowed; opacity: 0.6; }

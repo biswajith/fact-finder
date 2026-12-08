@@ -87,9 +87,9 @@ export interface paths {
         put?: never;
         /**
          * Post Chat
-         * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,
-         *     changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); a click on
-         *     anything else is refused with 400.
+         * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,
+         *     plan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on
+         *     an option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.
          */
         post: operations["post_chat_api_bids__bid__chat_post"];
         /** Clear Chat */
@@ -730,6 +730,106 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/overview/arrange": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Arrange
+         * @description Lay the Overview out now, as the first read does: one model call at most (a library pick), after the summaries are written.
+         *     A bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose Overview the reader
+         *     arranged; 400 when no model key is set.
+         */
+        post: operations["arrange_api_bids__bid__overview_arrange_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/overview/arrangement": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Arrangement */
+        get: operations["get_arrangement_api_bids__bid__overview_arrangement_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/overview/arrangement/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Role
+         * @description Read the Overview as another role (no model call). 409 once the reader arranged it by hand.
+         */
+        put: operations["put_role_api_bids__bid__overview_arrangement_role_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/overview/arrangement/standard": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Put Standard
+         * @description Show the standard Overview (`standard`: true), or the assistant's layout again.
+         */
+        put: operations["put_standard_api_bids__bid__overview_arrangement_standard_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/overview/arrangement/suggestions/{suggestion_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer Suggestion
+         * @description Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`
+         *     entry from the page) or decline it (it is not made again). 404 when it is not among the current suggestions.
+         */
+        post: operations["answer_suggestion_api_bids__bid__overview_arrangement_suggestions__suggestion_id__post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/overview/layout": {
         parameters: {
             query?: never;
@@ -1155,6 +1255,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/briefing": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Briefing Route
+         * @description What changed across the bids since `since` (an ISO 8601 time; the last seven days when it is left out): 400 for a time that is not one.
+         */
+        get: operations["briefing_route_api_briefing_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/chat": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Home Chat */
+        get: operations["get_home_chat_api_chat_get"];
+        put?: never;
+        /**
+         * Post Home Chat
+         * @description One message of the Bids page; `context` names the bids it is about (at most 5, each once; none: a question about all of them).
+         *     The reply is a `text/event-stream` of the bid chat's events (text, tool, progress, error, done), read only. 400 for an empty
+         *     message or a bad context, 404 for an unknown bid, 409 for a bid still being read.
+         */
+        post: operations["post_home_chat_api_chat_post"];
+        /** Clear Home Chat */
+        delete: operations["clear_home_chat_api_chat_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/jobs/{job}": {
         parameters: {
             query?: never;
@@ -1216,6 +1360,74 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /** ArrangementRoleIn */
+        ArrangementRoleIn: {
+            /** Role */
+            role: string;
+        };
+        /** ArrangementStandardIn */
+        ArrangementStandardIn: {
+            /** Standard */
+            standard: boolean;
+        };
+        /**
+         * ArrangementView
+         * @description How the assistant laid out the bid's Overview. `planned` is false for a bid it did not lay out: every other field is then empty.
+         */
+        ArrangementView: {
+            /**
+             * Arranged By Reader
+             * @default false
+             */
+            arranged_by_reader: boolean;
+            /**
+             * Left Off
+             * @default []
+             */
+            left_off: string[];
+            /**
+             * Locked
+             * @default []
+             */
+            locked: string[];
+            /** Planned */
+            planned: boolean;
+            /**
+             * Planned At
+             * @default
+             */
+            planned_at: string;
+            /**
+             * Planned By
+             * @default
+             */
+            planned_by: string;
+            /**
+             * Role
+             * @default
+             */
+            role: string;
+            /**
+             * Roles
+             * @default []
+             */
+            roles: string[];
+            /**
+             * Standard
+             * @default false
+             */
+            standard: boolean;
+            /**
+             * Suggestions
+             * @default []
+             */
+            suggestions: components["schemas"]["SuggestionView"][];
+            /**
+             * Why
+             * @default []
+             */
+            why: components["schemas"]["WhyLine"][];
+        };
         /** AskOptionView */
         AskOptionView: {
             /**
@@ -1273,6 +1485,8 @@ export interface components {
             due?: string | null;
             /** Name */
             name?: string | null;
+            /** Pinned */
+            pinned?: boolean | null;
             /** Precedence */
             precedence?: string[] | null;
             /** Team */
@@ -1294,8 +1508,27 @@ export interface components {
             modified: string;
             /** Name */
             name: string;
+            /** Open Conflicts */
+            open_conflicts?: number | null;
+            /**
+             * Pinned
+             * @default false
+             */
+            pinned: boolean;
+            reading?: components["schemas"]["ReadingView"] | null;
             /** Run */
             run: string;
+            /**
+             * State
+             * @default documents
+             * @enum {string}
+             */
+            state: "documents" | "reading" | "ready";
+            /**
+             * Status Line
+             * @default
+             */
+            status_line: string;
         };
         /** BidView */
         BidView: {
@@ -1323,6 +1556,25 @@ export interface components {
             team: components["schemas"]["TeamMember"][];
         } & {
             [key: string]: unknown;
+        };
+        /**
+         * BriefingRow
+         * @description One line of "Since your last visit", built by code from what is stored.
+         */
+        BriefingRow: {
+            /** Bid Id */
+            bid_id: string;
+            /** Bid Name */
+            bid_name: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "read" | "moved" | "conflicts" | "due" | "reading";
+            /** Text */
+            text: string;
+            /** To */
+            to: string;
         };
         /** CalendarEventView */
         CalendarEventView: {
@@ -2104,6 +2356,41 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
+        /**
+         * HomeChatIn
+         * @description A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them.
+         */
+        HomeChatIn: {
+            /**
+             * Context
+             * @default []
+             */
+            context: string[];
+            /** Message */
+            message: string;
+        };
+        /**
+         * HomeMessageView
+         * @description A message of the Bids-page chat: the bids it was asked about (their IDs) are kept with it.
+         */
+        HomeMessageView: {
+            ask?: components["schemas"]["AskView"] | null;
+            /**
+             * Context
+             * @default []
+             */
+            context: string[];
+            report?: components["schemas"]["ReportView"] | null;
+            /** Role */
+            role: string;
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** ItemView */
         ItemView: {
             /** Facts */
@@ -2630,6 +2917,15 @@ export interface components {
             parts: components["schemas"]["OutlinePartPageView"][];
             /** Questions */
             questions: components["schemas"]["OutlineQuestionView"][];
+            /**
+             * @default {
+             *       "findings": [],
+             *       "moved_items": 0,
+             *       "parts_after": 0,
+             *       "parts_before": 0
+             *     }
+             */
+            repair: components["schemas"]["OutlineRepairView"];
             /** Sending */
             sending: components["schemas"]["OutlineItemView"][];
             /** Stale */
@@ -2696,6 +2992,11 @@ export interface components {
         };
         /** OutlinePlanItemView */
         OutlinePlanItemView: {
+            /**
+             * Headline
+             * @default
+             */
+            headline: string;
             /** Labels */
             labels: string[];
             /** Text */
@@ -2725,6 +3026,45 @@ export interface components {
             question: string;
             /** Why Open */
             why_open: string;
+        };
+        /** OutlineRepairFindingView */
+        OutlineRepairFindingView: {
+            /** Did */
+            did: string[];
+            /** Id */
+            id: string;
+            /** Parts */
+            parts: string[];
+            /** State */
+            state: string;
+            /** Text */
+            text: string;
+        };
+        /**
+         * OutlineRepairView
+         * @description What the check of the draft found and did, as stored with the outline; empty for an outline stored without it.
+         */
+        OutlineRepairView: {
+            /**
+             * Findings
+             * @default []
+             */
+            findings: components["schemas"]["OutlineRepairFindingView"][];
+            /**
+             * Moved Items
+             * @default 0
+             */
+            moved_items: number;
+            /**
+             * Parts After
+             * @default 0
+             */
+            parts_after: number;
+            /**
+             * Parts Before
+             * @default 0
+             */
+            parts_before: number;
         };
         /** OutlineSplitView */
         OutlineSplitView: {
@@ -2906,6 +3246,16 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * ReadingView
+         * @description How far a running reading is: documents finished of the documents it reads.
+         */
+        ReadingView: {
+            /** Done */
+            done: number;
+            /** Of */
+            of: number;
+        };
         /** ReasonIn */
         ReasonIn: {
             /** Reason */
@@ -3040,6 +3390,30 @@ export interface components {
             status: string;
             /** Step */
             step: string;
+        };
+        /** SuggestionAnswerIn */
+        SuggestionAnswerIn: {
+            /** Accept */
+            accept: boolean;
+        };
+        /**
+         * SuggestionView
+         * @description What the assistant would do now, derived from the bid as it is: show a card left off, or add one for a document read.
+         */
+        SuggestionView: {
+            /** Id */
+            id: string;
+            /** Key */
+            key: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "show" | "add";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
         };
         /** SummariesView */
         SummariesView: {
@@ -3233,6 +3607,20 @@ export interface components {
             speaker: string;
         };
         /**
+         * WhyLine
+         * @description Why a card is on the Overview or left off: a line built from counts by code, never by a model.
+         */
+        WhyLine: {
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * WidgetChange
          * @description The facts a correction dropped and added: the first few of each, and how many.
          */
@@ -3245,6 +3633,18 @@ export interface components {
             dropped: components["schemas"]["WidgetSample"][];
             /** Dropped Count */
             dropped_count: number;
+        };
+        /**
+         * WidgetChangesView
+         * @description What a "changes" widget shows: the documents read, the values they moved and the ones they kept.
+         */
+        WidgetChangesView: {
+            /** Documents */
+            documents: number;
+            /** Kept */
+            kept: number;
+            /** Moved */
+            moved: number;
         };
         /** WidgetFields */
         WidgetFields: {
@@ -3433,6 +3833,11 @@ export interface components {
              */
             flags: string[];
             /**
+             * Playbooks
+             * @default []
+             */
+            playbooks: string[];
+            /**
              * Skip Levels
              * @default []
              */
@@ -3494,6 +3899,7 @@ export interface components {
         WidgetView: {
             /** About */
             about: string;
+            changes?: components["schemas"]["WidgetChangesView"] | null;
             /** Chart Id */
             chart_id: string;
             /**
@@ -3524,6 +3930,11 @@ export interface components {
              */
             pinned_from: string;
             /**
+             * Planned
+             * @default
+             */
+            planned: string;
+            /**
              * Refresh
              * @enum {string}
              */
@@ -3533,7 +3944,7 @@ export interface components {
              * Shape
              * @enum {string}
              */
-            shape: "writeup" | "table" | "chart";
+            shape: "writeup" | "table" | "chart" | "changes";
             /** Sources */
             sources: components["schemas"]["WidgetSource"][];
             /** Stale */
@@ -5308,6 +5719,174 @@ export interface operations {
             };
         };
     };
+    arrange_api_bids__bid__overview_arrange_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_arrangement_api_bids__bid__overview_arrangement_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_role_api_bids__bid__overview_arrangement_role_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementRoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    put_standard_api_bids__bid__overview_arrangement_standard_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ArrangementStandardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_suggestion_api_bids__bid__overview_arrangement_suggestions__suggestion_id__post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                suggestion_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuggestionAnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ArrangementView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_layout_api_bids__bid__overview_layout_get: {
         parameters: {
             query?: never;
@@ -6140,6 +6719,110 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    briefing_route_api_briefing_get: {
+        parameters: {
+            query?: {
+                since?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BriefingRow"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_home_chat_api_chat_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeMessageView"][];
+                };
+            };
+        };
+    };
+    post_home_chat_api_chat_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeChatIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_home_chat_api_chat_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
                 };
             };
         };

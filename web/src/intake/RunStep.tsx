@@ -86,7 +86,7 @@ function Finished({ bid, job }: { bid: Bid; job: Job }) {
           <div className={styles.stat}><div className={styles.value}>{view.docs.length}</div><div className={styles.label}>documents read</div></div>
         </div>
         <div className={styles.actions}>
-          <Button variant="secondary" style="outline" onPress={() => navigate('/')}>Back to bids</Button>
+          <Button variant="secondary" style="outline" onPress={() => navigate('/bids')}>Back to bids</Button>
           <Button variant="secondary" onPress={() => navigate(`${base}/conflicts`)}>Review conflicts</Button>
           <Button variant="accent" onPress={() => navigate(`${base}/facts`)}>Open the fact list</Button>
         </div>

@@ -1,0 +1,71 @@
+/* Live drafting: the "Drafting now" view, the record of what was fixed, and the marks on the nav and the brief while a run goes. */
+.spin { flex: none; display: inline-block; width: 12px; height: 12px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: ai-spin 0.8s linear infinite; align-self: center; }
+.tick { color: var(--ok); font-weight: 700; flex: none; width: 12px; text-align: center; }
+.tick::before { content: '✓'; }
+.dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--border); margin: 0 2px; flex: none; }
+.muted { color: var(--text-muted); font-size: 13px; line-height: 1.5; margin: 0; }
+.textLink { border: 0; background: none; padding: 0; font: inherit; font-weight: 500; color: var(--accent); cursor: pointer; text-decoration: underline dotted; text-underline-offset: 3px; text-align: left; }
+.textLink:hover { background: var(--accent-soft); }
+.reply { margin-top: 22px; padding-top: 14px; border-top: 1px solid var(--border-soft); }
+.sect { margin-top: 26px; }
+.sect h3 { margin: 0 0 6px; font-size: 15px; font-weight: 650; display: flex; align-items: baseline; }
+.sect h3 span { margin-left: var(--space-2); font-size: var(--font-sm); font-weight: 600; color: var(--text-muted); }
+.sect ul, .sect ol { list-style: none; margin: 0; padding: 0; }
+
+/* progress */
+.prog { margin: 14px 0 6px; }
+.progBar { height: 8px; border-radius: 99px; background: var(--sunken); overflow: hidden; }
+.progBar i { display: block; width: var(--pct, 0); height: 100%; background: var(--accent); border-radius: 99px; transition: width 300ms ease-out; }
+.prog span { display: block; margin-top: 4px; font-size: 12.5px; color: var(--text-muted); }
+
+/* the steps */
+.steps { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.stepHead { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.stepHead b { font-weight: 600; }
+.stepHead span { color: var(--text-muted); }
+.steps li[data-state='ahead'] .stepHead { color: var(--text-faint); }
+.stepLines { margin: 4px 0 0 20px; padding: 0; list-style: none; font-size: 13px; color: var(--text-muted); }
+.plainLines { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.plainLines li { display: flex; align-items: center; gap: 8px; }
+.plainLines li[data-done] { color: var(--text-muted); }
+
+/* the current line and the checks */
+.now { display: flex; gap: 10px; align-items: baseline; margin: 16px 0 0; padding: 10px 12px; border-radius: 10px; background: var(--sunken); font-size: 14px; line-height: 1.5; }
+.now[data-stage='fixing'], .now[data-stage='found'] { background: var(--warn-soft); }
+.now[data-stage='fixed'] { background: var(--ok-soft); }
+.finding { padding: 8px 0; border-top: 1px solid var(--border-soft); }
+.findLine { width: 100%; display: flex; gap: 10px; align-items: baseline; border: 0; background: none; padding: 0; text-align: left; font: inherit; font-size: 14px; line-height: 1.5; color: var(--text); cursor: pointer; }
+.findLine > span:nth-child(2) { flex: 1; min-width: 0; }
+.caret { flex: none; color: var(--text-muted); font-size: 10px; transition: transform 120ms; }
+.caret[data-open='true'] { transform: rotate(90deg); }
+.clamp { display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; overflow-wrap: anywhere; }
+.beats { margin: 6px 0 2px 6px !important; padding-left: 12px !important; border-left: 2px solid var(--border-soft); display: flex; flex-direction: column; gap: 6px; font-size: 13.5px; line-height: 1.5; }
+.beats li { display: flex; gap: 10px; align-items: baseline; }
+.chip { flex: none; display: inline-flex; align-items: center; gap: 5px; padding: 1px 8px; border-radius: 99px; font-size: 11.5px; font-weight: 650; white-space: nowrap; background: var(--sunken); color: var(--text-muted); }
+.chip[data-stage='found'], .chip[data-stage='fixing'] { background: var(--warn-soft); color: var(--warn); }
+.chip[data-stage='fixed'] { background: var(--ok-soft); color: var(--ok); }
+.chip[data-stage='fixed']::before { content: '✓'; }
+.chip[data-stage='asking'] { background: var(--accent-soft); color: var(--accent); }
+.answerBtn { margin-left: 8px; }
+
+/* what I fixed */
+.rec { display: flex; flex-direction: column; gap: 14px; }
+.rec li { padding: 10px 0; border-top: 1px solid var(--border-soft); }
+.rec p { margin: 2px 0; font-size: 14px; line-height: 1.5; }
+.recLab { display: inline-block; min-width: 110px; margin-right: 8px; font-size: 11px; font-weight: 600; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.05em; }
+.recParts { display: flex; flex-wrap: wrap; gap: 4px 10px; align-items: baseline; font-size: 13px; }
+
+/* the nav's entries */
+.entry { position: relative; display: flex; align-items: center; }
+.entry > :first-child { flex: 1; min-width: 0; align-items: center; }
+.entry [data-sub] { display: block; font-style: normal; font-size: 12px; color: var(--text-muted); font-weight: 400; }
+.dismiss { flex: none; border: 0; background: none; width: 26px; height: 26px; border-radius: 8px; cursor: pointer; font-size: 12px; color: var(--text-muted); }
+.dismiss:hover { background: var(--hover); }
+
+/* the brief while a run goes */
+.banner { position: sticky; top: 0; z-index: 5; display: flex; gap: 8px; align-items: center; margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--warn-soft); color: var(--text); font-size: 13.5px; line-height: 1.45; }
+.banner[data-done] { background: var(--ok-soft); }
+.banner b { flex: none; }
+.partState { margin: 0 0 12px; padding: 8px 12px; border-radius: 10px; background: var(--sunken); font-size: 13.5px; color: var(--text-muted); display: flex; gap: 8px; align-items: center; }
+
+@media (prefers-reduced-motion: reduce) { .spin { animation: none; border-top-color: var(--accent-soft); background: var(--accent-soft); } .caret, .progBar i { transition: none; } }

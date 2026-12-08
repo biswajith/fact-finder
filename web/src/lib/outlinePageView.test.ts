@@ -1,9 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
-  MAKE_MESSAGE, alsoLine, changeMessage, dueLine, factIdsByLabel, groupedParts, instructionState, itemLine, madeLine, mustShowLine, partKind, pieceText,
-  subsectionLine, withdrawMessage,
+  MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
+  instructionState, itemLine, madeLine, mustShowLine, navSections, needsOf, partRowName, pointText, sectionNumbers, statusOf, subsectionLine,
+  summaryBars, viewFromParams, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
+
+const text = (pieces: (string | { label: string })[]): string => pieces.map((x) => (typeof x === 'string' ? x : x.label)).join('');
 
 const item = (over: Partial<OutlineItem> = {}): OutlineItem => ({
   label: 'R1', list: 'requirement', text: 'Keep a help desk', same_as: '', main: 'S1', places: ['S1'], status: '', reason: '', say: '',
@@ -17,7 +20,7 @@ const instruction = (over: Partial<OutlineInstruction> = {}): OutlineInstruction
   id: 'I1', words: 'lead with the hours', source: 'words', at: '2026-12-05T09:00:00+00:00', state: 'applied', reason: '', did: [], guidance: [], withdrawn_at: '',
   ...over,
 });
-const group = (key: string, title: string): OutlineGroup => ({ key, title, parts: [], rules: [] });
+const group = (key: string, title: string, rules: OutlineItem[] = []): OutlineGroup => ({ key, title, parts: [], rules });
 
 describe('the messages the page sends', () => {
   it('puts the customer\'s words after the change prefix', () => {
@@ -58,36 +61,26 @@ describe('dueLine', () => {
   });
 });
 
-describe('itemLine and alsoLine', () => {
+describe('itemLine', () => {
   it('gives the label and text, and marks a pass/fail condition with its twin, each label a piece of its own', () => {
     expect(itemLine(item())).toEqual([{ label: 'R1' }, ': Keep a help desk']);
     const gate = itemLine(item({ label: 'G1', list: 'gate', same_as: 'R5' }));
     expect(gate).toEqual([{ label: 'G1' }, ' (', 'pass/fail', ', ', 'same as ', { label: 'R5' }, ')', ': Keep a help desk']);
-    expect(pieceText(gate)).toBe('G1 (pass/fail, same as R5): Keep a help desk');
-    expect(pieceText(itemLine(item({ label: 'G2', list: 'gate' })))).toBe('G2 (pass/fail): Keep a help desk');
-    expect(pieceText(itemLine(item({ same_as: 'G3' })))).toBe('R1 (same as G3): Keep a help desk');
-  });
-  it('says where an item only mentioned is answered in full, by the part\'s title', () => {
-    const parts = [part(), part({ key: 'S2', title: 'Form B Pricing' })];
-    expect(alsoLine(item({ main: 'S2' }), parts)).toEqual([{ label: 'R1' }, ': Keep a help desk', ', answered in full at Form B Pricing']);
-    expect(pieceText(alsoLine(item({ main: 'whole' }), parts))).toBe('R1: Keep a help desk, answered in full at the whole response');
-    expect(pieceText(alsoLine(item({ main: 'S9' }), parts))).toBe('R1: Keep a help desk, answered in full at S9');
+    expect(text(gate)).toBe('G1 (pass/fail, same as R5): Keep a help desk');
+    expect(text(itemLine(item({ label: 'G2', list: 'gate' })))).toBe('G2 (pass/fail): Keep a help desk');
+    expect(text(itemLine(item({ same_as: 'G3' })))).toBe('R1 (same as G3): Keep a help desk');
   });
 });
 
-describe('mustShowLine, subsectionLine and partKind', () => {
+describe('mustShowLine and subsectionLine', () => {
   it('adds the labels a point is for, each a piece of its own', () => {
     expect(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] })).toEqual(['The hours (', { label: 'R1' }, ', ', { label: 'R2' }, ')']);
-    expect(pieceText(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] }))).toBe('The hours (R1, R2)');
+    expect(text(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] }))).toBe('The hours (R1, R2)');
     expect(mustShowLine({ text: 'The hours', labels: [] })).toEqual(['The hours']);
   });
   it('names a subsection, says when we proposed it, and adds its labels', () => {
-    expect(pieceText(subsectionLine({ title: 'Hours', proposed: true, labels: ['R1'] }))).toBe('Hours (proposed) (R1)');
+    expect(text(subsectionLine({ title: 'Hours', proposed: true, labels: ['R1'] }))).toBe('Hours (proposed) (R1)');
     expect(subsectionLine({ title: 'Hours', proposed: false, labels: [] })).toEqual(['Hours']);
-  });
-  it('says the kind and whether we proposed the part', () => {
-    expect(partKind(part())).toBe("section · the buyer's");
-    expect(partKind(part({ kind: 'form', proposed: true }))).toBe('form · proposed');
   });
 });
 
@@ -107,18 +100,131 @@ describe('factIdsByLabel', () => {
   });
 });
 
-describe('groupedParts', () => {
-  it('puts each part under its group in order, then the parts of no group', () => {
-    const s1 = part({ key: 'S1', group: 'V1' });
-    const s2 = part({ key: 'S2', group: 'V2' });
-    const s3 = part({ key: 'S3' });
-    const s4 = part({ key: 'S4', group: 'V1' });
-    const [v1, v2] = [group('V1', 'Volume 1'), group('V2', 'Volume 2')];
-    expect(groupedParts([s1, s2, s3, s4], [v1, v2])).toEqual([{ group: v1, parts: [s1, s4] }, { group: v2, parts: [s2] }, { group: null, parts: [s3] }]);
+const empty = { groups: [], whole: [], whole_criteria: [], sending: [], left_out: [], no_response: [], not_criteria: [], not_placed: [], conflicts: [] };
+const data = (over: Partial<OutlineData> = {}): OutlineData => ({ parts: [], ...empty, ...over });
+
+describe('headlineOf', () => {
+  it('uses the headline the plan step wrote', () => {
+    expect(headlineOf({ text: 'Describe the berth booking screen in detail, with a picture of it', labels: [], headline: 'Show the booking screen' })).toBe('Show the booking screen');
   });
-  it('keeps a group with no part, and adds no loose run when every part has a group', () => {
-    const v1 = group('V1', 'Volume 1');
-    expect(groupedParts([part({ group: 'V1' })], [v1, group('V2', 'Volume 2')]).map((g) => g.parts.length)).toEqual([1, 0]);
-    expect(groupedParts([part()], [])).toEqual([{ group: null, parts: [part()] }]);
+  it('falls back to the first clause of the text, cut to eight words with an ellipsis', () => {
+    expect(headlineOf({ text: 'Give the three-year term and the two renewal options, then say who may cancel', labels: [] })).toBe('Give the three-year term and the two renewal…');
+    expect(headlineOf({ text: 'One two three four five six seven eight nine ten', labels: [] })).toBe('One two three four five six seven eight…');
+  });
+  it('keeps a short text whole, without the labels in brackets that the text ends with', () => {
+    expect(headlineOf({ text: 'The berth booking screen (R1, R2)', labels: ['R1', 'R2'] })).toBe('The berth booking screen');
+    expect(pointText({ text: 'The hours (see below)', labels: ['R1'] })).toBe('The hours (see below)');
+    expect(headlineOf({ text: '  ', labels: [], headline: ' ' })).toBe('');
+  });
+});
+
+describe('cleanTitle and sectionNumbers', () => {
+  it('drops a trailing dot or colon, and numbers only the sections', () => {
+    expect(cleanTitle(' 3. Pricing: ')).toBe('3. Pricing');
+    expect(sectionNumbers([{ key: 'S1', kind: 'section' }, { key: 'S2', kind: 'form' }, { key: 'S3', kind: 'section' }])).toEqual({ S1: 1, S3: 2 });
+  });
+});
+
+describe('indexItems and statusOf', () => {
+  const o = data({
+    parts: [part({ key: 'S1', group: 'V1', items: [item()], also: [item({ label: 'R2', main: 'S2' })], criteria: [item({ label: 'C1', list: 'criterion', places: ['S1', 'S2'] })] }),
+      part({ key: 'S2', items: [item({ label: 'R2', main: 'S2', places: ['S2', 'S1'] })] })],
+    groups: [group('V1', 'Volume 1', [item({ label: 'R6', main: 'V1', places: ['V1'] })])],
+    whole: [item({ label: 'R7', main: 'whole', places: ['whole'] })], left_out: [item({ label: 'R9', main: '', places: [] })],
+    not_criteria: [item({ label: 'C3', list: 'criterion', main: '', places: [] })],
+  });
+  const index = indexItems(o);
+  it('gives each label one entry with where it sits and who mentions it', () => {
+    expect(index.get('R1')).toMatchObject({ place: 'parts', main: 'S1', also: [] });
+    expect(index.get('R2')).toMatchObject({ place: 'parts', main: 'S2', also: ['S1'] });
+    expect(index.get('R6')).toMatchObject({ place: 'group', main: 'V1' });
+    expect(index.get('R7')).toMatchObject({ place: 'whole', main: 'whole' });
+    expect(index.get('C1')).toMatchObject({ place: 'c-parts', main: '', also: ['S1', 'S2'] });
+    expect(index.get('C3')?.place).toBe('c-not');
+    expect([...index.values()].map(statusOf)).toEqual(['answered', 'answered', 'volume rule', 'whole', 'left out', 'scored', 'not a criterion']);
+  });
+  it('finds the view that holds an item, a place key or a volume', () => {
+    expect(viewOfEntry(index.get('R2')!, o)).toEqual({ t: 'part', key: 'S2' });
+    expect(viewOfEntry(index.get('R9')!, o)).toEqual({ t: 'left', tab: 'left' });
+    expect(viewOfEntry(index.get('C3')!, o)).toEqual({ t: 'left', tab: 'not' });
+    expect(viewOfEntry(index.get('C1')!, o)).toEqual({ t: 'part', key: 'S1' });
+    expect(viewOfEntry(index.get('R7')!, o)).toEqual({ t: 'whole' });
+    expect(viewOfPlace('V1', o)).toEqual({ t: 'part', key: 'S1' });
+    expect(viewOfPlace('nowhere', o)).toEqual({ t: 'needs' });
+  });
+  it('counts where every item went, and leaves out the volume-rule segment when no item is one', () => {
+    const bars = summaryBars(index);
+    expect(bars.items.segments.map((s) => [s.place, s.n])).toEqual([['parts', 2], ['whole', 1], ['group', 1], ['sending', 0], ['left', 1], ['none', 0], ['notplaced', 0]]);
+    expect(bars.items.total).toBe(5);
+    expect(bars.criteria.segments.map((s) => [s.place, s.n])).toEqual([['c-parts', 1], ['c-whole', 0], ['c-not', 1]]);
+    expect(summaryBars(indexItems(data())).items.segments.map((s) => s.place)).not.toContain('group');
+  });
+  it('lists every item for All items, filtered by type, status, conflict and words, in label order', () => {
+    const labels = (f: Partial<typeof NO_FILTER>) => allRows(index, conflictLabels([{ labels: ['R2'] }]), { ...NO_FILTER, ...f }).map((e) => e.item.label);
+    expect(labels({})).toEqual(['C1', 'C3', 'R1', 'R2', 'R6', 'R7', 'R9']);
+    expect(labels({ types: ['criterion'] })).toEqual(['C1', 'C3']);
+    expect(labels({ statuses: ['left out', 'whole'] })).toEqual(['R7', 'R9']);
+    expect(labels({ onlyConflict: true })).toEqual(['R2']);
+    expect(labels({ q: 'HELP desk' })).toEqual(['C1', 'C3', 'R1', 'R2', 'R6', 'R7', 'R9']);
+    expect(labels({ q: 'nothing like this' })).toEqual([]);
+    expect(labels({ q: 'r9' })).toEqual(['R9']);
+  });
+  it('finds parts by title and items by label or words; a label needs a digit to match by its start', () => {
+    const found = (q: string) => findIn(o, index, q);
+    expect(found('S2').parts.map((p) => p.key)).toEqual(['S2']);
+    expect(found('R1').items.map((e) => e.item.label)).toEqual(['R1']);
+    expect(found('keep').items).toHaveLength(index.size);
+    expect(found('r').items).toEqual([]);
+    expect(found('').items).toEqual([]);
+  });
+});
+
+describe('the views in the URL', () => {
+  const keys = ['S1', 'S2'];
+  it('writes and reads each view', () => {
+    for (const v of [{ t: 'needs' }, { t: 'summary' }, { t: 'instr' }, { t: 'all' }, { t: 'whole' }, { t: 'sending' }, { t: 'drafting' }, { t: 'fixed' }, { t: 'left', tab: 'none' }, { t: 'part', key: 'S2' }] as const) {
+      const p = viewParams(v);
+      expect(viewFromParams(p.view, p.tab ?? null, keys)).toEqual(v);
+    }
+    expect(viewParams({ t: 'instr' })).toEqual({ view: 'instructions' });
+    expect(viewParams({ t: 'left', tab: 'placed' })).toEqual({ view: 'leftout', tab: 'placed' });
+  });
+  it('knows no view for a missing word, an unknown word or a part the outline does not have; an unknown tab is the first', () => {
+    expect(viewFromParams(null, null, keys)).toBeNull();
+    expect(viewFromParams('nonsense', null, keys)).toBeNull();
+    expect(viewFromParams('part:S9', null, keys)).toBeNull();
+    expect(viewFromParams('leftout', 'what', keys)).toEqual({ t: 'left', tab: 'left' });
+  });
+});
+
+describe('navSections', () => {
+  const p = (key: string, kind: string, group = ''): OutlinePagePart => part({ key, kind, group });
+  it('lists the sections, then the forms, then the attachments and tables, leaving out empty headings', () => {
+    const s = navSections({ parts: [p('S1', 'section'), p('S2', 'form'), p('S3', 'table'), p('S4', 'attachment'), p('S5', 'section')], groups: [] });
+    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['The response', ['S1', 'S5']], ['Forms to return', ['S2']], ['Attachments', ['S3', 'S4']]]);
+  });
+  it('puts the parts of a volume under it, then the parts of no volume, and keeps a volume that has only rules', () => {
+    const rule = item({ label: 'R6' });
+    const s = navSections({ parts: [p('S1', 'section', 'V1'), p('S2', 'form')], groups: [group('V1', 'Volume 1'), group('V2', 'Volume 2', [rule]), group('V3', 'Volume 3')] });
+    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['Volume 1', ['S1']], ['Volume 2', []], ['Forms to return', ['S2']]]);
+  });
+});
+
+describe('needsOf and coverage', () => {
+  it('counts what needs the user', () => {
+    const q = { finding: 'M1' } as OutlinePage['questions'][number];
+    expect(needsOf({ questions: [q], conflicts: [], left_out: [item(), item({ label: 'R2' })], not_placed: [item({ label: 'R3' })] })).toEqual({ questions: 1, conflicts: 0, leftOut: 2, notPlaced: 1, total: 4 });
+  });
+  it('says how many of a part\'s items a point covers and which none does', () => {
+    const p = part({ items: [item(), item({ label: 'R2' })], plan: { what_it_is: '', must_show: [{ text: 'a', labels: ['R1'], headline: '' }], risks: [], split: { decision: '', reason: '', at_part_level: [], subsections: [] } } });
+    expect(coverage(p)).toMatchObject({ covered: 1, missing: [{ label: 'R2' }] });
+    expect(coverage(part({ items: [item()] }))).toMatchObject({ covered: 0 });
+  });
+  it('says whether "what it is" adds to the title, and names a part row for a screen reader', () => {
+    expect(addsToTitle('Technical approach.', '1 Technical approach')).toBe(true);
+    expect(addsToTitle('technical  approach', 'Technical approach:')).toBe(false);
+    expect(addsToTitle('', 'Technical approach')).toBe(false);
+    expect(partRowName({ title: '3. Pricing.', items: [1, 2], proposed: true }, 3, 1, 'waiting')).toBe('3. 3. Pricing, 2 items, waiting, has an open conflict, proposed by the assistant');
+    expect(partRowName({ title: 'Form B', items: [1], proposed: false }, 0, 0, '')).toBe('Form B, 1 item');
   });
 });

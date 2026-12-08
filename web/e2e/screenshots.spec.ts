@@ -13,7 +13,7 @@ test('the intake pages', async ({ page, request }) => {
   await request.post('/api/bids', { data: { name: 'Transit Hub CCTV', customer: 'Albany Transit Authority', due: '2027-07-15' } });
   const shot = (name: string) => page.screenshot({ path: `${OUT}${name}.png` });
 
-  await page.goto('/');
+  await page.goto('/bids');
   await expect(page.getByRole('row', { name: /Durham/ })).toBeVisible();
   await shot('01-bids-list');
 

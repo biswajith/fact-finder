@@ -1,24 +1,36 @@
-// The bid's latest response outline in full (DECISIONS: slice 3): change it in words, see the customer's instructions and withdraw
-// one, answer its open questions, and read every part with its items and plan. Every change is a chat message in the bid's one chat
-// turn, shown in the docked chat and, while it runs, live on the page; nothing here changes the outline itself.
-import { useState } from 'react';
-import { AlertDialog, Button, Content, DialogContainer, Disclosure, DisclosurePanel, DisclosureTitle, Heading, InlineAlert, ProgressCircle } from '@adobe/react-spectrum';
-import { Link } from 'react-router';
+// The bid's latest response outline in full (DECISIONS: slice 3, 14): the outline's nav on the left, the selected view on the right, each
+// pane scrolling on its own. Change it in words, see the customer's instructions and withdraw one, answer its open questions, and read
+// every part as a brief. Every change is a chat message in the bid's one chat turn, shown in the docked chat and, while it runs, live on
+// the page; nothing here changes the outline itself. The page draws from a LiveState (lib/outlineLive.ts): the stored outline with each
+// part's state in a run.
+import { useCallback, useEffect, useMemo, useRef, useState, type ComponentType } from 'react';
+import { AlertDialog, Button, Content, DialogContainer, Heading, InlineAlert, ProgressCircle } from '@adobe/react-spectrum';
+import { useSearchParams } from 'react-router';
+import { outlineFileUrl } from '../api/chatQueries';
 import { useClearOutline, useLatestOutline } from '../api/outlineQueries';
-import type { OutlineItem, OutlinePage as Outline } from '../api/types';
-import type { OutlineAnswering } from '../chat/outlineAnswering';
-import { OutlineQuestions } from '../chat/OutlineQuestions';
-import { conflictLine, conflictLink, countsLine } from '../lib/outlineView';
-import { MAKE_MESSAGE, dueLine, factIdsByLabel, groupedParts, instructionState, madeLine, withdrawMessage } from '../lib/outlinePageView';
+import { useChatDraft } from '../chat/ChatStreamContext';
+import type { OutlinePage as Stored } from '../api/types';
+import type { LiveState } from '../lib/outlineLive';
+import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, sectionNumbers, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
-import { ChangeBox, useOutlineChat, type OutlineChat } from './ChangeBox';
+import { AllItems } from './AllItems';
+import { PartBrief } from './Brief';
+import { type OutlineChat, useOutlineChat } from './ChangeBox';
+import { OCtx, useO, type Ctl } from './ctx';
+import { DraftingView, titleOf } from './DraftingView';
+import { Drawer } from './Drawer';
+import { FixedView, repairCounts } from './Fixed';
+import { Instructions } from './Instructions';
 import { LabelFacts } from './Labels';
-import { OutlineLive } from './OutlineLive';
-import { Block, ItemRow, PartSection } from './PartSection';
-import styles from './OutlinePage.module.css';
+import { LeftView, SendingView, WholeView } from './Lists';
+import { Needs } from './Needs';
+import { Summary } from './Summary';
+import { Tree } from './Tree';
+import { useLiveOutline, type Run } from './useLiveOutline';
+import styles from './outline.module.css';
 
 export function OutlinePage() {
   const bid = useCurrentBid().bid_id;
@@ -26,11 +38,12 @@ export function OutlinePage() {
   const chat = useOutlineChat();
   if (outline.isPending) return <div className={page.center}><ProgressCircle isIndeterminate aria-label="Loading the outline" /></div>;
   if (outline.isError) return <div className={page.page}><PageHead title="Response outline" /><InlineError title="The outline could not be loaded" error={outline.error} /></div>;
-  if (!outline.data) return <NoOutline bid={bid} chat={chat} />;
-  return <Shown bid={bid} o={outline.data} chat={chat} />;
+  // With no outline yet, the page stays the empty one until the turn that makes it starts; then it fills in live, in the same two panes.
+  if (!outline.data && !chat.pending) return <NoOutline chat={chat} />;
+  return <Shown bid={bid} stored={outline.data ?? null} chat={chat} />;
 }
 
-function NoOutline({ bid, chat }: { bid: string; chat: OutlineChat }) {
+function NoOutline({ chat }: { chat: OutlineChat }) {
   return (
     <div className={page.page}>
       <PageHead title="Response outline" />
@@ -38,72 +51,134 @@ function NoOutline({ bid, chat }: { bid: string; chat: OutlineChat }) {
         <p>No outline has been made for this bid yet.</p>
         <Button variant="accent" isDisabled={chat.noKey || chat.sending} onPress={() => chat.say(MAKE_MESSAGE)}>Make the outline</Button>
       </div>
-      <OutlineLive bid={bid} pending={chat.pending} error={chat.error} fallback="Making the outline" centre />
+      {chat.error && <div role="alert"><InlineError title="The assistant could not answer" error={chat.error} /></div>}
     </div>
   );
 }
 
-function Shown({ bid, o, chat }: { bid: string; o: Outline; chat: OutlineChat }) {
-  const blocked = o.editable !== '';
-  const live = o.answerable && !chat.sending && !chat.noKey;
-  const answering: OutlineAnswering | null = o.answerable ? { live, onNone: chat.openDock, onPick: (label, outline_choice) => chat.say(label, { outline_choice }) } : null;
-  // While a turn builds the outline again, its draft (in the live view) stands in for the stored outline's parts until the turn ends.
-  const drafting = (chat.pending?.build?.parts.length ?? 0) > 0;
+const sameView = (a: View, b: View): boolean => JSON.stringify(viewParams(a)) === JSON.stringify(viewParams(b));
+
+/** The view the URL names; none (or one the outline lacks) opens what needs the user, and with nothing to handle the summary. While a
+ *  run goes the view that tells it is the one that opens, and it exists only then; the record of what was fixed exists only when there
+ *  is one. It is written into the URL, so a link and Back come back to it. */
+function useView(o: LiveState, run: Run | null): { view: View; go: (v: View) => void } {
+  const [params, setParams] = useSearchParams();
+  const open = needsOf(o).total + (run?.asking.length ?? 0) > 0;
+  const running = run !== null;
+  const fallback = useMemo<View>(() => (running ? { t: 'drafting' } : open ? { t: 'needs' } : { t: 'summary' }), [running, open]);
+  const found = viewFromParams(params.get('view'), params.get('tab'), o.parts.map((p) => p.key));
+  const recorded = repairCounts(o.repair.findings);
+  const exists = found?.t === 'drafting' ? running : found?.t === 'fixed' ? !running && recorded.fixed + recorded.forYou > 0 : true;
+  const named = exists ? found : null;
+  // The address as it is now, not as this render saw it: the chat opens in the same moment a run starts, and one write must keep the other's.
+  const write = useCallback((v: View, replace: boolean) => setParams(() => {
+    const next = new URLSearchParams(window.location.search);
+    const { view, tab } = viewParams(v);
+    next.set('view', view);
+    if (tab) next.set('tab', tab); else next.delete('tab');
+    return next;
+  }, { replace }), [setParams]);
+  useEffect(() => { if (!named) write(fallback, true); }, [named, fallback, write]);
+  return { view: named ?? fallback, go: (v) => write(v, false) };
+}
+
+/** What the page remembers between views: the open item, the row that flashes, the box's prefill, and where Brief goes back to. */
+function useBrowse(view: View, go: (v: View) => void) {
+  const [item, setItem] = useState<string | null>(null);
+  const [flash, setFlash] = useState<string | null>(null);
+  const [q, setQ] = useState('');
+  const [prefill, setPrefill] = useState({ text: '', nonce: 0 });
+  const [brief, setBrief] = useState<View>(view.t === 'all' ? { t: 'needs' } : view);
+  if (view.t !== 'all' && !sameView(view, brief)) setBrief(view);
+  const key = JSON.stringify(viewParams(view));
+  useEffect(() => {
+    if (!flash) return;
+    const t = window.setTimeout(() => document.querySelector(`[data-item="${CSS.escape(flash)}"]`)?.scrollIntoView({ block: 'center', behavior: 'smooth' }), 60);
+    const off = window.setTimeout(() => setFlash(null), 2400);
+    return () => { window.clearTimeout(t); window.clearTimeout(off); };
+  }, [flash, key]);
+  const goTo = (v: View) => { go(v); setItem(null); setFlash(null); };
+  return { item, setItem, flash, setFlash, q, setQ, prefill, setPrefill, brief, goTo, key };
+}
+
+function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat: OutlineChat }) {
+  const { o, run } = useLiveOutline(stored, chat.pending);
+  const { view, go } = useView(o, run);
+  const b = useBrowse(view, go);
+  // A run that starts takes the page to the view that tells it; the parts stay open to read from the nav.
+  const going = run !== null;
+  const wasGoing = useRef(false);
+  useEffect(() => { if (going && !wasGoing.current) go({ t: 'drafting' }); wasGoing.current = going; }, [going, go]);
+  const draft = useChatDraft();
+  const index = useMemo(() => indexItems(o), [o]);
+  const ctl: Ctl = {
+    bid, o, index, numbers: sectionNumbers(o.parts), conflicted: conflictLabels(o.conflicts), view, brief: b.brief, go: b.goTo,
+    q: b.q, setQ: b.setQ, item: b.item, openItem: b.setItem,
+    goPlace: (key, label) => { b.goTo(viewOfPlace(key, o)); b.setFlash(label ?? null); },
+    flash: b.flash,
+    askAbout: (label) => { draft.set(`Where is ${label} answered in the response outline, and what should the response say?`); chat.openDock(); b.setItem(null); },
+    chat, run, blocked: o.editable, composer: b.prefill,
+    openComposer: (text) => { b.goTo({ t: 'instr' }); b.setPrefill((p) => ({ text, nonce: p.nonce + 1 })); },
+  };
+  const part = view.t === 'part' ? o.parts.find((p) => p.key === view.key) : undefined;
   return (
-    <LabelFacts bid={bid} ids={factIdsByLabel(o)}>
-      <div className={page.page}>
-        <PageHead title="Response outline" sub={`${madeLine(o.created, o.about)} · ${countsLine(o.counts)}`}>
-          <ClearButton bid={bid} sending={chat.sending} />
-        </PageHead>
-        {o.stale && (
-          <InlineAlert variant="notice" UNSAFE_className={styles.alert}>
-            <Heading>The bid has changed since this outline was made.</Heading>
-            <Content>Make it again from the chat; your instructions are applied again.</Content>
-          </InlineAlert>
-        )}
-        <ChangeBox chat={chat} blocked={blocked} why={o.stale ? '' : o.editable} />
-        <OutlineLive bid={bid} pending={chat.pending} error={chat.error} fallback="Changing the outline" />
-        <Instructions o={o} chat={chat} blocked={blocked} />
-        <OutlineQuestions outlineId={o.id} questions={o.questions} answers={o.answers} answering={answering} level={2} />
-        <Block title="Open conflicts" count={o.conflicts.length} level={2}>
-          {o.conflicts.map((c) => <li key={c.id}>{conflictLine(c, o.parts)} <Link to={conflictLink(bid, c.id)}>Open in Conflicts</Link></li>)}
-        </Block>
-        {!drafting && <Body o={o} />}
-      </div>
-    </LabelFacts>
+    <OCtx.Provider value={ctl}>
+      <LabelFacts bid={bid} ids={factIdsByLabel(o)}>
+        <div className={styles.page}>
+          <Tree />
+          <section className={styles.pane} aria-label="Content">
+            <PaneHead prefill={part ? `In ${cleanTitle(part.title)}: ` : ''} />
+            {o.stale && (
+              <div className={styles.stale}>
+                <InlineAlert variant="notice">
+                  <Heading>The bid has changed since this outline was made.</Heading>
+                  <Content>Make it again from the chat; your instructions are applied again.</Content>
+                </InlineAlert>
+              </div>
+            )}
+            <div className={styles.scroll} key={b.key}>
+              <div className={view.t === 'all' ? styles.wide : styles.col}>
+                {!run && chat.error && <div role="alert"><InlineError title="The assistant could not answer" error={chat.error} /></div>}
+                <Centre />
+              </div>
+            </div>
+            <Drawer />
+          </section>
+        </div>
+      </LabelFacts>
+    </OCtx.Provider>
   );
 }
 
-/** The stored outline's body: packaging and sending, the parts under their volume, and the items outside the parts. */
-function Body({ o }: { o: Outline }) {
+const VIEWS: Record<Exclude<View['t'], 'part' | 'left'>, ComponentType> = {
+  needs: Needs, summary: Summary, instr: Instructions, all: AllItems, whole: WholeView, sending: SendingView, drafting: Drafting, fixed: FixedView,
+};
+
+/** The view the nav has selected, drawn in the right pane. */
+function Centre() {
+  const { view, o } = useO();
+  if (view.t === 'left') return <LeftView tab={view.tab} />;
+  if (view.t === 'part') { const p = o.parts.find((x) => x.key === view.key); return p ? <PartBrief key={p.key} part={p} /> : null; }
+  const V = VIEWS[view.t];
+  return <V />;
+}
+
+/** The running turn, told: its title is what the outline tool is doing, "Changing the outline" until it says. */
+function Drafting() {
+  const { bid, run } = useO();
+  return run ? <DraftingView run={run} bid={bid} title={titleOf(run.pending, 'Changing the outline')} /> : null;
+}
+
+/** The buttons above the view: change in words, download the outline, and clear it. */
+function PaneHead({ prefill }: { prefill: string }) {
+  const { bid, o, chat, blocked, openComposer } = useO();
   return (
-    <>
-      {(o.due || o.sending.length > 0) && (
-        <section className={styles.block} aria-label="Packaging and sending">
-          <h2>Packaging and sending</h2>
-          {o.due && <p>{dueLine(o.due)}</p>}
-          {o.sending.length > 0 && <ul>{o.sending.map((x) => <ItemRow key={x.label} x={x} />)}</ul>}
-        </section>
-      )}
-      {groupedParts(o.parts, o.groups).map(({ group, parts }) => (
-        <section key={group?.key ?? ''} className={styles.group} aria-label={group?.title ?? 'Parts'}>
-          <h2>{group?.title ?? 'Parts'}</h2>
-          {group && group.rules.length > 0 && (
-            <div className={styles.block}>
-              <p>Applies to all of {group.title}:</p>
-              <ul>{group.rules.map((x) => <ItemRow key={x.label} x={x} />)}</ul>
-            </div>
-          )}
-          {parts.map((p) => <PartSection key={p.key} p={p} parts={o.parts} />)}
-        </section>
-      ))}
-      <Block title="Applies to the whole response" count={o.whole.length} level={2}>{o.whole.map((x) => <ItemRow key={x.label} x={x} />)}</Block>
-      <Block title="Scored across the whole response" count={o.whole_criteria.length} level={2}>{o.whole_criteria.map((x) => <ItemRow key={x.label} x={x} />)}</Block>
-      <Fold title="Left out" items={o.left_out} />
-      <Fold title="Needs no response, for you to check" items={o.no_response} />
-      <Fold title="Not scoring criteria" items={o.not_criteria} />
-      <Fold title="Not placed" items={o.not_placed} />
-    </>
+    <div className={styles.paneHead}>
+      <span className={styles.grow} />
+      <button type="button" className={styles.btn} disabled={blocked !== '' || chat.noKey || chat.sending} onClick={() => openComposer(prefill)}>Change in words</button>
+      {o.id && <a className={styles.btn} href={outlineFileUrl(bid, o.id)} download>Download</a>}
+      <ClearButton bid={bid} sending={chat.sending} />
+    </div>
   );
 }
 
@@ -123,44 +198,5 @@ function ClearButton({ bid, sending }: { bid: string; sending: boolean }) {
         )}
       </DialogContainer>
     </>
-  );
-}
-
-/** The customer's instructions, each with what became of it and what it changed, and a button to withdraw one still standing. */
-function Instructions({ o, chat, blocked }: { o: Outline; chat: OutlineChat; blocked: boolean }) {
-  if (!o.instructions.length) return null;
-  return (
-    <section className={styles.block} aria-label="Your instructions">
-      <h2>Your instructions</h2>
-      <table className={styles.table}>
-        <thead><tr><th>ID</th><th>Your words</th><th>State</th><th>What it changed</th><th><span className={styles.hidden}>Withdraw</span></th></tr></thead>
-        <tbody>
-          {o.instructions.map((i) => (
-            <tr key={i.id}>
-              <td>{i.id}</td>
-              <td>{i.words}</td>
-              <td>{instructionState(i)}</td>
-              <td>{i.did.length ? <ul>{i.did.map((d) => <li key={d}>{d}</li>)}</ul> : null}</td>
-              <td>
-                {i.state !== 'withdrawn' && (
-                  <Button variant="secondary" isQuiet isDisabled={blocked || chat.noKey || chat.sending} onPress={() => chat.say(withdrawMessage(i))}>Withdraw</Button>
-                )}
-              </td>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </section>
-  );
-}
-
-/** A folded list of items with the reason each is where it is; left out when empty. */
-function Fold({ title, items }: { title: string; items: OutlineItem[] }) {
-  if (!items.length) return null;
-  return (
-    <Disclosure isQuiet UNSAFE_className={styles.fold}>
-      <DisclosureTitle>{title} ({items.length})</DisclosureTitle>
-      <DisclosurePanel><ul>{items.map((x) => <ItemRow key={x.label} x={x} />)}</ul></DisclosurePanel>
-    </Disclosure>
   );
 }

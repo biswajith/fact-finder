@@ -4,13 +4,16 @@ import { removeBid } from './helpers';
 test('the bids list shows the bids, finds one, and starts a new one', async ({ page, request }) => {
   await removeBid(request, 'transit-hub-cctv');
   await page.goto('/');
-  await expect(page.getByRole('heading', { name: 'Bids' })).toBeVisible();
+  await page.getByRole('navigation', { name: 'Sections' }).getByRole('link', { name: /^Bids/ }).click();
+  await expect(page).toHaveURL(/\/bids$/);
+  await expect(page.getByRole('heading', { name: 'Bids', level: 1 })).toBeVisible();
   const durham = page.getByRole('row', { name: /Durham/ });
-  await expect(durham).toContainText('Read');
+  await expect(durham).toContainText('Ready');
 
-  await page.getByRole('searchbox', { name: 'Search' }).fill('nothing like this');
-  await expect(page.getByText('No bids match.')).toBeVisible();
-  await page.getByRole('searchbox', { name: 'Search' }).fill('durham');
+  await page.getByRole('searchbox', { name: 'Search bids' }).fill('nothing like this');
+  await expect(page.getByText(/No bids match/)).toBeVisible();
+  await expect(page).toHaveURL(/q=nothing/);
+  await page.getByRole('searchbox', { name: 'Search bids' }).fill('durham');
   await expect(durham).toBeVisible();
 
   await page.getByRole('button', { name: 'New bid' }).click();
