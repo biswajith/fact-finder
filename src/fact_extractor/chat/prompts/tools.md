@@ -87,3 +87,9 @@ Update this turn's plan: mark steps done by number, and/or replace every step no
 
 ## PROPOSE_PLAN
 Propose the plan for this message, after looking up what it depends on: the steps in order, and what you found. When the message could mean different facts or changes and nothing settles which, give question instead of steps. When the doubt is which of several values or facts the customer means, do not put a guess in assumed: call ask_customer.
+
+## GET_OVERVIEW
+Read the Overview's cards: each one's key, title, whether it is shown or hidden, its column (left or right) and place in it, whether it is always shown (the assistant laid the Overview out and the card may not be hidden), and where it came from (built-in, assistant, reader, or library). It also lists the library's widgets: widget_id, title, whether it is already on the Overview, and how many facts of this bid it would show.
+
+## CHANGE_OVERVIEW
+Change the Overview's layout; the customer can undo each change on the Changes page. action says which: hide or show (card: a key from get_overview), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the key of another shown card), add_from_library (widget_id: a library widget from get_overview), add_widget (description: what the new card should show, in the customer's words). Send only the arguments of the action you chose. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden. add_widget and add_from_library refuse a card that would show no fact of this bid.

@@ -7,11 +7,12 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import Response
 
-from ..domain.records import Rec, items, recs, sub, text
+from ..domain.records import Rec, items, number, recs, sub, text
 from ..ledger import Ledger, NotFound
 from ..matrix import MatrixService
 from ..outline import (answerable, answers_of, conflict_links, conflict_section, counts_of, fingerprint, gather, internal_fact_ids,
                        latest_outline, open_questions, page_record, shown_instructions, shown_question)
+from ..outline.building import STATE, finding_view
 from ..outline.edit import STALE
 from ..outline.stored import clear_outlines, closed_questions, stored_outline
 from ..store.layout import BidPaths
@@ -51,6 +52,20 @@ def _outline_out(paths: BidPaths, found: Rec, ledger: Ledger) -> OutlineOut:
         "changes": len(items(sub(found, "repair"), "changes")), "faults": len(items(found, "faults"))})
 
 
+def _repair_view(found: Rec) -> Rec:
+    """What the check of the draft found and did, from the stored record's `repair`, in words (part keys as titles): each finding with
+    its state and what was done, the items moved and the parts before and after. Empty for an outline stored without it."""
+    rep = sub(found, "repair")
+    names = {text(p, "key"): text(p, "title") for p in recs(found, "parts")}
+    for pair in [*items(rep, "before_titles"), *items(rep, "after_titles")]:
+        if isinstance(pair, list) and len(pair) == 2 and isinstance(pair[0], str) and isinstance(pair[1], str):
+            names.setdefault(pair[0], pair[1])
+    changes = recs(rep, "changes")
+    shown = [finding_view(f, changes, names) for f in recs(rep, "findings") if text(f, "state") in STATE]
+    return {"findings": [{k: v[k] for k in ("id", "text", "state", "did", "parts")} for v in shown],
+            "moved_items": number(rep, "moved_items"), "parts_before": number(rep, "parts_before"), "parts_after": number(rep, "parts_after")}
+
+
 def _stored(paths: BidPaths, outline_id: str) -> Rec:
     found = stored_outline(paths, outline_id)
     if found is None:
@@ -84,7 +99,8 @@ async def latest(bid: BidDep, ledger: LedgerDep, svc: Svc) -> OutlinePageOut:
     stale = fingerprint(gather(bid, ledger, view), view) != text(found, "built_from")
     page = page_record(found, closed=closed_questions(bid.paths, text(found, "id")), links=_links(ledger, found))
     why = text(page, "editable") or (f"the bid changed since outline {text(found, 'id')} was made: make the outline again{STALE}" if stale else "")
-    return OutlinePageOut.model_validate({**page, "stale": stale, "editable": why, "answerable": page["answerable"] is True and not stale})
+    return OutlinePageOut.model_validate({**page, "stale": stale, "editable": why, "answerable": page["answerable"] is True and not stale,
+                                       "repair": _repair_view(found)})
 
 
 @router.delete("/api/bids/{bid}/outline", status_code=204)

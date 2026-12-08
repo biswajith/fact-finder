@@ -108,3 +108,8 @@ class Jobs:
     def running(self, bid_id: str) -> bool:
         with self._lock:
             return any(j.bid_id == bid_id and j.status == "running" for j in self._jobs.values())
+
+    def running_job(self, bid_id: str) -> Job | None:
+        """The job of the bid that is running now, with the steps it has reported; None when none is."""
+        with self._lock:
+            return next((j for j in self._jobs.values() if j.bid_id == bid_id and j.status == "running"), None)

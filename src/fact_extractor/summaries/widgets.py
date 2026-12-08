@@ -7,6 +7,10 @@ library's definitions run on any bid. What was written for a bid is kept apart, 
 
 The built-in cards are not widgets here: they are the summary sections, written as before (`service.py`).
 
+A scope may name `playbooks` (document types: only the facts of documents read as one of them join). A card of shape
+`changes` is not written: it counts what the documents changed from the ledger (`changes_counts`). A widget the assistant
+planned from a document type has `planned` set to that kind (summaries/planner.py); every other widget has none.
+
 The reader never sees a scope as categories and words: the page shows the facts it selects and where they come from, and
 the reader corrects them in words (`define.refine`).
 """
@@ -28,7 +32,9 @@ from ..store import Layout, read_json_or, write_json
 from .writeup import MAX_FACTS
 
 WIDGET_ID = re.compile(r"^wg_[0-9a-f]{10}$")
-SHAPES = ("writeup", "table", "chart")  # a chart is only ever pinned from the chat: the model never writes one for a widget
+PLAYBOOK_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
+SHAPES = ("writeup", "table", "chart", "changes")  # a chart is only ever pinned from the chat: the model never writes one for a widget
+COUNTED = ("chart", "changes")  # the shapes the app never writes: a chart is pinned, the changes are counted from the ledger
 WRITTEN = ("writeup", "table")  # the shapes the app writes
 MIN_COLUMNS = 2
 MAX_COLUMNS = 5
@@ -48,6 +54,7 @@ MAX_WORDS = 12
 MAX_TITLE = 80
 MAX_ABOUT = 600
 SAMPLES = 5
+CHANGE_FIELDS = ("values", "replaced", "removed", "kept", "stale", "added", "settled", "raised", "corrections")  # as the Changes page
 CHANGED = 20  # facts a correction dropped or added, listed for the reader
 
 _LIBRARY_LOCK = threading.Lock()
@@ -78,7 +85,11 @@ def scope_of(raw: Json) -> Rec:
     words: list[Json] = [*_words(r.get("words"))]
     without: list[Json] = [*_words(r.get("without"))]
     ids: list[Json] = [*dict.fromkeys(strs(r, "fact_ids"))]
-    return {"codes": codes, "flags": flags, "words": words, "skip_levels": levels, "without": without, "fact_ids": ids}
+    out: Rec = {"codes": codes, "flags": flags, "words": words, "skip_levels": levels, "without": without, "fact_ids": ids}
+    kinds: list[Json] = [*list(dict.fromkeys(p for p in strs(r, "playbooks") if PLAYBOOK_NAME.match(p)))[:MAX_WORDS]]
+    if kinds:  # only when it names some: a scope without document types is stored and sent as before
+        out["playbooks"] = kinds
+    return out
 
 
 def _levels(scope: Rec) -> set[int]:
@@ -96,7 +107,9 @@ def _fits(f: Rec, scope: Rec) -> bool:
     codes = strs(scope, "codes")
     words = strs(scope, "words")
     flags = strs(scope, "flags")
-    return ((not codes or text(f, "category") in codes or text(f, "also") in codes)
+    kinds = strs(scope, "playbooks")
+    return ((not kinds or text(f, "playbook").split("@")[0] in kinds)
+            and (not codes or text(f, "category") in codes or text(f, "also") in codes)
             and (not flags or any(x in items(f, "flags") for x in flags))
             and (not words or any(_has(body, w) for w in words))
             and not any(_has(body, w) for w in strs(scope, "without"))
@@ -187,12 +200,21 @@ def form_of(raw: Rec, fallback: Rec) -> Rec:
     return {"shape": "writeup", "columns": []}
 
 
-def definition(fields: Rec, *, shape: str, made: str) -> Rec:
-    """A new definition, version 1."""
+def definition(fields: Rec, *, shape: str, made: str, planned: str = "") -> Rec:
+    """A new definition, version 1. `planned` is the kind of card the assistant planned it as (stored only when set)."""
     if shape not in SHAPES:
         raise BadRequest(f"shape must be one of {', '.join(SHAPES)}")
-    form: Rec = {"shape": "chart", "columns": []} if shape == "chart" else checked_form({**fields, "shape": shape})
-    return {"id": new_id(), **checked_fields(fields), **form, "version": 1, "made": made, "created": now()}
+    form: Rec = {"shape": shape, "columns": []} if shape in COUNTED else checked_form({**fields, "shape": shape})
+    kind: Rec = {"planned": planned} if planned else {}
+    return {"id": new_id(), **checked_fields(fields), **form, **kind, "version": 1, "made": made, "created": now()}
+
+
+def changes_counts(entries: Sequence[Rec]) -> Rec:
+    """What the documents changed, counted from the ledger's `document_changes`: the documents that changed something, the
+    values that moved, and the keyed facts a document replaced the place of without restating (they stay current)."""
+    shown = [e for e in entries if any(e.get(k) for k in CHANGE_FIELDS)]
+    return {"documents": len(shown), "moved": sum(len(items(e, "values")) for e in shown),
+            "kept": sum(len(items(e, "kept")) for e in shown)}
 
 
 # --- the stores ---------------------------------------------------------------------------------------------

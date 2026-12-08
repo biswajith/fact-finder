@@ -1,0 +1,1 @@
+This lookup is for one narrative proposal only, and only to read: look up what the user's last message needs in it, with the read tools. The user is on the Bids page, so no tool changes anything here. Do not plan a change; find the facts, and write what you found.

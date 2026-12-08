@@ -11,7 +11,7 @@ from __future__ import annotations
 import builtins
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, model_validator
+from pydantic import BaseModel, ConfigDict, StrictBool, model_validator
 
 from ..domain import words
 from ..domain.records import Rec
@@ -54,6 +54,7 @@ class BidPatch(Wire):
     due: str | None = None
     team: list[TeamMemberIn] | None = None
     precedence: list[str] | None = None
+    pinned: StrictBool | None = None
 
 
 class SpeakerIn(Wire):
@@ -156,6 +157,13 @@ class ChatIn(Wire):
     outline_choice: OutlineChoiceIn | None = None  # not together with `choice`
 
 
+class HomeChatIn(Wire):
+    """A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them."""
+
+    message: str
+    context: list[str] = []
+
+
 # --- responses --------------------------------------------------------------------------------------
 
 
@@ -169,6 +177,13 @@ class StatusView(Wire):
     runs_folder: str
 
 
+class ReadingView(Wire):
+    """How far a running reading is: documents finished of the documents it reads."""
+
+    done: int
+    of: int
+
+
 class BidSummary(Wire):
     bid_id: str
     name: str
@@ -178,6 +193,21 @@ class BidSummary(Wire):
     documents: int
     facts: int
     modified: str
+    open_conflicts: int | None = None  # None while the bid has never been read
+    state: Literal["documents", "reading", "ready"] = "documents"
+    reading: ReadingView | None = None
+    status_line: str = ""  # built by code from stored data, never by a model
+    pinned: bool = False
+
+
+class BriefingRow(Wire):
+    """One line of "Since your last visit", built by code from what is stored."""
+
+    bid_id: str
+    bid_name: str
+    kind: Literal["read", "moved", "conflicts", "due", "reading"]
+    text: str
+    to: str  # the app route to open: /bids/<id>, /bids/<id>/changes or /bids/<id>/conflicts
 
 
 class SpeakerView(Wire):
@@ -533,6 +563,7 @@ class OutlineItemView(Wire):
 class OutlinePlanItemView(Wire):
     text: str
     labels: list[str]
+    headline: str = ""  # three to eight words naming the point, written by the plan step; empty for a plan stored without one
 
 
 class OutlineSubsectionView(Wire):
@@ -602,6 +633,23 @@ class OutlineDueView(Wire):
     set_on: str  # the day the team set it; empty otherwise
 
 
+class OutlineRepairFindingView(Wire):
+    id: str
+    text: str  # in words: part keys replaced by titles
+    state: str  # open, fixed, question, left or not_settled
+    did: list[str]  # what each change made for it did, in words
+    parts: list[str]  # the part keys it names, for the page to show as titles
+
+
+class OutlineRepairView(Wire):
+    """What the check of the draft found and did, as stored with the outline; empty for an outline stored without it."""
+
+    findings: list[OutlineRepairFindingView] = []
+    moved_items: int = 0
+    parts_before: int = 0
+    parts_after: int = 0
+
+
 class OutlinePageOut(Wire):
     """The bid's latest outline in full: what the outline page draws."""
 
@@ -627,6 +675,7 @@ class OutlinePageOut(Wire):
     conflicts: list[OutlineConflictView]  # in the order the bid lists its conflicts
     instructions: list[OutlineInstructionView]  # every one given in this outline's chain, withdrawn ones too
     counts: OutlineCountsView
+    repair: OutlineRepairView = OutlineRepairView()
 
 
 class OutlineOut(Wire):
@@ -914,6 +963,12 @@ class ChatMessageView(Open):
     ask: AskView | None = None
 
 
+class HomeMessageView(ChatMessageView):
+    """A message of the Bids-page chat: the bids it was asked about (their IDs) are kept with it."""
+
+    context: list[str] = []
+
+
 class SessionDetail(Wire):
     session: Blob | None
     events: list[Blob]
@@ -1076,6 +1131,7 @@ class WidgetScope(Wire):
     words: list[str] = []
     skip_levels: list[int] = []  # sources left out: 1 the RFP and addenda, 2 the call, 3 the team, 4 our notes
     without: list[str] = []
+    playbooks: list[str] = []  # document types: a fact must come from a document of one of these (empty: any)
     fact_ids: list[str] = []  # a pinned widget: exactly these facts, on this bid only
 
 
@@ -1176,6 +1232,14 @@ class WidgetRefined(Wire):
     change: WidgetChange
 
 
+class WidgetChangesView(Wire):
+    """What a "changes" widget shows: the documents read, the values they moved and the ones they kept."""
+
+    documents: int
+    moved: int
+    kept: int
+
+
 class WidgetView(Wire):
     """A widget on this bid: its definition, and what was written for it."""
 
@@ -1183,7 +1247,7 @@ class WidgetView(Wire):
     title: str
     about: str
     scope: WidgetScope
-    shape: Literal["writeup", "table", "chart"]
+    shape: Literal["writeup", "table", "chart", "changes"]
     columns: list[str] = []  # a table's
     refresh: Literal["on_open", "by_hand"]
     origin: Literal["bid", "library"]
@@ -1200,6 +1264,8 @@ class WidgetView(Wire):
     error: str | None
     fact_count: int
     sources: list[WidgetSource]
+    planned: str = ""  # the document-type card kind the Overview planner added it for; empty when it was not planned
+    changes: WidgetChangesView | None = None  # the shape "changes"
 
 
 class WidgetsView(Wire):

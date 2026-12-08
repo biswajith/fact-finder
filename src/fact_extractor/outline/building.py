@@ -54,14 +54,15 @@ def in_words(line: str, names: Mapping[str, str]) -> str:
 
 
 def plan_shown(plan: Json) -> Rec | None:
-    """A part's plan as the page shows it, whatever shape it was stored in: {"what_it_is", "must_show": [{"text", "labels"}], "risks",
+    """A part's plan as the page shows it, whatever shape it was stored in: {"what_it_is", "must_show": [{"headline", "text", "labels"}], "risks",
     "split": {"decision", "reason", "at_part_level", "subsections": [{"title", "proposed", "labels"}]}}; None when there is none."""
     if not isinstance(plan, dict):
         return None
     sp = sub(plan, "split")
     decision = text(sp, "decision")
     return {"what_it_is": text(plan, "what_it_is"),
-            "must_show": [{"text": text(m, "text"), "labels": as_list(labels_of(m.get("labels")))} for m in recs(plan, "must_show")],
+            "must_show": [{"headline": text(m, "headline"), "text": text(m, "text"), "labels": as_list(labels_of(m.get("labels")))}
+                          for m in recs(plan, "must_show")],
             "risks": [str(r) for r in items(plan, "risks") if isinstance(r, str)],
             "split": {"decision": decision if decision in ("split", "no split") else "", "reason": text(sp, "reason"),
                       "at_part_level": as_list(labels_of(sp.get("at_part_level"))),
@@ -97,10 +98,11 @@ def item_view(lab: str, placement: Rec | None, info: Rec, *, groups: Collection[
 
 
 def finding_view(f: Rec, changes: Iterable[Rec], names: Mapping[str, str]) -> Rec:
-    """One finding of the check: its words, its state, and what each change made for it did, all with titles for part keys."""
+    """One finding of the check: its words, its state, the part keys it names (`parts`: keys, for the page to map to titles) and what
+    each change made for it did, all in words with titles for part keys."""
     i = text(f, "id")
     return {"kind": "finding", "id": i, "text": in_words(text(f, "what"), names), "state": STATE[text(f, "state")],
-            "did": [in_words(text(c, "did"), names) for c in changes if c.get("finding") == i]}
+            "parts": as_list(strs(f, "parts")), "did": [in_words(text(c, "did"), names) for c in changes if c.get("finding") == i]}
 
 
 def written_event(key: str, plan: Json) -> Rec:

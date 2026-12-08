@@ -1,0 +1,218 @@
+"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a widget, add one from the library.
+
+Each returns a record of what it did, `{what, card, title, widget_id, before: {col, at}, after: {col, at}}`, which the ledger
+keeps as an entry (`what` is hide, show, move, add or add_library; a hidden or absent card has `col` and `at` null).
+`undo(record)` applies the inverse to the layout as it is now: a hide is shown, a show hidden, an added widget taken off, a
+move put back, but only when the card is still where the move put it (else `Conflict`, which the API answers with 409).
+
+The reading of the two columns is `layout.py`'s: it saves the file. A card is named by its key: a built-in's, or a widget's ID.
+Where the assistant laid out the Overview (`arrangement.py`), Gates, Submission and Key dates may not be hidden, and every
+operation marks the Overview as arranged by the reader, so the planner only suggests from then on. A bid with no sidecar
+keeps today's freedom.
+"""
+
+from __future__ import annotations
+
+from collections.abc import Sequence
+
+from ..bid.manifest import Bid
+from ..domain.records import Rec, items, number, strs, sub, text
+from ..ledger import BadRequest, Conflict, NotFound
+from . import arrangement
+from . import layout as L
+from . import widgets as w
+from .sections import BY_KEY
+
+POSITIONS = ("first", "last", "before", "after")
+
+
+# --- the layout as lists -----------------------------------------------------------------------------------
+
+
+def _read(bid: Bid) -> tuple[list[list[str]], list[str]]:
+    now = L.read(bid.paths, w.card_ids(bid))
+    return [strs({"c": c}, "c") for c in items(now, "columns")], strs(now, "hidden")
+
+
+def _commit(bid: Bid, columns: Sequence[Sequence[str]], hidden: Sequence[str]) -> None:
+    L.save(bid.paths, columns, hidden, widgets=w.card_ids(bid))
+    arrangement.mark_arranged(bid)
+
+
+def _where(columns: Sequence[Sequence[str]], card: str) -> Rec:
+    for col, keys in enumerate(columns):
+        if card in keys:
+            return {"col": col, "at": list(keys).index(card)}
+    return {"col": None, "at": None}
+
+
+def _title(bid: Bid, card: str) -> str:
+    return BY_KEY[card].title if card in BY_KEY else text(w.find(bid, card), "title")
+
+
+def _known(bid: Bid, card: str) -> None:
+    if card not in L.CARDS and card not in w.card_ids(bid):
+        raise BadRequest(f"unknown card {card}; cards: {', '.join((*L.CARDS, *w.card_ids(bid)))}")
+
+
+def _record(bid: Bid, what: str, card: str, *, before: Rec, after: Rec) -> Rec:
+    return {"what": what, "card": card, "title": _title(bid, card), "widget_id": card if card in w.card_ids(bid) else "",
+            "before": before, "after": after}
+
+
+def _put(columns: list[list[str]], card: str, spot: tuple[int, int]) -> None:
+    columns[spot[0]].insert(min(spot[1], len(columns[spot[0]])), card)
+
+
+def _foot(columns: list[list[str]], card: str) -> None:
+    """At the foot of the column with fewer cards (the left one on a tie), as the layout places a new card."""
+    min(columns, key=len).append(card)
+
+
+def _off(columns: list[list[str]], card: str) -> None:
+    for keys in columns:
+        if card in keys:
+            keys.remove(card)
+
+
+# --- hide, show, move --------------------------------------------------------------------------------------
+
+
+def _hidden(bid: Bid, card: str) -> Rec:
+    """Take a card out of the columns (nothing to do when it is hidden already)."""
+    columns, hidden = _read(bid)
+    before = _where(columns, card)
+    _off(columns, card)
+    _commit(bid, columns, [*hidden, card] if card not in hidden else hidden)
+    return _record(bid, "hide", card, before=before, after={"col": None, "at": None})
+
+
+def hide(bid: Bid, card: str) -> Rec:
+    with bid.lock:
+        _known(bid, card)
+        if card in arrangement.locked(bid):
+            raise BadRequest(f"{_title(bid, card)} is always shown on an Overview the assistant laid out: "
+                             "show the standard Overview if you need it hidden")
+        return _hidden(bid, card)
+
+
+def _shown(bid: Bid, card: str, *, at: Rec | None = None) -> Rec:
+    columns, hidden = _read(bid)
+    before = _where(columns, card)
+    if before["col"] is None:
+        _off(columns, card)
+        if at and isinstance(at.get("col"), int) and isinstance(at.get("at"), int):
+            _put(columns, card, (number(at, "col"), number(at, "at")))
+        else:
+            _foot(columns, card)
+    _commit(bid, columns, [k for k in hidden if k != card])
+    return _record(bid, "show", card, before=before, after=_where(_read(bid)[0], card))
+
+
+def show(bid: Bid, card: str) -> Rec:
+    with bid.lock:
+        _known(bid, card)
+        return _shown(bid, card)
+
+
+def _target(columns: list[list[str]], position: str, relative_to: str) -> tuple[int, int]:
+    """Where a card, already taken out of `columns`, goes."""
+    if position == "first":
+        return 0, 0
+    if position == "last":
+        return (1, len(columns[1])) if len(columns[1]) <= len(columns[0]) else (0, len(columns[0]))
+    near = _where(columns, relative_to)
+    if not isinstance(near["col"], int) or not isinstance(near["at"], int):
+        raise BadRequest(f"cannot move it {position} {relative_to or 'a card'}: that card is not shown")
+    return near["col"], near["at"] + (1 if position == "after" else 0)
+
+
+def move(bid: Bid, card: str, position: str, *, relative_to: str = "") -> Rec:
+    """Move a shown card: `first` (top of the left column), `last` (foot of the shorter column, the right on a tie), or
+    `before` or `after` the shown card `relative_to`."""
+    if position not in POSITIONS:
+        raise BadRequest(f"position must be one of {', '.join(POSITIONS)}")
+    with bid.lock:
+        _known(bid, card)
+        columns, hidden = _read(bid)
+        before = _where(columns, card)
+        if before["col"] is None:
+            raise BadRequest(f"{_title(bid, card)} is hidden: show it first")
+        if position in ("before", "after") and (not relative_to or relative_to == card):
+            raise BadRequest(f"say which other card to move it {position}")
+        _off(columns, card)
+        _put(columns, card, _target(columns, position, relative_to))
+        after = _where(columns, card)
+        if after == before:
+            raise BadRequest(f"{_title(bid, card)} is already there")
+        _commit(bid, columns, hidden)
+        return _record(bid, "move", card, before=before, after=after)
+
+
+# --- adding ------------------------------------------------------------------------------------------------
+
+
+def add_widget(bid: Bid, definition: Rec) -> Rec:
+    """Add a widget of this bid (a new definition, `widgets.definition`) as a card at the foot of the shorter column. The caller
+    queues writing it."""
+    with bid.lock:
+        d = w.add_own(bid, definition)
+        card = text(d, "id")
+        columns, hidden = _read(bid)
+        _commit(bid, columns, hidden)
+        return _record(bid, "add", card, before={"col": None, "at": None}, after=_where(_read(bid)[0], card))
+
+
+def add_from_library(bid: Bid, widget_id: str) -> Rec:
+    """Show a library widget on this bid, as a card at the foot of the shorter column. The caller queues writing it."""
+    with bid.lock:
+        if widget_id in w.card_ids(bid):
+            raise BadRequest("that widget is already on this Overview")
+        w.show_from_library(bid, widget_id)
+        columns, hidden = _read(bid)
+        _commit(bid, columns, hidden)
+        return _record(bid, "add_library", widget_id, before={"col": None, "at": None},
+                       after=_where(_read(bid)[0], widget_id))
+
+
+# --- undo --------------------------------------------------------------------------------------------------
+
+
+def _unmoved(bid: Bid, record: Rec) -> Rec:
+    card, was, now = text(record, "card"), sub(record, "before"), sub(record, "after")
+    columns, hidden = _read(bid)
+    if _where(columns, card) != now:
+        raise Conflict(f"{text(record, 'title')} is no longer where that move put it: it was changed since, so the move "
+                       "cannot be undone")
+    _off(columns, card)
+    _put(columns, card, (number(was, "col"), number(was, "at")))
+    _commit(bid, columns, hidden)
+    return _record(bid, "move", card, before=now, after=_where(columns, card))
+
+
+def _taken_off(bid: Bid, record: Rec) -> Rec:
+    card = text(record, "card")
+    try:
+        w.remove(bid, card)
+    except NotFound as e:
+        raise Conflict(f"{text(record, 'title')} is no longer on this Overview: nothing to undo") from e
+    arrangement.mark_arranged(bid)
+    return {"what": "remove", "card": card, "title": text(record, "title"), "widget_id": card,
+            "before": sub(record, "after"), "after": {"col": None, "at": None}}
+
+
+def undo(bid: Bid, record: Rec) -> Rec:
+    """The inverse of a record, applied to the layout as it is now; returns the record of that inverse. `Conflict` when a move
+    cannot be undone because its card is no longer where the move put it, or an added card is already gone."""
+    what, card = text(record, "what"), text(record, "card")
+    with bid.lock:
+        if what in ("add", "add_library"):
+            return _taken_off(bid, record)
+        _known(bid, card)
+        if what == "move":
+            return _unmoved(bid, record)
+        if what == "hide":
+            return _shown(bid, card, at=sub(record, "before"))
+        if what == "show":
+            return _hidden(bid, card)
+    raise BadRequest(f"cannot undo a change of kind {what or 'none'}")

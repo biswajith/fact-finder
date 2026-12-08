@@ -11,12 +11,14 @@ from collections.abc import Sequence
 from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
+from pydantic_core import PydanticCustomError
 
 from ..domain.categories import CATEGORIES, FLAGS
 from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
 from ..summaries import SECTIONS
-from ..summaries.widgets import MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS
+from ..summaries.arrange_ops import POSITIONS
+from ..summaries.widgets import MAX_ABOUT, MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS, WIDGET_ID
 
 
 def choice(values: Sequence[str]) -> dict[str, JsonValue]:
@@ -372,3 +374,74 @@ class ProposeWidgetArgs(Args):
     fact_ids: list[str]
     left_out: list[LeftOut] = []
     lookups: Annotated[list[str], Field(description="generic searches that find these facts on any bid")] = []
+
+
+# --- the Overview's layout (chat/tools_overview.py) ------------------------------------------------------------
+
+OVERVIEW_ACTIONS = ("add_widget", "add_from_library", "hide", "show", "move")
+_OVERVIEW_NEEDS = {"add_widget": ("description",), "add_from_library": ("widget_id",), "hide": ("card",), "show": ("card",),
+                   "move": ("card", "position")}  # what each action takes
+
+
+class GetOverviewArgs(Args):
+    pass
+
+
+def _refused(message: str) -> PydanticCustomError:
+    return PydanticCustomError("overview_arguments", message)  # no "Value error," in front of what the model reads
+
+
+class ChangeOverviewArgs(Args):
+    """Each action takes its own arguments and no others; a missing or extra one is refused by name."""
+
+    action: Annotated[str, Field(json_schema_extra=choice(OVERVIEW_ACTIONS), description=(
+        "add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; "
+        "move: a shown card"))]
+    card: Annotated[str | None, Field(description="the key of the card (a built-in's, or a widget's ID) as get_overview gives it; for hide, show and move")] = None
+    description: Annotated[str | None, Field(description=(
+        f"for add_widget: what the card should show, in the customer's words, 1 to {MAX_ABOUT} characters"))] = None
+    widget_id: Annotated[str | None, Field(description="for add_from_library: the ID of a library widget as get_overview gives it (wg_ and ten hex digits)")] = None
+    position: Annotated[str | None, Field(json_schema_extra=choice(POSITIONS), description=(
+        "for move: first (top of the left column), last (foot of the shorter column), or before or after the card relative_to"))] = None
+    relative_to: Annotated[str | None, Field(description="for move before or after: the key of another shown card")] = None
+
+    def _given(self) -> dict[str, str | None]:
+        return {k: getattr(self, k) for k in ("card", "description", "widget_id", "position", "relative_to")}
+
+    def _own_arguments(self) -> None:
+        """The arguments of the action are all there, and none of another action's is."""
+        needs = _OVERVIEW_NEEDS[self.action]
+        given = self._given()
+        for name in needs:
+            if not (given[name] or "").strip():
+                raise _refused(f"{name} is required for {self.action}")
+        extra = [k for k, v in given.items() if v is not None and k not in (*needs, *(("relative_to",) if self.action == "move" else ()))]
+        if extra:
+            raise _refused(f"{', '.join(extra)} {'is' if len(extra) == 1 else 'are'} not used by {self.action}: send {', '.join(needs)}"
+                           + (" (and relative_to for before or after)" if self.action == "move" else ""))
+
+    def _values(self) -> None:
+        if len((self.description or "").strip()) > MAX_ABOUT:
+            raise _refused(f"description must be 1 to {MAX_ABOUT} characters")
+        if self.action == "add_from_library" and not WIDGET_ID.match(self.widget_id or ""):
+            raise _refused("widget_id must be a library widget ID as get_overview gives it (wg_ and ten hex digits)")
+
+    def _where_to(self) -> None:
+        if self.action != "move":
+            return
+        if self.position not in POSITIONS:
+            raise _refused(f"position must be one of {', '.join(POSITIONS)}")
+        near = self.position in ("before", "after")
+        if near and not (self.relative_to or "").strip():
+            raise _refused(f"relative_to is required for position {self.position}: the card to move it {self.position}")
+        if not near and self.relative_to is not None:
+            raise _refused(f"relative_to is only for position before or after, not {self.position}")
+
+    @model_validator(mode="after")
+    def _each_action_its_own(self) -> ChangeOverviewArgs:
+        if self.action not in OVERVIEW_ACTIONS:
+            raise _refused(f"action must be one of {', '.join(OVERVIEW_ACTIONS)}")
+        self._own_arguments()
+        self._values()
+        self._where_to()
+        return self

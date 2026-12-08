@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import asyncio
+import logging
 from dataclasses import dataclass
 
 from fastapi import APIRouter
@@ -14,15 +15,18 @@ from ..bid.manifest import Bid
 from ..bid.plan import plan
 from ..bid.steps import Listener
 from ..extract.pictures import PictureReader
-from ..ledger import BadRequest, NotFound
+from ..ledger import BadRequest, Ledger, NotFound
 from ..llm import CallLog
 from ..matrix import MatrixService
 from ..store import ResultStore
+from ..summaries import SummaryService, WidgetService
+from ..summaries.planner import plan_overview
 from .deps import BidDep, Config, Svc
 from .services import Services
 from .wire import JobStarted, JobView, PlanIn, PlanView, ProcessIn
 
 router = APIRouter()
+log = logging.getLogger(__name__)
 VOTES = (1, 3, 5)
 
 
@@ -41,18 +45,33 @@ class ReadingJob:
     votes: int | None
     model: str
 
+    async def _plan(self, ledger: Ledger, writer: SummaryService) -> None:
+        """Lay the Overview out (`plan_overview`) and write the widgets it added, with a service of this job: the app's own does not
+        survive the job's event loop. A failure is logged and the standard Overview stays, like a failed summary."""
+        try:
+            planned = await plan_overview(writer.model, ledger, writer.sections(ledger))
+            service = WidgetService(writer.model)
+            for widget_id in planned.to_write:
+                service.write(ledger, widget_id)
+            await service.wait_idle()
+        except Exception:
+            log.exception("laying out the Overview of %s failed; the standard Overview stays", self.bid.bid_id)
+
     async def _go(self, say: Listener) -> tuple[int, list[str]]:
-        log = CallLog()
+        calls = CallLog()
         ledger = self.svc.ledgers.of(self.bid)
-        writer = self.svc.models.writer(log)
+        writer = self.svc.models.writer(calls)
+        first_read = not any(d.result for d in self.bid.manifest().documents)  # a new bid: the Overview is laid out after its first read
 
         async def summarise() -> None:
             ledger.apply_documents()  # before the summaries, so they see what a later document changed
             await writer.build_missing(ledger)
+            if first_read:
+                await self._plan(ledger, writer)
 
-        client = self.svc.models.pictures(self.model, log)
+        client = self.svc.models.pictures(self.model, calls)
         pictures = PictureReader(client, self.svc.layout) if client is not None else None
-        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=log, after_build=summarise, pictures=pictures,
+        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=calls, after_build=summarise, pictures=pictures,
                          purposes=MatrixService(writer.model).roles)
         reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
         return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)

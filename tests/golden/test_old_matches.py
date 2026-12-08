@@ -1182,6 +1182,26 @@ def with_example_and_review(turn: dict) -> dict:
     return json.loads(text)
 
 
+OVERVIEW_TOOLS = ("get_overview", "change_overview")
+
+
+def _with_overview(obj):
+    """Every recorded tool list with the Overview's two tools after `ask_customer` (the last of the others), and `get_overview`
+    among the tools that read, which the explore prompt names (2026-12-08)."""
+    if isinstance(obj, dict):
+        return {k: _with_overview(v) for k, v in obj.items()}
+    if isinstance(obj, str):
+        return obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview); a tool that changes")
+    if not isinstance(obj, list):
+        return obj
+    out = [_with_overview(v) for v in obj]
+    names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
+    if "ask_customer" in names and "get_overview" not in names:
+        at = names.index("ask_customer") + 1
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in OVERVIEW_TOOLS]
+    return out
+
+
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
     # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
@@ -1189,7 +1209,7 @@ def test_scripted_chat_turn_matches():
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
         assert report["not_made"] == []
     without_document_map(now)
-    assert now == with_example_and_review(as_chatted_now(load.read("chat_turn")))
+    assert now == _with_overview(with_example_and_review(as_chatted_now(load.read("chat_turn"))))
 
 
 def test_durham_copy_is_the_stored_bid():

@@ -68,7 +68,7 @@ async def test_create_list_get_and_patch(c, root):
     assert (await c.post("/api/bids", json={})).status_code == 400  # no name at all
     assert (await c.post("/api/bids", json={"name": "x", "colour": "red"})).status_code == 400  # a field the API does not know
     [row] = (await c.get("/api/bids")).json()
-    assert set(row) == {"bid_id", "name", "customer", "due", "run", "documents", "facts", "modified"} and row["documents"] == 0
+    assert set(row) == {"bid_id", "name", "customer", "due", "run", "documents", "facts", "modified", "open_conflicts", "state", "reading", "status_line", "pinned"} and row["documents"] == 0
     assert (await c.get("/api/bids/ulster-county")).json() == made
     got = (await c.patch("/api/bids/ulster-county", json={"name": "Renamed", "team": [{"name": " Tom Okafor "}, {"name": "tom okafor"}]})).json()
     assert got["name"] == "Renamed" and got["team"] == [{"name": "Tom Okafor", "role": ""}]

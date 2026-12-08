@@ -21,6 +21,8 @@
         <version>/<hash>.json   the model's reading of one picture, by the hash of its image: read once, reused
       _widgets/
         library.json        the Overview widgets every bid can add
+      _chats/
+        home/               the Bids-page chat: current.json, one <session>.jsonl a conversation
 
 Every name that comes from outside is checked: one that would leave its folder raises `UnsafePath`.
 """
@@ -36,6 +38,7 @@ BIDS = "_bids"
 DOCS = "_docs"
 PICTURES = "_pictures"
 WIDGETS = "_widgets"
+CHATS = "_chats"
 
 
 @dataclass(frozen=True)
@@ -50,6 +53,11 @@ class BidPaths:
     def overview(self) -> Path:
         """How the bid's Overview is laid out: a view preference kept apart from the manifest."""
         return self.folder / "overview.json"
+
+    @property
+    def overview_plan(self) -> Path:
+        """How the assistant laid out the bid's Overview: role, whether the reader arranged it, why each card is there."""
+        return self.folder / "overview-plan.json"
 
     @property
     def widgets(self) -> Path:
@@ -220,6 +228,11 @@ class Layout:
         if not self.bids.is_dir():
             return []
         return sorted(p.name for p in self.bids.iterdir() if (p / "bid.json").is_file())
+
+    @property
+    def home_chat(self) -> Path:
+        """The Bids-page chat's conversation: the same files as a bid's `chat/`, kept apart from every bid."""
+        return self.root / CHATS / "home"
 
     @property
     def docs(self) -> Path:

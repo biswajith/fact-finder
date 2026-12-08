@@ -13,7 +13,7 @@ are never touched. Rules kept (DECISIONS 9.1, 9.1, 7.15):
 from __future__ import annotations
 
 import threading
-from collections.abc import Mapping, Sequence
+from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
 
 from ..bid import team
@@ -160,8 +160,9 @@ class Ledger:
             self._append([entries.make("undo", source, target=t) for t in targets])
             return self._fact(fact_id)
 
-    def undo(self, entry_id: str, source: str = "ui") -> None:
-        """Cancel one entry. An undo cannot itself be undone."""
+    def undo(self, entry_id: str, source: str = "ui", *, on_overview: Callable[[Rec], object] | None = None) -> None:
+        """Cancel one entry. An undo cannot itself be undone. For an `overview` entry `on_overview(entry)` puts the layout back first
+        (the ledger does not know the layout); when it raises, nothing is written."""
         with self.lock:
             log = self.log()
             target = next((e for e in log if e.get("id") == entry_id and e.get("op") != "undo"), None)
@@ -169,6 +170,8 @@ class Ledger:
                 raise NotFound(f"no correction {entry_id}")
             if entry_id in undone_ids(log):
                 raise Conflict("that correction is already undone")
+            if target.get("op") == "overview" and on_overview is not None:
+                on_overview(sub(target, "fields"))
             self._append([entries.make("undo", source, target=entry_id)])
             if target.get("op") == "reject_relation":
                 self._rebuild()
@@ -280,6 +283,16 @@ class Ledger:
         """One team decision about the matrix (`entries.MATRIX_DECISIONS`). It changes no fact; undone like any entry."""
         with self.lock:
             entry = entries.make("matrix", source, fields=entries.clean_matrix(fields), reason=reason)
+            self._append([entry])
+            return entry
+
+    # --- the Overview's layout ----------------------------------------------------------------
+
+    def change_overview(self, record: Rec, *, source: str) -> Rec:
+        """One change of the Overview layout (the record `summaries/arrange_ops.py` gives), kept as an entry so the Changes page
+        lists it and Undo is offered. It changes no fact and no summary; the layout was already changed by the caller."""
+        with self.lock:
+            entry = entries.make("overview", source, fields=entries.clean_overview(record))
             self._append([entry])
             return entry
 
@@ -464,7 +477,7 @@ class Ledger:
         if e.get("op") == "set_value":
             row["value_name"] = _value_name(e, state)
             row["description"] = _set_line(e, state)
-        elif e.get("op") in ("reject_relation", "ungroup", "matrix"):
+        elif e.get("op") in ("reject_relation", "ungroup", "matrix", "overview"):
             row["description"] = _describe(e)
         return row
 
@@ -496,6 +509,8 @@ class Ledger:
 def _describe(e: Rec) -> str:
     """A line for the corrections list about an entry that has no fact of its own."""
     f = sub(e, "fields")
+    if e.get("op") == "overview":
+        return entries.overview_words(f)
     if e.get("op") == "matrix":
         what = entries.MATRIX_DECISIONS.get(text(f, "what"), "Changed the matrix")
         name = text(f, "label") or text(f, "key").rsplit("|", 1)[-1]

@@ -44,10 +44,11 @@ def test_a_plan_is_shown_in_one_shape_whatever_it_was_stored_as():
     assert plan_shown(None) is None and plan_shown("text") is None
     assert plan_shown({}) == {"what_it_is": "", "must_show": [], "risks": [],
                               "split": {"decision": "", "reason": "", "at_part_level": [], "subsections": []}}
-    plan = {"what_it_is": "The answer", "must_show": [{"text": "It works", "labels": ["R1", 3]}, "loose"], "risks": ["late", 7],
+    plan = {"what_it_is": "The answer", "must_show": [{"text": "It works", "labels": ["R1", 3]}, "loose", {"headline": "Show it works", "text": "It works again", "labels": []}], "risks": ["late", 7],
             "split": {"decision": "split", "reason": "two topics", "at_part_level": ["C1"],
                       "subsections": [{"title": "A", "proposed": True, "labels": ["R1"]}, {"title": "B"}]}}
-    assert plan_shown(plan) == {"what_it_is": "The answer", "must_show": [{"text": "It works", "labels": ["R1"]}], "risks": ["late"],
+    assert plan_shown(plan) == {"what_it_is": "The answer", "must_show": [{"headline": "", "text": "It works", "labels": ["R1"]},
+                                                         {"headline": "Show it works", "text": "It works again", "labels": []}], "risks": ["late"],
                                 "split": {"decision": "split", "reason": "two topics", "at_part_level": ["C1"],
                                           "subsections": [{"title": "A", "proposed": True, "labels": ["R1"]},
                                                           {"title": "B", "proposed": False, "labels": []}]}}

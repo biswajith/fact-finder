@@ -68,7 +68,7 @@ warn_return_any = false
 # pydantic's BaseModel carries `Any` in its own signatures, which strict mode counts against every model: the argument models of
 # the chat's tools are the only place that uses it, and they write no `Any` themselves.
 [[tool.mypy.overrides]]
-module = "fact_extractor.chat.args"
+module = ["fact_extractor.chat.args", "fact_extractor.chat.home.args"]
 disallow_any_explicit = false
 disallow_any_decorated = false
 

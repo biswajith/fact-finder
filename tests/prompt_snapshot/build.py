@@ -202,6 +202,18 @@ def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
     out["widgets/refine-system"], out["widgets/refine-user"] = refine_system, refine_user
     out["widgets/table-system"] = w_table.TABLE_SYSTEM
     out["widgets/table-user"] = w_table.table_input("Every deadline, with its date", ["Deadline", "Date"], facts)  # type: ignore[arg-type]
+    _planned_overview(out)
+
+
+def _planned_overview(out: dict[str, str]) -> None:
+    """The planned Overview: the document-type cards' wording, and the library pick's system and a user message."""
+    from fact_extractor.summaries import planner
+    from fact_extractor.text.templates import load
+
+    out["widgets/planned-cards"] = load("fact_extractor.summaries", "prompts/planned-cards.md")
+    out["widgets/overview-pick-system"] = planner.OVERVIEW_PICK
+    found = {"wg_0123456789": ({"title": "Insurance levels", "about": "Every insurance level we must hold"}, 23)}
+    out["widgets/overview-pick-user"] = planner._pick_message(["Buyer information", "What the buyer told us"], found)  # type: ignore[arg-type]
 
 
 # --- the compliance matrix ----------------------------------------------------------------------
@@ -301,6 +313,17 @@ def _outline(out: dict[str, str]) -> None:
         out[f"outline/{name.lower().replace('_', '-')}.system"] = getattr(outline_texts, name)
 
 
+def _home(out: dict[str, str]) -> None:
+    """The Bids-page chat's prompts and its one tool (chat/home)."""
+    from fact_extractor.chat.home import bidtool, combine, lookups, portfolio
+
+    out["home/system"] = combine.HOME_SYSTEM
+    out["home/portfolio"] = portfolio.PORTFOLIO
+    out["home/combine"] = combine.COMBINE
+    out["home/bid-note"] = lookups.BID_NOTE
+    out["home/tool-specs"] = _json(bidtool.HOME_TOOL_SPECS)
+
+
 def _hashes(out: dict[str, str]) -> None:
     """The wording hashes stored with each answer (phase 1): they change exactly when a prompt does, and not when the words
     move from Python to markdown."""
@@ -326,7 +349,7 @@ def _hashes(out: dict[str, str]) -> None:
 
 
 PARTS: tuple[Callable[[dict[str, str]], None], ...] = (
-    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _outline, _eval, _hashes)
+    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _home, _outline, _eval, _hashes)
 
 
 def build() -> dict[str, str]:

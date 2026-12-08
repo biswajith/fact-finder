@@ -50,6 +50,8 @@ def _check(fields: Mapping[str, Json]) -> None:
         raise ValueError("name must not be empty")
     if "customer" in fields and not isinstance(fields["customer"], str):
         raise ValueError("customer must be text")
+    if "pinned" in fields and not isinstance(fields["pinned"], bool):
+        raise ValueError("pinned must be true or false")
 
 
 def _apply(m: Manifest, fields: Mapping[str, Json], *, due: str | None, team: list[Rec] | None) -> bool:
@@ -64,13 +66,15 @@ def _apply(m: Manifest, fields: Mapping[str, Json], *, due: str | None, team: li
         m.customer = str(fields["customer"] or "").strip()
     if "due" in fields:
         m.due = due
+    if "pinned" in fields:
+        m.pinned = fields["pinned"] is True
     if team is not None:
         m.team = team
     return rebuild
 
 
 def update(bid: Bid, fields: Mapping[str, Json]) -> bool:
-    """Apply the fields the caller sent (`name`, `customer`, `due`, `team`, `precedence`; a field it left out stays).
+    """Apply the fields the caller sent (`name`, `customer`, `due`, `team`, `precedence`, `pinned`; a field it left out stays).
     Returns whether the precedence order changed, which makes the facts need deriving again."""
     _check(fields)
     due = check_due(str(fields["due"]) if fields.get("due") is not None else None) if "due" in fields else None

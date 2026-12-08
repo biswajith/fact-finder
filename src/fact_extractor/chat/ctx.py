@@ -8,6 +8,7 @@ from dataclasses import dataclass, field
 from ..domain.records import Rec
 from ..ledger import Checker, Ledger
 from ..summaries import SummaryService
+from ..summaries.widget_service import WidgetService
 from .contents import Places
 from .log import TurnLog
 from .plan import Change, Step
@@ -54,4 +55,5 @@ class Ctx:
     sections_read: set[str] = field(default_factory=set)  # sections a search read whole this turn (its `section`, lower case): propose_plan with found false needs one
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)
+    widgets: WidgetService | None = None  # writes the Overview's widgets; None: the Overview's cards can be read and moved, not added
     build: Callable[[Rec], None] | None = None  # the outline tools show the outline as it is built (`outline/building.py`); set like progress

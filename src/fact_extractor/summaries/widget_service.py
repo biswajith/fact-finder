@@ -65,7 +65,7 @@ class WidgetService:
 
     # --- reading -----------------------------------------------------------------------------------
 
-    def _view(self, d: Rec, state: State, *, written: Rec, queue: _Queue) -> Rec:
+    def _view(self, d: Rec, state: State, *, written: Rec, queue: _Queue, counted: Rec | None = None) -> Rec:
         facts = w.select(sub(d, "scope"), state.facts)
         has = bool(text(written, "writeup_id") or text(written, "table_id") or text(written, "chart_id"))
         stale = has and (text(written, "input_hash") != _fingerprint(state, facts) or number(written, "version", 1) != number(d, "version", 1))
@@ -76,13 +76,16 @@ class WidgetService:
             "generated_at": text(written, "generated_at"), "stale": stale, "error": error if isinstance(error, str) else None,
             "writing": text(d, "id") in queue.queued or queue.running == text(d, "id"),
             "fact_count": len(facts), "sources": w.sources(facts),
+            "planned": text(d, "planned"), "changes": counted if text(d, "shape") == "changes" else None,
         }
 
     def view(self, ledger: Ledger) -> list[Rec]:
         state, bid = ledger.state(), ledger.bid
         written = sub(w.read_bid(bid), "written")
         queue = self._queue(bid)
-        return [self._view(d, state, written=sub(written, text(d, "id")), queue=queue) for d in w.on_bid(bid)]
+        defs = w.on_bid(bid)
+        counted = w.changes_counts(ledger.document_changes()) if any(text(d, "shape") == "changes" for d in defs) else None
+        return [self._view(d, state, written=sub(written, text(d, "id")), queue=queue, counted=counted) for d in defs]
 
     def one(self, ledger: Ledger, widget_id: str) -> Rec:
         found = next((v for v in self.view(ledger) if text(v, "id") == widget_id), None)
@@ -146,6 +149,8 @@ class WidgetService:
     def write(self, ledger: Ledger, widget_id: str) -> None:
         """Queue one widget to be written; it is written in the background."""
         d = w.find(ledger.bid, widget_id)
+        if text(d, "shape") == "changes":
+            raise BadRequest("the changes card is counted from what the documents changed: there is nothing to write")
         if text(d, "shape") not in w.WRITTEN:
             raise BadRequest("a pinned chart is not written again here: ask the chat to draw it again")
         queue = self._queue(ledger.bid)
@@ -179,6 +184,8 @@ class WidgetService:
             d = w.find(bid, widget_id)
         except NotFound:
             return  # taken off the bid while it waited
+        if text(d, "shape") not in w.WRITTEN:
+            return  # a pinned chart and the changes card are never written here
         state = ledger.state()
         facts = w.select(sub(d, "scope"), state.facts)
         try:

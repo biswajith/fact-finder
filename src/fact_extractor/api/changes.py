@@ -7,6 +7,7 @@ from fastapi import APIRouter
 
 from ..domain.records import Rec
 from ..ledger import BadRequest, Ledger
+from ..summaries import arrange_ops
 from .deps import BidDep, LedgerDep, Svc
 from .wire import ChangeView, Ok
 
@@ -37,6 +38,6 @@ async def list_changes(bid: BidDep, ledger: LedgerDep) -> list[ChangeView]:
 async def undo(bid: BidDep, ledger: LedgerDep, svc: Svc, *, change_id: str) -> Ok:
     if change_id.startswith(DOC_PREFIX):
         raise BadRequest("what a document changed cannot be undone as a whole; reject a link on the fact instead")
-    ledger.undo(change_id, source="ui")
+    ledger.undo(change_id, source="ui", on_overview=lambda record: arrange_ops.undo(bid, record))  # a stale move: Conflict, 409
     svc.summaries.notify_change(ledger)
     return Ok()

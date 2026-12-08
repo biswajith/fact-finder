@@ -8,7 +8,9 @@ An entry is one line of the append-only log:
 `set_value`, `retire` (only as a change of a choice on a team conflict: `target` is the team's `set_value`, which no longer
 sets the value, so the value follows the documents again; `fields` are `{key, doc_id, label}` of the document chosen),
 `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says which,
-`fields.key` names the block or row). Source `document` marks what the app wrote for a document issued after the team's
+`fields.key` names the block or row), and `overview` (a change to the Overview's layout made by the chat or the page: `fields` is
+the record `summaries/arrange_ops.py` gives, `{what, card, title, widget_id, before, after}`; it changes no fact or summary, and undoing it
+puts the layout back, which the API does, not the ledger). Source `document` marks what the app wrote for a document issued after the team's
 change (`Ledger.apply_documents`). Entries are never changed or removed, and the log is never re-sorted: its order carries
 meaning (a resolve comes before the edits its choice made).
 """
@@ -116,6 +118,55 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
             raise BadRequest("targets must be a list of places")
         out["targets"] = list(dict.fromkeys(t.strip() for t in targets if isinstance(t, str)))
     return out
+
+
+OVERVIEW_WHATS = ("hide", "show", "move", "add", "add_library")
+OVERVIEW_SPOT = ("col", "at")
+
+
+def _spot(raw: Json, name: str) -> Rec:
+    """Where a card was or is: a column (0 or 1) and a place in it, or both empty when it is hidden or not on the Overview."""
+    if not isinstance(raw, dict) or set(raw) != set(OVERVIEW_SPOT):
+        raise BadRequest(f"{name} must be {{col, at}}")
+    col, at = raw["col"], raw["at"]
+    if col is None and at is None:
+        return {"col": None, "at": None}
+    if isinstance(col, bool) or isinstance(at, bool) or not isinstance(col, int) or not isinstance(at, int) or col not in (0, 1) or at < 0:
+        raise BadRequest(f"{name} must be a column 0 or 1 and a place of 0 or more, or both empty")
+    return {"col": col, "at": at}
+
+
+def clean_overview(fields: Mapping[str, Json]) -> Rec:
+    """A change of the Overview layout, checked for shape (what it names is checked by `arrange_ops`)."""
+    extra = sorted(set(fields) - {"what", "card", "title", "widget_id", "before", "after"})
+    if extra:
+        raise BadRequest(f"an overview change has no {', '.join(extra)}")
+    what, card = text(fields, "what"), text(fields, "card").strip()
+    if what not in OVERVIEW_WHATS:
+        raise BadRequest(f"what must be one of {', '.join(OVERVIEW_WHATS)}")
+    if not card or not text(fields, "title").strip():
+        raise BadRequest("card and title must name the card")
+    widget_id = text(fields, "widget_id")
+    if widget_id not in ("", card) or (what in ("add", "add_library") and widget_id != card):
+        raise BadRequest("widget_id is empty or the card's own ID, and the card's ID for an added widget")
+    return {"what": what, "card": card, "title": text(fields, "title").strip(), "widget_id": widget_id,
+            "before": _spot(fields.get("before"), "before"), "after": _spot(fields.get("after"), "after")}
+
+
+def overview_words(fields: Mapping[str, Json]) -> str:
+    """One change of the Overview in words: "Overview: Scoring hidden", "Overview: Key dates moved to the top"."""
+    what, title = text(fields, "what"), text(fields, "title")
+    if what == "move":
+        after = fields.get("after")
+        col, at = (after.get("col"), after.get("at")) if isinstance(after, dict) else (None, None)
+        where = "to the top" if (col, at) == (0, 0) else f"to place {int(at) + 1} of the {'left' if col == 0 else 'right'} column" \
+            if isinstance(col, int) and isinstance(at, int) else "to another place"
+        return f"Overview: {title} moved {where}"
+    if what == "add":
+        return f"Overview: card '{title}' added"
+    if what == "add_library":
+        return f"Overview: library card '{title}' added"
+    return f"Overview: {title} {'hidden' if what == 'hide' else 'shown'}"
 
 
 def _known_fields(change: Json) -> None:

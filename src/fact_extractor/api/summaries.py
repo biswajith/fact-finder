@@ -9,7 +9,7 @@ from fastapi import APIRouter, Query
 
 from ..domain.records import as_list, items, recs, strs, text
 from ..ledger import BadRequest, listing
-from ..summaries import SECTIONS
+from ..summaries import BY_KEY, SECTIONS, arrangement
 from ..summaries import layout as overview_layout
 from ..summaries.widgets import card_ids
 from .deps import BidDep, LedgerDep, Svc
@@ -87,9 +87,15 @@ async def get_layout(bid: BidDep) -> OverviewLayoutView:
 
 @router.put("/api/bids/{bid}/overview/layout")
 async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
-    return OverviewLayoutView.model_validate(overview_layout.save(bid.paths, body.columns, body.hidden, widgets=card_ids(bid)))
+    kept = [k for k in arrangement.locked(bid) if k in body.hidden]
+    if kept:
+        raise BadRequest(f"{', '.join(BY_KEY[k].title for k in kept)} must stay shown on an Overview the assistant laid out: show the standard Overview if you need it hidden")
+    saved = overview_layout.save(bid.paths, body.columns, body.hidden, widgets=card_ids(bid))
+    arrangement.mark_arranged(bid)  # only a bid the assistant laid out has a sidecar: the planner only suggests from here
+    return OverviewLayoutView.model_validate(saved)
 
 
 @router.delete("/api/bids/{bid}/overview/layout")
 async def reset_layout(bid: BidDep) -> OverviewLayoutView:
+    bid.paths.overview_plan.unlink(missing_ok=True)  # the assistant's arrangement goes too: the bid is like any other again
     return OverviewLayoutView.model_validate(overview_layout.reset(bid.paths, card_ids(bid)))

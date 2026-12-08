@@ -286,7 +286,7 @@ def test_every_tool_has_a_schema_and_names_match():
                      "list_conflicts", "raise_conflict", "resolve_conflict", "get_summary", "facts_not_in_summary",
                      "generate_summary", "summarise", "get_matrix", "place_matrix_rows", "answer_matrix_rows",
                      "exclude_matrix_rows", "chart", "calendar", "outline", "get_outline", "answer_outline", "edit_outline", "table",
-                     "ask_customer"]
+                     "ask_customer", "get_overview", "change_overview"]
     json.dumps(TOOL_SPECS)
 
 

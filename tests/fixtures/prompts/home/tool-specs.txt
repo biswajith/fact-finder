@@ -1,0 +1,73 @@
+[
+ {
+  "type": "function",
+  "function": {
+   "name": "list_bids",
+   "description": "List the user's narrative proposals (bids) with what is known of each without reading its documents. Every argument is optional; with none, every narrative proposal is listed. names: only the narrative proposals whose name or ID contains one of these words, any letter case (1 to 10 words). status: reading (its documents are being read now), ready (it has facts) or documents (it has documents or none, and no facts yet). due_before: only those due before this date, written YYYY-MM-DD; a narrative proposal with no due date is left out. keys: standard keyed values to show for each, from this list only (up to 8): solicitation.number, proposal.due, questions.due, answers.issued, intent-to-bid.due, pre-proposal-meeting.date, shortlist.notice-date, presentations.date, award.date, contract.start, contract.term, contract.renewal-term, go-live.date, proposal.validity-period, proposal.page-limit, proposal.copies, budget.amount, payment.terms, termination.notice-period, warranty.period, retainage.rate, liquidated-damages.amount, performance-bond.amount, bid-bond.amount, general-liability-insurance.limit, professional-liability-insurance.limit, cyber-insurance.limit, price.weight, buyer.contact. Each narrative proposal gives its ID, name, customer, due date, status, documents, facts, open_conflicts and values_to_review (a count of keyed values a person must settle; both only when it is ready), and the keys asked for, each with its value, status and the fact IDs that state it, which you may cite as BID/FACT. A key with no value is left out. names that match nothing are listed in no_match. Use it to answer which narrative proposals exist, what is due when, and what is open; it cannot answer what a document says.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "names": {
+      "type": "array",
+      "description": "words of the narrative proposals' names or IDs, any letter case",
+      "items": {
+       "type": "string"
+      }
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "reading",
+       "ready",
+       "documents"
+      ],
+      "description": "only narrative proposals in this state"
+     },
+     "due_before": {
+      "type": "string",
+      "description": "a date written YYYY-MM-DD"
+     },
+     "keys": {
+      "type": "array",
+      "description": "standard keys, each one of the list in this tool's description",
+      "items": {
+       "type": "string",
+       "enum": [
+        "solicitation.number",
+        "proposal.due",
+        "questions.due",
+        "answers.issued",
+        "intent-to-bid.due",
+        "pre-proposal-meeting.date",
+        "shortlist.notice-date",
+        "presentations.date",
+        "award.date",
+        "contract.start",
+        "contract.term",
+        "contract.renewal-term",
+        "go-live.date",
+        "proposal.validity-period",
+        "proposal.page-limit",
+        "proposal.copies",
+        "budget.amount",
+        "payment.terms",
+        "termination.notice-period",
+        "warranty.period",
+        "retainage.rate",
+        "liquidated-damages.amount",
+        "performance-bond.amount",
+        "bid-bond.amount",
+        "general-liability-insurance.limit",
+        "professional-liability-insurance.limit",
+        "cyber-insurance.limit",
+        "price.weight",
+        "buyer.contact"
+       ]
+      }
+     }
+    },
+    "required": []
+   }
+  }
+ }
+]

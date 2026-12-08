@@ -156,12 +156,13 @@ class Manifest:
     team: list[Rec] = field(default_factory=list)
     precedence: list[str] | None = None
     documents: list[BidDocument] = field(default_factory=list)
+    pinned: bool = False  # starred on the Bids list; a manifest written before this was kept reads as false
 
     def to_json(self) -> Rec:
         precedence: Json = [*self.precedence] if self.precedence is not None else None
         return {"bid_id": self.bid_id, "name": self.name, "deal_id": self.deal_id, "created": self.created,
                 "customer": self.customer, "due": self.due, "team": [dict(t) for t in self.team],
-                "precedence": precedence, "documents": [d.to_json() for d in self.documents]}
+                "precedence": precedence, "documents": [d.to_json() for d in self.documents], "pinned": self.pinned}
 
     @classmethod
     def from_json(cls, raw: Rec) -> Manifest:
@@ -169,7 +170,7 @@ class Manifest:
         manifest = cls(text(raw, "bid_id"), text(raw, "name"), text(raw, "deal_id"), text(raw, "created"), text(raw, "customer"),
                    _opt_text(raw, "due"), rec_list(raw.get("team")),
                    [x for x in order if isinstance(x, str)] if isinstance(order, list) else None,
-                   [BidDocument.from_json(d) for d in rec_list(raw.get("documents"))])
+                   [BidDocument.from_json(d) for d in rec_list(raw.get("documents"))], flag(raw, "pinned"))
         labels.fill(manifest.documents)
         return manifest
 
@@ -287,7 +288,7 @@ def _fact_count(path: Path) -> int:
 
 
 def list_bids(layout: Layout) -> list[Rec]:
-    """Every bid, newest first: `{bid_id, name, customer, due, run, documents, facts, modified}`. `run` is the path
+    """Every bid, newest first: `{bid_id, name, customer, due, pinned, run, documents, facts, modified}`. `run` is the path
     the web app opens, empty until the bid has a fact list."""
     rows: list[tuple[float, Rec]] = []
     for bid_id in layout.bid_ids():
@@ -300,7 +301,7 @@ def list_bids(layout: Layout) -> list[Rec]:
         built = facts.is_file()
         mtime = max(bid.paths.manifest.stat().st_mtime, facts.stat().st_mtime if built else 0)
         rows.append((mtime, {
-            "bid_id": m.bid_id, "name": m.name, "customer": m.customer, "due": m.due,
+            "bid_id": m.bid_id, "name": m.name, "customer": m.customer, "due": m.due, "pinned": m.pinned,
             "run": f"_bids/{m.bid_id}" if built else "", "documents": len(m.documents), "facts": _fact_count(facts),
             "modified": datetime.fromtimestamp(mtime, timezone.utc).isoformat(timespec="seconds"),
         }))

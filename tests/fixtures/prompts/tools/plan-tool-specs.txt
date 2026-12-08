@@ -1134,6 +1134,71 @@
  {
   "type": "function",
   "function": {
+   "name": "get_overview",
+   "description": "Read the Overview's cards: each one's key, title, whether it is shown or hidden, its column (left or right) and place in it, whether it is always shown (the assistant laid the Overview out and the card may not be hidden), and where it came from (built-in, assistant, reader, or library). It also lists the library's widgets: widget_id, title, whether it is already on the Overview, and how many facts of this bid it would show.",
+   "parameters": {
+    "type": "object",
+    "properties": {},
+    "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "change_overview",
+   "description": "Change the Overview's layout; the customer can undo each change on the Changes page. action says which: hide or show (card: a key from get_overview), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the key of another shown card), add_from_library (widget_id: a library widget from get_overview), add_widget (description: what the new card should show, in the customer's words). Send only the arguments of the action you chose. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden. add_widget and add_from_library refuse a card that would show no fact of this bid.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "action": {
+      "type": "string",
+      "enum": [
+       "add_widget",
+       "add_from_library",
+       "hide",
+       "show",
+       "move"
+      ],
+      "description": "add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; move: a shown card"
+     },
+     "card": {
+      "type": "string",
+      "description": "the key of the card (a built-in's, or a widget's ID) as get_overview gives it; for hide, show and move"
+     },
+     "description": {
+      "type": "string",
+      "description": "for add_widget: what the card should show, in the customer's words, 1 to 600 characters"
+     },
+     "widget_id": {
+      "type": "string",
+      "description": "for add_from_library: the ID of a library widget as get_overview gives it (wg_ and ten hex digits)"
+     },
+     "position": {
+      "type": "string",
+      "enum": [
+       "first",
+       "last",
+       "before",
+       "after"
+      ],
+      "description": "for move: first (top of the left column), last (foot of the shorter column), or before or after the card relative_to"
+     },
+     "relative_to": {
+      "type": "string",
+      "description": "for move before or after: the key of another shown card"
+     }
+    },
+    "required": [
+     "action"
+    ],
+    "description": "Each action takes its own arguments and no others; a missing or extra one is refused by name."
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
    "name": "update_plan",
    "description": "Update this turn's plan: mark steps done by number, and/or replace every step not yet done with new ones.",
    "parameters": {

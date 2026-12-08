@@ -164,7 +164,7 @@ the model writes one row per event, and code checks its date and time against th
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:35` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:299` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:300` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
      A keyed value should go through `set_value` (D 9.2). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
@@ -207,7 +207,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    (`src/fact_extractor/bid/process.py:315-316` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
-     (`src/fact_extractor/bid/manifest.py:259` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
+     (`src/fact_extractor/bid/manifest.py:260` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
      **NOT APP: deployment**, unless the server crashed, which nothing on disk records (**UNCLEAR**, G2). The user
      reads the document again (this spends its tokens again) or removes it.
    - "the document has no text": T1 step 1 (scanned).
@@ -224,7 +224,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
-     (`src/fact_extractor/bid/manifest.py:262-265` `def release_interrupted`). Then it can be read again or removed.
+     (`src/fact_extractor/bid/manifest.py:263-266` `def release_interrupted`). Then it can be read again or removed.
    - The server has been up the whole time and the job never ends: hung inside the process. Calls time out after 120 s
      and rate limits back off 5 times (`src/fact_extractor/llm/retry.py:20-24` `class RetryPolicy`), so a read does
      not take an hour. **APP**, and **UNCLEAR** on the cause: no job record exists on disk (G2). A restart releases it.
@@ -253,9 +253,9 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
 | "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
-| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:73-78` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
-| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:84-85` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
-| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:90-91` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
+| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:92-97` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
+| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:103-104` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
+| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:109-110` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 

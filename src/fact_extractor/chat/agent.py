@@ -11,6 +11,7 @@ from ..ledger import Checker, Ledger
 from ..llm import ChatClient
 from ..settings import Settings
 from ..summaries import SummaryService
+from ..summaries.widget_service import WidgetService
 from .plan import Planning
 from .sessions import ChatStore
 from .vectors import Vectors
@@ -27,6 +28,7 @@ class Agent:
     checker: Checker | None = None
     settings: Settings | None = None  # read from the environment at each turn when not given
     vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only
+    widgets: WidgetService | None = None  # writes the Overview's widgets, for the tools that add a card; None: none can be added
 
     @property
     def store(self) -> ChatStore:
