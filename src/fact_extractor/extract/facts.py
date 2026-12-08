@@ -3,14 +3,15 @@ its citations, and the contradictions (Q facts) with the status they give the fa
 
 A fact is one coded unit plus the units labelled as its continuation (at most `CONTINUATION_REACH` units back).
 Its ID is a hash of the document and the unit: it does not move with the code, the wording or the run.
-`mandatory` and `desirable` are read from the main unit's own wording in code (`text.modal`).
+`mandatory` and `desirable` are read from the main unit's own wording in code (`text.modal`). A fact flagged `example`
+(a worked example, DECISIONS 3.16) asks nothing of the bidder: it gets neither those flags nor a key and value.
 """
 
 from __future__ import annotations
 
 from collections import Counter
 from collections.abc import Mapping, Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 
 from ..domain import ids as _ids
 from ..domain.names import mention_key
@@ -142,6 +143,14 @@ def fact_mentions(g: Group, voted: Mapping[str, Voted]) -> list[str]:
     return list(out.values())
 
 
+def _flags_and_key(v: Voted, main_text: str) -> tuple[list[str], Voted]:
+    """The fact's flags and the votes it keeps its key and value from. The modal flags come from the main unit alone, so
+    they do not move when a continuation joins or leaves. An example states no term: no modal flag, no key, no value."""
+    if "example" in v.flags:
+        return list(v.flags), replace(v, key="", value="", key_votes=[])
+    return modal_flags(v.label, main_text) + v.flags, v
+
+
 def label_records(groups: Sequence[Group], doc: Tagged, statements: Parsed, *, deal_id: str, run_id: str,
                   pb: Playbook, voted: Mapping[str, Voted] | None = None) -> list[FactRecord]:
     """The facts of the coded units. `voted` (every unit's votes) gives a fact the names its continuations mention;
@@ -153,14 +162,13 @@ def label_records(groups: Sequence[Group], doc: Tagged, statements: Parsed, *, d
         v = g.voted
         units = [doc.anchors[UnitId(i)] for i in g.ids]
         shown = fact_text(g.main, g.ids, statements.statements, texts=texts, sections=sections, named=statements.named)
+        flags, keyed = _flags_and_key(v, texts[g.main])
         out.append(FactRecord(
             fact_id=fact_id(doc.doc_id, g.main), deal_id=deal_id, doc_id=doc.doc_id, run_id=run_id,
             category=v.label, also=v.also, text=shown.text, text_from=shown.text_from,
             source_text=" ".join(u.text for u in units), citations=[citation(doc.doc_id, u) for u in units],
-            # From the main unit alone, so the flag does not move when a continuation joins or leaves.
-            flags=modal_flags(v.label, doc.anchors[UnitId(g.main)].text) + v.flags,
-            votes=list(v.votes), agreement=f"{Counter(v.votes)[v.label]}/{len(v.votes)}",
-            origin="LABEL", keyed=v, playbook=pb.name, mentions=fact_mentions(g, voted or {}),
+            flags=flags, votes=list(v.votes), agreement=f"{Counter(v.votes)[v.label]}/{len(v.votes)}",
+            origin="LABEL", keyed=keyed, playbook=pb.name, mentions=fact_mentions(g, voted or {}),
             uses=[citation(doc.doc_id, doc.anchors[UnitId(u)]) for u in shown.uses], refused=shown.refused,
         ))
     return out

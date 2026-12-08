@@ -21,7 +21,7 @@ from datetime import datetime, timezone
 
 from ..bid.manifest import Bid
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, is_replaced, items, number, recs, strs, sub, text
+from ..domain.records import Rec, is_example, is_replaced, items, number, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import BadRequest, NotFound
 from ..store import Layout, read_json_or, write_json
@@ -35,7 +35,8 @@ MAX_COLUMNS = 5
 MAX_COLUMN = 40
 REFRESH = ("on_open", "by_hand")
 SOURCES = {1: "the RFP and addenda", 2: "the call", 3: "the team", 4: "our notes"}
-FLAGS = {  # the flags a widget may pick facts by, as DEFINE and REFINE are told them (playbooks/shared/flags.md)
+FLAGS = {  # the flags a widget may pick facts by, as DEFINE and REFINE are told them (playbooks/shared/flags.md); never
+    # `example`: an example feeds no widget (`select`)
     "post-award": "only the winner is bound by it: it applies after the contract is awarded",
     "mandatory": "the buyer requires it",
     "desirable": "the buyer would like it, but does not require it",
@@ -104,8 +105,8 @@ def _fits(f: Rec, scope: Rec) -> bool:
 
 def select(scope: Rec, facts: Sequence[Rec]) -> list[Rec]:
     """The facts a widget is written from, in document order: the named ones for a pinned widget, else those its categories
-    and words fit. Deleted and replaced facts never join (DECISIONS 10.8)."""
-    live = [f for f in facts if not f.get("deleted") and not is_replaced(f)]
+    and words fit. Deleted and replaced facts never join (DECISIONS 10.8), nor an example: it is no requirement (3.16)."""
+    live = [f for f in facts if not f.get("deleted") and not is_replaced(f) and not is_example(f)]
     ids = set(strs(scope, "fact_ids"))
     chosen = [f for f in live if text(f, "fact_id") in ids] if ids else [f for f in live if _fits(f, scope)]
     return chosen[:MAX_FACTS]

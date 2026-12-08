@@ -15,7 +15,7 @@ from ..bid.labels import name_of
 from ..bid.ladder import NOT_RESTATED, STALE
 from ..bid.manifest import BidDocument, Manifest
 from ..bid.order import issue_order
-from ..domain.records import Rec, is_replaced, recs, strs, sub, text
+from ..domain.records import Rec, as_list, is_replaced, rec_list, recs, strs, sub, text
 from .replay import State
 from .voices import voice
 
@@ -96,13 +96,52 @@ def _entry(state: State, d: BidDocument, *, at: str, changed: list[tuple[Rec, Re
     return {"doc_no": d.no, "doc_id": d.doc_id, "label": name_of(d), "at": at, "values": values, "replaced": replaced,
             "removed": removed, "kept": _kept(state, d.doc_id), "stale": stale.get(d.doc_id, 0), "added": len(added),
             "settled": [{"id": c["id"], "title": c["title"]} for c in state.conflicts if text(c, "closed_by") == d.doc_id],
-            "raised": raised}
+            "raised": raised, "corrections": as_list(_corrections(state, d.doc_id))}
+
+
+_CHOSEN = {0: "applied", 1: "kept", 2: "asked the buyer"}  # the options of a team conflict (`bid.team`), in order
+
+
+def _correction_status(c: Rec) -> str:
+    if c["status"] == "open":
+        return "asked"
+    option = sub(c, "resolution").get("option")
+    if not isinstance(option, int) or isinstance(option, bool):
+        return "kept"  # an answer of the team's own, or a later document settled it: the team's value was not retired
+    return _CHOSEN.get(option, "applied")
+
+
+def _corrections(state: State, doc_id: str) -> list[Rec]:
+    """The team corrections this document was weighed against (its team conflicts): `{conflict_id, title, key | fact_id,
+    ours, theirs, status}`, `status` "applied", "asked", "kept" or "asked the buyer"."""
+    out: list[Rec] = []
+    for c in state.conflicts:
+        opts = rec_list(c.get("options"))
+        if c.get("origin") != "team" or text(c, "doc_id") != doc_id or len(opts) < 2:
+            continue
+        change = next(iter(rec_list(opts[0].get("changes"))), {})
+        if change.get("op") == "retire":
+            about: Rec = {"key": text(change, "key")}
+            theirs = _their_values(state, c)
+        else:
+            about, theirs = {"fact_id": text(change, "fact_id")}, text(opts[0], "text")
+        out.append({"conflict_id": text(c, "id"), "title": text(c, "title"), **about, "ours": text(opts[1], "text"),
+                    "theirs": theirs, "status": _correction_status(c)})
+    return out
+
+
+def _their_values(state: State, c: Rec) -> str:
+    """The value or values the document gives the key: those of its facts on the key that are not replaced (else all of them),
+    each once, joined with "or". Not the first option's text, which on a disputed key is a sentence about the documents."""
+    facts = [f for i in strs(c, "fact_ids") if (f := state.get(i)) is not None]
+    values = [text(f, "value") for f in ([f for f in facts if not is_replaced(f)] or facts) if text(f, "value")]
+    return " or ".join(dict.fromkeys(values))
 
 
 def _is_documents(c: Rec) -> bool:
     """A conflict between documents (`conflicts.json`) or between the buyer's sources for a key; not a fact that contradicts
-    itself, and not one the team or the chat raised."""
-    return c["kind"] == "document" or c.get("origin") == "key"
+    itself, not one the team or the chat raised, and not a team correction (`corrections` lists those)."""
+    return (c["kind"] == "document" and c.get("origin") != "team") or c.get("origin") == "key"
 
 
 def _said(state: State, conflict: Rec, *, own: set[str], docs: Sequence[BidDocument]) -> list[str]:
@@ -133,7 +172,8 @@ def document_changes(state: State, manifest: Manifest, at: Mapping[str, str] | N
     the keyed facts it replaced the place of but gave no value for, which stay current (`{key, name, value, fact_id}`). `replaced` are the other facts it replaced
     (`{fact_id, text, by_fact_id, by_text}`), `removed` those it removed, `stale` how many facts it left partly replaced,
     `added` how many facts it adds, `settled` the conflicts it settled and `raised` the open conflicts that hold a fact of
-    its own, between documents or sources of a key (`{id, title, said}`: `said` is who said each, from `voices`)."""
+    its own, between documents or sources of a key (`{id, title, said}`: `said` is who said each, from `voices`).
+    `corrections` are the team corrections it was weighed against (`_corrections`)."""
     docs = issue_order(manifest)
     order = [d.doc_id for d in docs]
     changed = [c for c in _changed(state) if c[2] in order]

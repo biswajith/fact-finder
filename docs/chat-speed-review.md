@@ -1,7 +1,9 @@
 # Chat speed and cost review (2026-12-03)
 
 What in the chat's planner and execution can change to make a turn faster and cheaper, measured where a measurement was
-affordable, and a plan. Nothing here is built into the product: no file under `src/` changed. The POC code is in
+affordable, and a plan. When written, nothing here was built into the product. Status (2026-12-07): item 5 (phase 0) and
+item 7 are done, phase 1's items 3a to 3c are built but not measured, and phase 2 was tried and dropped; the rest is not
+built. Of the POC files in section 8, `analyze.py` and `habits.py` are not in the repo. The POC code is in
 `poc/chatspeed/`, the POC cases in `evals/chat/speed-*.yaml`.
 
 Read with [CHAT.md](CHAT.md) (the design) and [DECISIONS.md](DECISIONS.md) section 9 (why each rule exists). An earlier

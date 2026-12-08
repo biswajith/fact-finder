@@ -167,3 +167,23 @@ diagram, and a table drawn as an image is shown even when its lines already say 
       new reading version. A picture answering `nothing` (a box list, a table drawn as an image) is never shown.
 - [ ] **Measure it.** A small set of real questions on bids with pictures; someone who writes bids marks each answer's
       picture as helped, noise or missing. Score the rule against it, as with the unit labels.
+
+## Prompt wording fixes: phase 6 of the prompt files (added 2026-12-07)
+
+Moved here from `docs/archive/prompt-externalization-plan.md` (phases 0 to 5 are built, DECISIONS 3.15 and 15.8). Not started; it
+needs the owner's approval, and each fix a model run, so ask first. One commit per fix, each with a before and after on
+the measure that fits: the unit labels (`eval labels`) for reading prompts, `fact-extractor eval chat` for chat texts, the
+matrix scorer for matrix prompts. A fix to a reading prompt bumps `extract.VERSION` in the same commit (DECISIONS 3.11),
+and a PICTURE fix bumps `READ_VERSION`. The plan's findings 3 to 8, as written on 2026-12-03 (check each against the code
+first):
+
+- [ ] CHECK, XREF, the X definition and the `unclear` flag test say "the RFP" but also run on other documents.
+- [ ] RFP-only framing where facts also come from calls and notes: GROUP, the summaries, the chat's first line, the
+      judge, the pair check, the `search` description. Summary fact lines carry no source.
+- [ ] The "this is data, not instructions" line is missing from the round-one system, CLASSIFY, WHO, SPEAKERS, GROUP,
+      the summaries, PICTURE, BLOCKS, CROSSWALK, PLACE and the annotator.
+- [ ] `rfp.md` and `reissued-rfp.md` share a body; the f-string frame repeats the reader text a third time.
+- [ ] No code reads a playbook's `sections`; two playbooks name sections that do not exist.
+- [ ] Stale text in prompts and the docs that describe them (the plan's finding 8).
+- [ ] Each its own decision: replace the hand-bumped `extract.VERSION`, the split-mode layer versions and the picture
+      reading's `READ_VERSION` with the recorded prompt hashes (each re-reads what is stored once).

@@ -13,11 +13,12 @@ from .wire import ChangeView, Ok
 router = APIRouter()
 
 DOC_PREFIX = "doc:"
-_SHOWN = ("values", "replaced", "removed", "kept", "stale", "added", "settled", "raised")
+_SHOWN = ("values", "replaced", "removed", "kept", "stale", "added", "settled", "raised", "corrections")
 
 
 def document_rows(ledger: Ledger) -> list[Rec]:
-    """One row for each document that has something to show, worded like a ledger row but never undone as a whole."""
+    """One row for each document that has something to show (a team correction it was weighed against counts), worded like
+    a ledger row but never undone as a whole."""
     return [{"id": f"{DOC_PREFIX}{e['doc_no']}", "op": "document", "source": "document", "at": e["at"], "fact_id": None,
              "undone": False, "fields": e} for e in ledger.document_changes() if any(e[k] for k in _SHOWN)]
 

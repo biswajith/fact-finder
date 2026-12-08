@@ -6,14 +6,15 @@ their changes (25f8f7c:docs/rewrite/steps/04-bid-ledger.md).
 | xref        | XREF verification (a Q fact)                                 | `q:<fact id>`              |
 | relate      | a held reference RELATE found no target for (a Q fact)       | `q:<fact id>`              |
 | ladder      | level-1 documents issued together, a lower level that        | `d:` + sha1(facts, reason) |
-|             | disagrees, a user-edited fact replaced, an unfound target,   |                            |
-|             | a plan that breaks a rule (RELATE's BREAKS, or RULES)        |                            |
+|             | disagrees, an unfound target, a plan that breaks a rule      |                            |
+|             | (RELATE's BREAKS, or RULES)                                  |                            |
 | pair        | the bid pair check                                           | `d:` + sha1(facts, reason) |
 | key         | two buyer values for one key                                 | `d:` + sha1(facts, reason) |
+| team        | a document read after a team correction says otherwise       | `d:` + sha1(facts, reason) |
 | consistency | the add/edit check (chat or UI)                              | `k_` + 8 hex digits        |
 | raised      | the chat agent                                               | `k_` + 8 hex digits        |
 
-An option's changes are ledger changes (`edit`, `delete`, `set_value`). An option whose words promise something carries
+An option's changes are ledger changes (`edit`, `delete`, `set_value`, `retire`). An option whose words promise something carries
 the change that does it (DECISIONS 9.11); an option that only keeps things as they are has none.
 """
 
@@ -26,7 +27,7 @@ from ..domain.facts import Conflict, ConflictOption, ConflictOrigin
 from ..domain.records import Rec, flag, items, rec_list, text
 from ..domain.types import ConflictId, FactId, Json
 
-DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key")  # derived by the build, with `d:` IDs
+DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key", "team")  # derived by the build, with `d:` IDs
 CUSTOM_LABEL = "Custom answer"
 
 

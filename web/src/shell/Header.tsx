@@ -4,7 +4,7 @@ import { Link, useNavigate, useSearchParams } from 'react-router';
 import { useBids } from '../api/queries';
 import styles from './Shell.module.css';
 
-/** The brand, the one bid switcher and, inside a bid, the button that opens the assistant (`?chat=1`) on any page. */
+/** The brand, the one bid switcher and, inside a bid, the button that opens or closes the assistant (`?chat=1`; the bid frame keeps it open across pages). */
 export function Header({ bidId }: { bidId?: string }) {
   const navigate = useNavigate();
   const bids = useBids();

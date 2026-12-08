@@ -55,3 +55,19 @@ def test_a_document_left_extracting_by_a_stopped_server_is_released(tmp_path):
     assert release_interrupted(layout) == []  # nothing left to release
     remove_document(bid, stuck.no)
     assert [x.no for x in bid.manifest().documents] == [kept.no]
+
+
+def test_a_document_without_added_at_counts_from_its_files_time_and_without_a_file_is_left_out(tmp_path):
+    import os
+
+    from fact_extractor.bid.manifest import added_times
+
+    bid = create_bid(Layout(tmp_path), "Times")
+    raw = bid.manifest().to_json()
+    raw["documents"] = [{"no": 1, "doc_id": "KEPT", "file": "1_k.pdf", "file_name": "k.pdf", "added_at": "2026-11-01T00:00:00Z"},
+                        {"no": 2, "doc_id": "FILE", "file": "2_f.pdf", "file_name": "f.pdf"},
+                        {"no": 3, "doc_id": "NONE", "file": "3_n.pdf", "file_name": "n.pdf"}]
+    write_json(bid.paths.manifest, raw)
+    bid.put_file("2_f.pdf", b"x")
+    os.utime(bid.paths.file("2_f.pdf"), (1796463000, 1796463000))  # 2026-12-05T09:30:00Z
+    assert added_times(bid, bid.manifest()) == {"KEPT": "2026-11-01T00:00:00Z", "FILE": "2026-12-05T09:30:00Z"}

@@ -14,6 +14,10 @@ current value:
    - The buyer against the buyer (levels 1 and 2 holding different figures) needs a person. The document's value stands
      until then.
    - Values without figures that differ (several contacts) are not rivals: they are listed.
+3. Several in one document (`overloaded`). When one buyer document (level 1) gives a key two or more values that are not
+   the same and that hold figures, the key names several things there (a limit per part): those values are listed
+   ("several in one document") and are no rivals. Calls and notes are not covered: a speaker revises a figure. When no
+   other claim is left, the key's status is "several" and it has no single value.
 
 The facts are not changed: each stays a record of what its source said. A reader who needs the value reads the key; a
 change to the value is one write to the key (the ledger's `set_value`).
@@ -48,6 +52,7 @@ class Claim:
     fact_id: str
     level: int
     issued: str  # the issue date of its document, to rank inside a level
+    doc_id: str  # its document, to find a document that gives the key several values
     tentative: bool = False
 
 
@@ -161,8 +166,9 @@ def settle(key: str, claims: Sequence[Claim]) -> Rec:
 
     Returns {key, thing, attribute, value, status, reason, fact_ids, other}. `status` is "" when the sources agree,
     "auto_resolved" when the ranking or a stated date chose, "needs_review" when a person must, "tentative" when every
-    source gives the value as not final. `other` lists the values that do not stand, each with its facts and `why`:
-    "outranked", "open" (the rival a person must choose against), "placeholder" or "listed"."""
+    source gives the value as not final (and "several" from `values`, see there). `other` lists the values that do not
+    stand, each with its facts and `why`: "outranked", "open" (the rival a person must choose against), "placeholder",
+    "listed" or (from `values`) "several in one document"."""
     groups = _groups(claims)
     attribute = key.rsplit(".", 1)[-1]
     specific = [g for g in groups if g.dated]
@@ -178,18 +184,60 @@ def settle(key: str, claims: Sequence[Claim]) -> Rec:
             "status": status, "reason": reason, "fact_ids": [*win.fact_ids], "other": other}
 
 
-def values(facts: Sequence[Rec], issued: Mapping[str, str] | None = None) -> list[Rec]:
-    """The current value of every key the facts carry, in key order. `facts` are fact records (those deleted or
-    replaced by a later document give no claim); `issued` maps a doc_id to its issue date."""
+SEVERAL = "several in one document"
+
+
+def _claims(facts: Sequence[Rec], issued: Mapping[str, str] | None) -> dict[str, list[Claim]]:
+    """The claims of every key: facts deleted or replaced by a later document give none."""
     when = issued or {}
     claims: dict[str, list[Claim]] = {}
     for f in facts:
         if not text(f, "key") or not text(f, "value") or flag(f, "deleted") or is_replaced(f):
             continue
+        doc_id = text(f, "doc_id")
         claims.setdefault(text(f, "key"), []).append(Claim(
-            text(f, "value"), text(f, "fact_id"), number(f, "level") or 1, when.get(text(f, "doc_id"), ""),
+            text(f, "value"), text(f, "fact_id"), number(f, "level") or 1, when.get(doc_id, ""), doc_id,
             "tentative" in items(f, "flags")))
-    return [settle(k, claims[k]) for k in sorted(claims)]
+    return claims
+
+
+def _overloading(claims: Sequence[Claim]) -> set[str]:
+    """The level-1 documents whose claims fall into two or more groups, one of them with figures."""
+    by_doc: dict[str, list[Claim]] = {}
+    for c in claims:
+        if c.level == 1:
+            by_doc.setdefault(c.doc_id, []).append(c)
+    return {d for d, cs in by_doc.items() if len(gs := _groups(cs)) >= 2 and any(g.has_figures for g in gs)}
+
+
+def overloaded(facts: Sequence[Rec]) -> dict[str, set[str]]:
+    """For each key, the documents that overload it (see the module text); keys no document overloads are left out."""
+    return {k: docs for k, cs in _claims(facts, None).items() if (docs := _overloading(cs))}
+
+
+def _settle_key(key: str, claims: Sequence[Claim]) -> Rec:
+    """`settle`, after the claims of a document that overloads the key are taken out and listed."""
+    docs = _overloading(claims)
+    if not docs:
+        return settle(key, claims)
+    several: list[Json] = [{"value": g.value, "fact_ids": [*g.fact_ids], "why": SEVERAL}
+                           for d in sorted(docs) for g in _groups([c for c in claims if c.doc_id == d])]
+    left = [c for c in claims if c.doc_id not in docs]
+    if left:
+        got = settle(key, left)
+        return {**got, "other": [*rec_list(got.get("other")), *several]}
+    return {"key": key, "thing": title(key.rsplit(".", 1)[0]), "attribute": title(key.rsplit(".", 1)[-1]), "value": "",
+            "status": "several", "reason": "One buyer document gives several values: the key names several things there.",
+            "fact_ids": [], "other": several}
+
+
+def values(facts: Sequence[Rec], issued: Mapping[str, str] | None = None) -> list[Rec]:
+    """The current value of every key the facts carry, in key order. `facts` are fact records (those deleted or
+    replaced by a later document give no claim); `issued` maps a doc_id to its issue date. The claims of a document that
+    overloads a key do not compete: they are listed as "several in one document", and with nothing else left the key's
+    status is "several", with no value."""
+    claims = _claims(facts, issued)
+    return [_settle_key(k, claims[k]) for k in sorted(claims)]
 
 
 def key_conflict(value: Mapping[str, Json]) -> Conflict | None:

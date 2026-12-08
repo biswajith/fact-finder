@@ -21,7 +21,7 @@ from collections.abc import Collection, Mapping, Sequence
 
 from ..domain.facts import Conflict
 from ..domain.ids import prompt_hash
-from ..domain.records import Rec, is_q, is_replaced, number, rec_list, strs, text
+from ..domain.records import Rec, is_example, is_q, is_replaced, number, rec_list, strs, text
 from ..domain.types import Json
 from ..extract import CallSpec, Config, Executor
 from ..llm import LLMClient
@@ -41,7 +41,7 @@ _LINE = re.compile(r"^\s*P(\d+)\s*\|\s*(R\d+(?:\s*,\s*R\d+)*)\s*$", re.M)
 
 
 def _current(f: Rec) -> bool:
-    return not is_q(f) and not is_replaced(f)
+    return not is_q(f) and not is_replaced(f) and not is_example(f)
 
 
 def plans(facts: Sequence[Rec]) -> list[Rec]:

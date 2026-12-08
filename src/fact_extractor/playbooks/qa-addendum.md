@@ -5,7 +5,7 @@ reads: a question-and-answer addendum to an RFP
 authority: buyer
 role: change
 codes: [B, C, G, X, D, S, E, R]
-flags: [post-award, risk, unclear, precedence]
+flags: [post-award, risk, unclear, precedence, example]
 precedence: [X, G, D, S, E, C, R, B]
 calls: [LABEL, STATE, CHECK, XREF, RELATE]
 relations: [REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES, NONE]

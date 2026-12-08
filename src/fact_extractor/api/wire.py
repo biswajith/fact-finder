@@ -8,6 +8,7 @@ change) names the fields the pages read and lets the rest through: the pipeline 
 
 from __future__ import annotations
 
+import builtins
 from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, model_validator
@@ -453,30 +454,179 @@ class OutlinePartView(Wire):
     kind: str  # section, form, attachment or table
     proposed: bool  # the outline proposes this part; the buyer's documents do not name it
     returned_as: list[str]  # how the buyer wants it returned
-    items: int  # the requirements, criteria and gates placed in it
+    items: int  # the requirements and pass/fail conditions answered in full in it
+    mentioned: int  # those only mentioned in it, answered in full in another part
+    criteria: int  # the evaluation statements that score it
 
 
 class OutlineOptionView(Wire):
-    key: str
-    label: str
+    key: str  # "1" to "4"; a part key in an outline made before questions carried their changes
+    label: str  # what choosing it means
+    changes: bool  # choosing it changes the outline; false: the outline is left as it is
+    did: str  # what choosing it does to the outline; empty when it changes nothing
 
 
 class OutlineQuestionView(Wire):
     finding: str  # names the question when it is answered
     question: str
+    found: str  # what the check found; empty in an older outline
+    buyer_words: list[str]  # the buyer's words on each side, exact quotes; empty in an older outline
+    why_open: str  # why the buyer's documents do not settle it; empty in an older outline
     options: list[OutlineOptionView]
 
 
 class OutlineAnswerView(Wire):
     question: str
     answer: str  # the option's label or the customer's words
+    changed: bool  # false: the answer left the outline as it is, and no new outline was stored
+
+
+class OutlineConflictView(Wire):
+    """An open conflict of the bid that holds an item of the outline, looked up when the outline is read: a settled one is gone."""
+
+    id: str  # the conflict's ID, as the Conflicts page lists it
+    title: str
+    internal: bool  # a fact of it comes from a call or deal notes: the download names its ID only
+    labels: list[str]  # the outline's items its facts are in
+    parts: list[str]  # where those items are answered or mentioned: part keys, then group keys, then "whole"
 
 
 class OutlineCountsView(Wire):
-    items: int  # everything the outline sorted: requirements, criteria and gates
-    left_out: int  # left out on purpose, with a reason
-    sending: int  # about packaging and sending the response, for the bid manager
-    not_placed: int  # placed in no part
+    items: int  # requirements and pass/fail conditions, a twin once; evaluation statements are not counted (each part has its own count)
+    left_out: int  # of those items, left out on purpose, with a reason
+    sending: int  # of those items, about packaging and sending the response, for the bid manager
+    not_placed: int  # of those items, placed in no part
+
+
+class OutlineInstructionView(Wire):
+    """One of the customer's instructions kept with the outline: a change in their words, or an answer that changed the outline. Its
+    words are handed back to the outline's agent, which applies it again, when the outline is made again."""
+
+    id: str  # "I1", "I2", …
+    words: str  # the customer's words; for an answer, the question and the answer they gave
+    source: Literal["words", "answer"]
+    at: str  # when it was given, ISO seconds
+    state: Literal["applied", "not applied", "withdrawn"]
+    reason: str  # why it is not applied; empty otherwise
+    did: list[str]  # what its changes did the last time it changed the outline, in words
+    guidance: list[str]  # the keys of the parts whose plan follows it
+    withdrawn_at: str = ""  # when it was withdrawn, ISO seconds; empty when it was not
+
+
+class OutlineItemView(Wire):
+    """A requirement, pass/fail condition or evaluation statement of the outline, as one place shows it."""
+
+    label: str  # R1, G1, C1, …
+    list: Literal["requirement", "gate", "criterion", ""]  # empty: a label the record does not list
+    text: str
+    same_as: str  # the label of its twin (a requirement on exactly the facts of a pass/fail condition); empty when none
+    main: str  # where it is answered in full: a part key, a group key or "whole"
+    places: builtins.list[str]  # every place it is answered or mentioned at
+    status: str
+    reason: str  # why it was left out, needs no response, is for sending or was not placed
+    say: str  # what the part's plan says to write for it; empty outside a part or with no plan
+    nothing_to_write: bool  # the part's plan says nothing is to be written for it
+    conflicts: builtins.list[str]  # the IDs of the open conflicts its facts are in
+    fact_ids: builtins.list[str]  # its facts, in the record's order; empty for a label the record does not list
+
+
+class OutlinePlanItemView(Wire):
+    text: str
+    labels: list[str]
+
+
+class OutlineSubsectionView(Wire):
+    title: str
+    proposed: bool
+    labels: list[str]
+
+
+class OutlineSplitView(Wire):
+    decision: Literal["split", "no split", ""]
+    reason: str
+    at_part_level: list[str]  # the labels answered at the part's own level when it is split
+    subsections: list[OutlineSubsectionView]
+
+
+class OutlinePlanView(Wire):
+    what_it_is: str
+    must_show: list[OutlinePlanItemView]
+    risks: list[str]
+    split: OutlineSplitView
+
+
+class OutlineFileView(Wire):
+    """A file the part is returned as."""
+
+    name: str
+    purpose: str
+    parts: list[str]
+    why: str
+
+
+class OutlineGuidanceView(Wire):
+    id: str  # the instruction's ID
+    words: str  # the customer's exact words
+
+
+class OutlinePartPageView(Wire):
+    key: str
+    title: str
+    kind: str  # section, form, attachment or table
+    proposed: bool  # the outline proposes this part; the buyer's documents do not name it
+    limit: str
+    group: str  # the key of its volume group; empty when none
+    purpose: str  # what it is for
+    buyer_words: str
+    returned_as: list[OutlineFileView]
+    tables: list[str]
+    items: list[OutlineItemView]  # answered here in full
+    also: list[OutlineItemView]  # only mentioned here; `main` is where each is answered in full
+    criteria: list[OutlineItemView]  # the evaluation statements that score it
+    plan: OutlinePlanView | None
+    plan_faults: list[str]  # the checks its plan failed
+    guidance: list[OutlineGuidanceView]  # the customer's instructions for it, in their words
+
+
+class OutlineGroupView(Wire):
+    key: str
+    title: str
+    parts: list[str]  # its part keys, in order
+    rules: list[OutlineItemView]  # what applies to all of its parts
+
+
+class OutlineDueView(Wire):
+    value: str
+    source: Literal["document", "team", "internal"]  # a buyer's document, set by the team, or our own records
+    doc: str
+    set_on: str  # the day the team set it; empty otherwise
+
+
+class OutlinePageOut(Wire):
+    """The bid's latest outline in full: what the outline page draws."""
+
+    id: str
+    about: str
+    created: str
+    version: int  # 1: made before evaluation statements, mentions and purposes were kept; they read as empty
+    stale: bool  # the bid's items, their places, its parts or the due date changed since it was made
+    editable: str  # empty when it can be changed in words; else why not and what to do instead
+    answerable: bool  # its questions can be answered (it is up to date and was made with answers)
+    due: OutlineDueView | None
+    parts: list[OutlinePartPageView]  # in the order of the response
+    groups: list[OutlineGroupView]  # the volumes, in order
+    whole: list[OutlineItemView]  # what applies to the whole response
+    whole_criteria: list[OutlineItemView]  # the evaluation statements that score the whole response
+    sending: list[OutlineItemView]  # packaging and sending
+    left_out: list[OutlineItemView]
+    no_response: list[OutlineItemView]  # needs no response, for the team to check
+    not_criteria: list[OutlineItemView]  # evaluation statements found not to score anything
+    not_placed: list[OutlineItemView]
+    questions: list[OutlineQuestionView]  # the open ones
+    answers: list[OutlineAnswerView]
+    conflicts: list[OutlineConflictView]  # in the order the bid lists its conflicts
+    instructions: list[OutlineInstructionView]  # every one given in this outline's chain, withdrawn ones too
+    counts: OutlineCountsView
 
 
 class OutlineOut(Wire):
@@ -485,10 +635,13 @@ class OutlineOut(Wire):
     id: str
     about: str
     created: str
+    latest: bool  # it is the bid's latest outline (the one the outline page shows)
     parts: list[OutlinePartView]
     questions: list[OutlineQuestionView]  # the open ones
-    answers: list[OutlineAnswerView]  # the questions the customer answered on the way to this outline; empty for an older one
+    answers: list[OutlineAnswerView]  # the questions the customer answered on the way to this outline, then those of it answered with no change
     answerable: bool  # this is the bid's latest outline and one of its questions can be answered
+    conflicts: list[OutlineConflictView]  # in the order the bid lists its conflicts
+    instructions: list[OutlineInstructionView]
     counts: OutlineCountsView
     changes: int  # edits the repair made
     faults: int  # steps that failed
@@ -499,7 +652,7 @@ class ValueNowView(Wire):
 
     key: str
     value: str
-    status: str  # decided (set by a person or the chat), auto_resolved, needs_review, ...
+    status: str  # decided (set by a person or the chat), auto_resolved, needs_review, under_review, ... (never several: no current value)
 
 
 class FactView(Open):
@@ -589,7 +742,7 @@ class VoiceView(Wire):
 
 class ConflictView(Open):
     id: str
-    origin: str
+    origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
     kind: str
     title: str
     description: str = ""
@@ -614,18 +767,33 @@ class SourceView(Wire):
     level: int
 
 
+class EarlierView(Open):
+    """A value the key had before (DECISIONS 7.5): who set it, when and why ("" when it came from the documents), and the
+    document whose choice retired it when it was the team's ("" otherwise)."""
+
+    value: str
+    replaced_at: str = ""
+    status: str = ""
+    entry_id: str | None = None
+    source: str = ""  # ui, chat, or "" from the documents
+    at: str = ""
+    reason: str = ""
+    retired_by: str = ""
+
+
 class ValueView(Open):
     key: str
     thing: str
     attribute: str
-    value: str
-    status: str
+    value: str  # "" when status is several
+    status: str  # "", auto_resolved, needs_review, tentative, several, decided, under_review
     reason: str
     fact_ids: list[str]
     sources: list[SourceView]
     other: list[Blob]
-    earlier: list[Blob]
+    earlier: list[EarlierView]
     entry_id: str | None
+    review: str | None = None  # under_review: the open team conflict that weighs a document against the team's value
     conflict: ConflictView | None
 
 
@@ -635,7 +803,7 @@ class ValuesView(Wire):
 
 class ChangeView(Open):
     id: str
-    op: str
+    op: str  # a log op (edit, set_value, resolve, retire, ...), or "document": `fields` is then what it changed, `corrections` too
     at: str = ""
     source: str = ""
     reason: str = ""

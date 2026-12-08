@@ -1,9 +1,12 @@
 """Replay: the effective facts and conflicts, from the build and the log. Pure: no file, no model.
 
 `replay(base, log, ...)` starts from the facts the build wrote and applies the live entries of the log in order, one handler
-for each op. An edit or delete that came from resolving a raised conflict only counts while that resolve entry is live, so
-reopening a conflict takes its changes back with it. The log is never re-sorted. `before` holds, for every edit entry (undone
-ones too), the values it replaced at that point, and for every live set_value entry the value it replaced.
+for each op. An edit, delete, set_value or retire that came from resolving a conflict only counts while that resolve entry
+is live, so reopening a conflict takes its changes back with it. The log is never re-sorted. `before` holds, for every edit
+entry (undone ones too), the values it replaced at that point, and for every live set_value entry the value it replaced.
+
+A team conflict (`bid.team`) shows only while its correction is live and still the newest of its key or fact; while one is
+open on a value the team set, the value's status is "under_review" and `review` names the conflict.
 """
 
 from __future__ import annotations
@@ -12,9 +15,10 @@ import copy
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
+from ..bid import team
 from ..bid.conflicts import CUSTOM_LABEL, conflict_json, document_from_json, option_from_json, raised_conflict, source_conflict
+from ..bid.team import choice_owners
 from ..domain.facts import ConflictOrigin
-from ..domain.ledger import live_entries
 from ..domain.records import Rec, items, rec_list, recs, strs, sub, text
 from ..domain.types import Json
 from .entries import EDITABLE
@@ -43,28 +47,6 @@ class State:
 
     def conflict(self, conflict_id: str) -> Rec | None:
         return next((c for c in self.conflicts if c["id"] == conflict_id), None)
-
-
-def choice_owners(log: Sequence[Rec]) -> dict[str, str]:
-    """The edits, deletes and set values that came from choosing an option of a conflict, each with the `resolve` entry
-    that made it: the one logged before it for the same conflict. A conflict can be resolved, reopened and resolved again;
-    each change belongs to the resolve before it."""
-    latest: dict[str, str] = {}
-    owners: dict[str, str] = {}
-    for e in log:
-        cid = text(e, "conflict_id")
-        if e.get("op") == "resolve":
-            latest[cid] = text(e, "id")
-        elif e.get("op") in ("edit", "delete", "set_value") and cid:
-            owners[text(e, "id")] = latest.get(cid, "")
-    return owners
-
-
-def without_orphans(log: Sequence[Rec], live: Sequence[Rec]) -> list[Rec]:
-    """Drop the changes that came from choosing an option of a conflict when the choice itself is no longer live."""
-    live_ids = {text(e, "id") for e in live}
-    orphans = {change for change, choice in choice_owners(log).items() if choice not in live_ids}
-    return [e for e in live if text(e, "id") not in orphans]
 
 
 def _blank(rec: Rec) -> Rec:
@@ -97,13 +79,14 @@ def _user_fact(entry: Rec, base: Sequence[Rec], cite: Citer | None) -> Rec:
 
 def _settle(c: Rec) -> None:
     """A conflict a later buyer document settled shows as resolved, unless the user had already resolved it: then it shows
-    open again, because the answer they chose may no longer hold."""
+    open again, because the answer they chose may no longer hold. A team conflict already chosen stays chosen: the later
+    document is weighed against the team's value on its own."""
     if c["kind"] != "document" or not c["closed_by"]:
         return
     if c["status"] == "open":
         c["status"] = "resolved"
         c["resolution"] = {"option": None, "label": f"Settled by {c['closed_by']}", "text": "", "at": ""}
-    elif c["acknowledged"] != c["closed_by"]:  # the user chose before this document settled it
+    elif c["origin"] != "team" and c["acknowledged"] != c["closed_by"]:  # the user chose before this document settled it
         c["previous_resolution"] = c["resolution"]
         c["status"], c["resolution"], c["note"] = "open", None, "A later document changes this"
 
@@ -117,6 +100,31 @@ def _settle_key(c: Rec, values: Sequence[Rec]) -> None:
     if v is not None and v["status"] == "decided":
         c["status"] = "resolved"
         c["resolution"] = {"option": None, "label": "The value was set", "text": text(v, "value"), "at": ""}
+
+
+def _close_team(c: Rec, facts: Mapping[str, Rec]) -> None:
+    """A team conflict whose document's facts a later document all replaced is closed by that one (`team.replacer`)."""
+    if c.get("origin") != "team" or c["closed_by"]:
+        return
+    own = [f for i in strs(c, "fact_ids") if (f := facts.get(i)) is not None and text(f, "doc_id") == text(c, "doc_id")]
+    if not own or not all("replaced" in items(f, "flags") for f in own):
+        return
+    by = [d for f in own if (d := team.replacer(f, facts)) and d != text(c, "doc_id")]
+    if by:
+        c["closed_by"] = by[0]
+
+
+def _mark_review(values: Sequence[Rec], conflicts: Mapping[str, Rec], live: Sequence[Rec]) -> None:
+    """A value the team set with a team conflict open on it is under review, with the conflict's ID."""
+    keyed = {text(e, "id"): text(sub(e, "fields"), "key") for e in live if e.get("op") == "set_value"}
+    open_on: dict[str, str] = {}
+    for c in conflicts.values():
+        key = keyed.get(team.entry_of(c), "") if c.get("origin") == "team" and c["status"] == "open" else ""
+        if key:
+            open_on.setdefault(key, text(c, "id"))
+    for v in values:
+        if v["key"] in open_on and v["status"] == "decided":
+            v["status"], v["review"] = "under_review", open_on[v["key"]]
 
 
 def _document_conflict(raw: Rec) -> Rec:
@@ -146,7 +154,7 @@ class _Replay:
     def __init__(self, base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None, derived: Sequence[Rec],
                  issued: Mapping[str, str]) -> None:
         self.log, self.cite, self.issued = log, cite, issued
-        self.live = without_orphans(log, live_entries(list(log)))
+        self.live = team.in_force(log)
         self.live_ids = {text(e, "id") for e in self.live}
         self.before: dict[str, Rec] = {}
         self.base = list(base)
@@ -163,6 +171,8 @@ class _Replay:
                 c = conflict_json(source_conflict(q, linked))
                 out[text(c, "id")] = c
         for raw in derived:
+            if raw.get("origin") == "team" and not team.in_view(raw, self.live):
+                continue  # its correction was undone, a newer one replaced it, or another choice retired it
             if raw.get("id") and any(f in self.facts for f in strs(raw, "fact_ids")):
                 out[text(raw, "id")] = _document_conflict(raw)
         return out
@@ -178,11 +188,13 @@ class _Replay:
         for c in self.conflicts.values():
             if c["kind"] == "source" and strs(c, "fact_ids")[0] in self.facts:
                 c["title"] = self.facts[strs(c, "fact_ids")[0]]["text"]
+            _close_team(c, self.facts)
             _settle(c)
         ordered = document_order(list(self.facts.values()))
         values = current_values(ordered, self.live, self.issued, before=self.before)
         for c in self.conflicts.values():
             _settle_key(c, values)
+        _mark_review(values, self.conflicts, self.live)
         gone = {text(f, "fact_id") for f in ordered if f["deleted"]}
         shown = [c for c in self.conflicts.values() if not (c["kind"] == "source" and strs(c, "fact_ids")[0] in gone)]
         shown.sort(key=lambda c: c["status"] != "open")
@@ -293,4 +305,4 @@ def replay(base: Sequence[Rec], log: Sequence[Rec], *, cite: Citer | None = None
     return _Replay(base, log, cite=cite, derived=derived, issued=issued or {}).run()
 
 
-__all__ = ["Citer", "State", "replay", "without_orphans"]
+__all__ = ["Citer", "State", "choice_owners", "replay"]

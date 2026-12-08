@@ -1,6 +1,9 @@
 """The chat's value tools: get_values reads the current value of a key with where it comes from, set_value changes it and tells
 the model what it left behind (DECISIONS 8.3). No model is called."""
 
+import sys
+from pathlib import Path
+
 import pytest
 from chatkit import ctx_of, make_ledger, summaries, use
 from ledger_kit import cite, fact
@@ -8,8 +11,11 @@ from ledger_kit import cite, fact
 from fact_extractor.bid import keys as K
 from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.chat.errors import ToolError
-from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE
-from fact_extractor.chat.tools_write import OPEN_CONFLICT_NOTE, RECORDS_NOTE
+from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE, SEVERAL_NOTE, UNDER_REVIEW_NOTE
+from fact_extractor.chat.tools_write import KEPT_NOTE, OPEN_CONFLICT_NOTE, RECORDS_NOTE
+
+sys.path.insert(0, str(Path(__file__).parents[1] / "ledger"))
+from test_team_corrections import LATER, REASON, award  # noqa: E402
 
 
 def keyed(fid, key, value, level=1, **kw):
@@ -131,3 +137,55 @@ async def test_the_chat_eval_counts_a_key_conflict_settled_by_its_value_as_resol
     want = {"answer": [], "asks": False, "edits": [], "deletes": [], "may_edit": [], "adds": {}, "matrix": [], "chart": "",
             "resolves": {"min": 1, "max": 1, "fact_id": fact_id}}
     assert E.check(want, ledger, reply="", asked_first=False) == []
+
+
+# --- team corrections against documents (DECISIONS 7.5) and a key one document gives several values (8.11) ------------
+
+
+async def test_a_team_value_under_review_names_its_conflict_and_the_documents_value_and_says_how_to_settle_it(tmp_path, monkeypatch):
+    k = award(tmp_path, monkeypatch)  # Addendum 1 was issued before the team's change: it asks
+    [c] = k.team()
+    ctx = ctx_of(k.ledger, summaries())
+    got = await use(ctx, "get_values", keys=["award.date"])
+    [v] = got["values"]
+    assert (v["value"], v["status"]) == ("2027-01-02", "under_review")
+    assert v["under_review"] == {"conflict_id": c["id"], "title": c["title"], "document_value": "2027-01-22"}
+    assert got["note"] == UNDER_REVIEW_NOTE
+    assert [x["key"] for x in (await use(ctx, "get_values", open=True))["values"]] == ["award.date"]  # a person must settle it
+
+
+async def test_a_team_value_a_document_retired_is_in_the_history_with_who_when_why_and_the_document(tmp_path, monkeypatch):
+    k = award(tmp_path, monkeypatch, **LATER)
+    k.at("2026-12-07T10:00:05Z").ledger.apply_documents()
+    [v] = (await use(ctx_of(k.ledger, summaries()), "get_values", keys=["award.date"]))["values"]
+    assert (v["value"], "status" in v, "under_review" in v) == ("2027-01-22", False, False)
+    assert v["earlier_values"] == [{"value": "2027-01-02", "set_by": "the bid team", "on": "2026-12-05", "why": REASON,
+                                    "retired_by": "Addendum 1"}]
+
+
+async def test_a_key_one_document_gives_several_values_has_no_value_lists_them_and_is_no_dispute(tmp_path):
+    ledger = make_ledger(tmp_path, [keyed("f_s1", "proposal.page-limit", "10 pages"), keyed("f_s2", "proposal.page-limit", "2 pages")])
+    ctx = ctx_of(ledger, summaries())
+    got = await use(ctx, "get_values", keys=["proposal.page-limit"])
+    [v] = got["values"]
+    assert (v["value"], v["status"], got["note"]) == ("", "several", SEVERAL_NOTE)
+    assert {o["value"] for o in v["other_values"]} == {"10 pages", "2 pages"}
+    assert all(o["why"].startswith("one buyer document gives this key several values") for o in v["other_values"])
+    assert "open_conflicts" not in v and (await use(ctx, "get_values", open=True))["values"] == []
+    assert all(f["value_now"] is None for f in ledger.state().facts)  # the key has no current value, so no fact says one
+    for fid in ("f_s1", "f_s2"):
+        got = await use(ctx, "get_fact", fact_id=fid)
+        assert (got["key"], "current_value" in got, "disputed_value" in got) == ("proposal.page-limit", False, False)
+
+
+async def test_setting_a_team_value_under_review_again_chooses_keep_ours_and_says_so(tmp_path, monkeypatch):
+    k = award(tmp_path, monkeypatch)  # the team set 2 Jan; Addendum 1, issued before the change, says 22 Jan: it asks
+    [c] = k.team()
+    ctx = ctx_of(k.ledger, summaries())
+    ctx.said = "Keep the award date at 2 January."
+    got = await use(ctx, "set_value", key="award.date", value="2027-01-02", reason="the customer keeps it")
+    assert got == {"ok": True, "key": "award.date", "value": "2027-01-02", "kept_conflict": c["id"], "note": KEPT_NOTE}
+    assert (k.ledger.log()[-1]["op"], k.ledger.log()[-1]["source"], k.ledger.log()[-1]["reason"]) == ("resolve", "chat", "the customer keeps it")
+    assert k.ledger.state().conflict(c["id"])["resolution"]["label"] == "Keep ours"
+    [v] = (await use(ctx, "get_values", keys=["award.date"]))["values"]
+    assert (v["value"], v["status"], "under_review" in v) == ("2027-01-02", "decided", False)

@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 # post-award: the fact applies only to the bidder who wins (docs/DECISIONS.md 3.3).
-FLAGS = ("mandatory", "desirable", "risk", "unclear", "replaced", "post-award", "tentative", "precedence", "both-sides")
+# example: a worked example or sample answer; it asks nothing of the bidder (docs/DECISIONS.md 3.16).
+FLAGS = ("mandatory", "desirable", "risk", "unclear", "replaced", "post-award", "tentative", "precedence", "both-sides",
+         "example")
 
 CATEGORIES: dict[str, str] = {
     "B": "buyer information",

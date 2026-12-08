@@ -30,7 +30,7 @@ def durham(tmp_path: Path) -> tuple[Bid, Ledger, View]:
 
 
 def item(key: str, kind: str, text: str, places: tuple[str, ...] = ()) -> Item:
-    return Item(key, kind, "", text, (), (), "", "matrix", places, "matrix" if places else "")
+    return Item(key, kind, "", text, (), (), "", "matrix", places)
 
 
 def small() -> Gathered:

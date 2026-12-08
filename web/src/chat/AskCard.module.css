@@ -1,5 +1,9 @@
 .card { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-2) var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--sunken); font-size: var(--font-sm); }
 .question { font-weight: 600; }
+.about { display: flex; flex-direction: column; gap: var(--space-1); margin: 0; }
+.line dt { display: inline; font-weight: 600; }
+.line dt::after { content: ": "; }
+.line dd { display: inline; margin: 0; }
 .options { display: flex; flex-direction: column; gap: var(--space-2); }
 .option { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); }
 .detail { color: var(--text-muted); }

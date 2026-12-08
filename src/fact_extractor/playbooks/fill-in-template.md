@@ -5,7 +5,7 @@ reads: a fill-in form from the buyer
 authority: buyer
 role: base
 codes: [S, R, C, D, E, B]
-flags: [post-award, risk, unclear]
+flags: [post-award, risk, unclear, example]
 precedence: [D, S, E, C, R, B]
 calls: [LABEL, STATE, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]

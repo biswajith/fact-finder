@@ -1,20 +1,38 @@
 import { Link } from 'react-router';
 import type { Value } from '../api/types';
 import { factsLink, labelOf } from '../lib/factsView';
-import { hasOpenValueConflict, whyWords, worthALook } from '../lib/valuesView';
+import { earlierWords, hasOpenValueConflict, reviewLink, whyWords, worthALook } from '../lib/valuesView';
 import { Chip, LevelChip, StatusChip } from '../ui/Chip';
 import { SetValueButton } from './SetValueDialog';
 import styles from './ValuesPage.module.css';
 
+/** The value's status; a value under review links to the team conflict it waits on. */
+function Status({ v, bid }: { v: Value; bid: string }) {
+  const review = reviewLink(bid, v);
+  if (!review) return <StatusChip status={v.status} />;
+  return <Link to={review} className={styles.badge} aria-label="Under review: open its conflict"><StatusChip status={v.status} /></Link>;
+}
+
+/** The values the key had before, oldest first, each with who set it, when, why, and the document that retired it. */
+function History({ v }: { v: Value }) {
+  if (v.earlier.length === 0) return null;
+  return (
+    <ul className={styles.history} aria-label="Earlier values">
+      {v.earlier.map((e, i) => <li key={i}><del>{e.value}</del> <span className={styles.reason}>{earlierWords(e)}</span></li>)}
+    </ul>
+  );
+}
+
 function Current({ v, bid }: { v: Value; bid: string }) {
   return (
     <div className={styles.current}>
-      <span className={styles.value}>{v.value}</span>
+      {v.value && <span className={styles.value}>{v.value}</span>}
       <span className={styles.flags}>
-        <StatusChip status={v.status} />
+        <Status v={v} bid={bid} />
         {hasOpenValueConflict(v) && v.conflict && <Link to={`/bids/${bid}/conflicts?id=${encodeURIComponent(v.conflict.id)}`} className={styles.badge}><Chip tone="bad">Conflict</Chip></Link>}
       </span>
       {v.reason && <span className={styles.reason}>{v.reason}</span>}
+      <History v={v} />
     </div>
   );
 }

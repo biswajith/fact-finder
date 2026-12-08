@@ -15,7 +15,7 @@ from collections import Counter
 from collections.abc import Sequence
 
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, items, text
+from ..domain.records import Rec, is_example, items, text
 from ..domain.types import Json
 from ..llm import CompletionClient
 from ..text.templates import load
@@ -39,16 +39,21 @@ def json_object(raw: str) -> Rec:
     return data
 
 
+def _counted(facts: Sequence[Rec]) -> list[Rec]:
+    """The facts a widget can draw on: not deleted, and not a worked example (it never feeds a widget, `widgets.select`)."""
+    return [f for f in facts if not f.get("deleted") and not is_example(f)]
+
+
 def categories_block(facts: Sequence[Rec]) -> str:
-    """The categories the model may pick, with how many of the bid's facts each has."""
-    counts = Counter(text(f, "category") for f in facts if not f.get("deleted"))
+    """The categories the model may pick, with how many of the bid's facts each has (examples left out)."""
+    counts = Counter(text(f, "category") for f in _counted(facts))
     return "\n".join(f"{code}: {name} ({counts.get(code, 0)} {'fact' if counts.get(code, 0) == 1 else 'facts'} on this bid)"
                      for code, name in CATEGORIES.items())
 
 
 def flags_block(facts: Sequence[Rec]) -> str:
-    """The flags the model may pick facts by, with what each means and how many of the bid's facts have it."""
-    counts = Counter(x for f in facts if not f.get("deleted") for x in items(f, "flags"))
+    """The flags the model may pick facts by, with what each means and how many of the bid's facts have it (examples left out)."""
+    counts = Counter(x for f in _counted(facts) for x in items(f, "flags"))
     return "\n".join(f"{flag}: {meaning} ({counts.get(flag, 0)} {'fact' if counts.get(flag, 0) == 1 else 'facts'} on this bid)"
                      for flag, meaning in FLAGS.items())
 

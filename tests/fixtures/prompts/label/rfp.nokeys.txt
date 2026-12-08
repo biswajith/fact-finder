@@ -8,6 +8,6 @@ LABEL is one of:
 - = when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
 - - when the unit states no point.
 A unit that makes two separate points of two categories gets both codes joined by +, the main one first, for example X+D. This is rare.
-flags is empty or a comma-separated list of: post-award, risk, unclear. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
+flags is empty or a comma-separated list of: post-award, risk, unclear, example. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
 Read each unit with the units around it before you label it.
 After the last line write: END|number of lines

@@ -1,5 +1,5 @@
 import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react';
-import { ActionButton, Button, Content, Heading, InlineAlert, ProgressCircle, TextArea } from '@adobe/react-spectrum';
+import { ActionButton, Button, Content, Heading, InlineAlert, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import { useChat, useClearChat } from '../api/chatQueries';
 import type { ChatMessage, Planning } from '../lib/chatEvents';
@@ -10,18 +10,20 @@ import type { AskActions } from './AskCard';
 import { OutlineAnsweringContext, type OutlineAnswering } from './outlineAnswering';
 import { ConflictRefs, Message, shownOf } from './Message';
 import { PlanTray, Tools } from './PlanViews';
+import { currentLine } from '../lib/chatStream';
 import { busyLabel, carriedOutPlans, planOf, type PlanShown } from '../lib/planView';
-import { useChatStream } from './useChatStream';
+import { useChatDraft, useSharedChatStream, type ChatStream } from './ChatStreamContext';
+import { Busy, Progress } from './Working';
 
 const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?', 'Do any conflicts need my choice?', 'List the facts I have changed.'];
 
-interface Props { bid: string; draft: string; onClose: () => void }
+interface Props { bid: string; onClose: () => void }
 
 /** What "None of these" puts in the message box, so the customer sees where to write which one they meant. */
 const NONE_OF_THESE = 'None of these. I meant ';
 
-function Composer({ disabled, sending, draft, box, none, onSend }: { disabled: boolean; sending: boolean; draft: string; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
-  const [input, setInput] = useState(draft);
+function Composer({ disabled, sending, box, none, onSend }: { disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
+  const { text: input, set: setInput } = useChatDraft();
   useEffect(() => {
     if (!none) return;
     setInput(NONE_OF_THESE);
@@ -31,7 +33,7 @@ function Composer({ disabled, sending, draft, box, none, onSend }: { disabled: b
       el?.setSelectionRange(NONE_OF_THESE.length, NONE_OF_THESE.length);
     });
     return () => cancelAnimationFrame(frame);
-  }, [none, box]);
+  }, [none, box, setInput]);
   const submit = () => { if (input.trim() && !sending && !disabled) { onSend(input.trim()); setInput(''); } };
   return (
     <div className={styles.form}>
@@ -77,7 +79,7 @@ function Failure({ error, onDismiss }: { error: string; onDismiss: () => void })
 }
 
 /** The conversation: stored messages, the answer arriving, and what went wrong. A plan waiting for a yes is in the tray, not here. */
-function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat: ReturnType<typeof useChatStream>; noKey: boolean; waiting: ChatMessage | null; onNone: () => void }) {
+function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat: ChatStream; noKey: boolean; waiting: ChatMessage | null; onNone: () => void }) {
   const history = useChat(bid);
   const { pending, error, send, dismiss } = chat;
   const log = useRef<HTMLDivElement>(null);
@@ -107,11 +109,11 @@ function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat
 }
 
 /** The chat of a bid: the conversation, and the box to write in. */
-export function ChatPanel({ bid, draft, onClose }: Props) {
+export function ChatPanel({ bid, onClose }: Props) {
   const history = useChat(bid);
   const status = useStatus();
   const clear = useClearChat(bid);
-  const chat = useChatStream(bid);
+  const chat = useSharedChatStream();
   const box = useRef<ComponentRef<typeof TextArea>>(null);
   const [none, setNone] = useState(0); // "None of these" clicks: each fills the message box again
   const noKey = status.data !== undefined && !status.data.has_key;
@@ -127,28 +129,14 @@ export function ChatPanel({ bid, draft, onClose }: Props) {
       </header>
       <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => setNone((n) => n + 1)} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
-      <Composer key={draft} box={box} none={none} disabled={noKey} sending={chat.sending} draft={draft} onSend={(t) => void chat.send(t)} />
+      <Composer box={box} none={none} disabled={noKey} sending={chat.sending} onSend={(t) => void chat.send(t)} />
     </aside>
   );
 }
 
-/** Shown until the turn ends: a spinner and what the turn is doing now, so a long wait never looks like a stopped chat. */
-function Busy({ label }: { label: string }) {
-  return (
-    <div className={styles.busy} role="status" aria-label="The chat is working">
-      <ProgressCircle isIndeterminate size="S" aria-label="Working" />
-      <span>{label}</span>
-    </div>
-  );
-}
-
-/** The latest line a long tool says about its work, announced politely as it changes. */
-function Progress({ progress }: { progress: { name: string; text: string } }) {
-  return <div className={styles.busy} role="status" aria-live="polite" aria-label="Progress">{progress.name === 'outline' ? `Making the outline: ${progress.text}` : progress.text}</div>;
-}
-
-function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ReturnType<typeof useChatStream>['pending']> }) {
+function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ChatStream['pending']> }) {
   const speaking = p.text !== '' || p.planning !== null;
+  const now = currentLine(p);
   return (
     <>
       <Message bid={bid} m={{ role: 'user', text: p.user, tools: [], conflictIds: [], planning: null }} />
@@ -156,7 +144,7 @@ function PendingAnswer({ bid, p }: { bid: string; p: NonNullable<ReturnType<type
         ? <Message bid={bid} m={{ role: 'assistant', text: p.text, tools: p.tools, conflictIds: p.conflictIds, planning: p.planning, streaming: true }} />
         : <div className={styles.msg}><Tools tools={p.tools} /><ConflictRefs ids={p.conflictIds} /></div>}
       <Busy label={busyLabel(p.text, p.planning, p.tools)} />
-      {p.progress && <Progress progress={p.progress} />}
+      {now && <Progress progress={now} />}
     </>
   );
 }

@@ -12,3 +12,6 @@ tentative: the source gives it as a guess, a hope, an estimate, or a possibility
 
 ## precedence
 precedence: the unit says which document wins when documents disagree. Test: does it order documents against each other, rather than state a term itself?
+
+## example
+example: the unit is a worked example, a sample answer, or an illustration that shows how to follow a rule stated elsewhere; by itself it asks nothing of the bidder. Test: with the unit removed, would the bidder still know everything they must do, and does the unit only show sample figures, names or answers? Then it is an example. An example is never a continuation of the rule it illustrates: give it the category of that rule and the flag example. A rule that only mentions an example in passing is not an example.

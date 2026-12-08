@@ -1,17 +1,18 @@
 """Step 2 of the outline: the structure, the parts of the response in order.
 
-What the model is shown (`structure_input`), the strict checks of its answer (`check_structure`, `check_criteria`; the list of
-problems is sent back on the ask-again, nothing is repaired in code), and the readers of an accepted answer (`criteria_answers`,
-`groups_of`, `returned_by_part`, `parts_block`).
+What the model is shown (`structure_input`), the strict check of its answer (`check_structure`; the list of problems is sent back
+on the ask-again, nothing is repaired in code), and the readers of an accepted answer (`groups_of`, `returned_by_part`, `form_rows`,
+`parts_block`, the lines every later step is shown of a part).
 """
 
 from __future__ import annotations
 
 import collections
 import re
-from collections.abc import Mapping, Sequence
+from collections.abc import Iterator, Mapping, Sequence
+from dataclasses import dataclass
 
-from ..domain.records import Rec, items, text
+from ..domain.records import Rec, items, recs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .gather import Entry, Gathered, one_line
@@ -59,112 +60,18 @@ def structure_input(about: str, gathered: Gathered, found: Rec | None) -> str:
     out += [f"{h['ref']} | d{h['doc_no']} | p{h['page']} | {h['title']} | {h['units']}" for h in gathered.headings]
     out += ["", "TABLES, every row in full (a table's header line: ref | document | page | under heading | rows; then one row per line)"]
     out += _table_lines(gathered.tables)
-    out += ["", "WHAT THE BUYER SAYS ABOUT SUBMISSION, LAYOUT AND SCORING (fact id | category | text)"]
+    out += ["", "WHAT THE BUYER SAYS ABOUT SUBMISSION AND LAYOUT (fact id | category | text)"]
     out += [f"{f['fact_id']} | {f['category']} | {f['text']}" for f in gathered.layout_facts]
     out += ["", "WHAT HAS TO BE ANSWERED (label | kind | the heading it comes from | text)"]
     out += [item_line(x) for x in gathered.answer_items]
     out += ["", "STATEMENTS ABOUT HOW THE RESPONSE IS EVALUATED (label | text)"]
-    out += [f"{x.label} | {x.item.text}" for x in gathered.criteria]
+    out += [f"{x.label} | {x.item.text}" for x in gathered.place_criteria]
     return "\n".join(out)
 
 
 def item_line(x: Entry) -> str:
     where = f'under "{x.heading}"' if x.heading else "heading not known"
     return f"{x.label} | {x.item.list} | {where} | {one_line(x.item.text)}"
-
-
-class _Tally:
-    """How step 2 answered each C label: the kinds of answer it was listed under, and the problems found so far."""
-
-    def __init__(self, given: Sequence[str]) -> None:
-        self.given = set(given)
-        self.problems: list[str] = []
-        self.kinds: dict[str, set[str]] = collections.defaultdict(set)
-
-    def listed(self, lab: str, kind: str) -> None:
-        if lab not in self.given:
-            self.problems.append(f"{lab}: not a criterion label you were given (listed under {kind})")
-        self.kinds[lab].add(kind)
-
-    def labels_list(self, v: Json, what: str) -> None:
-        """A list of labels, or nothing; a list with anything else in it is a problem."""
-        if v is not None and (not isinstance(v, list) or any(not isinstance(x, str) for x in v)):
-            self.problems.append(what)
-
-
-def _criteria_of_parts(s: Rec, tally: _Tally) -> None:
-    for p in items(s, "parts"):
-        if not isinstance(p, dict):
-            continue
-        v = p.get("criteria")
-        tally.labels_list(v, f"{p.get('key')}: criteria is not a list of labels")
-        for lab in labels_of(v):
-            tally.listed(lab, "a part's criteria")
-
-
-def _criteria_whole(s: Rec, tally: _Tally) -> None:
-    v = s.get("criteria_whole")
-    tally.labels_list(v, "criteria_whole is not a list of labels")
-    for lab in labels_of(v):
-        tally.listed(lab, "criteria_whole")
-
-
-def _not_criteria(s: Rec, tally: _Tally) -> None:
-    v = s.get("not_criteria")
-    if v is not None and not isinstance(v, list):
-        tally.problems.append("not_criteria is not a list")
-    for e in v if isinstance(v, list) else []:
-        label = e.get("label") if isinstance(e, dict) else None
-        if not isinstance(e, dict) or not isinstance(label, str):
-            tally.problems.append("a not_criteria entry has no label")
-            continue
-        tally.listed(label, "not_criteria")
-        reason = e.get("reason")
-        if not (isinstance(reason, str) and reason.strip()):
-            tally.problems.append(f"{label}: in not_criteria with no reason")
-
-
-def check_criteria(s: Rec, c_labels: Sequence[str]) -> list[str]:
-    """Strict check of how step 2 answered every C label: in parts' criteria, criteria_whole or not_criteria. Nothing repaired."""
-    tally = _Tally(c_labels)
-    _criteria_of_parts(s, tally)
-    _criteria_whole(s, tally)
-    _not_criteria(s, tally)
-    for lab in sorted(tally.kinds, key=lambda x: (len(x), x)):
-        if len(tally.kinds[lab]) > 1:
-            tally.problems.append(f"{lab}: listed under more than one kind of answer ({', '.join(sorted(tally.kinds[lab]))})")
-    tally.problems += [f"{lab}: not answered" for lab in c_labels if lab not in tally.kinds]
-    return tally.problems
-
-
-def _answer(places: list[str], status: str = "", reason: str = "") -> Rec:
-    return {"places": [*places], "status": status, "reason": reason}
-
-
-def _answers_in_parts(s: Rec, given: set[str]) -> dict[str, Rec]:
-    """The C labels the parts carry, each with the keys of the parts, in the order first seen."""
-    in_parts: dict[str, list[str]] = {}
-    for p in items(s, "parts"):
-        if isinstance(p, dict) and isinstance(p.get("key"), str):
-            for lab in labels_of(p.get("criteria")):
-                if lab in given and p["key"] not in in_parts.setdefault(lab, []):
-                    in_parts[lab].append(str(p["key"]))
-    return {lab: _answer(places) for lab, places in in_parts.items()}
-
-
-def criteria_answers(s: Rec | None, c_labels: Sequence[str]) -> dict[str, Rec]:
-    """label -> {"places", "status", "reason"} for the C labels step 2 answered (the same shape as a placement). A label it
-    did not answer is absent. Nothing is repaired: check_criteria reports a label given under two kinds, and the first kind wins here."""
-    given = set(c_labels)
-    s = s or {}
-    out = _answers_in_parts(s, given)
-    for lab in labels_of(s.get("criteria_whole")):
-        if lab in given and lab not in out:
-            out[lab] = _answer([WHOLE])
-    for e in items(s, "not_criteria"):
-        if isinstance(e, dict) and e.get("label") in given and e["label"] not in out:
-            out[str(e["label"])] = _answer([], "not criteria", str(e.get("reason") or "").strip())
-    return out
 
 
 def _check_parts(parts: list[Json]) -> tuple[list[str], list[Json]]:
@@ -312,7 +219,65 @@ def _check_groups(s: Rec, keys: Sequence[Json]) -> list[str]:
     return problems
 
 
-def check_structure(s: Rec, c_labels: Sequence[str], found: Rec | None = None) -> list[str]:
+FILE_KINDS = ("form", "attachment", "table")  # the kinds of part that must say what they are for
+DECISIONS = ("send back", "read only")  # what may be decided for an attachment, appendix, form or table of the buyer's documents
+PURPOSE_ASK = "say in one sentence what this {} is for and what kind of requirement is answered in it rather than in the written parts"
+
+
+def _said(v: Json) -> bool:
+    return isinstance(v, str) and bool(v.strip())
+
+
+def _check_purposes(s: Rec) -> list[str]:
+    """A form, attachment or table part, and every returned_as entry, says what it is for; a section may say nothing."""
+    problems = [f"{p.get('key')}: purpose is empty; {PURPOSE_ASK.format(p.get('kind'))}"
+                for p in recs(s, "parts") if p.get("kind") in FILE_KINDS and not _said(p.get("purpose"))]
+    return problems + [f"returned_as {q.get('label')}: purpose is empty; {PURPOSE_ASK.format('file')}"
+                       for q in recs(s, "returned_as") if not _said(q.get("purpose"))]
+
+
+def _check_attachments(s: Rec, keys: Sequence[Json]) -> list[str]:
+    """Each attachment of the buyer's documents is sent back or only read, and the part it is sent back as is one of the parts."""
+    attachments = s.get("attachments", [])
+    if not isinstance(attachments, list):
+        return ["attachments is not a list: send a list, empty when there is none"]
+    problems: list[str] = []
+    for n, e in enumerate(attachments, 1):
+        if not isinstance(e, dict):
+            problems.append(f"attachments entry {n} is not an object")
+            continue
+        ref, d, p = e.get("ref"), e.get("decision"), e.get("part", "")
+        if d not in DECISIONS:
+            problems.append(f'attachments {ref}: decision {d!r} is not "send back" or "read only"')
+        if p != "" and p not in keys:
+            problems.append(f"attachments {ref}: part {p!r} is not one of your parts ({', '.join(str(k) for k in keys)}); give one of them, or empty")
+    return problems
+
+
+def _named_fields(s: Rec) -> Iterator[tuple[str, Json]]:
+    """(where, value) of every text of the answer in which a part may be named."""
+    for p in recs(s, "parts"):
+        yield from ((f"parts {p.get('key')} {f}", p.get(f)) for f in ("note", "limit", "purpose"))
+    for e in recs(s, "attachments"):
+        yield from ((f"attachments {e.get('ref')} {f}", e.get(f)) for f in ("what", "reason", "as"))
+    for q in recs(s, "returned_as"):
+        yield from ((f"returned_as {q.get('label')} {f}", q.get(f)) for f in ("why", "purpose", "name"))
+    yield from ((f"not_parts {q.get('label')} reason", q.get("reason")) for q in recs(s, "not_parts"))
+    yield "why", s.get("why")
+
+
+def _check_named_parts(s: Rec, keys: Sequence[Json]) -> list[str]:
+    """Every part key named in a note, limit, purpose, reason, name or why is the key of one of the parts made."""
+    joined = ", ".join(str(k) for k in keys)
+    problems: list[str] = []
+    for where, v in _named_fields(s):
+        for token in dict.fromkeys(re.findall(r"\bS\d+\b", v) if isinstance(v, str) else []):
+            if token not in keys:
+                problems.append(f"{where}: names {token}, which is not one of your parts ({joined}); name only parts you made")
+    return problems
+
+
+def check_structure(s: Rec, found: Rec | None = None) -> list[str]:
     """Strict check of the structure answer. Returns the list of problems, in the order the checks run; nothing is repaired."""
     parts = s.get("parts")
     if not isinstance(parts, list) or not parts:
@@ -326,7 +291,8 @@ def check_structure(s: Rec, c_labels: Sequence[str], found: Rec | None = None) -
     problems += _check_used(plabels, used, found)
     if s.get("source") not in ("buyer", "customer", "proposed"):
         problems.append(f"source {s.get('source')!r} is not buyer, customer or proposed")
-    return problems + _check_groups(s, keys)
+    problems += _check_groups(s, keys)
+    return problems + _check_purposes(s) + _check_attachments(s, keys) + _check_named_parts(s, keys)
 
 
 def groups_of(structure: Rec | None) -> list[Rec]:
@@ -334,22 +300,66 @@ def groups_of(structure: Rec | None) -> list[Rec]:
     return [g for g in raw if isinstance(g, dict) and isinstance(g.get("key"), str)] if isinstance(raw, list) else []
 
 
-def returned_by_part(structure: Rec | None) -> dict[str, list[str]]:
-    """part key -> the names of the files it is returned as, from the structure's accepted "returned_as"."""
-    out: dict[str, list[str]] = {}
-    ra = (structure or {}).get("returned_as")
-    for q in ra if isinstance(ra, list) else []:
-        if isinstance(q, dict) and isinstance(q.get("name"), str):
+def returned_by_part(structure: Rec | None) -> dict[str, list[Rec]]:
+    """part key -> [{"name", "purpose"}] of the files it is returned as, from the structure's accepted "returned_as"."""
+    out: dict[str, list[Rec]] = {}
+    for q in recs(structure or {}, "returned_as"):
+        if isinstance(q.get("name"), str):
             for k in labels_of(q.get("parts")):
-                out.setdefault(k, []).append(str(q["name"]))
+                out.setdefault(k, []).append({"name": q["name"], "purpose": text(q, "purpose")})
     return out
 
 
-def parts_block(parts: Sequence[Rec], groups: Sequence[Rec] = (), returned: Mapping[str, list[str]] | None = None) -> str:
-    returned = returned or {}
-    out = [f"{p['key']} | {p['title']} | {p['kind']} | limit: {p.get('limit') or 'none'}"
-           + (f" | returned as: {'; '.join(returned[text(p, 'key')])}" if returned.get(text(p, "key")) else "")
-           + (f" | the buyer's words: {p['buyer_words']}" if p.get("buyer_words") else "") for p in parts]
+ROWS_SHOWN = 40  # rows of a part's form shown to a step; the rest are counted
+ROW_CHARS = 120  # each row is cut at this length
+
+
+@dataclass(frozen=True)
+class FormRows:
+    """The rows of the buyer's tables a part is sent back as: the T refs, then every row of them in order."""
+
+    refs: tuple[str, ...]
+    rows: tuple[str, ...]
+
+
+def form_rows(part_tables: Mapping[str, Sequence[str]], tables: Sequence[Rec]) -> dict[str, FormRows]:
+    """part key -> its FormRows, from the T refs each part is sent back as (`run.part_tables`) and the tables gathered. A part with
+    no refs is absent; a ref with no gathered table is named but adds no row."""
+    by_ref = {text(t, "ref"): t for t in tables}
+    return {k: FormRows(tuple(refs), tuple(str(r) for ref in refs for r in items(by_ref.get(ref, {}), "all_rows")))
+            for k, refs in part_tables.items() if refs}
+
+
+def rows_lines(r: FormRows, indent: str = "") -> list[str]:
+    """Up to ROWS_SHOWN rows, each cut at ROW_CHARS, then how many more there are."""
+    out = [f"{indent}{row[:ROW_CHARS]}" for row in r.rows[:ROWS_SHOWN]]
+    more = len(r.rows) - ROWS_SHOWN
+    return out + ([f"{indent}... and {more} more rows"] if more > 0 else [])
+
+
+def _returned_text(files: Sequence[Rec]) -> str:
+    return "; ".join(text(f, "name") + (f" (for: {text(f, 'purpose')})" if text(f, "purpose") else "") for f in files)
+
+
+def _part_line(p: Rec, purpose: str, files: Sequence[Rec]) -> str:
+    return (f"{p['key']} | {p['title']} | {p['kind']} | limit: {p.get('limit') or 'none'}"
+            + (f" | for: {purpose}" if purpose else "")
+            + (f" | returned as: {_returned_text(files)}" if files else "")
+            + (f" | the buyer's words: {p['buyer_words']}" if p.get("buyer_words") else ""))
+
+
+def parts_block(parts: Sequence[Rec], groups: Sequence[Rec] = (), returned: Mapping[str, Sequence[Rec]] | None = None, *,
+                purposes: Mapping[str, str] | None = None, rows: Mapping[str, FormRows] | None = None) -> str:
+    """One line per part (what it is for, what it is returned as and the buyer's words where given), the rows of its form under it,
+    then the groups. `purposes` (part key -> purpose) is read in place of each part's own "purpose" when given."""
+    returned, rows = returned or {}, rows or {}
+    out: list[str] = []
+    for p in parts:
+        k = text(p, "key")
+        out.append(_part_line(p, purposes.get(k, "") if purposes is not None else text(p, "purpose"), returned.get(k, ())))
+        if k in rows:
+            r = rows[k]
+            out += [f"  rows of its form ({', '.join(r.refs)}, {len(r.rows)} rows):", *rows_lines(r, "    ")]
     if groups:
         out += ["", "GROUPS OF PARTS (key | title | parts in it)"]
         out += [f"{g['key']} | {g.get('title')} | {', '.join(labels_of(g.get('parts')))}" for g in groups]

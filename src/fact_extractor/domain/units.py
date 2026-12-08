@@ -14,6 +14,10 @@ BBox = tuple[float, float, float, float]
 # What the picture shows is read apart, by `extract/pictures.py`, into `reading` units that follow it.
 PICTURE_TEXT = "(picture)"
 
+# How a workbook works (its formulas, input rules, shading and protection) is read by code and written as sentences
+# that start with this, on one page after its last sheet (`read/workbook.py`, DECISIONS 1.17).
+WORKBOOK_TEXT = "(workbook)"
+
 
 # The one grammar of a unit ID (never prefixed with the document): sentence `p12.4`, heading `p12.h1`, table row `p12.t1r3`,
 # picture `p12.f1` and a line read off it `p12.f1.2`.

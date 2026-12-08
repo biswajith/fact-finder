@@ -1470,6 +1470,62 @@
         "title": "DocumentView",
         "type": "object"
       },
+      "EarlierView": {
+        "additionalProperties": true,
+        "description": "A value the key had before (DECISIONS 7.5): who set it, when and why (\"\" when it came from the documents), and the\ndocument whose choice retired it when it was the team's (\"\" otherwise).",
+        "properties": {
+          "at": {
+            "default": "",
+            "title": "At",
+            "type": "string"
+          },
+          "entry_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Id"
+          },
+          "reason": {
+            "default": "",
+            "title": "Reason",
+            "type": "string"
+          },
+          "replaced_at": {
+            "default": "",
+            "title": "Replaced At",
+            "type": "string"
+          },
+          "retired_by": {
+            "default": "",
+            "title": "Retired By",
+            "type": "string"
+          },
+          "source": {
+            "default": "",
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "default": "",
+            "title": "Status",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value"
+        ],
+        "title": "EarlierView",
+        "type": "object"
+      },
       "EstimateView": {
         "additionalProperties": false,
         "properties": {
@@ -2715,6 +2771,10 @@
             "title": "Answer",
             "type": "string"
           },
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
           "question": {
             "title": "Question",
             "type": "string"
@@ -2722,7 +2782,8 @@
         },
         "required": [
           "question",
-          "answer"
+          "answer",
+          "changed"
         ],
         "title": "OutlineAnswerView",
         "type": "object"
@@ -2750,6 +2811,47 @@
           "option"
         ],
         "title": "OutlineChoiceIn",
+        "type": "object"
+      },
+      "OutlineConflictView": {
+        "additionalProperties": false,
+        "description": "An open conflict of the bid that holds an item of the outline, looked up when the outline is read: a settled one is gone.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "internal": {
+            "title": "Internal",
+            "type": "boolean"
+          },
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "internal",
+          "labels",
+          "parts"
+        ],
+        "title": "OutlineConflictView",
         "type": "object"
       },
       "OutlineCountsView": {
@@ -2781,9 +2883,293 @@
         "title": "OutlineCountsView",
         "type": "object"
       },
+      "OutlineDueView": {
+        "additionalProperties": false,
+        "properties": {
+          "doc": {
+            "title": "Doc",
+            "type": "string"
+          },
+          "set_on": {
+            "title": "Set On",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "document",
+              "team",
+              "internal"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "source",
+          "doc",
+          "set_on"
+        ],
+        "title": "OutlineDueView",
+        "type": "object"
+      },
+      "OutlineFileView": {
+        "additionalProperties": false,
+        "description": "A file the part is returned as.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "purpose",
+          "parts",
+          "why"
+        ],
+        "title": "OutlineFileView",
+        "type": "object"
+      },
+      "OutlineGroupView": {
+        "additionalProperties": false,
+        "properties": {
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "rules": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Rules",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "parts",
+          "rules"
+        ],
+        "title": "OutlineGroupView",
+        "type": "object"
+      },
+      "OutlineGuidanceView": {
+        "additionalProperties": false,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "words"
+        ],
+        "title": "OutlineGuidanceView",
+        "type": "object"
+      },
+      "OutlineInstructionView": {
+        "additionalProperties": false,
+        "description": "One of the customer's instructions kept with the outline: a change in their words, or an answer that changed the outline. Its\nwords are handed back to the outline's agent, which applies it again, when the outline is made again.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "did": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Did",
+            "type": "array"
+          },
+          "guidance": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Guidance",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "source": {
+            "enum": [
+              "words",
+              "answer"
+            ],
+            "title": "Source",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "applied",
+              "not applied",
+              "withdrawn"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "withdrawn_at": {
+            "default": "",
+            "title": "Withdrawn At",
+            "type": "string"
+          },
+          "words": {
+            "title": "Words",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "words",
+          "source",
+          "at",
+          "state",
+          "reason",
+          "did",
+          "guidance"
+        ],
+        "title": "OutlineInstructionView",
+        "type": "object"
+      },
+      "OutlineItemView": {
+        "additionalProperties": false,
+        "description": "A requirement, pass/fail condition or evaluation statement of the outline, as one place shows it.",
+        "properties": {
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "list": {
+            "enum": [
+              "requirement",
+              "gate",
+              "criterion",
+              ""
+            ],
+            "title": "List",
+            "type": "string"
+          },
+          "main": {
+            "title": "Main",
+            "type": "string"
+          },
+          "nothing_to_write": {
+            "title": "Nothing To Write",
+            "type": "boolean"
+          },
+          "places": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "same_as": {
+            "title": "Same As",
+            "type": "string"
+          },
+          "say": {
+            "title": "Say",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "list",
+          "text",
+          "same_as",
+          "main",
+          "places",
+          "status",
+          "reason",
+          "say",
+          "nothing_to_write",
+          "conflicts",
+          "fact_ids"
+        ],
+        "title": "OutlineItemView",
+        "type": "object"
+      },
       "OutlineOptionView": {
         "additionalProperties": false,
         "properties": {
+          "changes": {
+            "title": "Changes",
+            "type": "boolean"
+          },
+          "did": {
+            "title": "Did",
+            "type": "string"
+          },
           "key": {
             "title": "Key",
             "type": "string"
@@ -2795,7 +3181,9 @@
         },
         "required": [
           "key",
-          "label"
+          "label",
+          "changes",
+          "did"
         ],
         "title": "OutlineOptionView",
         "type": "object"
@@ -2823,6 +3211,13 @@
             "title": "Changes",
             "type": "integer"
           },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineConflictView"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
           "counts": {
             "$ref": "#/components/schemas/OutlineCountsView"
           },
@@ -2837,6 +3232,17 @@
           "id": {
             "title": "Id",
             "type": "string"
+          },
+          "instructions": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineInstructionView"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "latest": {
+            "title": "Latest",
+            "type": "boolean"
           },
           "parts": {
             "items": {
@@ -2857,10 +3263,13 @@
           "id",
           "about",
           "created",
+          "latest",
           "parts",
           "questions",
           "answers",
           "answerable",
+          "conflicts",
+          "instructions",
           "counts",
           "changes",
           "faults"
@@ -2868,9 +3277,293 @@
         "title": "OutlineOut",
         "type": "object"
       },
+      "OutlinePageOut": {
+        "additionalProperties": false,
+        "description": "The bid's latest outline in full: what the outline page draws.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "answerable": {
+            "title": "Answerable",
+            "type": "boolean"
+          },
+          "answers": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineAnswerView"
+            },
+            "title": "Answers",
+            "type": "array"
+          },
+          "conflicts": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineConflictView"
+            },
+            "title": "Conflicts",
+            "type": "array"
+          },
+          "counts": {
+            "$ref": "#/components/schemas/OutlineCountsView"
+          },
+          "created": {
+            "title": "Created",
+            "type": "string"
+          },
+          "due": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutlineDueView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "editable": {
+            "title": "Editable",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineGroupView"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "instructions": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineInstructionView"
+            },
+            "title": "Instructions",
+            "type": "array"
+          },
+          "left_out": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Left Out",
+            "type": "array"
+          },
+          "no_response": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "No Response",
+            "type": "array"
+          },
+          "not_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Not Criteria",
+            "type": "array"
+          },
+          "not_placed": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Not Placed",
+            "type": "array"
+          },
+          "parts": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePartPageView"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineQuestionView"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "sending": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Sending",
+            "type": "array"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "boolean"
+          },
+          "version": {
+            "title": "Version",
+            "type": "integer"
+          },
+          "whole": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Whole",
+            "type": "array"
+          },
+          "whole_criteria": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Whole Criteria",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "about",
+          "created",
+          "version",
+          "stale",
+          "editable",
+          "answerable",
+          "due",
+          "parts",
+          "groups",
+          "whole",
+          "whole_criteria",
+          "sending",
+          "left_out",
+          "no_response",
+          "not_criteria",
+          "not_placed",
+          "questions",
+          "answers",
+          "conflicts",
+          "instructions",
+          "counts"
+        ],
+        "title": "OutlinePageOut",
+        "type": "object"
+      },
+      "OutlinePartPageView": {
+        "additionalProperties": false,
+        "properties": {
+          "also": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Also",
+            "type": "array"
+          },
+          "buyer_words": {
+            "title": "Buyer Words",
+            "type": "string"
+          },
+          "criteria": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Criteria",
+            "type": "array"
+          },
+          "group": {
+            "title": "Group",
+            "type": "string"
+          },
+          "guidance": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineGuidanceView"
+            },
+            "title": "Guidance",
+            "type": "array"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineItemView"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "limit": {
+            "title": "Limit",
+            "type": "string"
+          },
+          "plan": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OutlinePlanView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "plan_faults": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Plan Faults",
+            "type": "array"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "boolean"
+          },
+          "purpose": {
+            "title": "Purpose",
+            "type": "string"
+          },
+          "returned_as": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineFileView"
+            },
+            "title": "Returned As",
+            "type": "array"
+          },
+          "tables": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Tables",
+            "type": "array"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "title",
+          "kind",
+          "proposed",
+          "limit",
+          "group",
+          "purpose",
+          "buyer_words",
+          "returned_as",
+          "tables",
+          "items",
+          "also",
+          "criteria",
+          "plan",
+          "plan_faults",
+          "guidance"
+        ],
+        "title": "OutlinePartPageView",
+        "type": "object"
+      },
       "OutlinePartView": {
         "additionalProperties": false,
         "properties": {
+          "criteria": {
+            "title": "Criteria",
+            "type": "integer"
+          },
           "items": {
             "title": "Items",
             "type": "integer"
@@ -2882,6 +3575,10 @@
           "kind": {
             "title": "Kind",
             "type": "string"
+          },
+          "mentioned": {
+            "title": "Mentioned",
+            "type": "integer"
           },
           "proposed": {
             "title": "Proposed",
@@ -2905,16 +3602,85 @@
           "kind",
           "proposed",
           "returned_as",
-          "items"
+          "items",
+          "mentioned",
+          "criteria"
         ],
         "title": "OutlinePartView",
+        "type": "object"
+      },
+      "OutlinePlanItemView": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text",
+          "labels"
+        ],
+        "title": "OutlinePlanItemView",
+        "type": "object"
+      },
+      "OutlinePlanView": {
+        "additionalProperties": false,
+        "properties": {
+          "must_show": {
+            "items": {
+              "$ref": "#/components/schemas/OutlinePlanItemView"
+            },
+            "title": "Must Show",
+            "type": "array"
+          },
+          "risks": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Risks",
+            "type": "array"
+          },
+          "split": {
+            "$ref": "#/components/schemas/OutlineSplitView"
+          },
+          "what_it_is": {
+            "title": "What It Is",
+            "type": "string"
+          }
+        },
+        "required": [
+          "what_it_is",
+          "must_show",
+          "risks",
+          "split"
+        ],
+        "title": "OutlinePlanView",
         "type": "object"
       },
       "OutlineQuestionView": {
         "additionalProperties": false,
         "properties": {
+          "buyer_words": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Buyer Words",
+            "type": "array"
+          },
           "finding": {
             "title": "Finding",
+            "type": "string"
+          },
+          "found": {
+            "title": "Found",
             "type": "string"
           },
           "options": {
@@ -2927,14 +3693,88 @@
           "question": {
             "title": "Question",
             "type": "string"
+          },
+          "why_open": {
+            "title": "Why Open",
+            "type": "string"
           }
         },
         "required": [
           "finding",
           "question",
+          "found",
+          "buyer_words",
+          "why_open",
           "options"
         ],
         "title": "OutlineQuestionView",
+        "type": "object"
+      },
+      "OutlineSplitView": {
+        "additionalProperties": false,
+        "properties": {
+          "at_part_level": {
+            "items": {
+              "type": "string"
+            },
+            "title": "At Part Level",
+            "type": "array"
+          },
+          "decision": {
+            "enum": [
+              "split",
+              "no split",
+              ""
+            ],
+            "title": "Decision",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "subsections": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineSubsectionView"
+            },
+            "title": "Subsections",
+            "type": "array"
+          }
+        },
+        "required": [
+          "decision",
+          "reason",
+          "at_part_level",
+          "subsections"
+        ],
+        "title": "OutlineSplitView",
+        "type": "object"
+      },
+      "OutlineSubsectionView": {
+        "additionalProperties": false,
+        "properties": {
+          "labels": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Labels",
+            "type": "array"
+          },
+          "proposed": {
+            "title": "Proposed",
+            "type": "boolean"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "proposed",
+          "labels"
+        ],
+        "title": "OutlineSubsectionView",
         "type": "object"
       },
       "OverviewLayoutIn": {
@@ -4087,8 +4927,7 @@
           },
           "earlier": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/EarlierView"
             },
             "title": "Earlier",
             "type": "array"
@@ -4126,6 +4965,17 @@
           "reason": {
             "title": "Reason",
             "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Review"
           },
           "sources": {
             "items": {
@@ -5567,7 +6417,7 @@
         "summary": "Get Chat"
       },
       "post": {
-        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, plan,\nchanged, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on\nan option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.",
+        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,\nplan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on\nan option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.",
         "operationId": "post_chat_api_bids__bid__chat_post",
         "parameters": [
           {
@@ -5809,7 +6659,7 @@
     },
     "/api/bids/{bid}/chat/outlines/{outline_id}/outline.md": {
       "get": {
-        "description": "The outline as a Markdown file to download.",
+        "description": "The outline as a Markdown file to download, with the open conflicts that hold an item of it as they are now (one from a call\nor deal notes by its ID only).",
         "operationId": "outline_file_api_bids__bid__chat_outlines__outline_id__outline_md_get",
         "parameters": [
           {
@@ -7731,6 +8581,77 @@
           }
         },
         "summary": "Draft Matrix"
+      }
+    },
+    "/api/bids/{bid}/outline": {
+      "delete": {
+        "description": "Remove every stored outline of the bid (each record and the questions closed on it): the outline page then shows none, and an\n`[[outline:ID]]` card of an earlier chat message answers 404 for it. 204 also when there was nothing to clear.",
+        "operationId": "clear_api_bids__bid__outline_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Clear"
+      },
+      "get": {
+        "description": "The bid's latest outline in full, as the outline page draws it, with whether the bid changed since it was made (`stale`) and\nwhether it can be changed in words (`editable`: empty, or why not) or answered. 404 when no outline has been made.",
+        "operationId": "latest_api_bids__bid__outline_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlinePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Latest"
       }
     },
     "/api/bids/{bid}/overview": {

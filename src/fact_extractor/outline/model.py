@@ -14,7 +14,8 @@ LISTS = ("requirement", "criterion", "gate")
 class Item:
     """One thing the outline must account for."""
 
-    key: str  # unique: `row:<matrix row key>`, `fact:<fact ID>`, `criterion:<words>`, `gate:<fact ID>`
+    key: str  # unique: `row:<matrix row key>`, `fact:<fact ID>`, `criterion:<fact ID>`, `gate:<fact ID>`; a criterion read
+    # from the matrix (a bid with no evaluation fact) is `criterion:<words>`
     list: str  # one of LISTS
     ref: str  # the buyer's ID or label; the fact's ID for an item read from a fact
     text: str
@@ -22,5 +23,4 @@ class Item:
     units: tuple[str, ...]  # the row's units ("d2:p8.5"); none for an item read from a fact
     priority: str  # "mandatory", "desirable" or ""
     source: str  # "matrix" (a row, or a criterion of a part) or "fact" (a fact no row holds, or a gate)
-    places: tuple[str, ...] = ()  # part keys, `whole`, `volume:<v>`, `none`
-    placed_by: str = ""  # "matrix", "model", or "" (not placed yet)
+    places: tuple[str, ...] = ()  # where the compliance matrix places it: part keys, `whole`, `volume:<v>`, `none`; () when it does not

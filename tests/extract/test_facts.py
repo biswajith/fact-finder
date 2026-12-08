@@ -37,7 +37,7 @@ async def test_facts_are_units(doc):
     assert len(qs) == 1 and [c["id"] for c in qs[0]["citations"]] == ["p1.3", "p3.2"] and qs[0]["origin"] == "CHECK"
 
     r = res.report
-    assert r["pipeline"] == VERSION == "x-8" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
+    assert r["pipeline"] == VERSION == "x-9" and r["facts_votes_split"] == 0 and r["units_continuing"] == 1
     # The cache hit rate counts the calls after the first one, and every call sends the document.
     later = r["calls"][1:]
     hit = sum(c["usage"]["cached_tokens"] for c in later) / sum(c["usage"]["input_tokens"] for c in later)
@@ -181,3 +181,30 @@ async def test_a_fact_that_shares_a_unit_with_a_q_fact_is_in_conflict_unless_it_
     bad = await run(doc, scripted(check="Q|Due 2031-01-01 vs 2027-03-05|p1.3,p3.2|\nEND|1\n"))
     (q2,) = [f for f in bad.facts if f["category"] == "Q"]
     assert q2["status"] == "needs_review" and "2031-01-01" in q2["problems"][0]
+
+
+def test_an_example_is_its_own_fact_with_no_key_value_or_modal_flags():
+    from fact_extractor.extract.state import Parsed
+    from fact_extractor.read import Page, Paragraph
+
+    doc = tag_pages("ex", [Page(1, "1", [Paragraph.of("Bidders must quote prices in euros."),
+                                         Paragraph.of("For instance, a bidder must write 1,250.00 EUR for one licence.")])])
+    rule, sample = list(doc.anchors)
+    voted = {rule: Voted("R", None, [], ["R"] * 3, key="pricing.currency", value="EUR"),
+             sample: Voted("R", None, ["example"], ["R"] * 3, key="licence.price", value="1,250.00 EUR",
+                           key_votes=["licence.price"] * 3)}
+    groups = facts.group(voted, [rule, sample], RFP)
+    assert [(g.main, g.ids) for g in groups] == [(rule, [rule]), (sample, [sample])]  # coded, so never a continuation
+    got = {r.citations[0]["id"]: r.to_json() for r in facts.label_records(groups, doc, Parsed({}, {}), deal_id="d", run_id="r", pb=RFP)}
+    assert got[rule]["flags"] == ["mandatory"] and got[rule]["value"] == "EUR"
+    assert got[sample]["flags"] == ["example"]  # its "must" makes it no rule
+    assert (got[sample]["key"], got[sample]["value"], got[sample]["key_votes"]) == ("", "", [])
+
+
+def test_the_buyer_playbooks_offer_the_example_flag_and_the_call_and_notes_playbooks_do_not():
+    from fact_extractor.playbooks import load as load_playbook
+
+    offered = {name: "example" in load_playbook(name).flags for name in (
+        "rfp", "reissued-rfp", "fill-in-template", "change-addendum", "qa-addendum", "call-transcript", "deal-notes")}
+    assert [n for n, yes in offered.items() if yes] == ["rfp", "reissued-rfp", "fill-in-template", "change-addendum", "qa-addendum"]
+    assert "example: the unit is a worked example" in load_playbook("rfp").system()

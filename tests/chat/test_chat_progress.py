@@ -93,3 +93,22 @@ async def test_a_cancelled_turn_leaves_no_task_running(tmp_path, monkeypatch):
         await turn
     assert cancelled == [True]
     assert [t for t in asyncio.all_tasks() if t is not asyncio.current_task()] == []
+
+
+async def test_what_a_tool_shows_as_it_builds_streams_between_its_lines_in_the_order_told(tmp_path, monkeypatch):
+    seen = []
+
+    async def building(ctx, _args):
+        ctx.progress("Placing")
+        ctx.build({"kind": "items", "items": []})
+        await asyncio.sleep(0)
+        ctx.progress("Placed")
+        seen.append(ctx)
+        return {"ok": True}
+
+    install(monkeypatch, "build", building)
+    ws = make_ledger(tmp_path)
+    events = await run_chat(ws, summaries(), ScriptedChat([call("build")], ["Done."]))
+    assert types(events) == ["progress", "outline_build", "progress", "tool", "text", "done"]
+    assert events[1] == {"type": "outline_build", "name": "build", "event": {"kind": "items", "items": []}}
+    assert seen[0].build is None and seen[0].progress is None  # set only while the tool runs

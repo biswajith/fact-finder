@@ -37,6 +37,11 @@ export async function writeJson<T>(method: 'POST' | 'PATCH' | 'PUT' | 'DELETE', 
   return (await (await send(path, init)).json()) as T;
 }
 
+/** A write the server answers with no body (204). */
+export async function writeNothing(method: 'POST' | 'DELETE', path: string): Promise<void> {
+  await send(path, { method });
+}
+
 /** A file as the raw body; the server reads its type from `name`. */
 export async function uploadFile<T>(path: string, file: File): Promise<T> {
   const res = await send(`${path}?name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });

@@ -3,17 +3,22 @@ the progress lines and the counts. No real model is called."""
 
 from __future__ import annotations
 
-import pytest
-from runkit import LEFT_OUT, bid, bot, outline_of, place_answer, plan_answer, structure_answer
+import re
 
-from fact_extractor.domain.records import recs, strs, sub, text
+import pytest
+from outlinekit import TEAM_DUE
+from runkit import FORM_PURPOSE, LEFT_OUT, bid, bot, outline_of, place_answer, plan_answer, rich_bot, rich_outline, structure_answer
+from stepkit import small
+
+from fact_extractor.domain.records import recs, strs, sub
 from fact_extractor.outline import OutlineError
 from fact_extractor.outline.gather import LABEL
-from fact_extractor.outline.stored import store_outline, stored_outline
+from fact_extractor.outline.asking import step_line
+from fact_extractor.outline.run import STAGES, items_info, make_outline
 from fact_extractor.outline.texts import PLACE, PLAN, STRUCTURE
 
-FIELDS = ["about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
-          "prescribed", "answers", "answered_from", "resume", "markdown"]
+FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
+          "prescribed", "answers", "answered_from", "instructions", "resume", "markdown"]
 
 
 def adds_up(record) -> None:
@@ -25,44 +30,57 @@ def adds_up(record) -> None:
 
 async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_path):
     record = await outline_of(bot(), tmp_path)
-    assert list(record) == FIELDS and "id" not in record
+    assert list(record) == FIELDS and "id" not in record and record["version"] == 2 and record["instructions"] == []
     assert record["about"] == "the whole response" and record["model"] == "" and len(record["built_from"]) == 16
     assert [(p["key"], p["title"], p["kind"], p["proposed"], p["group"]) for p in record["parts"]] == [
         ("S1", "3 Technical", "section", False, ""), ("S2", "4 Management", "section", False, ""), ("S3", "Form P Price form", "section", False, "")]
     s1 = record["parts"][0]
-    assert s1["items"] == ["R1", "R2", "R3", "R4", "R6", "R7", "C1", "C2", "G1", "G2", "G3"] and record["parts"][1]["items"] == []
-    assert s1["limit"] == "" and set(s1) == {"key", "title", "kind", "proposed", "limit", "from", "group", "buyer_words", "returned_as", "items", "rules",
-                                             "plan", "plan_faults"}
+    assert s1["items"] == ["R1", "R3", "R4", "R6", "R7", "G1", "G2", "G3"] and s1["criteria"] == ["C1", "C2"] and s1["also"] == []
+    assert record["parts"][1]["items"] == []
+    assert s1["limit"] == "" and list(s1) == ["key", "title", "kind", "proposed", "limit", "from", "group", "buyer_words", "purpose", "tables",
+                                              "returned_as", "returned_purpose", "items", "also", "criteria", "rules", "guidance", "plan",
+                                              "plan_faults"]
     assert sub(s1, "plan")["what_it_is"] == "A part" and s1["plan_faults"] == [] and record["parts"][1]["plan"]["items"] == []
     assert [p["from"] for p in record["parts"]] == [["P1"], ["P2"], ["P3"]] and record["returned_as"] == []
     found = record["prescribed"]["found"]
     assert [q["label"] for q in found] == ["P1", "P2", "P3"] and record["prescribed"]["parts"] == 3 and "title" in found[0]
     before, after = record["repair"]["before"], record["repair"]["after"]
     assert [p["key"] for p in before["parts"]] == [p["key"] for p in after["parts"]] == ["S1", "S2", "S3"]
-    assert set(after) == {"parts", "returned_as", "not_parts", "groups", "criteria_whole", "placements"} and after["placements"]["R1"]["places"] == ["S1"]
+    assert set(after) == {"parts", "returned_as", "not_parts", "groups", "placements"}
+    assert after["placements"]["R1"] == {"places": ["S1"], "main": "S1", "status": "", "reason": ""} and "R2" not in after["placements"]
     left = next(i for i in record["items"] if i["label"] == LEFT_OUT)
-    assert (left["places"], left["status"], left["where"], left["reason"]) == ([], "left out", "left_out", "it is not about the response")
+    assert (left["places"], left["main"], left["status"], left["where"], left["reason"]) == ([], "", "left out", "left_out", "it is not about the response")
+    assert list(left) == ["label", "key", "list", "text", "fact_ids", "heading", "places", "main", "status", "reason", "where", "same_as"]
     assert {i["where"] for i in record["items"] if i["label"] != LEFT_OUT} == {"in_parts"}
     assert record["totals"]["requirement"] == {"total": 7, "in_parts": 6, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
     adds_up(record)
-    assert record["calls"] == {"2-structure": 1, "3-place": 1, "4b-review": 2, "5-plan": 3} and record["questions"] == []
+    assert record["calls"] == {"2-structure": 1, "3-place": 2, "4b-review": 2, "5-plan": 3} and record["questions"] == []
     assert record["repair"]["findings"] == [] and "counts" not in record["repair"]
     assert record["markdown"].startswith("# Outline for the whole response\n") and "## Left out\n- R5 (" in record["markdown"]
     assert [f["step"] for f in record["faults"]] == ["1b-find"] * 3  # the made-up bid has no document lines for the cited parts to point at
 
 
-async def test_a_record_can_be_stored_and_read_back(tmp_path):
-    ledger, _ = bid(tmp_path)
-    record = await outline_of(bot(), tmp_path)
-    made = store_outline(ledger.bid.paths, record)
-    assert stored_outline(ledger.bid.paths, text(made, "id")) == made
-
-
-async def test_progress_lines_are_said_in_order(tmp_path):
+async def test_progress_lines_are_said_in_order_as_numbered_steps_each_with_what_it_found(tmp_path):
     said: list[str] = []
     await outline_of(bot(), tmp_path, progress=said.append)
-    assert said == ["Reading the bid: 12 items to place", "Finding the parts of the response", "Placing 10 items in 3 parts", "Checking the outline",
-                    "Writing what goes in each of the 3 parts", "Putting the outline together"]
+    heads = [line for line in said if line.startswith("Step ")]
+    assert heads == [step_line(k, 6, name) for k, name in enumerate(STAGES, 1)] and said[0] == "Step 1 of 6: Reading what the buyer asks for"
+    written = said[said.index(heads[4]) + 1:said.index(heads[5])]  # plans finish in any order: counted as they finish
+    assert [re.sub(r"^Written: .* \((\d) of 3\)$", r"\1", w) for w in written] == ["1", "2", "3"]
+    assert sorted(re.sub(r"^Written: (.*) \(\d of 3\)$", r"\1", w) for w in written) == ["3 Technical", "4 Management", "Form P Price form"]
+    assert said[:said.index(heads[4]) + 1] + said[said.index(heads[5]):] == [
+        "Step 1 of 6: Reading what the buyer asks for",
+        "Found 7 requirements, 3 pass/fail conditions, 2 scoring criteria and no rules on submission and layout",
+        "Step 2 of 6: Finding the parts of the response", "The buyer sets out 3 parts of the response", "The response has 3 parts",
+        "Part 1 of 3: 3 Technical", "Part 2 of 3: 4 Management", "Part 3 of 3: Form P Price form",
+        "Step 3 of 6: Placing each requirement in a part", "Placing 11 items in 3 parts", "Placed 10 of 11 items; 1 kept out of the parts",
+        "Step 4 of 6: Checking the outline and putting it right", "Found nothing to fix",
+        "Step 5 of 6: Writing what goes in each part", "Step 6 of 6: Putting the outline together"]
+
+
+def test_a_step_head_has_the_exact_form_the_page_groups_by():
+    assert step_line(3, 6, "Placing each requirement in a part") == "Step 3 of 6: Placing each requirement in a part"
+    assert re.fullmatch(r"Step \d+ of \d+: .+", step_line(12, 12, "x"))
 
 
 async def test_a_faulty_structure_answer_is_asked_again_once_with_what_was_wrong(tmp_path):
@@ -91,14 +109,16 @@ async def test_a_structure_that_fails_twice_stops_the_run_with_the_first_problem
 
 
 async def test_an_item_the_model_does_not_answer_is_asked_again_and_counted_as_not_placed_when_it_stays_unanswered(tmp_path):
-    model = bot(place=lambda user, n: place_answer(user, skip=("R2",)))
-    record = await outline_of(model, tmp_path)
-    again = [u for s, u in model.asked if s == PLACE][1]
-    assert "R2: not answered" in again and "R1 |" not in again.split("ITEMS (label")[1]  # only the faulty label is asked again
-    assert record["calls"]["3-place"] == 2
+    model = bot(place=lambda user, n: place_answer(user, skip=("R3",)))
+    said: list[str] = []
+    record = await outline_of(model, tmp_path, progress=said.append)
+    assert "Placed 9 of 11 items; 1 kept out of the parts; 1 not placed" in said
+    again = next(u for s, u in model.asked if s == PLACE and "FAULTS IN YOUR EARLIER ANSWER" in u)
+    assert "R3: not answered" in again and "R1 |" not in again.split("ITEMS (label")[1]  # only the faulty label is asked again
+    assert record["calls"]["3-place"] == 3
     assert {"step": "4-check", "fault": "first pass: not answered x1"} in record["faults"]
-    r2 = next(i for i in record["items"] if i["label"] == "R2")
-    assert (r2["where"], r2["places"], r2["status"]) == ("not_placed", [], "")
+    r3 = next(i for i in record["items"] if i["label"] == "R3")
+    assert (r3["where"], r3["places"], r3["status"]) == ("not_placed", [], "")
     assert record["totals"]["requirement"]["not_placed"] == 1
     adds_up(record)
 
@@ -179,3 +199,77 @@ async def test_an_item_for_sending_is_counted_and_written_in_its_own_block(tmp_p
     assert all(t["sending"] == 0 for k, t in record["totals"].items() if k != "requirement")
     adds_up(record)
     assert "## Packaging and sending\n- R5 (" in record["markdown"] and "## Left out\n\n" in record["markdown"] and record["due"] is None
+
+
+# ---- twins, evaluation statements, mentions, forms and the due date
+async def test_a_requirement_that_is_also_a_pass_fail_condition_is_placed_once_shown_once_and_counted_in_both_lists(tmp_path):
+    model = bot()
+    record = await outline_of(model, tmp_path)
+    by = {i["label"]: i for i in record["items"]}
+    assert (by["R2"]["same_as"], by["G1"]["same_as"], by["R1"]["same_as"]) == ("G1", "R2", "")
+    assert {k: by["R2"][k] for k in ("places", "main", "status", "where")} == {k: by["G1"][k] for k in ("places", "main", "status", "where")}
+    assert not any("R2" in p["items"] + p["also"] for p in record["parts"])
+    first = [u for s, u in model.asked if s == PLACE][0]
+    assert not re.search(r"^R2 \|", first, re.M) and "G1 | gate, also requirement R2 | " in first
+    assert record["totals"]["requirement"]["in_parts"] == 6 and record["totals"]["gate"]["in_parts"] == 3
+    assert "- G1 (pass/fail; also R2) (Bidders must hold ISO 27001): main S1" in record["markdown"]
+    assert not re.search(r"^- R2", record["markdown"], re.M)
+
+
+async def test_evaluation_statements_are_placed_in_a_batch_of_their_own_with_no_main_place(tmp_path):
+    def place(user, n):
+        ans = place_answer(user)
+        if "C1 | criterion" in user and "FAULTS" not in user:  # the batch of evaluation statements: a main place is a fault
+            ans["placements"][0]["main"] = "S1"
+        return ans
+
+    model = bot(place=place)
+    record = await outline_of(model, tmp_path)
+    asked = [u.split("ITEMS (label")[1] for s, u in model.asked if s == PLACE]
+    labels = [re.findall(r"^([RGC]\d+) \|", a, re.M) for a in asked]
+    assert sorted(labels) == [["C1"], ["C1", "C2"], ["R1", "R3", "R4", "R5", "R6", "R7", "G1", "G2", "G3"]]
+    assert "C1: an evaluation statement has no main place: leave main out" in next(a for a in asked if "FAULTS" in a)
+    assert {"step": "4-check", "fault": "first pass: an evaluation statement has no main place: leave main out x1"} in record["faults"]
+    c1 = next(i for i in record["items"] if i["label"] == "C1")
+    assert (c1["places"], c1["main"], c1["where"]) == (["S1"], "", "in_parts") and record["parts"][0]["criteria"] == ["C1", "C2"]
+
+
+async def test_a_richer_outline_has_a_form_with_what_it_is_for_and_its_rows_a_mention_a_whole_response_statement_and_the_teams_date(tmp_path):
+    model = rich_bot()
+    ledger, _, record = await rich_outline(model, tmp_path)
+    s1, s2, s3 = record["parts"]
+    assert (s3["kind"], s3["purpose"], s3["tables"]) == ("form", FORM_PURPOSE, ["T1"])
+    assert (s1["items"][0], s1["criteria"], s2["also"], s2["items"]) == ("R1", ["C1"], ["R1"], [])
+    assert next(i for i in record["items"] if i["label"] == "C2")["where"] == "whole"
+    placing = [u for s, u in model.asked if s == PLACE][0]
+    assert ("S3 | Form P Price form | form | limit: none | for: " + FORM_PURPOSE + " | the buyer's words: Form P Price form Complete Form P with a price for every line item of the service.\n"
+            "  rows of its form (T1, 3 rows):\n    Item | Unit price | Quantity\n") in placing
+    plans = {u.split("\n")[1][:2]: u for s, u in model.asked if s == PLAN}
+    assert "WHAT IT IS FOR: " + FORM_PURPOSE + "\n" in plans["S3"] and "ROWS OF ITS FORM (T1, 3 rows):\n  Item | Unit price | Quantity" in plans["S3"]
+    whole = "SCORED ACROSS THE WHOLE RESPONSE (label | text; for context, cite them in must_show only)\nC2 | The whole response is scored"
+    assert all(whole in u for u in plans.values()) and "SCORED UNDER (label | text)\nC1 | The technical" in plans["S1"]
+    assert ("ALSO MENTIONED HERE (label | kind | the heading it comes from | text | answered in full at)\n"
+            "R1 | requirement | heading not known | Report positions | S1 3 Technical\n") in plans["S2"]
+    assert record["due"] == {"value": TEAM_DUE, "source": "team", "doc": "", "fact_id": "", "set_on": ledger.log()[-1]["at"][:10]}
+    md = record["markdown"]
+    assert f"Due: {TEAM_DUE} (set by the team on {record['due']['set_on']})" in md and "What it is for: " + FORM_PURPOSE + "." in md
+    assert "Also mention (answered in full elsewhere):\n- R1: answer R1 (answered in full at S1 3 Technical)" in md
+    assert "## Scored across the whole response\n- C2 (The whole response is scored for clarity and brevity (10 points))" in md
+
+
+def test_each_item_is_shown_with_its_twin():
+    info = items_info(small())
+    assert info["R1"] == {"heading": "3. Requirements", "text": "The system must report positions every 30 seconds", "kind": "requirement",
+                          "hint": "Technical; the whole proposal", "twin": ""}
+
+
+async def test_the_record_keeps_the_instructions_it_was_made_with_and_each_part_the_guidance_the_agent_set_again(tmp_path):
+    given = [{"id": "I1", "source": "words", "words": "lead with the price", "at": "", "state": "applied", "reason": "", "did": [],
+              "guidance": ["whole"], "withdrawn_at": ""}]
+    again = [{"tool": "set_guidance", "finding": "I1", "reason": "as they said", "part": "whole"}, {"tool": "done", "finding": "I1", "reason": "set"}]
+    model = bot(repair=lambda user, n: {"calls": again})
+    ledger, view = bid(tmp_path)
+    record = await make_outline(model, ledger, view, about="the whole response", instructions=given)
+    assert [p["guidance"] for p in record["parts"]] == [["I1"], ["I1"], ["I1"]] and record["instructions"][0]["state"] == "applied"
+    assert all("THE CUSTOMER'S INSTRUCTIONS FOR THIS PART (id | their words)\nI1 | lead with the price\n" in u for s, u in model.asked if s == PLAN)
+    assert given[0]["state"] == "applied" and record["instructions"] is not given

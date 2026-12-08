@@ -10,6 +10,7 @@ export const ORIGINS: { key: string; label: string }[] = [
   { key: 'key', label: 'Value' },
   { key: 'consistency', label: 'Consistency' },
   { key: 'raised', label: 'Raised' },
+  { key: 'team', label: 'Team correction' },
 ];
 
 export const originLabel = (origin: string): string => ORIGINS.find((o) => o.key === origin)?.label ?? origin;

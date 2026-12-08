@@ -122,7 +122,7 @@ test('a summary from the chat is pinned to the Overview and kept in the library'
   await expect(summary.getByRole('button', { name: 'Save to library' })).toHaveCount(0);
 
   await summary.getByRole('link', { name: 'On the Overview and in the library' }).click();
-  await expect(page).toHaveURL(/\/bids\/durham\/overview$/);
+  await expect(page).toHaveURL(/\/bids\/durham\/overview(\?.*)?$/);
   const card = page.getByRole('region', { name: 'Summary of the bid' });
   await expect(card.getByText('Library widget', { exact: true })).toBeVisible();
   await expect(card.getByRole('article', { name: /^Summary: / })).toBeVisible();
@@ -142,7 +142,7 @@ test('a table from the chat is pinned to the Overview and kept in the library', 
   await table.getByRole('button', { name: 'Pin to Overview' }).click();
   await expect(table.getByRole('link', { name: 'On the Overview' })).toBeVisible();
   await table.getByRole('link', { name: 'On the Overview' }).click();
-  await expect(page).toHaveURL(/\/bids\/durham\/overview$/);
+  await expect(page).toHaveURL(/\/bids\/durham\/overview(\?.*)?$/);
   const card = page.getByRole('region', { name: 'Table of the bid' }); // pinned as it was written: the same three rows
   await expect(card.getByRole('table').getByRole('columnheader')).toHaveText(['Event', 'Date', 'Source']);
   await expect(card.getByRole('table').getByRole('row')).toHaveCount(4);
@@ -152,7 +152,7 @@ test('a table from the chat is pinned to the Overview and kept in the library', 
   await page.keyboard.press('Escape');
 
   // Kept in the library, its facts are chosen by kind, so what the card shows is written again from them.
-  await page.getByRole('button', { name: 'Assistant' }).click();
+  // The assistant stayed open when the link took the page to the Overview.
   const again = page.getByRole('complementary', { name: 'Chat' }).getByRole('article', { name: 'Table: Table of the bid' });
   await again.getByRole('button', { name: 'Save to library' }).click();
   await expect(again.getByRole('link', { name: 'On the Overview and in the library' })).toBeVisible();

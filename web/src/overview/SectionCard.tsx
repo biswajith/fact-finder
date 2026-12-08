@@ -1,13 +1,15 @@
 // The summary cards: a section's rows as labelled fields, or Key dates as a timeline, in the Overview's one card.
 import { Content, Dialog, DialogContainer, Heading } from '@adobe/react-spectrum';
-import { useState } from 'react';
+import { Fragment, useState } from 'react';
 import { Link } from 'react-router';
-import type { Exhibit, Section, SummaryRow } from '../api/blobs';
+import type { Exhibit, RowChange, Section, SummaryRow } from '../api/blobs';
+import { useValues } from '../api/valueQueries';
 import { dayText } from '../lib/dates';
 import { docLabels, labelOf, type ViewName } from '../lib/factsView';
 import { ROWS_SHOWN, cardExhibits, datedRows, listItems, nextIndex, showFactsLink, sourcesOf, tableNumber, tablePage, todayIso } from '../lib/overviewView';
+import { valueMark } from '../lib/valuesView';
 import { useCurrentBid } from '../shell/useCurrentBid';
-import { Chip } from '../ui/Chip';
+import { Chip, StatusChip } from '../ui/Chip';
 import { PictureCard, TableFigure } from '../ui/Exhibits';
 import { CheckedText, MoreButton, OverviewCard, footLink } from './OverviewCard';
 import styles from './SectionCard.module.css';
@@ -21,15 +23,26 @@ function Sources({ r }: { r: SummaryRow }) {
   return <span className={styles.src} title={src.all}>{src.shown.replaceAll('; ', ' · ')}{src.more > 0 && <> · +{src.more} more</>}</span>;
 }
 
+/** What a value the row cites says now, when a person should look: under review (to its conflict) or several values. */
+function Mark({ bid, c }: { bid: string; c: RowChange }) {
+  const values = useValues(bid, c.kind === 'value');
+  const mark = c.kind === 'value' ? valueMark(bid, values.data, c.ref) : null;
+  if (!mark) return null;
+  return <Link to={mark.to} title={c.label} aria-label={`${mark.label}: ${c.label}`}><StatusChip status={mark.status} /></Link>;
+}
+
 /** The bid team's changes a row rests on, each a small link to its value on the Values page or its conflict on the Conflicts page. */
 function Changes({ bid, r }: { bid: string; r: SummaryRow }) {
   if (!r.changes?.length) return null;
   return (
     <span className={styles.changes}>
       {r.changes.map((c) => (
-        <Link key={`${c.kind}-${c.ref}`} to={`/bids/${bid}/${c.kind === 'value' ? 'values?q' : 'conflicts?id'}=${encodeURIComponent(c.ref)}`} title={c.label} aria-label={`Changed by the bid team: ${c.label}`}>
-          <Chip tone="info">Changed by the bid team</Chip>
-        </Link>
+        <Fragment key={`${c.kind}-${c.ref}`}>
+          <Link to={`/bids/${bid}/${c.kind === 'value' ? 'values?q' : 'conflicts?id'}=${encodeURIComponent(c.ref)}`} title={c.label} aria-label={`Changed by the bid team: ${c.label}`}>
+            <Chip tone="info">Changed by the bid team</Chip>
+          </Link>
+          <Mark bid={bid} c={c} />
+        </Fragment>
       ))}
     </span>
   );

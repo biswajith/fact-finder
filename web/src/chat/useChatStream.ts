@@ -12,7 +12,8 @@ export function useChatStream(bid: string) {
   const [pending, setPending] = useState<Pending | null>(null);
   const [error, setError] = useState('');
   const abort = useRef<AbortController | null>(null);
-  useEffect(() => () => abort.current?.abort(), [bid]);
+  // A turn belongs to its bid: moving to another bid (or leaving the frame) stops it and clears what it showed.
+  useEffect(() => () => { abort.current?.abort(); setPending(null); setError(''); }, [bid]);
 
   const send = useCallback(async (message: string, pick?: Pick) => {
     const ac = new AbortController();

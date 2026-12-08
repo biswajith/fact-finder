@@ -22,9 +22,9 @@ function UndoneBy({ c }: { c: Change }) {
 function ChangeItem({ bid, c }: { bid: string; c: Change }) {
   const undo = useUndo(bid);
   return (
-    <li className={`${styles.item} ${c.undone ? styles.gone : ''}`} aria-label={c.op === 'document' ? opLabel(c.op, c.fields) : `${opLabel(c.op)} ${c.fact_id ?? ''}`}>
+    <li className={`${styles.item} ${c.undone ? styles.gone : ''}`} aria-label={c.source === 'document' ? opLabel(c.op, c.fields, c.source) : `${opLabel(c.op)} ${c.fact_id ?? ''}`}>
       <div className={styles.top}>
-        <span className={styles.verb}>{opLabel(c.op, c.fields)}</span>
+        <span className={styles.verb}>{opLabel(c.op, c.fields, c.source)}</span>
         <span className={styles.who}>{whoMade(c.source, c.fields)} · {whenMade(c.at)}</span>
         {c.undone && <Chip>Undone</Chip>}
         <span className={styles.grow} />

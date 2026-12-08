@@ -4,7 +4,7 @@ description: A request for proposals from the buyer: the full document, issued o
 authority: buyer
 role: base
 codes: [B, C, G, X, D, S, E, R]
-flags: [post-award, risk, unclear]
+flags: [post-award, risk, unclear, example]
 precedence: [X, G, D, S, E, C, R, B]
 calls: [LABEL, STATE, CHECK, XREF, RELATE]
 relations: [CONFIRMS, CLARIFIES, DISAGREES, ADDS, NONE]

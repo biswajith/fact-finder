@@ -76,6 +76,11 @@ def is_replaced(rec: Mapping[str, Json]) -> bool:
     return "replaced" in items(rec, "flags")
 
 
+def is_example(rec: Mapping[str, Json]) -> bool:
+    """Whether the fact carries the flag `example`: a worked example or sample answer, never a requirement (DECISIONS 3.16)."""
+    return "example" in items(rec, "flags")
+
+
 def add_flag(rec: Rec, name: str) -> None:
     """Add the flag `name` to the fact's flags, once."""
     if name not in items(rec, "flags"):

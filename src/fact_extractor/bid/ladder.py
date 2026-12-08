@@ -25,7 +25,7 @@ from ..domain.facts import Conflict
 from ..domain.records import Rec, add_flag, is_q, is_replaced, number, rec_list, text
 from ..text.clip import clip
 from .conflicts import breach_relation_id, document_conflict, option, replace_change
-from . import levels
+from . import keys, levels
 from .labels import name_of
 from .manifest import BidDocument
 
@@ -39,6 +39,7 @@ NOT_RESTATED = "not restated in"  # a keyed fact's `stale` starts with this: a l
 class Applied:
     facts: list[Rec] = field(default_factory=list)
     conflicts: list[Conflict] = field(default_factory=list)  # document conflicts, in the order they were found
+    held: list[tuple[Rec, Rec]] = field(default_factory=list)  # (a fact the team edited, the statement that replaces it)
 
 
 def outcome(new_level: int, old_level: int, later: bool, *, precedence_says_old: bool | None = None,
@@ -151,6 +152,7 @@ class _Statement:
     fact: Rec | None  # the fact coded from the unit, when there is one
     level: int
     text: str
+    targets: int  # how many units the row points at: two or more stand for a section, like a heading
 
 
 def _mark(target: Rec, by: Rec | None, kind: str) -> None:
@@ -179,7 +181,7 @@ class _Rules:
     rejected: Collection[str]
     precedence: Sequence[str] | None
     units: Mapping[str, list[Rec]]
-    edited: Collection[str]
+    edited: Mapping[str, Rec]
 
 
 @dataclass(frozen=True)
@@ -200,6 +202,8 @@ class _Run:
         self.ix = Index(docs, self.facts, rules.units)
         self.conflicts: dict[str, Conflict] = {}
         self.partial: list[tuple[str, set[str]]] = []  # (document, units of a section) with a unit replaced
+        self.overloaded = keys.overloaded([f for fs in self.facts.values() for f in fs])  # before any relation
+        self.held: list[tuple[Rec, Rec]] = []
 
     def run(self) -> Applied:
         for doc in self.docs:
@@ -211,7 +215,7 @@ class _Run:
             for f in self.ix.facts_in(tdoc, section):
                 if not is_replaced(f) and not text(f, "stale").startswith(NOT_RESTATED):  # the sharper mark stays
                     f["stale"] = STALE
-        return Applied([f for fs in self.facts.values() for f in fs], list(self.conflicts.values()))
+        return Applied([f for fs in self.facts.values() for f in fs], list(self.conflicts.values()), self.held)
 
     def _raise(self, c: Conflict) -> None:
         self.conflicts.setdefault(c.id, c)
@@ -223,8 +227,8 @@ class _Run:
         mains = self.ix.by_unit.get((doc_id, unit), [])
         fact = mains[0] if mains else None
         said = self.ix.unit_text(doc_id, unit) or text(fact or {}, "source_text")
-        st = _Statement(doc_id, unit, kind, fact, self.ix.level_of_unit(doc_id, unit, fact), said)
         targets = rec_list(row.get("targets"))
+        st = _Statement(doc_id, unit, kind, fact, self.ix.level_of_unit(doc_id, unit, fact), said, len(targets))
         if not targets and kind in ("REPLACES", "REMOVES") and unit not in held and fact is not None:
             self._unfound(st)
         for t in targets:
@@ -316,20 +320,15 @@ class _Run:
         return [text(tf, "fact_id"), *([text(st.fact or {}, "fact_id")] if st.fact else [])]
 
     def _replace(self, st: _Statement, tf: Rec, t: _Target) -> None:
-        if text(tf, "fact_id") in self.rules.edited:
-            old_text, new_text = clip(text(tf, "text")), clip(st.text)
-            self._raise(document_conflict(
-                "ladder", "user-edited fact replaced", st.doc_id, fact_ids=self._ids(st, tf),
-                title=f"You edited a fact that {self.ix.name(st.doc_id)} replaces: {old_text}",
-                description=f"{self.ix.name(st.doc_id)} says \"{clip(st.text, 120)}\", which replaces a fact you changed.",
-                options=[option("Use the new document's fact (mark mine replaced)", new_text, [replace_change(tf)]),
-                         option("Keep my edit", old_text)]))
-            return
         if self._keeps_value(st, tf, t):
             # The statement replaces the place the value was in but gives no value for it: keep the value, say so.
             # A fact already replaced stays replaced; a statement that does give the key a value clears this in `_mark`.
-            if not is_replaced(tf) and not self._gives_key(st.doc_id, text(tf, "key")):
+            if not is_replaced(tf) and not self._gives_key(st.doc_id, text(tf, "key"), t.doc):
                 tf["stale"] = f"{NOT_RESTATED} {self.ix.name(st.doc_id)}"
+            return
+        if text(tf, "fact_id") in self.rules.edited:  # a team correction: `bid.team` weighs the document against it
+            self.held.append((tf, {"doc_id": st.doc_id, "unit": st.unit, "kind": st.kind,
+                                   "fact_id": text(st.fact or {}, "fact_id"), "text": st.text}))
             return
         _mark(tf, st.fact, st.kind)
         if not t.heading:
@@ -337,18 +336,27 @@ class _Run:
             if s:
                 self.partial.append((t.doc, s[1]))
 
-    def _gives_key(self, doc_id: str, key: str) -> bool:
-        """Whether any fact of the document gives the key a value: then it was restated, in another sentence."""
+    def _gives_key(self, doc_id: str, key: str, old_doc: str) -> bool:
+        """Whether any fact of the document gives the key a value: then it was restated, in another sentence. Not when
+        the old fact's document gives the key several values (`keys.overloaded`): the key names several things there,
+        so a value elsewhere may be of another one."""
+        if old_doc in self.overloaded.get(key, set()):
+            return False
         return any(text(f, "key") == key and text(f, "value") for f in self.facts.get(doc_id, []))
 
     @staticmethod
     def _keeps_value(st: _Statement, tf: Rec, t: _Target) -> bool:
-        """Whether a keyed old fact keeps its value: the statement does not restate it. A plain unit is restated by any
-        statement fact with a value, whatever its key (keys are voted per fact and can differ for the same thing); a
-        heading replaces a whole section, so only a value under the old fact's own key restates it."""
+        """Whether a keyed old fact keeps its value: the statement does not restate it. A REPLACES aimed at one plain
+        unit applies as the model gave it: the fact is replaced, whatever the statement gives (once replaced, a
+        statement with no value leaves the replacer that gave one). Only a sentence that stands for a section (a heading
+        target, or a row naming several targets) may keep a value it does not restate: on a plain unit any statement
+        fact with a value restates it, whatever its key (keys are voted per fact and can differ for the same thing); on
+        a heading only a value under the old fact's own key does. A DISAGREES is judged by that test too."""
         if st.kind == "REMOVES" or not (text(tf, "key") and text(tf, "value")):
             return False
         given = st.fact is not None and bool(text(st.fact, "value"))
+        if st.kind == "REPLACES" and not t.heading and st.targets == 1:
+            return is_replaced(tf) and not given
         return not (given and (not t.heading or text(st.fact or {}, "key") == text(tf, "key")))
 
     def _issued_together(self, st: _Statement, tf: Rec, tdoc_id: str) -> None:
@@ -374,15 +382,22 @@ class _Run:
 
 def apply(docs_in_order: Sequence[BidDocument], facts_by_doc: Mapping[str, list[Rec]], relations_by_doc: Mapping[str, Rec], *,
           rejected: Collection[str] = frozenset(), precedence: Sequence[str] | None = None,
-          units_by_doc: Mapping[str, list[Rec]] | None = None, edited: Collection[str] = frozenset()) -> Applied:
+          units_by_doc: Mapping[str, list[Rec]] | None = None, edited: Mapping[str, Rec] | None = None) -> Applied:
     """Apply every document's relations, in the order given, to the facts of the documents before it.
 
     `docs_in_order` are the manifest's documents in issue order. `units_by_doc` holds each document's units in document
     order, `{id, kind, side, text}`: a heading target reaches the facts from that heading to the next one. `rejected` are
-    relation IDs the user rejected: skipped everywhere. `edited` are the IDs of facts the user edited: such a fact is not
-    flagged replaced, a conflict is raised instead. The input is not changed."""
-    rules = _Rules(relations_by_doc, rejected, precedence, units_by_doc or {}, edited)
+    relation IDs the user rejected: skipped everywhere. `edited` maps the ID of a fact the team edited to the newest such
+    edit: a statement that would replace it does not; the pair is kept in `Applied.held` for `bid.team` to weigh (DECISIONS
+    7.5). The input is not changed."""
+    rules = _Rules(relations_by_doc, rejected, precedence, units_by_doc or {}, edited or {})
     return _Run(docs_in_order, facts_by_doc, rules).run()
 
 
-__all__ = ["Applied", "CHANGING", "Index", "NOT_RESTATED", "SETTLING", "STALE", "apply", "outcome", "says_old"]
+def replace_held(fact: Rec, statement: Rec) -> None:
+    """Mark a held fact replaced by its statement (`Applied.held`), as `apply` would have: when the team's edit came after
+    the document was added, the document is not weighed against it."""
+    _mark(fact, {"fact_id": text(statement, "fact_id")} if text(statement, "fact_id") else None, text(statement, "kind"))
+
+
+__all__ = ["Applied", "CHANGING", "Index", "NOT_RESTATED", "SETTLING", "STALE", "apply", "outcome", "replace_held", "says_old"]

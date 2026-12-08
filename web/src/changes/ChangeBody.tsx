@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link } from 'react-router';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import type { Change } from '../api/types';
-import { type ChangeDetails, DOC_FACTS_SHOWN, type DocChange, detailsOf, docCounts, docOf, fieldName, fieldValue, wordDiff } from '../lib/changesView';
+import { type ChangeDetails, DOC_FACTS_SHOWN, type DocChange, correctionWords, detailsOf, docCounts, docOf, fieldName, fieldValue, wordDiff } from '../lib/changesView';
 import { factsLink } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import styles from './ChangesPage.module.css';
@@ -114,7 +114,25 @@ function DocFacts({ d }: { d: DocChange }) {
   );
 }
 
-/** What a document did: the values it moved, the keyed facts it kept without restating, the facts it replaced or removed, a line of counts, and the conflicts it raised with who said what. */
+/** The team corrections the document was weighed against (DECISIONS 7.5), each a link to its conflict with where it stands. */
+function DocCorrections({ bid, d }: { bid: string; d: DocChange }) {
+  if (d.corrections.length === 0) return null;
+  return (
+    <section className={styles.effects} aria-label="Your changes it met">
+      <h3 className={styles.effectsHead}>Your changes it met</h3>
+      <ul>
+        {d.corrections.map((x) => (
+          <li key={x.conflict_id}>
+            <Link to={`/bids/${bid}/conflicts?id=${encodeURIComponent(x.conflict_id)}`}>{x.title}</Link>
+            {' '}<Chip tone={x.status === 'asked' ? 'warn' : 'neutral'}>{correctionWords(x.status)}</Chip>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** What a document did: the values it moved, the keyed facts it kept without restating, the facts it replaced or removed, a line of counts, the conflicts it raised with who said what, and the team corrections it met. */
 function Document({ c }: { c: Change }) {
   const bid = useCurrentBid().bid_id;
   const d = docOf(c.fields);
@@ -138,6 +156,7 @@ function Document({ c }: { c: Change }) {
         </section>
       )}
       <p className={styles.reason}>To undo one of these, reject the link on the fact.</p>
+      <DocCorrections bid={bid} d={d} />
     </>
   );
 }

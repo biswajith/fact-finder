@@ -3,9 +3,9 @@
 Each extracted document's result is read in issue order. Every fact says which document it is from and every citation which
 document, level and visibility; a reissued RFP drops the facts it carried over from its previous version; the stored
 relations are applied in issue order (`ladder.apply`); the stored groups, pair answers and rule breaches are applied (a breach RELATE also found shows once, and rejecting
-it removes both); and the facts,
-the derived conflicts and a report are written to `build/`. The correction log is read for two things only: the relations the
-user rejected and the facts the user edited.
+it removes both); a document read after a correction of the bid team that says otherwise raises a conflict (`team`); and the
+facts, the derived conflicts and a report are written to `build/`. The correction log is read for three things only: the
+relations the user rejected, the facts the team edited and the values the team set (`team.corrections`).
 """
 
 from __future__ import annotations
@@ -15,16 +15,15 @@ from collections import Counter
 from dataclasses import dataclass, field
 
 from ..domain.facts import Conflict
-from ..domain.ledger import live_entries
 from ..domain.records import Rec, add_flag, as_list, items, number, rec_list, recs, sub, text
 from ..domain.types import Json
 from ..playbooks import load as load_playbook
 from ..store import read_json_or, read_jsonl, write_json
-from . import breaches, group, keys, ladder, pairs
+from . import breaches, group, keys, ladder, pairs, team
 from .conflicts import conflict_json
 from .labels import name_of
 from .levels import apply_levels, citation_level, show_speaker
-from .manifest import Bid, BidDocument, Manifest
+from .manifest import Bid, BidDocument, Manifest, added_times
 from .order import issue_order, role
 from .reissue import bid_map
 from .stored import Stored, stored_of
@@ -39,6 +38,9 @@ class _Built:
     parts: list[Rec] = field(default_factory=list)
     reissues: list[Rec] = field(default_factory=list)
     rejected: set[str] = field(default_factory=set)  # the relation IDs the user rejected
+    live: list[Rec] = field(default_factory=list)  # the correction log's entries in force (`team.in_force`)
+    edited: dict[str, Rec] = field(default_factory=dict)  # fact_id -> the newest team edit of it
+    held: list[tuple[Rec, Rec]] = field(default_factory=list)  # (an edited fact, a statement that would replace it)
 
 
 def _read_documents(bid: Bid, manifest: Manifest) -> tuple[_Built, dict[str, Stored], BidDocument | None]:
@@ -107,20 +109,22 @@ def _apply_reissues(built: _Built, manifest: Manifest, stored: dict[str, Stored]
 
 
 def _apply_relations(bid: Bid, built: _Built, manifest: Manifest, *, stored: dict[str, Stored]) -> None:
-    """Apply every document's stored relations in issue order (`ladder.apply`). Reads the correction log for two things
-    only: the relations the user rejected and the facts the user edited."""
+    """Apply every document's stored relations in issue order (`ladder.apply`), with the relations the user rejected left
+    out. A fact the team edited is not replaced: the pair is held for `_apply_team`."""
     docs = [d for d in issue_order(manifest) if d.doc_id in stored]
     by_doc: dict[str, list[Rec]] = {}
     for r in built.facts:
         by_doc.setdefault(text(r, "doc_id"), []).append(r)
-    live = live_entries(rec_list(as_list(read_jsonl(bid.paths.corrections, strict=False))))
-    rejected = {text(sub(e, "fields"), "relation_id") for e in live if e.get("op") == "reject_relation"}
+    rejected = {text(sub(e, "fields"), "relation_id") for e in built.live if e.get("op") == "reject_relation"}
     ids = bid_map(bid)  # a user edit on a fact of an older version belongs to its carried counterpart
-    edited = {ids.get(text(e, "fact_id"), text(e, "fact_id")) for e in live if e.get("op") == "edit" and not e.get("conflict_id")}
+    built.edited = {ids.get(fid, fid): e for fid, e in team.corrections(built.live).edits.items()}
     units = {d.doc_id: [{k: u.get(k, "") for k in ("id", "kind", "side", "text")} for u in stored[d.doc_id].unit_rows()] for d in docs}
     relations = {d.doc_id: stored[d.doc_id].relations() for d in docs}
-    applied = ladder.apply(docs, by_doc, relations, rejected=rejected, precedence=manifest.precedence, units_by_doc=units, edited=edited)
-    built.facts, built.conflicts, built.rejected = applied.facts, applied.conflicts, rejected
+    applied = ladder.apply(docs, by_doc, relations, rejected=rejected, precedence=manifest.precedence, units_by_doc=units,
+                           edited=built.edited)
+    built.facts, built.conflicts, built.rejected, built.held = applied.facts, applied.conflicts, rejected, applied.held
+    for fact, statement in team.known(built.held, built.edited, added_times(bid, manifest)):
+        ladder.replace_held(fact, statement)  # the team edited knowing that document
 
 
 def _apply_answers(bid: Bid, built: _Built, manifest: Manifest) -> None:
@@ -148,6 +152,14 @@ def _apply_keys(built: _Built, manifest: Manifest) -> None:
     built.conflicts += keys.key_conflicts(keys.values(built.facts, issued))
 
 
+def _apply_team(bid: Bid, built: _Built, manifest: Manifest) -> None:
+    """A document added after a correction of the bid team that says otherwise raises a conflict of origin `team`, one for
+    each (correction, document) (`bid.team`): a value the team set, or a fact the team edited that it replaces."""
+    docs, added = issue_order(manifest), added_times(bid, manifest)
+    built.conflicts += team.value_conflicts(built.facts, built.live, docs, added=added)
+    built.conflicts += team.edit_conflicts(built.held, built.edited, docs, added=added)
+
+
 def _report(bid: Bid, built: _Built, *, first_base: BidDocument | None, stored: dict[str, Stored]) -> Rec:
     rep = stored[first_base.doc_id].report() if first_base is not None else {}
     report: Rec = {
@@ -169,10 +181,12 @@ def build(bid: Bid) -> list[Rec]:
         if not built.parts:
             return []
         _stamp(built, manifest)
+        built.live = team.in_force(rec_list(as_list(read_jsonl(bid.paths.corrections, strict=False))))
         _apply_reissues(built, manifest, stored)
         _apply_relations(bid, built, manifest, stored=stored)
         _apply_answers(bid, built, manifest)
         _apply_keys(built, manifest)
+        _apply_team(bid, built, manifest)
         write_json(bid.paths.report, _report(bid, built, first_base=first_base, stored=stored))
         write_json(bid.paths.conflicts, as_list([conflict_json(c) for c in built.conflicts]))
         write_json(bid.paths.facts, as_list(built.facts))

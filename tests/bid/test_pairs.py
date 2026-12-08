@@ -292,6 +292,20 @@ def test_a_related_pair_between_facts_of_one_key_is_not_listed():
     assert P.pairs([a, b]) == []
 
 
+def test_an_example_is_never_paired():
+    def group(f):
+        return {**f, "group_id": "g1", "group_title": "Related statements"}
+
+    facts = due_date_facts()
+    facts[2]["flags"] = ["example"]  # "Deliver one signed original by June 10" as a worked example: holds the old value
+    assert "f_RFP_p1.3" not in {i for p in listed(facts) for i in (p["old"], p["new"])}
+    assert len(listed(facts)) == 3
+    facts[-1]["flags"] = ["example"]  # the replacement itself is an example: no pair at all
+    assert listed(facts) == []
+    a, b = group(fact(1, "RFP", "a", "Proposals due June 10")), group(fact(2, "ADD", "b", "For example, due June 24", flags=["example"]))
+    assert P.pairs([a, b]) == []  # nor a related pair
+
+
 def test_the_old_value_a_key_path_still_shows_is_not_lost_when_its_pair_is_dropped():
     """The replaced fact gives no claim; the fact still stating its value and the replacement are two claims of one key,
     and `keys.values` shows the disagreement: a conflict between the buyer's documents, or an other value."""

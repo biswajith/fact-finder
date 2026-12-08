@@ -21,7 +21,6 @@ DEFAULT_DECISIONS_MODEL = "gpt-6-luna"  # the only model the Decisions API serve
 DEFAULT_COMPOSE_EFFORT = "low"
 DEFAULT_APPROVAL = "risky"
 APPROVALS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
-DEFAULT_PARALLEL = 48
 DEFAULT_RUNS_DIR = "runs"
 DEFAULT_EMBED_MODEL = "text-embedding-3-small"  # the chat's search by meaning; "off" switches it off
 
@@ -32,7 +31,6 @@ ENV_ANNOTATOR_MODEL = "FACT_EXTRACTOR_ANNOTATOR_MODEL"  # the second annotator o
 ENV_COMPOSE_EFFORT = "FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT"
 ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
 ENV_PLANNING = "FACT_EXTRACTOR_CHAT_PLANNING"  # no longer read; any value but `plan` is refused
-ENV_PARALLEL = "FACT_EXTRACTOR_PARALLEL"
 ENV_RUNS = "FACT_EXTRACTOR_RUNS"
 ENV_EMBED_MODEL = "FACT_EXTRACTOR_EMBED_MODEL"
 ENV_BREAKDOWN = "FACT_EXTRACTOR_CHAT_BREAKDOWN"  # "off": the planner gets no breakdown of the question
@@ -51,7 +49,6 @@ class Settings:
     annotator_model: str = ""  # the second annotator of eval/annotate.py; "" means the extraction model
     compose_effort: str | None = DEFAULT_COMPOSE_EFFORT  # None: the chat has no compose step
     planning_approval: str = DEFAULT_APPROVAL
-    parallel: int = DEFAULT_PARALLEL
     runs_dir: Path = Path(DEFAULT_RUNS_DIR)
     has_api_key: bool = False  # the chosen provider's key is set (OPENAI_API_KEY or ANTHROPIC_API_KEY)
     has_anthropic_key: bool = False
@@ -94,7 +91,6 @@ class Settings:
             annotator_model=(env.get(ENV_ANNOTATOR_MODEL) or "").strip(),
             compose_effort=_compose_effort(env.get(ENV_COMPOSE_EFFORT)),
             planning_approval=_approval(env.get(ENV_APPROVAL)),
-            parallel=_parallel(env.get(ENV_PARALLEL)),
             runs_dir=Path(env.get(ENV_RUNS) or DEFAULT_RUNS_DIR),
             has_api_key=bool(env.get(PROVIDER_KEYS[provider])),
             has_openai_key=bool(env.get(ENV_API_KEY)),
@@ -144,18 +140,6 @@ def _planning(value: str | None) -> None:
     if old not in ("", "plan"):
         raise ValueError(f"{ENV_PLANNING}={old!r}: that mode is gone; every message gets a plan "
                          f"(unset it, and use {ENV_APPROVAL} for when a plan waits)")
-
-
-def _parallel(value: str | None) -> int:
-    if not value:
-        return DEFAULT_PARALLEL
-    try:
-        n = int(value)
-    except ValueError:
-        raise ValueError(f"{ENV_PARALLEL} must be a whole number, not {value!r}") from None
-    if n < 1:
-        raise ValueError(f"{ENV_PARALLEL} must be at least 1, not {n}")
-    return n
 
 
 def read_dotenv(path: str | Path) -> dict[str, str]:

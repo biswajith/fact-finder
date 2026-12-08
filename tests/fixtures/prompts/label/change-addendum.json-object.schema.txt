@@ -58,7 +58,8 @@
        "post-award",
        "risk",
        "unclear",
-       "precedence"
+       "precedence",
+       "example"
       ]
      }
     },

@@ -17,6 +17,7 @@ function Form({ v, bid, close }: { v: Value; bid: string; close: () => void }) {
       <Content>
         <div className={styles.form}>
           <p className={styles.dim}>Your value becomes the current one for this key. The documents stay as they are, and you can undo it in Changes.</p>
+          {v.status === 'under_review' && <p className={styles.dim}>This value is under review. Setting it again as it is keeps it: its conflict closes as Keep ours, with your reason.</p>}
           <TextField label="Value" value={value} onChange={setValue} autoFocus width="100%" />
           <TextField label="Why (optional)" value={reason} onChange={setReason} width="100%" placeholder="For example: confirmed by the buyer on a call" />
           {set.isError && <InlineError title="The value was not set" error={set.error} />}

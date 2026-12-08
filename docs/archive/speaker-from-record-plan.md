@@ -1,3 +1,5 @@
+> Archived (2026-12-07): built. The code as built is described in DECISIONS 7.37.
+
 # Plan: the app writes who spoke, the model writes what was said
 
 Status: built, not run on a model (2026-12-05). The prompt wording below is approved. Recorded in DECISIONS §7.37.

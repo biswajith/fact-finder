@@ -1,5 +1,5 @@
-import { useState } from 'react';
 import { ChatDock } from '../chat/ChatDock';
+import { useChatDraft } from '../chat/ChatStreamContext';
 import type { Bid } from '../api/types';
 import { countFacts, countText, docLabels, isFiltered, linkTo, withParams, type FactFilters } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -35,7 +35,7 @@ function FactsHome({ bid, filters, set, chatOpen }: Props) {
 export function FactsPage() {
   const bid = useCurrentBid();
   const { params, filters, set } = useFactFilters();
-  const [draft, setDraft] = useState('');
+  const { set: setDraft } = useChatDraft();
   const hrefFor = useFactHref();
   const openId = params.get('fact') ?? '';
   const chatOpen = params.get('chat') === '1';
@@ -50,7 +50,7 @@ export function FactsPage() {
           ) : <FactsHome bid={bid} filters={filters} set={set} chatOpen={chatOpen} />}
         </div>
       </div>
-      {chatOpen && <ChatDock bid={bid.bid_id} draft={draft} onClose={() => set({ chat: undefined }, false)} />}
+      {chatOpen && <ChatDock bid={bid.bid_id} onClose={() => set({ chat: undefined }, false)} />}
     </div>
   );
 }

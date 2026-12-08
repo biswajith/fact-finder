@@ -1,8 +1,10 @@
-"""What the check finds in the draft: four checks by code (K1 to K4, run again after every change) and the findings of the model
+"""What the check finds in the draft: five checks by code (K1 to K5, run again after every change) and the findings of the model
 review (run once, then kept while they still hold).
 
 A finding is `{"id", "check", "parts", "labels", "evidence", "what", "state"}`. State: "open", then "fixed", "asked", "left" or
-(set by the repair loop) never settled.
+(set by the repair loop) never settled. A finding of check I carries an instruction of the customer (`instructions.py`): it also has
+"customer": true and "words" (handed back on an outline made again, also "again": true and "earlier", what it did then), and only
+the agent's calls settle it.
 """
 
 from __future__ import annotations
@@ -61,12 +63,13 @@ def pointing_sections(draft: Draft) -> tuple[dict[str, list[str]], dict[tuple[st
 
 
 def items_of_section(draft: Draft, n: str, ks: list[str]) -> list[str]:
-    """The items that come from section n of a buyer document and sit at none of the parts ks (and were not moved by the repair)."""
+    """The items that come from section n of a buyer document and sit at none of the parts ks (and were not moved by the repair).
+    Evaluation statements are not items here: the item tools do not move them."""
     rx = re.compile(r"^" + re.escape(n) + r"(?=[.\s]|$)")
     hit = []
     for lab, info in draft.items_info.items():
         places = draft.places(lab) if lab in draft.placements else []
-        if not places or lab in draft.moved or set(places) & set(ks):
+        if not places or lab in draft.moved or set(places) & set(ks) or draft.is_criterion(lab):
             continue
         if any(rx.match(h.strip()) for h in text(info, "heading").split("; ")):
             hit.append(lab)
@@ -124,11 +127,11 @@ def returned_findings(draft: Draft) -> list[Rec]:
 
 
 def source_headings(draft: Draft, k: str) -> list[str]:
-    """The buyer's headings the items placed at part k come from, each once, in order. Criteria are not items here."""
+    """The buyer's headings the items placed at part k come from, each once, in order. Evaluation statements are not items here."""
     out: list[str] = []
     for lab in draft.at(k):
         info = draft.items_info.get(lab, {})
-        if text(info, "kind") == "criterion":
+        if draft.is_criterion(lab):
             continue
         out += [h.strip() for h in text(info, "heading").split("; ") if h.strip() and h.strip() not in out]
     return out
@@ -199,13 +202,14 @@ def add_model_findings(draft: Draft, found: list[Rec]) -> None:
 
 
 def refresh(draft: Draft) -> None:
-    """Run the code checks again and bring the findings up to date: gone ones are fixed, ones that come out again reopen."""
+    """Run the code checks again and bring the findings up to date: gone ones are fixed, ones that come out again reopen. A finding of
+    check I (an instruction of the customer) is never fixed or reopened here: only the agent's calls settle it."""
     cur = {text(f, "id"): f for f in code_findings(draft)}
     for i in draft.model_ids:
         if model_valid(draft, draft.findings[i]):
             cur[i] = draft.findings[i]
     for i, f in draft.findings.items():
-        if i not in cur and f["state"] == "open":
+        if i not in cur and f["state"] == "open" and f.get("check") != "I":
             f["state"] = "fixed"
     for i, f in cur.items():
         if i in draft.findings:

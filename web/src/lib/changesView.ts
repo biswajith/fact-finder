@@ -54,12 +54,16 @@ export function fieldName(field: string): string {
 const OP_LABEL: Record<string, string> = {
   edit: 'Edited a fact', delete: 'Deleted a fact', restore: 'Restored a fact', add: 'Added a fact', raise: 'Found a conflict',
   resolve: 'Resolved a conflict', reopen: 'Reopened a conflict', undo: 'Undid a change', reject_relation: 'Rejected a link', ungroup: 'Ungrouped statements', matrix: 'Changed the compliance matrix',
-  set_value: 'Set a value',
+  set_value: 'Set a value', retire: 'Retired a team value',
 };
 
-/** A change in words: "Read Addendum 1" for a document, whose fields carry its name. */
-export const opLabel = (op: string, fields?: Record<string, unknown>): string =>
-  op === 'document' ? `Read ${str(fields?.label) || 'a document'}` : (OP_LABEL[op] ?? op);
+/** A change in words: "Read Addendum 1" for a document, whose fields carry its name; the choice a document made itself on a
+ * team correction (DECISIONS 7.5) as "Addendum 1 applied (issued after the bid team's change)". */
+export function opLabel(op: string, fields?: Record<string, unknown>, source?: string): string {
+  if (op === 'document') return `Read ${str(fields?.label) || 'a document'}`;
+  if (op === 'resolve' && source === 'document') return `${str(fields?.label) || 'A document'} applied (issued after the bid team's change)`;
+  return OP_LABEL[op] ?? op;
+}
 
 /** Who made a change: the chat's tools, the document that raised it, or the person on the screen. */
 export function whoMade(source: string, fields?: Record<string, unknown>): string {
@@ -106,9 +110,11 @@ export interface DocValue { key: string; name: string; before: string; after: st
 export interface DocKept { key: string; name: string; value: string; fact_id: string }
 export interface DocReplaced { fact_id: string; text: string; by_fact_id: string; by_text: string }
 export interface DocRaised { id: string; title: string; said: string[] }
+/** A team correction the document was weighed against: its conflict, the key or the edited fact, both values, and where it stands. */
+export interface DocCorrection { conflict_id: string; title: string; key: string; fact_id: string; ours: string; theirs: string; status: string }
 export interface DocChange {
   label: string; values: DocValue[]; kept: DocKept[]; replaced: DocReplaced[]; removed: { fact_id: string; text: string }[];
-  stale: number; added: number; settled: { id: string; title: string }[]; raised: DocRaised[];
+  stale: number; added: number; settled: { id: string; title: string }[]; raised: DocRaised[]; corrections: DocCorrection[];
 }
 
 const list = (v: unknown): Record<string, unknown>[] => (Array.isArray(v) ? v.filter((x): x is Record<string, unknown> => !!x && typeof x === 'object') : []);
@@ -125,8 +131,18 @@ export function docOf(fields: Record<string, unknown>): DocChange {
     stale: num(fields.stale), added: num(fields.added),
     settled: list(fields.settled).map((x) => ({ id: str(x.id), title: str(x.title) })),
     raised: list(fields.raised).map((x) => ({ id: str(x.id), title: str(x.title), said: Array.isArray(x.said) ? x.said.filter((s): s is string => typeof s === 'string' && s !== '') : [] })),
+    corrections: list(fields.corrections).map((x) => ({
+      conflict_id: str(x.conflict_id), title: str(x.title), key: str(x.key), fact_id: str(x.fact_id), ours: str(x.ours), theirs: str(x.theirs), status: str(x.status),
+    })),
   };
 }
+
+const CORRECTION: Record<string, string> = {
+  applied: "The documents' value applies", asked: 'Waiting for your choice', kept: 'Kept yours', 'asked the buyer': 'Asked the buyer',
+};
+
+/** Where a team correction the document met stands, in words: "Kept yours". */
+export const correctionWords = (status: string): string => CORRECTION[status] ?? status;
 
 /** The counts line of a document row, only the parts that are not zero: "12 facts partly replaced · 3 added · 1 conflict settled". */
 export function docCounts(d: Pick<DocChange, 'stale' | 'added' | 'settled'>): string {

@@ -11,9 +11,10 @@ import { ConflictsPage } from './conflicts/ConflictsPage';
 import { FactsPage } from './facts/FactsPage';
 import { IntakePage } from './intake/IntakePage';
 import { MatrixPage } from './matrix/MatrixPage';
+import { OutlinePage } from './outline/OutlinePage';
 import { WriteupPage } from './pages/WriteupPage';
 
-/** The URL scheme: `/` the bids, `/bids/:bid` its home, `/bids/:bid/(intake|overview|facts|matrix|conflicts|values|changes|dev)`.
+/** The URL scheme: `/` the bids, `/bids/:bid` its home, `/bids/:bid/(intake|overview|facts|matrix|outline|conflicts|values|changes|dev)`.
  *  `?fact=f_...` on the facts page opens a fact. */
 export function App() {
   return (
@@ -27,6 +28,7 @@ export function App() {
         <Route path="overview" element={<OverviewPage />} />
         <Route path="facts" element={<FactsPage />} />
         <Route path="matrix" element={<MatrixPage />} />
+        <Route path="outline" element={<OutlinePage />} />
         <Route path="conflicts" element={<ConflictsPage />} />
         <Route path="values" element={<ValuesPage />} />
         <Route path="changes" element={<ChangesPage />} />

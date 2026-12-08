@@ -1,3 +1,5 @@
+> Archived (2026-12-07): phases 0 to 5 are built (DECISIONS 3.15 and 15.8). Phase 6, not started, is now an item of TODO.md.
+
 # Prompts into markdown: audit and implementation plan
 
 Revision 3, 2026-12-03. The plan was read again against `main` at dee5d51 ("Chat, reading and review fixes from 2

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUndo, detailsOf, docCounts, docOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
+import { canUndo, correctionWords, detailsOf, docCounts, docOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
 
 describe('wordDiff', () => {
   it('marks only the words that changed', () => {
@@ -86,5 +86,24 @@ describe('a document row', () => {
     expect(d.stale).toBe(0);
     expect(docOf({}).replaced).toEqual([]);
     expect(docOf({}).kept).toEqual([]);
+  });
+
+  it('lists the team corrections the document met, and says where each stands', () => {
+    const d = docOf({ corrections: [{ conflict_id: 'd:1', title: 'Addendum 1 gives award date as 22 Jan; the bid team set 2 Jan', key: 'award.date', ours: '2 Jan', theirs: '22 Jan', status: 'kept' }, 'x'] });
+    expect(d.corrections).toEqual([{ conflict_id: 'd:1', title: 'Addendum 1 gives award date as 22 Jan; the bid team set 2 Jan', key: 'award.date', fact_id: '', ours: '2 Jan', theirs: '22 Jan', status: 'kept' }]);
+    expect(docOf({}).corrections).toEqual([]);
+    expect(correctionWords('applied')).toBe("The documents' value applies");
+    expect(correctionWords('asked')).toBe('Waiting for your choice');
+    expect(correctionWords('kept')).toBe('Kept yours');
+    expect(correctionWords('asked the buyer')).toBe('Asked the buyer');
+  });
+});
+
+describe('a team correction against a document', () => {
+  it('words the retire, and the choice a document made itself by its name', () => {
+    expect(opLabel('retire')).toBe('Retired a team value');
+    expect(opLabel('resolve', { option: 0, label: 'Addendum 1' }, 'document')).toBe("Addendum 1 applied (issued after the bid team's change)");
+    expect(opLabel('resolve', { option: 0 }, 'ui')).toBe('Resolved a conflict');
+    expect(whoMade('document', { label: 'Addendum 1' })).toBe('Addendum 1');
   });
 });

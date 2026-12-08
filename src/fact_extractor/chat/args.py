@@ -165,6 +165,15 @@ class AnswerOutlineArgs(Args):
     outline_id: Annotated[str | None, Field(description="the ID of the outline the question is in (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
 
 
+INSTRUCTION_ID = r"^I[1-9][0-9]*$"
+
+
+class EditOutlineArgs(Args):
+    words: Annotated[str | None, Field(description=f"the customer's instruction, {ANSWER_WORDS[0]} to {ANSWER_WORDS[1]} characters, in their own words, with anything they refer to from earlier named as the outline lists it; give this or withdraw, not both", min_length=ANSWER_WORDS[0], max_length=ANSWER_WORDS[1])] = None
+    withdraw: Annotated[str | None, Field(description="the ID of one of the customer's instructions (I1, I2, ...) as the outline lists them, to withdraw it; give this or words, not both", pattern=INSTRUCTION_ID)] = None
+    outline_id: Annotated[str | None, Field(description="the ID of the outline to change (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
+
+
 class GetOutlineArgs(Args):
     outline_id: Annotated[str | None, Field(description="an outline ID as the outline tool returned it (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
     part: Annotated[str | None, Field(description="a part's key (S3): read that part in full; leave it out for the parts in order and the counts")] = None

@@ -21,7 +21,7 @@ import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
 
-from ..domain.records import Rec, number, recs, strs, text
+from ..domain.records import Rec, is_example, is_replaced, number, recs, strs, text
 from ..domain.units import Unit
 from .model import BACKGROUND_CODES, FACT_ROW_KINDS, ROW_CODES, Block, Row, compact, split_ref, unit_ref
 
@@ -83,7 +83,8 @@ def _key(block: Block, unit_text: str) -> str:
 
 
 def live_facts(facts: Sequence[Rec]) -> list[Rec]:
-    return [f for f in facts if not f.get("deleted") and "replaced" not in strs(f, "flags") and text(f, "category") != "Q"]
+    """The facts that may be matrix rows: not deleted, not replaced, not a contradiction, not an example (DECISIONS 3.16)."""
+    return [f for f in facts if not f.get("deleted") and not is_replaced(f) and not is_example(f) and text(f, "category") != "Q"]
 
 
 Units = Mapping[int, Mapping[str, Unit]]  # each buyer document's units by ID

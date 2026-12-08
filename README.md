@@ -59,7 +59,6 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `FACT_EXTRACTOR_ANNOTATOR_MODEL` | Second annotator of the unit label set (`eval label-annotate`). Default: the extraction model, at high reasoning effort |
 | `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | When a chat plan waits for a yes: `risky` (default), `always` or `never` |
 | `FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT` | Reasoning effort of the call that writes the chat's final reply: `low` (default), `medium`, `high`, or `off` |
-| `FACT_EXTRACTOR_PARALLEL` | Calls at once while extracting. Default 48 |
 | `FACT_EXTRACTOR_RUNS` | The runs folder. Default `runs` |
 | `FACT_EXTRACTOR_CHAT_BREAKDOWN` | `off` stops the chat breaking a new question into the parts its answer is made of before it plans. Default on |
 | `FACT_EXTRACTOR_EMBED_MODEL` | The chat's search by meaning: an OpenAI embedding model. Default `text-embedding-3-small`; `off` searches by words only |
@@ -156,7 +155,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
   or `anchors` first: the unit count should look plausible. Headings come from font size and bold short lines; tables from the words on the page. Odd layouts
   (multi-column, rotated pages) can mis-tag, so read the `tag` output when results look wrong.
 - **Reading costs tokens.** About 50k output tokens for a 50-page RFP, two thirds from the three label votes, plus one call for each picture. The review step of the
-  web app and `POST /api/bids/{bid}/plan` show an estimate before anything runs. `FACT_EXTRACTOR_PARALLEL` and `--parallel` lower the
+  web app and `POST /api/bids/{bid}/plan` show an estimate before anything runs. `--parallel` (calls at once, default 48) lowers the
   load if you hit rate limits.
 - **A document is read once.** The result is stored and found again by the file's content, the pipeline version and the
   playbook, so opening it again calls no model. `--refresh` reads it again, beside the old result. A picture's reading is stored by

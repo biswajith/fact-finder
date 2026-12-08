@@ -1,6 +1,7 @@
 # Plan: make a widget the way the chat answers
 
-Status: proposed, not built (2026-12-03). It replaces how a widget picks its facts (DEFINE and REFINE). The table shape,
+Status: built for the eval only (2026-12-07): `fact-extractor eval widgets` reaches it; the app (API and pages) does not use it
+yet. Written 2026-12-03. It replaces how a widget picks its facts (DEFINE and REFINE). The table shape,
 Try it and the list of facts each correction left out stay as they are.
 
 ## The problem, stated once

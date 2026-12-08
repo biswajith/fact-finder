@@ -1,7 +1,7 @@
 """The words the outline steps send to a model: one markdown file a step (`prompts/`), sent as the system message.
 
-Each file is the trial's instruction and its answer format joined, word for word (docs/outline-how-it-works.md). The purposes
-name the calls in the call log.
+Each file is a step's instruction and its answer format joined. They started as the trial's wording and were changed by the
+2026-12-07 redesign (DECISIONS 9.48; docs/outline-how-it-works.md). The purposes name the calls in the call log.
 """
 
 from __future__ import annotations
@@ -30,3 +30,4 @@ P_PLAN_AGAIN = "OUTLINE_PLAN_AGAIN"
 P_REVIEW = "OUTLINE_REVIEW"
 P_REPAIR = "OUTLINE_REPAIR"
 P_ANSWER = "OUTLINE_ANSWER"
+P_EDIT = "OUTLINE_EDIT"

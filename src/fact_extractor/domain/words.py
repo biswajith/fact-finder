@@ -19,6 +19,7 @@ ORIGIN_MEANING: dict[str, str] = {
     "key": "The buyer gives two values for one thing.",
     "consistency": "A change you made disagrees with another fact.",
     "raised": "Someone raised this in the chat.",
+    "team": "A document read after a change of the bid team says otherwise.",
 }
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
 KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
@@ -34,6 +35,8 @@ def change_effect(change: Mapping[str, Json]) -> str:
     op = str(change.get("op", ""))
     if op == "set_value":
         return f'Sets "{change.get("key", "")}" to "{change.get("value", "")}".'
+    if op == "retire":
+        return f'Retires the bid team\'s value of "{change.get("key", "")}": it follows the documents again.'
     if op == "edit" and change.get("add_flag") == "replaced":
         return "Marks the other fact as replaced. It stays, dimmed, with a link to this one."
     if op == "edit" and change.get("add_flag"):

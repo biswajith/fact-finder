@@ -2,8 +2,10 @@
 
 The fingerprint hashes every fact the section is written from (ID, category, flags, text, resolution) and the change
 entries, so a changed, deleted or added fact, a value set, a choice on a conflict, or the undo of one makes it stale.
-The changes are read from the change log (the ledger): a value the team set (`set_value`) and a choice the team made on a
-conflict. Each is a numbered entry C1, C2, ... in time order that a summary row can cite like a fact.
+The changes are read from the change log (the ledger): a value the team set (`set_value`; while a document read after it
+is weighed against it, still the team's, "under review"), a team value a document's choice retired (`retire`: the value is
+the documents' again, set by that document), and a choice the team made on a conflict. Each is a numbered entry C1, C2,
+... in time order that a summary row can cite like a fact.
 """
 
 from __future__ import annotations
@@ -17,6 +19,7 @@ from ..domain.records import Rec, recs, strs, sub, text
 from ..domain.types import Json
 from ..domain.words import option_effect
 from ..ledger import State
+from ..ledger.changed import changed_since
 from ..text import clip
 
 
@@ -38,8 +41,8 @@ class Change:
     fact_ids: tuple[str, ...]  # the section's facts it is about (those that state the replaced value, or the conflict's)
     at: str  # when, as the log has it
     reason: str
-    conflict: str = ""  # a value: the title of the conflict whose choice set it
-    document: str = ""  # a value a document set (its entry's source is "document"): the document's label, "a document" if none
+    conflict: str = ""  # a value: the title of the conflict whose choice set or retired it
+    document: str = ""  # a team value a document's choice retired: the document's label (the value is now the documents')
 
     @property
     def by(self) -> str:
@@ -67,30 +70,71 @@ class Change:
         return [*base, self.document] if self.document else base  # a change not made by a document keeps its old fingerprint
 
 
+@dataclass(frozen=True)
+class _Log:
+    """What the values are read against: the live entries by ID, their place in the log, the conflicts by ID."""
+
+    live: dict[str, Rec]
+    place: dict[str, int]
+    conflicts: dict[str, Rec]
+
+    @classmethod
+    def of(cls, state: State) -> _Log:
+        live = {text(e, "id"): e for e in state.live}
+        return cls(live, {i: n for n, i in enumerate(live)}, {text(c, "id"): c for c in state.conflicts})
+
+    def title(self, cid: str) -> str:
+        return text(self.conflicts.get(cid, {}), "title").strip()
+
+
+def _name(v: Rec) -> str:
+    return f"{text(v, 'thing')} {text(v, 'attribute').lower()}".strip() or text(v, "key")
+
+
+def _under_review(v: Rec, log: _Log) -> str:
+    """For a value under review: "under review against <document>" (the label its team conflict's choice would retire by)."""
+    if text(v, "status") != "under_review":
+        return ""
+    opts = recs(log.conflicts.get(text(v, "review"), {}), "options")
+    change = next(iter(recs(opts[0], "changes")), {}) if opts else {}
+    return f"under review against {text(change, 'label') or 'a document'}"
+
+
+def _retired(v: Rec, facts: Sequence[Rec], log: _Log) -> list[tuple[Change, str, int]]:
+    """The team values a choice retired, that a fact of the section states: now the documents' value, set by the document."""
+    stating = tuple(text(f, "fact_id") for f in facts if text(f, "key") == text(v, "key"))
+    out: list[tuple[Change, str, int]] = []
+    for item in recs(v, "earlier"):
+        r = next((e for e in log.live.values() if e.get("op") == "retire" and text(e, "target") == text(item, "entry_id")), None)
+        if not stating or not text(item, "retired_by") or r is None:
+            continue
+        cid, reason = text(r, "conflict_id"), text(r, "reason")
+        out.append((Change("", "value", text(v, "key"), _name(v), text(v, "value") or "several values", text(item, "value"),
+                           stating, text(r, "at"), "" if reason == log.title(cid) else reason, log.title(cid),
+                           text(item, "retired_by")), cid, log.place.get(text(r, "id"), 0)))
+    return out
+
+
 def _values(state: State, facts: Sequence[Rec]) -> list[tuple[Change, str, int]]:
-    """The keyed values the team (or a document added after it) set that a fact of the section states
-    differently, each with the ID of the conflict whose
-    choice set it ("" when it was set on its own) and its place in the log."""
-    live = {text(e, "id"): e for e in state.live}
-    place = {i: n for n, i in enumerate(live)}
-    titles = {text(c, "id"): text(c, "title").strip() for c in state.conflicts}
+    """The keyed values the team set that a fact of the section states differently (a value under review against a
+    document still reads as the team's, and says so), and the team values a document's choice retired; each with the ID
+    of the conflict whose choice set or retired it ("" when it was set on its own) and its place in the log."""
+    log = _Log.of(state)
     out: list[tuple[Change, str, int]] = []
     for v in state.values:
-        if text(v, "status") != "decided" or not v.get("entry_id"):
+        out += _retired(v, facts, log)
+        if text(v, "status") not in ("decided", "under_review") or not v.get("entry_id"):
             continue
         stating = [f for f in facts if text(f, "key") == text(v, "key") and text(sub(f, "value_now"), "key") == text(v, "key")]
         if not stating:
             continue
-        e = live.get(text(v, "entry_id"), {})
+        e = log.live.get(text(v, "entry_id"), {})
         was = next((w for w in dict.fromkeys(text(f, "value") for f in stating) if w), "")
-        title = f"{text(v, 'thing')} {text(v, 'attribute').lower()}".strip() or text(v, "key")
         cid = text(e, "conflict_id")
-        reason = text(e, "reason")
-        by_document = e.get("source") == "document"
-        out.append((Change("", "value", text(v, "key"), title, text(v, "value"), was, tuple(text(f, "fact_id") for f in stating),
-                           text(e, "at"), "" if reason == titles.get(cid) else reason, titles.get(cid, ""),
-                           (text(sub(e, "fields"), "label") or "a document") if by_document else ""), cid,
-                    place.get(text(v, "entry_id"), 0)))
+        said = "" if text(e, "reason") == log.title(cid) else text(e, "reason")
+        reason = "; ".join(x for x in (said, _under_review(v, log)) if x)
+        out.append((Change("", "value", text(v, "key"), _name(v), text(v, "value"), was, tuple(text(f, "fact_id") for f in stating),
+                           text(e, "at"), reason, log.title(cid)), cid, log.place.get(text(v, "entry_id"), 0)))
     return out
 
 
@@ -152,6 +196,13 @@ def changes(state: State, facts: Sequence[Rec]) -> list[Change]:
     order = {text(f, "fact_id"): n for n, f in enumerate(facts)}
     found.sort(key=lambda x: (x[0].at, x[1]))  # by time, then by place in the log
     return [replace(c, id=f"C{n}", fact_ids=tuple(sorted(c.fact_ids, key=lambda i: order.get(i, 0)))) for n, (c, _) in enumerate(found, start=1)]
+
+
+def since(state: State, log: Sequence[Rec], docs: Sequence[Rec], *, at: str, facts: Sequence[Rec]) -> list[Rec]:
+    """What changed after `at` (when a section was written) in the facts and keyed values it was written from
+    (`ledger.changed.changed_since`): `log` is the ledger's log, `docs` its `document_changes`."""
+    return changed_since(state, log, docs, at=at, fact_ids=[text(f, "fact_id") for f in facts],
+                         keys=[text(f, "key") for f in facts if text(f, "key")])
 
 
 def input_hash(facts: Sequence[Rec], changed: Sequence[Change]) -> str:

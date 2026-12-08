@@ -10,7 +10,8 @@
 .questions h4 { margin: 0 0 var(--space-1); font-size: var(--font-sm); }
 .questions ul { margin: 0; padding-left: var(--space-5); }
 .options { color: var(--text-muted); }
-.download { display: inline-block; margin-top: var(--space-2); padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: var(--font-sm); text-decoration: none; }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); margin-top: var(--space-2); font-size: var(--font-sm); }
+.download { display: inline-block; padding: var(--space-1) var(--space-3); border: 1px solid var(--border); border-radius: var(--radius-sm); color: var(--text); font-size: var(--font-sm); text-decoration: none; }
 .download:hover { background: var(--hover); }
 .download:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 .muted { font-size: var(--font-sm); color: var(--text-muted); }

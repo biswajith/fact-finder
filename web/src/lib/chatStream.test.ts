@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTurn, applyEvent, changesData, startPending, type Pending } from './chatStream';
+import { appendTurn, applyEvent, changesData, currentLine, startPending, type Pending } from './chatStream';
 import type { ChatEvent, ChatMessage } from './chatEvents';
 
 const run = (events: ChatEvent[]): Pending => events.reduce(applyEvent, startPending('hello'));
@@ -18,13 +18,28 @@ describe('applyEvent', () => {
     expect(p.planning).toEqual({ status: 'awaiting_approval', steps: [{ step: 'Look up', done: false }] });
   });
 
-  it('shows the latest progress line of a running tool, replaces it with each new one, and drops it when that tool ends', () => {
+  it('keeps every progress line in order: each new line ends the one before, and the tool\'s own event ends its lines', () => {
     const lines = run([{ type: 'progress', name: 'outline', text: 'listing the items' }, { type: 'progress', name: 'outline', text: 'placing 142 items' }]);
-    expect(lines.progress).toEqual({ name: 'outline', text: 'placing 142 items' });
-    expect(applyEvent(lines, { type: 'tool', name: 'search', label: 'Searched', ok: true }).progress).toEqual(lines.progress);
+    expect(lines.progress).toEqual([{ name: 'outline', text: 'listing the items', done: true }, { name: 'outline', text: 'placing 142 items', done: false }]);
+    expect(currentLine(lines)).toEqual({ name: 'outline', text: 'placing 142 items', done: false });
+    const other = applyEvent(lines, { type: 'tool', name: 'search', label: 'Searched', ok: true });
+    expect(currentLine(other)).toEqual(currentLine(lines));
     const ended = applyEvent(lines, { type: 'tool', name: 'outline', label: 'Made the outline', ok: true });
-    expect(ended.progress).toBeNull();
+    expect(ended.progress.map((l) => [l.text, l.done])).toEqual([['listing the items', true], ['placing 142 items', true]]);
+    expect(currentLine(ended)).toBeNull();
     expect(ended.tools).toEqual([{ name: 'outline', label: 'Made the outline', ok: true }]);
+    expect(currentLine(startPending('x'))).toBeNull();
+  });
+
+  it('folds the outline tool\'s build events into a draft, and leaves it null for a run that sends none or only unknown kinds', () => {
+    expect(run([{ type: 'progress', name: 'outline', text: 'Step 1 of 6: Reading' }]).build).toBeNull();
+    expect(run([{ type: 'outline_build', name: 'outline', event: { kind: 'later' } }]).build).toBeNull();
+    const p = run([
+      { type: 'outline_build', name: 'outline', event: { kind: 'prescribed', titles: ['Pricing'] } as { kind: string } },
+      { type: 'outline_build', name: 'outline', event: { kind: 'later' } },
+    ]);
+    expect(p.build?.prescribed).toEqual(['Pricing']);
+    expect(p.progress).toEqual([]);
   });
 
   it('keeps an error the stored message does not carry, and drops one it does', () => {

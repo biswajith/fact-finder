@@ -9,13 +9,14 @@ from __future__ import annotations
 from collections.abc import Callable, Sequence
 
 from ..domain.ids import prompt_hash
-from ..domain.records import Rec, recs, text
+from ..domain.records import Rec, is_example, recs, text
 from ..domain.units import kind_of_id
 from ..text.templates import fill, load
 from .fingerprint import Change, one_line
 from .sections import Section
 
 FROM_PICTURE = " (from a picture)"
+FROM_EXAMPLE = " (an example, not a requirement)"  # a fact flagged `example` (DECISIONS 3.16)
 SHOWN_PICTURES = load("fact_extractor.summaries", "prompts/shown-pictures.md")
 
 CHANGES = load("fact_extractor.summaries", "prompts/changes.md")
@@ -50,8 +51,8 @@ def from_picture(f: Rec) -> bool:
 
 
 def fact_line(f: Rec) -> str:
-    """A fact's text as the model reads it: marked when it was read off a picture."""
-    return text(f, "text").replace("|", "/") + (FROM_PICTURE if from_picture(f) else "")
+    """A fact's text as the model reads it: marked when it was read off a picture, and when it is only an example."""
+    return text(f, "text").replace("|", "/") + (FROM_PICTURE if from_picture(f) else "") + (FROM_EXAMPLE if is_example(f) else "")
 
 
 def change_text(c: Change, name: Callable[[str], str]) -> str:

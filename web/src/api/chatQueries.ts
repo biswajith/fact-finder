@@ -3,7 +3,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asChat } from './blobs';
 import type { Calendar } from './blobs';
 import { ApiError, getJson, messageOf, writeJson } from './http';
-import { keys } from './queries';
+import { isGone, keys } from './queries';
 import type { ChatEvent, Pick } from '../lib/chatEvents';
 import type { Chart, OutlineOut, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
@@ -56,8 +56,19 @@ export const useCalendar = (bid: string, calendarId: string) =>
 export const calendarFileUrl = (bid: string, calendarId: string): string => `/api/bids/${bid}/chat/calendars/${calendarId}/file`;
 
 /** A response outline the chat built, as the server stored it. Its parts never change, but whether its questions can still be answered does: it is refetched when a chat turn ends. */
+/** One stored outline; null when it is gone (the bid's outlines were cleared). */
 export const useOutline = (bid: string, outlineId: string) =>
-  useQuery({ queryKey: keys.outline(bid, outlineId), queryFn: () => getJson<OutlineOut>(`/bids/${bid}/chat/outlines/${outlineId}`) });
+  useQuery({
+    queryKey: keys.outline(bid, outlineId),
+    queryFn: async (): Promise<OutlineOut | null> => {
+      try {
+        return await getJson<OutlineOut>(`/bids/${bid}/chat/outlines/${outlineId}`);
+      } catch (e) {
+        if (isGone(e)) return null;
+        throw e;
+      }
+    },
+  });
 
 /** Where the outline's Markdown file is downloaded from. */
 export const outlineFileUrl = (bid: string, outlineId: string): string => `/api/bids/${bid}/chat/outlines/${outlineId}/outline.md`;

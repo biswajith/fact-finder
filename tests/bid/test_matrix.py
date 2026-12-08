@@ -299,6 +299,17 @@ def test_a_lead_in_or_a_field_label_is_not_a_row():
     assert [r.text for r in build(bl, facts, units)] == ["Use 11-point type."]
 
 
+def test_an_example_is_never_a_row():
+    units = {2: {u.id: u for u in [unit("h", "3. Pricing", "heading"), unit("a", "Quote every price in euros."),
+                                   unit("b", "For instance, write 1,250.00 EUR for one licence.")]}}
+    bl = [Block("rfp|3", 2, "3. Pricing", "instructions", "h", ("h", "a", "b"))]
+    facts = [fact(2, "rfp", "a", "Quote prices in euros.", "S"),
+             fact(2, "rfp", "b", "A licence is written as 1,250.00 EUR.", "S", flags=["example"])]
+    rows = build(bl, facts, units)
+    assert [r.text for r in rows] == ["Quote prices in euros."]
+    assert "f_rfp_b" not in {i for r in rows for i in r.fact_ids}
+
+
 def test_an_agreement_the_contract_names_that_the_bid_lacks_is_a_row_of_its_own():
     units = {2: {u.id: u for u in [unit("h", "9. Terms", "heading"), unit("a", "The winner signs the agreement in Exhibit 4."),
                                    unit("b", "Insurance is set out in Attachment B."), unit("x", "Attachment B. Insurance", "heading")]}}

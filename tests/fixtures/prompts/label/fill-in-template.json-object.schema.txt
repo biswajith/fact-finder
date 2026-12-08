@@ -53,7 +53,8 @@
       "enum": [
        "post-award",
        "risk",
-       "unclear"
+       "unclear",
+       "example"
       ]
      }
     },

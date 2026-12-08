@@ -40,6 +40,11 @@ def test_plans_are_our_side_and_rules_are_the_buyers_gates_and_rules_of_conduct(
     assert "R2|d3 p.1|Contact only the procurement officer" in task and "P2|d2 p.1|Email their finance lead" in task
 
 
+def test_an_example_is_never_a_rule():
+    sample = fact(3, "RFP", "p2.4", "For example, a licence numbered SL-0001 issued last year.", cat="G", flags=["example"])
+    assert [f["fact_id"] for f in B.rules([*FACTS, sample])] == [SAID["fact_id"], RULE["fact_id"], GATE["fact_id"]]
+
+
 def test_the_answer_is_read_as_plan_and_rule_numbers_and_nothing_else():
     answer = "P2|R1,R2\nP2|R3\nP1|R9\nP3|R1\nP1|R3, R3\nsomething else\nEND|3"
     assert B.parse_breaks(answer, plan_count=2, rule_count=3) == [(1, [3]), (2, [1, 2])]

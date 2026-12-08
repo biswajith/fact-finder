@@ -305,3 +305,15 @@ def list_bids(layout: Layout) -> list[Rec]:
             "modified": datetime.fromtimestamp(mtime, timezone.utc).isoformat(timespec="seconds"),
         }))
     return [r for _t, r in sorted(rows, key=lambda x: -x[0])]
+
+
+def added_times(bid: Bid, manifest: Manifest) -> dict[str, str]:
+    """When each document was added to the bid, by doc_id: the time kept on its entry, else the modification time of its
+    uploaded file. A document with neither is left out: it is never weighed against a change of the bid team."""
+    out: dict[str, str] = {}
+    for d in manifest.documents:
+        path = bid.paths.file(d.file) if d.file else None
+        when = d.added_at or (stamp(path.stat().st_mtime) if path is not None and path.is_file() else "")
+        if when:
+            out[d.doc_id] = when
+    return out

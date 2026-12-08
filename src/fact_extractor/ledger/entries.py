@@ -5,9 +5,12 @@ An entry is one line of the append-only log:
     {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
 
 `op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
-`set_value` (source `document`: a document added after the team's change of the value wrote it), `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says
-which, `fields.key` names the block or row). Entries are never changed or removed, and the log is never re-sorted: its order
-carries meaning (a resolve comes before the edits its choice made).
+`set_value`, `retire` (only as a change of a choice on a team conflict: `target` is the team's `set_value`, which no longer
+sets the value, so the value follows the documents again; `fields` are `{key, doc_id, label}` of the document chosen),
+`reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says which,
+`fields.key` names the block or row). Source `document` marks what the app wrote for a document issued after the team's
+change (`Ledger.apply_documents`). Entries are never changed or removed, and the log is never re-sorted: its order carries
+meaning (a resolve comes before the edits its choice made).
 """
 
 from __future__ import annotations

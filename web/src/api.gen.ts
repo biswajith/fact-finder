@@ -188,7 +188,8 @@ export interface paths {
         };
         /**
          * Outline File
-         * @description The outline as a Markdown file to download.
+         * @description The outline as a Markdown file to download, with the open conflicts that hold an item of it as they are now (one from a call
+         *     or deal notes by its ID only).
          */
         get: operations["outline_file_api_bids__bid__chat_outlines__outline_id__outline_md_get"];
         put?: never;
@@ -681,6 +682,32 @@ export interface paths {
          */
         post: operations["draft_matrix_api_bids__bid__matrix_draft_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/outline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Latest
+         * @description The bid's latest outline in full, as the outline page draws it, with whether the bid changed since it was made (`stale`) and
+         *     whether it can be changed in words (`editable`: empty, or why not) or answered. 404 when no outline has been made.
+         */
+        get: operations["latest_api_bids__bid__outline_get"];
+        put?: never;
+        post?: never;
+        /**
+         * Clear
+         * @description Remove every stored outline of the bid (each record and the questions closed on it): the outline page then shows none, and an
+         *     `[[outline:ID]]` card of an earlier chat message answers 404 for it. 204 also when there was nothing to clear.
+         */
+        delete: operations["clear_api_bids__bid__outline_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1850,6 +1877,49 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
+        /**
+         * EarlierView
+         * @description A value the key had before (DECISIONS 7.5): who set it, when and why ("" when it came from the documents), and the
+         *     document whose choice retired it when it was the team's ("" otherwise).
+         */
+        EarlierView: {
+            /**
+             * At
+             * @default
+             */
+            at: string;
+            /** Entry Id */
+            entry_id?: string | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+            /**
+             * Replaced At
+             * @default
+             */
+            replaced_at: string;
+            /**
+             * Retired By
+             * @default
+             */
+            retired_by: string;
+            /**
+             * Source
+             * @default
+             */
+            source: string;
+            /**
+             * Status
+             * @default
+             */
+            status: string;
+            /** Value */
+            value: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** EstimateView */
         EstimateView: {
             /** Cached Tokens */
@@ -2324,12 +2394,14 @@ export interface components {
         OutlineAnswerView: {
             /** Answer */
             answer: string;
+            /** Changed */
+            changed: boolean;
             /** Question */
             question: string;
         };
         /**
          * OutlineChoiceIn
-         * @description A click on an option of an open question of a response outline: the outline, the question's `finding` and the option's `key`.
+         * @description A click on a button of an open question of a stored outline: the outline, the question's `finding` and the option's `key`.
          */
         OutlineChoiceIn: {
             /** Finding */
@@ -2338,6 +2410,22 @@ export interface components {
             option: string;
             /** Outline Id */
             outline_id: string;
+        };
+        /**
+         * OutlineConflictView
+         * @description An open conflict of the bid that holds an item of the outline, looked up when the outline is read: a settled one is gone.
+         */
+        OutlineConflictView: {
+            /** Id */
+            id: string;
+            /** Internal */
+            internal: boolean;
+            /** Labels */
+            labels: string[];
+            /** Parts */
+            parts: string[];
+            /** Title */
+            title: string;
         };
         /** OutlineCountsView */
         OutlineCountsView: {
@@ -2349,6 +2437,130 @@ export interface components {
             not_placed: number;
             /** Sending */
             sending: number;
+        };
+        /** OutlineDueView */
+        OutlineDueView: {
+            /** Doc */
+            doc: string;
+            /** Set On */
+            set_on: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "document" | "team" | "internal";
+            /** Value */
+            value: string;
+        };
+        /**
+         * OutlineFileView
+         * @description A file the part is returned as.
+         */
+        OutlineFileView: {
+            /** Name */
+            name: string;
+            /** Parts */
+            parts: string[];
+            /** Purpose */
+            purpose: string;
+            /** Why */
+            why: string;
+        };
+        /** OutlineGroupView */
+        OutlineGroupView: {
+            /** Key */
+            key: string;
+            /** Parts */
+            parts: string[];
+            /** Rules */
+            rules: components["schemas"]["OutlineItemView"][];
+            /** Title */
+            title: string;
+        };
+        /** OutlineGuidanceView */
+        OutlineGuidanceView: {
+            /** Id */
+            id: string;
+            /** Words */
+            words: string;
+        };
+        /**
+         * OutlineInstructionView
+         * @description One of the customer's instructions kept with the outline: a change in their words, or an answer that changed the outline. Its
+         *     words are handed back to the outline's agent, which applies it again, when the outline is made again.
+         */
+        OutlineInstructionView: {
+            /** At */
+            at: string;
+            /** Did */
+            did: string[];
+            /** Guidance */
+            guidance: string[];
+            /** Id */
+            id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Source
+             * @enum {string}
+             */
+            source: "words" | "answer";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "applied" | "not applied" | "withdrawn";
+            /**
+             * Withdrawn At
+             * @default
+             */
+            withdrawn_at: string;
+            /** Words */
+            words: string;
+        };
+        /**
+         * OutlineItemView
+         * @description A requirement, pass/fail condition or evaluation statement of the outline, as one place shows it.
+         */
+        OutlineItemView: {
+            /** Conflicts */
+            conflicts: string[];
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Label */
+            label: string;
+            /**
+             * List
+             * @enum {string}
+             */
+            list: "requirement" | "gate" | "criterion" | "";
+            /** Main */
+            main: string;
+            /** Nothing To Write */
+            nothing_to_write: boolean;
+            /** Places */
+            places: string[];
+            /** Reason */
+            reason: string;
+            /** Same As */
+            same_as: string;
+            /** Say */
+            say: string;
+            /** Status */
+            status: string;
+            /** Text */
+            text: string;
+        };
+        /** OutlineOptionView */
+        OutlineOptionView: {
+            /** Changes */
+            changes: boolean;
+            /** Did */
+            did: string;
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
         };
         /**
          * OutlineOut
@@ -2363,6 +2575,8 @@ export interface components {
             answers: components["schemas"]["OutlineAnswerView"][];
             /** Changes */
             changes: number;
+            /** Conflicts */
+            conflicts: components["schemas"]["OutlineConflictView"][];
             counts: components["schemas"]["OutlineCountsView"];
             /** Created */
             created: string;
@@ -2370,26 +2584,109 @@ export interface components {
             faults: number;
             /** Id */
             id: string;
+            /** Instructions */
+            instructions: components["schemas"]["OutlineInstructionView"][];
+            /** Latest */
+            latest: boolean;
             /** Parts */
             parts: components["schemas"]["OutlinePartView"][];
             /** Questions */
             questions: components["schemas"]["OutlineQuestionView"][];
         };
-        /** OutlineOptionView */
-        OutlineOptionView: {
+        /**
+         * OutlinePageOut
+         * @description The bid's latest outline in full: what the outline page draws.
+         */
+        OutlinePageOut: {
+            /** About */
+            about: string;
+            /** Answerable */
+            answerable: boolean;
+            /** Answers */
+            answers: components["schemas"]["OutlineAnswerView"][];
+            /** Conflicts */
+            conflicts: components["schemas"]["OutlineConflictView"][];
+            counts: components["schemas"]["OutlineCountsView"];
+            /** Created */
+            created: string;
+            due: components["schemas"]["OutlineDueView"] | null;
+            /** Editable */
+            editable: string;
+            /** Groups */
+            groups: components["schemas"]["OutlineGroupView"][];
+            /** Id */
+            id: string;
+            /** Instructions */
+            instructions: components["schemas"]["OutlineInstructionView"][];
+            /** Left Out */
+            left_out: components["schemas"]["OutlineItemView"][];
+            /** No Response */
+            no_response: components["schemas"]["OutlineItemView"][];
+            /** Not Criteria */
+            not_criteria: components["schemas"]["OutlineItemView"][];
+            /** Not Placed */
+            not_placed: components["schemas"]["OutlineItemView"][];
+            /** Parts */
+            parts: components["schemas"]["OutlinePartPageView"][];
+            /** Questions */
+            questions: components["schemas"]["OutlineQuestionView"][];
+            /** Sending */
+            sending: components["schemas"]["OutlineItemView"][];
+            /** Stale */
+            stale: boolean;
+            /** Version */
+            version: number;
+            /** Whole */
+            whole: components["schemas"]["OutlineItemView"][];
+            /** Whole Criteria */
+            whole_criteria: components["schemas"]["OutlineItemView"][];
+        };
+        /** OutlinePartPageView */
+        OutlinePartPageView: {
+            /** Also */
+            also: components["schemas"]["OutlineItemView"][];
+            /** Buyer Words */
+            buyer_words: string;
+            /** Criteria */
+            criteria: components["schemas"]["OutlineItemView"][];
+            /** Group */
+            group: string;
+            /** Guidance */
+            guidance: components["schemas"]["OutlineGuidanceView"][];
+            /** Items */
+            items: components["schemas"]["OutlineItemView"][];
             /** Key */
             key: string;
-            /** Label */
-            label: string;
+            /** Kind */
+            kind: string;
+            /** Limit */
+            limit: string;
+            plan: components["schemas"]["OutlinePlanView"] | null;
+            /** Plan Faults */
+            plan_faults: string[];
+            /** Proposed */
+            proposed: boolean;
+            /** Purpose */
+            purpose: string;
+            /** Returned As */
+            returned_as: components["schemas"]["OutlineFileView"][];
+            /** Tables */
+            tables: string[];
+            /** Title */
+            title: string;
         };
         /** OutlinePartView */
         OutlinePartView: {
+            /** Criteria */
+            criteria: number;
             /** Items */
             items: number;
             /** Key */
             key: string;
             /** Kind */
             kind: string;
+            /** Mentioned */
+            mentioned: number;
             /** Proposed */
             proposed: boolean;
             /** Returned As */
@@ -2397,14 +2694,60 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** OutlinePlanItemView */
+        OutlinePlanItemView: {
+            /** Labels */
+            labels: string[];
+            /** Text */
+            text: string;
+        };
+        /** OutlinePlanView */
+        OutlinePlanView: {
+            /** Must Show */
+            must_show: components["schemas"]["OutlinePlanItemView"][];
+            /** Risks */
+            risks: string[];
+            split: components["schemas"]["OutlineSplitView"];
+            /** What It Is */
+            what_it_is: string;
+        };
         /** OutlineQuestionView */
         OutlineQuestionView: {
+            /** Buyer Words */
+            buyer_words: string[];
             /** Finding */
             finding: string;
+            /** Found */
+            found: string;
             /** Options */
             options: components["schemas"]["OutlineOptionView"][];
             /** Question */
             question: string;
+            /** Why Open */
+            why_open: string;
+        };
+        /** OutlineSplitView */
+        OutlineSplitView: {
+            /** At Part Level */
+            at_part_level: string[];
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "split" | "no split" | "";
+            /** Reason */
+            reason: string;
+            /** Subsections */
+            subsections: components["schemas"]["OutlineSubsectionView"][];
+        };
+        /** OutlineSubsectionView */
+        OutlineSubsectionView: {
+            /** Labels */
+            labels: string[];
+            /** Proposed */
+            proposed: boolean;
+            /** Title */
+            title: string;
         };
         /**
          * OverviewLayoutIn
@@ -2838,9 +3181,7 @@ export interface components {
             attribute: string;
             conflict: components["schemas"]["ConflictView"] | null;
             /** Earlier */
-            earlier: {
-                [key: string]: unknown;
-            }[];
+            earlier: components["schemas"]["EarlierView"][];
             /** Entry Id */
             entry_id: string | null;
             /** Fact Ids */
@@ -2853,6 +3194,8 @@ export interface components {
             }[];
             /** Reason */
             reason: string;
+            /** Review */
+            review?: string | null;
             /** Sources */
             sources: components["schemas"]["SourceView"][];
             /** Status */
@@ -4860,6 +5203,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MatrixView"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    latest_api_bids__bid__outline_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlinePageOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    clear_api_bids__bid__outline_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

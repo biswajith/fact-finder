@@ -54,3 +54,4 @@ class Ctx:
     sections_read: set[str] = field(default_factory=set)  # sections a search read whole this turn (its `section`, lower case): propose_plan with found false needs one
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)
+    build: Callable[[Rec], None] | None = None  # the outline tools show the outline as it is built (`outline/building.py`); set like progress

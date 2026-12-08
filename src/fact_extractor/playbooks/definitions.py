@@ -15,7 +15,7 @@ _PACKAGE = "fact_extractor.playbooks"
 _CORE_CODES = ("B", "C", "G", "X", "D", "S", "E", "R", "Q")
 _EXTRA_CODES = ("PRIORITY", "DECIDER", "BUDGET", "QUESTION", "COMPETITOR", "ACTION")
 _CORE_FLAGS = ("post-award", "risk", "unclear")
-_OTHER_FLAGS = ("tentative", "precedence")
+_OTHER_FLAGS = ("tentative", "precedence", "example")
 
 _CATEGORIES = load_sections(_PACKAGE, "shared/categories.md", names=_CORE_CODES + _EXTRA_CODES)
 _FLAGS = load_sections(_PACKAGE, "shared/flags.md", names=_CORE_FLAGS + _OTHER_FLAGS)
@@ -31,7 +31,7 @@ CORE_FLAG_TESTS: dict[str, str] = {f: _FLAGS[f] for f in _CORE_FLAGS}
 # The codes only the transcript and notes playbooks use; the others are CORE_DEFINITIONS.
 EXTRA_DEFINITIONS: dict[str, str] = {c: _CATEGORIES[c] for c in _EXTRA_CODES}
 
-# Flag tests the RFP playbook does not use. The tests for the flags the RFP uses stay in CORE_FLAG_TESTS.
+# Every flag test: the core ones and the ones only some playbooks use.
 FLAG_TESTS: dict[str, str] = {**CORE_FLAG_TESTS, **{f: _FLAGS[f] for f in _OTHER_FLAGS}}
 
 

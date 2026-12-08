@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 import pytest
-from draftkit import draft, part, refreshed
+from draftkit import draft, part, placed, refreshed
 
 from fact_extractor.outline.findings import (add_model_findings, code_findings, model_valid, open_findings, refresh, returned_findings)
 
@@ -43,6 +43,13 @@ def test_k3_is_settled_by_a_place_at_the_part_and_ignores_items_the_repair_moved
     d2 = draft()
     d2.moved.update({"R5", "R6"})
     assert by_check(d2, "K3") == []
+
+
+def test_k3_does_not_list_evaluation_statements_which_the_item_tools_do_not_move():
+    d = draft(placements={**draft().placements, "C1": placed("S1", main="")},
+              items_info={**draft().items_info, "C1": {"heading": "4.1 Scoring", "text": "c", "kind": "criterion"}})
+    (k3,) = by_check(d, "K3")
+    assert k3["labels"] == ["R5", "R6"]
 
 
 def test_k4_a_thing_to_send_back_that_no_part_covers_and_what_covers_it():
@@ -95,6 +102,8 @@ def proposed_pair(items_a, items_b, kind="requirement"):
         for lab, heading in group:
             placements.setdefault(lab, {"places": [], "status": "", "reason": ""})["places"].append(key)
             info[lab] = {"heading": heading, "text": "t", "kind": kind if lab.startswith("R") else "criterion"}
+    for lab, e in placements.items():
+        e["main"] = "" if info[lab]["kind"] == "criterion" else e["places"][0]
     return draft(parts=parts, returned_as=[], placements=placements, items_info=info)
 
 
@@ -195,3 +204,13 @@ def test_model_findings_are_added_once_and_kept_in_the_order_given():
     d.parts.pop(0)  # S1 is gone: the M1 no longer holds
     refresh(d)
     assert d.findings["M1-x"]["state"] == "fixed" and d.findings["M2-x"]["state"] == "open"
+
+
+def test_refresh_never_fixes_or_reopens_an_instruction_of_the_customer():
+    d = refreshed()
+    d.findings["I1"] = {"id": "I1", "check": "I", "parts": [], "labels": [], "evidence": "", "what": "w", "state": "open", "customer": True}
+    refresh(d)
+    assert d.findings["I1"]["state"] == "open"
+    d.findings["I1"]["state"] = "fixed"
+    refresh(d)
+    assert d.findings["I1"]["state"] == "fixed"

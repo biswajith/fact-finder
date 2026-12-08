@@ -17,6 +17,7 @@ import shutil
 import sys
 from collections.abc import AsyncIterator, Sequence
 from pathlib import Path
+from typing import Literal
 
 REPO = Path(__file__).resolve().parents[2]
 E2E = REPO / "web" / "e2e"
@@ -33,14 +34,16 @@ from ledger_kit import cite_all  # noqa: E402
 from apikit_bids import fake_checker, handler, small_model  # noqa: E402
 from conftest import ScriptedClient  # noqa: E402
 from fact_extractor.chat import ChatStore, ask  # noqa: E402
-from fact_extractor.ledger import Ledger  # noqa: E402
+from fact_extractor.ledger import Ledger, entries  # noqa: E402
+from fact_extractor.matrix import MatrixService  # noqa: E402
+from fact_extractor.outline import fingerprint, gather  # noqa: E402
 from fact_extractor.outline.stored import store_outline  # noqa: E402
 from fact_extractor.llm import ChatEvent, Scripted  # noqa: E402
 
-from fact_extractor.api.services import STATIC, MupdfRenderer  # noqa: E402
+from fact_extractor.api.services import STATIC, MupdfRenderer, Services  # noqa: E402
 from fact_extractor.bid.build import build  # noqa: E402
 from fact_extractor.bid.manifest import Bid  # noqa: E402
-from fact_extractor.store import Layout  # noqa: E402
+from fact_extractor.store import Layout, append_jsonl, read_json, write_json  # noqa: E402
 from fact_extractor.summaries import SummaryService  # noqa: E402
 
 FORBIDDEN_PORT = 8765
@@ -64,6 +67,39 @@ def scratch_runs(root: Path) -> Path:
     harbor.install(runs)  # its results are written by hand: building it calls no model
     build(Bid(Layout(runs), harbor.BID))
     return runs
+
+
+TEAM_BID = "tidewater"
+# The bid team's changes in `tidewater` (DECISIONS 7.5): (key, value, source, when, why). Addendum 1 was issued 2027-02-24 and
+# added at 09:00 that day: the first change was made earlier that day, so the addendum asks; the second four days before, so
+# the addendum's later issue applies by itself.
+TEAM_CHANGES = (("proposal.due", "2027-03-15 14:00 PT", "ui", "2027-02-24T08:00:00Z", "The buyer moved it on the phone"),
+                ("demonstrations.date", "2027-04-01", "chat", "2027-02-20T10:00:00Z", "The customer said the demonstrations moved"))
+
+
+def harbor_copy(runs: Path, bid_id: str, name: str) -> Bid:
+    """A new bid `bid_id` holding Harbor's three documents, each added to the bid when it was read; not built yet."""
+    layout = Layout(runs)
+    harbor_bid, bid = Bid(layout, harbor.BID), Bid(layout, bid_id)
+    if bid.folder.exists():
+        shutil.rmtree(bid.folder)
+    shutil.copytree(harbor_bid.folder / "files", bid.folder / "files")
+    read_at = {d[1]: d[6].replace("+00:00", "Z") for d in harbor.DOCS}
+    manifest = read_json(harbor_bid.paths.manifest)
+    write_json(bid.paths.manifest, {**manifest, "bid_id": bid_id, "deal_id": bid_id, "name": name,
+                                    "documents": [{**d, "added_at": read_at[d["doc_id"]]} for d in manifest["documents"]]})
+    return bid
+
+
+def team_bid(runs: Path) -> None:
+    """Makes the bid `tidewater` anew: Harbor's three documents with the team's changes made between them; built, and the choices
+    the documents make themselves written (`apply_documents`)."""
+    bid = harbor_copy(runs, TEAM_BID, "Tidewater")
+    for key, value, source, at, why in TEAM_CHANGES:
+        append_jsonl(bid.paths.corrections, {**entries.make("set_value", source, fields={"key": key, "value": value, "kind": "update"},
+                                                            reason=why), "at": at})
+    build(bid)
+    Ledger(bid).apply_documents()
 
 
 GOLIVE = "The City expects go-live in 2026 (see [{fact}]). The call and the RFP agree on the date, so no conflict is open for it."
@@ -294,8 +330,14 @@ OUTLINE_MARKDOWN = "# Response outline\n\n1. Cover letter\n2. Pricing schedule (
 
 
 def outline_record() -> dict[str, object]:
-    """A small stored outline: three parts (the buyer prescribed one, the app proposed one, one comes back as a file) and one open question."""
-    totals = {"total": 12, "in_parts": 8, "group": 0, "whole": 1, "left_out": 3, "no_response": 0, "not_criteria": 0, "not_placed": 1}
+    """A small stored outline: three parts (the buyer prescribed one, the app proposed one, one comes back as a file) and one open question.
+    Its items count 12: eight placed (one a pass/fail condition whose requirement twin counts once with it), three left out and one
+    not placed; its evaluation statement is not counted."""
+    totals = {"total": 12, "in_parts": 8, "group": 0, "whole": 0, "left_out": 3, "no_response": 0, "not_criteria": 0, "not_placed": 1}
+    where = ["in_parts"] * 8 + ["left_out"] * 3 + ["not_placed"]
+    items: list[dict[str, str]] = [{"label": f"i{n}", "list": "gate" if n == 4 else "requirement", "where": w, "same_as": "i13" if n == 4 else ""}
+                                   for n, w in enumerate(where, 1)]
+    items += [{"label": "i13", "list": "requirement", "where": "in_parts", "same_as": "i4"}, {"label": "c1", "list": "criterion", "where": "in_parts", "same_as": ""}]
     part = {"limit": "", "group": "", "buyer_words": "", "rules": [], "plan": "", "plan_faults": []}
     return {
         "about": "The response to the Durham payroll RFP", "created": "2026-12-06T20:00:00Z", "built_from": [], "model": "scripted",
@@ -304,7 +346,7 @@ def outline_record() -> dict[str, object]:
             {**part, "key": "pricing", "title": "Pricing schedule", "kind": "attachment", "proposed": False, "returned_as": ["pricing.xlsx"], "items": ["i4", "i5"]},
             {**part, "key": "social-value", "title": "Social value plan", "kind": "section", "proposed": True, "returned_as": [], "items": ["i6", "i7", "i8"]},
         ],
-        "groups": [], "items": [],
+        "groups": [], "items": items,
         "totals": {"requirement": totals, "criterion": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0},
                    "gate": {**totals, "total": 0, "in_parts": 0, "whole": 0, "left_out": 0, "not_placed": 0}},
         "questions": [{"question": "Should the social value plan be its own part?", "kind": "part",
@@ -313,7 +355,143 @@ def outline_record() -> dict[str, object]:
     }
 
 
-def add_test_routes(app: FastAPI, runs: Path) -> None:
+OUTLINE_BID = "outlined"  # the outline page's own bid (outline-page.spec.ts), so Durham's outlines are never touched
+
+
+def _part(key: str, title: str, kind: str, **kw: object) -> dict[str, object]:
+    return {"key": key, "title": title, "kind": kind, "proposed": False, "limit": "", "from": [], "group": "", "buyer_words": "", "purpose": "",
+            "tables": [], "returned_as": [], "returned_purpose": [], "items": [], "also": [], "criteria": [], "rules": [], "plan": None,
+            "plan_faults": [], "guidance": [], **kw}
+
+
+def _item(label: str, words: str, places: list[str], *, lst: str = "requirement", where: str = "in_parts", **kw: object) -> dict[str, object]:
+    return {"label": label, "key": f"row:{label.lower()}", "list": lst, "text": words, "fact_ids": [], "heading": "", "places": places,
+            "main": places[0] if places else "", "status": "", "reason": "", "where": where, "same_as": "", **kw}
+
+
+def _instruction(iid: str, words: str, state: str, **kw: object) -> dict[str, object]:
+    return {"id": iid, "source": "words", "words": words, "at": "2027-03-03T09:00:00+00:00", "state": state, "reason": "", "did": [],
+            "guidance": [], "withdrawn_at": "", **kw}
+
+
+def page_outline_record() -> dict[str, object]:
+    """A full outline of the made-up Harbor bid, in the shape the outline tool stores (version 2): two volumes and a part of no volume,
+    plans, an item answered in one part and mentioned in another, a pass/fail condition with its requirement twin, items for the
+    whole response, for sending and left out, an open and an answered question, the customer's instructions in each state, and the
+    due date the team set. R1 holds a fact of Harbor's open conflict on the contract term."""
+    plan = {"what_it_is": "How berths are booked and gates run, day to day",
+            "items": [{"label": "R1", "say": "Give the three-year term and the two renewal options", "nothing_to_write": False},
+                      {"label": "G1", "say": "", "nothing_to_write": True}],
+            "must_show": [{"text": "The berth booking screen", "labels": ["R1"]}], "risks": ["The term may be read as two years after the call"],
+            "split": {"decision": "no split", "reason": "one topic", "at_part_level": [], "subsections": []}}
+    question = {"finding": "M1-c0ffee", "question": "Should the gate fees be priced in the pricing form only?",
+                "found": "The technical volume and the pricing form both ask for the gate fees.", "buyer_words": [],
+                "why_open": "Neither says which part answers it.", "reason": "r",
+                "options": [{"key": "1", "text": "Only in the pricing form", "change": {"tool": "remove_place", "labels": ["R2"], "from": "S1"},
+                             "did": "Removed R2 from S1"},
+                            {"key": "2", "text": "Keep it in both", "change": None, "did": ""}]}
+    return {
+        "version": 2, "about": "the whole response", "created": "2027-03-03T10:00:00+00:00", "built_from": "", "model": "scripted",
+        "due": {"value": "19 March 2027 at 2pm", "source": "team", "doc": "", "set_on": "2027-03-02"},
+        "parts": [_part("S1", "1 Technical approach", "section", group="V1", limit="20 pages", purpose="Shows how the berths and gates are run",
+                        items=["R1", "G1"], also=["R2"], criteria=["C1"], plan=plan, guidance=["I1"]),
+                  _part("S2", "Form B Pricing", "form", group="V2", purpose="Prices every line of the service", items=["R2"],
+                        plan={"what_it_is": "The prices", "items": [{"label": "R2", "say": "A fee for each gate", "nothing_to_write": False}],
+                              "must_show": [], "risks": [], "split": {"decision": "no split", "reason": "one table", "at_part_level": [], "subsections": []}},
+                        plan_faults=["must_show names R9, which is not an item of the part"]),
+                  _part("S3", "Case studies", "section", proposed=True, items=["R3"])],
+        "groups": [{"key": "V1", "title": "Volume 1 Technical", "parts": ["S1"]}, {"key": "V2", "title": "Volume 2 Commercial", "parts": ["S2"]}],
+        "returned_as": [],
+        "items": [_item("R1", "Offer a three-year initial term with two one-year renewal options", ["S1"], fact_ids=[harbor.fact_id(harbor.RFP, "p1.11")]),
+                  _item("R2", "Price the gate fees for each gate", ["S2", "S1"]),
+                  _item("G1", "Hold a current port security certificate", ["S1"], lst="gate", same_as="R5"),
+                  _item("R5", "Hold a current port security certificate", ["S1"], same_as="G1"),
+                  _item("R3", "Give two case studies from other ports", ["S3"]),
+                  _item("R6", "Number every page", ["V1"]),
+                  _item("R7", "Write in plain English", ["whole"]),
+                  _item("C1", "The approach is scored for realism (40 points)", ["S1"], lst="criterion"),
+                  _item("C2", "The whole response is scored for clarity (10 points)", ["whole"], lst="criterion"),
+                  _item("R8", "Deliver two printed copies to the Authority's office", [], where="sending", reason="packaging and delivery"),
+                  _item("R9", "The Authority may cancel the tender", [], where="left_out", reason="a right of the buyer, not ours to answer"),
+                  _item("R10", "The Authority will publish the award", [], where="no_response", reason="tells us what the buyer does"),
+                  _item("C3", "Prices are compared across bidders", [], lst="criterion", where="not_criteria", reason="no score is given"),
+                  _item("R11", "Hold insurance of 5 million", [], where="not_placed", reason="no part fits")],
+        "questions": [question], "answers": [{"question": "Where do the case studies go?", "answer": "In their own part", "changed": True}],
+        "answered_from": "",
+        "instructions": [_instruction("I1", "in the technical part, lead with the berth booking screen", "applied", guidance=["S1"],
+                                      did=["Guidance for S1 (1 Technical approach)"]),
+                         _instruction("I2", 'asked "Where is the price?", they answered: in the pricing annex', "not applied", source="answer",
+                                      reason="the outline has no pricing annex now"),
+                         _instruction("I3", "drop the case studies part", "withdrawn", withdrawn_at="2027-03-03T11:00:00+00:00"),
+                         _instruction("I4", "put the case studies last", "applied", did=["Moved S3 (Case studies) to the end"])],
+        "repair": {"after": {"parts": []}, "findings": [], "changes": []}, "resume": {"structure_source": "buyer"},
+        "faults": [], "calls": {}, "markdown": "# Response outline\n\n1. 1 Technical approach\n2. Form B Pricing\n3. Case studies\n",
+    }
+
+
+def outline_bid(runs: Path, services: Services, made: str) -> dict[str, str]:
+    """Makes the bid `outlined` anew (a copy of Harbor, built) and, unless `made` is "none", stores the full outline in it: "fresh"
+    with the fingerprint of the bid as it is, so it is not stale; "stale" with another, as if the bid changed after it was made."""
+    bid = harbor_copy(runs, OUTLINE_BID, "Outlined")
+    build(bid)
+    if made == "none":
+        return {"bid": OUTLINE_BID, "id": ""}
+    return store_page_outline(bid, services, made)
+
+
+def store_page_outline(bid: Bid, services: Services, made: str = "fresh") -> dict[str, str]:
+    """Stores the full outline in the bid `outlined` as it is, "fresh" (not stale) or "stale"."""
+    ledger = services.ledgers.of(bid)
+    view = MatrixService(services.summaries.model).view(ledger)
+    built_from = fingerprint(gather(bid, ledger, view), view) if made == "fresh" else "made before the bid changed"
+    stored = store_outline(bid.paths, {**page_outline_record(), "built_from": built_from})
+    return {"bid": OUTLINE_BID, "id": str(stored["id"])}
+
+
+_BUILD_PARTS = [{"key": "S1", "title": "1 Technical approach", "group": "Volume 1 Technical", "added": False, "purpose": "Shows how the berths and gates are run"},
+                {"key": "S2", "title": "Form B Pricing", "group": "Volume 2 Commercial", "added": False, "purpose": "Prices every line of the service"},
+                {"key": "S3", "title": "Case studies", "group": "", "added": True, "purpose": ""}]
+
+
+def _placed(label: str, words: str, main: str = "", *, where: str = "part", lst: str = "requirement", also: list[str] | None = None) -> dict[str, object]:
+    return {"label": label, "text": words, "list": lst, "main": main, "also": also or [], "where": where}
+
+
+# What the outline tool says on its way up to the check's fix, in the shape it says it: a string is a progress line (a step's head or a
+# plain line), a dict a build event (the outline-build contract). The events: the counts, the buyer's parts (one of them, Form C, has no part of its title), the response's parts (Case studies added),
+# the items placed in two batches (R2 in the technical part), and a finding, open.
+HELD_BUILD: list[str | dict[str, object]] = [
+    "Step 1 of 6: Reading what the buyer asks for",
+    {"kind": "read", "counts": {"requirements": 198, "gates": 10, "criteria": 32, "rules": 34}},
+    "Step 2 of 6: Finding the parts of the response",
+    {"kind": "prescribed", "titles": ["1 Technical approach", "Form B Pricing", "Form C Declarations"]},
+    {"kind": "parts", "parts": _BUILD_PARTS},
+    "Step 3 of 6: Placing each requirement in a part",
+    {"kind": "items", "items": [_placed("R1", "Offer a three-year initial term with two one-year renewal options", "S1"),
+                                _placed("R2", "Price the gate fees for each gate", "S1"),
+                                _placed("R3", "Give two case studies from other ports", "S3")]},
+    {"kind": "items", "items": [_placed("R7", "Write in plain English", where="whole"),
+                                _placed("R9", "The Authority may cancel the tender", where="left_out"),
+                                _placed("R11", "Hold insurance of 5 million", where="not_placed")]},
+    "Placed 6 items; 1 left out, 1 not placed",
+    "Step 4 of 6: Checking and rebalancing",
+    {"kind": "finding", "id": "F1", "text": "R2 asks for prices but is answered in 1 Technical approach", "state": "open", "did": []},
+]
+
+# After the fix: R2 moves to the pricing form (mentioned in the technical part), the finding is fixed, and the pricing form is written.
+HELD_FIX: list[str | dict[str, object]] = [
+    {"kind": "items", "items": [_placed("R2", "Price the gate fees for each gate", "S2", also=["S1"])]},
+    {"kind": "finding", "id": "F1", "text": "R2 asks for prices but is answered in 1 Technical approach", "state": "fixed",
+     "did": ["Moved R2 to Form B Pricing; 1 Technical approach still mentions it"]},
+    "Step 5 of 6: Writing what goes in each part",
+    {"kind": "written", "part": "S2", "plan": {"what_it_is": "The prices", "must_show": [{"text": "A fee for each gate", "labels": ["R2"]}],
+                                               "risks": ["A gate left unpriced"],
+                                               "split": {"decision": "no split", "reason": "one table", "at_part_level": [], "subsections": []}}},
+    "Written: Form B Pricing (1 of 3)",
+]
+
+
+def add_test_routes(app: FastAPI, runs: Path, services: Services) -> None:
     """Routes only this server has, to set data up that no scripted chat can make (a session log with known seconds)."""
 
     @app.post("/api/test/timed-session")
@@ -326,28 +504,60 @@ def add_test_routes(app: FastAPI, runs: Path) -> None:
         store.append_events(sid, chatkit.timed_session(sid))
         return {"session_id": sid}
 
+    @app.post("/api/test/team-bid")
+    async def make_team_bid() -> dict[str, str]:
+        """Makes the bid `tidewater` anew, a value of it under review against Addendum 1 (team-corrections.spec.ts)."""
+        team_bid(runs)
+        return {"bid": TEAM_BID}
+
     @app.post("/api/test/outline")
     async def make_outline() -> dict[str, str]:
         """Stores the small outline in Durham and returns its ID, so a test can show it (outline.spec.ts). The ID comes from the record, so asking again is the same file."""
         return {"id": str(store_outline(Bid(Layout(runs), "durham").paths, outline_record())["id"])}
 
-    held = {"tool": asyncio.Event(), "done": asyncio.Event()}
+    @app.post("/api/test/outline-page")
+    async def make_outline_page(made: Literal["fresh", "stale", "none"] = "fresh") -> dict[str, str]:
+        """Makes the bid `outlined` anew with the full outline stored `fresh` (not stale), `stale`, or `none` (outline-page.spec.ts)."""
+        return outline_bid(runs, services, made)
+
+    @app.post("/api/test/outline-page/store")
+    async def store_outline_page() -> dict[str, str]:
+        """Stores the full outline (fresh) in the bid `outlined` as it is, as the outline tool would at the end of its run, so a test
+        that held the chat's turn open sees the page switch to it when the turn ends."""
+        return store_page_outline(Bid(Layout(runs), OUTLINE_BID), services)
+
+    held = {"fix": asyncio.Event(), "tool": asyncio.Event(), "done": asyncio.Event()}
 
     @app.post("/api/test/held-chat")
-    async def held_chat() -> StreamingResponse:
-        """A chat reply that stops after two progress lines of the outline tool until `/api/test/held-chat/release/tool`, sends the tool's own
+    async def held_chat(tool: str = "outline", script: Literal["lines", "build"] = "lines") -> StreamingResponse:
+        """A chat reply that stops after the progress lines of the tool `tool` (the outline tool unless named) until `/api/test/held-chat/release/tool`, sends the tool's own
         event and waits again for `/api/test/held-chat/release/done`, then sends the answer and done. A test sends the page's chat message
-        here to see a progress line while the tool runs and the turn still going once it has ended."""
+        here to see a progress line while the tool runs and the turn still going once it has ended. `script` "lines" says two plain
+        lines; "build" says a plan, then the outline's numbered steps with its build events up to the check's open finding, waits for
+        `/api/test/held-chat/release/fix`, then sends the fix and the first part written."""
         for e in held.values():
             e.clear()
 
         async def events() -> AsyncIterator[str]:
             def sse(e: dict[str, object]) -> str:
                 return f"data: {json.dumps(e)}\n\n"
-            yield sse({"type": "progress", "name": "outline", "text": "listing 142 items"})
-            yield sse({"type": "progress", "name": "outline", "text": "placing 142 items"})
+
+            def said(line: str | dict[str, object]) -> str:
+                if isinstance(line, str):
+                    return sse({"type": "progress", "name": tool, "text": line})
+                return sse({"type": "outline_build", "name": tool, "event": line})
+            if script == "build":
+                yield sse({"type": "plan", "status": "running", "steps": [{"step": "Make the outline of the whole response", "done": False}]})
+                for line in HELD_BUILD:
+                    yield said(line)
+                await held["fix"].wait()
+                for line in HELD_FIX:
+                    yield said(line)
+            else:
+                yield sse({"type": "progress", "name": tool, "text": "listing 142 items"})
+                yield sse({"type": "progress", "name": tool, "text": "placing 142 items"})
             await held["tool"].wait()
-            yield sse({"type": "tool", "name": "outline", "label": "Made the outline", "ok": True})
+            yield sse({"type": "tool", "name": tool, "label": "Made the outline", "ok": True})
             await held["done"].wait()
             yield sse({"type": "text", "delta": "The outline is ready."})
             yield sse({"type": "done", "message": {"id": "m_held", "role": "assistant", "at": "2026-12-06T20:00:00Z", "text": "The outline is ready."}})
@@ -374,7 +584,7 @@ def main() -> None:
                              static=STATIC, renderer=MupdfRenderer(), summaries=summaries)
     settings = settings_for(runs, has_api_key=True, compose_effort=None)  # a key is claimed so the chat is on; no model is called
     app = create_app(settings, services)
-    add_test_routes(app, runs)
+    add_test_routes(app, runs, services)
     uvicorn.run(app, host="127.0.0.1", port=args.port, log_level="warning")
 
 

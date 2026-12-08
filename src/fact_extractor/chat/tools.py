@@ -31,7 +31,7 @@ from .tools_read import (
 )
 from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
-from .tools_outline import answer_outline_tool, get_outline_tool, outline_tool
+from .tools_outline import answer_outline_tool, edit_outline_tool, get_outline_tool, outline_tool
 from .tools_table import table_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
@@ -111,11 +111,13 @@ TOOLS: tuple[Tool, ...] = (
          + (" requirements again" if a.get("include") else " not requirements")),
     tool("chart", A.ChartArgs, chart_tool, description=T.CHART, label=lambda a: f"Drew a {text(a, 'kind').replace('gantt', 'Gantt')} chart"),
     tool("calendar", A.CalendarArgs, calendar_tool, description=T.CALENDAR, label="Made a calendar"),
-    # Both store an outline and cost several minutes of model calls: a step of the plan, never a lookup made while planning.
+    # Those that store an outline cost several minutes of model calls: a step of the plan, never a lookup made while planning.
     tool("outline", A.OutlineArgs, outline_tool, description=T.OUTLINE, changes=_OUTLINES, label="Made the outline"),
     tool("get_outline", A.GetOutlineArgs, get_outline_tool, description=T.GET_OUTLINE, label="Read the outline"),
     tool("answer_outline", A.AnswerOutlineArgs, answer_outline_tool, description=T.ANSWER_OUTLINE, changes=_OUTLINES,
          label="Answered the outline's question"),
+    tool("edit_outline", A.EditOutlineArgs, edit_outline_tool, description=T.EDIT_OUTLINE, changes=_OUTLINES,
+         label=lambda a: f"Withdrew instruction {text(a, 'withdraw')}" if a.get("withdraw") else "Changed the outline"),
     tool("table", A.TableArgs, table_tool, description=T.TABLE, label="Made a table"),
     tool(ASK_CUSTOMER, A.AskCustomerArgs, ask_customer_tool, description=T.ASK_CUSTOMER, label="Asked you to choose"),
 )

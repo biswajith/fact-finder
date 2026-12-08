@@ -16,9 +16,10 @@ import threading
 from collections.abc import Mapping, Sequence
 from pathlib import Path
 
-from ..bid import keys
+from ..bid import team
 from ..bid.build import build
-from ..bid.manifest import Bid, stamp
+from ..bid.labels import name_of
+from ..bid.manifest import Bid
 from ..bid.reissue import bid_map, map_log
 from ..domain import words
 from ..domain.categories import CATEGORIES
@@ -37,6 +38,7 @@ from .replay import State, choice_owners, replay
 from .voices import voices
 
 Stamp = tuple[int, int] | None
+MIGRATED = "Replaced by the review of team corrections"  # what the migration of the upload-time entries writes
 
 
 def _stamp(path: Path) -> Stamp:
@@ -78,20 +80,6 @@ class Ledger:
     def _issued(self) -> dict[str, str]:
         """Each document's issue date by doc_id, for ranking values inside a source level."""
         return {d.doc_id: d.issue_date or "" for d in self.bid.manifest().documents}
-
-    def _added(self) -> dict[str, str]:
-        """When each document was added to the bid, by doc_id: the time kept on its entry, else the modification time of its
-        uploaded file; a document with neither is left out and never follows a change of the bid team."""
-        out: dict[str, str] = {}
-        for d in self.bid.manifest().documents:
-            path = self.bid.paths.file(d.file) if d.file else None
-            when = d.added_at or (stamp(path.stat().st_mtime) if path is not None and path.is_file() else "")
-            if when:
-                out[d.doc_id] = when
-        return out
-
-    def _labels(self) -> dict[str, str]:
-        return {d.doc_id: d.label for d in self.bid.manifest().documents if d.label}
 
     def _derived(self) -> list[Rec]:
         return rec_list(read_json_or(self.bid.paths.conflicts, []))
@@ -191,51 +179,88 @@ class Ledger:
                   new: bool = False) -> Rec:
         """Change the current value of a key: one entry, undone like any other. The facts that state the key are not
         changed; each then says its own value is no longer the current one (`value_now`). `new` allows a key no fact
-        carries yet."""
+        carries yet.
+
+        The value the key already holds, set again, writes nothing (`unchanged`), unless it settles a value that was not
+        final or in dispute; or the value is under review (DECISIONS 7.5): then it is "Keep ours" on the team conflict it
+        waits on, with this reason, and the value returned names that conflict (`kept`)."""
         with self.lock:
             clean = self._checked_value(key, value, kind)
             known = self.state().value(clean)
             if known is None and not new:
                 raise NotFound(f"no value has the key {clean}")
-            # The same value again changes nothing, unless it settles a value that was not final or in dispute.
-            if (known is not None and text(known, "value").strip().lower() == value.strip().lower()
-                    and (kind == "correction" or known["status"] not in ("tentative", "needs_review"))):
-                return {**known, "unchanged": True}
+            if known is not None and text(known, "value").strip().lower() == value.strip().lower():
+                if known["status"] == "under_review":
+                    return self._keep_team_value(known, reason=reason, source=source)
+                if kind == "correction" or known["status"] not in ("tentative", "needs_review"):
+                    return {**known, "unchanged": True}
             self._append([entries.make("set_value", source, fields={"key": clean, "value": value.strip(), "kind": kind},
                                        reason=reason or "")])
             return self.state().value(clean) or {}
 
-    def follow_documents(self) -> list[Rec]:
-        """Where a document added to the bid after the team set a key says something else, write what the chat would: one
-        `set_value` entry (source `document`, the document's ID and label in its fields) with the documents' value, so the team's value goes to `earlier` and undoing
-        the entry ("keep ours") takes it back (DECISIONS 7.5). Only over a value a person set (the newest live `set_value`
-        of the key came from the chat or the Values page); only where the document's facts give the documents' value and it
-        differs from the team's; nothing when the documents disagree among themselves (`needs_review`); and once for each
-        key and document, whether the entry is live or undone. Returns the entries written."""
+    def _keep_team_value(self, v: Rec, *, reason: str, source: str) -> Rec:
+        """The team's value under review set again: "Keep ours" on its team conflict, which settles the review."""
+        cid = text(v, "review")
+        self.resolve(cid, team.KEEP, source=source, reason=reason)
+        return {**(self.state().value(text(v, "key")) or v), "kept": cid}
+
+    # --- documents read after a team correction (DECISIONS 7.5) --------------------------------
+
+    def apply_documents(self) -> list[Rec]:
+        """After a build: where a document issued on a later day than the team's correction opened a team conflict
+        (`bid.team`), choose "Use the document" for the team, with source `document`: the resolve and the retire (or the
+        replace) of its first option. Once for each conflict, whether that choice is live or undone; a conflict that asks
+        stays open for a person. Old entries of the upload-time rule are migrated first (`_migrate`). Returns the
+        conflicts chosen."""
         with self.lock:
-            state = self.state()
-            log = self.log()
-            written = {(text(sub(e, "fields"), "key"), text(sub(e, "fields"), "doc_id")) for e in log
-                       if e.get("op") == "set_value" and e.get("source") == "document"}
-            team = {text(sub(e, "fields"), "key"): e for e in state.live if e.get("op") == "set_value"}
-            added, labels = self._added(), self._labels()
-            doc_of = {text(f, "fact_id"): text(f, "doc_id") for f in state.facts}
-            made: list[Rec] = []
-            for v in keys.values(state.facts, self._issued()):
-                key, e = text(v, "key"), team.get(text(v, "key"))
-                if e is None or e.get("source") not in ("chat", "ui") or not e.get("at") or text(v, "status") == "needs_review":
-                    continue
-                theirs = text(sub(e, "fields"), "value")
-                if keys.same(theirs, text(v, "value")):
-                    continue
-                docs = sorted((added[d], d) for d in {doc_of.get(i, "") for i in strs(v, "fact_ids")} if added.get(d))
-                found = next(((at, d) for at, d in docs if at > text(e, "at") and (key, d) not in written), None)
-                if found is not None:
-                    label = labels.get(found[1]) or "a document"
-                    made.append(entries.make("set_value", "document", reason=f"Replaced by {label}, added after the bid team's change",
-                                             fields={"key": key, "value": text(v, "value"), "kind": "update", "doc_id": found[1], "label": label}))
-            self._append(made)
-            return made
+            self._migrate()
+            log, state = self.log(), self.state()
+            written = {text(e, "conflict_id") for e in log if e.get("op") == "resolve" and e.get("source") == "document"}
+            by_id = {text(e, "id"): e for e in log}
+            docs = self.bid.manifest().documents
+            chosen = [c for c in state.conflicts
+                      if c.get("origin") == "team" and c["status"] == "open" and c["id"] not in written
+                      and team.by_date(c, by_id.get(team.entry_of(c), {}), self.base(), docs=docs)]
+            chosen = list({team.entry_of(c): c for c in reversed(chosen)}.values())  # one choice retires a correction
+            for c in chosen:
+                cid = text(c, "id")
+                fields: Rec = {"option": 0, "doc_id": text(c, "doc_id"), "label": self._label(text(c, "doc_id"))}
+                new = [entries.make("resolve", "document", conflict_id=cid, fields=fields, reason="Issued after the bid team's change")]
+                new += [self._change_entry(ch, c, reason="", source="document", conflict_id=cid)
+                        for ch in rec_list(rec_list(c.get("options"))[0].get("changes"))]
+                self._append(new)
+            return [x for c in chosen if (x := self.state().conflict(text(c, "id"))) is not None]
+
+    def _label(self, doc_id: str) -> str:
+        d = next((d for d in self.bid.manifest().documents if d.doc_id == doc_id), None)
+        return name_of(d) if d is not None else doc_id
+
+    def _migrate(self) -> None:
+        """Entries the upload-time rule wrote (a `set_value` of source `document` naming a document) become the new flow,
+        once: a live one is undone, so its team conflict decides again; one the team undid ("keep ours") becomes a choice
+        of "Keep ours" on the matching team conflict, by the source of that undo."""
+        log = self.log()
+        old = [e for e in log if e.get("op") == "set_value" and e.get("source") == "document" and text(sub(e, "fields"), "doc_id")]
+        if not old:
+            return
+        undos = {text(e, "target"): e for e in log if e.get("op") == "undo"}
+        live = [e for e in old if text(e, "id") not in undos]
+        self._append([entries.make("undo", "document", target=text(e, "id"), reason=MIGRATED) for e in live])
+        kept = [e for e in old if text(e, "id") in undos and text(undos[text(e, "id")], "reason") != MIGRATED]
+        self._append([r for e in kept if (r := self._keep_ours(e, undos[text(e, "id")])) is not None])
+
+    def _keep_ours(self, old: Rec, undo: Rec) -> Rec | None:
+        """The "Keep ours" choice an old entry the team undid stands for, on the open team conflict of its key and document;
+        None when there is none, or it was chosen already."""
+        f, state, log = sub(old, "fields"), self.state(), self.log()
+        keyed = {text(e, "id"): text(sub(e, "fields"), "key") for e in log if e.get("op") == "set_value"}
+        chosen = {text(e, "conflict_id") for e in log if e.get("op") == "resolve"}
+        c = next((c for c in state.conflicts if c.get("origin") == "team" and text(c, "doc_id") == text(f, "doc_id")
+                  and keyed.get(team.entry_of(c)) == text(f, "key") and c["id"] not in chosen), None)
+        if c is None:
+            return None
+        return entries.make("resolve", text(undo, "source") or "ui", conflict_id=text(c, "id"), fields={"option": team.KEEP},
+                            reason=MIGRATED)
 
     @staticmethod
     def _checked_value(key: str, value: str, kind: str) -> str:
@@ -332,11 +357,15 @@ class Ledger:
             return self.state().conflict(cid) or {}
 
     def _change_entry(self, ch: Rec, c: Rec, *, reason: str, source: str, conflict_id: str) -> Rec:
-        """The log entry one change of a chosen option makes (an edit or a delete of a fact, or a set_value)."""
+        """The log entry one change of a chosen option makes (an edit or a delete of a fact, a set_value or a retire)."""
         op = text(ch, "op")
         if op == "set_value":
             fields: Rec = {"key": text(ch, "key"), "value": text(ch, "value"), "kind": text(ch, "kind") or "decision"}
             return entries.make("set_value", source, fields=fields, reason=reason or text(c, "title"), conflict_id=conflict_id)
+        if op == "retire":
+            fields = {"key": text(ch, "key"), "doc_id": text(ch, "doc_id"), "label": text(ch, "label")}
+            return entries.make("retire", source, fields=fields, target=text(ch, "target"), reason=reason or text(c, "title"),
+                                conflict_id=conflict_id)
         fields = sub(ch, "fields")
         if ch.get("add_flag"):  # add to the flags the fact has now, which the user may have changed
             now_fact = self.state().get(text(ch, "fact_id"))
@@ -521,6 +550,8 @@ def _effect(ch: Rec, state: State) -> str:
     op = text(ch, "op")
     if op == "set_value":
         return f"Set {text(ch, 'key')} to {text(ch, 'value')}"
+    if op == "retire":
+        return f"Retired the bid team's value of {text(ch, 'key')}: it follows the documents again"
     f = state.get(text(ch, "fact_id"))
     quoted = f"\u201c{text(f, 'text')}\u201d" if f else "a fact no longer listed"
     if op == "delete":

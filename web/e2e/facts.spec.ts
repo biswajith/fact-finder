@@ -45,6 +45,18 @@ test('the facts are filtered, one is opened, edited and deleted, and the CSV dow
   await undoFact(request, 'durham', target.fact_id);  // Durham is left as it was
 });
 
+test('"Ask in chat" on an open fact opens the chat with the box started on that fact', async ({ page, request }) => {
+  await resetChat(request, 'durham');
+  const found = (await (await request.get('/api/bids/durham/facts?q=go-live')).json()) as { items: { facts: { fact_id: string }[] }[] };
+  const id = found.items.flatMap((i) => i.facts)[0].fact_id;
+  await page.goto(`/bids/durham/facts?fact=${id}`);
+  const fact = page.getByRole('article', { name: 'Fact' });
+  await expect(fact.getByRole('heading', { name: 'Where it comes from' })).toBeVisible();
+  await expect(page.getByRole('complementary', { name: 'Chat' })).toHaveCount(0);
+  await fact.getByRole('button', { name: 'Ask in chat' }).click();
+  await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('textbox', { name: 'Message' })).toHaveValue(`About [${id}]: `);
+});
+
 test('the chat answers, shows a plan that waits for a yes, and carries it out when told to', async ({ page, request }) => {
   await resetChat(request, 'durham');
   await page.goto('/bids/durham/facts');

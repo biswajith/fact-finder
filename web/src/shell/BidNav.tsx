@@ -42,6 +42,7 @@ function itemsOf(base: string, built: boolean, n: NavCounts): Item[] {
     { to: `${base}/overview`, label: 'Overview' },
     { to: `${base}/facts`, label: 'Facts', count: count(n.facts) },
     { to: `${base}/matrix`, label: 'Compliance matrix' },
+    { to: `${base}/outline`, label: 'Response outline' },
     { to: `${base}/conflicts`, label: 'Conflicts', count: count(n.conflicts) },
     { to: `${base}/values`, label: 'Values', count: count(n.values) },
     { to: `${base}/changes`, label: 'Changes', count: count(n.changes) },

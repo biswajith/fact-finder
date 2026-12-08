@@ -1,15 +1,17 @@
-"""Shared by the outline tests: a small bid (facts in a ledger, a matrix view built by hand) with every case the lists have."""
+"""Shared by the outline tests: a small bid (facts in a ledger, a matrix view built by hand) with every case the lists have, and a
+richer one with a buyer document (its lines and a price form's table), evaluation statements and a due date the team set."""
 
 from __future__ import annotations
 
 from pathlib import Path
 
-from ledger_kit import cite, fact, make_ledger
+from ledger_kit import cite, fact, make_bid as bid_of, make_ledger
 
 from fact_extractor.ledger import Ledger
 from fact_extractor.matrix import View
 from fact_extractor.matrix.model import Block, Part, Place, Row
 from fact_extractor.matrix.service import BlockView
+from fact_extractor.store import write_json
 
 TECH = "Volume 1 / 3"
 MGMT = "Volume 1 / 4"
@@ -69,3 +71,48 @@ def make_bid(tmp_path: Path, facts: list[dict] | None = None) -> tuple[Ledger, V
     ledger.delete("f_r3")
     ledger.delete("f_g3")
     return ledger, bid_view()
+
+
+def unit(uid: str, kind: str, section: str, text: str) -> dict:
+    return {"id": uid, "kind": kind, "section": section, "page": int(uid[1]), "text": text}
+
+
+RICH_UNITS = [
+    unit("p2.1", "heading", "3. Technical", "3. Technical response"),
+    unit("p2.2", "paragraph", "3. Technical", "Describe how positions are reported and how long data is kept."),
+    unit("p3.1", "heading", "4. Management", "4. Management"),
+    unit("p3.2", "paragraph", "4. Management", "Explain how the service is run, staffed and reported on each month."),
+    unit("p4.1", "heading", "Form P", "Form P Price form"),
+    unit("p4.2", "paragraph", "Form P", "Complete Form P with a price for every line item of the service."),
+    unit("p4.t1r1", "table_row", "Form P", "Item | Unit price | Quantity"),
+    unit("p4.t1r2", "table_row", "Form P", "Position tracking | | 12 months"),
+    unit("p4.t1r3", "table_row", "Form P", "Data retention | | 7 years"),
+]
+RICH_FACTS = [*FACTS,
+              f("f_e1", "E", "The technical response is scored for how positions are reported (60 points)"),
+              f("f_e2", "E", "The whole response is scored for clarity and brevity (10 points)"),
+              {**f("f_d2", "D", "Proposals are due 3 March 2027"), "key": "proposal.due", "value": "3 March 2027"}]
+TEAM_DUE = "10 March 2027 at noon"
+
+
+def rich_view() -> View:
+    """The view of `bid_view` with each part cited at its own line of the buyer's document."""
+    parts = [Part(TECH, "Volume 1", "3", "Technical", "10 pages", 1, "p2.1", (CRIT_TECH,)),
+             Part(MGMT, "Volume 1", "4", "Management", "", 1, "p3.1", (CRIT_TECH,)),
+             Part(PRICE, "Volume 2", "Form P", "Price form", "", 1, "p4.1", (CRIT_PRICE,))]
+    v = bid_view()
+    return View([], parts, v.blocks, v.rows, v.outside, v.unplaced, v.excluded, [], 0, 0, [])
+
+
+def make_rich_bid(tmp_path: Path) -> tuple[Ledger, View]:
+    """One buyer document (the RFP, with its lines and the table of its price form), two evaluation statements, and a due date the
+    team moved from the RFP's."""
+    doc = {"no": 1, "doc_id": "doc", "file": "rfp.pdf", "file_name": "rfp.pdf", "sha256": "x", "playbook": "rfp", "result": "r1",
+           "status": "extracted", "label": "RFP"}
+    bid = bid_of(tmp_path, RICH_FACTS, documents=[doc])
+    write_json(bid.layout.result("doc", "r1").units, RICH_UNITS)
+    ledger = Ledger(bid)
+    ledger.delete("f_r3")
+    ledger.delete("f_g3")
+    ledger.set_value("proposal.due", TEAM_DUE, source="chat", reason="the team agreed a later date with the buyer")
+    return ledger, rich_view()

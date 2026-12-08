@@ -115,31 +115,61 @@ def keyed(f, key="schedule.questions_due", value="2026-10-29"):
     return {**f, "key": key, "value": value}
 
 
-def test_a_keyed_fact_replaced_by_a_statement_with_no_value_is_kept_and_marked_not_restated():
+HEADED = {"RFP": units(("p1.h1", "heading"), ("p1.1", "sentence"), ("p1.2", "sentence"))}  # p1.1 sits under a heading
+
+
+def test_a_keyed_fact_replaced_through_a_heading_or_several_targets_by_a_statement_with_no_value_is_kept_and_marked_not_restated():
     old = keyed(fact("RFP", "p1.1", "Questions due Oct 29"))
     new = fact("ADD1", "p1.4", "The revised schedule replaces Section 1.4")
-    got = run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]})
-    o, n = by_id(got)[old["fact_id"]], by_id(got)[new["fact_id"]]
-    assert o["flags"] == [] and o["replaced_by"] == "" and o["stale"] == f"{L.NOT_RESTATED} ADD1"
-    assert o["value"] == "2026-10-29" and o["key"] == "schedule.questions_due"
-    assert len(o["relations"]) == 1 and o["relations"] == n["relations"] and o["relations"][0]["kind"] == "REPLACES"
+    for r in (row("p1.4", "REPLACES", ("RFP", "p1.h1")), row("p1.4", "REPLACES", ("RFP", "p1.1"), ("RFP", "p1.2"))):
+        got = run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [r]}, units_by_doc=HEADED)
+        o, n = by_id(got)[old["fact_id"]], by_id(got)[new["fact_id"]]
+        assert o["flags"] == [] and o["replaced_by"] == "" and o["stale"] == f"{L.NOT_RESTATED} ADD1"
+        assert o["value"] == "2026-10-29" and o["key"] == "schedule.questions_due"
+        assert len(o["relations"]) == 1 and o["relations"][0] in n["relations"] and o["relations"][0]["kind"] == "REPLACES"
     # a statement with no value gives nothing, whatever its key
+    heading = row("p1.4", "REPLACES", ("RFP", "p1.h1"))
     for other in ({"key": "schedule.due", "value": ""}, {"key": old["key"], "value": ""}):
-        got = run([RFP, ADD1], {"RFP": [old], "ADD1": [{**new, **other}]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]})
+        got = run([RFP, ADD1], {"RFP": [old], "ADD1": [{**new, **other}]}, {"ADD1": [heading]}, units_by_doc=HEADED)
         assert by_id(got)[old["fact_id"]]["flags"] == [] and by_id(got)[old["fact_id"]]["stale"].startswith(L.NOT_RESTATED)
     # a statement with no fact at all too
-    got = run([RFP, ADD1], {"RFP": [old], "ADD1": []}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]})
+    got = run([RFP, ADD1], {"RFP": [old], "ADD1": []}, {"ADD1": [heading]}, units_by_doc=HEADED)
     assert by_id(got)[old["fact_id"]]["stale"] == f"{L.NOT_RESTATED} ADD1" and got.conflicts == []
+
+
+def test_a_plain_unit_replaced_by_a_statement_with_no_value_is_replaced():
+    old = keyed(fact("RFP", "p1.1", "The cover letter is limited to 3 pages"), key="proposal.page-limit", value="3 pages")
+    new = fact("ADD1", "p1.4", "The cover letter has no page limit")
+    got = by_id(run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}))
+    o = got[old["fact_id"]]
+    assert (o["flags"], o["replaced_by"], o["stale"]) == (["replaced"], new["fact_id"], "")
+
+
+def test_a_plain_unit_replaced_by_a_statement_with_no_fact_is_replaced_with_no_replacer():
+    old = keyed(fact("RFP", "p1.1", "The cover letter is limited to 3 pages"), key="proposal.page-limit", value="3 pages")
+    got = by_id(run([RFP, ADD1], {"RFP": [old], "ADD1": []}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}))
+    o = got[old["fact_id"]]
+    assert (o["flags"], o["replaced_by"], o["stale"]) == (["replaced"], "", "")
 
 
 def test_a_keyed_fact_the_document_restates_in_another_sentence_is_kept_without_a_mark():
     old = keyed(fact("RFP", "p1.1", "Go-live Sep 30"), key="go-live.date", value="2027-09-30")
     new = fact("ADD1", "p1.4", "The revised schedule replaces Section 1.4")
     same = keyed(fact("ADD1", "p1.9", "Go-live has not moved: Sep 30"), key="go-live.date", value="2027-09-30")
-    got = run([RFP, ADD1], {"RFP": [old], "ADD1": [new, same]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]},
-              units_by_doc={"ADD1": units(("p1.4", "sentence"), ("p1.9", "sentence"))})
+    got = run([RFP, ADD1], {"RFP": [old], "ADD1": [new, same]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.h1"))]},
+              units_by_doc={**HEADED, "ADD1": units(("p1.4", "sentence"), ("p1.9", "sentence"))})
     o = by_id(got)[old["fact_id"]]
     assert (o["flags"], o["replaced_by"], o["stale"], o["value"]) == ([], "", "", "2027-09-30")
+
+
+def test_the_document_restating_an_overloaded_key_elsewhere_does_not_suppress_the_mark():
+    old = keyed(fact("RFP", "p1.1", "The technical volume is limited to 12 pages"), key="proposal.page-limit", value="12 pages")
+    other = keyed(fact("RFP", "p1.2", "The pricing volume is limited to 4 pages"), key="proposal.page-limit", value="4 pages")
+    new = fact("ADD1", "p1.4", "Section 1 is replaced as follows")
+    elsewhere = keyed(fact("ADD1", "p1.9", "Appendices are limited to 6 pages"), key="proposal.page-limit", value="6 pages")
+    got = by_id(run([RFP, ADD1], {"RFP": [old, other], "ADD1": [new, elsewhere]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.h1"))]},
+                    units_by_doc={**HEADED, "ADD1": units(("p1.4", "sentence"), ("p1.9", "sentence"))}))
+    assert [(got[f["fact_id"]]["flags"], got[f["fact_id"]]["stale"]) for f in (old, other)] == [([], f"{L.NOT_RESTATED} ADD1")] * 2
 
 
 def test_a_keyed_fact_replaced_by_a_statement_with_the_same_key_and_a_new_value_is_replaced():
@@ -231,7 +261,7 @@ def test_a_later_buyer_document_still_settles_a_conflict_when_the_fact_is_only_k
     add = doc("ADD1", "change-addendum", "2026-08-01", 1, no=3)
     old = keyed(fact("RFP", "p1.1", "Due June 10"))
     said = fact("CALL", "t1", "June 24", level=2)
-    rels = {"CALL": [row("t1", "DISAGREES", ("RFP", "p1.1"))], "ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}
+    rels = {"CALL": [row("t1", "DISAGREES", ("RFP", "p1.1"))], "ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"), ("RFP", "p1.2"))]}
     got = run([RFP, call, add], {"RFP": [old], "CALL": [said], "ADD1": [fact("ADD1", "p1.4", "see schedule")]}, rels)
     assert [c["closed_by"] for c in got.conflicts] == ["ADD1"] and by_id(got)[old["fact_id"]]["stale"].startswith(L.NOT_RESTATED)
 
@@ -341,13 +371,12 @@ def test_a_rejected_relation_is_skipped_everywhere():
 
 def test_a_replaced_fact_the_user_edited_is_not_replaced_silently():
     old, new = fact("RFP", "p1.1", "Due June 11 (my fix)"), fact("ADD1", "p1.4", "Due June 24")
-    got = run([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}, edited={old["fact_id"]})
-    assert all("replaced" not in f["flags"] for f in got.facts)
-    [c] = got.conflicts
-    assert c["reason"] == "user-edited fact replaced"
-    mine, keep = c["options"]
-    assert mine["label"].startswith("Use the new document's fact") and mine["changes"][0]["fact_id"] == old["fact_id"]
-    assert keep["label"] == "Keep my edit" and keep["changes"] == []
+    edit = {"id": "c_1", "op": "edit", "source": "ui", "fact_id": old["fact_id"], "fields": {"text": "Due June 11 (my fix)"}}
+    got = L.apply([RFP, ADD1], {"RFP": [old], "ADD1": [new]}, {"ADD1": {"units": [row("p1.4", "REPLACES", ("RFP", "p1.1"))]}},
+                  edited={old["fact_id"]: edit})
+    assert all("replaced" not in f["flags"] for f in got.facts) and got.conflicts == []  # `bid.team` weighs it
+    statement = {"doc_id": "ADD1", "unit": "p1.4", "kind": "REPLACES", "fact_id": new["fact_id"], "text": "Due June 24"}
+    assert got.held == [(by_id(got)[old["fact_id"]], statement)]
 
 
 def test_the_order_of_precedence_decides_between_level_1_documents():

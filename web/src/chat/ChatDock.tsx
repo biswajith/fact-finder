@@ -4,7 +4,7 @@ import styles from './Chat.module.css';
 import { ChatPanel } from './ChatPanel';
 
 /** The chat docked at the right edge, its width dragged at its left edge (or with the arrow keys) between 340 and 960 px, with room kept for the page. */
-export function ChatDock({ bid, draft, onClose }: { bid: string; draft: string; onClose: () => void }) {
+export function ChatDock({ bid, onClose }: { bid: string; onClose: () => void }) {
   const [width, setWidthState] = useState(() => clampChatWidth(readChatWidth(), window.innerWidth));
   const [dragging, setDragging] = useState(false);
   const dock = useRef<HTMLDivElement>(null);
@@ -37,7 +37,7 @@ export function ChatDock({ bid, draft, onClose }: { bid: string; draft: string; 
       <div className={`${styles.resizer} ${dragging ? styles.dragging : ''}`} role="separator" aria-orientation="vertical" aria-label="Width of the chat"
         aria-valuemin={CHAT_WIDTH_MIN} aria-valuemax={CHAT_WIDTH_MAX} aria-valuenow={width} tabIndex={0}
         title="Drag to resize. Double-click to reset." onPointerDown={down} onKeyDown={key} onDoubleClick={() => setWidth(CHAT_WIDTH_DEFAULT)} />
-      <ChatPanel bid={bid} draft={draft} onClose={onClose} />
+      <ChatPanel bid={bid} onClose={onClose} />
     </div>
   );
 }

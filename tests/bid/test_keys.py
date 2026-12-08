@@ -85,3 +85,40 @@ def test_key_conflicts_build_a_stable_conflict_with_set_value_options_for_buyer_
     stored = conflict_json(c)
     assert (stored["origin"], stored["kind"], stored["status"]) == ("key", "document", "open")
     assert K.key_conflict(settled[1]) is None  # a value that is settled needs no one
+
+
+# --- several values in one buyer document ----------------------------------------------------------
+
+
+def test_a_key_one_level_1_document_gives_several_values_is_several_and_raises_no_conflict():
+    facts = [keyed("f_1", "proposal.page-limit", "12 pages", doc="RFP"), keyed("f_2", "proposal.page-limit", "4 pages", doc="RFP"),
+             keyed("f_3", "proposal.page-limit", "12 pages", doc="RFP")]
+    got = values_of(facts)["proposal.page-limit"]
+    assert (got["value"], got["status"], got["fact_ids"]) == ("", "several", [])
+    assert sorted((o["value"], tuple(o["fact_ids"]), o["why"]) for o in got["other"]) == [
+        ("12 pages", ("f_1", "f_3"), "several in one document"), ("4 pages", ("f_2",), "several in one document")]
+    assert K.key_conflicts(K.values(facts)) == [] and K.overloaded(facts) == {"proposal.page-limit": {"RFP"}}
+
+
+def test_an_overloaded_key_leaves_a_single_value_from_another_document_current_and_lists_the_rest():
+    facts = [keyed("f_1", "proposal.page-limit", "12 pages", doc="RFP"), keyed("f_2", "proposal.page-limit", "4 pages", doc="RFP"),
+             keyed("f_3", "proposal.page-limit", "15 pages", doc="ADD1")]
+    got = values_of(facts, {"RFP": "2026-07-01", "ADD1": "2026-08-01"})["proposal.page-limit"]
+    assert (got["value"], got["status"], got["fact_ids"]) == ("15 pages", "", ["f_3"])  # no rival: the RFP's values are listed
+    assert sorted((o["value"], o["why"]) for o in got["other"]) == [("12 pages", "several in one document"), ("4 pages", "several in one document")]
+    assert K.key_conflicts(K.values(facts)) == []
+
+
+def test_several_values_from_a_call_still_compete():
+    facts = [keyed("f_1", "module.users", "40", doc="RFP"), keyed("f_2", "module.users", "60", level=2, doc="CALL"),
+             keyed("f_3", "module.users", "45", level=2, doc="CALL")]
+    got = values_of(facts)["module.users"]
+    assert (got["value"], got["status"]) == ("40", "needs_review") and K.overloaded(facts) == {}
+    assert [c.reason for c in K.key_conflicts(K.values(facts))] == ["key module.users"]
+
+
+def test_overloaded_needs_figures():
+    facts = [keyed("f_1", "buyer.contact", "Ann Lee", doc="RFP"), keyed("f_2", "buyer.contact", "Raj Patel", doc="RFP")]
+    got = values_of(facts)["buyer.contact"]
+    assert (got["value"], got["status"], [o["why"] for o in got["other"]]) == ("Ann Lee", "", ["listed"])
+    assert K.overloaded(facts) == {}

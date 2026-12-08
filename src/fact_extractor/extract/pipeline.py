@@ -57,7 +57,11 @@ from .state import Parsed, parse_statements, state_task
 # x-8: the document text a reading shares has a line `== <block> · <kind>[ · names the proposal's parts]` before the unit where
 #      each block of a buyer's base document starts (what the block is for, from BLOCKS); units and IDs are unchanged. x-7 is
 #      skipped on purpose: readings an abandoned change stored under it still exist and must not be reused.
-VERSION = "x-8"
+# x-9: workbook workings read: a workbook's formulas, input rules, shading and protection are `(workbook)` sentences on a
+#      page after its last sheet, and a formula cell reads `(calculated)` (DECISIONS 1.17); the IDs of the sheets'
+#      units do not change. Example flag: a worked example is its own fact, flagged `example`. Keys name the most
+#      specific thing.
+VERSION = "x-9"
 SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 

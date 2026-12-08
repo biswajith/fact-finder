@@ -50,12 +50,15 @@ async def made(tmp_path):
 async def test_an_outline_is_made_stored_and_told_with_its_marker_and_counts(tmp_path):
     ledger, ctx, got = await made(tmp_path)
     oid = got["outline_id"]
-    assert list(got) == ["outline_id", "parts", "left_out", "sending", "not_placed", "questions", "faults", "marker"]
+    assert list(got) == ["outline_id", "parts", "left_out", "sending", "not_placed", "questions", "answers", "instructions", "conflicts",
+                         "faults", "marker"]
     assert got["marker"] == f"[[outline:{oid}]]" and oid.startswith("o_") and stored_outlines(ledger.bid.paths) == {oid}
-    assert got["parts"] == [{"key": "S1", "title": "3 Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 11},
-                            {"key": "S2", "title": "4 Management", "kind": "section", "proposed": False, "returned_as": [], "items": 0},
-                            {"key": "S3", "title": "Form P Price form", "kind": "section", "proposed": False, "returned_as": [], "items": 0}]
-    assert (got["left_out"], got["sending"], got["not_placed"], got["questions"], got["faults"]) == (1, 0, 0, [], 3)  # three cites the made-up bid has no lines for
+    none = {"proposed": False, "returned_as": [], "items": 0, "mentioned": 0, "criteria": 0}
+    assert got["parts"] == [{"key": "S1", "title": "3 Technical", "kind": "section", **none, "items": 8, "criteria": 2},  # R2 is answered as its twin G1
+                            {"key": "S2", "title": "4 Management", "kind": "section", **none},
+                            {"key": "S3", "title": "Form P Price form", "kind": "section", **none}]
+    assert (got["left_out"], got["sending"], got["not_placed"], got["questions"], got["answers"], got["instructions"], got["conflicts"],
+            got["faults"]) == (1, 0, 0, [], [], [], [], 3)  # three cites the made-up bid has no lines for
     record = stored_outline(ledger.bid.paths, oid)
     assert record["about"] == "the whole response" and record["markdown"].startswith("# Outline for the whole response")
     assert BY_NAME["outline"].changes == ("outlines",) and BY_NAME["get_outline"].changes == ()  # making one is a step of the plan
@@ -72,16 +75,38 @@ async def test_the_customer_sees_each_step_while_the_outline_is_made(tmp_path):
     lines: list[str] = []
     ctx.progress = lines.append
     await use(ctx, "outline")
-    assert lines == ["Reading the bid: 12 items to place", "Finding the parts of the response", "Placing 10 items in 3 parts", "Checking the outline",
-                     "Writing what goes in each of the 3 parts", "Putting the outline together"]
+    assert [line for line in lines if line.startswith("Step ")] == [
+        "Step 1 of 6: Reading what the buyer asks for", "Step 2 of 6: Finding the parts of the response", "Step 3 of 6: Placing each requirement in a part",
+        "Step 4 of 6: Checking the outline and putting it right", "Step 5 of 6: Writing what goes in each part", "Step 6 of 6: Putting the outline together"]
+    assert [line for line in lines if line.startswith("Part ")] == ["Part 1 of 3: 3 Technical", "Part 2 of 3: 4 Management", "Part 3 of 3: Form P Price form"]
+    assert "Placed 10 of 11 items; 1 kept out of the parts" in lines and len([line for line in lines if line.startswith("Written: ")]) == 3
 
 
 async def test_progress_events_come_before_the_tool_event_in_a_turn(tmp_path):
     ledger, ctx = setup(tmp_path)
     events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("outline")], ["Done."]))
     kinds = types(events)
-    assert kinds[:7] == ["progress"] * 6 + ["tool"] and events[0]["name"] == "outline" and events[0]["text"].startswith("Reading the bid")
-    assert events[6]["ok"] is True and events[6]["label"] == "Made the outline"
+    n = kinds.index("tool")
+    assert n > 6 and set(kinds[:n]) == {"progress", "outline_build"} and events[0]["name"] == "outline"
+    assert events[0]["text"] == "Step 1 of 6: Reading what the buyer asks for"
+    assert events[n]["ok"] is True and events[n]["label"] == "Made the outline"
+
+
+async def test_the_outline_as_it_is_built_streams_in_order_with_the_lines_and_is_not_kept_in_the_message(tmp_path):
+    ledger, ctx = setup(tmp_path)
+    events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("outline")], ["Done."]))
+    told = events[:types(events).index("tool")]
+    assert {e["name"] for e in told} == {"outline"} and {e["type"] for e in told} == {"progress", "outline_build"}
+    built = [e["event"]["kind"] for e in told if e["type"] == "outline_build"]
+    assert built[:3] == ["read", "prescribed", "parts"] and built[-3:] == ["written"] * 3 and "items" in built
+    said = [e["text"] if e["type"] == "progress" else e["event"]["kind"] for e in told]
+    assert said[1:3] == ["Found 7 requirements, 3 pass/fail conditions, 2 scoring criteria and no rules on submission and layout", "read"]
+    assert said[said.index("The buyer sets out 3 parts of the response") + 1] == "prescribed"
+    assert said.index("parts") == said.index("Part 3 of 3: Form P Price form") + 1
+    for i, line in enumerate(said):  # each part is shown written just before it is said written
+        if line.startswith("Written: "):
+            assert said[i - 1] == "written"
+    assert "outline_build" not in json.dumps(events[-1]["message"]) and '"kind": "read"' not in json.dumps(events[-1]["message"])
 
 
 @pytest.mark.parametrize(("args", "why"), [
@@ -178,9 +203,11 @@ async def test_get_outline_with_a_part_gives_that_part_in_full(tmp_path):
     part = await use(ctx, "get_outline", part="S1")
     assert part["outline_id"] == got["outline_id"] and (part["key"], part["title"], part["kind"], part["group"]) == ("S1", "3 Technical", "section", "")
     assert part["plan"]["what_it_is"] == "A part" and part["plan_faults"] == [] and part["rules"] == [] and part["returned_as"] == []
-    assert [i["label"] for i in part["items"]] == ["R1", "R2", "R3", "R4", "R6", "R7", "C1", "C2", "G1", "G2", "G3"]
-    r1 = part["items"][0]
-    assert r1 == {"label": "R1", "list": "requirement", "text": "Report positions", "fact_ids": ["f_r1"]}
+    assert [i["label"] for i in part["items"]] == ["R1", "R3", "R4", "R6", "R7", "C1", "C2", "G1", "G2", "G3"]  # in full, then scored here
+    assert (part["also"], part["criteria"]) == ([], ["C1", "C2"])
+    r1, g1 = part["items"][0], part["items"][7]
+    assert r1 == {"label": "R1", "list": "requirement", "text": "Report positions", "fact_ids": ["f_r1"], "same_as": "", "conflicts": []}
+    assert (g1["label"], g1["same_as"]) == ("G1", "R2")
     assert (await use(ctx, "get_outline", part="S2"))["items"] == []
 
 
@@ -198,16 +225,40 @@ async def test_get_outline_says_stale_when_a_fact_changed_after_the_outline_was_
     assert again["stale"] is True and again["outline_id"] == got["outline_id"] and text(again, "marker") == got["marker"]
 
 
-def test_the_open_questions_are_told_with_their_finding_and_the_keys_and_labels_of_their_options():
+QUESTION = {"finding": "M1-a1b2c3", "question": "Should the management part be answered in the price form?",
+            "found": "The management part and the price form both describe the monthly service.",
+            "buyer_words": [{"words": "Explain how the service is run each month.", "found_in": "d1:p3.2"},
+                            {"words": "Complete Form P with a price for every line.", "found_in": "d1:p4.2"}],
+            "why_open": "Neither line says where the management answer belongs.", "reason": "r",
+            "options": [{"key": "1", "text": "Answer the management part in the price form", "change": {"tool": "merge_parts", "keep": "S3", "drop": "S2"},
+                         "did": "Merged S2 into S3 (Form P Price form); 1 item(s) now placed at S3"},
+                        {"key": "2", "text": "Keep the management part as its own section", "change": None, "did": ""}]}
+
+
+def test_the_summary_tells_each_open_question_in_full_the_answers_and_the_open_conflicts():
     from fact_extractor.chat.tools_outline import _summary
 
-    record = {"id": "o_0123456789", "parts": [], "totals": {"requirement": {"left_out": 2, "sending": 4, "not_placed": 1}, "gate": {"left_out": 1, "not_placed": 0}},  # a gate counted before there was "sending"
-              "questions": [{"question": "Which part holds the form?", "finding": "f1", "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
-              "faults": [{"step": "x", "fault": "y"}]}
-    assert _summary(record) == {"outline_id": "o_0123456789", "parts": [], "left_out": 3, "sending": 4, "not_placed": 1, "faults": 1,
-                                "questions": [{"finding": "f1", "question": "Which part holds the form?",
-                                               "options": [{"key": "S1", "label": "S1 Technical"}, {"key": "S2", "label": "S2 Price"}]}],
-                                "marker": "[[outline:o_0123456789]]"}
+    later = {**QUESTION, "finding": "M1-d4e5f6", "question": "Should the technical part come last?"}
+    told = [("R1", "requirement", "left_out", ""), ("R2", "requirement", "sending", ""), ("R3", "requirement", "sending", "G1"),
+            ("G1", "gate", "sending", "R3"), ("G2", "gate", "not_placed", ""), ("C1", "criterion", "not_placed", "")]  # a twin once, C1 no item
+    record = {"id": "o_0123456789", "items": [{"label": a, "list": b, "where": c, "same_as": d} for a, b, c, d in told],
+              "parts": [{"key": "S1", "title": "Technical", "kind": "section", "returned_as": [], "items": ["R1", "R2"], "also": ["R3"], "criteria": ["C1"]}],
+              "questions": [QUESTION, later], "faults": [{"step": "x", "fault": "y"}],
+              "answers": [{"finding": "M1-000000", "question": "Which volume?", "option": "1", "answer": "The first", "state": "fixed", "did": ["x"], "changed": True}]}
+    closed = {"M1-d4e5f6": {"option": "2", "answer": "Keep the order", "at": "2026-12-07T10:00:00+00:00"}}
+    links = [{"conflict_id": "d:0123456789", "title": "Two page limits", "internal": False, "labels": ["R1"], "parts": ["S1"]}]
+    assert _summary(record, closed, links) == {
+        "outline_id": "o_0123456789", "left_out": 1, "sending": 2, "not_placed": 1, "faults": 1, "marker": "[[outline:o_0123456789]]",
+        "parts": [{"key": "S1", "title": "Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 2, "mentioned": 1, "criteria": 1}],
+        "questions": [{"finding": "M1-a1b2c3", "question": QUESTION["question"], "found": QUESTION["found"],
+                       "buyer_words": ["Explain how the service is run each month.", "Complete Form P with a price for every line."],
+                       "why_open": QUESTION["why_open"],
+                       "options": [{"key": "1", "label": "Answer the management part in the price form", "changes": True,
+                                    "did": "Merged S2 into S3 (Form P Price form); 1 item(s) now placed at S3"},
+                                   {"key": "2", "label": "Keep the management part as its own section", "changes": False, "did": ""}]}],
+        "answers": [{"question": "Which volume?", "answer": "The first", "changed": True},
+                    {"question": "Should the technical part come last?", "answer": "Keep the order", "changed": False}],
+        "instructions": [], "conflicts": links}
 
 
 async def test_while_exploring_the_outline_is_refused_so_one_turn_makes_it_once(tmp_path):

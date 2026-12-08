@@ -174,10 +174,13 @@ def test_importing_read_loads_no_pdf_or_office_library() -> None:
 
 
 def test_every_workbook_is_opened_read_only() -> None:
+    """Except the one full load of `workbook.py` (a read-only load has no input rules and no protection), which runs
+    only on a workbook under its cell limit."""
     for path in ROOT.glob("*.py"):
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and getattr(node.func, "id", getattr(node.func, "attr", "")) == "load_workbook":
-                assert any(k.arg == "read_only" and getattr(k.value, "value", False) is True for k in node.keywords), path.name
+                want = path.name != "workbook.py"
+                assert any(k.arg == "read_only" and getattr(k.value, "value", None) is want for k in node.keywords), path.name
 
 
 def test_the_file_format_alone_names_how_it_is_read_and_a_pdf_has_no_source_units() -> None:

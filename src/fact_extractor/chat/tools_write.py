@@ -156,6 +156,9 @@ RECORDS_NOTE = ("These facts keep their wording as records of what each source s
                 "value. Do not edit them unless the customer asked for the records to change.")
 OPEN_CONFLICT_NOTE = ("An open conflict covers these facts: resolve it too with resolve_conflict, with the choice the customer "
                       "stated.")
+KEPT_NOTE = ("The key already held that value, the bid team's, under review against a document read after the team set it. "
+             "Setting it again chose Keep ours on that conflict (kept_conflict), which is now resolved: the team's value "
+             "stands, decided, and nothing else changed.")
 
 
 def _known_key(state: State, a: SetValueArgs) -> None:
@@ -186,6 +189,8 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     v = ctx.ledger.set_value(a.key, a.value, a.kind or "update", reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
+    if v.get("kept"):
+        return {"ok": True, "key": v["key"], "value": v["value"], "kept_conflict": v["kept"], "note": KEPT_NOTE}
     state = ctx.ledger.state()
     out: Rec = {"ok": True, "key": v["key"], "old": before["value"] if before else None, "new": v["value"]}
     records = [f for f in state.visible() if f.get("key") == v["key"] and f.get("value_now")]

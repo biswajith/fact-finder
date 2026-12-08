@@ -1,4 +1,4 @@
-"""Which wording of a prompt gave a stored answer (docs/prompt-externalization-plan.md, phase 1): each module renders its own
+"""Which wording of a prompt gave a stored answer (docs/archive/prompt-externalization-plan.md, phase 1): each module renders its own
 prompt with stand-in inputs and hashes it. The hash follows every word of the prompt and nothing of the document."""
 
 from __future__ import annotations

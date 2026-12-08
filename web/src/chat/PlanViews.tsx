@@ -13,7 +13,7 @@ function StepText({ bid, text }: { bid: string; text: string }) {
 }
 
 /** The numbered steps of a plan, a long list of topics as tags, and what it assumed. */
-function Steps({ bid, plan, finished }: { bid: string; plan: PlanShown; finished?: boolean }) {
+export function Steps({ bid, plan, finished }: { bid: string; plan: PlanShown; finished?: boolean }) {
   return (
     <>
       <ol className={styles.steps}>

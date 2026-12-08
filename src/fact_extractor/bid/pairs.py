@@ -26,7 +26,7 @@ from datetime import datetime, timezone
 
 from ..domain import ids as _ids
 from ..domain.facts import Conflict
-from ..domain.records import Rec, flag, is_q, is_replaced, number, sub, text
+from ..domain.records import Rec, flag, is_example, is_q, is_replaced, number, sub, text
 from ..domain.types import Json
 from ..llm import DecisionCall, DecisionsClient
 from ..text import MONTHS, values
@@ -145,10 +145,10 @@ def pairs(facts: Sequence[Rec]) -> list[Pair]:
     Neither is listed when `settled_by_key` (both facts carry the same key and a value).
     - "depends": the 8 current facts that rank highest by word overlap with the replaced fact and share none of the
       changed values, for the second question (does it depend on the changed value?).
-    A replaced fact with no replacement fact (a deleted statement, a replaced section) gives no pair. Each pair is listed
-    once, with a stable ID."""
+    A replaced fact with no replacement fact (a deleted statement, a replaced section) gives no pair. A fact flagged
+    `example` is never in a pair (DECISIONS 3.16). Each pair is listed once, with a stable ID."""
     by_id = {text(f, "fact_id"): f for f in facts}
-    current = [f for f in facts if not is_q(f) and not is_replaced(f)]
+    current = [f for f in facts if not is_q(f) and not is_replaced(f) and not is_example(f)]
     out: dict[str, Pair] = {}
     for p in _related(current):
         out.setdefault(p.id, p)
@@ -156,7 +156,7 @@ def pairs(facts: Sequence[Rec]) -> list[Pair]:
     now = _Current(current, pool, rarity(set().union(*(t for _, t in pool)), [t for _, t in pool]) if pool else {})
     for r in facts:
         new = by_id.get(text(r, "replaced_by"))
-        if is_q(r) or not is_replaced(r) or new is None or is_replaced(new):
+        if is_q(r) or not is_replaced(r) or is_example(r) or new is None or is_replaced(new) or is_example(new):
             continue
         for p in _replacement(r, new, now):
             out.setdefault(p.id, p)

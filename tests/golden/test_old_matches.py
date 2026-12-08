@@ -609,6 +609,46 @@ _ROLE_WORDS = (
 )
 
 
+# The intended difference of the key rules of 2026-12-07 (DECISIONS 8.1): the thing of a key is the most specific part, values
+# of different things never share a key, and a standard key is used only for a value of the whole thing.
+_KEY_WORDS = (
+    (". Two statements of the same value must get the same key",
+     ". The thing is the most specific part the value applies to: a part, section, item, form, module, site, phase, lot or role "
+     "takes its own name as the thing, for example warehouse-module.users. Two statements of the same value must get the same key"),
+    ("a speaker or a source in the key. Use one of these keys when it fits: ",
+     "a speaker or a source in the key. Values of different things never share a key, even when they measure the same kind of "
+     "quantity. Use one of these keys only when the value is of the whole thing the key names: "),
+    (" Otherwise make one the same way. A value of one module, site, phase, lot or role takes that name as its thing, for example "
+     "warehouse-module.users.", " Otherwise make one the same way."),
+    ("or a different figure for it, use that key: ",
+     "or a different figure for the same thing, use that key; a value of another thing gets a key of its own: "),
+)
+
+
+def with_key_words(dumped: str) -> str:
+    """A JSON text of recorded requests with the key rules of LABEL as they are asked now (see `_KEY_WORDS`)."""
+    for old, new in _KEY_WORDS:
+        dumped = dumped.replace(old, new)
+    return dumped
+
+
+# The intended difference of the flag `example` (2026-12-07, DECISIONS 3.16; pipeline x-9): the buyer playbooks offer it, with
+# its test, after the other flags.
+_EXAMPLE_FLAG = ("example: the unit is a worked example, a sample answer, or an illustration that shows how to follow a rule "
+                 "stated elsewhere; by itself it asks nothing of the bidder. Test: with the unit removed, would the bidder still "
+                 "know everything they must do, and does the unit only show sample figures, names or answers? Then it is an "
+                 "example. An example is never a continuation of the rule it illustrates: give it the category of that rule and "
+                 "the flag example. A rule that only mentions an example in passing is not an example.")
+
+
+def with_example_flag(dumped: str) -> str:
+    """A JSON text of recorded requests with the flag `example` in a buyer playbook's flag list and flag rules."""
+    dumped = dumped.replace("comma-separated list of: post-award, risk, unclear. Decide",
+                            "comma-separated list of: post-award, risk, unclear, example. Decide")
+    return dumped.replace("out of date on the point.\\n\\nJudge every unit by",
+                          f"out of date on the point.\\n- {_EXAMPLE_FLAG}\\n\\nJudge every unit by")
+
+
 def with_role_words(dumped: str) -> str:
     """A JSON text of recorded requests with the playbook words of x-8 (the input sentence is only in the RFP playbooks)."""
     for old, new in _ROLE_WORDS:
@@ -777,7 +817,9 @@ _ASK_WHILE_PLANNING = (
 
 def _with_chart(obj):
     """Every recorded tool list with `chart` and `table` after the matrix tools, and the texts as `_CHART_NOW` has them
-    (DECISIONS 9.37, and 9.39 for the table tool and rule 19, docs/archive/widget-table-plan.md), then `ask_customer` (DECISIONS 9.40)."""
+    (DECISIONS 9.37, and 9.39 for the table tool and rule 19, docs/archive/widget-table-plan.md), then `ask_customer` (DECISIONS 9.40).
+    The outline tools come after `calendar`, `edit_outline` (the outline changed in the customer's words, 2026-12-07) after
+    `answer_outline`; their texts and rule 22 are read from the prompts as they are now."""
     if isinstance(obj, dict):
         return {k: _with_chart(v) for k, v in obj.items()}
     if isinstance(obj, str):
@@ -795,7 +837,8 @@ def _with_chart(obj):
            for v in out]  # the tool's definition takes answer_only (DECISIONS 9.26); its calls are as recorded
     if "exclude_matrix_rows" in names and "chart" not in names:
         at = names.index("exclude_matrix_rows") + 1
-        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "calendar", "outline", "get_outline", "answer_outline", "table", "ask_customer")]
+        out[at:at] = [tools.spec_of(tools.BY_NAME[n]) if isinstance(out[0], dict) else n for n in ("chart", "calendar", "outline", "get_outline", "answer_outline",
+                                                                                                 "edit_outline", "table", "ask_customer")]
     return out
 
 # RELATE since the recording: the earlier documents' rules are shown to every unit, and DISAGREES covers a unit that
@@ -843,9 +886,11 @@ def _with_rules(obj):
 
 
 def as_prompted_now(stored: dict) -> dict:
-    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names and
-    RELATE showing the rules, and the matrix tools in the plan prompts and the judge's setting."""
-    return with_cache_keys(_with_matrix(_with_rules(json.loads(with_role_words(with_statement_ids(with_names(json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))))
+    """The stored `prompts` fixture without the per-document GROUP and BRIEF requests, with LABEL asking for names (and with
+    the key rules and the flag `example` of 2026-12-07) and RELATE showing the rules, and the matrix tools in the plan prompts
+    and the judge's setting."""
+    return with_cache_keys(_with_matrix(_with_rules(json.loads(with_example_flag(with_key_words(with_role_words(with_statement_ids(with_names(
+        json.dumps({k: v for k, v in stored.items() if k not in ("GROUP", "BRIEF")}))))))))))
 
 
 def test_fixtures_exist_and_are_small():
@@ -978,7 +1023,30 @@ def as_replayed_now(stored: dict) -> dict:
     at = sum(c["status"] == "open" for c in out["conflicts"])
     out["conflicts"].insert(at, shown)
     with_feed_words(out)
+    with_several_in_one_document(out)
+    with_value_history(out)
     return out
+
+
+def with_value_history(out: dict) -> None:
+    """A value's history says who set each earlier value, when and why, and which document retired a team value (DECISIONS
+    7.5, 2026-12-07); a value says which open team conflict it is under review in (`review`). The recording's values came
+    from the documents and none was retired or under review."""
+    for v in out["values"]:
+        v["review"] = None
+        v["earlier"] = [{**e, "entry_id": None, "source": "", "reason": "", "retired_by": ""} for e in v["earlier"]]  # no `at`: times are taken out
+
+
+def with_several_in_one_document(out: dict) -> None:
+    """A key one buyer document gives several values (DECISIONS 8.11, 2026-12-07): the buyer's document gives the
+    presentations two values ("TBD" and an estimate), so they are listed as several in one document and are no
+    placeholders; the deal notes' TBD still is one, and the call's dated week still stands."""
+    v = next(v for v in out["values"] if v["key"] == "presentations.date")
+    estimate, tbd = v["other"]
+    assert tbd["fact_ids"] == ["f_18c28476e2", "f_0bb953965b"]  # the buyer document's TBD, then the deal notes'
+    v["other"] = [{**tbd, "fact_ids": ["f_0bb953965b"]}, {**estimate, "why": "several in one document"},
+                  {**tbd, "fact_ids": ["f_18c28476e2"], "why": "several in one document"}]
+    v["reason"] = "A stated date replaces the estimate or placeholder (TBD)."
 
 
 def with_feed_words(out: dict) -> None:
@@ -1089,6 +1157,31 @@ def without_document_map(turn: dict) -> None:
                 m["content"] = re.sub(r', "where": "[^"]*"|"where": "[^"]*", ', "", m["content"])
 
 
+# The intended differences of 2026-12-07 in a chat turn: the flag `example` (DECISIONS 3.16) is in the chat's flag list and in
+# every flag enum of the tool specs, and a value under review (DECISIONS 7.5) is named in get_values's statuses and at the end
+# of rule 13.
+_REVIEW_WORDS = (
+    ("decided when the bid team set it), what the other",
+     "decided when the bid team set it; under_review when a document read after the bid team set the value gives another (settle "
+     "it with resolve_conflict on the conflict named under under_review, or by setting that same value again, which keeps the "
+     "team's); several when one buyer document gives the key a value per thing it names (no single value: listed, not a "
+     "dispute)), what the other"),
+    ("asks for that record to be changed.\\n14.",
+     "asks for that record to be changed. A value under review is settled by resolve_conflict on its conflict.\\n14."),
+)
+
+
+def with_example_and_review(turn: dict) -> dict:
+    """A chat turn as `as_chatted_now` gives it, with the flag `example` and the words about a value under review."""
+    text = json.dumps(turn)
+    text = text.replace('"precedence", "both-sides"]', '"precedence", "both-sides", "example"]')
+    text = text.replace("tentative, precedence, both-sides.\\n\\nHOW TO WRITE", "tentative, precedence, both-sides, example.\\n\\nHOW TO WRITE")
+    for old, new in _REVIEW_WORDS:
+        assert old in text
+        text = text.replace(old, new)
+    return json.loads(text)
+
+
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
     # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
@@ -1096,7 +1189,7 @@ def test_scripted_chat_turn_matches():
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
         assert report["not_made"] == []
     without_document_map(now)
-    assert now == as_chatted_now(load.read("chat_turn"))
+    assert now == with_example_and_review(as_chatted_now(load.read("chat_turn")))
 
 
 def test_durham_copy_is_the_stored_bid():

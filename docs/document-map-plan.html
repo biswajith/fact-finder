@@ -104,8 +104,8 @@ svg [stroke="#7a4cc2"]{stroke:var(--accent)}
 <p class="sub">So the chat, and later the tagging, know where things are in a document and what each section is for.
 Written 2026-12-05, rewritten 2026-12-06.</p>
 
-<div class="status"><b>Status:</b> proposed, nothing built. Seven decisions are waiting for you
-(<a href="#decisions">see them</a>).</div>
+<div class="status"><b>Status (2026-12-07):</b> steps 3, 4 and 6 are built (DECISIONS 9.41, 9.42 and 2.23); the other steps are
+not. The seven decisions below were written before that (<a href="#decisions">see them</a>).</div>
 
 <h2>1. The example used in this plan</h2>
 <p>A small made-up RFP with three sections. The word "Training" appears in each, and means something different each
@@ -371,7 +371,7 @@ Caldera's Attachment B price lines (moved C → S under x-7).</li>
 <code>src/fact_extractor/extract/prompts/state-task.md</code>; <code>VERSION</code> in
 <code>src/fact_extractor/extract/pipeline.py</code> and its test pins; the x-7 helpers in
 <code>tests/golden/test_old_matches.py</code>; prompt snapshots (<code>tests/prompt_snapshot/update.py</code>); the
-DECISIONS 8 x-7 bullet; the Ayar citation line; <code>docs/prompt-externalization-plan.md</code>.</li>
+DECISIONS 8 x-7 bullet; the Ayar citation line; <code>docs/archive/prompt-externalization-plan.md</code>.</li>
 <li>Restore <code>runs/_bids/durham/bid.json</code> and <code>runs/_bids/caldera/bid.json</code> from the backups, then
 <code>OPENAI_API_KEY= uv run fact-extractor bid run &lt;bid&gt;</code> (builds from what is stored).</li>
 <li>Caldera's two hand-made changes must still apply. Step 6 uses x-8, since x-7 readings stay on disk.</li>

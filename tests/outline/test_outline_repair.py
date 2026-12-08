@@ -4,14 +4,15 @@ from __future__ import annotations
 
 import asyncio
 
-from draftkit import PRICE_SHEET, asker, by_prompt, call, draft, ids, part, refreshed
+from draftkit import (GOOD, JOINED, PRICE_SHEET, applied, ask_k3, asker, by_prompt, call, draft, ids, part, placed, refreshed, with_criterion,
+                      with_form)
 
-from fact_extractor.outline.draft import REPAIR_TURNS
+from fact_extractor.outline.draft import REPAIR_TURNS, not_in_documents
 from fact_extractor.outline.findings import open_findings
-from fact_extractor.outline.repair import message, repair_outline, review, review_all_input, review_part_input
+from fact_extractor.outline.instructions import WHAT_AGAIN, WHAT_EDIT, instruction_finding
+from fact_extractor.outline.repair import (message, repair_outline, repair_turns, revalidate_questions, review, review_all_input,
+                                           review_part_input)
 from fact_extractor.outline.texts import P_REPAIR, P_REVIEW, REPAIR, REVIEW_ALL, REVIEW_PART
-
-GOOD = "Pricing is set out in Section 4"
 
 
 def run(coro):
@@ -20,22 +21,24 @@ def run(coro):
 
 def test_the_repair_message_shows_the_parts_findings_items_headings_and_the_last_results():
     d = refreshed(groups=[{"key": "V1", "title": "Volume 1", "parts": ["S3", "S4"]}])
+    d.part("S4")["purpose"] = "the signed statements | in one form"
     assert message(d, 1, []) == "\n".join([
         "TURN 1 OF 6", "",
-        "THE PARTS, in order (key | title | kind | buyer's or proposed | items placed | returned as | the buyer's words)",
-        "S1 | Technical response | section | buyer's | 6 | none | Answer the scope",
-        "S2 | Extras | section | proposed | 0 | none | none",
-        f"S3 | Pricing | section | buyer's | 0 | {PRICE_SHEET} | see Section 4 for the scope of work",
-        "S4 | Certification form | form | buyer's | 1 | none | complete the form", "",
+        "THE PARTS, in order (key | title | kind | buyer's or proposed | what it is for | items answered here in full | "
+        "items also mentioned here | returned as | the buyer's words)",
+        "S1 | Technical response | section | buyer's | none | 6 | 0 | none | Answer the scope",
+        "S2 | Extras | section | proposed | none | 0 | 0 | none | none",
+        f"S3 | Pricing | section | buyer's | none | 0 | 0 | {PRICE_SHEET} | see Section 4 for the scope of work",
+        "S4 | Certification form | form | buyer's | the signed statements / in one form | 0 | 1 | none | complete the form", "",
         "GROUPS (key | title | parts in it)", "V1 | Volume 1 | S3, S4", "",
         "FILES PARTS ARE RETURNED AS (name | parts | why)", f"{PRICE_SHEET} | S3 | price goes in the sheet", "",
-        "OPEN FINDINGS (id | check | what | parts | items | the buyer's words it rests on)",
+        "OPEN FINDINGS (id | check | what | parts | items | what it rests on)",
         f"{ids(d)['K2']} | K2 | S2 (Extras) is a proposed part with no item placed at it | S2 | none | none",
         f"{ids(d)['K3']} | K3 | the buyer's words for S3 (Pricing) point to Section 4, but 2 item(s) from that section sit elsewhere "
         "(S1 (Technical response): 2, S4 (Certification form): 1) | S3 | R5, R6 | Section 4", "",
         "ITEMS NAMED IN THE FINDINGS (label | every place it sits now | the heading it comes from | text | compliance matrix says)",
-        "R5 | S1 Technical response | 4.2 Scope | item 5 | nothing",
-        "R6 | S1 Technical response; S4 Certification form | 4.2 Scope | item 6 | nothing", "",
+        "R5 | main S1 Technical response | 4.2 Scope | item 5 | nothing",
+        "R6 | main S1 Technical response; also S4 Certification form | 4.2 Scope | item 6 | nothing", "",
         "HEADINGS OF THE BUYER'S DOCUMENTS (ref | title)", "H1 | Intro", "",
         "RESULTS OF YOUR LAST TURN", "(none: this is your first turn)", "",
         "SETTLED FINDINGS (id | state)", "(none)"])
@@ -48,7 +51,7 @@ def test_the_repair_message_with_results_settled_findings_and_nothing_open_or_gr
     assert "GROUPS" not in m and m.split("RESULTS OF YOUR LAST TURN\n")[1].startswith("call 1 no_change applied: Left it\n")
     assert m.endswith(f"SETTLED FINDINGS (id | state)\n{ids(d)['K2']} | left")
     empty = refreshed(parts=[draft().parts[0]], returned_as=[], placements={}, items_info={})
-    assert "OPEN FINDINGS (id | check | what | parts | items | the buyer's words it rests on)\n(none)\n\nITEMS NAMED IN THE FINDINGS" in message(empty, 1, [])
+    assert "OPEN FINDINGS (id | check | what | parts | items | what it rests on)\n(none)\n\nITEMS NAMED IN THE FINDINGS" in message(empty, 1, [])
     assert "ITEMS NAMED IN THE FINDINGS (label | every place it sits now | the heading it comes from | text | compliance matrix says)\n(none)" in message(empty, 1, [])
 
 
@@ -72,16 +75,35 @@ def test_the_all_parts_reviewer_reads_every_part_and_the_part_reviewer_its_items
     assert text == "\n".join([
         "THE PART", "S4 | Certification form | form | buyer's", "RETURNED AS: none", "THE BUYER'S WORDS FOR IT: complete the form", "",
         "ITEMS PLACED IN IT (label | kind | the heading it comes from | text | compliance matrix says | sits now at)",
-        "R6 | requirement | 4.2 Scope | item 6 | compliance matrix says: nothing | sits now at: S1 Technical response; S4 Certification form", "",
+        "R6 | requirement | 4.2 Scope | item 6 | compliance matrix says: nothing | sits now at: main S1 Technical response; also S4 Certification form", "",
         "THE OTHER PARTS (key | title | kind | the buyer's words)", "S1 | Technical response | section | Answer the scope",
         "S2 | Extras | section | none", "S3 | Pricing | section | see Section 4 for the scope of work"])
 
 
 def test_the_part_reviewer_is_not_shown_criteria_as_items():
-    d = refreshed(placements={**draft().placements, "C1": {"places": ["S1"], "status": "", "reason": ""}},
-                  items_info={**draft().items_info, "C1": {"heading": "", "text": "a criterion", "kind": "criterion"}})
+    d = with_criterion()
     text = review_part_input(d, d.part("S1"))
     assert "C1 |" not in text and "R1 |" in text
+
+
+def test_the_part_reviewer_reads_what_a_form_is_for_and_the_rows_of_its_form():
+    rows = [f"Statement {i} | Yes/No" for i in range(1, 43)]
+    d = refreshed(attachments=[{"ref": "T1", "decision": "send back", "part": "S4"}], tables=[{"ref": "T1", "all_rows": rows}])
+    d.part("S4")["purpose"] = "the signed statements of the supplier"
+    lines = review_part_input(d, d.part("S4")).split("\n")
+    assert lines[:7] == ["THE PART", "S4 | Certification form | form | buyer's", "WHAT IT IS FOR: the signed statements of the supplier",
+                         "RETURNED AS: none", "THE BUYER'S WORDS FOR IT: complete the form", "ROWS OF ITS FORM (T1, 42 rows):", "  Statement 1 | Yes/No"]
+    assert lines[45:47] == ["  Statement 40 | Yes/No", "  ... and 2 more rows"] and lines[47] == ""
+
+
+def test_the_repair_message_shows_the_customers_answer_with_what_was_found_and_the_options_by_their_text():
+    d = refreshed()
+    k = ids(d)["K3"]
+    d.findings[k]["answer"] = {"question": "Where are they answered?", "found": "S3 points to Section 4", "text": "1 Mention them at S3",
+                               "options": [{"key": "1", "text": "Mention them at S3"}, {"key": "2", "text": "Keep it as it is"}]}
+    assert ("THE CUSTOMER'S WORDS (finding | what they are about | their words)\n"
+            f'{k} | their answer to the question "Where are they answered?" (what was found: S3 points to Section 4; the options shown: '
+            "1 Mention them at S3; 2 Keep it as it is) | 1 Mention them at S3\n\nITEMS NAMED") in message(d, 1, [])
 
 
 def test_the_review_asks_once_for_all_parts_and_once_for_each_part_that_has_items():
@@ -154,7 +176,7 @@ def test_every_reason_an_entry_of_the_part_review_is_dropped():
         ({"label": "R1", "action": "remove", "to": "S99", "buyer_words": GOOD}, "M4", "S99 is not an existing part"),
         ({"label": "R1", "action": "remove", "to": ""}, "M4", "R1 has no other place, so it cannot be taken out without saying where it goes"),
         ({"label": "R1", "action": "remove", "to": "S3", "buyer_words": "nothing like this anywhere"}, "M4",
-         'buyer_words "nothing like this anywhere…" is not in the buyer\'s documents: copy the words exactly from one line'),
+         not_in_documents("nothing like this anywhere")),
         ({"label": "R1", "action": "remove", "to": "S3"}, "M4", missing),
         ({"label": "R1", "action": "add", "to": "S3", "buyer_words": ""}, "M3", missing),
         ({"label": "R1", "action": "add", "to": 3}, "M3", "label, action or to is missing or is not text"),
@@ -179,7 +201,8 @@ def test_the_loop_checks_then_repairs_and_reports_what_it_did():
     said: list[str] = []
     a.progress = said.append
     out = run(repair_outline(a, d))
-    assert said == ["Checking the outline", "Fixing what the check found (turn 1 of 6)"]
+    assert said == ["Found 2 things to fix", "Fixing what the check found (turn 1 of 6)", "Left K2-474c9b as it is: the part is wanted",
+                    "Also mentioned 2 item(s) (R5, R6) at Pricing", "Settled 2 of 2"]  # each change as it is made, a part named by its title
     assert [s for s, _ in model.asked] == [REVIEW_ALL, REVIEW_PART, REVIEW_PART, REPAIR] and a.faults == []
     assert out["turns"] == 1 and out["counts"] == {"left": 1, "fixed": 1} and open_findings(d) == []
     assert out["parts_before"] == out["parts_after"] == 4 and out["moved_items"] == 2 and out["places_added"] == 2
@@ -190,19 +213,54 @@ def test_the_loop_checks_then_repairs_and_reports_what_it_did():
     assert d.placements["R5"]["places"] == ["S1", "S3"]
 
 
+def ask(finding, options, text="Where are the Section 4 items answered?"):
+    return call("ask_customer", finding, question=text, found="The pricing part points to Section 4, whose items sit elsewhere.",
+                buyer_words=[GOOD], why_open="The documents name Section 4 in one part and its items in another.", options=options)
+
+
+MENTION = {"tool": "add_place", "labels": ["R5", "R6"], "to": "S3"}
+
+
 def test_a_second_finding_that_ends_in_the_same_choice_is_refused_and_left():
     d = draft()
     i = ids(refreshed())
-    ask = {"kind": "part", "options": ["S1", "S3"]}
-    turn1 = {"calls": [call("ask_customer", i["K3"], question="Which part answers it?", **ask),
-                       call("ask_customer", i["K2"], question="Which one is the file?", **{**ask, "options": ["S3", "S1"]})]}
-    turn2 = {"calls": [call("no_change", i["K2"], reason="it waits on the answer to the same choice")]}
+    options = [{"text": "Mention them in the pricing part", "change": MENTION}, {"text": "Keep the outline as it is", "change": None}]
+    turn1 = {"calls": [ask(i["K3"], options), ask(i["K1"], options, "Is the extras part in the right place?")]}
+    turn2 = {"calls": [call("no_change", i["K1"], reason="it waits on the answer to the same choice")]}
     a, _ = asker(by_prompt(repair=[turn1, turn2, {"calls": []}]))
+    said: list[str] = []
+    a.progress = said.append
     out = run(repair_outline(a, d))
-    assert [r["message"].split(";")[0] for r in out["refusals"]] == [
-        f"ask_customer: the customer is already asked to choose between S3, S1 (finding {i['K3']})"]
-    assert d.findings[i["K2"]]["state"] == "left" and d.findings[i["K3"]]["state"] == "asked"
+    assert said[-1] == "Settled 1 of 3; 1 left as questions for you; 1 not settled"  # the third is still open after the last turn
+    assert [r["message"].split(";")[0] for r in out["refusals"]] == [f"ask_customer: the customer is already asked the same choice (finding {i['K3']})"]
+    assert d.findings[i["K1"]]["state"] == "left" and d.findings[i["K3"]]["state"] == "asked"
     assert [q["finding"] for q in out["questions"]] == [i["K3"]]
+
+
+def test_after_the_last_turn_a_question_whose_change_no_longer_applies_is_dropped_and_its_finding_not_settled():
+    d = refreshed()
+    i = ids(d)
+    keep = {"text": "Keep the outline as it is", "change": None}
+    applied(d, ask(i["K3"], [{"text": "Mention them in the pricing part", "change": MENTION}, keep]))
+    assert d.questions[0]["options"][0]["did"] == "Also mentioned 2 item(s) (R5, R6) at S3 (Pricing)"
+    revalidate_questions(d)
+    assert len(d.questions) == 1 and d.findings[i["K3"]]["state"] == "asked"  # nothing changed since: still asked
+    d.placements["R5"] = placed("S1", "S3")  # a later change mentions R5 at S3: the option's change would now be refused
+    revalidate_questions(d)
+    assert d.questions == [] and d.findings[i["K3"]]["state"] == "not settled"
+    assert d.findings[i["K3"]]["reason"] == (
+        "its question no longer applies after later changes: option 1: its change would be refused: add_place: R5 already sit(s) at S3 (Pricing); "
+        "nothing was applied. Send only items that do not sit there")
+
+
+def test_a_question_that_still_applies_keeps_what_its_changes_do_up_to_date():
+    d = refreshed()
+    i = ids(d)
+    applied(d, ask(i["K3"], [{"text": "Mention them in the pricing part", "change": MENTION},
+                             {"text": "Keep the outline as it is", "change": None}]))
+    d.part("S3")["title"] = "Prices"
+    revalidate_questions(d)
+    assert [o["did"] for o in d.questions[0]["options"]] == ["Also mentioned 2 item(s) (R5, R6) at S3 (Prices)", ""]
 
 
 def test_the_agent_is_asked_with_the_repair_prompt_and_the_message_of_the_turn():
@@ -256,6 +314,52 @@ def test_a_finding_named_by_calls_in_two_turns_running_and_still_open_is_given_u
     assert out["turns"] == 4 and len(out["refusals"]) == 2
 
 
+def test_a_question_refused_for_a_new_fault_each_turn_is_still_asked_on_the_third_turn():
+    """The first real run (2026-12-07): the question was refused for a missing reason, then for quotation marks around a quote, and
+    the finding was given up before the agent could send it right. Putting a refused question right is not a loop."""
+    k = ids(with_form())["K3"]
+    no_reason = {c: v for c, v in ask_k3(k, [JOINED]).items() if c != "reason"}
+    turns = [{"calls": [no_reason]}, {"calls": [ask_k3(k, [f"“{JOINED}”"])]}, {"calls": [ask_k3(k, [JOINED])]}, {"calls": []}]
+    a, _ = asker(by_prompt(repair=turns))
+    d = with_form()
+    out = run(repair_outline(a, d))
+    assert [r["turn"] for r in out["refusals"]] == [1, 2] and out["refusals"][0]["message"].startswith("ask_customer: missing reason. Send {")
+    assert out["refusals"][1]["message"] == (f'ask_customer: buyer_words 1: buyer_words "“{JOINED}”…" has quotation marks around it: '
+                                             "send the words alone, without quotation marks around them")
+    assert d.findings[k]["state"] == "asked" and [q["finding"] for q in out["questions"]] == [k] and out["turns"] == 4
+
+
+def test_a_question_refused_for_the_same_fault_twice_running_is_given_up():
+    k = ids(with_form())["K3"]
+    marked = {"calls": [ask_k3(k, [f"“{JOINED}”"])]}
+    a, _ = asker(by_prompt(repair=[marked, marked, {"calls": [ask_k3(k, [JOINED])]}, {"calls": []}]))
+    d = with_form()
+    out = run(repair_outline(a, d))
+    assert d.findings[k] == {**d.findings[k], "state": "not settled", "reason": "named by a call in two turns running and still open"}
+    assert [r["turn"] for r in out["refusals"]] == [1, 2, 3] and out["questions"] == []
+    assert out["refusals"][2]["message"].startswith(f"ask_customer: finding {k} is already not settled")
+
+
+def test_calls_applied_in_two_turns_running_that_leave_the_finding_open_are_still_given_up():
+    k = ids(refreshed())["K3"]
+    a, _ = asker(by_prompt(repair=[{"calls": [call("move_part", k, part="S4", after="S1")]},
+                                   {"calls": [call("move_part", k, part="S4", after="S3")]}, {"calls": []}]))
+    d = draft()
+    out = run(repair_outline(a, d))
+    assert [c["tool"] for c in out["changes"]] == ["move_part", "move_part"] and out["refusals"] == []
+    assert d.findings[k]["state"] == "not settled"
+
+
+def test_a_refused_question_next_to_an_applied_call_on_the_same_finding_counts_as_before():
+    k = ids(with_form())["K3"]
+    turn1 = {"calls": [ask_k3(k, [f"“{JOINED}”"])]}
+    turn2 = {"calls": [call("move_part", k, part="S4", after="S1"), {c: v for c, v in ask_k3(k, [JOINED]).items() if c != "reason"}]}
+    a, _ = asker(by_prompt(repair=[turn1, turn2, {"calls": [ask_k3(k, [JOINED])]}, {"calls": []}]))
+    d = with_form()
+    run(repair_outline(a, d))
+    assert d.findings[k]["state"] == "not settled" and d.questions == []
+
+
 def test_a_finding_named_in_turns_that_are_not_running_is_not_given_up():
     d = draft()
     k1, k2 = ids(refreshed())["K1"], ids(refreshed())["K2"]
@@ -264,3 +368,55 @@ def test_a_finding_named_in_turns_that_are_not_running_is_not_given_up():
     a, _ = asker(by_prompt(repair=[bad, other, bad, {"calls": []}]))
     run(repair_outline(a, d))
     assert d.findings[k1]["state"] == "open"
+
+
+def test_an_instruction_of_the_customer_with_a_change_in_each_turn_is_not_given_up():
+    d = draft()
+    d.findings["I1"] = instruction_finding("I1", "mention R1, R2 and R3 in pricing", d, what=WHAT_EDIT)
+    turns = [{"calls": [call("add_place", "I1", labels=[lab], to="S3")]} for lab in ("R1", "R2", "R3")] + [{"calls": [call("done", "I1")]}]
+    a, _ = asker(by_prompt(repair=turns))
+    run(repair_turns(a, d))
+    assert d.findings["I1"]["state"] == "fixed" and d.named_in["I1"] == [1, 2, 3, 4] and [c["tool"] for c in d.changes if c["finding"] == "I1"] == ["add_place"] * 3 + ["done"]
+    stuck = draft()
+    stuck.findings["I1"] = instruction_finding("I1", "mention R1 in pricing", stuck, what=WHAT_EDIT)
+    bad = {"calls": [call("done", "I1")]}  # refused: nothing applied yet
+    a, _ = asker(by_prompt(repair=[bad, bad, bad]))
+    run(repair_turns(a, stuck))
+    assert stuck.findings["I1"]["state"] == "not settled"
+
+
+def test_a_run_with_no_instruction_and_no_open_instruction_finding_sends_the_message_it_always_sent():
+    plain = refreshed()
+    expected = message(plain, 2, ["call 1 no_change applied: Left it"])
+    withdrawn = refreshed(instructions=[{"id": "I1", "state": "withdrawn", "words": "w", "did": ["Moved R1"], "guidance": ["whole"]}])
+    settled = refreshed()
+    settled.findings["I1"] = {**instruction_finding("I1", "lead with the price", settled, what=WHAT_EDIT), "state": "fixed"}
+    assert message(withdrawn, 2, ["call 1 no_change applied: Left it"]) == expected
+    assert message(settled, 2, ["call 1 no_change applied: Left it"]) == expected.removesuffix("(none)") + "I1 | fixed"
+    for block in ("THE CUSTOMER'S WORDS", "ALL ITEMS"):
+        assert block not in expected and block not in message(settled, 2, [])
+
+
+def test_the_customers_blocks_while_an_instruction_is_open():
+    d = refreshed(groups=[{"key": "V1", "title": "Volume 1", "parts": ["S3", "S4"]}],
+                  items_info={**draft().items_info, "G1": {"heading": "2 Gates", "text": "gate | one", "kind": "gate", "twin": "R4"},
+                              "C1": {"heading": "", "text": "how well", "kind": "criterion"}},
+                  placements={**{k: v for k, v in draft().placements.items() if k != "R4"}, "G1": placed("S1"), "C1": placed("S1", main="")})
+    d.items_info["R4"] = {**d.items_info["R4"], "twin": "G1"}
+    d.instructions = [{"id": "I1", "state": "applied", "words": "lead with the price | always", "did": [], "guidance": ["V1"]}]
+    d.findings["I3"] = instruction_finding("I3", "move R5 to S2", d, what=WHAT_EDIT)
+    d.findings["I1"] = {**instruction_finding("I1", "put R6 | in pricing", d, what=WHAT_AGAIN), "again": True,
+                        "earlier": ["Moved 1 item(s) (R6) from S1 to S3", "Took 1 item (R6) out of S4"]}
+    m = message(d, 1, [])
+    assert "FILES PARTS ARE RETURNED AS (name | parts | why)\nPrice sheet.xlsx | S3 | price goes in the sheet\n\nOPEN FINDINGS" in m
+    assert ("I3 | I | an instruction of the customer (their words are under THE CUSTOMER'S WORDS) | S2 | R5 | none\n"
+            f"I1 | I | {WHAT_AGAIN} | none | R6 | none\n\n"
+            "THE CUSTOMER'S WORDS (finding | what they are about | their words)\nI3 | an instruction to change the outline | move R5 to S2\n"
+            "I1 | an instruction to change the outline, given on an earlier outline (what it did then, in that outline's keys: Moved 1 item(s) "
+            "(R6) from S1 to S3; Took 1 item (R6) out of S4) | put R6 / in pricing\n\n"
+            "ITEMS NAMED IN THE FINDINGS") in m
+    tail = m.split("ALL ITEMS (label | every place it sits now | the heading it comes from | text)\n")[1].split("\n\n")[0].split("\n")
+    assert tail == ["R1 | main S1 Technical response | 1 Intro | item 1", "R2 | main S1 Technical response | 1 Intro | item 2",
+                    "R3 | main S1 Technical response | 1 Intro | item 3", "R5 | main S1 Technical response | 4.2 Scope | item 5",
+                    "R6 | main S1 Technical response; also S4 Certification form | 4.2 Scope | item 6",
+                    "G1 also R4 | main S1 Technical response | 2 Gates | gate / one"]

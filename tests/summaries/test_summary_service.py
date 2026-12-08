@@ -1,7 +1,6 @@
 """Row summaries per section: staleness, background rebuild, decisions, unverified rows, key dates. Offline."""
 
 import asyncio
-from dataclasses import replace
 
 import pytest
 from ledger_kit import FACTS, cite, fact
@@ -9,6 +8,7 @@ from sumkit import SUBMISSION_ROWS, SECTION, ledger_of, model, seed, settle
 
 from fact_extractor import summaries as S
 from fact_extractor.ledger import entries
+from fact_extractor.store import write_json
 from fact_extractor.summaries import stored
 
 
@@ -355,15 +355,31 @@ def test_a_value_the_team_set_is_a_citable_change_and_the_fact_keeps_its_wording
     assert "change ID" in S.system_for(S.DATES) and "change IDs" in S.system_for(S.REQUIREMENTS)
 
 
-def test_a_value_a_document_set_reads_as_set_by_that_document_and_changes_the_fingerprint(tmp_path):
+def test_a_team_value_a_document_retired_reads_as_set_by_that_document_and_changes_the_fingerprint(tmp_path):
     ledger = _award_ledger(tmp_path)
     facts, by_team = _dates(ledger)
-    ledger._append([entries.make("set_value", "document", reason="Replaced by Addendum 1, added after the bid team's change",
-                                 fields={"key": "award.date", "value": "2027-01-22", "kind": "update", "doc_id": "ADD", "label": "Addendum 1"})])
+    team_entry = ledger.log()[-1]["id"]
+    ledger._append([entries.make("retire", "document", target=team_entry, reason="Issued after the bid team's change",
+                                 fields={"key": "award.date", "doc_id": "ADD", "label": "Addendum 1"})])
     facts, made = _dates(ledger)
-    assert made[0].now == "2027-01-22" and made[0].by.startswith("set by Addendum 1 20")
-    assert S.user_message(facts, made).splitlines()[-1].startswith("C1|Award date: now 2027-01-22, was 2027-01-08 (facts 1)|set by Addendum 1 20")
-    assert by_team[0].by.startswith("set by the bid team 20") and made[0].key() != replace(by_team[0], now="2027-01-22").key()
+    assert (made[0].now, made[0].was, made[0].document) == ("2027-01-08", "2027-01-02", "Addendum 1")  # the documents' value again
+    assert made[0].by.startswith("set by Addendum 1 20")
+    assert S.user_message(facts, made).splitlines()[-1].startswith("C1|Award date: now 2027-01-08, was 2027-01-02 (facts 1)|set by Addendum 1 20")
+    assert by_team[0].by.startswith("set by the bid team 20") and made[0].key() != by_team[0].key()
+
+
+def test_a_team_value_under_review_reads_as_the_teams_and_says_against_which_document(tmp_path):
+    ledger = _award_ledger(tmp_path)
+    team_entry = ledger.log()[-1]["id"]
+    retire = {"op": "retire", "target": team_entry, "key": "award.date", "doc_id": "ADD", "label": "Addendum 1"}
+    write_json(ledger.bid.paths.conflicts, [{
+        "id": "d:review", "origin": "team", "kind": "document", "title": "Addendum 1 gives award date as 2027-01-22",
+        "description": "", "fact_ids": ["f_a"], "status": "open", "resolution": None, "reason": f"team {team_entry}",
+        "doc_id": "ADD", "closed_by": "", "options": [{"label": "Use the document", "text": "2027-01-22", "changes": [retire]},
+                                                       {"label": "Keep ours", "text": "2027-01-02", "changes": []}]}])
+    assert ledger.state().value("award.date")["status"] == "under_review"
+    facts, made = _dates(ledger)
+    assert made[0].now == "2027-01-02" and made[0].reason.endswith("; under review against Addendum 1")
 
 
 def test_a_row_citing_the_change_is_checked_and_one_giving_only_the_replaced_value_is_not(tmp_path):

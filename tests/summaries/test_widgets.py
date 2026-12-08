@@ -67,6 +67,22 @@ def test_a_source_can_be_left_out_and_dead_facts_never_join():
     assert ids(W.select(W.scope_of({"codes": ["D"], "skip_levels": [4]}), facts)) == ["f_d3"]
 
 
+def test_an_example_never_feeds_a_widget_even_when_its_category_flag_word_or_id_fits():
+    example = {**MORE[1], "fact_id": "f_ex", "text": "For example, deliver by March 4", "flags": ["mandatory", "example"]}
+    facts = [*MORE, example]
+    assert "f_ex" not in ids(W.select(W.scope_of({"codes": ["D"]}), facts))
+    assert ids(W.select(W.scope_of({"flags": ["mandatory"], "words": ["deliver"]}), facts)) == []
+    assert ids(W.select(W.scope_of({"fact_ids": ["f_ex", "f_d1"]}), facts)) == ["f_d1"]  # named by the chat: still left out
+    assert "example" not in W.scope_of({"flags": ["example"]})["flags"]  # not a flag a widget picks by
+
+
+def test_the_counts_given_to_define_leave_examples_out():
+    from fact_extractor.summaries.define import flags_block
+    example = {**MORE[0], "fact_id": "f_ex", "text": "For example, the buyer is Acme", "flags": ["mandatory", "example"]}
+    assert categories_block([*MORE, example]) == categories_block(MORE)
+    assert flags_block([*MORE, example]) == flags_block(MORE)
+
+
 def test_a_pinned_scope_names_its_facts_and_is_not_portable():
     s = W.scope_of({"fact_ids": ["f_s1", "f_b1"], "codes": ["D"]})
     assert ids(W.select(s, MORE)) == ["f_b1", "f_s1"]  # the named facts, whatever the rest says

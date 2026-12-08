@@ -5,6 +5,13 @@ Usage: python3 score_outline.py <key.yaml> <run_dir> [--json]
        python3 score_outline.py <key.yaml> --record <o_....json> [--json]
 Scores draft-before.json and draft-after.json of a trial run, or repair.before and repair.after of the record the app stores
 (the reading comes from prescribed.found, the items from items, the questions from questions).
+
+Reads both kinds of record the app stores. Version 2 ("version": 2): each placement has a main place, where the item is answered in
+full, and an item is scored right when its main place is one of the key's homes (the other places are mentions, counted apart); a
+requirement that is also a pass/fail condition is placed once, as the condition, and scored with the condition's placement
+("same_as"); a question's options are keyed "1".."4" and the parts a question is about are read from each option's change.
+Version 1 (no "version"): an item is right when any of its places is a home, and an option's key is the part it names.
+An item with no known heading (the record writes "") is read as "not known", the trial's words that the keys use.
 """
 import collections
 import json
@@ -40,7 +47,8 @@ def load_record(path):
     if found is None or "before" not in rep or "after" not in rep:
         die("%s has no prescribed.found / repair.before / repair.after: it was made before the record kept them" % path)
     drafts = {"draft-before": rep["before"], "draft-after": {**rep["after"], "questions": rec.get("questions") or []}}
-    return rec["items"], len(found), drafts
+    items = [{**it, "heading": it.get("heading") or "not known"} for it in rec["items"]]
+    return items, len(found), drafts
 
 
 def check_key(key, n_parts, items):
@@ -94,13 +102,15 @@ def check_key(key, n_parts, items):
         for h in b["parts"]:
             if h not in ids:
                 die("both rule names unknown part %s" % h)
-    plain = [r for r in key["sections"] if not r.get("match")]
-    for it in items:
-        if it["label"][0] not in "RG":
-            continue
-        if not any(it["heading"].startswith(r["heading"]) and r["heading"] for r in plain):
-            die("heading %r (item %s) is covered by no plain section rule" % (it["heading"], it["label"]))
     return ids, topics
+
+
+def not_in_key(key, items):
+    """The requirements and pass/fail conditions under a heading no plain section rule covers: the key was written before the bid
+    gave them. They are listed and not scored, so a record made after the key can still be scored."""
+    plain = [r for r in key["sections"] if not r.get("match")]
+    return ["%s (heading %r)" % (it["label"], it["heading"]) for it in items
+            if it["label"][0] in "RG" and not any(it["heading"].startswith(r["heading"]) and r["heading"] for r in plain)]
 
 
 # ---------------------------------------------------------------- rules
@@ -131,6 +141,34 @@ def strings_of(o):
     elif isinstance(o, list):
         for v in o:
             yield from strings_of(v)
+
+
+CHANGE_FIELDS = ("keep", "drop", "part", "file_part", "to", "from", "items_to")  # the fields of an option's change that name a part
+
+
+def asked_keys(qs):
+    """The parts the questions are about: a version-2 option's change names them (its CHANGE_FIELDS and the items of its "parts"); an
+    option with no change names none; an old (version-1) option is keyed by the part it names."""
+    out = set()
+    for q in qs:
+        if not isinstance(q, dict):
+            continue
+        for o in q.get("options") or []:
+            if not isinstance(o, dict):
+                out.add(o)
+            elif "change" not in o:
+                out.add(o.get("key"))
+            elif isinstance(o["change"], dict):
+                ch = o["change"]
+                out.update(ch[f] for f in CHANGE_FIELDS if isinstance(ch.get(f), str))
+                out.update(x for x in ch.get("parts") or [] if isinstance(x, str))
+    return out
+
+
+def placement_of(placements, it):
+    """Where an item went. A requirement that is also a pass/fail condition is placed once, as the condition (version 2): it takes the
+    condition's placement."""
+    return placements.get(it["label"]) or placements.get(it.get("same_as") or "")
 
 
 def score(key, items, d, ids, topics):
@@ -197,11 +235,11 @@ def score(key, items, d, ids, topics):
                     "not_part_missed": np_miss}
 
     # items per draft part (for the half rule)
-    scored = [it for it in items if it["label"][0] in "RG" and it["label"] in placements]
+    scored = [it for it in items if it["label"][0] in "RG" and placement_of(placements, it)]
     rule_of = {it["label"]: find_rule(key, it) for it in items if it["label"][0] in "RG"}
     placed_at = collections.defaultdict(list)
     for it in scored:
-        for pl in placements[it["label"]].get("places") or []:
+        for pl in placement_of(placements, it).get("places") or []:
             placed_at[pl].append(it)
 
     def topic_of(part):
@@ -261,14 +299,16 @@ def score(key, items, d, ids, topics):
                     "ok": not bad_pairs and not late}
 
     # 5. placement
-    right = wrong_n = noresp = unplaced = 0
+    right = wrong_n = noresp = unplaced = mentioned = 0
     table = collections.OrderedDict()
     open_rows = collections.OrderedDict()
     for it in items:
         if it["label"][0] not in "RG" or not it["heading"]:
             continue
-        pl = placements.get(it["label"])
+        pl = placement_of(placements, it)
         r = rule_of[it["label"]]
+        if r is None:  # under a heading the key does not cover (not_in_key)
+            continue
         if pl is None:
             unplaced += 1
             continue
@@ -277,16 +317,18 @@ def score(key, items, d, ids, topics):
             noresp += 1
             continue
         places = pl.get("places") or []
-        mapped = []
-        for x in places:
+
+        def mapped_of(x):
             if x == "whole":
-                mapped.append("whole")
-            elif x in by_key:
-                mapped.append(dkey2id.get(x, x))
-            elif x in groups:
-                mapped.append("group:" + x)
-            else:
-                mapped.append(x)
+                return "whole"
+            if x in by_key:
+                return dkey2id.get(x, x)
+            return "group:" + x if x in groups else x
+
+        main = pl.get("main") or ""
+        if main and len(places) > 1:
+            mentioned += 1
+        mapped = [mapped_of(main)] if main else [mapped_of(x) for x in places]  # version 2: only the main place is scored
         if st == "left out":
             mapped.append("left-out")
         if st == "sending":  # packaging and sending; a key written before this status expects "left-out", which still counts
@@ -308,15 +350,16 @@ def score(key, items, d, ids, topics):
         else:
             wrong_n += 1
             row["where"].update(mapped or ["(none)"])
-    qs = d.get("questions") or []
-    asked_keys = {o.get("key") if isinstance(o, dict) else o for q in qs if isinstance(q, dict) for o in q.get("options") or []}
+    asked = asked_keys(d.get("questions") or [])
     open_out = []
     for lab, row in open_rows.items():
         want = row["rule"].get("question_about") or []
-        # asked: a question has, as one of its options, the draft part that maps to a part the key names
-        asked = any(dkey2id.get(k) == kid for kid in want for k in asked_keys if k)
-        open_out.append({"rule": lab, "items": row["items"], "where": dict(row["where"].most_common(5)), "asked": asked})
-    out["placement"] = {"right": right, "scored": right + wrong_n, "no_response": noresp, "unplaced": unplaced,
+        # asked: a question is about (asked_keys) a draft part that maps to a part the key names
+        hit = any(dkey2id.get(k) == kid for kid in want for k in asked if k)
+        open_out.append({"rule": lab, "items": row["items"], "where": dict(row["where"].most_common(5)), "asked": hit})
+    crit = collections.Counter(_criterion_where(placements.get(it["label"])) for it in items if it["label"][0] == "C")
+    out["placement"] = {"right": right, "scored": right + wrong_n, "no_response": noresp, "unplaced": unplaced, "mentioned": mentioned,
+                        "criteria": dict(crit),
                         "table": {k: {"items": v["items"], "right": v["right"],
                                       "wrong_where": dict(v["where"].most_common(3))} for k, v in table.items()},
                         "open": open_out}
@@ -326,14 +369,14 @@ def score(key, items, d, ids, topics):
     for b in key.get("both") or []:
         want = set(b["parts"])
         for it in items:
-            if it["label"][0] not in "RG" or it["label"] not in placements:
+            if it["label"][0] not in "RG" or not placement_of(placements, it):
                 continue
             if not it["heading"].startswith(b["heading"]):
                 continue
             if b.get("match") and not re.search(b["match"], it["text"], re.I):
                 continue
             bt += 1
-            got = {dkey2id.get(x, x) for x in placements[it["label"]].get("places") or []}
+            got = {dkey2id.get(x, x) for x in placement_of(placements, it).get("places") or []}
             if want <= got:
                 bo += 1
             else:
@@ -349,6 +392,17 @@ def score(key, items, d, ids, topics):
         out["parts"]["ok"], out["parts"]["of"], out["files"]["ok"], out["files"]["of"], out["extra"]["n"],
         "ok" if out["order"]["ok"] else "not", pl["right"], pl["scored"], pct, asked, nopen, bo, bt)
     return out
+
+
+def _criterion_where(pl):
+    """Where an evaluation statement went: "in parts", "whole", "group", its status ("not a criterion"; "not criteria" in a version-1
+    record) or "not placed"."""
+    if not pl:
+        return "not placed"
+    places = pl.get("places") or []
+    if not places:
+        return pl.get("status") or "no status"
+    return "whole" if places == ["whole"] else "group" if all(x.startswith("V") for x in places) else "in parts"
 
 
 # ---------------------------------------------------------------- print
@@ -371,6 +425,9 @@ def show(name, o):
         od["pairs_ok"], od["pairs"], " (bad: %s)" % ", ".join(od["bad_pairs"]) if od["bad_pairs"] else "", od["proposed_before_last_buyer_part"] or "none"))
     pl = o["placement"]
     print("5 placement %d of %d scored (no response %d, unplaced %d)" % (pl["right"], pl["scored"], pl["no_response"], pl["unplaced"]))
+    print("  %d placed items also carry mentions (only the main place is scored)" % pl["mentioned"])
+    if pl["criteria"]:
+        print("  evaluation statements: %s" % ", ".join("%s %d" % kv for kv in sorted(pl["criteria"].items())))
     print("  %-52s %5s %5s  wrong ones sit at" % ("rule", "items", "right"))
     for k, v in pl["table"].items():
         print("  %-52s %5d %5d  %s" % (k[:52], v["items"], v["right"], ", ".join("%s x%d" % kv for kv in v["wrong_where"].items())))
@@ -403,6 +460,9 @@ def main():
         if not drafts:
             die("run has neither draft-before.json nor draft-after.json")
     ids, topics = check_key(key, n_parts, items)
+    missing = not_in_key(key, items)
+    if missing:
+        print("NOT IN THE KEY (not scored; the key needs a rule for them): " + ", ".join(missing), file=sys.stderr)
     for n, d in drafts.items():
         res[n] = score(key, items, d, ids, topics)
     if "--json" in sys.argv:

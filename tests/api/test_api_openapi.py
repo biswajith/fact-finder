@@ -19,6 +19,7 @@ def test_every_api_route_has_a_typed_response():
     paths = json.loads((ROOT / "web" / "openapi.json").read_text(encoding="utf-8"))["paths"]
     untyped = [(m, p) for p, ms in paths.items() for m, op in ms.items()
                if op["responses"].get("200", {}).get("content", {}).get("application/json", {}).get("schema") in (None, {})
+               and "204" not in op["responses"]  # no content, by design (clearing the outline)
                and "csv" not in p and "xlsx" not in p and "pages" not in p and not p.endswith("/chat")
                and not p.endswith("/pictures/{picture_file}")  # an image, like the page images
                and not p.endswith("/calendars/{calendar_id}/file")  # the .ics file, like the csv

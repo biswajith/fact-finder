@@ -1,9 +1,12 @@
 // A response outline the chat built, from what the server stored, never from the model's own text: the parts in order with what
-// each is, one line of counts, the questions still open (buttons while they can be answered), the questions answered, and a link that downloads the outline as Markdown.
+// each is, one line of counts, the questions still open (each explained, with buttons while they can be answered), the questions
+// answered, the open conflicts that hold an item of it (each a link to the Conflicts page), a link that downloads the outline as Markdown
+// and one to the outline page.
+import { Link } from 'react-router';
 import { outlineFileUrl, useOutline } from '../api/chatQueries';
-import { countsLine, partNotes } from '../lib/outlineView';
-import { AskCard } from './AskCard';
+import { conflictLine, conflictLink, countsLine, partNotes } from '../lib/outlineView';
 import { useOutlineAnswering } from './outlineAnswering';
+import { OutlineQuestions } from './OutlineQuestions';
 import styles from './OutlineBlock.module.css';
 
 /** The outline `outlineId` of the bid. */
@@ -11,6 +14,7 @@ export function OutlineBlock({ bid, outlineId }: { bid: string; outlineId: strin
   const q = useOutline(bid, outlineId);
   const answering = useOutlineAnswering();
   if (q.isPending) return <p className={styles.muted}>Loading the outline…</p>;
+  if (q.data === null) return <p className={styles.muted}>This outline was cleared.</p>;
   if (!q.data) return <p className={styles.muted}>This outline is not available.</p>;
   const o = q.data;
   return (
@@ -25,33 +29,19 @@ export function OutlineBlock({ bid, outlineId }: { bid: string; outlineId: strin
         ))}
       </ol>
       <p className={styles.counts}>{countsLine(o.counts)}</p>
-      {o.questions.length > 0 && (
-        <section className={styles.questions} aria-label="Open questions">
-          <h4>Open questions</h4>
-          {o.answerable && answering ? o.questions.map((x) => (
-            <AskCard
-              key={x.finding}
-              ask={{ question: x.question, options: x.options.map((opt) => ({ id: opt.key, label: opt.label })) }}
-              actions={{ live: answering.live, picked: null, onNone: answering.onNone, onPick: (opt) => answering.onPick(opt.label, { outline_id: o.id, finding: x.finding, option: opt.id }) }}
-            />
-          )) : (
-            <ul>
-              {o.questions.map((x) => (
-                <li key={x.finding}>{x.question} <span className={styles.options}>({x.options.map((opt) => opt.label).join(' / ')})</span></li>
-              ))}
-            </ul>
-          )}
-        </section>
-      )}
-      {o.answers.length > 0 && (
-        <section className={styles.questions} aria-label="Answered questions">
-          <h4>Answered questions</h4>
+      <OutlineQuestions outlineId={o.id} questions={o.questions} answers={o.answers} answering={o.answerable ? answering : null} />
+      {o.conflicts.length > 0 && (
+        <section className={styles.questions} aria-label="Open conflicts">
+          <h4>Open conflicts</h4>
           <ul>
-            {o.answers.map((x) => <li key={x.question}>{x.question} <span className={styles.options}>{x.answer}</span></li>)}
+            {o.conflicts.map((c) => <li key={c.id}>{conflictLine(c, o.parts)} <Link to={conflictLink(bid, c.id)}>Open in Conflicts</Link></li>)}
           </ul>
         </section>
       )}
-      <a className={styles.download} href={outlineFileUrl(bid, o.id)} download>Download outline</a>
+      <div className={styles.links}>
+        <a className={styles.download} href={outlineFileUrl(bid, o.id)} download>Download outline</a>
+        <Link to={`/bids/${bid}/outline`}>Open the outline page</Link>
+      </div>
     </figure>
   );
 }

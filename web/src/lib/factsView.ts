@@ -11,7 +11,7 @@ export const SHORT: Record<string, string> = {
   Q: 'Contradiction', PRIORITY: 'Priority', DECIDER: 'Decider', BUDGET: 'Budget', QUESTION: 'Question', COMPETITOR: 'Competitor', ACTION: 'Action',
 };
 
-export const FLAGS = ['mandatory', 'risk', 'desirable', 'unclear', 'post-award'] as const;
+export const FLAGS = ['mandatory', 'risk', 'desirable', 'unclear', 'post-award', 'example'] as const;
 export const VIEWS = ['All', 'Bid', 'After award'] as const;
 export type ViewName = (typeof VIEWS)[number];
 

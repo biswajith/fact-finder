@@ -4,7 +4,14 @@ The code checks (`findings.py`) run before the first turn and after every turn t
 before the first turn: one call over all parts (V1, two parts that are one, a part that is another's file) and one call a part
 (V2, an item missing a place or in the wrong one). Each finding of the review is checked by code (the parts and items exist, the item
 sits where the finding says, the quote is in the buyer's documents); an entry that fails is dropped and listed, never repaired.
-Then the repair agent gets up to REPAIR_TURNS turns to settle the open findings with the tools (`edits.py`).
+Then the repair agent gets up to REPAIR_TURNS turns to settle the open findings with the tools (`edits.py`). After the last turn
+every question is checked again (`revalidate_questions`): a question one of whose changes no longer applies is not asked.
+
+The customer's instructions carried from the outline this one is made again from are handed back to the agent after that, one at a
+time in the order given (`apply_again`): each is an open finding of check I with their words and what it did then, which the agent
+applies again with the tools or leaves with the reason; its state follows (`instructions.settle_again`). So the outline's own
+repair never undoes what the customer asked, and a newer instruction has the last word over an older one. With no instruction and
+no open finding of check I, every message is as it was before instructions existed.
 """
 
 from __future__ import annotations
@@ -17,29 +24,33 @@ from ..domain.records import Rec, as_list, items, rec_of, recs, strs, sub, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .asking import Asker
+from .building import show_findings, show_fix
 from .draft import FINDING_LINES, REPAIR_TURNS, Draft, cell, fid
-from .edits import apply
+from .edits import apply, option_fault
 from .findings import add_model_findings, open_findings, refresh
+from .instructions import WHAT_AGAIN, finding_words, guided_before, instruction_finding, leave_for_customer, settle_again, standing
 from .gather import one_line
-from .shaping import labels_of
+from .shaping import labels_of, rows_lines
 from .texts import P_REPAIR, P_REVIEW, REPAIR, REVIEW_ALL, REVIEW_PART
 
 REVIEW_AT_ONCE = 6  # part reviews asked at the same time
+PARTS_HEAD = ("THE PARTS, in order (key | title | kind | buyer's or proposed | what it is for | items answered here in full | "
+              "items also mentioned here | returned as | the buyer's words)")
 CHANGE_FIELDS = ("turn", "tool", "finding", "reason", "did", "buyer_words", "found_in")
+ITEM_KINDS = ("requirement", "gate")  # what ALL ITEMS lists
 
 
 # ---- what the agent and the reviewers are shown
 def message(draft: Draft, turn: int, last: list[str]) -> str:
     """The repair turn's message: the parts, the open findings, the items they name, the headings, and the results of the last turn."""
-    L = [f"TURN {turn} OF {REPAIR_TURNS}", "", "THE PARTS, in order (key | title | kind | buyer's or proposed | items placed | returned as | "
-                                                "the buyer's words)"]
+    L = [f"TURN {turn} OF {REPAIR_TURNS}", "", PARTS_HEAD]
     L += parts_lines(draft)
     L += groups_lines(draft) + files_lines(draft)
     op = open_findings(draft)
-    L += ["", "OPEN FINDINGS (id | check | what | parts | items | the buyer's words it rests on)"]
+    L += ["", "OPEN FINDINGS (id | check | what | parts | items | what it rests on)"]
     L += [f"{f['id']} | {f['check']} | {cell(f['what'])} | {', '.join(strs(f, 'parts')) or 'none'} | {', '.join(strs(f, 'labels')) or 'none'} | "
           f"{cell(f['evidence']) or 'none'}" for f in op] or ["(none)"]
-    L += answer_lines(draft, op) + named_lines(draft, op)
+    L += words_lines(op) + named_lines(draft, op) + all_items_lines(draft, op)
     L += ["", "HEADINGS OF THE BUYER'S DOCUMENTS (ref | title)"] + [f"{r} | {cell(h.get('title'))}" for r, h in draft.heading_of.items()]
     L += ["", "RESULTS OF YOUR LAST TURN"] + (last or ["(none: this is your first turn)"])
     L += ["", "SETTLED FINDINGS (id | state)"]
@@ -48,9 +59,16 @@ def message(draft: Draft, turn: int, last: list[str]) -> str:
 
 
 def parts_lines(draft: Draft) -> list[str]:
-    return [" | ".join([text(p, "key"), cell(p.get("title")), text(p, "kind"), "proposed" if p.get("proposed") else "buyer's",
-                        str(len(draft.at(text(p, "key")))), cell("; ".join(draft.returned_names(text(p, "key"))) or "none"),
-                        cell(p.get("buyer_words") or "none")]) for p in draft.parts]
+    """One line a part: what it is for, how many items are answered in it in full and how many only mentioned."""
+    out: list[str] = []
+    for p in draft.parts:
+        k = text(p, "key")
+        held = [lab for lab in draft.at(k) if not draft.is_criterion(lab)]
+        main = sum(1 for lab in held if draft.main(lab) == k)
+        out.append(" | ".join([k, cell(p.get("title")), text(p, "kind"), "proposed" if p.get("proposed") else "buyer's",
+                               cell(p.get("purpose") or "none"), str(main), str(len(held) - main),
+                               cell("; ".join(draft.returned_names(k)) or "none"), cell(p.get("buyer_words") or "none")]))
+    return out
 
 
 def groups_lines(draft: Draft) -> list[str]:
@@ -67,16 +85,37 @@ def files_lines(draft: Draft) -> list[str]:
         f"{cell(q.get('name'))} | {', '.join(labels_of(q.get('parts')))} | {cell(q.get('why'))}" for q in draft.returned_files()]
 
 
-def answer_lines(draft: Draft, op: list[Rec]) -> list[str]:
-    """The customer's answer to the open findings that carry one (`answer.py`); nothing when none does."""
-    given = [f for f in op if f.get("answer")]
-    if not given:
-        return []
-    L = ["", "THE CUSTOMER'S ANSWER (finding | the question asked | the options shown | their answer)"]
-    for f in given:
+def words_lines(op: list[Rec]) -> list[str]:
+    """The customer's words of the open findings that carry them: an answer to a question (`answer.py`) or an instruction (check
+    I); nothing when none does."""
+    L: list[str] = []
+    for f in op:
         a = sub(f, "answer")
-        shown = "; ".join(f"{o['key']} {o['label']}" for o in recs(a, "options"))
-        L.append(f"{f['id']} | {cell(a.get('question'))} | {cell(shown)} | {cell(a.get('text'))}")
+        if f.get("check") == "I" and "earlier" in f:
+            guided = f"; the plan it guided then: {cell('; '.join(strs(f, 'guided_before')))}" if strs(f, "guided_before") else ""
+            L.append(f"{f['id']} | an instruction to change the outline, given on an earlier outline (what it did then, in that outline's "
+                     f"keys: {cell('; '.join(strs(f, 'earlier')) or 'nothing')}{guided}) | {cell(finding_words(f))}")
+        elif f.get("check") == "I":
+            L.append(f"{f['id']} | an instruction to change the outline | {cell(finding_words(f))}")
+        elif a:
+            shown = "; ".join(f"{text(o, 'key')} {text(o, 'text')}" for o in recs(a, "options"))
+            L.append(f'{f["id"]} | their answer to the question "{cell(a.get("question"))}" (what was found: {cell(a.get("found") or "none")}; '
+                     f"the options shown: {cell(shown)}) | {cell(a.get('text'))}")
+    return ["", "THE CUSTOMER'S WORDS (finding | what they are about | their words)", *L] if L else []
+
+
+def all_items_lines(draft: Draft, op: list[Rec]) -> list[str]:
+    """Every requirement and pass/fail condition, while an instruction of the customer is open: it may name any of them. An R item
+    whose pass/fail twin is placed is shown on its twin's line."""
+    if not any(f.get("check") == "I" for f in op):
+        return []
+    L = ["", "ALL ITEMS (label | every place it sits now | the heading it comes from | text)"]
+    for lab, info in draft.items_info.items():
+        kind, twin = text(info, "kind"), text(info, "twin")
+        if kind not in ITEM_KINDS or (kind == "requirement" and twin in draft.items_info):
+            continue
+        name = f"{lab} also {twin}" if kind == "gate" and twin else lab
+        L.append(f"{name} | {cell(draft.where_text(lab))} | {cell(info.get('heading') or 'heading not known')} | {cell(info.get('text', ''))[:200]}")
     return L
 
 
@@ -108,13 +147,17 @@ def review_part_input(draft: Draft, p: Rec) -> str:
     """What the placing step had, and the result: the part, the other parts with the buyer's words, and for each item placed here
     its heading, its compliance-matrix hint and every place it sits now."""
     k = text(p, "key")
-    L = ["THE PART", " | ".join([k, cell(p.get("title")), text(p, "kind"), "proposed" if p.get("proposed") else "buyer's"]),
-         f"RETURNED AS: {'; '.join(draft.returned_names(k)) or 'none'}", f"THE BUYER'S WORDS FOR IT: {cell(p.get('buyer_words') or 'none')}", "",
-         "ITEMS PLACED IN IT (label | kind | the heading it comes from | text | compliance matrix says | sits now at)"]
+    L = ["THE PART", " | ".join([k, cell(p.get("title")), text(p, "kind"), "proposed" if p.get("proposed") else "buyer's"])]
+    L += [f"WHAT IT IS FOR: {cell(p.get('purpose'))}"] if p.get("purpose") else []
+    L += [f"RETURNED AS: {'; '.join(draft.returned_names(k)) or 'none'}", f"THE BUYER'S WORDS FOR IT: {cell(p.get('buyer_words') or 'none')}"]
+    rows = draft.rows().get(k)
+    if rows:
+        L += [f"ROWS OF ITS FORM ({', '.join(rows.refs)}, {len(rows.rows)} rows):", *rows_lines(rows, "  ")]
+    L += ["", "ITEMS PLACED IN IT (label | kind | the heading it comes from | text | compliance matrix says | sits now at)"]
     for lab in draft.at(k):
         info = draft.items_info.get(lab, {})
-        if info.get("kind") == "criterion":
-            continue  # the reviewer is not shown criteria as items: they are decided for a whole part
+        if draft.is_criterion(lab):
+            continue  # the reviewer is not shown evaluation statements as items: the item tools do not move them
         L.append(f"{lab} | {info.get('kind', '')} | {cell(info.get('heading') or 'heading not known')} | {cell(info.get('text', ''))[:500]} | "
                  f"compliance matrix says: {cell(info.get('hint') or 'nothing')} | sits now at: {cell(draft.where_text(lab))}")
     L += ["", "THE OTHER PARTS (key | title | kind | the buyer's words)"]
@@ -320,20 +363,80 @@ async def repair_outline(asker: Asker, draft: Draft) -> Rec:
     """Step 4b. Returns the "repair" part of the report."""
     before = draft.snapshot()
     refresh(draft)
-    asker.say("Checking the outline")
     dropped = await review(asker, draft)
     refresh(draft)
+    found = len(open_findings(draft))
+    asker.say(f"Found {found} thing{'s' if found != 1 else ''} to fix" if found else "Found nothing to fix")
+    show_findings(asker, draft)
     turns = await repair_turns(asker, draft)
+    turns += await apply_again(asker, draft)
+    revalidate_questions(draft)
+    show_findings(asker, draft)
+    say_settled(asker, draft)
     return report(draft, before, dropped, turns=turns)
+
+
+def say_settled(asker: Asker, draft: Draft) -> None:
+    """How the findings ended, in numbers: settled (fixed or left as they are), asked as questions, and the rest."""
+    n = Counter(text(f, "state") for f in draft.findings.values())
+    total = sum(n.values())
+    if not total:
+        return
+    line = f"Settled {n['fixed'] + n['left']} of {total}"
+    if draft.questions:
+        line += f"; {len(draft.questions)} left as questions for you"
+    rest = total - n["fixed"] - n["left"] - n["asked"]
+    if rest:
+        line += f"; {rest} not settled"
+    asker.say(line)
+
+
+async def apply_again(asker: Asker, draft: Draft) -> int:
+    """The customer's instructions carried in, not withdrawn, handed back to the agent one at a time in the order given, once the
+    outline's own findings are settled: each is an open finding of check I (its id, their words, what it did then: `earlier`) that
+    the agent applies again with the tools, or ends with `done` when it already holds, or leaves with no_change and the reason. Its
+    state follows from how the finding ended. Returns the turns used."""
+    turns = 0
+    for instr in standing(draft.instructions):
+        iid = text(instr, "id")
+        draft.findings[iid] = {**instruction_finding(iid, text(instr, "words"), draft, what=WHAT_AGAIN), "again": True,
+                               "earlier": as_list(strs(instr, "did")), "guided_before": as_list(guided_before(instr))}
+        since = len(draft.changes)
+        turns += await repair_turns(asker, draft, step=f"4b-again-{iid}", saying=f"Applying your instruction {iid} again")
+        settle_again(draft, instr, since=since)
+    return turns
+
+
+def open_ids(draft: Draft) -> list[str]:
+    return [text(f, "id") for f in open_findings(draft)]
+
+
+def revalidate_questions(draft: Draft) -> None:
+    """Every option of every question is tried again on the draft as it is now. A question one of whose changes no longer applies is
+    not asked: it leaves the questions, and its finding is "not settled" with the reason. What a change that still applies does is
+    brought up to date."""
+    for q in list(draft.questions):
+        f = draft.findings[text(q, "finding")]
+        options = recs(q, "options")
+        faults = [(i, option_fault(draft, f, o.get("change"), why=text(o, "text"))) for i, o in enumerate(options, 1)]
+        bad = [(i, why) for i, (_, why) in faults if why]
+        if bad:
+            draft.questions.remove(q)
+            f["state"], f["reason"] = "not settled", f"its question no longer applies after later changes: option {bad[0][0]}: {bad[0][1]}"
+            continue
+        for o, (_, (did, _)) in zip(options, faults):
+            o["did"] = did
 
 
 async def repair_turns(asker: Asker, draft: Draft, *, step: str = "4b-repair", purpose: str = P_REPAIR,
                        saying: str = "Fixing what the check found") -> int:
     """The turns of the agent: it sees the findings and the results of its last turn, and answers with calls. Returns the turns used.
-    The step, the purpose of the calls and the progress line are the run's own; the application of an answer (`answer.py`) gives its own."""
+    The step, the purpose of the calls and the progress line are the run's own; the application of an answer (`answer.py`) gives its own.
+    Each change applied is said and shown as it is made (`building.show_fix`), and each finding as its state changes."""
     last: list[str] = []
     turns = 0
     for turn in range(1, REPAIR_TURNS + 1):
+        show_findings(asker, draft)
         if not open_findings(draft):
             break
         asker.say(f"{saying} (turn {turn} of {REPAIR_TURNS})")
@@ -347,23 +450,50 @@ async def repair_turns(asker: Asker, draft: Draft, *, step: str = "4b-repair", p
             continue
         if not calls:
             break
-        last, edited = run_calls(draft, calls, turn)
+        since = len(draft.changes)
+        last, edited = run_calls(asker, draft, calls, turn=turn)
         if edited:
+            was = open_ids(draft)
             refresh(draft)
+            leave_for_customer(draft, was, since=since)
         give_up(draft, turn)
+    show_findings(asker, draft)
     return turns
 
 
 def give_up(draft: Draft, turn: int) -> None:
-    """A finding that calls named in two turns running and that is still open is "not settled": the loop goes on with the rest."""
+    """A finding that calls named in two turns running and that is still open is "not settled": the loop goes on with the rest. A
+    turn in which the agent is putting a refused question right (`correcting_ask`), or carrying out an instruction of the customer
+    with changes applied (`progressing`), does not count."""
     for f in open_findings(draft):
         turns = draft.named_in.get(text(f, "id"), [])
-        if turn in turns and turn - 1 in turns:
+        if turn in turns and turn - 1 in turns and not correcting_ask(draft, text(f, "id"), turn) and not progressing(draft, text(f, "id"), turn):
             f["state"], f["reason"] = "not settled", "named by a call in two turns running and still open"
 
 
-def run_calls(draft: Draft, calls: list[Json], turn: int) -> tuple[list[str], bool]:
-    """Apply the calls of one turn in order. Returns what to tell the agent about each, and whether anything changed."""
+def progressing(draft: Draft, finding: str, turn: int) -> bool:
+    """Whether the finding is an instruction of the customer with a change applied for it in this turn."""
+    return draft.findings[finding].get("check") == "I" and any(c.get("turn") == turn and c.get("finding") == finding for c in draft.changes)
+
+
+def correcting_ask(draft: Draft, finding: str, turn: int) -> bool:
+    """Whether every call that named the finding in this turn was an ask_customer refused for a fault not refused in the turn before.
+    The customer can only be asked once a question passes every check, so a question refused for a new fault each turn is being put
+    right, not repeated; it keeps its turns while they last (REPAIR_TURNS). A call applied, another tool refused, or the same refusal
+    again counts as before."""
+    def mine(r: Rec, t: int) -> bool:
+        return r.get("turn") == t and rec_of(r.get("call")).get("finding") == finding
+
+    now = [r for r in draft.refusals if mine(r, turn)]
+    before = {text(r, "message") for r in draft.refusals if mine(r, turn - 1)}
+    applied = any(c.get("turn") == turn and c.get("finding") == finding for c in draft.changes)
+    return bool(now) and not applied and all(rec_of(r.get("call")).get("tool") == "ask_customer" and text(r, "message") not in before
+                                             for r in now)
+
+
+def run_calls(asker: Asker, draft: Draft, calls: list[Json], *, turn: int) -> tuple[list[str], bool]:
+    """Apply the calls of one turn in order, each change said and shown as it is applied. Returns what to tell the agent about each,
+    and whether anything changed."""
     last: list[str] = []
     edited = False
     for n, call in enumerate(calls, 1):
@@ -372,6 +502,7 @@ def run_calls(draft: Draft, calls: list[Json], turn: int) -> tuple[list[str], bo
         if kind == "applied":
             edited = True
             last.append(f"call {n} {tool} applied: {result}")
+            show_fix(asker, draft, result)
         elif kind == "read":
             last.append(f"call {n} {tool} result: {result}")
         else:

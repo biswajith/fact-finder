@@ -10,10 +10,9 @@ from stepkit import small
 
 from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.outline.prescribed import PART_KINDS
-from fact_extractor.outline.shaping import (check_criteria, check_structure, criteria_answers, groups_of, item_line, labels_of,
-                                            parts_block, returned_by_part, structure_input)
+from fact_extractor.outline.shaping import (FormRows, check_structure, form_rows, groups_of, item_line, labels_of, parts_block,
+                                            returned_by_part, rows_lines, structure_input)
 
-C_LABELS = ["C1", "C2", "C3"]
 FOUND = {"prescribed": "yes", "why": "the RFP   lists them", "order_rule": "in this order",
          "parts": [{"title": "Technical", "kind": "section", "contains": "how it works", "answers": "", "group": "Vol 1", "cite": ["d1:p1.2", "d1:p1.3"]},
                    {"title": "Price form", "kind": "form", "contains": "the prices", "answers": "section 5", "group": "", "cite": ["d1:p1.5"]}]}
@@ -25,11 +24,19 @@ NO_P1 = 'P1 "Technical": no part comes from it and it is in neither returned_as 
 def answer(**changes):
     """A structure answer with nothing wrong in it, with `changes` put over it."""
     a = {"source": "buyer", "why": "w",
-         "parts": [{"key": "S1", "title": "Technical", "kind": "section", "proposed": False, "from": ["P1"], "criteria": ["C1"]},
-                   {"key": "S2", "title": "Price", "kind": "form", "proposed": False, "from": ["P2"], "criteria": []}],
-         "criteria_whole": ["C2"], "not_criteria": [{"label": "C3", "reason": "how the evaluation is run"}],
+         "parts": [{"key": "S1", "title": "Technical", "kind": "section", "proposed": False, "from": ["P1"], "note": "", "purpose": ""},
+                   {"key": "S2", "title": "Price", "kind": "form", "proposed": False, "from": ["P2"], "purpose": "the unit prices of every service"}],
+         "attachments": [{"ref": "T1", "what": "price table", "decision": "send back", "as": "form", "part": "S2", "reason": "the prices go in it"},
+                         {"ref": "H2", "what": "scoring rules", "decision": "read only", "as": "", "part": "", "reason": "for reading"}],
          "not_parts": [], "returned_as": [], "groups": []}
     return {**copy.deepcopy(a), **changes}
+
+
+def one_part(**changes):
+    """The answer with the Technical part only, and no attachment sent back as the Price part."""
+    a = answer(attachments=[], **changes)
+    a["parts"] = a["parts"][:1]
+    return a
 
 
 def part_with(n, **changes):
@@ -52,7 +59,7 @@ def test_structure_input_shows_the_prescribed_outline_the_documents_headings_tab
         "", "HEADINGS (ref | document | page | title | units under it)", "H1 | d1 | p2 | 3. Requirements | 4", "H2 | d1 | p3 | 4. Evaluation | 2",
         "", "TABLES, every row in full (a table's header line: ref | document | page | under heading | rows; then one row per line)",
         "T1 | d1 | p3 | 4. Evaluation | 2 rows", "  Technical | 60", "  Price | 40",
-        "", "WHAT THE BUYER SAYS ABOUT SUBMISSION, LAYOUT AND SCORING (fact id | category | text)", "f_s1 | S | Send two copies",
+        "", "WHAT THE BUYER SAYS ABOUT SUBMISSION AND LAYOUT (fact id | category | text)", "f_s1 | S | Send two copies",
         "f_e1 | E | Scored out of 100",
         "", "WHAT HAS TO BE ANSWERED (label | kind | the heading it comes from | text)",
         'R1 | requirement | under "3. Requirements" | The system must report positions every 30 seconds',
@@ -85,28 +92,25 @@ def test_item_line_and_the_criteria_text_are_not_cut():
 
 
 def test_a_clean_structure_has_no_problems_with_or_without_a_prescribed_outline():
-    assert check_structure(answer(), C_LABELS, FOUND) == []
+    assert check_structure(answer(), FOUND) == []
     proposed = answer(source="proposed")
     for p in proposed["parts"]:
         p.update({"from": [], "proposed": True})
-    assert check_structure(proposed, C_LABELS) == [] and check_structure(proposed, C_LABELS, {"prescribed": "no", "parts": []}) == []
-    two = answer(not_parts=[{"label": "P2", "reason": "the response as a whole"}])
-    two["parts"] = two["parts"][:1]
-    assert check_structure(two, C_LABELS, FOUND) == []
-    returned = answer(returned_as=[{"label": "P2", "name": "Form P", "why": "words", "parts": ["S1"]}])
-    returned["parts"] = returned["parts"][:1]
-    assert check_structure(returned, C_LABELS, FOUND) == []
+    assert check_structure(proposed) == [] and check_structure(proposed, {"prescribed": "no", "parts": []}) == []
+    assert check_structure(one_part(not_parts=[{"label": "P2", "reason": "the response as a whole"}]), FOUND) == []
+    returned = one_part(returned_as=[{"label": "P2", "name": "Form P", "why": "words", "parts": ["S1"], "purpose": "the prices"}])
+    assert check_structure(returned, FOUND) == []
 
 
 def test_a_proposed_part_with_no_origin_is_clean():
     a = part_with(1, **{"from": [], "proposed": True})
-    assert check_structure(a, C_LABELS, FOUND) == ['P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts']
-    assert check_structure(a, C_LABELS) == ["S1: from 'P1' is not a P label you were given"]  # with nothing prescribed there is no P label
+    assert check_structure(a, FOUND) == ['P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts']
+    assert check_structure(a) == ["S1: from 'P1' is not a P label you were given"]  # with nothing prescribed there is no P label
 
 
 @pytest.mark.parametrize("s", [{}, {"parts": []}, {"parts": "x"}])
 def test_no_list_of_parts(s):
-    assert check_structure(s, C_LABELS) == ["there is no list of parts"]
+    assert check_structure(s) == ["there is no list of parts"]
 
 
 @pytest.mark.parametrize("a, problems", [
@@ -124,13 +128,13 @@ def test_no_list_of_parts(s):
     (answer(source="mixed"), ["source 'mixed' is not buyer, customer or proposed"]),
 ])
 def test_every_refusal_of_a_part(a, problems):
-    assert check_structure(a, C_LABELS, FOUND) == problems
+    assert check_structure(a, FOUND) == problems
 
 
 def test_a_part_that_is_not_an_object_is_skipped_after_one_problem():
     a = answer()
     a["parts"].append("S3")
-    assert check_structure(a, C_LABELS, FOUND) == ["part 3 is not an object"]
+    assert check_structure(a, FOUND) == ["part 3 is not an object"]
 
 
 @pytest.mark.parametrize("not_parts, problems", [
@@ -141,24 +145,22 @@ def test_a_part_that_is_not_an_object_is_skipped_after_one_problem():
     ([{"label": "P1", "reason": " "}], ["not_parts: P1 has no reason"]),
 ])
 def test_every_refusal_of_not_parts(not_parts, problems):
-    a = answer(not_parts=not_parts)
+    a = answer(not_parts=not_parts, attachments=[])
     a["parts"] = a["parts"][1:]
     a["parts"][0]["key"] = "S1"
-    assert check_structure(a, C_LABELS, FOUND)[:len(problems)] == problems
+    assert check_structure(a, FOUND)[:len(problems)] == problems
 
 
 def test_a_part_that_is_also_not_a_part_is_answered_twice():
     a = answer(not_parts=[{"label": "P1", "reason": "the response as a whole"}])
-    assert check_structure(a, C_LABELS, FOUND) == ["P1 is answered more than once (S1, not_parts)"]
+    assert check_structure(a, FOUND) == ["P1 is answered more than once (S1, not_parts)"]
 
 
-GOOD_RETURNED = {"label": "P2", "name": "Form P", "why": "the buyer's words", "parts": ["S1"]}
+GOOD_RETURNED = {"label": "P2", "name": "Form P", "why": "the buyer's words", "parts": ["S1"], "purpose": "the prices, line by line"}
 
 
 def returned_answer(entry):
-    a = answer(returned_as=[entry])
-    a["parts"] = a["parts"][:1]
-    return a
+    return one_part(returned_as=[entry])
 
 
 @pytest.mark.parametrize("returned, problems", [
@@ -175,24 +177,20 @@ def returned_answer(entry):
     ({**GOOD_RETURNED, "parts": ["S1", "S1"]}, ['returned_as P2: a part is named twice in "parts"; name each part once']),
 ])
 def test_every_refusal_of_returned_as(returned, problems):
-    a = returned_answer(returned) if isinstance(returned, dict) else answer(returned_as=returned)
-    if not isinstance(returned, dict):
-        a["parts"] = a["parts"][:1]
-        a["parts"][0]["from"] = ["P1"]
-    got = check_structure(a, C_LABELS, FOUND)
+    a = returned_answer(returned) if isinstance(returned, dict) else one_part(returned_as=returned)
+    got = check_structure(a, FOUND)
     assert [p for p in got if not p.startswith("P")] == problems
 
 
 def test_a_returned_form_with_no_label_is_not_counted_as_answered():
     a = returned_answer({**GOOD_RETURNED, "label": "P9"})
-    assert check_structure(a, C_LABELS, FOUND)[-1] == 'P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts'
+    assert check_structure(a, FOUND)[-1] == 'P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts'
 
 
 def test_a_prescribed_item_that_nothing_answers_is_a_problem_only_when_the_buyer_prescribes():
-    a = answer()
-    a["parts"] = a["parts"][:1]
-    assert check_structure(a, C_LABELS, FOUND) == ['P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts']
-    assert check_structure(a, C_LABELS, {**FOUND, "prescribed": "no"}) == []
+    a = one_part()
+    assert check_structure(a, FOUND) == ['P2 "Price form": no part comes from it and it is in neither returned_as nor not_parts']
+    assert check_structure(a, {**FOUND, "prescribed": "no"}) == []
 
 
 @pytest.mark.parametrize("groups, problems", [
@@ -208,64 +206,88 @@ def test_a_prescribed_item_that_nothing_answers_is_a_problem_only_when_the_buyer
     ([{"key": "V1", "title": "t", "parts": ["S1"]}, {"key": "V2", "title": "u", "parts": ["S1"]}], ["part S1 is in two groups (V1 and V2)"]),
 ])
 def test_every_refusal_of_groups(groups, problems):
-    assert check_structure(answer(groups=groups), C_LABELS, FOUND) == problems
+    assert check_structure(answer(groups=groups), FOUND) == problems
+
+
+PURPOSE_ASK = "what kind of requirement is answered in it rather than in the written parts"
+
+
+@pytest.mark.parametrize("purpose", [None, "", "  ", 4])
+def test_a_form_attachment_or_table_part_with_no_purpose_is_refused(purpose):
+    for kind in ("form", "attachment", "table"):
+        assert check_structure(part_with(1, kind=kind, purpose=purpose), FOUND) == [
+            f"S2: purpose is empty; say in one sentence what this {kind} is for and {PURPOSE_ASK}"]
+
+
+def test_a_section_needs_no_purpose():
+    a = answer()
+    del a["parts"][0]["purpose"]
+    assert check_structure(a, FOUND) == []
+
+
+def test_a_returned_file_with_no_purpose_is_refused():
+    a = returned_answer({k: v for k, v in GOOD_RETURNED.items() if k != "purpose"})
+    assert check_structure(a, FOUND) == [f"returned_as P2: purpose is empty; say in one sentence what this file is for and {PURPOSE_ASK}"]
+    assert check_structure(returned_answer({**GOOD_RETURNED, "purpose": " "}), FOUND)[-1].startswith("returned_as P2: purpose is empty;")
+
+
+SENT_BACK = {"ref": "T1", "what": "price table", "decision": "send back", "as": "form", "part": "S2", "reason": "the prices go in it"}
+
+
+@pytest.mark.parametrize("attachments, problems", [
+    ("x", ["attachments is not a list: send a list, empty when there is none"]),
+    ([SENT_BACK, "T2"], ["attachments entry 2 is not an object"]),
+    ([{**SENT_BACK, "decision": "keep"}], ["attachments T1: decision 'keep' is not \"send back\" or \"read only\""]),
+    ([{**SENT_BACK, "decision": None}], ["attachments T1: decision None is not \"send back\" or \"read only\""]),
+    ([{**SENT_BACK, "part": "S7"}], ["attachments T1: part 'S7' is not one of your parts (S1, S2); give one of them, or empty"]),
+    ([{**SENT_BACK, "part": None}], ["attachments T1: part None is not one of your parts (S1, S2); give one of them, or empty"]),
+])
+def test_every_refusal_of_attachments(attachments, problems):
+    assert check_structure(answer(attachments=attachments), FOUND) == problems
+
+
+def test_an_attachment_may_name_no_part_and_attachments_may_be_left_out():
+    assert check_structure(answer(attachments=[{**SENT_BACK, "decision": "read only", "part": ""}]), FOUND) == []
+    a = answer()
+    del a["attachments"]
+    assert check_structure(a, FOUND) == []
+
+
+NAMES_S15 = "names S15, which is not one of your parts (S1, S2); name only parts you made"
+
+
+@pytest.mark.parametrize("a, where", [
+    (part_with(0, note="return a redline separately as S15"), "parts S1 note"),
+    (part_with(0, limit="as for S15, 5 pages"), "parts S1 limit"),
+    (part_with(1, purpose="the prices of S15"), "parts S2 purpose"),
+    (answer(attachments=[{**SENT_BACK, "what": "the S15 table"}]), "attachments T1 what"),
+    (answer(attachments=[{**SENT_BACK, "reason": "sent back as S15"}]), "attachments T1 reason"),
+    (answer(attachments=[{**SENT_BACK, "as": "S15"}]), "attachments T1 as"),
+    (returned_answer({**GOOD_RETURNED, "why": "S15 is answered in it"}), "returned_as P2 why"),
+    (returned_answer({**GOOD_RETURNED, "purpose": "S15 and S1"}), "returned_as P2 purpose"),
+    (returned_answer({**GOOD_RETURNED, "name": "Form S15"}), "returned_as P2 name"),
+    (answer(why="laid out as S15 says"), "why"),
+])
+def test_a_part_named_in_a_text_that_is_not_one_of_the_parts_is_refused(a, where):
+    keys = "(S1)" if where.startswith("returned_as") else "(S1, S2)"
+    assert check_structure(a, FOUND) == [f"{where}: {NAMES_S15.replace('(S1, S2)', keys)}"]
+
+
+def test_a_not_part_reason_that_names_a_missing_part_is_refused_once_per_name():
+    a = one_part(not_parts=[{"label": "P2", "reason": "the whole response, S3 and S3 and S1 and S12a"}])
+    assert check_structure(a, FOUND) == ["not_parts P2 reason: names S3, which is not one of your parts (S1); name only parts you made"]
 
 
 def test_the_problems_come_in_the_order_the_checks_run():
-    a = answer(source="x", groups="y", not_parts="z", returned_as="w")
+    a = answer(source="x", groups="y", not_parts="z", returned_as="w", attachments="v", why="see S9")
     a["parts"][0]["kind"] = "q"
-    assert check_structure(a, C_LABELS, FOUND) == [
+    a["parts"][1]["purpose"] = ""
+    assert check_structure(a, FOUND) == [
         f"S1: kind 'q' is not one of {PART_KINDS}", "not_parts is not a list", "returned_as is not a list: send a list, empty when there is none",
-        "source 'x' is not buyer, customer or proposed", "groups is not a list"]
-
-
-# ---- the criteria
-
-
-def test_a_clean_criteria_answer_has_no_problems():
-    assert check_criteria(answer(), C_LABELS) == []
-
-
-@pytest.mark.parametrize("a, problems", [
-    (part_with(0, criteria="C1"), ["S1: criteria is not a list of labels", "C1: not answered"]),
-    (part_with(0, criteria=["C1", 7]), ["S1: criteria is not a list of labels"]),
-    (part_with(0, criteria=["C1", "C9"]), ["C9: not a criterion label you were given (listed under a part's criteria)"]),
-    (answer(criteria_whole="C2"), ["criteria_whole is not a list of labels", "C2: not answered"]),
-    (answer(criteria_whole=["C2", "C8"]), ["C8: not a criterion label you were given (listed under criteria_whole)"]),
-    (answer(not_criteria="x"), ["not_criteria is not a list", "C3: not answered"]),
-    (answer(not_criteria=[{"reason": "r"}, "x"]), ["a not_criteria entry has no label", "a not_criteria entry has no label", "C3: not answered"]),
-    (answer(not_criteria=[{"label": "C3"}]), ["C3: in not_criteria with no reason"]),
-    (answer(not_criteria=[{"label": "C3", "reason": "  "}]), ["C3: in not_criteria with no reason"]),
-    (answer(not_criteria=[{"label": "C7", "reason": "r"}, {"label": "C3", "reason": "r"}]),
-     ["C7: not a criterion label you were given (listed under not_criteria)"]),
-    (answer(criteria_whole=["C1", "C2"]), ["C1: listed under more than one kind of answer (a part's criteria, criteria_whole)"]),
-    (answer(criteria_whole=["C2", "C3"]), ["C3: listed under more than one kind of answer (criteria_whole, not_criteria)"]),
-    (answer(criteria_whole=[]), ["C2: not answered"]),
-])
-def test_every_refusal_of_the_criteria_answer(a, problems):
-    assert check_criteria(a, C_LABELS) == problems
-
-
-def test_a_label_listed_under_more_kinds_is_reported_in_label_order_by_length_then_text():
-    a = answer(criteria_whole=["C10", "C3", "C1", "C2"], not_criteria=[{"label": "C10", "reason": "r"}, {"label": "C3", "reason": "r"}])
-    assert check_criteria(a, ["C1", "C2", "C3", "C10"]) == [
-        "C1: listed under more than one kind of answer (a part's criteria, criteria_whole)",
-        "C3: listed under more than one kind of answer (criteria_whole, not_criteria)",
-        "C10: listed under more than one kind of answer (criteria_whole, not_criteria)"]
-
-
-def test_criteria_answers_say_where_each_label_went_the_first_kind_winning():
-    a = answer(criteria_whole=["C1", "C2"], not_criteria=[{"label": "C3", "reason": " too far "}, {"label": "C2", "reason": "r"}, {"label": "C9"}])
-    a["parts"][1]["criteria"] = ["C1", "C4", 5]
-    assert criteria_answers(a, C_LABELS) == {
-        "C1": {"places": ["S1", "S2"], "status": "", "reason": ""}, "C2": {"places": ["whole"], "status": "", "reason": ""},
-        "C3": {"places": [], "status": "not criteria", "reason": "too far"}}
-    assert criteria_answers(None, C_LABELS) == {} and criteria_answers(answer(parts=[]), ["C9"]) == {}
-
-
-def test_a_part_is_listed_once_for_a_label_it_names_twice():
-    a = part_with(0, criteria=["C1", "C1"])
-    assert criteria_answers(a, C_LABELS)["C1"]["places"] == ["S1"]
+        "source 'x' is not buyer, customer or proposed", "groups is not a list",
+        f"S2: purpose is empty; say in one sentence what this form is for and {PURPOSE_ASK}",
+        "attachments is not a list: send a list, empty when there is none",
+        "why: names S9, which is not one of your parts (S1, S2); name only parts you made"]
 
 
 # ---- readers of an accepted answer
@@ -280,16 +302,48 @@ def test_groups_of_keeps_the_groups_with_a_key():
     assert groups_of({"groups": [{"key": "V1"}, "x", {"key": 3}, {"title": "t"}]}) == [{"key": "V1"}]
 
 
-def test_returned_by_part_lists_the_names_of_the_files_each_part_is_returned_as():
-    s = {"returned_as": [{"name": "Form P", "parts": ["S1", "S2"]}, {"name": "Annex", "parts": ["S2", 4]}, {"name": 5, "parts": ["S9"]}, "x"]}
-    assert returned_by_part(s) == {"S1": ["Form P"], "S2": ["Form P", "Annex"]}
+def test_returned_by_part_lists_the_name_and_purpose_of_the_files_each_part_is_returned_as():
+    s = {"returned_as": [{"name": "Form P", "parts": ["S1", "S2"], "purpose": "the prices"}, {"name": "Annex", "parts": ["S2", 4]},
+                         {"name": 5, "parts": ["S9"]}, "x"]}
+    assert returned_by_part(s) == {"S1": [{"name": "Form P", "purpose": "the prices"}],
+                                   "S2": [{"name": "Form P", "purpose": "the prices"}, {"name": "Annex", "purpose": ""}]}
     assert returned_by_part(None) == {} and returned_by_part({"returned_as": "x"}) == {}
 
 
+PARTS = [{"key": "S1", "title": "Technical", "kind": "section", "limit": "10 pages", "buyer_words": "how it works"},
+         {"key": "S2", "title": "Price", "kind": "form", "limit": "", "purpose": "the unit prices"}]
+
+
 def test_parts_block_has_a_line_for_each_part_and_the_groups_under_them():
-    parts = [{"key": "S1", "title": "Technical", "kind": "section", "limit": "10 pages", "buyer_words": "how it works"},
-             {"key": "S2", "title": "Price", "kind": "form", "limit": ""}]
-    assert parts_block(parts, [{"key": "V1", "title": "Volume 1", "parts": ["S1", "S2"]}], {"S2": ["Form P", "Annex"]}).split("\n") == [
+    returned = {"S2": [{"name": "Form P", "purpose": "the prices"}, {"name": "Annex", "purpose": ""}]}
+    assert parts_block(PARTS, [{"key": "V1", "title": "Volume 1", "parts": ["S1", "S2"]}], returned).split("\n") == [
         "S1 | Technical | section | limit: 10 pages | the buyer's words: how it works",
-        "S2 | Price | form | limit: none | returned as: Form P; Annex", "", "GROUPS OF PARTS (key | title | parts in it)", "V1 | Volume 1 | S1, S2"]
-    assert parts_block(parts[1:]) == "S2 | Price | form | limit: none"
+        "S2 | Price | form | limit: none | for: the unit prices | returned as: Form P (for: the prices); Annex",
+        "", "GROUPS OF PARTS (key | title | parts in it)", "V1 | Volume 1 | S1, S2"]
+    assert parts_block(PARTS[1:]) == "S2 | Price | form | limit: none | for: the unit prices"
+
+
+def test_parts_block_reads_the_purposes_given_in_place_of_the_parts_own():
+    assert parts_block(PARTS, purposes={"S1": "how it works"}).split("\n") == [
+        "S1 | Technical | section | limit: 10 pages | for: how it works | the buyer's words: how it works",
+        "S2 | Price | form | limit: none"]
+
+
+def test_parts_block_shows_the_rows_of_a_parts_form_under_it():
+    rows = {"S2": FormRows(("T1", "T3"), ("Item | Unit price", "x" * 130))}
+    assert parts_block(PARTS, rows=rows).split("\n")[1:] == [
+        "S2 | Price | form | limit: none | for: the unit prices", "  rows of its form (T1, T3, 2 rows):",
+        "    Item | Unit price", "    " + "x" * 120]
+
+
+def test_rows_lines_show_forty_rows_and_count_the_rest():
+    r = FormRows(("T1",), tuple(f"row {n}" for n in range(1, 44)))
+    lines = rows_lines(r, "  ")
+    assert len(lines) == 41 and lines[0] == "  row 1" and lines[39] == "  row 40" and lines[40] == "  ... and 3 more rows"
+    assert rows_lines(FormRows(("T1",), tuple(f"r{n}" for n in range(40))))[-1] == "r39"
+
+
+def test_form_rows_follow_the_t_refs_of_each_part_to_the_gathered_tables():
+    tables = [{"ref": "T1", "all_rows": ["a | 1", "b | 2"]}, {"ref": "T2", "all_rows": ["c | 3"]}, {"ref": "T3"}]
+    assert form_rows({"S1": ["T2", "T1"], "S2": [], "S3": ["T9", "T3"]}, tables) == {
+        "S1": FormRows(("T2", "T1"), ("c | 3", "a | 1", "b | 2")), "S3": FormRows(("T9", "T3"), ())}

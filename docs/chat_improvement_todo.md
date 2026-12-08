@@ -168,7 +168,10 @@ before it is found by no search, by words or by meaning.
     in the LABEL vote, so this is prompt wording (needs approval) and a model run (ask first).
 - **Do not use `stale` as "superseded":** "section partly replaced" is on 39 Caldera facts that are fully valid (US
   hosting, SOC 2, single sign-on). "not restated in ..." means keep the value.
-- **Status:** found, nothing changed.
+- **Status:** fixed in code (2026-12-07). The small fix landed (DECISIONS 7.34, b10dbd6); a REPLACES aimed at one plain
+  unit now always replaces, so `f_c86d0c4341` is replaced (7.34); a key one buyer document gives several values is no
+  longer a dispute, so "10 pages or 2 pages" is gone (8.11). The LABEL key wording (8.1) awaits the owner's approval and
+  a model run.
 
 ## Left on purpose
 

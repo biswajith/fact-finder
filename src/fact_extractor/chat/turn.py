@@ -432,6 +432,6 @@ class Turn:
 
 async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | None = None) -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
-    progress, plan, changed, conflict, error, done)."""
+    progress, outline_build, plan, changed, conflict, error, done)."""
     async for event in Turn(agent, user_text, choice).events():
         yield event

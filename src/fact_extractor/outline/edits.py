@@ -1,23 +1,37 @@
 """The tools that change the draft. Each is strict: it does the change or refuses with a message that says what was wrong and what to
 send instead (`Refuse`); nothing is cut or repaired. `apply` runs one call from the repair agent.
 
-Three guarantees are code, not wording: nothing leaves a part without the buyer's exact words, nothing is moved into a file whose
-content nobody was given, and after every change the outline is whole (`Draft.check_invariants`).
+Three guarantees are code, not wording: nothing leaves a part without the buyer's exact words or the customer's instruction, nothing is moved into a file whose
+content nobody was given, and after every change the outline is whole (`Draft.check_invariants`), every placed requirement and
+pass/fail condition with exactly one main place among its places. The tools carry the main place: a part merged, removed or made a
+file hands it on, `move_items` from the main place moves it, `add_place` only mentions unless given the buyer's words for a new main
+place, and `remove_place` never takes it.
+
+`ask_customer` asks a full question whose every option names the one change choosing it makes; each change is tried on a copy of
+the draft when the question is asked (`option_fault`), and again after the last repair turn (`repair.revalidate_questions`).
+
+A call on a finding that carries the customer's words (an instruction, or a question answered) may rest on their words instead of
+the buyer's (`authority`); its change entry names what it is about (`named`), so that a finding it opens is left for the customer
+(`instructions.leave_for_customer`).
 """
 
 from __future__ import annotations
 
-import re
+import json
 from collections import Counter
 from collections.abc import Callable
 
 from ..domain.records import Rec, as_list, number, recs, strs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
-from .draft import (FILE_KINDS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place)
+from .draft import ACTS_ON, EDIT_TOOLS, FILE_KINDS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place
+from .gather import one_line
+from .instructions import finding_words, guided_name, named
 from .shaping import labels_of
 
 PART_KINDS = ("section", "form", "attachment", "table")
+EVIDENCE = ("buyer_words", "found_in", "customer_words")  # what a call rested on, as its change entry keeps it
+CHANGED = (*EDIT_TOOLS, "set_guidance")  # the calls that carry out an instruction of the customer
 
 Tool = Callable[[Draft, Rec], str]
 
@@ -30,16 +44,28 @@ def apply(draft: Draft, call: Json, turn: int) -> tuple[str, str]:
         rec = check_call(draft, call)
         tool = text(rec, "tool")
         draft.evidence = None
-        did = TOOLS[tool](draft, rec)
+        did, entry = run_tool(draft, rec)
     except Refuse as e:
         draft.refusals.append({"turn": turn, "call": call, "message": str(e)})
         return "refused", str(e)
     if tool == "read_section":
         return "read", did
     draft.check_invariants()
+    ev: Rec = draft.evidence or {}
     draft.changes.append({"turn": turn, "tool": tool, "finding": rec["finding"], "reason": text(rec, "reason").strip(), "did": did,
-                          **({"buyer_words": draft.evidence["buyer_words"], "found_in": draft.evidence["found_in"]} if draft.evidence else {})})
+                          **{k: ev[k] for k in EVIDENCE if k in ev}, **entry})
     return "applied", did
+
+
+def run_tool(draft: Draft, rec: Rec) -> tuple[str, Rec]:
+    """Run a checked call: (what it did, what its change entry adds): for a change on a customer finding, what it is about
+    (`named`); for set_guidance, the part, group or "whole" it guides."""
+    tool = text(rec, "tool")
+    keys = draft.keys()
+    did = TOOLS[tool](draft, rec)
+    if tool == "set_guidance":
+        return did, {"guidance": rec["part"]}
+    return did, {"named": named(rec, keys, draft)} if tool in EDIT_TOOLS and draft.is_customer(text(rec, "finding")) else {}
 
 
 def note_named(draft: Draft, call: Json, turn: int) -> None:
@@ -125,39 +151,21 @@ def plural(n: int) -> str:
     return "item" if n == 1 else "items"
 
 
-def criteria_of(p: Rec) -> list[Json]:
-    """The list of criteria of a part (made when the part has none)."""
-    v = p.get("criteria")
-    if isinstance(v, list):
-        return v
-    made: list[Json] = []
-    p["criteria"] = made
-    return made
-
-
-def set_places(draft: Draft, lab: str, new: list[str]) -> None:
-    """Place an item at `new`. A criterion's place is also the part's list of criteria, and "whole" is the list of whole-response ones."""
-    old = draft.places(lab)
+def set_places(draft: Draft, lab: str, new: list[str], *, main: str) -> None:
+    """Place an item at `new`, with `main` its main place ("" for an evaluation statement)."""
     draft.placements[lab]["places"] = as_list(new)
-    if not lab.startswith("C"):
-        return
-    for k in old:
-        p = draft.part(k)
-        if k not in new and p and lab in criteria_of(p):
-            criteria_of(p).remove(lab)
-    for k in new:
-        p = draft.part(k)
-        if k not in old and p and lab not in criteria_of(p):
-            criteria_of(p).append(lab)
-    set_whole_criteria(draft, lab, old=old, new=new)
+    draft.placements[lab]["main"] = main
 
 
-def set_whole_criteria(draft: Draft, lab: str, *, old: list[str], new: list[str]) -> None:
-    """A criterion that moves to or from "whole" joins or leaves the list of criteria of the whole response."""
-    if WHOLE in old and WHOLE not in new and lab in draft.criteria_whole:
-        draft.criteria_whole.remove(lab)
-    if WHOLE in new and WHOLE not in old and lab not in draft.criteria_whole:
-        draft.criteria_whole.append(lab)
+def swap_main(draft: Draft, lab: str, *, old: str, new: str) -> str:
+    """The main place of an item after the place `old` became `new`."""
+    m = draft.main(lab)
+    return new if m and m == old else m
+
+
+def move_place(draft: Draft, lab: str, *, old: str, new: str) -> None:
+    """The item's place `old` becomes `new` (each place once), and so does its main place when it was `old`."""
+    set_places(draft, lab, swap_place(draft.places(lab), old, new), main=swap_main(draft, lab, old=old, new=new))
 
 
 def drop_part(draft: Draft, k: str) -> None:
@@ -177,11 +185,11 @@ def labels_ok(tool: str, labels: Json) -> list[str]:
 
 
 def check_not_criteria(draft: Draft, tool: str, labels: list[str]) -> None:
-    """A scoring criterion is decided for a whole part: the item tools do not move it."""
+    """An evaluation statement (C item) is placed by the placing step: the item tools do not move it."""
     for x in labels:
         if text(draft.items_info.get(x, {}), "kind") == "criterion":
-            raise Refuse(f"{tool}: {x} is a scoring criterion; criteria are decided for a whole part and are not moved as items. "
-                         "Settle the finding another way.")
+            raise Refuse(f"{tool}: {x} is an evaluation statement; the placing step decides which parts it scores, and the item "
+                         "tools do not move it. Settle the finding another way.")
 
 
 def check_unknown(draft: Draft, tool: str, labels: list[str]) -> None:
@@ -206,15 +214,27 @@ def check_not_whole(tool: str, draft: Draft, labels: list[str], *, how: str) -> 
         raise Refuse(f'{tool}: "whole" stands alone, but {", ".join(multi)} also sit(s) at another place. {how}')
 
 
-def verified_words(draft: Draft, tool: str, a: Rec, *, missing: str) -> Rec:
-    """The verified buyer's words of a call that takes items out of a place: {"buyer_words", "found_in"}."""
+def authority(draft: Draft, t: str, a: Rec, *, missing: str) -> Rec:
+    """What a call that takes items out of a place, or moves a main place, rests on: the buyer's words, verified, when given
+    ({"buyer_words", "found_in"}); else, on a finding that carries the customer's words, theirs ({"customer_words"}); else a refusal
+    that says what is missing."""
     q = a.get("buyer_words")
-    if not isinstance(q, str) or not q.strip():
-        raise Refuse(f"{tool}: {missing}")
-    ok, ref = draft.find_quote(q)
-    if not ok:
-        raise Refuse(f"{tool}: {ref}")
-    return {"buyer_words": q.strip(), "found_in": ref}
+    if isinstance(q, str) and q.strip():
+        ok, ref = draft.find_quote(q)
+        if not ok:
+            raise Refuse(f"{t}: {ref}")
+        return {"buyer_words": q.strip(), "found_in": ref}
+    f = draft.findings.get(text(a, "finding"), {})
+    if draft.is_customer(text(a, "finding")) and finding_words(f):
+        return {"customer_words": finding_words(f)}
+    raise Refuse(f"{t}: {missing}")
+
+
+def rested_on(ev: Rec) -> str:
+    """What a change rested on, as its reply says it."""
+    if "buyer_words" in ev:
+        return f"the buyer's words: \"{ev['buyer_words']}\""
+    return f"the customer's words: \"{one_line(text(ev, 'customer_words'))[:80]}\""
 
 
 # ---- parts
@@ -226,12 +246,10 @@ def merge_parts(draft: Draft, a: Rec) -> str:
     check_same_group(draft, keep, drop)
     kk, dk = text(keep, "key"), text(drop, "key")
     keep["from"] = as_list(dict.fromkeys(labels_of(keep.get("from")) + labels_of(drop.get("from"))))
-    keep["criteria"] = as_list(dict.fromkeys(labels_of(keep.get("criteria")) + labels_of(drop.get("criteria"))))
     n = 0
-    for lab, e in draft.placements.items():
-        if dk in strs(e, "places"):
-            set_places(draft, lab, swap_place(strs(e, "places"), dk, kk))
-            n += 1
+    for lab in draft.at(dk):
+        move_place(draft, lab, old=dk, new=kk)
+        n += 1
     for q in draft.returned_files():
         if dk in labels_of(q.get("parts")):
             q["parts"] = as_list(swap_place(labels_of(q["parts"]), dk, kk))
@@ -310,8 +328,8 @@ def add_part(draft: Draft, a: Rec) -> str:
     after = check_add_part(draft, a)
     title, kind = text(a, "title"), a["kind"]
     draft.max_key += 1
-    p: Rec = {"key": f"S{draft.max_key}", "title": title.strip(), "kind": kind, "proposed": True, "from": [], "limit": "", "criteria": [],
-              "cite": [], "note": "", "buyer_words": ""}
+    p: Rec = {"key": f"S{draft.max_key}", "title": title.strip(), "kind": kind, "proposed": True, "from": [], "limit": "", "cite": [],
+              "note": "", "buyer_words": ""}
     i = 0 if after == "start" else len(draft.parts) if after == "end" else draft.keys().index(after) + 1
     draft.parts.insert(i, p)
     where = "at the start" if after == "start" else "at the end" if after == "end" else "after " + draft.name(after)
@@ -348,7 +366,10 @@ def remove_part(draft: Draft, a: Rec) -> str:
     if to is not None:
         check_items_to(draft, t, k, to=to, placed=placed)
     for lab in placed:
-        set_places(draft, lab, [WHOLE] if to == WHOLE else swap_place(draft.places(lab), k, text(a, "items_to")))
+        if to == WHOLE:
+            set_places(draft, lab, [WHOLE], main="" if draft.is_criterion(lab) else WHOLE)
+        else:
+            move_place(draft, lab, old=k, new=text(a, "items_to"))
     drop_part(draft, k)
     if to and to != WHOLE:
         draft.gone[k] = text(a, "items_to")
@@ -385,12 +406,9 @@ def set_returned_as(draft: Draft, a: Rec) -> str:
     for lab in labels_of(fp.get("from")) or [""]:
         draft.returned_as.append({"label": lab, "name": name, "parts": as_list(ps), "why": text(a, "why").strip()})
     n = 0
-    for lab, e in draft.placements.items():
-        if k in strs(e, "places"):
-            set_places(draft, lab, swap_place(strs(e, "places"), k, to))
-            n += 1
-    target = draft.need(to)
-    target["criteria"] = as_list(dict.fromkeys(labels_of(target.get("criteria")) + labels_of(fp.get("criteria"))))
+    for lab in draft.at(k):
+        move_place(draft, lab, old=k, new=to)
+        n += 1
     add_words_to_parts(draft, fp, ps)
     drop_part(draft, k)
     draft.gone[k] = to
@@ -447,19 +465,21 @@ def move_items(draft: Draft, a: Rec) -> str:
     if not isinstance(frm, str) or not isinstance(to, str):
         raise Refuse('move_items: from and to must each be one place: a part key, a group key or "whole"')
     check_move_places(draft, frm, to)
-    ev = verified_words(draft, t, a, missing="taking an item out of a part needs the buyer's words that show it does not belong there, copied exactly "
-                                     '("buyer_words"). To place it somewhere as well, use add_place; when the documents do not settle it, ask the customer')
+    ev = authority(draft, t, a, missing="taking an item out of a part needs the buyer's words that show it does not belong there, copied exactly "
+                                '("buyer_words"). To place it somewhere as well, use add_place; when the documents do not settle it, ask the customer')
     check_unknown(draft, t, labels)
     check_placed_at(draft, t, labels, frm=frm)
     if to == WHOLE:
         check_not_whole(t, draft, labels, how="Send those items to a part, or leave them out")
     for x in labels:
-        set_places(draft, x, [to] if to == WHOLE else swap_place(draft.places(x), frm, to))
+        if to == WHOLE:
+            set_places(draft, x, [WHOLE], main=WHOLE)
+        else:
+            move_place(draft, x, old=frm, new=to)
         draft.moved.add(x)
     draft.n_moved += len(labels)
     draft.evidence = ev
-    return (f"Moved {len(labels)} item(s) ({listed(labels, 6)}) from {draft.name(frm)} to {draft.name(to)}"
-            f" (the buyer's words: \"{ev['buyer_words']}\")")
+    return f"Moved {len(labels)} item(s) ({listed(labels, 6)}) from {draft.name(frm)} to {draft.name(to)} ({rested_on(ev)})"
 
 
 def check_move_places(draft: Draft, frm: str, to: str) -> None:
@@ -477,28 +497,85 @@ def add_place(draft: Draft, a: Rec) -> str:
     t = "add_place"
     labels, to = labels_ok(t, a["labels"]), a["to"]
     check_not_criteria(draft, t, labels)
+    if to == WHOLE:
+        raise Refuse(f'{t}: to "whole" stands alone; use move_items to send an item to the whole response')
     if not isinstance(to, str) or to not in draft.targets():
-        raise Refuse(f'{t}: to {to!r} is not a part, a group or "whole". Choose one of: {", ".join(draft.targets())}')
-    check_unknown(draft, t, labels)
-    check_can_add(draft, t, labels, to=to)
+        raise Refuse(f"{t}: to {to!r} is not a part or a group. Choose one of: {', '.join(x for x in draft.targets() if x != WHOLE)}")
+    ev = main_words(draft, a, to=to)
+    nowhere = sits_nowhere(draft, t, labels) if draft.is_customer(text(a, "finding")) else []
+    rest = [x for x in labels if x not in nowhere]
+    if rest:
+        check_unknown(draft, t, rest)
+        check_can_add(draft, t, rest, to=to, main=ev is not None)
+    said = [place_nowhere(draft, nowhere, to=to)] if nowhere else []
+    if rest:
+        said.append(add_to(draft, rest, to=to, ev=ev))
+    draft.evidence = ev
+    return "; ".join(said)
+
+
+def add_to(draft: Draft, labels: list[str], *, to: str, ev: Rec | None) -> str:
+    """Mention items at `to`, or make it their main place when the call rests on words (`ev`); the caller checked them."""
+    added = [x for x in labels if to not in draft.places(x)]
     for x in labels:
-        set_places(draft, x, draft.places(x) + [to])
+        set_places(draft, x, draft.places(x) + ([to] if x in added else []), main=to if ev else draft.main(x))
+    draft.n_added += len(added)
+    if ev is None:
+        return f"Also mentioned {len(labels)} item(s) ({listed(labels, 6)}) at {draft.name(to)}"
+    return (f"Made {draft.name(to)} the main place of {len(labels)} item(s) ({listed(labels, 6)}); their old main place keeps a mention "
+            f"({rested_on(ev)})")
+
+
+def sits_nowhere(draft: Draft, t: str, labels: list[str]) -> list[str]:
+    """The items of a customer's add_place that sit nowhere now: placed nowhere, or known and not in the placements. An R item placed
+    as its pass/fail twin is refused: the twin is the item that is placed."""
+    out: list[str] = []
+    for x in labels:
+        twin = text(draft.items_info.get(x, {}), "twin")
+        if x not in draft.placements and twin in draft.placements:
+            raise Refuse(f"{t}: {x} is placed as its pass/fail twin {twin}; send {twin}")
+        if (x in draft.placements and not draft.places(x)) or (x not in draft.placements and x in draft.items_info):
+            out.append(x)
+    return out
+
+
+def place_nowhere(draft: Draft, labels: list[str], *, to: str) -> str:
+    """The customer puts items that sat nowhere at `to`, which becomes their main place."""
+    for x in labels:
+        draft.placements[x] = {"places": [to], "main": to, "status": "", "reason": ""}
     draft.n_added += len(labels)
-    return f"Also placed {len(labels)} {plural(len(labels))} ({listed(labels, 6)}) at {draft.name(to)}"
+    return f"Placed {len(labels)} item(s) ({listed(labels, 6)}) at {draft.name(to)}, where they are answered in full"
 
 
-def check_can_add(draft: Draft, t: str, labels: list[str], *, to: str) -> None:
-    """Each item sits somewhere now, not at `to`, and not at "whole" (which stands alone)."""
+def main_words(draft: Draft, a: Rec, *, to: str) -> Rec | None:
+    """The verified buyer's words of an add_place that makes `to` the main place; None when it only mentions the items there."""
+    t = "add_place"
+    if "main" not in a:
+        if "buyer_words" in a:
+            raise Refuse(f"{t}: buyer_words is only for main: true")
+        return None
+    if a["main"] is not True:
+        raise Refuse(f"{t}: main must be true, or left out")
+    return authority(draft, t, a, missing=f"making {to} the main place needs the buyer's words that say the items are answered there, "
+                                           'copied exactly ("buyer_words"); to mention them there only, leave main out')
+
+
+def check_can_add(draft: Draft, t: str, labels: list[str], *, to: str, main: bool) -> None:
+    """Each item sits somewhere now, not at "whole" (which stands alone), and not at `to` already: as its main place when `to` is to
+    become it, at all when the item is only to be mentioned there."""
     nowhere = [x for x in labels if not draft.places(x)]
     if nowhere:
         raise Refuse(f"{t}: {', '.join(nowhere)} sit(s) nowhere now, so there is no place to add to. "
                      "Settle the finding another way, or ask the customer")
-    there = [x for x in labels if to in draft.places(x)]
-    if there:
-        raise Refuse(f"{t}: {', '.join(there)} already sit(s) at {draft.name(to)}; nothing was applied. Send only items that do not sit there")
-    if to == WHOLE:
-        multi = [x for x in labels if draft.places(x)]
-        raise Refuse(f'{t}: "whole" stands alone, but {", ".join(multi)} already sit(s) at another place. Send to as a part key')
+    if main:
+        there = [x for x in labels if draft.main(x) == to]
+        if there:
+            raise Refuse(f"{t}: {draft.name(to)} is already the main place of {', '.join(there)}; nothing was applied. "
+                         "Send only items whose main place is elsewhere")
+    else:
+        there = [x for x in labels if to in draft.places(x)]
+        if there:
+            raise Refuse(f"{t}: {', '.join(there)} already sit(s) at {draft.name(to)}; nothing was applied. Send only items that do not sit there")
     whole = [x for x in labels if WHOLE in draft.places(x)]
     if whole:
         raise Refuse(f'{t}: {", ".join(whole)} sit(s) at "whole", which stands alone, so no part can be added. Settle the finding another way')
@@ -512,64 +589,146 @@ def remove_place(draft: Draft, a: Rec) -> str:
         raise Refuse(f'{t}: from {frm!r} is not a part, a group or "whole". Choose one of: {", ".join(draft.targets())}')
     check_unknown(draft, t, labels)
     check_placed_at(draft, t, labels, frm=frm)
-    alone = [x for x in labels if len(draft.places(x)) < 2]
-    if alone:
-        raise Refuse(f"{t}: {', '.join(alone)} {'has' if len(alone) == 1 else 'have'} no other place: use move_items, or ask the customer")
-    ev = verified_words(draft, t, a, missing="taking an item out of a part needs the buyer's words that show it does not belong there, copied exactly "
-                                     '("buyer_words"). When the documents do not settle it, ask the customer, or leave the item where it is')
+    mains = [x for x in labels if draft.main(x) == frm]
+    if mains:
+        raise Refuse(f"{t}: {frm} is the main place of {', '.join(mains)}; move the main place with move_items and the buyer's words, or leave it")
+    ev = authority(draft, t, a, missing="taking an item out of a part needs the buyer's words that show it does not belong there, copied exactly "
+                                '("buyer_words"). When the documents do not settle it, ask the customer, or leave the item where it is')
     for x in labels:
-        set_places(draft, x, [p for p in draft.places(x) if p != frm])
+        set_places(draft, x, [p for p in draft.places(x) if p != frm], main=draft.main(x))
         draft.moved.add(x)
     draft.n_removed += len(labels)
     draft.evidence = ev
-    return f"Took {len(labels)} {plural(len(labels))} ({listed(labels, 6)}) out of {draft.name(frm)} (the buyer's words: \"{ev['buyer_words']}\")"
+    return f"Took {len(labels)} {plural(len(labels))} ({listed(labels, 6)}) out of {draft.name(frm)} ({rested_on(ev)})"
 
 
 # ---- asking, leaving, reading
 def ask_customer(draft: Draft, a: Rec) -> str:
     t = "ask_customer"
-    q, kind = a["question"], a["kind"]
-    if draft.findings[text(a, "finding")].get("answer"):
-        raise Refuse(f"{t}: the customer already answered this finding: settle it by their answer with the other tools, or call no_change with the reason")
-    if kind != "part":
-        raise Refuse(f'{t}: kind must be "part" (the options are keys of parts of the outline); got {kind!r}')
-    opts = check_options(draft, t, a["options"])
     f = draft.findings[text(a, "finding")]
-    check_same_choice(draft, t, opts=opts, finding=text(f, "id"))
-    question = check_question(t, q)
-    check_names_no_option(draft, t, question, opts=opts)
+    if f.get("answer"):
+        raise Refuse(f"{t}: the customer already answered this finding: settle it by their answer with the other tools, or call no_change with the reason")
+    question = check_ask_text(t, a)
+    sides = check_sides(draft, t, a["buyer_words"])
+    options = check_option_shapes(t, a["options"])
+    dids = check_option_changes(draft, t, f, options=options)
+    check_same_choice(draft, t, options=options, finding=text(f, "id"))
     if any(x["finding"] == f["id"] for x in draft.questions):
         raise Refuse(f"{t}: finding {f['id']} already has a question; one question per finding")
-    f["state"], f["reason"] = "asked", text(a, "reason").strip()
-    draft.questions.append({"question": question, "kind": "part", "options": [{"key": o, "label": draft.option_label(o)} for o in opts],
-                            "finding": f["id"], "reason": text(a, "reason").strip()})
-    return f"Asked the customer: {question} Options: {', '.join(opts)}"
+    reason = text(a, "reason").strip()
+    f["state"], f["reason"] = "asked", reason
+    draft.questions.append({"finding": f["id"], "question": question, "found": text(a, "found").strip(), "buyer_words": as_list(sides),
+                            "why_open": text(a, "why_open").strip(),
+                            "options": [{"key": str(i), "text": text(o, "text").strip(), "change": o["change"], "did": did}
+                                        for i, (o, did) in enumerate(zip(options, dids), 1)],
+                            "reason": reason})
+    return f"Asked the customer: {question} Options: " + "; ".join(f"{i} {text(o, 'text').strip()}" for i, o in enumerate(options, 1))
 
 
-def check_options(draft: Draft, t: str, opts: Json) -> list[str]:
-    """2 to 12 different keys of parts of the outline."""
-    if not isinstance(opts, list) or any(not isinstance(x, str) for x in opts):
-        raise Refuse(f"{t}: options must be a list of part keys")
-    names = labels_of(opts)
-    if not 2 <= len(names) <= 12:
-        why = ("; with one option, there is nothing to ask: go on with it" if len(names) == 1
-               else "; with none, there is nothing to ask" if not names else "; keep the 12 most likely")
-        raise Refuse(f"{t}: options: give 2 to 12 part keys to choose between, not {len(names)}{why}")
-    rep = [o for o in dict.fromkeys(names) if names.count(o) > 1]
-    if rep:
-        raise Refuse(f"{t}: options: {', '.join(rep)} given twice; every option must be different")
-    unknown = [o for o in names if not draft.part(o)]
-    if unknown:
-        raise Refuse(f"{t}: options: no part {', '.join(repr(u) for u in unknown)}; use part keys of the outline ({', '.join(draft.keys())})")
-    return names
+def check_ask_text(t: str, a: Rec) -> str:
+    """The question, what was found and why the documents do not settle it. Returns the question."""
+    question = check_question(t, a["question"])
+    for name in ("found", "why_open"):
+        v = a[name]
+        if not isinstance(v, str) or not v.strip():
+            raise Refuse(f"{t}: {name} must be a non-empty text")
+        if not 10 <= len(v.strip()) <= 400:
+            raise Refuse(f"{t}: {name}: it is {len(v.strip())} characters; give 10 to 400")
+    return question
 
 
-def check_same_choice(draft: Draft, t: str, *, opts: list[str], finding: str) -> None:
-    """A choice between these parts is asked once: another finding that ends in the same options waits on the same answer."""
+def check_sides(draft: Draft, t: str, words: Json) -> list[Rec]:
+    """The buyer's words on each side: 1 to 4 exact quotes, each found in the buyer's documents. Returns [{"words", "found_in"}]."""
+    if not isinstance(words, list) or not 1 <= len(words) <= 4 or any(not isinstance(w, str) for w in words):
+        raise Refuse(f"{t}: buyer_words must be a list of 1 to 4 exact quotes from the buyer's documents, the words on each side")
+    out: list[Rec] = []
+    for n, w in enumerate(words, 1):
+        ok, ref = draft.find_quote(w)
+        if not ok:
+            raise Refuse(f"{t}: buyer_words {n}: {ref}")
+        out.append({"words": str(w).strip(), "found_in": ref})
+    return out
+
+
+def check_option_shapes(t: str, opts: Json) -> list[Rec]:
+    """2 to 4 options, each exactly a text and a change (a call, or null); at most one null; no two the same change."""
+    objs = [o for o in opts if isinstance(o, dict)] if isinstance(opts, list) else []
+    if not isinstance(opts, list) or len(objs) != len(opts) or not 2 <= len(objs) <= 4:
+        raise Refuse(f'{t}: options must be 2 to 4 objects {{"text": ..., "change": a tool call or null}}; got {len(objs)}')
+    for i, o in enumerate(objs, 1):
+        if set(o) != {"text", "change"}:
+            raise Refuse(f"{t}: option {i}: fields are text and change, nothing else")
+        n = len(o["text"].strip()) if isinstance(o["text"], str) else 0
+        if not 10 <= n <= 200:
+            raise Refuse(f"{t}: option {i}: text is {n} characters; give 10 to 200 saying what choosing it means")
+    check_distinct(t, objs)
+    return objs
+
+
+def check_distinct(t: str, objs: list[Rec]) -> None:
+    """At most one option keeps the outline as it is, and no two make the same change."""
+    nulls = sum(1 for o in objs if o["change"] is None)
+    if nulls > 1:
+        raise Refuse(f"{t}: options: at most one option keeps the outline as it is (change null); {nulls} do")
+    seen: dict[str, int] = {}
+    for i, o in enumerate(objs, 1):
+        c = canonical(o["change"])
+        if o["change"] is not None and c in seen:
+            raise Refuse(f"{t}: options {seen[c]} and {i} make the same change; every option must differ")
+        seen.setdefault(c, i)
+
+
+def canonical(change: Json) -> str:
+    """A change as canonical JSON: two changes are the same when these are."""
+    return json.dumps(change, sort_keys=True, ensure_ascii=False)
+
+
+def check_option_changes(draft: Draft, t: str, f: Rec, *, options: list[Rec]) -> list[str]:
+    """Each option's change acts on the finding, applies to a copy of the draft and changes it. Returns what each did ("" for null)."""
+    dids: list[str] = []
+    for i, o in enumerate(options, 1):
+        did, fault = option_fault(draft, f, o["change"], why=text(o, "text").strip())
+        if fault:
+            raise Refuse(f"{t}: option {i}: {fault}")
+        dids.append(did)
+    return dids
+
+
+def option_fault(draft: Draft, f: Rec, change: Json, *, why: str) -> tuple[str, str]:
+    """Try one option's change on a copy of the draft, with the finding open there and the option's text `why` as the reason:
+    (what it did, "") or ("", why it does not apply). A null change keeps the outline as it is: ("", "")."""
+    if change is None:
+        return "", ""
+    tool = change.get("tool") if isinstance(change, dict) else change
+    if not isinstance(change, dict) or not isinstance(tool, str) or tool not in EDIT_TOOLS:
+        return "", (f"change: {tool!r} is not an edit tool; use one of {', '.join(EDIT_TOOLS)}, or null to keep the outline as it is")
+    if "finding" in change or "reason" in change:
+        return "", "change must not carry finding or reason: they are this question's"
+    about = strs(f, "parts") + strs(f, "labels")
+    if not any(v in about for k in ACTS_ON for v in [text(change, k), *strs(change, k)] if v):
+        return "", (f"change acts on none of the parts or items of finding {f['id']} ({', '.join(about) or 'none'}); "
+                    "a choice must settle this finding")
+    d2 = draft.trial()
+    d2.findings[text(f, "id")]["state"] = "open"
+    try:
+        rec = check_call(d2, {**change, "finding": text(f, "id"), "reason": why})
+        did = TOOLS[tool](d2, rec)
+    except Refuse as e:
+        return "", f"its change would be refused: {e}"
+    d2.check_invariants()
+    if d2.snapshot() == draft.snapshot():
+        return "", "its change leaves the outline as it is; use change null for that option"
+    return did, ""
+
+
+def check_same_choice(draft: Draft, t: str, *, options: list[Rec], finding: str) -> None:
+    """A choice is asked once: another finding whose options make the same changes waits on the same answer."""
+    mine = {canonical(o["change"]) for o in options if o["change"] is not None}
     for x in draft.questions:
-        if x["finding"] != finding and {text(o, "key") for o in recs(x, "options")} == set(opts):
-            raise Refuse(f"{t}: the customer is already asked to choose between {', '.join(opts)} (finding {x['finding']}); "
-                         "one question per choice. This finding waits on the same answer: call no_change for it with that as the reason.")
+        theirs = {canonical(o.get("change")) for o in recs(x, "options") if o.get("change") is not None}
+        if x["finding"] != finding and theirs == mine:
+            raise Refuse(f"{t}: the customer is already asked the same choice (finding {x['finding']}); one question per choice. "
+                         "This finding waits on the same answer: call no_change for it with that as the reason.")
 
 
 def check_question(t: str, q: Json) -> str:
@@ -585,13 +744,40 @@ def check_question(t: str, q: Json) -> str:
     return q
 
 
-def check_names_no_option(draft: Draft, t: str, q: str, *, opts: list[str]) -> None:
-    """The question does not name an option by its key or its title: the card shows every option."""
-    for o in opts:
-        for nm in (o, text(draft.need(o), "title")):
-            if re.search(r"(?<![\w.-])" + re.escape(nm) + r"(?![\w-])", q, re.I):
-                raise Refuse(f"{t}: question: must not name the option {nm}; the card shows every option, so ask without listing them, "
-                             'for example "Which part answers this?"')
+def set_guidance(draft: Draft, a: Rec) -> str:
+    """The customer's words become guidance for the plan of a part, of every part of a group, or of every part."""
+    t, fid = "set_guidance", text(a, "finding")
+    if text(draft.findings[fid], "check") != "I":
+        raise Refuse(f"{t}: only for a finding of check I (an instruction of the customer): the customer's words are the guidance; "
+                     "settle this finding another way")
+    p = a["part"]
+    if not isinstance(p, str) or p not in draft.targets():
+        raise Refuse(f"{t}: part {p!r} is not a part, a group or \"whole\". Choose one of: {', '.join(draft.targets())}")
+    name = guided_name(draft, p)
+    if any(c.get("tool") == t and c.get("finding") == fid and c.get("guidance") == p for c in draft.changes):
+        raise Refuse(f"{t}: {name} already follows instruction {fid}; nothing was applied")
+    head = "Every part" if p == WHOLE else f"Every part of {name}" if p in draft.group_keys() else name
+    return f"{head} will follow the customer's instruction {fid} when its plan is written"
+
+
+def done(draft: Draft, a: Rec) -> str:
+    """An instruction of the customer is carried out: its finding is fixed with the reason. Only after a change for it, unless it is
+    one handed back on an outline made again (`again`), which may already hold; one handed back that guided a plan then
+    (`guided_before`) must guide one in this outline first."""
+    fid = text(a, "finding")
+    f = draft.findings[fid]
+    if text(f, "check") != "I":
+        raise Refuse("done: only for a finding of check I (an instruction of the customer); settle this finding with the tools, or no_change")
+    mine = [text(c, "tool") for c in draft.changes if c.get("finding") == fid]
+    if not f.get("again") and not any(t in CHANGED for t in mine):
+        raise Refuse(f"done: no change has been applied for {fid} yet; carry the instruction out with the tools first, or call no_change "
+                     "with what stops it and what the customer could ask for instead")
+    if strs(f, "guided_before") and "set_guidance" not in mine:
+        raise Refuse(f"done: instruction {fid} guided the plan of {'; '.join(strs(f, 'guided_before'))} on the earlier outline and guides "
+                     "nothing in this one; call set_guidance on the part, group or \"whole\" of this outline it belongs to, then done; or "
+                     "call no_change with the reason it no longer applies")
+    f["state"], f["reason"] = "fixed", text(a, "reason").strip()
+    return f"Carried out the customer's instruction {fid}: {text(a, 'reason').strip()}"
 
 
 def no_change(draft: Draft, a: Rec) -> str:
@@ -614,5 +800,5 @@ def read_section(draft: Draft, a: Rec) -> str:
 TOOLS: dict[str, Tool] = {
     "merge_parts": merge_parts, "move_part": move_part, "move_items": move_items, "add_place": add_place, "remove_place": remove_place,
     "set_returned_as": set_returned_as, "add_part": add_part, "remove_part": remove_part, "ask_customer": ask_customer,
-    "no_change": no_change, "read_section": read_section,
+    "set_guidance": set_guidance, "done": done, "no_change": no_change, "read_section": read_section,
 }

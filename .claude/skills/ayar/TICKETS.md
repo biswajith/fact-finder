@@ -93,7 +93,7 @@ the model writes one row per event, and code checks its date and time against th
 
 1. Read the conflict in `build/conflicts.json` (or `state.py ... conflicts` for the ones derived from Q facts, whose
    IDs start `q:`). Two conflicts can have the same title: pick by `description`, which quotes the later unit's
-   words, and by `fact_ids`. Note `origin` (check, xref, relate, ladder, pair, consistency, key, raised: D 7.36), `reason`,
+   words, and by `fact_ids`. Note `origin` (check, xref, relate, ladder, pair, consistency, key, raised: D 7.36; team: D 7.5), `reason`,
    `description`, `fact_ids` and `doc_id`.
 2. By origin:
    - **ladder** or **relate**: a later document's unit was related to an earlier fact. The `description` quotes the
@@ -116,6 +116,10 @@ the model writes one row per event, and code checks its date and time against th
    - **consistency**: raised when a fact was added or edited, at 0.7 or more against the 8 closest facts
      (`src/fact_extractor/ledger/consistency.py:32` `MAX_RELATED = 8`; D 11.1). Same rule as pair.
    - **raised**: the chat or a person raised it. For the chat, go to T5.
+   - **team**: a document added after the bid team set a value or edited a fact gives another (D 7.5): **BY DESIGN**
+     (E32). `reason` is `team <entry id>`: that line of `ledger/corrections.jsonl` is the team's change, with who, when
+     and why. Issued on a later day than the change, the app chose "Use the document" itself (a `resolve` with source
+     `document`); otherwise it waits for a person.
 3. **"It missed a conflict."**
    - Below level 1 nothing replaces anything automatically, and a lower level never changes a higher one (D 7.3): look
      for an open conflict instead of a replacement.
@@ -183,7 +187,7 @@ the model writes one row per event, and code checks its date and time against th
 3. **Read twice?** A result is found again by doc_id, sha256 and version
    (`src/fact_extractor/store/results.py:3-4` `found by the document's ID`). It is read again only when: the bytes
    differ (a new sha256), `--refresh` was passed, the pipeline version changed
-   (`src/fact_extractor/extract/pipeline.py:60` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
+   (`src/fact_extractor/extract/pipeline.py:64` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
 4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
@@ -321,7 +325,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
 ## T11 "My bid disappeared" or "the page image is blank"
 
 1. **The bid is gone.** `GET /api/status` gives `runs_folder`. The default is `runs`, relative to where the server was
-   started (`src/fact_extractor/settings.py:25` `DEFAULT_RUNS_DIR = "runs"`), or `FACT_EXTRACTOR_RUNS`, or `--runs`.
+   started (`src/fact_extractor/settings.py:24` `DEFAULT_RUNS_DIR = "runs"`), or `FACT_EXTRACTOR_RUNS`, or `--runs`.
    Another folder than the one holding the bid: **NOT APP: deployment.** The folder is right and `_bids/<bid>/` is
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored

@@ -21,6 +21,8 @@ const STATUS: Record<string, { label: string; tone: Tone }> = {
   open: { label: 'Open', tone: 'bad' },
   resolved: { label: 'Resolved', tone: 'ok' },
   decided: { label: 'Set by you', tone: 'info' },
+  under_review: { label: 'Under review', tone: 'warn' }, // a document read after the team's change gives another value
+  several: { label: 'Several values', tone: 'neutral' }, // one buyer document gives the key a value per thing it names
 };
 
 /** A status other than "valid" as a chip; a fact or value with nothing to say shows nothing. */

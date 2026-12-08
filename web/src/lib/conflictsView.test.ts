@@ -29,6 +29,7 @@ describe('filterConflicts', () => {
 describe('words', () => {
   it('names an origin, and an unknown one by its own name', () => {
     expect(originLabel('key')).toBe('Value');
+    expect(originLabel('team')).toBe('Team correction');
     expect(originLabel('other')).toBe('other');
   });
 

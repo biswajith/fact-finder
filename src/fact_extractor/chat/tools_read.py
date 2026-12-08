@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from collections.abc import Callable, Sequence
 
+from ..bid.keys import SEVERAL
 from ..domain import names as N
 from ..domain.categories import CATEGORIES, FLAGS
 from ..domain import words
@@ -224,7 +225,9 @@ def _sources(state: State, documents: Documents, ids: Sequence[str]) -> list[Jso
     return out
 
 
-_WHY = {"open": "disagrees: a person must choose", "outranked": "weaker source", "placeholder": "replaced by a stated date"}
+_WHY = {"open": "disagrees: a person must choose", "outranked": "weaker source", "placeholder": "replaced by a stated date",
+        SEVERAL: "one buyer document gives this key several values, one per thing it names there: listed, not a dispute"}
+_SET_BY = {"ui": "the bid team", "chat": "the chat"}
 
 
 def _others(v: Rec, state: State, *, documents: Documents, full: bool) -> Rec:
@@ -242,13 +245,44 @@ def _others(v: Rec, state: State, *, documents: Documents, full: bool) -> Rec:
     if listed:
         out["also_stated"] = listed
     if v["earlier"]:
-        out["earlier_values"] = [e["value"] for e in recs(v, "earlier")]
+        out["earlier_values"] = [_earlier(e) for e in recs(v, "earlier")]
     return out
+
+
+def _earlier(e: Rec) -> Json:
+    """A value the key had before: who set it, when and why, and the document that retired it (a team value)."""
+    row: Rec = {"value": e["value"], "set_by": _SET_BY.get(text(e, "source"), "the documents")}
+    if text(e, "at"):
+        row["on"] = text(e, "at")[:10]
+    if text(e, "reason"):
+        row["why"] = text(e, "reason")
+    if text(e, "retired_by"):
+        row["retired_by"] = text(e, "retired_by")
+    return row
+
+
+def _review(v: Rec, state: State) -> Rec:
+    """The open team conflict a value under review waits on: its ID and title, and the value the document gives."""
+    c = state.conflict(text(v, "review"))
+    if c is None:
+        return {}
+    opts = recs(c, "options")
+    return {"under_review": {"conflict_id": c["id"], "title": c["title"], "document_value": text(opts[0], "text") if opts else ""}}
 
 
 NEEDS_REVIEW_NOTE = ("A value with status needs_review is in an open conflict, and the value shown is only the one picked for now. "
                      "When the customer chooses a value, call set_value with kind decision and that value, even when it is the "
                      "value shown: that settles it and closes the conflict.")
+UNDER_REVIEW_NOTE = ("A value with status under_review is the bid team's own value, and a document read after the team set it "
+                     "gives another (under_review names the conflict and the document's value). The team's value holds until "
+                     "someone chooses on that conflict with resolve_conflict: Use the document (Use the documents when they "
+                     "give more than one value), Keep ours, or Ask the buyer. "
+                     "Setting the team's value again with set_value is the same as Keep ours: it resolves that conflict.")
+SEVERAL_NOTE = ("A value with status several has no single value: one buyer document gives the key several values, one per thing "
+                "it names there (each part, lot or item), listed in other_values. It is not a dispute; when the customer asks, "
+                "say which value goes with which thing, and ask which thing they mean before setting one.")
+_TO_SETTLE = ("needs_review", "under_review")  # `open`: the values a person must settle
+_NOTES = {"needs_review": NEEDS_REVIEW_NOTE, "under_review": UNDER_REVIEW_NOTE, "several": SEVERAL_NOTE}
 
 
 def value_view(v: Rec, state: State, documents: Documents, *, full: bool = True) -> Rec:
@@ -258,6 +292,8 @@ def value_view(v: Rec, state: State, documents: Documents, *, full: bool = True)
         out["status"] = v["status"]
     if v["reason"]:
         out["why"] = v["reason"]
+    if v["status"] == "under_review":
+        out.update(_review(v, state))
     out.update(_others(v, state, documents=documents, full=full))
     if full:
         out["sources"] = _sources(state, documents, strs(v, "fact_ids"))
@@ -278,7 +314,7 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
         want = {k.strip().lower() for k in a.keys}
         rows = [v for v in rows if v["key"] in want]
     if a.open is True:
-        rows = [v for v in rows if v["status"] == "needs_review"]
+        rows = [v for v in rows if v["status"] in _TO_SETTLE]
     query = search_terms(a.query or "")
     if query:
         scored = [(len(query & search_terms(f"{text(v, 'key').replace('-', ' ').replace('.', ' ')} {text(v, 'value')}")), v)
@@ -290,9 +326,11 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
         out["more"] = len(rows) - MAX_VALUES
     if not rows:
         out["note"] = "No keyed value matches. A value without a key is in the facts: use search."
-    if any(v["status"] == "needs_review" for v in rows[:MAX_VALUES]):
-        out["note"] = NEEDS_REVIEW_NOTE
+    notes = [note for status, note in _NOTES.items() if any(v["status"] == status for v in rows[:MAX_VALUES])]
+    if notes:
+        out["note"] = " ".join(notes)
     return out
+
 
 
 # --- names ----------------------------------------------------------------------------------------------

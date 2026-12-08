@@ -229,7 +229,7 @@ def picked_prompt(option: str, label: str) -> str:
 def outline_picked_prompt(outline_id: str, question: Rec, option: Rec) -> str:
     """What the answer is sent when it is a click on a button of an outline's open question: which outline, question and option."""
     return fill(OUTLINE_PICKED_PROMPT, outline_id=outline_id, question=text(question, "question"), finding=text(question, "finding"),
-                option=text(option, "key"), label=text(option, "label"))
+                option=text(option, "key"), label=text(option, "text"))
 
 
 def is_no_revision(steps: Sequence[Step], done: Sequence[int] | None, revise: Sequence[str] | None) -> bool:

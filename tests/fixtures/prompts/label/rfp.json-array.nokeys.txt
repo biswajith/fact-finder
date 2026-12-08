@@ -8,5 +8,5 @@ label is one of:
 - = when the unit only continues, qualifies, or repeats the point of a unit shortly before it;
 - - when the unit states no point.
 A unit that makes two separate points of two categories gets the main one in label and the other in also. This is rare; also is empty otherwise.
-flags is a list of any of: post-award, risk, unclear. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
+flags is a list of any of: post-award, risk, unclear, example. Decide each flag for each unit on its own. Units labelled = or - carry no flags.
 Read each unit with the units around it before you label it.

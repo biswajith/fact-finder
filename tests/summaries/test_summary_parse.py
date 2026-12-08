@@ -58,6 +58,13 @@ def test_a_fact_read_off_a_picture_is_marked_and_the_prompt_says_to_cite_it():
     assert "(from a picture)" in S.system_for(S.REQUIREMENTS) and "cite it there" in S.system_for(S.REQUIREMENTS)
 
 
+def test_an_example_is_marked_as_not_a_requirement():
+    rule = {"fact_id": "a", "text": "Name each file by its part.", "citations": [{"id": "p2.3"}], "flags": ["mandatory"]}
+    sample = {"fact_id": "b", "text": "A file is named Part-2.pdf.", "citations": [{"id": "p2.4"}], "flags": ["example"]}
+    assert S.brief_task([rule, sample]).splitlines()[2:] == [
+        "1|Name each file by its part.", "2|A file is named Part-2.pdf. (an example, not a requirement)"]
+
+
 def test_key_dates_have_their_own_prompt():
     from fact_extractor.summaries.prompt import DATES_SYSTEM
 
