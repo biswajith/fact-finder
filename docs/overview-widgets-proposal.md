@@ -1,7 +1,10 @@
 # Overview widgets: design
 
 First version, 2026-12-03; revised the same day so the reader sees the facts a widget uses, not its filter. Accepted the
-same day; the first slice is built (see "Build plan"). A clickable mock is in `web/mock` (`/bids/durham/board`, `/library`).
+same day; the first slice is built (see "Build plan").
+
+> **Status 2026-12-08:** profiles, suggestions, planned widgets and a code-built "changes" shape are built, and the chat can add, hide, show and move cards (DECISIONS 10.11, 14.12, 14.16). Still not built: a library page of its own, columns edited by hand, selection by meaning.
+ A clickable mock is in `web/mock` (`/bids/durham/board`, `/library`).
 
 ## The idea
 
@@ -103,7 +106,7 @@ what makes it reasonable to hide the filter.
 A **profile** (bid manager, bid writer, or one the team saves) lists definitions in order with widths. A new bid takes the
 profile's layout; the reader can still move, hide and add. The profile is chosen by the reader, not guessed.
 
-The model does not rearrange the Overview per bid. Fixed rows were chosen so the screen has the same shape for every RFP
+Until 2026-12-08 the model did not rearrange the Overview per bid; since then it lays out a new bid's first Overview only (DECISIONS 10.11), and the rest of this paragraph holds for every other case. Fixed rows were chosen so the screen has the same shape for every RFP
 (DECISIONS 10.1): a layout that moves on its own loses that. At most, the model may *suggest* widgets a bid seems to need
 ("this bid has 40 insurance facts; add Insurance and bonds?"), and the reader accepts or not.
 

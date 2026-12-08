@@ -15,7 +15,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log ([CHAT.md](CHAT.md)) |
 | `src/fact_extractor/summaries/` | The summaries behind the Overview, the Overview widgets (DEFINE, REFINE, writing them), and the write-ups the chat writes on request |
 | `src/fact_extractor/matrix/` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions (ledger `matrix` entries), the buyer's workbook. Design: `compliance-matrix-proposal.md` |
-| `web/src/` | The app: one folder per page (`overview/`, `facts/`, `matrix/`, `outline/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
+| `web/src/` | The app: one folder per page (`home/`, `overview/`, `facts/`, `matrix/`, `outline/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), the Bids-page chat (`homechat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
 | `web/mock/` | The approved mocks, kept as design references (`npm --prefix web run mock`) |
 | `web/e2e/` | Playwright specs against a scripted server: 21 specs covering the bids list, intake, facts, matrix, the response outline, Overview widgets and charts, pictures, the chat, changes and the developer page |
@@ -34,13 +34,14 @@ React Router URLs. The server serves `index.html` for any path that is not under
 
 | URL | Page | What it shows |
 | --- | --- | --- |
-| `/` | Bids | The bids in a table: name, customer, due, documents, facts, status (Documents or Read), changed. Search. New bid |
+| `/` | Home | A greeting, the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
+| `/bids` | Bids | The full list: search, status and due filters, saved views, sort, grouping by due window, a pin star on each row, and multi-select "Ask about these" (5 at most). New bid. Header tabs outside a bid: Home, Bids (count), Widget library; inside a bid the header reads "Bids / <bid>" |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
-| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then the cards in two columns: Key dates as a timeline (the next day marked) and a card for each summary section. Every card, summary or widget, is drawn the same way: title and status, a ⋯ menu (Hide, and a widget's own actions), its rows (four, then "Show N more rows"), the tables its rows cite listed once, and one footer line with what was checked and its link. A view picker (All, Bid, After award) and Update summaries. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses, corrects them in words, and can try it after each correction to see what it writes) or take one from the library (DECISIONS 14.11, 14.12) |
+| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then, on an Overview the assistant laid out, the arrangement bar (below), then the cards in two columns: Key dates as a timeline (the next day marked) and a card for each summary section. Every card, summary or widget, is drawn the same way: title and status, a ⋯ menu (Hide, and a widget's own actions), its rows (four, then "Show N more rows"), the tables its rows cite listed once, and one footer line with what was checked and its link. A view picker (All, Bid, After award) and Update summaries. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses, corrects them in words, and can try it after each correction to see what it writes) or take one from the library (DECISIONS 14.11, 14.12). On a laid-out Overview a card the assistant added has an "Added by the assistant" mark, Gates, Submission and Key dates show "Always shown" and cannot be hidden, and a "What changed" card draws the documents' stored changes (the widget's `changes` shape, no model) |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
 | `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
-| `/bids/:bid/outline` | Response outline | The bid's latest response outline in full: a box to change it in words, the customer's instructions with Withdraw, its questions, open conflicts, packaging and sending, and the parts under their volume. 404 shows "Make the outline" |
+| `/bids/:bid/outline` | Response outline | The bid's latest response outline in two panes: the outline's nav on the left, the selected view on the right (`?view=`, below). 404 shows "Make the outline" |
 | `/bids/:bid/conflicts` | Conflicts | One inbox for every origin |
 | `/bids/:bid/values` | Values | One current value per key |
 | `/bids/:bid/changes` | Changes | The activity feed, with Undo |
@@ -92,11 +93,37 @@ conflicts, and edit, delete, restore and "Ask in chat". A relation to an earlier
 list can be ungrouped. The chat panel can be dragged from its left edge (340 to 960 px, always leaving 320 px for the page; the width is kept
 in the browser).
 
+### Overview arrangement (the Overview the assistant lays out)
+
+For a bid whose Overview the assistant laid out (`GET /api/bids/{bid}/overview/arrangement` says `planned`), a bar above the cards shows what it did and lets the reader change it (`web/src/overview/ArrangementBar.tsx`, words in `lib/arrangementView.ts`; DECISIONS 10.11):
+- "Read as" a bid manager or a bid writer: reorders the cards, no model call (`PUT .../arrangement/role`); refused with 409 once the reader arranged by hand.
+- "Why these cards": the code-template line for each kept card, each card added and each card left off.
+- "Show the standard Overview" (and "the assistant's layout" to come back): `PUT .../arrangement/standard`.
+- After the reader arranges, a banner says so and the assistant only suggests: a card to show or a widget to add, each with Accept and Decline (`POST .../arrangement/suggestions/{id}`).
+- A bid the assistant did not lay out has none of this and looks as before.
+
 ### Response outline
 
 The bid's latest outline (`GET /bids/{bid}/outline`), the one the chat made last. The page never changes the outline itself: each
-button sends a chat message in the bid's one chat turn (the stream the docked chat shares), opens the chat (`?chat=1`), and shows
-the turn live on the page: its plan and tool steps, and the outline's numbered steps ("Step k of n: ...") each with the lines it said, the parts as they are found and a tick on each as it is written (`OutlineLive`, `lib/outlineProgress.ts`). The outline is read again when the turn ends.
+button sends a chat message in the bid's one chat turn (the stream the docked chat shares) and opens the chat (`?chat=1`). The
+outline is read again when the turn ends.
+
+**Two panes.** The left pane is the outline's nav: Needs you (open questions, open conflicts, items left out or not placed, with a
+count), Summary, Your instructions, the parts numbered under their volumes, forms and attachments, Whole response, Packaging and
+sending, and Left out (with its tabs: left out, needs no response, not criteria, not placed). The right pane shows the selected
+view, with a find box above the nav. The view is in the URL (`?view=needs`, `summary`, `instructions`, `all`, `whole`, `sending`,
+`drafting`, `fixed`, `part:<key>`, `leftout` with `tab=`), so a link and Back return to it; none, or one the outline lacks, opens
+what needs the user, or the summary when nothing does (`lib/outlinePageView.ts`: `viewParams`, `viewFromParams`). A part's view shows its
+**must-show headlines** (a short line each, from the plan step; the first clause of the point when a stored plan has none) with the
+full point on click, its items as **one line each** (the full text and the facts on click, in a drawer), and its risks and checks.
+"All items" is one table of every item.
+
+**Live drafting is in the same panes.** While `outline`, `answer_outline` or `edit_outline` runs, the `outline_build` events
+(CHAT.md; section 4 here) fill the nav and the views as they arrive (`outline/useLiveOutline.ts`, `DraftingView.tsx`): each part
+shows waiting, placing, writing, ready; "Drafting now" lists the turn's steps and lines; each finding is told as it moves (found,
+fixing, fixed or asking), naming the parts it touches. After the run, "What I fixed" and "What I left for you" list the repair, and
+each changed part carries a note. **The same notes show with no run**: `GET /api/bids/{bid}/outline` carries the stored repair
+record (`repair`), so they are there when the page is opened later. (`OutlineLive` and `PartSection` were removed, 2026-12-08.)
 
 - At the top: when it was made, its counts, and a notice when the bid changed since (`stale`): make it again from the chat.
 - "Change the outline": a box whose Send sends `Change the outline: <words>`. It is off while a turn runs, when the server has no
@@ -106,10 +133,10 @@ the turn live on the page: its plan and tool steps, and the outline's numbered s
 - The open questions, drawn by the same component as the chat's outline card (`chat/OutlineQuestions.tsx`), and the answered ones.
 - The open conflicts that hold an item, each a link to the Conflicts page; packaging and sending, with the due date and where it
   comes from.
-- The parts under their volume heading (with the rules for the whole volume), then the parts of no volume under "Parts". Each part:
+- A part's view (and, in the nav, the parts under their volume heading with the rules for the whole volume, then the parts of no volume under "Parts"). Each part:
   kind and whether it is the buyer's or proposed, limit, what it is for, the customer's instructions for it, the items answered in
   full there (with what to say), those only mentioned there (with where they are answered in full), what scores it, and the plan's
-  must-show points, risks and failed checks. A pass/fail condition is listed once, naming its requirement twin.
+  must-show points (headline, then the full point), risks and failed checks. A pass/fail condition is listed once, naming its requirement twin.
 - What applies to or is scored across the whole response; folds for left out, needs no response, not scoring criteria and not
   placed, each with its reason.
 - With no outline: "Make the outline" sends `Make an outline of the whole response.`
@@ -174,8 +201,8 @@ checked before it makes a path (`api/deps.py`).
 | Method and path | Does |
 | --- | --- |
 | `GET /status` | The model's name, whether a key is set, the runs folder |
-| `GET /bids`, `POST /bids` | List the bids; create one (name, deal_id, customer, due) |
-| `GET/PATCH/DELETE /bids/{bid}` | Read; change name, customer, due, team, precedence (a change to the precedence rebuilds the facts); delete (refused while a job runs) |
+| `GET /bids`, `POST /bids` | List the bids (each with `open_conflicts`, `state`: documents, reading or ready, its reading progress, a code-built `status_line` and `pinned`); create one (name, deal_id, customer, due) |
+| `GET/PATCH/DELETE /bids/{bid}` | Read; change name, customer, due, team, precedence (a change to the precedence rebuilds the facts), `pinned` (kept on the bid, shown on the home and the Bids list); delete (refused while a job runs) |
 | `POST /bids/{bid}/documents?name=` | Upload (the raw file is the body; type read from `name`; 413 over 100 MB) |
 | `PATCH/DELETE /bids/{bid}/documents/{no}` | Change a document's id, label, playbook, issue number, date, previous version, confirmed, speakers; remove it |
 | `GET /bids/{bid}/documents/{no}/lines` | The lines of a call, each with who speaks it |
@@ -198,11 +225,17 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
 | `POST /bids/{bid}/conflicts/{id}/resolve`, `/reopen` | Choose an option (`option`) or answer in your own words (`text`); reopen |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
-| `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change |
+| `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |
 | `GET /bids/{bid}/summaries`, `POST .../summaries/generate` | The summaries (and whether they are being written); queue sections to be written again |
 | `GET /bids/{bid}/timeline?fact_ids=` | 1 to 12 facts as dated rows in time order |
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |
+| `GET /briefing?since=` | "Since your last visit": lines built by code from stored data (documents read, dates an addendum moved, new open conflicts, bids due within 14 days, bids being read), each with the bid and where it leads. `since` is an ISO time (default: 7 days back); 400 for one that is not |
+| `GET/POST/DELETE /chat` | The Bids-page conversation; one message (`message`, `context`: 0 to 5 bid IDs, each once); clear it. The reply is a `text/event-stream` like the bid chat's, read only. 400 for an empty message, a repeated bid or more than 5; 404 for an unknown bid; 409 for a bid being read (CHAT.md section 12) |
+| `GET /bids/{bid}/overview/arrangement` | What the assistant laid out: `planned`, who and when, the role and the roles, `arranged_by_reader`, `standard`, the why lines, the cards left off, the current suggestions, and the cards that may not be hidden (`locked`); `{planned: false}` for a bid it did not lay out |
+| `PUT /bids/{bid}/overview/arrangement/role`, `.../standard` | Read the Overview as another role (409 once arranged by hand); show the standard Overview or the assistant's layout again. 404 for a bid not laid out |
+| `POST /bids/{bid}/overview/arrangement/suggestions/{id}` | Accept (`accept` true: the card is shown or added and the ledger keeps an `overview` entry from the page) or decline (not made again) a suggestion; 404 when it is not among the current ones |
+| `POST /bids/{bid}/overview/arrange` | Lay the Overview out now, as the first read does (one model call at most, a library pick). A bid already laid out is returned as it is; 409 for a bid being read, with no facts or arranged by hand; 400 with no model key |
 | `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview layout: two columns of card keys and the hidden ones (or the default, `saved` false); save it; reset it. The bid's widgets are cards too, by ID |
 | `GET /bids/{bid}/widgets`, `POST .../widgets` | The bid's widgets with what was written for each; add one (its own, or in the library and shown here), written in the background |
 | `POST /bids/{bid}/widgets/propose`, `/refine`, `/preview` | DEFINE a description; REFINE the facts in words (with the facts the correction left out and took in); the facts a scope selects. Nothing is stored |
@@ -244,13 +277,15 @@ pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the 
 | `error` | `message` | Something failed; the stream still ends with `done` |
 | `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.31) |
 
-The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The panel is `web/src/chat/`:
+The stream's shape is in `web/src/lib/chatEvents.ts`; it is not in the OpenAPI schema. The Bids-page chat (`POST /api/chat`) streams the same events except `plan`, `changed` and `conflict` (it changes nothing), and a `tool` event also carries the `bid` it looked in; `web/src/homechat/useHomeChatStream.ts` reads it with the bid chat's own reducers. The `outline_build` events are described in section 8.5 of `outline-how-it-works.md`; a `finding` event now also names the `parts` it touches. The panel is `web/src/chat/`:
 `useChatStream.ts` reads the stream, `PlanViews.tsx` draws the plan and its status (the steps done and not done, and in the tray each change the plan would make) and the report under a reply ("What changed"), and `Markdown.tsx` draws the reply with its
 `[[source:]]` (`SourceSnippet`), `[[timeline:]]` (`Timeline`), `[[summary:]]` (`WriteupBlock`) and `[[chart:]]` (`ChartBlock`) lines.
 
 The outline block (`OutlineBlock`) draws an `[[outline:ID]]` line from `GET /bids/{bid}/chat/outlines/{id}`: "Response outline" and what it is about, the parts in order (title, then in brackets its kind when it is not a plain section, "proposed" when the buyer did not prescribe it, "returned as <file>", the number of items answered there in full, and "{n} mentioned" when items answered in full elsewhere are mentioned there), one line of counts ("142 items · 3 left out · 5 for sending · 1 not placed", a zero count left out except the items; the items are the requirements and pass/fail conditions, a requirement that is also a pass/fail condition once, and evaluation statements are not counted; the card does not show the parts' `criteria` counts), the open questions (a question closed by an answer that changed nothing is no longer open), the answered questions ("Answered questions": each question and its answer, with "(left as it is)" when the answer changed nothing), the open conflicts that hold an item ("Open conflicts": "R1, R2 in <part titles>: <conflict title>", or "in an open conflict" instead of the title for one from a call or deal notes, each with an "Open in Conflicts" link to that conflict), a "Download outline" link to `.../outlines/{id}/outline.md`, and "Open the outline page" (`/bids/:bid/outline`). The wording is in `lib/outlineView.ts`; the questions are drawn by `OutlineQuestions`, which the outline page uses too. Each open question is a group named by its question text, in the region "Open questions". When the server says the outline is `answerable` (only the bid's latest, made since questions carry their changes) and the card is drawn in the chat panel, the group is the chat's own question card (`AskCard`): up to three lines that explain the question ("What was found", "The buyer's words", each quoted, and "Why it is open"; an empty one is left out), a button for each option's `label` (the option's text, saying what choosing it means), with what it does to the outline (`did`) under an option that changes it, and "None of these". A click sends the label as the message with `outline_choice` (`outline_id`, the question's `finding`, the option's `key`) in the POST body instead of `choice`; "None of these" only puts the cursor in the message box. The buttons are off while a turn runs. Otherwise (not `answerable`, or drawn outside the panel) the questions are text with their option labels. The panel gives the card its two actions through `outlineAnswering.ts`. When a turn ends, the outline queries are refetched, so an older card loses its buttons once a newer outline exists.
 
 A long tool (the outline takes minutes) sends `progress` events (`name`, `text`) before its own `tool` event. Every line of the turn is kept in order in the pending reply (the outline page draws them all as steps). While the turn streams, the panel shows the latest line under the working spinner, as a polite status named "Progress" ("Making the outline: Step 3 of 6: Placing each requirement in a part"); each line replaces the last, and the line goes when that tool's `tool` event arrives. It is kept in the pending reply only, never in the stored message.
+
+**The home chat dock** (`web/src/homechat/`). On every page outside a bid (home, Bids) the Assistant button opens the Bids-page chat in the same dock as a bid's chat (`chat/ChatDock.tsx`), and the home page has its composer in the page. A context bar above the message box holds one chip per bid in the context (an ✕ takes one out); "+ Add narrative proposal" opens a picker, and typing `@` offers bids by name. At most 5; a bid being read cannot be added. Each row of the Bids list can be added with "Ask about these". When the context changes mid-conversation a divider says so ("Now about ..."). An answer's `[[source:BID/FACT]]` draws a cite chip that opens the fact in its bid; `[[open:BID]]` draws an "Open <bid>" link. Inside a bid the docked chat is the bid's own chat and shows its bid as a locked chip (display only). The conversation is the one stored in `_chats/home` (Clear empties it).
 
 How a turn runs, the plan and when it waits for a yes, the judge, the tools and their guards, the prompts and the session log:
 [CHAT.md](CHAT.md).

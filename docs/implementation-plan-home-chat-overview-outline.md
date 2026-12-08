@@ -1,5 +1,7 @@
 # Implementation plan: home and Bids list, the Bids-page chat, the Overview the assistant lays out, the outline page
 
+> **Built 2026-12-08**: commits 3a4205c (backend: P1, P2, P3, P5, P6) and 2312913 (frontend: P4, P7, P8, P9, P10); P11 (integration specs, docs) followed. See DECISIONS 9.50, 10.11, 10.12, 14.15 to 14.18. Done differently: no "What matters today" bullets and no "Not found in what was read" lines (not built); the briefing is built by code; the Bids-page chat is read only in every case; no owner, "Mine" or scope. Prompt wording is wired in and awaits review.
+
 2026-12-08. Builds what `docs/home-chat-and-agent-overview-plan.md` proposes and the mock in `web/mock` shows. Merged
 from three planning passes over the code.
 

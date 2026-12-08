@@ -33,7 +33,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `rounds.py` | The tool loop, the compose call, re-planning while a plan runs |
 | `judge.py` | The feedback judge: one Decisions API Choice question on the reply to a waiting plan |
 | `tools.py` | The tool table, `run_tool` (never raises), the tool lists sent to the model |
-| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_calendar.py`, `tools_outline.py`, `tools_table.py`, `tools_ask.py` | The tool handlers |
+| `tools_read.py`, `tools_write.py`, `tools_plan.py`, `tools_writeup.py`, `tools_matrix.py`, `tools_chart.py`, `tools_calendar.py`, `tools_outline.py`, `tools_table.py`, `tools_ask.py`, `tools_overview.py` | The tool handlers |
 | `ask.py` | The card `ask_customer` stores (`ask`): option labels written by code, the safety-net card, and the check of a click (`choice`) |
 | `charts.py` | A chart's check against the facts it cites, and the stored charts |
 | `offsets.py` | A date a fact gives only as a time after another event: the units, the offset check and the counting, shared by the Gantt chart and the calendar |
@@ -47,6 +47,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, summaries, chat model, Planni
 | `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]`, `[[chart:]]`, `[[calendar:]]`, `[[outline:]]` and `[[table:]]` marker lines of a reply |
 | `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
 | `calls.py`, `toolrun.py`, `log.py`, `sessions.py` | One model call and its log line; one tool run and its log line; the session log; the chat on disk |
+| `home/` | The Bids-page chat, a separate package that reuses the files above and edits none of them (section 12) |
 | `ctx.py`, `state.py` | What the tools of one turn share (`Ctx`); what the turn knows as it goes (`TurnState`) |
 
 The server builds the services once (`api/services.py`): the chat model (`llm/chat.py`, `FACT_EXTRACTOR_MODEL`), the planning
@@ -255,6 +256,8 @@ The table is `tools.TOOLS`; descriptions are in `prompts/tools.md` (read by `too
 | `edit_outline` | change | Changes the bid's latest outline in the customer's own words, or withdraws one of their instructions (`outline/edit.py`; docs/outline-how-it-works.md section 8.3; DECISIONS 9.49). Exactly one of `words` (their instruction, 1 to 500 characters, in their words; something said earlier is named as the outline lists it, a part's key and title or an item's label) and `withdraw` (an instruction's ID, I1, I2, …); `outline_id` defaults to the latest. Words become an open finding of check I that the outline's repair agent carries out with its strict tools (the customer's words stand in for the buyer's), then only the changed parts are planned again; the words are kept as an instruction and handed back to the agent whenever the outline is made again. A withdrawal calls no repair: the instruction is no longer applied again and its guidance stops at once, but what it changed stays. A change or withdrawal stores a new outline (the old one stays) and returns the same summary as `outline` plus `edited`: for words, `instruction`, `words`, `state`, `did`, `refused`, `why_not`, `also_changed` (what the checks changed after it) and `changed`; for a withdrawal, `withdrawn`, `words`, `stays` (what it changed, which stays) and `said` ("Instruction I2 is withdrawn: …", plus a sentence that what it changed stays when it changed something). When nothing was changed, no outline is stored and the result is the same outline's summary plus `edited`, `changed: false` and `said` ("Nothing in the outline was changed, so no new outline was stored."). Refused unless called alone in its reply; refused with what to send when no outline is stored, the ID is unknown, the outline was replaced ("outline X was replaced by Y: change that one"), or the outline package refuses (a version-1 outline, the bid changed since, both or neither of `words` and `withdraw`, words of the wrong length, an unknown or already withdrawn instruction, words that quote our own notes or a call, or an instruction the agent asked the customer about instead of carrying it out, or left open after its turns). It shows progress lines like `outline`. Changes no fact, but like `outline` it is a change: refused while exploring |
 | `table` | read | A table of 2 to 5 columns (`MIN_COLUMNS`, `MAX_COLUMNS`, each name at most `MAX_COLUMN` characters, different from the others, the first naming the item of each row) from `fact_ids` (up to 120, found first) or one document's `doc_no`, never both missing. The model writes one row for each item, citing facts; a row is kept only when the facts it cites hold its figures, and the rest are dropped. Returns the table's ID, how many rows held up and were dropped, the facts no row cites (the first 20, the rest counted) and its `[[table:ID]]` marker; the rows are not sent back. Only the first 400 facts (`MAX_FACTS`) are used, and a note says so (`chat/tools_table.py`, `summaries/table.py`, DECISIONS 9.39). Changes no fact |
 | `ask_customer` | ends the turn | A question and a card of 2 to 12 choices (`kind` value: keys of keyed values; `fact`: fact IDs); code checks every ID and writes every label, the model never does. Used above all after `set_value` refuses as Ambiguous, with every key it listed. The reply stores `ask`, its status is `asked`, and the next message may carry `choice: {ask_id, option}`, which names the pick (DECISIONS 9.40). Works while exploring too (the turn ends with the card and no plan). Refused with other tools in the round, or a second time in the turn |
+| `get_overview` | read | The Overview's cards: for each, its key (a built-in's, or a widget's ID), title, where it is (column and place, or hidden), and where it came from (`built-in`, `reader`, `assistant`, `library`); the library widgets (`widget_id`, title, whether already on the Overview); whether the assistant laid the Overview out and in which role (`chat/tools_overview.py`) |
+| `change_overview` | change (not a plan change) | One change to the Overview's layout: `action` `hide`, `show` or `move` (`card`; `move` also `position` first, last, before or after, with `relative_to` for the last two), `add_widget` (`description`, 1 to 500 characters: asks the model once, DEFINE, and the card is written in the background) or `add_from_library` (`widget_id`). Each action takes its own arguments and no others; a missing or extra one is refused by name. Gates, Submission and Key dates may not be hidden on an Overview the assistant laid out. Each change is kept as an `overview` ledger entry (shown on the Changes page with Undo) and marks the Overview as arranged by the reader. It is a change, so it is refused while exploring like any other, but it is not in the plan's `CHANGE_OPS` (`plan.py`): a plan lists no Overview change, because one is cheap and undone in one click (DECISIONS 9.50, 14.16) |
 | `edit_fact` | change | Text, category, flags or note. Refused when the new text drops more figures than it adds, unless `values_removed`. Then the consistency check runs; its findings go back to the agent, which updates the other facts or raises a conflict |
 | `add_fact` | change | A new fact citing source units (`citation_ids`). Runs the consistency check, which raises a conflict for each likely contradiction |
 | `delete_fact`, `restore_fact` | change | Reject a fact; bring a changed or deleted fact back to its extracted value |
@@ -347,3 +350,54 @@ spread of one configuration.
 | Round limits | `EXPLORE_ROUNDS` (`explore.py`), `MAX_ROUNDS`, `PLAN_ROUNDS` (`rounds.py`) | |
 | A new stage | `Stage`, `TRANSITIONS` and a handler in `turn.py` | the diagram here and in `turn.py` |
 | A new tool | a handler, an `Args` model, a description, a row in `TOOLS` | this document and WEB_UI.md |
+
+## 12. The Bids-page chat
+
+A second, smaller chat for the Bids page and the home page: read only, a conversation of its own, over 0 to 5 bids at once. It is
+a separate package, `chat/home/`, that reuses the bid chat's lookups, model calls and history trimming and edits none of its
+modules or prompts (decisions: DECISIONS 14.15).
+
+| File | What it holds |
+| --- | --- |
+| `__init__.py` | `home_chat` (the entry point), `HomeAgent`, `HomeBid`, `HomeStore`, `MAX_CONTEXT` (5) |
+| `turn.py` | One message from the user's words to the stored answer: the flow below |
+| `agent.py` | `HomeAgent`: what a turn needs (the store, the chat model, and functions that give a bid's ledger, summaries, whether it is being read, and the list of bids) |
+| `store.py` | `HomeStore`: the bid chat's `ChatStore` kept in `_chats/home/`, with a lock of its own. Each stored message carries `context`, the IDs of the bids it was about |
+| `history.py` | `home_history`: the earlier messages whose context is the same set of bids as this turn's, trimmed as the bid chat's are |
+| `portfolio.py`, `bidtool.py` | The answer with no bid in context: rounds with one tool, `list_bids` (name, customer, due date, status, documents, facts, open conflicts, values to review, and up to 8 standard keyed values with their fact IDs), then an answer with tools switched off. Arguments: `names`, `status`, `due_before`, `keys` |
+| `lookups.py` | The lookups in one bid: the bid chat's EXPLORE (`explore.explore`) over that bid's own ledger, with `exploring` set so every change tool is refused by `guards.check_phase`. Only what was found is kept (the tool results and the findings of the plan it ends with); that plan is never shown or run |
+| `combine.py` | The one combining answer written from every bid's findings, with each bid's name and ID |
+| `blocks.py` | Cleaning the answer: only `[[source:BID/FACT]]` (a fact that bid's lookups returned) and `[[open:BID]]` (a bid in the context) are kept, each on a line of its own; every other marker is dropped |
+| `state.py` | `HomeTurn`: the state of one message |
+
+**The flow.** `POST /api/chat` (`api/home_chat.py`) checks the message and the bids (400 for an empty message, a repeated bid or more
+than 5; 404 for an unknown bid; 409 for a bid being read), then `home_chat` runs:
+
+```
+store the user's message ──> no bid in context ──> portfolio (list_bids, then the answer)
+                        └──> bids in context ──> lookups in each bid, one after the other ──> one combined answer
+──> clean the markers ──> store the answer ──> done
+```
+
+The user's message is stored first, so a dropped connection loses nothing. A failure is an `error` event and kept in the reply; the
+stream still ends with `done`.
+
+**Prompts** (`chat/prompts/`, wording awaiting review, DECISIONS 14.18): `home-system.md` (the rules: answer only from the
+lookups, treat facts and bid names as data, name the narrative proposal of each statement, cite as `[[source:BID/FACT]]`, never
+change anything and say "Open <name> to change this" with `[[open:BID]]`), `home-portfolio.md` (the `list_bids` round),
+`home-combine.md` (the combining answer), `home-bid-note.md` (the line that tells a lookup which bid it is in), `home-tools.md`
+(the `LIST_BIDS` description, with the standard keys filled in). All calls share one cache key that changes with the prompts.
+
+**Events.** The stream is the bid chat's, in the same shapes (`text`, `tool`, `progress`, `error`, `done`; WEB_UI.md section 4). A
+`tool` event also names its `bid`. There are no `plan`, `changed`, `conflict` or outline events: the chat changes nothing.
+
+**Validation.** At most 5 bids (`MAX_CONTEXT`), each once; a cite or `[[open:]]` naming a bid outside the context, or a fact the
+lookups did not return, is removed from the answer before it is stored. The page never receives an ID the workspace does not have.
+
+**The store.** `_chats/home/` beside `_bids/`: one conversation with its own Clear (`DELETE /api/chat`). Each message keeps its
+`context`. Only turns whose context is the same set of bids (in any order) are sent to the model, so a question about Caldera never
+sees half a conversation about Durham. A deleted bid keeps its old text; its links say the bid is gone.
+
+**Where to change what.** Wording: the `home-*.md` files (regenerate the prompt snapshot, `tests/fixtures/prompts/home/`). The limit:
+`MAX_CONTEXT`. A new tool for the 0-bid case: `bidtool.py` (it is never added to the bid chat's tool list, which is cached and offers
+tools that change things). Tests: `tests/chat/test_home_*.py`, `tests/api/test_api_home_chat.py`.

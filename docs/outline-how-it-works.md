@@ -46,11 +46,11 @@ Rules the owner set, which every step follows:
 | Conflict links | `outline/conflicts.py` | In the app, tested offline (section 8.4). |
 | Chat tools `outline`, `get_outline`, `answer_outline`, `edit_outline`; the `[[outline:ID]]` block; the routes that read a stored outline; the click on a question's button; the download | `chat/tools_outline.py`, `api/outlines.py`, `api/chat.py` (the click), `api/wire.py` | In the app (section 8.5). |
 | The outline card in the chat | `web/src/chat/OutlineBlock.tsx`, `web/src/lib/outlineView.ts` | In the app (section 8.5). |
-| The outline page, `/bids/:bid/outline` | `web/src/outline/`, `web/src/lib/outlinePageView.ts`; the route `GET /api/bids/{bid}/outline` in `api/outlines.py` | In the app, with Playwright tests against a scripted server (section 8.5). |
+| The outline page, `/bids/:bid/outline` | `web/src/outline/`, `web/src/lib/outlinePageView.ts`; the route `GET /api/bids/{bid}/outline` in `api/outlines.py` | In the app, with Playwright tests against a scripted server (section 8.5). Two panes, with must-show headlines, one-line items, live drafting in the same panes and the stored repair record (reshaped 2026-12-08, DECISIONS 14.17). |
 | Trial script, its page and its tool harness | `poc/outline/outline_trial.py`, `render_outline.py`, `repair_harness.py` | Kept as the record the port was checked against. Frozen: do not change them. The runs they were checked against were never saved in the repository. |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` | Drafted by a model from the RFPs. **Not yet checked by a person** (`checked_by` is empty). |
 | Scorer | `poc/outline/score_outline.py` | Offline. Reads a trial run folder, or a record the app stored (`--record`), of either version. |
-| Tests | `tests/outline/`, `tests/chat/test_chat_outline.py`, `test_chat_outline_answer.py`, `test_chat_outline_answer_joined.py`, `test_chat_outline_edit.py`, `test_chat_outline_marker.py`, `tests/api/test_api_outlines.py`, `test_api_outline_answer.py`, `test_api_outline_page.py`; `web/e2e/outline.spec.ts`, `outline-page.spec.ts` | Offline, with a scripted model. |
+| Tests | `tests/outline/`, `tests/chat/test_chat_outline.py`, `test_chat_outline_answer.py`, `test_chat_outline_answer_joined.py`, `test_chat_outline_edit.py`, `test_chat_outline_marker.py`, `tests/api/test_api_outlines.py`, `test_api_outline_answer.py`, `test_api_outline_page.py`; `web/e2e/outline.spec.ts`, `outline-page.spec.ts`, `outline-live.spec.ts` | Offline, with a scripted model. |
 
 The work was merged into main on 2026-12-06 (it was on the branch `outline-tool` until then). On the same day the trial's
 steps were ported into the app; every prompt of the structure and placing steps of both recorded runs was reproduced byte
@@ -682,19 +682,32 @@ The card in the chat (`OutlineBlock`) shows the parts with their kind, item coun
 questions in full with a button for each option and what it changes, the answered questions, the open conflicts, a
 download link and a link to the outline page. It does not show the instructions.
 
-**The outline page** (`/bids/:bid/outline`, "Response outline" in the bid's menu) shows the bid's latest outline in full,
-from `GET /api/bids/{bid}/outline`: when it was made and its counts; a notice when the bid changed since; the box
-"Change the outline"; "Your instructions" with Withdraw; the open and answered questions, with buttons; the open
-conflicts; packaging and sending with the due date; and every part under its volume, with the instructions it follows, the
-items answered in full and mentioned there, what scores it, and its plan; then what applies to the whole response and the
-folds for what was left out or not placed. The page never changes the outline itself: the box, Withdraw and the question
-buttons send a chat message and open the chat, which does the work. With no outline it offers "Make the outline".
-`editable` says why the outline cannot be changed in words (empty when it can): a version-1 record, or a bid changed
-since. Each item the page shows carries `fact_ids`, its facts in the record's order (empty for a label the record does not
-list), so its label can link to the fact. `DELETE /api/bids/{bid}/outline` (204, also when there is nothing) removes every
-stored outline of the bid with the questions closed on each (`stored.clear_outlines`): the page then shows none, the
+**The outline page** (`/bids/:bid/outline`, "Response outline" in the bid's menu) shows the bid's latest outline in **two panes**
+(since 2026-12-08, DECISIONS 14.17), from `GET /api/bids/{bid}/outline`. The left pane is the outline's nav: **Needs you** (open
+questions, open conflicts, items left out or not placed), **Summary** (when it was made, its counts, a notice when the bid changed
+since, the box "Change the outline"), **Your instructions** (with Withdraw), the parts numbered under their volumes, forms and
+attachments, **Whole response**, **Packaging and sending** (with the due date) and **Left out** (left out, needs no response, not
+criteria, not placed). The right pane shows the selected view, which is in the URL (`?view=`, `?view=part:S3`, `?view=leftout&tab=`),
+and **All items** is one table of every item. A part's view lists its **must-show headlines**: the plan step writes a short
+`headline` (three to eight plain words, "Show the staffing plan") for each must-show point, kept in the plan next to `text`; the
+point in full opens on click, and a plan stored without a headline shows the first clause of its text. Items are one line each;
+the full text, the facts and the twin open in a drawer. Nothing the earlier page showed was dropped. The page never changes the
+outline itself: the box, Withdraw and the question buttons send a chat message and open the chat, which does the work. With no
+outline it offers "Make the outline". `editable` says why the outline cannot be changed in words (empty when it can): a version-1
+record, or a bid changed since. Each item the page shows carries `fact_ids`, its facts in the record's order (empty for a label
+the record does not list), so its label can link to the fact. `DELETE /api/bids/{bid}/outline` (204, also when there is nothing)
+removes every stored outline of the bid with the questions closed on each (`stored.clear_outlines`): the page then shows none, the
 customer's instructions go with them, and an `[[outline:ID]]` card of an earlier message answers 404 ("This outline is not
 available."). [WEB_UI.md](WEB_UI.md) has the details.
+
+**Live drafting is in the same panes** (`web/src/outline/useLiveOutline.ts`, `DraftingView.tsx`; the earlier separate live component
+`OutlineLive` is gone). The `outline_build` events below fill the nav and the views as they arrive: each part moves from waiting to
+placing, writing and ready, and a "Drafting now" view shows the run's steps and lines. Each finding is told as it moves (found,
+fixing, fixed or asking) and names the parts it touches (the `finding` event gains `parts`, part keys the page reads as titles).
+When the run ends, **What I fixed** and **What I left for you** list what the repair did, and each changed part carries a note.
+**The page also shows these without a run**: the page data carries the stored repair record (`repair`: each finding with its state, the
+parts it names and what was done, the items moved, and the parts before and after), so they are there when the page is opened later. The record made is the same whether or not anyone
+watches.
 
 **The outline as it is built** (`outline/building.py`). While `outline`, `answer_outline` or `edit_outline` runs, the chat
 streams `{"type": "outline_build", "name": <tool>, "event": {...}}` events in order with the progress lines (pending reply only,
@@ -707,8 +720,8 @@ names an internal document stops the run (`Asker.show`), like a prompt. The kind
 | `prescribed` | after the find step | `titles` of the parts the buyer sets out, in their order |
 | `parts` | after the structure step, and again after every change that alters them | every part in order: key, title, group (its volume's title or ""), added (not the buyer's), purpose |
 | `items` | as each placing batch finishes; once after placing for an item left unplaced; after every change that moves one | upserted by label: label, text, list, main (the part answering it in full), also (parts only mentioning it), where (part, whole, left_out, no_response, sending, not_criteria, not_placed). An item placed at a volume shows as whole; a statement scoring parts has no main, its parts in also |
-| `finding` | when the check finds it, and whenever its state or what was done changes | upserted by id: text, state (open, fixed, question, left, not_settled), did (the lines of the changes made for it); part keys read as titles |
-| `written` | as each part's plan finishes | part, and plan in the page's shape (`plan_shown`) |
+| `finding` | when the check finds it, and whenever its state or what was done changes | upserted by id: text, state (open, fixed, question, left, not_settled), `parts` (the part keys it names, for the page to show as titles), did (the lines of the changes made for it); part keys read as titles |
+| `written` | as each part's plan finishes | part, and plan in the page's shape (`plan_shown`: must-show points with `headline`, `text`, `labels`) |
 
 An edit, an answer or a withdrawal opens with a `parts` and an `items` event of the outline as it stood; its earlier
 findings are not sent again, only the ones it opens or changes. The record made is the same whether or not anyone is told.
@@ -839,7 +852,7 @@ that can be answered (2026-12-07); the redesign (2026-12-07); changing the outli
 | The chat tools | `src/fact_extractor/chat/tools_outline.py` (`outline`, `get_outline`, `answer_outline`, `edit_outline`); their texts in `chat/prompts/tools.md` |
 | The routes | `src/fact_extractor/api/outlines.py` (a stored outline, its download, the latest outline in full for the page), `api/chat.py` (the click on a question's button), `api/wire.py` (`OutlineOut`, `OutlinePageOut`) |
 | The card | `web/src/chat/OutlineBlock.tsx`, `web/src/lib/outlineView.ts` |
-| The page | `web/src/outline/` (`OutlinePage.tsx`, `ChangeBox.tsx`, `PartSection.tsx`), `web/src/lib/outlinePageView.ts`, `web/src/api/outlineQueries.ts` |
+| The page | `web/src/outline/` (`OutlinePage.tsx`, `Tree.tsx` the nav, `ChangeBox.tsx`, `DraftingView.tsx`, `useLiveOutline.ts`), `web/src/lib/outlinePageView.ts`, `web/src/api/outlineQueries.ts` |
 | Tests | `tests/outline/`, `tests/chat/test_chat_outline*.py`, `tests/api/test_api_outline*.py`, `web/e2e/outline*.spec.ts` |
 | Why it is the way it is | [DECISIONS.md](DECISIONS.md) 9.44 (the lists), 9.46, 9.47, 9.48, 9.49 (changing it in words) |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` |

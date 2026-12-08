@@ -184,3 +184,13 @@ before it is found by no search, by words or by meaning.
 - **Adding a fact through the chat now needs its source units.** The tool text always said so, and since f858bc5 the code
   enforces it. If customers need to add information with nothing to cite (a phone call that isn't in the bid), the tool
   needs a way to say so. That would be a decision, not a fix.
+
+## Open: end-to-end tests for the 2026-12-08 build (stopped part-way, 2026-12-08)
+
+The home page, the Bids-page chat and the Overview the assistant lays out are built and committed (3a4205c, 2312913),
+but have no Playwright specs yet. Drafts were left uncommitted in the working tree: `web/e2e/home.spec.ts`,
+`home-chat.spec.ts`, `overview-agent.spec.ts`, `overview-chat.spec.ts`, and edits to `web/e2e/server.py`, `helpers.ts`,
+`outline-live.spec.ts`. They are not checked: finish them, run them with `--repeat-each=3`, re-run the affected specs once,
+and break the app once per new test (CLAUDE.md). Flows and accessible names: the P11a section of
+`docs/implementation-plan-home-chat-overview-outline.md` and the builders' notes in DECISIONS 14.15-14.17.
+Also still waiting on the owner: review of the new prompt wording (DECISIONS 14.18) and a first live run on a model.

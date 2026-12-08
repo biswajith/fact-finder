@@ -1,6 +1,8 @@
 # Chat on the Bids page, and an Overview the agent lays out: plan
 
-First version, 2026-12-08. For review; nothing built in the app.
+> **Built 2026-12-08** (commits 3a4205c backend, 2312913 frontend; DECISIONS 9.50, 10.11, 10.12, 14.15 to 14.18). Where the build differs from this plan: the Bids-page chat is **read only in every case** (the "one bid may change facts" option was not taken); there is **no owner or scope** (no users); the briefing is **built by code** from stored data, and the "What matters today" bullets are **not built**; the card statuses are the narrow "usable" rule of 10.12, and the "Not found in what was read" lines, the must-know checklist and the closed stated field are **not built**; the chat's name for a bid is "narrative proposal". Wording of the new prompts awaits review.
+
+First version, 2026-12-08, then built the same day (see the note above). The mock below is still the design reference.
 
 **Clickable mock** (no server, no model): `web/mock`, run with the `intake-mock` launch config (port 5199). It shows the
 assistant-first home page (`/`), the Bids list for 50 bids (`/bids`), the context chips ("narrative proposal" in the chat),
@@ -149,7 +151,7 @@ summaries still holds; the port gets the layout step as a new, separate decision
 
 1. **Overview from the chat** (A). Tools to add a widget, add from the library, hide, show and move cards; undoable.
 2. **Card statuses and gaps**: step 1 of the "sections chosen by the bid" proposal: the closed stated / not stated per
-   row, code checks, the "Not found in what was read" line. B needs this to know "nothing usable" without trusting the model.
+   row, code checks, the "Not found in what was read" line (built: only the "usable" rule, DECISIONS 10.12; the rest deferred). B needs this to know "nothing usable" without trusting the model.
    Its row wording needs your approval.
 3. **Profiles**: bid manager and bid writer orders.
 4. **The agent lays out a new bid** (B), with "Why these cards", the always-shown three, and "Show the standard Overview".
@@ -158,6 +160,8 @@ summaries still holds; the port gets the layout step as a new, separate decision
 ---
 
 ## Decisions I need from you
+
+Answered 2026-12-08: (1) yes, recorded as DECISIONS 10.11; (2) read only on the Bids page, always (14.15); (3) one separate conversation (14.15); (4) all of it built in one pass.
 
 1. **Agent-driven Overview reverses DECISIONS 10.1** ("the same shape for every RFP") and the widget design's "the model
    does not rearrange the Overview". OK to record the reversal, limited to a new bid's first layout, with the three

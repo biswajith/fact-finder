@@ -3,10 +3,12 @@
 First version, 2026-12-04; must-know checklist added 2026-12-05; revised the same day after an independent review (see
 "What the review changed"). Not accepted yet; nothing built.
 
+> **Status 2026-12-08:** the assistant now lays out a new bid's first Overview: cards kept or left off by a code-decided "usable" status, cards by document type, role order, "Why these cards" (DECISIONS 10.11, 10.12). Still not built: the must-know checklist, the closed stated field, the buyer type, the standard-key cross look and the "Not found in what was read" line.
+
 ## The idea
 
 Today every bid's Overview shows the same eight sections, in the same order, whatever the bid holds (DECISIONS 10.1:
-"the same shape for every RFP"). An RFP with no real scoring method still gets a Scoring criteria card, filled with
+"the same shape for every RFP"; since 2026-12-08 a new bid's first layout is the exception, DECISIONS 10.11). An RFP with no real scoring method still gets a Scoring criteria card, filled with
 "not stated". Deal notes give us competitors and actions for our team, but no section shows them.
 
 The proposal: **what was put into the bid decides which sections the Overview shows, and each card says what a bid
