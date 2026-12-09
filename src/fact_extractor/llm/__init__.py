@@ -2,7 +2,7 @@
 
 One request type and one retry policy; an OpenAI streaming client for the extraction calls, one for the chat, one
 for plain completions, one that reads a picture, a Decisions client and an embedder; the price table and a call log; and a
-`Scripted` fake for tests. Only the extraction and Decisions calls are retried, by `call_with_retry`.
+`Scripted` fake for tests. Only the extraction, picture and Decisions calls are retried, by `call_with_retry`.
 """
 
 from __future__ import annotations

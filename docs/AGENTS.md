@@ -14,7 +14,7 @@ for a scripted one (`llm/scripted.py`), so no test calls a model.
 | Client | File | Shape | Used by |
 | --- | --- | --- | --- |
 | `OpenAIClient` (`LLMClient`) | `llm/openai_client.py` | Streamed text completion of a `Request`, retried by `llm/retry.py`, logged by `llm/calllog.py` | Extraction rounds, RELATE, GROUP, RULES, CLASSIFY, WHO |
-| `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed. The only call that sends an image | PICTURE |
+| `OpenAIPicture` (`PictureClient`) | `llm/picture.py` | One image and a task, strict JSON schema, not streamed, retried by `llm/retry.py`. The only call that sends an image | PICTURE |
 | `OpenAICompletion` (`CompletionClient`) | `llm/completion.py` | A plain answer to a system prompt and a user message, no tools | Section summaries, write-ups, the Overview widgets, the matrix |
 | `OpenAIChat` (`ChatClient`) | `llm/chat.py` | Streamed turn with tools: text pieces, then complete tool calls, then token counts | The chat loop and compose call |
 | `AnthropicClient`, `AnthropicPicture`, `AnthropicCompletion`, `AnthropicChat` | `llm/anthropic_text.py`, `llm/anthropic_chat.py` | The same four shapes on Claude, chosen by `FACT_EXTRACTOR_PROVIDER=anthropic`; `llm/providers.py` builds whichever the provider names | As the OpenAI four |

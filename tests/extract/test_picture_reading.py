@@ -13,7 +13,7 @@ from docx.shared import Cm
 from fact_extractor.extract.check import UNIT_ID
 from fact_extractor.extract.pictures import PictureReader, parse_reading, telling
 from fact_extractor.domain.units import id_position
-from fact_extractor.llm import CallFailed, Scripted
+from fact_extractor.llm import CallFailed, RateLimited, RetryPolicy, Scripted
 from fact_extractor.read import read_bytes, tag
 from fact_extractor.store import Layout, tagged_from_rows, unit_rows
 
@@ -41,7 +41,7 @@ def _word(*shades: int) -> bytes:
 
 
 async def _read(data: bytes, client: Scripted, layout: Layout, name: str = "rfp.docx"):
-    return await PictureReader(client, layout).read(read_bytes(data, name), data, name)
+    return await PictureReader(client, layout, policy=RetryPolicy(backoff_base=0, timeout=1e9)).read(read_bytes(data, name), data, name)
 
 
 async def test_a_picture_is_read_once_and_its_lines_follow_it_as_reading_units(tmp_path) -> None:
@@ -76,11 +76,26 @@ async def test_a_picture_with_no_information_gets_its_kind_and_no_lines(tmp_path
         ("picture", "(picture, logo or decoration: Buyer logo)")]
 
 
-async def test_a_failed_or_bad_answer_leaves_the_picture_unread_and_stores_nothing(tmp_path) -> None:
-    layout = Layout(tmp_path)
-    doc, report = await _read(_word(10, 200), Scripted(readings=[CallFailed("timeout"), "not json"]), layout)
-    assert [u.text for u in doc.units if u.kind == "picture"] == ["(picture)", "(picture)"]
-    assert report.read == 0 and len(report.failed) == 2 and "timeout" in report.failed[0]
+async def test_a_bad_answer_leaves_the_picture_unread_and_stores_nothing_and_is_not_asked_again(tmp_path) -> None:
+    client = Scripted(readings=["not json"])
+    doc, report = await _read(_word(10), client, Layout(tmp_path))
+    assert [u.text for u in doc.units if u.kind == "picture"] == ["(picture)"]
+    assert report.read == 0 and report.failed == ["p1.f1: the answer is not a reading"] and len(client.pictures) == 1
+    assert not (tmp_path / "_pictures").exists()
+
+
+async def test_a_rate_limited_picture_is_asked_again_and_read(tmp_path) -> None:
+    client = Scripted(readings=[RateLimited("slow down"), SCOPE])
+    doc, report = await _read(_word(10), client, Layout(tmp_path))
+    assert (report.read, report.failed, len(client.pictures)) == (1, [], 2)
+    assert [u.id for u in doc.units if u.kind == "reading"] == ["p1.f1.1", "p1.f1.2", "p1.f1.3"]
+
+
+async def test_a_picture_call_that_fails_twice_stays_unread(tmp_path) -> None:
+    client = Scripted(readings=[CallFailed("timeout"), CallFailed("timeout")])
+    doc, report = await _read(_word(10), client, Layout(tmp_path))
+    assert [u.text for u in doc.units if u.kind == "picture"] == ["(picture)"]
+    assert report.read == 0 and report.failed == ["p1.f1: CallFailed: timeout"] and len(client.pictures) == 2
     assert not (tmp_path / "_pictures").exists()
 
 

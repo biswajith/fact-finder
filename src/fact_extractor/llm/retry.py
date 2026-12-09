@@ -1,5 +1,5 @@
-"""The retry policy of the extraction and Decisions calls. The SDK clients are built with `max_retries=0`, so this is the
-only place a call is repeated; the chat, the completions, the picture and the embedder are not retried: a failure reaches the caller.
+"""The retry policy of the extraction, picture and Decisions calls. The SDK clients are built with `max_retries=0`, so this is
+the only place a call is repeated; the chat, the completions and the embedder are not retried: a failure reaches the caller.
 
 - A rate limit is retried with exponential backoff, up to `rate_limit_retries` times.
 - Any other failure (an API error or a timeout) is retried once.

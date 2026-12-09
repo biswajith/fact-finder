@@ -18,7 +18,9 @@ from dataclasses import dataclass, field, replace
 from ..domain.ids import prompt_hash
 from ..domain.types import Json, UnitId
 from ..domain.units import Document, Unit
+from ..domain.usage import Usage
 from ..llm.picture import PictureCall, PictureClient
+from ..llm.retry import RetryPolicy, call_with_retry
 from ..read.pictures import picture_image
 from ..store.fs import read_json_or, write_json
 from ..store.layout import Layout
@@ -172,12 +174,17 @@ def reading_prompt() -> str:
     return prompt_hash(SYSTEM, task_for(stand_in, 0), json.dumps(SCHEMA))
 
 
+_NO_LIMIT = 1e9  # the client's own timeout (120 s) times a call; the policy's must not cut it shorter
+
+
 class PictureReader:
     """Reads the pictures of a document with a model, and keeps every reading by the hash of its image."""
 
-    def __init__(self, client: PictureClient, layout: Layout, *, concurrency: int = 8) -> None:
+    def __init__(self, client: PictureClient, layout: Layout, *, concurrency: int = 8,
+                 policy: RetryPolicy = RetryPolicy(timeout=_NO_LIMIT)) -> None:
         self.client, self.layout = client, layout
         self._gate = asyncio.Semaphore(concurrency)
+        self._policy = policy
 
     async def read(self, doc: Document, data: bytes, name: str) -> tuple[Document, PictureReport]:
         """`doc` with each picture it can read followed by its reading units; a picture it cannot read stays as it was."""
@@ -212,9 +219,12 @@ class PictureReader:
         return None
 
     async def _ask(self, call: PictureCall, u: Unit, report: PictureReport) -> Reading | None:
+        async def attempt() -> tuple[str, Usage]:
+            async with self._gate:  # the slot is held for one call, never across a backoff
+                return await self.client.read(call)
+
         try:
-            async with self._gate:
-                text, usage = await self.client.read(call)
+            text, usage = (await call_with_retry(attempt, self._policy)).value
         except Exception as e:  # one picture that fails does not stop the document: it stays unread
             report.failed.append(f"{u.id}: {type(e).__name__}: {e}"[:300])
             return None
