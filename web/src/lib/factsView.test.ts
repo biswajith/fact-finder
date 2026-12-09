@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Citation, FactItem } from '../api/types';
-import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
+import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, unitLabel, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
 
 const fact = (id: string, flags: string[] = []) => ({ fact_id: id, category: 'R', text: id, flags, citations: [] }) as unknown as FactItem['facts'][number];
 const item = (...facts: FactItem['facts']): FactItem => ({ kind: 'single', title: '', facts });
@@ -84,5 +84,21 @@ describe('countText', () => {
   it('gives the plain count once everything is shown', () => {
     expect(countText(1, 1, false, false)).toBe('1 fact.');
     expect(countText(3, 3, false, true)).toBe('3 facts match.');
+  });
+});
+
+describe('unitLabel', () => {
+  const labels = docLabels([{ no: 3, label: 'RFP' }]);
+  const c = (o: Partial<Citation>) => ({ doc_no: 3, id: '', page: null, page_label: '', ...o }) as unknown as Citation;
+  it('is the document label and the unit ID', () => {
+    expect(unitLabel(c({ id: 'p7.6', page: 7, page_label: 'ix' }), labels)).toBe('RFP p7.6');
+  });
+  it('falls back to the label and the page, then to nothing', () => {
+    expect(unitLabel(c({ page: 7, page_label: 'ix' }), labels)).toBe('RFP page ix');
+    expect(unitLabel(c({}), labels)).toBeNull();
+    expect(unitLabel(undefined, labels)).toBeNull();
+  });
+  it('names an unknown document by its number', () => {
+    expect(unitLabel(c({ doc_no: 9, id: 'p1.1' }), labels)).toBe('Document 9 p1.1');
   });
 });

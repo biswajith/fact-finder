@@ -97,6 +97,21 @@ export const docLabels = (docs: Pick<FactDocument, 'no' | 'label'>[]): Map<numbe
 
 export const labelOf = (labels: Map<number, string>, no: number): string => labels.get(no) || `Document ${no}`;
 
+/** A citation's short name on a chip: the document label and the unit ID ("RFP p7.6", the key of DECISIONS 4.3, not the printed page); else the label and the page; else nothing. */
+export function unitLabel(c: Pick<Citation, 'doc_no' | 'id' | 'page' | 'page_label'> | undefined, labels: Map<number, string>): string | null {
+  if (!c) return null;
+  const label = labelOf(labels, c.doc_no);
+  if (c.id) return `${label} ${c.id}`;
+  const page = pageText(c);
+  return page ? `${label} ${page}` : null;
+}
+
+/** What a fact's cite chip says: the document and unit ID; else the category and the page; "fact" while the fact is not loaded. */
+export function chipLabel(f: Pick<Fact, 'category' | 'citations'> | undefined, labels: Map<number, string>): string {
+  if (!f) return 'fact';
+  return unitLabel(f.citations[0], labels) ?? [SHORT[f.category] ?? f.category, pageText(f.citations[0])].filter(Boolean).join(' · ');
+}
+
 export interface PageChoice { key: string; docNo: number; page: number; name: string }
 
 /** The pages a fact cites in documents that have a PDF, once each. */

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useFact } from '../api/factQueries';
 import { useBid, useBids } from '../api/queries';
-import { SHORT, docLabels, labelOf, pageText } from '../lib/factsView';
+import { SHORT, chipLabel, docLabels, labelOf, pageText } from '../lib/factsView';
 import md from '../chat/Markdown.module.css';
 import styles from './HomeChat.module.css';
 
@@ -28,16 +28,18 @@ function FactCard({ bid, factId }: { bid: string; factId: string }) {
   );
 }
 
-/** A fact of a bid in an answer: a chip "Durham · Req · page 4" that opens the fact in its bid, with a hover card of the fact. A cite to a deleted bid says so. */
+/** A fact of a bid in an answer: a chip "Durham · RFP p7.6" that opens the fact in its bid, with a hover card of the fact. A cite to a deleted bid says so. */
 export function HomeCite({ bid, factId }: { bid: string; factId: string }) {
   const { name, gone } = useBidName(bid);
   const [shown, setShown] = useState(false);
   const f = useFact(gone ? '' : bid, factId).data;
+  const docs = useBid(bid).data?.documents;
   if (gone) return <span className={styles.goneCite} title={`${bid} was deleted`}>{`${bid} · bid is gone`}</span>;
-  const label = [name, f ? [SHORT[f.category] ?? f.category, pageText(f.citations[0])].filter(Boolean).join(' · ') : 'fact'].filter(Boolean).join(' · ');
+  const category = f ? SHORT[f.category] ?? f.category : '';
+  const label = [name, chipLabel(f, docLabels(docs ?? []))].filter(Boolean).join(' · ');
   return (
     <span className={styles.cite} onMouseEnter={() => setShown(true)} onMouseLeave={() => setShown(false)} onFocus={() => setShown(true)} onBlur={() => setShown(false)}>
-      <Link to={`/bids/${bid}/facts?fact=${encodeURIComponent(factId)}`} className={md.chip} aria-label={`Open fact ${factId} in ${name}`}>{label}</Link>
+      <Link to={`/bids/${bid}/facts?fact=${encodeURIComponent(factId)}`} className={md.chip} aria-label={`Open fact ${factId} in ${name}`} title={f ? `${category}: ${f.text}` : undefined}>{label}</Link>
       {shown && <FactCard bid={bid} factId={factId} />}
     </span>
   );
