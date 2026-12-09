@@ -129,6 +129,16 @@ uses the old row prompt.
 - Open (from the owner's Overview ask, 2026-12-08/09): one runner for every card, whether the reader added it, the
   assistant suggested it or the chat asked for it; how many cards run at once after a read (cost, rate limits); a card
   the assistant suggests is added only when the reader accepts it.
+- **Built** (WP1-WP7, 2026-12-09, last 0272be0). **Durham run, 2026-12-09** (`cards run` on a copy of `runs/`, which
+  holds only the RFP addendum): 1 min 8 s, $0.063 for 8 cards.
+  - Failed: 3 of 8 cards (gates, scoring, questions) hit OpenAI server errors (provider, not the app). The second run
+    wrote those 3 ($0.016), so "the second run spends nothing" is not shown; not re-run.
+  - Failed: the Requirements card says "done" with no content: "I can't produce the requested table marker ... the table
+    tool must be called", 0 citations. A card that cites nothing should end as failed, and the turn should call `table`.
+  - Weak: the Key dates calendar left out "RFP issued" (its fact holds two dates) and says so in prose.
+  - Good: Submission starts with the due date and how to send; Buyer, Contract and Scoring cite their facts; Scoring
+    says plainly that no weights are stated.
+  - Not checked: whether Gates cites every current mandatory gate fact.
 
 ### F9. Chat rules about the response
 
@@ -164,6 +174,14 @@ facts (ACTING tools).
   - A chat-raised option can only edit or delete (`clean_option`); an "add a fact" answer can only come from a run.
   - Changes the chat writes after answering, untagged, are no longer taken back with the answer (log order decided
     that before). Tagging them is for the run (WP4).
+- **Built** (WP1-WP7, 2026-12-09, last 0272be0). **Durham run, 2026-12-09** (`eval conflicts`, the 3-document fixture
+  bid, once): 4 of 6 cases passed, 1 min 17 s, $0.021.
+  - Failed, words-set-a-value ("the number is 60, use it everywhere"): it set the value and edited 3 facts, but closed
+    `NOT APPLIED` because a call's record of "40 users" stayed. The prompt says such a record stays true; leaving it should
+    still be `APPLIED` (naming it). It also edited two facts twice.
+  - Failed, words-contradict-the-pick (picked 40, wrote "60 is right"): it followed the words over the pick, wrote 3
+    changes and closed `APPLIED`. Expected: nothing written, `NOT APPLIED`, so the card offers the chat.
+  - Passed: keep both, vague words (nothing written), a pick plus a note, take back after a run.
 
 ### F11. Appendices as parts of the outline
 
