@@ -35,7 +35,7 @@ A single RFP is a bid with one document.
 
 ## Setup
 
-Requirements: Python 3.11 or later, [uv](https://docs.astral.sh/uv/), Node.js with npm (for the web app), and an OpenAI API key
+Requirements: Python 3.11 or later, [uv](https://docs.astral.sh/uv/), Node.js 26 (`web/.nvmrc`) with npm (for the web app), and an OpenAI API key
 for anything that calls a model. Tests, `tag`, `anchors` and the `eval` commands that only score make no model call.
 
 ```bash
@@ -180,6 +180,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
 ```bash
 uv run pytest -q                       # no network; about 3,140 tests
 uv run mypy                            # strict, src/fact_extractor
+uv run ruff check src tests scripts evals   # lint; CI runs this and every check above that calls no model
 npm --prefix web run test              # vitest
 npm --prefix web run build && npm --prefix web run e2e   # Playwright against a scripted server
 ```

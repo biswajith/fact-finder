@@ -1,0 +1,46 @@
+# Every push to main and every pull request: the Python checks and the web checks, no model call anywhere.
+# Playwright is not run here yet (docs/todo.md, "Parked: end-to-end tests").
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+permissions:
+  contents: read
+jobs:
+  python:
+    runs-on: ubuntu-latest
+    env:
+      OPENAI_API_KEY: ""        # tests use scripted models; an empty key keeps any real call from starting
+      ANTHROPIC_API_KEY: ""
+    steps:
+      - uses: actions/checkout@v5
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.13"
+          enable-cache: true
+      - run: uv sync --locked
+      - run: uv run ruff check src tests scripts evals
+      - run: uv run mypy
+      - run: uv run pytest -q
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: web/.nvmrc
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci --no-audit --no-fund
+      - run: npm run typecheck
+      - run: npm run lint
+      - run: npm run depcheck
+      - run: npm test
+      - run: npx vite build --outDir "$RUNNER_TEMP/static" --emptyOutDir
