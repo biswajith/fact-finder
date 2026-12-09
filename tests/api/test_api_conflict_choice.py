@@ -1,13 +1,12 @@
 """Picks that clash handed to the chat (DECISIONS 7.38): what the chat POST checks before it streams, the note the model is given, and that
 nothing is written. A scripted model; the golden bid's key conflict ("Which value stands?": two values that clash, and "Ask the buyer")."""
 
-import asyncio
 import sys
 from types import SimpleNamespace
 from pathlib import Path
 
 import pytest
-from apikit import client, create_app, make_services, settings_for
+from apikit import client, create_app, make_services, run_finished, settings_for
 from apikit_facts import events_of
 from chatkit import ScriptedChat
 
@@ -83,11 +82,8 @@ async def test_picks_that_are_not_allowed_are_400_with_why_and_nothing_is_said(s
 async def test_an_answered_conflict_is_refused(setup):
     c, k, model, _bid = setup
     answered = (await c.post(f"{BASE}/conflicts/{k['id']}/answer", json={"options": [0]})).json()
-    for _ in range(200):  # the answer's own run (a pick with changes) uses the scripted model: let it end first
-        run = (await c.get(f"{BASE}/conflicts")).json()[0]["run"]
-        if answered["run"] is None or (run and run["status"] not in ("queued", "running")):
-            break
-        await asyncio.sleep(0.01)
+    if answered["run"] is not None:  # the answer's own run (a pick with changes) uses the scripted model: let it end first
+        await run_finished(c, BASE, k["id"])
     calls = len(model.chat_calls)
     r = await c.post(f"{BASE}/chat", json=body(k, [0, 1]))
     assert r.status_code == 400 and r.json()["detail"] == f"conflict {k['id']} is already resolved: reopen it to answer it again"

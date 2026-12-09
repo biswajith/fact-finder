@@ -5,7 +5,7 @@ import asyncio
 import sys
 from pathlib import Path
 
-from apikit import client, create_app, make_services, settings_for
+from apikit import client, create_app, make_services, run_finished, settings_for
 from chatkit import ScriptedChat, call
 
 from fact_extractor.bid.manifest import Bid
@@ -31,22 +31,13 @@ def text_of(root, fact_id):
     return Ledger(Bid(Layout(root), "b1")).state().get(fact_id)["text"]
 
 
-async def finished(c, cid):
-    for _ in range(300):
-        run = next(x for x in (await c.get(f"{BID}/conflicts")).json() if x["id"] == cid)["run"]
-        if run and run["status"] not in ("queued", "running"):
-            return run
-        await asyncio.sleep(0.01)
-    raise AssertionError("the run did not end")
-
-
 async def test_own_words_start_a_run_the_view_and_the_run_route_show_it_and_reopen_takes_its_changes_back(root):
     model = ScriptedChat([EDIT], ["Changed [f_d2].\nAPPLIED"])
     app, cid = make_app(root, model)
     async with client(app) as c:
         done = (await c.post(f"{BID}/conflicts/{cid}/answer", json={"options": [1], "text": "Both say March 3 now."})).json()
         assert done["status"] == "resolved" and done["run"]["status"] in ("queued", "running", "applied") and done["run"]["conflict_id"] == cid
-        run = await finished(c, cid)
+        run = await run_finished(c, BID, cid)
         assert run["status"] == "applied" and run["closing"] == "APPLIED" and len(run["steps"]) == 1 and run["finished_at"]
         assert [e["line"] for e in run["entries"]] == ["Edited fact [f_d2]: Bids due March 3"]
         assert (await c.get(f"{BID}/conflicts/{cid}/runs/{run['run_id']}")).json() == run
@@ -67,7 +58,7 @@ async def test_a_pick_with_changes_starts_a_run_and_keep_and_ask_the_buyer_start
         await c.post(f"{BID}/conflicts/{cid}/reopen")
         picked = (await c.post(f"{BID}/conflicts/{cid}/answer", json={"options": [0]})).json()
         assert picked["run"] is not None
-        run = await finished(c, cid)
+        run = await run_finished(c, BID, cid)
         assert (run["status"], run["reason"], run["error"]) == ("not_applied", "no other fact states March 5", "")
         assert len(model.chat_calls) == 1 and "The code already deleted fact [f_d3]" in model.chat_calls[0].messages[-1]["content"]
 

@@ -3,6 +3,7 @@ the app (through ASGI, no socket). No model is called."""
 
 from __future__ import annotations
 
+import asyncio
 from collections.abc import Sequence
 from pathlib import Path
 
@@ -102,3 +103,13 @@ def bid_with_pdf(tmp_path: Path, facts: list[dict] | None = None, name: str = "b
 
 def settings_for(root: Path, **kw: object) -> Settings:
     return Settings(runs_dir=root, **kw)  # type: ignore[arg-type]
+
+
+async def run_finished(c: httpx.AsyncClient, base: str, cid: str) -> dict:
+    """The run of conflict `cid` once it is no longer queued or running; fails after 3 s."""
+    for _ in range(300):
+        run = next(x for x in (await c.get(f"{base}/conflicts")).json() if x["id"] == cid)["run"]
+        if run and run["status"] not in ("queued", "running"):
+            return run
+        await asyncio.sleep(0.01)
+    raise AssertionError("the run did not end")
