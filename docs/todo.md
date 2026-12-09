@@ -5,6 +5,8 @@ machine's changes). Items keep their letters: F (changes made on the other machi
 
 ## Open: changes made on the other machine (F1 to F13)
 
+The build plan for these, with the order across items and the open questions: [plan-f-items.md](plan-f-items.md).
+
 Work done in another copy of this app (the "fact-finder" folder on the owner's Mac, started from main at d925787) and
 described in its change log (`fact-finder-changes.html`, seen as photos, 2026-12-09). None of it is on GitHub, and it will not be pushed:
 it is redone here from the change log (the owner, 2026-12-09). Each item below is to be built here. A line marked "(not legible)" could not be read in the photos: check the change log before
