@@ -6,7 +6,7 @@ from chatkit import NO_COMPOSE, UNIT, with_unit, ScriptedChat, call, events_of, 
 from fact_extractor.chat import Agent, chat
 from fact_extractor.chat.search import related_facts
 from fact_extractor.ledger import Checker as ConsistencyChecker
-from fact_extractor.llm import DecisionCall, Predicted
+from fact_extractor.llm import DecisionCall, OpenAIDecisionsClient, Predicted
 
 
 @pytest.fixture
@@ -100,7 +100,7 @@ async def test_a_failed_check_is_skipped_and_the_fact_stays(ws):
 async def test_missing_key_skips_the_check(ws, monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     new = added(ws, "Bids due March 20")
-    result = await run_check(ws, new, checker=ConsistencyChecker())
+    result = await run_check(ws, new, checker=ConsistencyChecker(OpenAIDecisionsClient("m")))
     assert "OPENAI_API_KEY" in result.skipped
 
 

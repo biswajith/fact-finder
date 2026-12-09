@@ -21,7 +21,7 @@ from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
-from ..llm import CallLog, ChatClient, CompletionClient, LLMClient, ModelUnavailable, PictureClient, providers
+from ..llm import CallLog, ChatClient, CompletionClient, LLMClient, ModelUnavailable, OpenAIDecisionsClient, PictureClient, providers
 from ..read import mupdf
 from ..settings import DEFAULT_CARD_SLOTS, Settings
 from ..store import Layout
@@ -161,7 +161,7 @@ def real_services(settings: Settings) -> Services:
     interrupt_all(Layout(settings.runs_dir))
     return Services(
         layout=Layout(settings.runs_dir), holder=ModelHolder(settings=settings), chat=providers.chat(settings),
-        planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=ProviderModels(settings),
+        planning=planning_from(settings), checker=Checker(OpenAIDecisionsClient(settings.decisions_model)), jobs=Jobs(), models=ProviderModels(settings),
         renderer=MupdfRenderer(), vectors=vectors_from(settings), settings=settings,
     )
 

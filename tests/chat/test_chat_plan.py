@@ -17,7 +17,7 @@ from fact_extractor.chat.guards import is_record, made_ids, open_conflict, unmad
 from fact_extractor.chat.plan import VERDICTS, Change, Step
 from fact_extractor.chat.rounds import PLAN_ROUNDS
 from fact_extractor.chat.tools import PLAN_TOOL_SPECS, TOOL_SPECS
-from fact_extractor.llm import ModelUnavailable
+from fact_extractor.llm import ModelUnavailable, OpenAIDecisionsClient
 from fact_extractor.settings import Settings
 
 
@@ -44,7 +44,7 @@ Tools = ScriptedChat  # records the tool names offered on each call as `.tools`
 async def test_the_judge_without_a_key_raises_model_unavailable(monkeypatch):
     monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     with pytest.raises(ModelUnavailable):
-        await Judge().judge("c", "Plan: 1) x", "yes")
+        await Judge(OpenAIDecisionsClient("gpt-6-luna")).judge("c", "Plan: 1) x", "yes")
 
 
 async def test_judge_needs_a_confident_answer_to_approve():

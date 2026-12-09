@@ -6,7 +6,6 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
 from ..domain.usage import Usage
-from ..settings import Settings
 from .errors import CallFailed, RateLimited
 from .types import Request, Response
 
@@ -42,11 +41,11 @@ def _structured(request: Request) -> _Structured:
 class OpenAIClient:
     """Streams from the OpenAI Chat Completions API. The SDK does not retry (`max_retries=0`): `llm.retry` does."""
 
-    def __init__(self, model: str | None = None, timeout: float = 90.0, *,
+    def __init__(self, model: str, timeout: float = 90.0, *,
                  api_key: str | None = None) -> None:
         import openai
 
-        self.model = model or Settings.load().model
+        self.model = model
         self.client = openai.AsyncOpenAI(api_key=api_key, timeout=timeout, max_retries=0)
 
     async def complete(self, request: Request, on_text: Callable[[str], None]) -> Response:

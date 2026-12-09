@@ -13,7 +13,6 @@ from collections.abc import Callable, Sequence
 from typing import TYPE_CHECKING, Literal
 
 from ..domain.usage import Usage
-from ..settings import Settings
 from .anthropic_common import cache_marker, effort_param, failure, max_tokens, require_key, thinking_param, usage_of
 from .calllog import CallLog
 from .completion import COMPLETION_EFFORT, COMPLETION_MAX_TOKENS
@@ -65,11 +64,11 @@ def _checked(message: Message) -> str:
 class AnthropicClient:
     """Streams from the Anthropic Messages API. The SDK does not retry (`max_retries=0`): `llm.retry` does."""
 
-    def __init__(self, model: str | None = None, timeout: float = 90.0, *,
+    def __init__(self, model: str, timeout: float = 90.0, *,
                  api_key: str | None = None) -> None:
         import anthropic
 
-        self.model = model or Settings.load().model
+        self.model = model
         self.client = anthropic.AsyncAnthropic(api_key=api_key, timeout=timeout, max_retries=0)
 
     async def complete(self, request: Request, on_text: Callable[[str], None]) -> Response:
@@ -96,9 +95,9 @@ class AnthropicClient:
 class AnthropicCompletion:
     """Anthropic Messages, built on first use (needs ANTHROPIC_API_KEY): a plain answer, not streamed. The SDK does not retry."""
 
-    def __init__(self, model: str | None = None, timeout: float = 180.0, *, api_key: str | None = None,
+    def __init__(self, model: str, timeout: float = 180.0, *, api_key: str | None = None,
                  log: CallLog | None = None) -> None:
-        self.model = model or Settings.load().model
+        self.model = model
         self.timeout = timeout
         self._api_key = api_key
         self.log = log if log is not None else CallLog()
@@ -139,9 +138,9 @@ class AnthropicCompletion:
 class AnthropicPicture:
     """Anthropic Messages with an image, built on first use (needs ANTHROPIC_API_KEY). The SDK does not retry."""
 
-    def __init__(self, model: str | None = None, timeout: float = 120.0, *, api_key: str | None = None,
+    def __init__(self, model: str, timeout: float = 120.0, *, api_key: str | None = None,
                  log: CallLog | None = None) -> None:
-        self.model = model or Settings.load().model
+        self.model = model
         self.timeout = timeout
         self._api_key = api_key
         self.log = log if log is not None else CallLog()

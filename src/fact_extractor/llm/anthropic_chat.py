@@ -25,7 +25,6 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from ..settings import Settings
 from .anthropic_common import cache_marker, effort_param, max_tokens, require_key, thinking_param, usage_of
 from .chat import CHAT_EFFORT, CHAT_MAX_TOKENS, COMPOSE_MAX_TOKENS, MAX_TOOL_ARGUMENTS, ChatEvent, ChatMessage, ChatUsage, ToolCall, ToolSpec
 from .errors import CallFailed
@@ -229,8 +228,8 @@ class _Read:
 class AnthropicChat:
     """Messages API with tools and streaming, built on first use. The SDK does not retry (`llm.retry` is the one policy)."""
 
-    def __init__(self, model: str | None = None, timeout: float = 120.0, *, api_key: str | None = None) -> None:
-        self.model = model or Settings.load().model
+    def __init__(self, model: str, timeout: float = 120.0, *, api_key: str | None = None) -> None:
+        self.model = model
         self.timeout = timeout
         self._api_key = api_key
         self._client: anthropic.AsyncAnthropic | None = None

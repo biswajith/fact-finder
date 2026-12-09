@@ -51,7 +51,7 @@ from ..domain.ledger import live_entries
 from ..domain.records import Rec, as_list, flag, items, number, rec_of, recs, strs, sub, text
 from ..domain.types import Json
 from ..ledger import Checker, Ledger, State
-from ..llm import ChatClient, providers
+from ..llm import ChatClient, OpenAIDecisionsClient, providers
 from ..matrix import Row
 from ..matrix.decide import all_rows
 from ..settings import Settings
@@ -601,7 +601,7 @@ class _NoRebuild(ModelHolder):
 
 def live_models(settings: Settings) -> Models:
     """The real chat model, checker and planning, from the settings. Calls the API when played."""
-    return Models(chat_turn, _NoRebuild(settings=settings), providers.chat(settings), Checker(), planning_from(settings), vectors_from(settings))
+    return Models(chat_turn, _NoRebuild(settings=settings), providers.chat(settings), Checker(OpenAIDecisionsClient(settings.decisions_model)), planning_from(settings), vectors_from(settings))
 
 
 @dataclass

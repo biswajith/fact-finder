@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import inspect
 import json
 import sys
 from collections.abc import AsyncIterator, Callable
@@ -35,6 +36,8 @@ from fact_extractor.llm import (
     estimate,
     purpose_of,
 )
+from fact_extractor.llm.anthropic_chat import AnthropicChat
+from fact_extractor.llm.anthropic_text import AnthropicClient, AnthropicCompletion, AnthropicPicture
 from fact_extractor.llm import embed as E
 from fact_extractor.llm.chat import ChatUsage
 from fact_extractor.llm.cost import CHAT, DECISIONS
@@ -418,7 +421,7 @@ class _Recorder:
 async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer() -> None:
     from fact_extractor.chat import planprompts as P
     rec = _Recorder(pick="approve")
-    client = OpenAIDecisionsClient(invoker=rec)
+    client = OpenAIDecisionsClient("gpt-6-luna", invoker=rec)
     inputs = ["RECENT CONVERSATION\n(none)", "PLAN\nPlan:\n1. Change the due date in [f_x]", "CUSTOMER REPLY\nyes, go ahead"]
     got = await client.choice(inputs, P.FEEDBACK_INSTRUCTIONS, P.FEEDBACK_CHOICES)
     assert (got.choice, got.confidence) == ("approve", 0.9)
@@ -430,14 +433,14 @@ async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer(
 
 
 async def test_choice_refuses_an_answer_that_is_not_one_of_the_choices() -> None:
-    client = OpenAIDecisionsClient(invoker=_Recorder(pick="elsewhere"))
+    client = OpenAIDecisionsClient("gpt-6-luna", invoker=_Recorder(pick="elsewhere"))
     with pytest.raises(CallFailed, match="no usable choice"):
         await client.choice(["x"], "pick", {"a": "first", "b": "second"})
 
 
 async def test_predicates_ask_one_question_each_and_read_their_probabilities() -> None:
     rec = _Recorder(probability=0.7)
-    got = await OpenAIDecisionsClient(invoker=rec).predicates(["NEW: x"], {"q0": "Does A hold?", "q1": "Does B hold?"})
+    got = await OpenAIDecisionsClient("gpt-6-luna", invoker=rec).predicates(["NEW: x"], {"q0": "Does A hold?", "q1": "Does B hold?"})
     assert got.probabilities == {"q0": 0.7, "q1": 0.7}
     assert rec.requests[0]["input"] == ["NEW: x"]
     assert list(rec.requests[0]["questions"]) == ["q0", "q1"]  # type: ignore[call-overload]
@@ -457,7 +460,7 @@ async def test_a_decisions_rate_limit_is_retried(monkeypatch: pytest.MonkeyPatch
                 raise limited
             return await inner.ainvoke(request)
 
-    got = await OpenAIDecisionsClient(invoker=Flaky(), policy=RetryPolicy(backoff_base=0)).predicates(["x"], {"q0": "?"})
+    got = await OpenAIDecisionsClient("gpt-6-luna", invoker=Flaky(), policy=RetryPolicy(backoff_base=0)).predicates(["x"], {"q0": "?"})
     assert got.probabilities == {"q0": 0.5} and state["n"] == 2
 
 
@@ -615,3 +618,9 @@ async def test_a_picture_maps_sdk_errors_to_ours_and_logs_the_failure():
         with pytest.raises(want):
             await p.read(CALL)
         assert p.log.entries[0].error
+
+
+@pytest.mark.parametrize("cls", [OpenAIClient, OpenAICompletion, OpenAIPicture, OpenAIChat, OpenAIEmbedder, OpenAIDecisionsClient,
+                                 AnthropicClient, AnthropicCompletion, AnthropicPicture, AnthropicChat])
+def test_no_model_client_reads_the_environment_for_its_model(cls: type) -> None:
+    assert inspect.signature(cls).parameters["model"].default is inspect.Parameter.empty

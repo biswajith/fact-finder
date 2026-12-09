@@ -35,8 +35,8 @@ def call_record(call: DecisionCall, error: str = "") -> Rec:
 class Judge:
     """Judges replies to a plan with a Choice question to the OpenAI Decisions API."""
 
-    def __init__(self, client: DecisionsClient | None = None, *, min_confidence: float = MIN_CONFIDENCE) -> None:
-        self.client: DecisionsClient = client or OpenAIDecisionsClient()
+    def __init__(self, client: DecisionsClient, *, min_confidence: float = MIN_CONFIDENCE) -> None:
+        self.client: DecisionsClient = client
         self.min_confidence = min_confidence
 
     async def judge(self, context: str, plan: str, reply: str) -> Feedback:
@@ -62,4 +62,4 @@ class Judge:
 def planning_from(settings: Settings, client: DecisionsClient | None = None) -> Planning:
     """The planning the server uses: every message gets a plan, and `settings.planning_approval` (risky, the default, always or
     never) says when a plan waits for a yes. The judge asks the Decisions API about the reply to a plan that waited."""
-    return Planning(Judge(client), settings.planning_approval)
+    return Planning(Judge(client or OpenAIDecisionsClient(settings.decisions_model)), settings.planning_approval)

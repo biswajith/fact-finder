@@ -1,8 +1,8 @@
 """The one place the environment is read.
 
-`Settings.load()` reads the environment into a frozen value. The entry points (the CLI and `create_app`) read it once and pass
-it down; a chat or model client built without one calls `Settings.load()` itself. No other module reads `os.environ` (a test
-enforces it). A `.env` file fills only what the environment leaves unset.
+`Settings.load()` reads the environment into a frozen value. The entry points (the CLI, `create_app`, the scripts) read it once
+and pass the models down: no model client reads it. No other module reads `os.environ` (a test enforces it). A `.env` file
+fills only what the environment leaves unset.
 """
 
 from __future__ import annotations

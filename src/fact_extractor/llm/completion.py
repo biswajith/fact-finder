@@ -6,7 +6,6 @@ import time
 from typing import TYPE_CHECKING, Protocol
 
 from ..domain.usage import Usage
-from ..settings import Settings
 from .calllog import CallLog
 from .chat import ChatMessage, require_key
 from .openai_client import effort_param
@@ -30,9 +29,9 @@ class CompletionClient(Protocol):
 class OpenAICompletion:
     """OpenAI Chat Completions, built on first use (needs OPENAI_API_KEY). The SDK does not retry."""
 
-    def __init__(self, model: str | None = None, timeout: float = 180.0, *, api_key: str | None = None,
+    def __init__(self, model: str, timeout: float = 180.0, *, api_key: str | None = None,
                  log: CallLog | None = None) -> None:
-        self.model = model or Settings.load().model
+        self.model = model
         self.timeout = timeout
         self._api_key = api_key
         self.log = log if log is not None else CallLog()

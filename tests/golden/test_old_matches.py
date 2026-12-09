@@ -289,13 +289,13 @@ def _bid_bodies(tmp) -> dict:
     out["GROUP"] = {"input": {"bid": "durham", "facts": len(facts)}, "requests": bodies(client.requests)}
     found = bid_pairs.pairs(facts)
     rec = Recorder()
-    answers = asyncio.run(bid_pairs.check_pairs(found, facts, OpenAIDecisionsClient(invoker=rec)))
+    answers = asyncio.run(bid_pairs.check_pairs(found, facts, OpenAIDecisionsClient("m", invoker=rec)))
     out["PAIRS"] = {"input": {"bid": "durham", "pairs": [p.to_json() for p in found]},
                     "answers": {k: v["probability"] for k, v in answers.items()},
                     "requests": sorted(rec.requests, key=lambda r: json.dumps(r, sort_keys=True))}
     rec = Recorder()
     related = [f for f in facts if f["category"] == "D"][:2]
-    asyncio.run(bid_pairs.ask(OpenAIDecisionsClient(invoker=rec), "The buyer moved the bid deadline to March 20", related))
+    asyncio.run(bid_pairs.ask(OpenAIDecisionsClient("m", invoker=rec), "The buyer moved the bid deadline to March 20", related))
     out["CONSISTENCY"] = {"input": {"new": "The buyer moved the bid deadline to March 20", "related": [f["fact_id"] for f in related]},
                           "requests": rec.requests, "depends": bid_pairs.DEPENDS}
     return out
@@ -303,7 +303,7 @@ def _bid_bodies(tmp) -> dict:
 
 def _feedback_bodies() -> dict:
     rec = Recorder(choice="approve")
-    judge = C.Judge(OpenAIDecisionsClient(invoker=rec))
+    judge = C.Judge(OpenAIDecisionsClient("m", invoker=rec))
     fb = asyncio.run(judge.judge("RECENT CONVERSATION\n(none)", "Plan:\n1. Change the due date in [f_x]", "yes, go ahead"))
     return {"input": {"context": "RECENT CONVERSATION\n(none)", "plan": "Plan:\n1. Change the due date in [f_x]", "reply": "yes, go ahead"},
             "verdict": fb.verdict, "requests": rec.requests,

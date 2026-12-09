@@ -12,7 +12,6 @@ from dataclasses import dataclass
 from typing import TYPE_CHECKING, Protocol
 
 from ..domain.types import Json
-from ..settings import Settings
 from .chat import require_key
 from .errors import CallFailed, RateLimited
 from .retry import RetryPolicy, call_with_retry
@@ -85,9 +84,9 @@ class _Langchain:
 
 
 class OpenAIDecisionsClient:
-    def __init__(self, model: str | None = None, *, timeout: float = DECISIONS_TIMEOUT,
+    def __init__(self, model: str, *, timeout: float = DECISIONS_TIMEOUT,
                  invoker: Invoker | None = None, policy: RetryPolicy | None = None) -> None:
-        self.model = model or Settings.load().decisions_model
+        self.model = model
         self._timeout = timeout
         self._invoker = invoker
         self._policy = policy or RetryPolicy(timeout=timeout)

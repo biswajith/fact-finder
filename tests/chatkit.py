@@ -16,7 +16,7 @@ from fact_extractor.domain.records import Rec
 from fact_extractor.ledger import Checker, Ledger
 from fact_extractor.llm import ChatEvent, ChatMessage, Scripted, ToolCall
 from fact_extractor.llm.scripted import ChatCall, played, tools_on
-from fact_extractor.settings import Settings
+from fact_extractor.settings import DEFAULT_DECISIONS_MODEL, Settings
 from fact_extractor.chat.holder import ModelHolder
 
 NO_COMPOSE = Settings(compose_effort=None)  # a turn that writes its reply in the loop, with no compose call
@@ -130,7 +130,7 @@ class FakeDecisions:
 
 
 def decisions_client(fake: FakeDecisions) -> OpenAIDecisionsClient:
-    return OpenAIDecisionsClient(invoker=fake)
+    return OpenAIDecisionsClient(DEFAULT_DECISIONS_MODEL, invoker=fake)
 
 
 def verdict(value: str, confidence: float = 0.9) -> ChoiceAnswer:

@@ -27,7 +27,7 @@ from dataclasses import dataclass, field
 from ..bid.pairs import THRESHOLD, ask
 from ..domain.records import Rec, items, text
 from ..domain.types import Json
-from ..llm import DecisionsClient, OpenAIDecisionsClient
+from ..llm import DecisionsClient
 
 MAX_RELATED = 8
 
@@ -75,15 +75,13 @@ def options_for(new: Rec, old: Rec, kind: str) -> list[Rec]:
 
 
 class Checker:
-    """Asks the Decisions API about a fact; the client is built on first use, so no key is needed until a check runs."""
+    """Asks the Decisions API about a fact; the OpenAI client builds its SDK on first call, so no key is needed until a check runs."""
 
-    def __init__(self, client: DecisionsClient | None = None, threshold: float = THRESHOLD) -> None:
+    def __init__(self, client: DecisionsClient, threshold: float = THRESHOLD) -> None:
         self._client = client
         self.threshold = threshold
 
     def decisions(self) -> DecisionsClient:
-        if self._client is None:
-            self._client = OpenAIDecisionsClient()
         return self._client
 
     async def check(self, new: Rec, related: Sequence[Rec]) -> CheckResult:

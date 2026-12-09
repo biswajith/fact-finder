@@ -10,7 +10,6 @@ from __future__ import annotations
 from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol
 
-from ..settings import Settings
 from .chat import require_key
 
 if TYPE_CHECKING:
@@ -32,9 +31,9 @@ class Embedder(Protocol):
 class OpenAIEmbedder:
     """OpenAI embeddings, built on first use."""
 
-    def __init__(self, model: str | None = None, *, dimensions: int = EMBED_DIMENSIONS, timeout: float = 30.0,
+    def __init__(self, model: str, *, dimensions: int = EMBED_DIMENSIONS, timeout: float = 30.0,
                  api_key: str | None = None) -> None:
-        self.model = model or Settings.load().embed_model
+        self.model = model
         self.dimensions = dimensions
         self.timeout = timeout
         self._api_key = api_key

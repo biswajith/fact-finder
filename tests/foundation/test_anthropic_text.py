@@ -226,12 +226,11 @@ def test_completion_errors_are_mapped_and_logged(wire: Callable[..., Wire]) -> N
 
 def test_missing_key_is_model_unavailable_and_logged(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
-    monkeypatch.setattr("fact_extractor.llm.anthropic_text.Settings.load", lambda: type("S", (), {
-        "has_anthropic_key": False, "model": "claude-haiku-5-5"})())
+    monkeypatch.setattr("fact_extractor.llm.anthropic_common.Settings.load", lambda: type("S", (), {"has_anthropic_key": False})())
     log = CallLog()
     with pytest.raises(ModelUnavailable, match="ANTHROPIC_API_KEY"):
-        asyncio.run(AnthropicCompletion(log=log).ask("S", "U", "P"))
-    picture = AnthropicPicture(log=log)
+        asyncio.run(AnthropicCompletion("claude-haiku-5-5", log=log).ask("S", "U", "P"))
+    picture = AnthropicPicture("claude-haiku-5-5", log=log)
     with pytest.raises(ModelUnavailable, match="ANTHROPIC_API_KEY"):
         asyncio.run(picture.read(PictureCall(b"x", "image/png", "S", "T", SCHEMA)))
     assert [e.error.split(":")[0] for e in log.entries] == ["ModelUnavailable", "ModelUnavailable"]

@@ -310,7 +310,8 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     """Read every document that is ready (asking RELATE again for the units it left unanswered), then GROUP, the pair check and
     the fact list. With no key and nothing waiting, the bid is built from what is stored."""
     from .bid import process
-    from .ledger import Checker, Ledger
+    from .ledger import Ledger
+    from .llm import OpenAIDecisionsClient
     from .store import Layout, ResultStore
     from .chat.holder import ModelHolder
     from .matrix import MatrixService
@@ -339,7 +340,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     except ValueError as e:
         return _fail(str(e))
     reader = process.Reader(bid, providers.reader(settings, args.model), ResultStore(Layout(_store(args, settings))), opts=opts)
-    n, failed = asyncio.run(reader.run(Checker().decisions() if settings.has_openai_key else None))
+    n, failed = asyncio.run(reader.run(OpenAIDecisionsClient(settings.decisions_model) if settings.has_openai_key else None))
     for message in failed:
         print(f"{message}: failed", file=sys.stderr)
     print(f"{n} facts in the bid's list: {bid.paths.facts}")
@@ -397,10 +398,11 @@ def _card_agent(settings: Settings) -> Callable[[Ledger], Agent]:
     from .chat.judge import planning_from
     from .chat.vectors import vectors_from
     from .ledger import Checker
+    from .llm import OpenAIDecisionsClient
     from .chat.holder import ModelHolder
 
     holder, chat, planning, vectors = ModelHolder(settings=settings), providers.chat(settings), planning_from(settings), vectors_from(settings)
-    checker = Checker() if settings.has_openai_key else None
+    checker = Checker(OpenAIDecisionsClient(settings.decisions_model)) if settings.has_openai_key else None
     return lambda ledger: Agent(ledger, holder, chat, planning, checker, settings, vectors=vectors)
 
 

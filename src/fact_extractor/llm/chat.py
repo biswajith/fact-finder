@@ -123,8 +123,8 @@ class _Read:
 class OpenAIChat:
     """Chat Completions with tools and stream=True, built on first use. The SDK does not retry."""
 
-    def __init__(self, model: str | None = None, timeout: float = 120.0, *, api_key: str | None = None) -> None:
-        self.model = model or Settings.load().model
+    def __init__(self, model: str, timeout: float = 120.0, *, api_key: str | None = None) -> None:
+        self.model = model
         self.timeout = timeout
         self._api_key = api_key
         self._client: openai.AsyncOpenAI | None = None

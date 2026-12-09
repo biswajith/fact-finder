@@ -117,11 +117,12 @@ def main(argv: list[str] | None = None) -> int:
     args = ap.parse_args(argv)
     sys.path.insert(0, str(REPO / "src"))
     from fact_extractor.ledger import Checker
-    from fact_extractor.llm import OpenAIClient
-    from fact_extractor.settings import apply_dotenv
+    from fact_extractor.llm import OpenAIClient, OpenAIDecisionsClient
+    from fact_extractor.settings import Settings, apply_dotenv
 
     apply_dotenv(REPO / ".env")
-    client, checker = OpenAIClient(), Checker()
+    settings = Settings.load()
+    client, checker = OpenAIClient(settings.model), Checker(OpenAIDecisionsClient(settings.decisions_model))
 
     def say(e) -> None:
         print(f"{e.no}: {e.step} {e.status} {e.detail}".rstrip(), file=sys.stderr)
