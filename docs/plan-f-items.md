@@ -12,7 +12,7 @@ then F8 (WP4). `web/src/chat/CiteChip.tsx` is edited by F2 (P7), then F5.
 
 | Wave | Builds (in parallel within a wave) |
 | --- | --- |
-| 1 | F1; F4; F3; F9-A then F9-B, F9-C; F11; F2 P1, P5, P8 |
+| 1 | F1; F4; F3; F9-A then F9-B, F9-C; F11; F14; F2 P1, P5, P8 |
 | 2 | F2 P2, P3, P4, P7; F10 WP1 (ledger: several picks, explicit ownership, clash rules) |
 | 3 | F2 P6, P9; F5 (after P7); F10 WP2; F8 WP1 and WP2 |
 | 4 | F10 WP3 and WP5; F8 WP3 |
@@ -80,6 +80,16 @@ no approval stage; the write tag and the guard are F10's additions.
     Recommended: every view.
 27. F5: a chip shows the file's page in the unit ID (`p7.6`) while the fact panel shows the printed page ("page 9").
     Keep the unit ID? Recommended: yes.
+
+## F14. The reading step asks again when PART lines are bad (not planned by an agent; small)
+
+`matrix/service.py`: when the BLOCKS answer parses with problems, ask once more with a new `matrix/blocks.py`
+`again_message` (the question, the earlier answer, the bad lines); keep the new answer only when it has the same number
+of problems or fewer. `matrix/prompts/blocks-system.md`: say a PART line has exactly 6 fields, the title has no `|`, the
+unit ID is last (general wording; the current line format is at line 39). Tests with a scripted model: a bad first answer
+is re-asked and the better one kept; a worse second answer is dropped; a clean first answer is not re-asked. Costs one more
+model call only when the first answer has problems. Prompt snapshot updated. The rule change counts as a prompt change:
+confirm the wording with the owner. Size S. Runs beside F11 (different files).
 
 ## F11. Appendices as outline parts (not planned by an agent; small)
 

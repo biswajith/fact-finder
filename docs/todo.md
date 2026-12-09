@@ -3,7 +3,7 @@
 Everything still open, in one list (merged 2026-12-09 from the chat list, the Overview list and the list of the other
 machine's changes). Items keep their letters: F (changes made on the other machine), C (chat).
 
-## Open: changes made on the other machine (F1 to F13)
+## Open: changes made on the other machine (F1 to F14)
 
 The build plan for these, with the order across items and the open questions: [plan-f-items.md](plan-f-items.md).
 
@@ -170,6 +170,19 @@ facts (ACTING tools).
 
 The outline and matrix code took its model from `svc.summaries`. That service goes with F6, so the code takes the model
 from `svc.widgets` instead. Behaviour is the same. Do it as part of F6.
+
+### F14. The reading step asks again when PART lines are bad
+
+- Problem seen there: on one bid the outline had 2 parts, one of them with 170 items, where the RFP has 10 response
+  sections. The model wrote 10 PART lines; lines 2-10 had 7 fields instead of 6, so the parser refused 9 parts, the
+  planner added 8 "proposed" parts, and the repair step merged them all into one. It "worked until now" because the
+  model's field count changes from run to run.
+- `matrix/service.py`: when the parse has problems, ask once more; keep the new answer only when it has the same number
+  of problems or fewer.
+- `matrix/blocks.py`: a new `again_message` that sends the question, the earlier answer and the bad lines.
+- `matrix/prompts/blocks-system.md`: a PART line has exactly 6 fields; the title has no `|`; the unit ID is last.
+- Result there: the RFP's 10 parts (items per part 40, 4, 4, 49, 30, 14, 11, 9, 6, 11). Gap there: no test covered the
+  re-ask; add one here.
 
 ## Open: chat (C)
 
