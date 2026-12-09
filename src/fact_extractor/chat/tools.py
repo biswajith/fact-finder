@@ -27,7 +27,7 @@ from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
-    about_tool, facts_not_in_summary_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
+    about_tool, facts_not_in_summary_tool, get_bid_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
 from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
@@ -126,6 +126,7 @@ TOOLS: tuple[Tool, ...] = (
     tool("get_overview", A.GetOverviewArgs, get_overview_tool, description=T.GET_OVERVIEW, label="Read the Overview"),
     tool("change_overview", A.ChangeOverviewArgs, change_overview_tool, description=T.CHANGE_OVERVIEW, changes=_OVERVIEW,
          label="Changed the Overview"),
+    tool("get_bid", A.GetBidArgs, get_bid_tool, description=T.GET_BID, label="Read the bid's record"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

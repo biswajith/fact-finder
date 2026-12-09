@@ -2,19 +2,22 @@
 
 from __future__ import annotations
 
+import json
 from collections.abc import Callable, Sequence
 
 from ..bid.keys import SEVERAL
 from ..domain import names as N
 from ..domain.categories import CATEGORIES, FLAGS
 from ..domain import words
-from ..domain.records import Rec, recs, rec_list, strs, text
+from ..domain.records import Rec, rec_of, recs, rec_list, strs, text
 from ..domain.types import Json
 from ..ledger import Ledger, State, document_order
+from ..matrix import MatrixService
 from ..summaries import BY_KEY, SECTIONS, from_picture
 from ..text import search_terms
 from . import points
-from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetBidArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .bidrecord import bid_record
 from .contents import place_parts
 from .ctx import Ctx
 from .errors import ToolError
@@ -454,3 +457,9 @@ async def facts_not_in_summary_tool(ctx: Ctx, a: GetSummaryArgs) -> Rec:
             left: list[Json] = [points.brief(f) for f in (state.get(i) for i in strs(s, "uncovered")) if f is not None]
             out[text(s, "key")] = {"has_rows": bool(s["rows"]), "facts": left}
     return {"sections": out}
+
+
+async def get_bid_tool(ctx: Ctx, a: GetBidArgs) -> Rec:
+    """The bid's own record (`chat/bidrecord.py`): what it is, its due date and source, its documents and progress."""
+    record = bid_record(ctx.ledger, ctx.summaries, MatrixService(ctx.summaries.model), reading=ctx.reading)
+    return rec_of(json.loads(json.dumps(record)))

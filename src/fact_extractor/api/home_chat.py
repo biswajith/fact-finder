@@ -12,7 +12,7 @@ from ..chat.home import MAX_CONTEXT, HomeAgent, HomeBid, HomeStore, home_chat
 from ..ledger import BadRequest, Conflict, Ledger, NotFound
 from ..summaries import SummaryService
 from .chat import sse
-from .deps import BID_ID, Config, Svc
+from .deps import BID_ID, Config, Svc, being_read
 from .services import Services
 from .wire import HomeChatIn, HomeMessageView, Ok
 
@@ -25,11 +25,6 @@ def _bid(svc: Services, bid_id: str) -> Bid:
     if found is None or not found.exists():
         raise NotFound(f"no bid {bid_id}")
     return found
-
-
-def being_read(svc: Services, bid: Bid) -> bool:
-    """A reading job of the bid is running, or one of its documents is still extracting."""
-    return svc.jobs.running(bid.bid_id) or any(d.status == "extracting" for d in bid.manifest().documents)
 
 
 def _checked(svc: Services, body: HomeChatIn) -> str:

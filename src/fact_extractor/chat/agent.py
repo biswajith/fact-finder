@@ -29,6 +29,7 @@ class Agent:
     settings: Settings | None = None  # read from the environment at each turn when not given
     vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only
     widgets: WidgetService | None = None  # writes the Overview's widgets, for the tools that add a card; None: none can be added
+    reading: bool = False  # the bid's documents are being read now, for get_bid
 
     @property
     def store(self) -> ChatStore:

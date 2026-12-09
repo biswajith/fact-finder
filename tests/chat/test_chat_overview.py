@@ -53,9 +53,9 @@ async def turn(ledger, widgets, model, text="Change the Overview.", plan=None):
 
 
 def test_the_two_tools_come_last_so_the_cached_prefix_only_grows_at_the_end():
-    assert [t.name for t in TOOLS][-3:] == ["ask_customer", "get_overview", "change_overview"]
-    assert [s["function"]["name"] for s in TOOL_SPECS][-2:] == ["get_overview", "change_overview"]
-    assert [s["function"]["name"] for s in PLAN_TOOL_SPECS][-4:] == ["get_overview", "change_overview", "update_plan", "propose_plan"]
+    assert [t.name for t in TOOLS][-4:] == ["ask_customer", "get_overview", "change_overview", "get_bid"]
+    assert [s["function"]["name"] for s in TOOL_SPECS][-3:] == ["get_overview", "change_overview", "get_bid"]
+    assert [s["function"]["name"] for s in PLAN_TOOL_SPECS][-5:] == ["get_overview", "change_overview", "get_bid", "update_plan", "propose_plan"]
     assert "get_overview" in READ_TOOLS and "change_overview" not in READ_TOOLS
     assert BY_NAME["change_overview"].changes == ("overview", "widgets", "changes") and not BY_NAME["get_overview"].changes
 

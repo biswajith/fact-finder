@@ -56,4 +56,5 @@ class Ctx:
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)
     widgets: WidgetService | None = None  # writes the Overview's widgets; None: the Overview's cards can be read and moved, not added
+    reading: bool = False  # the bid's documents are being read now (get_bid says so; the files do not)
     build: Callable[[Rec], None] | None = None  # the outline tools show the outline as it is built (`outline/building.py`); set like progress

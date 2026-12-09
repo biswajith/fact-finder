@@ -1193,16 +1193,18 @@ def with_example_and_review(turn: dict) -> dict:
     return json.loads(text)
 
 
-OVERVIEW_TOOLS = ("get_overview", "change_overview")
+OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid")  # get_bid last (DECISIONS 9.53): the bid's own record
+_RULE23 = "\n23. " + prompt.SYSTEM_PROMPT.split("\n23. ", 1)[1].split("\n", 1)[0]  # the bid itself
 
 
 def _with_overview(obj):
     """Every recorded tool list with the Overview's two tools after `ask_customer` (the last of the others), and `get_overview`
-    among the tools that read, which the explore prompt names (2026-12-08)."""
+    among the tools that read, which the explore prompt names (2026-12-08); then `get_bid` and rule 23 (DECISIONS 9.53)."""
     if isinstance(obj, dict):
         return {k: _with_overview(v) for k, v in obj.items()}
     if isinstance(obj, str):
-        return obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview); a tool that changes")
+        return obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid); a tool that changes").replace(
+            "\n\nFact categories:", _RULE23 + "\n\nFact categories:")
     if not isinstance(obj, list):
         return obj
     out = [_with_overview(v) for v in obj]

@@ -50,7 +50,8 @@ def _error(root: Json, err: ErrorDetails) -> str:
         props = parent.get("properties") if isinstance(parent, dict) else None
         names = ", ".join(map(str, props)) if isinstance(props, dict) else ""
         at = _where(loc[:-1])
-        return f"{at + ': ' if at else ''}unknown argument {loc[-1]}; the arguments are: {names}"
+        send = f"the arguments are: {names}" if names else "it takes no arguments: send {}"
+        return f"{at + ': ' if at else ''}unknown argument {loc[-1]}; {send}"
     node = _node_at(root, loc)
     parts = [f"{_where(loc)}: {'required' if err['type'] == 'missing' else err['msg']}"]
     described = node.get("description") if isinstance(node, dict) else None

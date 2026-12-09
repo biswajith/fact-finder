@@ -11,8 +11,7 @@ from ..summaries import arrange_ops, arrangement, cards, profiles
 from ..summaries import layout as overview_layout
 from ..summaries import widgets as w
 from ..summaries.planner import plan_overview
-from .deps import BidDep, Config, LedgerDep, Svc
-from .home_chat import being_read
+from .deps import BidDep, Config, LedgerDep, Svc, being_read
 from .wire_overview import (ArrangementRoleIn, ArrangementStandardIn, ArrangementView, SuggestionAnswerIn)
 
 router = APIRouter()

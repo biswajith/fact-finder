@@ -387,6 +387,10 @@ class GetOverviewArgs(Args):
     pass
 
 
+class GetBidArgs(Args):
+    pass
+
+
 def _refused(message: str) -> PydanticCustomError:
     return PydanticCustomError("overview_arguments", message)  # no "Value error," in front of what the model reads
 

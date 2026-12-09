@@ -51,3 +51,8 @@ def ledger_of(found: BidDep, svc: Svc) -> Ledger:
 
 
 LedgerDep = Annotated[Ledger, Depends(ledger_of)]
+
+
+def being_read(svc: Services, bid: Bid) -> bool:
+    """A reading job of the bid is running, or one of its documents is still extracting."""
+    return svc.jobs.running(bid.bid_id) or any(d.status == "extracting" for d in bid.manifest().documents)

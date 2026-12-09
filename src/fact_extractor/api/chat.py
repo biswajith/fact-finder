@@ -16,7 +16,7 @@ from ..chat.charts import stored_chart
 from ..chat.tools_outline import clicked
 from ..chat.ics import ics_name, to_ics
 from ..domain.records import Rec, text
-from .deps import BidDep, Config, LedgerDep, Svc
+from .deps import BidDep, Config, LedgerDep, Svc, being_read
 from ..ledger import BadRequest, NotFound
 from ..store.layout import BidPaths
 from ..summaries.table import csv_name, stored_table, table_csv
@@ -182,6 +182,6 @@ async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Confi
         raise BadRequest("message must not be empty")
     choice = _checked_click(bid.paths, ChatStore(bid), body)
     agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors,
-                  widgets=svc.widgets)
+                  widgets=svc.widgets, reading=being_read(svc, bid))
     return StreamingResponse(_events(agent, message, choice), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

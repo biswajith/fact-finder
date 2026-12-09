@@ -161,7 +161,7 @@ class Turn:
         state_text = state_message(a.ledger.state())
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
         ctx = Ctx(a.ledger, a.summaries, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors,
-                  widgets=a.widgets)
+                  widgets=a.widgets, reading=a.reading)
         maps = maps_of(a.ledger)  # built once a turn
         ctx.places = places_of(maps)
         contents = contents_text(maps, documents_of(a.ledger), purposes_of(a.ledger, maps))

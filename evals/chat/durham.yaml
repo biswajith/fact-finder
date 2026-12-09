@@ -341,3 +341,26 @@ cases:
     say: "Write the Overview summary for the contract section now."
     expect:
       calls: [generate_summary]
+
+  # Rule 23 (DECISIONS 9.53): a question about the bid itself is answered from get_bid, not from the documents' text. The bid has no
+  # date typed in its details, so the due date comes from the documents and the answer says so.
+  - id: bid-metadata-due
+    kind: response
+    say: "What is the current due date for Durham, and where does it come from?"
+    expect:
+      calls: [get_bid]
+      answer: ['2024-06-10|June 10, 2024|10 June 2024', 'document|RFP|solicitation']
+
+  - id: bid-metadata-documents
+    kind: response
+    say: "Which documents does this bid have, and has each one been read?"
+    expect:
+      calls: [get_bid]
+      answer: ['call', 'deal notes', 'RFP', 'read|extracted']
+
+  - id: bid-metadata-progress
+    kind: response
+    say: "How far along is this bid? Are there conflicts or values still to review?"
+    expect:
+      calls: [get_bid]
+      answer: ['conflict', 'review']
