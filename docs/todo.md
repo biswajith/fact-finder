@@ -150,6 +150,14 @@ facts (ACTING tools).
   failed before, 6 of 6 passed after. The owner approved the rule change.
 - Side effect seen there: the repair step merged away 2 proposed parts ("Service levels response table", "Cost
   category"). Check this here.
+- Built here 2026-12-09 (e8fbf2a): both rules changed; K5 now skips proposed forms, attachments and tables (that was
+  what merged the two parts away).
+- **Durham run failed (2026-12-09, one run):** asked "Make the response outline ..., including Appendices A, B and C as
+  parts of their own". The outline built (16 parts; the proposed attachment S9 survived repair), but it has no Appendix
+  A, B or C part, while the chat's reply said "with Appendices A, B, and C kept as separate parts". Durham's buyer names
+  Attachments A and B (forms S14, S15) and no appendices, so the structure step had nothing to make parts from; the
+  instruction should then have gone in with edit_outline (rule 2a) or been reported as not done. Two things to fix: the
+  reply claimed a change that was not made, and a requested part the buyer does not name is neither added nor refused.
 
 ### F12. "Response outline" card on the Overview
 
