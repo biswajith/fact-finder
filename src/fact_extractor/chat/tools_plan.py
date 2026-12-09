@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from ..domain.records import Rec, rec_of, text
 from ..domain.types import Json
+from ..text import clip_json
 from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
@@ -65,9 +66,11 @@ def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
     for c in raw:
         try:
             entry = _change_of(ctx, c, strict=strict, rows=rows)
-        except ToolError:
+        except ToolError as e:
             if strict:
                 raise
+            if ctx.tlog is not None:
+                ctx.tlog.log("plan_change_dropped", change=clip_json(c), error=str(e))
             continue
         if entry not in out:
             out.append(entry)

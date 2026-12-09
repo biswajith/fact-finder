@@ -317,13 +317,24 @@ def value_view(v: Rec, state: State, documents: Documents, *, full: bool = True)
     return out
 
 
+def _by_keys(rows: list[Rec], keys: list[str]) -> list[Rec]:
+    """The values with these keys; a key no value has refuses the whole call and is named."""
+    want = [k.strip().lower() for k in keys]
+    known = {text(v, "key") for v in rows}
+    unknown = [k for k in dict.fromkeys(want) if k not in known]
+    if unknown:
+        which = "no value has the key" if len(unknown) == 1 else "no value has the keys"
+        raise ToolError(f"keys: {which} {', '.join(unknown)}; use keys exactly as get_values lists them: query finds keys by words, "
+                        "and no argument lists every key")
+    return [v for v in rows if v["key"] in set(want)]
+
+
 async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
     """The current values by key: all of them, those matching a query, or only those a person must settle."""
     state, documents = ctx.ledger.state(), documents_of(ctx.ledger)
     rows = state.values
     if a.keys:
-        want = {k.strip().lower() for k in a.keys}
-        rows = [v for v in rows if v["key"] in want]
+        rows = _by_keys(rows, a.keys)
     if a.open is True:
         rows = [v for v in rows if v["status"] in _TO_SETTLE]
     query = search_terms(a.query or "")

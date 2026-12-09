@@ -192,3 +192,11 @@ async def test_setting_a_team_value_under_review_again_chooses_keep_ours_and_say
     assert k.ledger.state().conflict(c["id"])["resolution"]["label"] == "Keep ours"
     [v] = (await use(ctx, "get_values", keys=["award.date"]))["values"]
     assert (v["value"], v["status"], "under_review" in v) == ("2027-01-02", "decided", False)
+
+
+async def test_get_values_refuses_a_key_no_value_has_and_names_it(tmp_path):
+    ctx = ctx_of(bid(tmp_path), summaries())
+    with pytest.raises(ToolError, match=r"^keys: no value has the key nope\.key; "):
+        await use(ctx, "get_values", keys=["contract.term", "nope.key"])
+    with pytest.raises(ToolError, match=r"^keys: no value has the keys a\.b, c\.d; "):
+        await use(ctx, "get_values", keys=["contract.term", "A.b", "c.d", "a.b"])

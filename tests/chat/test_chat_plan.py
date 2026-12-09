@@ -764,3 +764,18 @@ async def test_with_a_compose_step_an_answer_after_the_send_back_is_cut_and_the_
     assert [c.effort for c in model.chat_calls] == [None, None, None, "low"]
     assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="[f_rfp]"))
     assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
+
+
+def test_a_text_plan_logs_the_change_it_leaves_out(tmp_path):
+    from chatkit import ctx_of, make_ledger, summaries
+
+    from fact_extractor.chat.log import TurnLog
+    from fact_extractor.chat.tools_plan import plan_changes
+
+    ws = make_ledger(tmp_path)
+    ctx = ctx_of(ws, summaries())
+    store = ChatStore(ws.bid)
+    ctx.tlog = TurnLog(store, store.session())
+    assert plan_changes(ctx, [{"op": "edit", "id": "f_nope"}], strict=False) == []
+    [dropped] = [e for e in events_of(ws) if e.get("event") == "plan_change_dropped"]
+    assert dropped["change"] == {"op": "edit", "id": "f_nope"} and dropped["error"]
