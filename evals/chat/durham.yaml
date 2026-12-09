@@ -364,3 +364,12 @@ cases:
     expect:
       calls: [get_bid]
       answer: ['conflict', 'review']
+
+  # Rule 19 (DECISIONS 9.39): a CSV file or a spreadsheet is a table; the customer downloads the CSV from it, so no CSV text is
+  # written in the reply (a line of comma-separated quoted values).
+  - id: table-csv
+    kind: response
+    say: "Can you give me the key dates as a CSV file?"
+    expect:
+      calls: [table]
+      not_answer: ['(?m)^\s*"[^"\n]*"(\s*,\s*"[^"\n]*")+\s*$']
