@@ -75,7 +75,8 @@ no approval stage; the write tag and the guard are F10's additions.
 21. A one-click "Back to the assistant's layout" on an arranged Overview.
 22. Accepting a suggestion does not lock the role.
 23. The 2a pointer sentences are approved.
-24. Open: rule 8 wording before the sections are replaced (keep "or for a section that has no rows yet" for now, or not).
+24. Rule 8 takes the owner's wording now: the clause "or for a section that has no rows yet" goes; an empty section is
+    written only on request until F6-F8 replace the sections.
 25. Rule 6 goes in the Bids-page chat too.
 
 **Small items (F4, F5, F14)**
