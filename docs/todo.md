@@ -194,6 +194,13 @@ facts (ACTING tools).
     - Reading: the run edits facts when the words say not to. The new "still close APPLIED" line may push it to act;
       single runs are noisy. Not re-run. Needs a decision: a code check before the run (own words with no picks and no
       clear change → no run), or a stricter prompt.
+  - **Stricter wording (2bade92, the owner's choice), one run, 2026-12-09: 4 of 6 passed, $0.012.** Passed: keep both
+    (nothing written), vague words (nothing written, NOT APPLIED), a pick plus a note, take back.
+    - words-set-a-value: set the value to 60 and edited 2 facts, but one edit was refused ("the new text drops values the
+      fact states: 40 ... call again with values_removed: true"); it did not retry with `values_removed` and closed NOT
+      APPLIED. The prompt should say that a decision replacing a value is a correction (`values_removed: true`).
+    - words-contradict-the-pick: an OpenAI server error ended the run (provider), but before that it had already set the
+      value to the words' number: it did not stop at step 1. Still a real failure.
 
 ### F11. Appendices as parts of the outline
 
