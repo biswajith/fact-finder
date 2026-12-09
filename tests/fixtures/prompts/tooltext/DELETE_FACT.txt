@@ -1,1 +1,0 @@
-Reject a fact the customer says is wrong or does not belong.

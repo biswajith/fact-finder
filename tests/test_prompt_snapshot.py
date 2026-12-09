@@ -1,6 +1,6 @@
 """What the package sends to a model, pinned byte for byte (tests/fixtures/prompts/, written by
 tests/prompt_snapshot/update.py). A changed prompt fails here: if the change is meant, run the update script and read the
-diff. This pins the assembled text; where the words live (Python or markdown) does not matter to it."""
+diff. This pins the assembled text; a text sent exactly as its markdown file holds is pinned by the file."""
 
 from __future__ import annotations
 

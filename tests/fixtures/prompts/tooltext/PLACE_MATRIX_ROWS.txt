@@ -1,1 +1,0 @@
-Say where in the proposal matrix rows are answered: places are codes from get_matrix, the rows' current places to confirm them, or NONE for answered nowhere in the proposal. The places replace each row's own: give every place the row should end with, and leave out a place the customer says it does not belong in. Every row given gets the same places.

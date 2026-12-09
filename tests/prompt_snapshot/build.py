@@ -3,16 +3,21 @@
 `build()` returns `{"<area>/<name>": text}`. Each entry is one prompt in one variant: a branch of the code that changes the
 words (keys on or off, a playbook's flags, a picture with alt text or none) gets its own entry. Calls whose text is built
 inline are run against a scripted client and their requests recorded. No model is called.
+
+An entry whose text is exactly one markdown file of the package, or one `## NAME` entry of one, is left out: the file in git is
+that text, and `tests/foundation/test_templates.py` checks it. The assembled texts are pinned.
 """
 
 from __future__ import annotations
 
 import asyncio
 import json
+import re
 from collections.abc import Callable
 from pathlib import Path
 from types import SimpleNamespace
 
+import fact_extractor
 from fact_extractor import playbooks
 from fact_extractor.bid import breaches, group, pairs, relate
 from fact_extractor.chat import plan as chat_plan
@@ -326,8 +331,26 @@ PARTS: tuple[Callable[[dict[str, str]], None], ...] = (
     _reading, _classify_and_speakers, _pictures, _bid, _writeup, _matrix, _chat, _home, _outline, _eval, _hashes)
 
 
+_ENTRY = re.compile(r"(?m)^## (\S+)\n")
+
+
+def _markdown_texts() -> frozenset[str]:
+    """Every prompt file of the package as it is loaded (the file without its final newline) and every `## NAME` entry of one
+    (text/templates.py). An entry of the snapshot equal to one of these is that file in git: it is not stored twice."""
+    out: set[str] = set()
+    for md in Path(fact_extractor.__file__).parent.rglob("*.md"):
+        body = md.read_text(encoding="utf-8")[:-1]
+        out.add(body)
+        parts = _ENTRY.split(body)
+        if parts[0] == "" and len(parts) > 1:
+            bodies = parts[2::2]
+            out.update(b[:-2] if n < len(bodies) - 1 else b for n, b in enumerate(bodies))
+    return frozenset(out)
+
+
 def build() -> dict[str, str]:
     out: dict[str, str] = {}
     for part in PARTS:
         part(out)
-    return out
+    raw = _markdown_texts()
+    return {name: text for name, text in out.items() if text not in raw}

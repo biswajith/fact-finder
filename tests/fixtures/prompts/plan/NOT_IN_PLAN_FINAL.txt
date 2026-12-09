@@ -1,1 +1,0 @@
-[{id}] is not in the changes the plan lists, so it was not changed, and the plan cannot be proposed again. Leave it unchanged, and say in your answer that this change was not in the plan, so the customer can ask for it again.

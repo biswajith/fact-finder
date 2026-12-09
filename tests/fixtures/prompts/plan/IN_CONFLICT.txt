@@ -1,1 +1,0 @@
-[{fact_id}] is part of open conflict {conflict_id} ({title}), which is waiting for the customer to choose. If the customer is choosing a side of that conflict, call resolve_conflict with the conflict ID and that option instead: it records the choice and makes the option's changes. If the customer is correcting this fact for another reason, call edit_fact again and it will run.

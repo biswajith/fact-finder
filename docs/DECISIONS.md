@@ -759,6 +759,7 @@ about to change before you change it: a decision here holds until a later edit t
    - What stays in Python: conditions, loops and parsing; whatever is also a contract with code (category codes, flag names, JSON field names and schemas); the spaces and newlines that join fragments; texts built from data.
    - A prompt edit changes the hash recorded with each stored answer (§3.15) and the snapshot test; it does not re-read anything. A reading prompt edit still bumps the extraction version (§3.11).
    - A test walks every prompt folder: LF only, one final newline, no trailing spaces, every file loaded by some module. The wheel ships the markdown.
+   - *Amended 2026-12-09: the snapshot pins every assembled text; a text sent exactly as one markdown file (or one `## NAME` entry) holds is that file in git and is not stored twice. An entry that stops being a plain copy comes back by itself.*
 
 9. **No side effect inside a React state updater.** The retry of a failed upload started the upload from inside a state updater; React may run an updater twice (strict mode), and the file went up twice. (cd8e90d)
 
