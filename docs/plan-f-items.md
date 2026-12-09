@@ -41,6 +41,12 @@ no approval stage; the write tag and the guard are F10's additions.
 
 ## The owner's answers (2026-12-09)
 
+**How the build runs:**
+- The F items in docs/todo.md are the whole scope: nothing more comes from the other machine.
+- Building waits for the owner's go-ahead.
+- Model runs: one run after each feature is built (on Durham). If it fails, write what failed into docs/todo.md under
+  that item and move on; no re-runs.
+
 **Overview cards (F6-F8, F12)**
 1. A stale card re-runs on its own (debounced).
 2. Keep "left off": after a new bid's first batch, hide a card whose answer cites no fact (only if the reader has not
