@@ -50,6 +50,11 @@ File: `web/src/home/HomePage.tsx`.
   list_conflicts, not get_bid. The explore step picked the values tool for a due-date question. To look at: whether
   rule 23 or the GET_BID text should say a due date asked about the bid goes to get_bid, or whether get_values is an
   acceptable route (then the case should accept either).
+- P4 (a6e9d64), RECORD in the Bids-page chat. Run (one, Durham as a chip, "Which documents were read, and when is it
+  due and where does that come from?"): due date and source right, cited; but it said the one document's record "shows
+  it was extracted, but does not say whether or when it was read". The record's document status is the manifest's
+  word (`extracted`); give it as "read" (and the other statuses in plain words) in the record, or say what it means in
+  home-combine.md. Also: the RECORD sent to the model is not in the home turn log, so a run cannot show it.
 
 ### F3. "Read as" role lock on the Overview
 
