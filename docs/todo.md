@@ -151,6 +151,14 @@ facts (ACTING tools).
 - Also wanted (the owner, 2026-12-09): the card has a detailed description; the user may pick more than one answer; the
   Overview cards change after the answer.
 
+- WP1 built 2026-12-09 (733b5ea): several picks, explicit ownership (choice/run tags; `add` owned), `ledger/clash.py`,
+  Ask the buyer stays open (`asked`). Found against the plan, for WP2/WP3:
+  - "Ask the buyer" exists only on conflicts a document raised (ladder, pair, key, team, breach); chat-raised and
+    add/edit-check conflicts have none. If every card should offer it, code must add it.
+  - A chat-raised option can only edit or delete (`clean_option`); an "add a fact" answer can only come from a run.
+  - Changes the chat writes after answering, untagged, are no longer taken back with the answer (log order decided
+    that before). Tagging them is for the run (WP4).
+
 ### F11. Appendices as parts of the outline
 
 - Problem: "add Appendices A, B and C to the outline" failed; two rules refused it.
