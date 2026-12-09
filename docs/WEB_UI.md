@@ -34,7 +34,7 @@ React Router URLs. The server serves `index.html` for any path that is not under
 
 | URL | Page | What it shows |
 | --- | --- | --- |
-| `/` | Home | A greeting, the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
+| `/` | Home | A greeting by the hour (morning 05:00-11:59, afternoon to 16:59, evening to 20:59, otherwise "Hello."; `lib/greeting.ts`), the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
 | `/bids` | Bids | The full list: search, status and due filters, saved views, sort, grouping by due window, a pin star on each row, and multi-select "Ask about these" (5 at most). New bid. Header tabs outside a bid: Home, Bids (count), Widget library; inside a bid the header reads "Bids / <bid>" |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
@@ -113,7 +113,7 @@ count), Summary, Your instructions, the parts numbered under their volumes, form
 sending, and Left out (with its tabs: left out, needs no response, not criteria, not placed). The right pane shows the selected
 view, with a find box above the nav. The view is in the URL (`?view=needs`, `summary`, `instructions`, `all`, `whole`, `sending`,
 `drafting`, `fixed`, `part:<key>`, `leftout` with `tab=`), so a link and Back return to it; none, or one the outline lacks, opens
-what needs the user, or the summary when nothing does (`lib/outlinePageView.ts`: `viewParams`, `viewFromParams`). A part's view shows its
+what needs the user, or the summary when nothing does (`lib/outlinePageView.ts`: `viewParams`, `viewFromParams`). A click on the view already shown adds no Back step, on every view (`onView`), and the docked chat adds `chat=1` only when it is missing; a message sent from the page opens it with replace. A part's view shows its
 **must-show headlines** (a short line each, from the plan step; the first clause of the point when a stored plan has none) with the
 full point on click, its items as **one line each** (the full text and the facts on click, in a drawer), and its risks and checks.
 "All items" is one table of every item.
@@ -249,7 +249,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/chat/timing[?session_id=]` | Where the chat's seconds and dollars went, by stage: all sessions combined, or one session with the same for each turn, its first-words time and the plain name of each model call |
 | `GET /bids/{bid}/chat/writeups/{id}` | A write-up the chat stored, as checked: what a `[[summary:ID]]` line shows |
 | `GET /bids/{bid}/chat/charts/{id}` | A chart the chat stored, as checked: what a `[[chart:ID]]` line shows |
-| `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows (an estimated event, counted from a time after another, has `estimated`, `after` and `offset`, and shows as `about <date>` with `Estimated: <offset> after <after>`) |
+| `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows (an estimated event, counted from a time after another, has `estimated`, `after` and `offset`, and shows as `about <date>` with `Estimated: <offset> after <after>`). The block opens as the list; a List/Month toggle shows month grids (`ui/CalendarGrid.tsx`, `lib/calendarView.ts`: weeks start Monday, calendar dates with no time zone, one grid per month from the first event to the last), each event with its citation |
 | `GET /bids/{bid}/chat/calendars/{id}/file` | The same calendar as an .ics file to download |
 | `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview widget, as checked: its columns, rows with their facts, and the facts in no row |
 | `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
