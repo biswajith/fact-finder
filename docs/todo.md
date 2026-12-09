@@ -6,8 +6,8 @@ machine's changes). Items keep their letters: F (changes made on the other machi
 ## Open: changes made on the other machine (F1 to F10)
 
 Work done in another copy of this app (the "fact-finder" folder on the owner's Mac, started from main at d925787) and
-described in its change log (`fact-finder-changes.html`, seen as photos, 2026-12-09). None of it is on GitHub. Each item
-below is to be built here. A line marked "(not legible)" could not be read in the photos: check the change log before
+described in its change log (`fact-finder-changes.html`, seen as photos, 2026-12-09). None of it is on GitHub, and it will not be pushed:
+it is redone here from the change log (the owner, 2026-12-09). Each item below is to be built here. A line marked "(not legible)" could not be read in the photos: check the change log before
 building it.
 
 Order: F1 to F5 are small and stand alone. F6 to F8 are one piece of work (the Overview cards) and go in that order.
@@ -32,7 +32,7 @@ File: `web/src/home/HomePage.tsx`.
   `proposal.due` when nobody typed a due date.
 - **CSV download:** a chat table downloads as `.csv`: its columns, then a Sources column of fact IDs; UTF-8 with BOM for
   Excel; every cell quoted; no row limit. `summaries/table.py` (`table_csv`, `csv_name`); route
-  `GET /api/bids/{bid}/chat/tables/{id}/file`. Excel (C9) is not in it.
+  `GET /api/bids/{bid}/chat/tables/{id}/file`. CSV is enough: no Excel (the owner, 2026-12-09; C9 closed).
 - **Outputs in the Bids-page chat:** charts (Gantt too), calendars, tables and summaries that a bid lookup made show in
   the Bids-page answer, with a MADE list. New `chat/home/outputs.py`; `home/state.py`, `home/turn.py`, `home/blocks.py`,
   `HomeMarkdown.tsx`, `homeBlocks.ts`.
@@ -98,6 +98,10 @@ uses the old row prompt.
 - Each card's question is in new `summaries/prompts/system-questions.md`.
 - New `summaries/answer_hash.py`: a card is out of date when a fact its answer cites changes, or the documents change.
 - Card cost is in the dev tab (`api/dev.py`).
+- **Cards are fully dynamic** (the owner, 2026-12-09): the frontend draws each card wholly from its widget prompt's
+  response (the chat's blocks: text, table, chart, calendar, citations). No fixed card formats: no rows layout, no section
+  card, no per-card component. A card looks the way its answer is written.
+- One model run of the 8 cards on Durham is approved (2026-12-09), once.
 - Measured there: a real run on Caldera, 8 cards in about 3 minutes, $0.075; the Gates card covers all 5 mandatory gates.
   Here: a model run, so ask first.
 - Open (from the owner's Overview ask, 2026-12-08/09): one runner for every card, whether the reader added it, the
@@ -112,8 +116,8 @@ uses the old row prompt.
 | 6 | Say only what you did. Never promise an action with no tool call. |
 | 8 | Cards are rewritten on their own when what they rest on changes. Call `generate_summary` only on request. |
 
-File: `chat/prompts/system.md`; prompt snapshots updated. General words, no example from one bid (prompt wording: needs the
-owner's approval).
+File: `chat/prompts/system.md`; prompt snapshots updated. General words, no example from one bid (approved by the owner,
+2026-12-09).
 
 ### F10. Conflicts page as ask cards (in progress there)
 
@@ -126,6 +130,8 @@ facts (ACTING tools).
 - Its message: new `chat/conflict_message.py` and `prompts/conflict-decision.md`.
 - Web: new `conflicts/ConflictAsk.tsx`, `ConflictsPage.tsx`, `lib/conflictsView.ts`; e2e `conflict-ask.spec.ts`.
 - DECISIONS §38 there. Not yet run on a real model.
+- When the picked answers clash (two values for one thing), the card does not combine them: it hands over to the chat,
+  which asks the user what they want to do next (the owner, 2026-12-09).
 - Also wanted (the owner, 2026-12-09): the card has a detailed description; the user may pick more than one answer; the
   Overview cards change after the answer.
 
@@ -248,24 +254,6 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
 - **Case:** none yet. Add `bid-metadata-due` and `bid-metadata-documents` to `evals/chat/durham.yaml` and a Bids-page one;
   running them costs model tokens, so ask first.
 
-### C9. A spreadsheet and CSV from the chat (asked 2026-12-08)
-
-- **Now:** the CSV download is F2 above. Keep this item for Excel.
-
-- **What the user wants:** ask the chat for a spreadsheet or a CSV ("give me the pass/fail conditions as a spreadsheet")
-  and get a file to download, as the calendar tool gives an .ics (DECISIONS 9.45).
-- **What exists:** the `table` tool (DECISIONS 9.39) already makes a checked, stored table from facts; the matrix exports
-  to Excel (`matrix/export.py`, openpyxl); the facts list exports to CSV (`GET /api/bids/{bid}/facts.csv`). Nothing turns
-  a chat table into a file.
-- **Simple version first:** no new model step. A stored chat table gets two downloads, CSV and Excel (`.xlsx`), built by
-  code from the stored rows, with a column for each row's fact IDs and source. The `table` tool's text says the customer
-  can download it, and the table's marker in the reply shows the two buttons.
-- **Bigger version, only if the simple one is not enough:** a `spreadsheet` tool that writes several sheets in one file
-  (one per table), or any columns the customer asks for.
-- **Open questions:** should the file keep internal citations (deal notes, calls, `visibility: internal`) or drop them
-  like the buyer-facing matrix? Does a file go out of date with its table (the table's fingerprint), and say so?
-- **Case:** none yet. Add one to `evals/chat/durham.yaml`; a model run, so ask first.
-
 ## Built, waiting on the owner
 
 The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only what is left is here.
@@ -295,12 +283,9 @@ The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only w
   enforces it. If customers need to add information with nothing to cite (a phone call that isn't in the bid), the tool
   needs a way to say so. That would be a decision, not a fix.
 
-## Open: end-to-end tests for the 2026-12-08 build (stopped part-way, 2026-12-08)
+## Parked: end-to-end tests
 
-The home page, the Bids-page chat and the Overview the assistant lays out are built and committed (3a4205c, 2312913),
-but have no Playwright specs yet. Drafts were left uncommitted in the working tree: `web/e2e/home.spec.ts`,
-`home-chat.spec.ts`, `overview-agent.spec.ts`, `overview-chat.spec.ts`, and edits to `web/e2e/server.py`, `helpers.ts`,
-`outline-live.spec.ts`. They are not checked: finish them, run them with `--repeat-each=3`, re-run the affected specs once,
-and break the app once per new test (CLAUDE.md). Flows and accessible names: the P11a section of
-`docs/implementation-plan-home-chat-overview-outline.md` and the builders' notes in DECISIONS 14.15-14.17.
-Also still waiting on the owner: review of the new prompt wording (DECISIONS 14.18) and a first live run on a model.
+No e2e tests for this work (the owner, 2026-12-09); the e2e lines in F4 and F10 are not built here. The drafts of
+2026-12-08 stay uncommitted in the working tree, untouched (`web/e2e/home.spec.ts`, `home-chat.spec.ts`,
+`overview-agent.spec.ts`, `overview-chat.spec.ts`, edits to `server.py`, `helpers.ts`, `outline-live.spec.ts`). F6, F7
+and F10 change the pages they test, so they need rewriting before they are of use.
