@@ -44,7 +44,7 @@ class Home:
             m = bid.manifest()
             m.customer, m.due = str(extra.get("customer", "")), extra.get("due")  # type: ignore[assignment]
             bid.save(m)
-            self.rows.append(HomeBid(bid.bid_id, name, m.customer, m.due, int(extra.get("documents", 1)), len(facts)))
+            self.rows.append(HomeBid(bid.bid_id, name, m.customer, int(extra.get("documents", 1)), len(facts)))
         self.model = model
         self.agent = HomeAgent(HomeStore(self.layout), model, self.ledger_of, lambda _id: SummaryService(Scripted()),
                                lambda i: i in self.reading_ids, lambda: list(self.rows), settings=QUIET)

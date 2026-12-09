@@ -20,7 +20,6 @@ class HomeBid:
     bid_id: str
     name: str
     customer: str
-    due: str | None  # as the manifest keeps it (YYYY-MM-DD, or a longer time)
     documents: int
     facts: int
 

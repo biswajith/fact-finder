@@ -59,7 +59,7 @@ def _agent(svc: Services, settings: Config) -> HomeAgent:
         return being_read(svc, _bid(svc, bid_id))
 
     def all_bids() -> list[HomeBid]:
-        return [HomeBid(str(r["bid_id"]), str(r["name"]), str(r["customer"]), r["due"] if isinstance(r["due"], str) else None,
+        return [HomeBid(str(r["bid_id"]), str(r["name"]), str(r["customer"]),
                         int(str(r["documents"])), int(str(r["facts"]))) for r in list_bids(svc.layout)]
 
     return HomeAgent(HomeStore(svc.layout), svc.chat, ledger_of, summaries_of, reading, all_bids, svc.checker, settings, svc.vectors)

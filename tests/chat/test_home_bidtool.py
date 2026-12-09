@@ -1,5 +1,7 @@
 """`list_bids`: what it lists, how it filters, and how it refuses what does not fit. No model is called."""
 
+from datetime import date
+
 import pytest
 from chatkit import ScriptedChat
 from homekit import Home, ALPHA, BETA, two_bids
@@ -20,8 +22,8 @@ def test_every_bid_is_listed_with_what_is_known_without_reading(tmp_path):
     got = list_bids(h.agent, {})
     rows = {r["id"]: r for r in got["bids"]}
     assert set(rows) == {"alpha", "beta", "gamma"}
-    assert rows["alpha"] == {"id": "alpha", "name": "Alpha", "customer": "Alpha County", "due": "2027-03-03", "status": "ready",
-                             "documents": 1, "facts": 3, "open_conflicts": 0, "values_to_review": 0}
+    assert rows["alpha"] == {"id": "alpha", "name": "Alpha", "customer": "Alpha County", "due": "2027-03-03", "due_source": "details",
+                             "due_fact_ids": [], "status": "ready", "documents": 1, "facts": 3, "open_conflicts": 0, "values_to_review": 0}
     assert rows["gamma"]["status"] == "reading" and "open_conflicts" not in rows["gamma"]
 
 
@@ -64,3 +66,34 @@ def test_the_tool_is_offered_only_to_the_bids_page_chat():
     assert "list_bids" not in [t["function"]["name"] for t in [*TOOL_SPECS, *PLAN_TOOL_SPECS]]
     props = HOME_TOOL_SPECS[0]["function"]["parameters"]["properties"]
     assert set(props) == {"names", "status", "due_before", "keys"} and "proposal.due" in HOME_TOOL_SPECS[0]["function"]["description"]
+
+
+def undated(tmp_path):
+    """Alpha's due date was typed; Beta's was not, so it comes from the documents; Gamma has none."""
+    return Home(tmp_path, ScriptedChat(), {"Alpha": (ALPHA, {"customer": "A", "due": "2027-03-03"}),
+                                           "Beta": (BETA, {"customer": "B", "due": None}), "Gamma": ([], {"customer": "G", "due": None})})
+
+
+def test_a_bid_with_no_typed_date_takes_its_due_date_from_the_documents_and_says_so(tmp_path):
+    rows = {r["id"]: r for r in list_bids(undated(tmp_path).agent, {})["bids"]}
+    assert (rows["beta"]["due"], rows["beta"]["due_source"], rows["beta"]["due_fact_ids"]) == ("2027-05-10", "documents", ["f_b2"])
+    assert (rows["alpha"]["due_source"], rows["alpha"]["due_fact_ids"]) == ("details", [])
+    assert (rows["gamma"]["due"], rows["gamma"]["due_source"], rows["gamma"]["due_fact_ids"]) == (None, None, [])
+
+
+def test_due_before_uses_the_same_date_the_row_shows(tmp_path):
+    h = undated(tmp_path)
+    assert [r["id"] for r in list_bids(h.agent, {"due_before": "2027-06-01"})["bids"]] == ["alpha", "beta"]
+    assert [r["id"] for r in list_bids(h.agent, {"due_before": "2027-05-10"})["bids"]] == ["alpha"]  # before, not on
+
+
+def test_the_result_gives_today_and_it_can_be_set(tmp_path):
+    h = undated(tmp_path)
+    assert list_bids(h.agent, {}, today=date(2027, 2, 1))["today"] == "2027-02-01"
+    assert list_bids(h.agent, {})["today"] == date.today().isoformat()
+
+
+def test_the_due_facts_of_a_row_are_citable_in_the_answer(tmp_path):
+    from fact_extractor.chat.home.portfolio import fact_ids_by_bid
+    got = list_bids(undated(tmp_path).agent, {"names": ["beta"]})
+    assert fact_ids_by_bid(got) == {"beta": {"f_b2"}}

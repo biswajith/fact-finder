@@ -20,10 +20,12 @@ PORTFOLIO = load("fact_extractor.chat", "prompts/home-portfolio.md")
 
 
 def fact_ids_by_bid(result: Rec) -> dict[str, set[str]]:
-    """The fact IDs a `list_bids` result shows, by bid: the ones the answer may cite."""
+    """The fact IDs a `list_bids` result shows, by bid: the ones the answer may cite (a keyed value's and the due date's)."""
     out: dict[str, set[str]] = {}
     for row in recs(result, "bids"):
-        out.setdefault(str(row["id"]), set()).update(i for v in recs(row, "values") for i in strs(v, "fact_ids"))
+        ids = out.setdefault(str(row["id"]), set())
+        ids.update(i for v in recs(row, "values") for i in strs(v, "fact_ids"))
+        ids.update(strs(row, "due_fact_ids"))
     return out
 
 
