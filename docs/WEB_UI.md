@@ -13,7 +13,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `src/fact_extractor/api/` | One router per area, the services they share, the wire models (`wire.py`) and the error handlers. No logic of its own |
 | `src/fact_extractor/ledger/` | The corrections log and what is replayed from it (section 5) |
 | `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log ([CHAT.md](CHAT.md)) |
-| `src/fact_extractor/summaries/` | The summaries behind the Overview, the Overview widgets (DEFINE, REFINE, writing them), and the write-ups the chat writes on request |
+| `src/fact_extractor/summaries/` | The Overview's cards as data (definitions, stored answers, the answer hash, layout, the planner, suggestions) and the write-ups the chat writes on request. The runner that writes a card is in `chat/` (`card_runner.py`) |
 | `src/fact_extractor/matrix/` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions (ledger `matrix` entries), the buyer's workbook. Design: `compliance-matrix-proposal.md` |
 | `web/src/` | The app: one folder per page (`home/`, `overview/`, `facts/`, `matrix/`, `outline/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), the Bids-page chat (`homechat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
@@ -244,7 +244,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/overview/arrangement` | What the assistant laid out: `planned`, who and when, the role and the roles, `arranged_by_reader`, `standard`, the why lines, the cards left off, the current suggestions, and the cards that may not be hidden (`locked`); `{planned: false}` for a bid it did not lay out |
 | `PUT /bids/{bid}/overview/arrangement/role`, `.../standard` | Read the Overview as another role (409 once arranged by hand); show the standard Overview or the assistant's layout again. 404 for a bid not laid out |
 | `POST /bids/{bid}/overview/arrangement/suggestions/{id}` | Accept (`accept` true: the card is shown or added and the ledger keeps an `overview` entry from the page) or decline (not made again) a suggestion; 404 when it is not among the current ones |
-| `POST /bids/{bid}/overview/arrange` | Lay the Overview out now, as the first read does (one model call at most, a library pick). A bid already laid out is returned as it is; 409 for a bid being read, with no facts or arranged by hand; 400 with no model key |
+| `POST /bids/{bid}/overview/arrange` | Lay the Overview out now, as the first read does (in code, no model call: the eight cards in the role's order), then queue the cards that have no answer. A bid already laid out is returned as it is; 409 for a bid being read, with no facts or arranged by hand; 400 with no model key |
 | `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview layout: two columns of card keys and the hidden ones (or the default, `saved` false); save it; reset it. Every card is in it by ID |
 | `GET/POST /bids/{bid}/cards` | The bid's cards with where each answer stands (`busy` while one is queued or running); add a card (`title`, `prompt`) and write it |
 | `PATCH/DELETE /bids/{bid}/cards/{id}`, `POST .../{id}/reset` | Change a card's prompt (an added card's title too; a system card keeps its title) and write it again; delete an added card; put a system card back to the shipped prompt |
@@ -269,7 +269,7 @@ reports a step for each document (`cut`, `extract`, `relate`, `save`) and for th
 the bid shows a `queue` step, `waiting`; reading a document's pictures shows as
 its `cut` step, "reading the pictures". A document that fails does not stop the others. Reading runs `bid/process.py:Reader`:
 read each ready document's pictures and extract it, in issue order, ask RELATE again where it left units unanswered, GROUP, the
-pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the build, then every summary section.
+pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the build, then the Overview is laid out (`plan_overview`, in code) and the job hands the cards to the card runner (Section 6). The `summaries` step is that layout; reading writes no card itself.
 
 ## 4. The chat
 
@@ -280,7 +280,7 @@ pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the 
 | `text` | `delta` | A piece of the reply |
 | `tool` | `name`, `label`, `ok` | A tool ran. `ok` false is a failure the model reads and can correct |
 | `plan` | `status`, `steps`, `findings`, `changes`, `assumed`, `question`, `ask_reason`, `feedback`, `source`, `note` | The plan record, and where it stands (`chat/plan.py:Route.record`). `awaiting_approval` is a plan that waits for a yes |
-| `changed` | `what`: `facts`, `conflicts`, `summaries` | The page must reload these |
+| `changed` | `what`: the kinds the tool changed: `facts`, `conflicts` and `summaries` (the cards that rest on them are now out of date) for a fact or conflict change, `outlines`, `matrix`, and `overview`, `widgets`, `changes` for a change to the Overview | The page must reload these |
 | `conflict` | `conflict_id` | The agent raised a conflict for the customer to choose |
 | `error` | `message` | Something failed; the stream still ends with `done` |
 | `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.31) |
@@ -327,16 +327,29 @@ The ledger also checks every added or edited fact (`ledger/consistency.py`): the
 one Decisions API question for each, and a pair above 0.7 becomes a conflict with three options (the new fact applies, the old
 stands, both are true). Nothing resolves itself. With no key, or on a failed call, the check is skipped and the fact stays.
 
-A change marks the summary sections that depend on it out of date (a fingerprint of the facts, conflict decisions and set
-values); sections that already have rows are written again in the background, one at a time.
+A change makes the cards that cite what changed out of date (the answer hash, section 6); the card runner writes them again in the
+background once the bid has been quiet for about 30 seconds.
 
-## 6. Summaries
+## 6. Overview cards and write-ups
 
-Eight sections, all written as the last step of reading a bid (`summaries/sections.py:ON_READ`): buyer, submission, gates,
-scoring, clarifications, contract, requirements, and Key dates (one row per event). Each has fixed rows, and each row cites the
-facts it rests on; a row also shows the pictures and tables its facts come from (DECISIONS 1.16). A row may also cite the bid team's changes, numbered C1, C2, ... (a value the team set, a choice on a conflict), listed after the facts; the Overview shows them under the row (DECISIONS 8.3). A row shows the model's wording only when every figure in it is in the cited facts; otherwise the page
-shows those facts, marked "Not verified" with the figure that failed (`summaries/check.py`). A deleted or replaced fact never
-feeds a section.
+Every Overview card is a short prompt with a title and an answer (DECISIONS 10.13 to 10.16). Eight system cards belong to every bid, in the keys
+the old sections had: buyer, submission, gates, scoring, questions (Clarifications), contract, requirements and dates (Key dates). Four more
+(what the buyer told us, competitors and next steps, what changed, forms to complete) and the shared library are offered as suggestions. The
+reader can add a card (a title and a prompt), change a card's prompt (a system card's can be reset to the app's wording) and delete an added card. The Response
+outline card is not written: it shows the chat's outline block of the bid's latest outline.
+
+One runner writes them all (`chat/card_runner.py`; `queue(bid, cards, reason)`; reasons `after_read`, `added`, `accepted`, `asked`, `facts_changed`,
+`documents_changed`, `prompt_edited`, `by_hand`, `conflict_answered`). A card is one headless chat turn: its prompt is the message, the chat's reads and
+the checked `table`, `chart`, `calendar` and `summarise` tools are offered, no write tool, and a question ends the card as failed. The answer is the chat's
+markdown with its marker lines, drawn by the chat's own renderer (`overview/CardView.tsx`). Blocks were checked against their facts when stored; a prose
+line with a figure that no cited fact states is listed under the card as not checked. A card is out of date when its answer hash changed: the facts it
+cites (and what its blocks cite), the documents read, or the prompt. Three cards are written at once for a bid and six across bids; nothing is written when
+a page opens, and a fresh card is not written again. `fact-extractor cards run --bid ID` writes the cards that need it from the command line; `bid run` writes none.
+
+The page lists the cards with `GET /api/bids/{bid}/cards` and polls it while a card is queued or running; `GET /api/bids/{bid}/overview/stream` sends each
+running card's events as they happen, and a page that joins late gets what it missed, so the card draws as the chat does. A card shows a chip for waiting,
+writing, out of date or failed, "Rewritten after your answer to ..." when a conflict answer made it stale (DECISIONS 14.19), and one footer line with the facts
+it cites, the unchecked lines and the cost.
 
 **Write-ups** are different: a summary in sections the chat writes when the customer asks for one (the `summarise` tool), of the
 bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
@@ -355,12 +368,13 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/files/` | The uploaded files |
 | `_bids/<bid>/build/` | `facts.json`, `conflicts.json`, `report.json`: derived by the build from the documents' results, never edited |
 | `_bids/<bid>/answers/` | `groups.json`, `pairs.json`, `breaches.json` and `matrix.json`: the model's answers about the whole bid, never asked twice |
-| `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) and `summaries.json` |
+| `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) |
 | `_bids/<bid>/ledger/conflict-runs/` | `<run_id>.json`, the record of a run that applied an answer to a conflict (status, steps, entries written, closing line, cost, error), and `<run_id>.log.jsonl`, its conversation |
-| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, `writeups/w_<hash>.json` (the stored write-ups), `tables/t_<hash>.json` (widget tables), `charts/c_<hash>.json`, `calendars/k_<hash>.json` and `vectors/<model>-<dims>.npz` (the facts by meaning, for the chat's search) |
+| `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, `writeups/w_<hash>.json` (the stored write-ups), `tables/t_<hash>.json` (the chat's tables), `charts/c_<hash>.json`, `calendars/k_<hash>.json` and `vectors/<model>-<dims>.npz` (the facts by meaning, for the chat's search) |
 | `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
-| `_bids/<bid>/widgets.json` | The bid's Overview widgets: its own definitions, the library widgets it shows, and what was written for each |
-| `_widgets/library.json` | The Overview widgets every bid can add |
+| `_bids/<bid>/widgets.json` | The bid's cards: the ones it added (reader, chat), a system card's own prompt, and what was written for each card (`written`: the answer, its cited facts, the hash and its inputs, unchecked lines, steps, times, error, cost). Older widget entries stay in the file and are never read |
+| `_bids/<bid>/cards/<card>.jsonl` | The conversation of a card's last run (the card's own log, never the bid's chat) |
+| `_widgets/library.json` | The cards every bid can be offered as a suggestion |
 | `_docs/index.json` | Result key (document ID, file hash, pipeline version, playbook) to result folder |
 | `_pictures/<version>/<hash>.json` | One stored reading per image, by the image's hash: a picture is read once |
 | `_docs/<doc>/<result>/` | `meta.json`, `units.json`, `labels.json`, `facts.json`, `report.json`, `relations.json`, `alignment.json`, the source file |

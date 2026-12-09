@@ -1,4 +1,4 @@
-"""What the conflict-decision run is told (F10, DECISIONS 9.52): written by code from the conflict and the customer's answer, with no
+"""What the conflict-decision run is told (F10, DECISIONS 9.54): written by code from the conflict and the customer's answer, with no
 model. `message` lists the conflict, each source, the answers picked with the changes the code already made for them, and the
 customer's own words; `closing` reads the last line of the run's reply."""
 

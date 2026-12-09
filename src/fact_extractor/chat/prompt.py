@@ -31,7 +31,7 @@ WRAP_UP = load(_pkg, "prompts/wrap-up.md")
 # Added to the system prompt of a headless turn that writes an Overview card (`headless.py`).
 CARD_TURN = load(_pkg, "prompts/card-turn.md")
 
-# The system prompt of the headless turn that applies a customer's answer to a conflict (`conflict_spec.py`, DECISIONS 9.52).
+# The system prompt of the headless turn that applies a customer's answer to a conflict (`conflict_spec.py`, DECISIONS 9.54).
 CONFLICT_DECISION = load(_pkg, "prompts/conflict-decision.md")
 
 

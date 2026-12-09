@@ -1,4 +1,4 @@
-"""The conflict-decision runner (F10, DECISIONS 9.52): applies a customer's answer to a conflict with one headless chat turn.
+"""The conflict-decision runner (F10, DECISIONS 9.54): applies a customer's answer to a conflict with one headless chat turn.
 
 `wants_run` says whether an answer needs a run: own words do, and so does a pick that carries its own changes (the code applied
 those already; the run brings other facts that state the losing value into line). "Ask the buyer" stands alone and starts none, and

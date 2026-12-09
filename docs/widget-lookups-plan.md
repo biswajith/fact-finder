@@ -1,3 +1,5 @@
+> Replaced by F8 (Overview cards, 2026-12-09): see DECISIONS 10.13 to 10.16. The text below is the old design.
+
 # Plan: make a widget the way the chat answers
 
 Status: built for the eval only (2026-12-07): `fact-extractor eval widgets` reaches it; the app (API and pages) does not use it

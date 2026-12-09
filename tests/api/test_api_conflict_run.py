@@ -1,4 +1,4 @@
-"""The agent run behind an answer to a conflict (DECISIONS 9.52): which answers start one, the run the conflict view and the run route
+"""The agent run behind an answer to a conflict (DECISIONS 9.54): which answers start one, the run the conflict view and the run route
 show, and what taking the answer back does to it. The chat model is scripted."""
 
 import asyncio

@@ -1,3 +1,5 @@
+> Replaced by F8 (Overview cards, 2026-12-09): see DECISIONS 10.13 to 10.16. The text below is the old design.
+
 # Overview widgets: design
 
 First version, 2026-12-03; revised the same day so the reader sees the facts a widget uses, not its filter. Accepted the

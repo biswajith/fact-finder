@@ -1,4 +1,4 @@
-"""The record of each run that applied a customer's answer to a conflict (F10, DECISIONS 9.52): `ledger/conflict-runs/<run_id>.json`.
+"""The record of each run that applied a customer's answer to a conflict (F10, DECISIONS 9.54): `ledger/conflict-runs/<run_id>.json`.
 
 One file for each run, rewritten on every progress event, so the card that polls sees the steps and the entries as they come:
 the conflict and the answer (`choice`, the ID of its `resolve` entry), the status (`queued`, `running`, `applied`, `not_applied`,

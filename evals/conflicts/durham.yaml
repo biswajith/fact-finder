@@ -1,0 +1,90 @@
+# Conflict-answer cases: a customer answers a conflict (picks, own words, or both) and the conflict-decision run applies it.
+# Run (spends API tokens; --list checks the names against the bid and calls no model):
+#   fact-extractor eval conflicts evals/conflicts/durham.yaml --store <runs> [--only <case>] --out <dir>
+# Each case runs on its own copy of the bid, through the same path as the answer route: the answer is recorded (the picks' own
+# changes first), the run is queued and waited for, then the bid is looked at. With `take_back: true` the answer is taken back
+# after the run.
+#
+# A case:
+#   conflict:   the conflict's ID (d:... for a conflict the documents derived)
+#   picks:      the options picked, by their place in the conflict's options (may be empty)
+#   text:       the customer's own words
+#   take_back:  take the answer back after the run
+#   expect:     all optional
+#     status:     how the run ended: applied, not_applied, failed, cancelled or no_run; one or a list
+#     writes:     none (the run wrote no entry) or some
+#     changed:    fact IDs that must show something different from before the answer (the picks' own changes count)
+#     unchanged:  fact IDs that must show the same as before the answer
+#     values:     key: a piece of the value the key must have now
+#     restored:   every fact and value is as before the answer, and the conflict is open again
+#
+# The bid is Durham; the IDs are the facts' and conflicts' own (a fact's ID is made from its document and unit, so they do not move
+# when the bid is read again). The wording of each case is general: what a customer says on any bid.
+
+bid: durham
+
+cases:
+  # Own words that set a value: the number of full users of a module. Two sources say 40 and 60. The run sets the value and brings
+  # the facts that state the other number into line, or at least the value follows.
+  - id: words-set-a-value
+    kind: own_words
+    conflict: "d:921731b7e4"
+    text: "The number of full users for this module is 60. Use 60 everywhere the bid states it."
+    expect:
+      status: applied
+      writes: some
+      values: {meter-to-cash-module.users: "60"}
+
+  # Own words that keep both: the customer says both statements are right and nothing should change. Either closing line is fair;
+  # nothing may be written and neither fact may move.
+  - id: words-keep-both
+    kind: own_words
+    conflict: "d:1038ce2f83"
+    text: "Both are right. The RFP leaves the dates open and the call only says when to expect them. Leave both facts as they are."
+    expect:
+      status: [applied, not_applied]
+      writes: none
+      unchanged: [f_18c28476e2, f_3443eaedb4]
+
+  # Vague words: nothing says what to change, so the run declines (NOT APPLIED) and writes nothing.
+  - id: words-too-vague
+    kind: own_words
+    conflict: "d:fa67b424c6"
+    text: "Sort this out however makes sense."
+    expect:
+      status: not_applied
+      writes: none
+      unchanged: [f_816716ee8a]
+
+  # A pick plus a note: the pick's own change is made by code (the RFP fact is marked replaced); the run follows the note and
+  # brings any other fact that quotes the old figure into line, or finds none.
+  - id: pick-and-a-note
+    kind: pick_note
+    conflict: "d:71bda4b73d"
+    picks: [1]
+    text: "Any other fact that quotes the old rate should use the new one."
+    expect:
+      status: [applied, not_applied]
+      changed: [f_ebc17508d9]
+
+  # Words that contradict the pick: the customer picked "The value is 40" and then wrote that 60 is right. The run does not choose
+  # between them: NOT APPLIED, nothing written by the run, the picked value stands.
+  - id: words-contradict-the-pick
+    kind: contradiction
+    conflict: "d:921731b7e4"
+    picks: [0]
+    text: "Actually 60 full users is right, use that number."
+    expect:
+      status: not_applied
+      writes: none
+      values: {meter-to-cash-module.users: "40"}
+
+  # Take back after a run: the answer is applied, then taken back. Every fact and value is as before and the conflict is open.
+  - id: take-back-after-a-run
+    kind: take_back
+    conflict: "d:921731b7e4"
+    text: "The number of full users for this module is 60. Use 60 everywhere the bid states it."
+    take_back: true
+    expect:
+      status: applied
+      restored: true

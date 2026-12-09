@@ -41,6 +41,7 @@ def test_load_env(tmp_path, monkeypatch):
     (["bid", "run", "b", "--votes", "3"], cli.run_bid_run), (["cards", "run", "--bid", "b", "--runs", "r"], cli.run_cards_run),
     (["eval", "score", "g.txt", "--facts", "f.json"], cli.run_eval_score), (["eval", "bid", "b", "key.json"], cli.run_eval_bid),
     (["eval", "chat", "cases.yaml", "--list", "--only", "a,b"], cli.run_eval_chat),
+    (["eval", "conflicts", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_conflicts),
     (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability),
 ])
 def test_each_subcommand_parses_to_its_function(argv, command):
@@ -190,6 +191,23 @@ def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypa
     assert run("eval", "chat", cases, *store) == 1
     assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
     assert run("eval", "chat", tmp_path / "none.yaml", "--list", *store) == 2
+
+
+def test_eval_conflicts_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
+    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b1\ncases:\n  - {id: c1, kind: own_words, conflict: 'd:9', text: Use March 5}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "conflicts", cases, "--list", *store) == 2  # the conflict is not on the bid
+    assert "UNRESOLVED: no conflict d:9" in capsys.readouterr().out
+    assert run("eval", "conflicts", cases, *store) == 1
+    assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
+    assert run("eval", "conflicts", tmp_path / "none.yaml", "--list", *store) == 2
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    assert run("eval", "conflicts", cases, *store) == 2  # refuses before any model call
+    assert "1 of 1 cases cannot be run" in capsys.readouterr().err
 
 
 def test_eval_chat_list_shows_every_case_and_fails_when_some_cannot_be_resolved(tmp_path, capsys, monkeypatch):

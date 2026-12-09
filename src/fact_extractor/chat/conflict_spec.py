@@ -1,4 +1,4 @@
-"""The headless turn that applies a customer's answer to a conflict (F10, DECISIONS 9.52): the tools it is offered, the tag on what it
+"""The headless turn that applies a customer's answer to a conflict (F10, DECISIONS 9.54): the tools it is offered, the tag on what it
 writes, the check that stops it once the answer is taken back, and the spec that holds them. The runner (one run at a time per bid)
 builds the spec with `conflict_spec` and plays it with `HeadlessTurn`."""
 

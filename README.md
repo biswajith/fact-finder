@@ -25,7 +25,7 @@ file -> units (code cuts sentences, headings, list items, table rows, pictures; 
      -> majority vote -> facts (the model never writes the fact list)
 documents of a bid, in issue order -> what a later document does to an earlier one (RELATE),
      the priority ladder, one GROUP, pair check and RULES check (our plans against the buyer's rules) for the bid -> the bid's facts and conflicts
-     -> summaries -> your changes on top (the ledger)
+     -> the Overview laid out in code, its cards written by the card runner (`cards run`) -> your changes on top (the ledger)
 on request: the chat (plans, then reads and changes facts through tools), the compliance matrix, write-ups
 ```
 
@@ -51,10 +51,11 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 
 | Variable | Purpose |
 | --- | --- |
-| `OPENAI_API_KEY` | Needed by every command that calls a model. Reading, chat and summaries need it; browsing a built bid does not |
-| `FACT_EXTRACTOR_PROVIDER` | `openai` (default) or `anthropic`: who serves extraction, chat, summaries and picture reading. `--provider` overrides it. The plan judge, the conflict checks and search by meaning stay on OpenAI |
+| `OPENAI_API_KEY` | Needed by every command that calls a model. Reading, chat and the Overview cards need it; browsing a built bid does not |
+| `FACT_EXTRACTOR_PROVIDER` | `openai` (default) or `anthropic`: who serves extraction, chat, the Overview cards and picture reading. `--provider` overrides it. The plan judge, the conflict checks and search by meaning stay on OpenAI |
 | `ANTHROPIC_API_KEY` | Needed with `FACT_EXTRACTOR_PROVIDER=anthropic`. `OPENAI_API_KEY` is still needed for the plan judge, the conflict checks and search by meaning |
-| `FACT_EXTRACTOR_MODEL` | Model for extraction, chat and summaries. Default `gpt-6-luna`, or `claude-haiku-5-5` with the anthropic provider. `--model` overrides it |
+| `FACT_EXTRACTOR_MODEL` | Model for extraction, chat and the Overview cards. Default `gpt-6-luna`, or `claude-haiku-5-5` with the anthropic provider. `--model` overrides it |
+| `FACT_EXTRACTOR_CARD_SLOTS` | Overview cards written at once across all bids (default 6; one bid takes 3 at most) |
 | `FACT_EXTRACTOR_DECISIONS_MODEL` | Model for the Decisions API questions (plan judge, pair check, consistency check). Default `gpt-6-luna` |
 | `FACT_EXTRACTOR_ANNOTATOR_MODEL` | Second annotator of the unit label set (`eval label-annotate`). Default: the extraction model, at high reasoning effort |
 | `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL` | When a chat plan waits for a yes: `risky` (default), `always` or `never` |
@@ -78,11 +79,13 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `bid add BID FILE... [--type T] [--number N] [--date YYYY-MM-DD] [--yes]` | Adds files and shows what each looks like. Nothing is read until you confirm (`--yes`) | a small call proposes the type, if a key is set |
 | `bid speakers BID NO [NAME=buyer\|ours\|other\|unknown ...]` | Shows or sets who is on which side in a call | no |
 | `bid show BID` | The documents in issue order and what each still needs | no |
-| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks pairs, checks our plans against the buyer's rules (RULES), builds and writes every summary section | yes |
+| `bid run BID [--votes N] [--model]` | Reads every ready document, relates, groups, checks pairs, checks our plans against the buyer's rules (RULES), builds and lays the Overview out; it writes no card | yes |
+| `cards run --bid ID [--runs DIR]` | Writes the Overview cards that have no answer, a failed one or a stale one, one headless chat turn each (3 at once), and prints each card's state and cost; run again it writes none (docs/DECISIONS.md 10.13 to 10.16) | yes |
 | `web [--runs DIR] [--port N] [--reload]` | Starts the chat workspace | when you chat or read |
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
+| `eval conflicts CASES.yaml [--store DIR] [--only IDS] [--out DIR] [--list]` | Answers each case's conflict on a copy of a bid through the conflict-decision run and checks how it ended and what it changed (`evals/conflicts/`; `--list` checks the names and calls no model) | yes, unless `--list` |
 | `eval search GOLD.yaml [--weight W] [--top N] [--json FILE]` | Where the facts a question needs land in the chat's search, by variant (`evals/search/`) | embeds the questions only with an API key |
 | `eval label-sample FILE --gold LIST... --out TSV [--n 150] [--seed 1]` | Draws the units to label, at random over all units, and fills `reference` from the hand-written lists (docs/unit-labels.md) | no |
 | `eval label-annotate TSV FILE [--model]` | A second model labels the sampled units (`second`, `unsure`) | yes |
@@ -137,10 +140,10 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `extract` | One document: reading its pictures, the calls, votes, facts, cross-references, speakers, document type | `domain`, `text`, `read`, `playbooks`, `llm`, `store` |
 | `bid` | A bid: manifest, issue order, intake, RELATE, the ladder, reissues, GROUP, pair check, keyed values, the build, jobs | `extract`, `store`, and those above |
 | `ledger` | The corrections log, replay, undo, conflicts, the consistency check | `bid`, `extract`, `text`, `store`, `llm` |
-| `summaries` | The section summaries, their figure check and staleness; the chat's checked write-ups | `bid`, `ledger`, `extract`, `text`, `store`, `llm` |
+| `summaries` | The Overview's cards as data (definitions, stored answers, the answer hash, layout, planner, suggestions) and the chat's checked write-ups | `bid`, `ledger`, `extract`, `text`, `store`, `llm` |
 | `matrix` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions, the buyer's workbook | `bid`, `ledger`, `store`, `llm` |
 | `chat` | The chat agent: tools, plan, turn, search, session log ([docs/CHAT.md](docs/CHAT.md)) | `bid`, `ledger`, `summaries`, `text`, `store`, `llm` |
-| `eval` | Scoring, bid and chat evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
+| `eval` | Scoring, bid, chat and conflict evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
 | `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
 | `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
