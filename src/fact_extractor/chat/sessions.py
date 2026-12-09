@@ -12,6 +12,7 @@ from __future__ import annotations
 import json
 import re
 from pathlib import Path
+from typing import Protocol
 
 from ..bid.manifest import Bid
 from ..domain.records import Rec, rec_list, sub, text
@@ -27,6 +28,19 @@ def _mtime(path: Path) -> int:
         return path.stat().st_mtime_ns
     except FileNotFoundError:
         return 0
+
+
+class Conversation(Protocol):
+    """What a turn keeps its conversation in: the session it runs in, the messages so far, and where messages and the turn log
+    are written. `ChatStore` is the bid's chat; a headless turn (`headless.py`) has its own, that keeps no history."""
+
+    def session(self) -> str: ...
+
+    def messages(self) -> list[Rec]: ...
+
+    def append_message(self, message: Rec) -> None: ...
+
+    def append_events(self, sid: str, events: list[Rec]) -> None: ...
 
 
 class ChatStore:

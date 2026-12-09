@@ -28,6 +28,9 @@ COMPOSE_INSTRUCTION = load(_pkg, "prompts/compose.md") + " " + ANSWER_FORM
 
 WRAP_UP = load(_pkg, "prompts/wrap-up.md")
 
+# Added to the system prompt of a headless turn that writes an Overview card (`headless.py`).
+CARD_TURN = load(_pkg, "prompts/card-turn.md")
+
 
 def system_prompt() -> str:
     """Static: nothing here changes when facts, conflicts or summaries change, so the API can cache it."""

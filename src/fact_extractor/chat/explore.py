@@ -24,7 +24,7 @@ from .planprompts import LAST_ROUND, explore_prompt, propose_json_prompt
 from .state import TurnState
 from .tools_ask import ASK_CUSTOMER
 from .toolrun import run_logged
-from .tools import PLAN_TOOL_SPECS, READ_TOOLS
+from .tools import offered_reads, offered_specs
 from .tools_plan import plan_changes
 from .tools_write import guessed_keys
 from .winners import follow, pairs_in
@@ -59,7 +59,7 @@ async def _round(s: TurnState, ask: list[ChatMessage], round_no: int) -> tuple[l
     calls: list[ToolCall] = []
     said: list[str] = []
     plan = CallPlan("plan_explore", round_no, s.cache_key)
-    async for item in stream_logged(s.agent.model, ask, PLAN_TOOL_SPECS, tlog=s.tlog, plan=plan):
+    async for item in stream_logged(s.agent.model, ask, offered_specs(s.agent.offered, True), tlog=s.tlog, plan=plan):
         if isinstance(item, ToolCall):
             calls.append(item)
         else:
@@ -112,7 +112,7 @@ async def _json_plan(s: TurnState, ask: Sequence[ChatMessage]) -> None:
     if s.ctx.proposed is not None or s.ctx.asked is not None:
         return
     asked = [*ask, system_msg(propose_json_prompt())]
-    said = [i async for i in stream_logged(s.agent.model, asked, PLAN_TOOL_SPECS, tlog=s.tlog,
+    said = [i async for i in stream_logged(s.agent.model, asked, offered_specs(s.agent.offered, True), tlog=s.tlog,
                                            plan=CallPlan("plan_heavy", None, s.cache_key, allow_tools=False)) if isinstance(i, str)]
     raw = "".join(said)
     found, question = parse_plan(raw), parse_findings(raw, "question")
@@ -125,7 +125,7 @@ async def _json_plan(s: TurnState, ask: Sequence[ChatMessage]) -> None:
 async def explore(s: TurnState, ask: list[ChatMessage], *, new_question: bool = False) -> AsyncIterator[Rec]:
     """Look up what the plan depends on, then propose it. `ask` is the conversation so far; the lookups are added to it. A
     new question is first broken into the parts its answer is made of, each searched (`breakdown.break_down`)."""
-    ask.append(system_msg(explore_prompt(READ_TOOLS, EXPLORE_ROUNDS)))
+    ask.append(system_msg(explore_prompt(offered_reads(s.agent.offered), EXPLORE_ROUNDS)))
     s.ctx.exploring, s.ctx.proposed = True, None
     try:
         start = len(ask)

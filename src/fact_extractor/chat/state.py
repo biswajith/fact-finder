@@ -10,13 +10,13 @@ from .agent import Agent
 from .ctx import Ctx
 from .log import TurnLog
 from .plan import Route
-from .sessions import ChatStore
+from .sessions import Conversation
 
 
 @dataclass
 class TurnState:
     agent: Agent
-    store: ChatStore
+    store: Conversation
     tlog: TurnLog
     ctx: Ctx
     user_text: str

@@ -13,7 +13,7 @@ from ..settings import Settings
 from ..summaries import SummaryService
 from ..summaries.widget_service import WidgetService
 from .plan import Planning
-from .sessions import ChatStore
+from .sessions import ChatStore, Conversation
 from .vectors import Vectors
 
 
@@ -30,8 +30,11 @@ class Agent:
     vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only
     widgets: WidgetService | None = None  # writes the Overview's widgets, for the tools that add a card; None: none can be added
     reading: bool = False  # the bid's documents are being read now, for get_bid
+    conversation: Conversation | None = None  # where the turn keeps its messages and log; None: the bid's chat
+    offered: frozenset[str] | None = None  # the tools a headless turn offers (plus the plan's two when it plans); None: the chat's lists, unchanged
+    rounds: int | None = None  # rounds of tools a headless turn may use; None: the chat's own limits (`rounds.MAX_ROUNDS`, `PLAN_ROUNDS`)
 
     @property
-    def store(self) -> ChatStore:
-        return ChatStore(self.ledger.bid)
+    def store(self) -> Conversation:
+        return self.conversation or ChatStore(self.ledger.bid)
 

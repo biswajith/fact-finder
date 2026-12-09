@@ -7,7 +7,7 @@ A failure is never raised: it is an `{"error": ...}` result the model reads, and
 from __future__ import annotations
 
 import json
-from collections.abc import Awaitable, Callable
+from collections.abc import Awaitable, Callable, Collection
 from dataclasses import dataclass
 from typing import TypeVar
 
@@ -21,7 +21,7 @@ from . import tooltext as T
 from .badargs import bad_arguments
 from .ctx import Ctx
 from .errors import ToolError
-from .guards import check_listed, check_phase
+from .guards import check_listed, check_offered, check_phase
 from .schema import schema_of
 from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
@@ -149,6 +149,29 @@ TOOL_SPECS: list[ToolSpec] = [spec_of(t) for t in TOOLS]
 PLAN_TOOL_SPECS: list[ToolSpec] = [*TOOL_SPECS, spec_of(UPDATE_PLAN_TOOL), spec_of(PROPOSE_TOOL)]
 
 
+def checked_offer(offered: Collection[str]) -> frozenset[str]:
+    """The tool names a headless turn offers, or a ValueError naming the ones that are not tools it can offer. The plan's own two
+    (propose_plan, update_plan) come with the plan and are not offered by name; ask_customer needs a person and is never offered."""
+    names = {t.name for t in TOOLS} - {ASK_CUSTOMER}
+    unknown = sorted(set(offered) - names)
+    if unknown:
+        raise ValueError(f"cannot offer {', '.join(unknown)}; tools that can be offered: {', '.join(sorted(names))}")
+    return frozenset(offered)
+
+
+def offered_specs(offered: frozenset[str] | None, planned: bool) -> list[ToolSpec]:
+    """The tool list a call sends. None (the chat) gives `TOOL_SPECS`, or `PLAN_TOOL_SPECS` with the plan, unchanged; a headless turn's
+    offer gives those of its tools in the chat's order, and the plan's two when it plans."""
+    if offered is None:
+        return PLAN_TOOL_SPECS if planned else TOOL_SPECS
+    return [*[spec_of(t) for t in TOOLS if t.name in offered], *([spec_of(UPDATE_PLAN_TOOL), spec_of(PROPOSE_TOOL)] if planned else [])]
+
+
+def offered_reads(offered: frozenset[str] | None) -> list[str]:
+    """The tools the planner may look up with while exploring: the chat's `READ_TOOLS`, or those of them the turn offers."""
+    return READ_TOOLS if offered is None else [n for n in READ_TOOLS if n in offered]
+
+
 # --- running a call --------------------------------------------------------------------------------------
 
 
@@ -184,11 +207,14 @@ async def run_tool(ctx: Ctx, call: ToolCall) -> ToolRun:
     """Run one tool call. A failure is an `{"error": ...}` result and an event with ok false; it never raises."""
     t = BY_NAME.get(call.name)
     try:
+        check_offered(ctx, call.name)
         if t is None:
             raise ToolError(f"unknown tool {call.name}")
         check_phase(ctx, call.name, bool(t.changes))
         args = parse_arguments(call.arguments)
         check_listed(ctx, call.name, args)
+        if ctx.guard is not None:
+            ctx.guard(call.name, args)
         result = await t.run(ctx, args)
         return ToolRun(result, {"type": "tool", "name": call.name, "label": label_of(t, args, result), "ok": True}, bool(t.changes))
     except Exception as e:  # bad arguments of any shape go back to the model, not up the stack

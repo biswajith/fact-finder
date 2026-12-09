@@ -334,13 +334,17 @@ class Turn:
         yield s.plan_event()
         self.goto(S.FINISH)
 
+    def _tell(self, said: str) -> Rec:
+        """The plan, told to the customer ahead of the answer: part of the reply the chat stores. A headless turn overrides it."""
+        return self.s.say(said)
+
     async def _show(self) -> AsyncIterator[Rec]:
         """The plan need not wait: tell the customer, and carry it out with the lookups still in view; or, when it is one step
         the lookups already answer (`fastpath`), have compose write the answer at once."""
         s = self.s
         assert s.route is not None and s.ctx.plan is not None
         shown = shown_plan(s.route)
-        yield s.say(shown + "\n\n")
+        yield self._tell(shown + "\n\n")
         if s.answer_now:
             s.messages = [*s.explored, assistant_msg(shown), system_msg(ANSWER_NOW)]
             yield s.plan_event()

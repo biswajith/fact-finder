@@ -24,7 +24,7 @@ from .planprompts import NOT_MADE, NOT_MADE_NOTE
 from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
 from .state import TurnState
 from .toolrun import run_with_progress
-from .tools import BY_NAME, ToolRun, UPDATE_PLAN_TOOL, PLAN_TOOL_SPECS, TOOL_SPECS
+from .tools import BY_NAME, ToolRun, UPDATE_PLAN_TOOL, offered_specs
 from .tools_ask import ASK_CUSTOMER
 from .tools_matrix import rows_of
 
@@ -177,7 +177,8 @@ async def _replan(s: TurnState, r: Round) -> AsyncIterator[Rec]:
 
 def _budget(s: TurnState) -> tuple[int, list[ToolSpec]]:
     """How many rounds of tools the turn may use, and the tool list every call sends."""
-    return (PLAN_ROUNDS, PLAN_TOOL_SPECS) if s.ctx.plan else (MAX_ROUNDS, TOOL_SPECS)
+    planned = bool(s.ctx.plan)
+    return s.agent.rounds or (PLAN_ROUNDS if planned else MAX_ROUNDS), offered_specs(s.agent.offered, planned)
 
 
 def _holds(s: TurnState, number: int) -> bool:

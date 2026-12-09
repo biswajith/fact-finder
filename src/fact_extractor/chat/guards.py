@@ -123,3 +123,11 @@ def unmade(ctx: Ctx) -> list[str]:
     if ctx.plan is None or not ctx.plan_changes:
         return []
     return sorted(ctx.plan_changes - made_ids(ctx))
+
+
+def check_offered(ctx: Ctx, name: str) -> None:
+    """A headless turn runs only the tools it offers (`ctx.offered`; the chat's is None and offers every tool): a call to any other,
+    one that exists or not, is refused with the list of those that work, so the model does not try a third."""
+    if ctx.offered is not None and name not in ctx.offered:
+        raise ToolError(f"{name} is not offered in this turn. The tools offered are: {', '.join(sorted(ctx.offered))}. "
+                        "Use only those.")
