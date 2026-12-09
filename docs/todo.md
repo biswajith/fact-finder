@@ -55,6 +55,12 @@ File: `web/src/home/HomePage.tsx`.
   it was extracted, but does not say whether or when it was read". The record's document status is the manifest's
   word (`extracted`); give it as "read" (and the other statuses in plain words) in the record, or say what it means in
   home-combine.md. Also: the RECORD sent to the model is not in the home turn log, so a run cannot show it.
+- P6 (25dbaf9), outputs in the Bids-page answer. **Durham run failed** (one run, Durham as a chip, "Make a table of
+  Durham key dates"): the per-bid lookup called search, search, list_conflicts, then propose_plan, and stopped; table
+  was never called, so MADE was empty and the answer listed the dates as text ("I don't have a pre-made key-dates table
+  ... to show"). The lookup runs the bid chat's explore step, which puts a table into a plan instead of calling it, and
+  a lookup never runs a plan. The scripted test called table directly, so it did not catch this. Fix: let the lookup
+  call the output tools in explore (as the bid chat does for read tools), or run the plan's output step in the lookup.
 
 ### F3. "Read as" role lock on the Overview
 
