@@ -1,6 +1,7 @@
 // What the outline page says in words, and the chat messages it sends, kept apart from the drawing so they can be tested.
-import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan, OutlineSubsection } from '../api/types';
+import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan } from '../api/types';
 import { dayText } from './dates';
+import { subTitle } from './outlineSubs';
 
 /** The message the page's box sends, with the customer's words after it. */
 export const changeMessage = (words: string): string => `Change the outline: ${words}`;
@@ -42,11 +43,8 @@ export function itemLine(x: Pick<OutlineItem, 'label' | 'list' | 'text'> & { sam
   return [{ label: x.label }, ...between, `: ${x.text}`];
 }
 
-/** A line of a must-show point or a subsection with the items it is for: "The hours (R1, R2)". */
+/** A line of a must-show point with the items it is for: "The hours (R1, R2)". */
 export const mustShowLine = (m: { text: string; labels: string[] }): Piece[] => (m.labels.length ? [`${m.text} (`, ...labelList(m.labels), ')'] : [m.text]);
-
-/** A subsection of a part the plan splits: "Hours of service (proposed) (R1, R2)". */
-export const subsectionLine = (s: OutlineSubsection): Piece[] => mustShowLine({ text: s.proposed ? `${s.title} (proposed)` : s.title, labels: s.labels });
 
 /** Every label on the page with its facts, from every item the outline lists (an item without facts is left out). */
 export function factIdsByLabel(o: OutlinePage): Map<string, string[]> {
@@ -260,7 +258,7 @@ export function navSections<P extends OutlinePagePart>(o: { parts: P[] }): (Omit
 export function findIn<P extends OutlinePagePart>(o: { parts: P[] }, index: Map<string, Entry>, q: string): { parts: P[]; items: Entry[] } {
   const t = q.trim().toLowerCase();
   if (!t) return { parts: [], items: [] };
-  const parts = o.parts.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t));
+  const parts = o.parts.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t) || p.plan?.split.subsections.some((x) => subTitle(x.title).toLowerCase().includes(t)));
   const items = Array.from(index.values()).filter((e) => {
     const l = e.item.label.toLowerCase();
     return l === t || (l.startsWith(t) && /\d/.test(t)) || e.item.text.toLowerCase().includes(t);
@@ -296,13 +294,13 @@ export const NO_FILTER: RowFilter = { types: [], statuses: [], onlyConflict: fal
 /** The labels in their natural order: R2 before R10, requirements before pass/fail before criteria by letter. */
 export const naturalOrder = (a: string, b: string): number => a[0].localeCompare(b[0]) || parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 
-/** The rows of All items: every item, kept by the filter (type, status, with a conflict, the words in its label, text or reason), in label order. */
-export function allRows(index: Map<string, Entry>, conflictLabels: Set<string>, f: RowFilter): Entry[] {
+/** The rows of All items: every item, kept by the filter (type, status, with a conflict, the words in its label, text, reason or sub-section), in label order. */
+export function allRows(index: Map<string, Entry>, conflictLabels: Set<string>, f: RowFilter, subOf: Map<string, string> = new Map()): Entry[] {
   const t = f.q.trim().toLowerCase();
+  const words = (e: Entry) => [e.item.label, e.item.text, e.item.reason, subOf.get(e.item.label) ?? ''].some((x) => x.toLowerCase().includes(t));
   return Array.from(index.values())
     .filter((e) => (!f.types.length || f.types.includes(e.item.list)) && (!f.statuses.length || f.statuses.includes(statusOf(e)))
-      && (!f.onlyConflict || conflictLabels.has(e.item.label))
-      && (!t || e.item.label.toLowerCase().includes(t) || e.item.text.toLowerCase().includes(t) || e.item.reason.toLowerCase().includes(t)))
+      && (!f.onlyConflict || conflictLabels.has(e.item.label)) && (!t || words(e)))
     .sort((a, b) => naturalOrder(a.item.label, b.item.label));
 }
 

@@ -2,6 +2,7 @@
 import { useState } from 'react';
 import { countsLine } from '../lib/outlineView';
 import { cleanTitle, dueLine, summaryBars, type Bar, type Place, type Segment, type View } from '../lib/outlinePageView';
+import { splitOf, subsWord } from '../lib/outlineSubs';
 import { useO } from './ctx';
 import { repairCounts } from './Fixed';
 import styles from './outline.module.css';
@@ -61,6 +62,36 @@ function BarView({ bar }: { bar: Bar }) {
   );
 }
 
+/** The sub-sections the outline made: each split part with its groups and their item counts, each a link to its place on the part's page. */
+function SubSections() {
+  const { o, numbers, go, goSub } = useO();
+  const split = o.parts.map((p) => ({ p, sp: splitOf(p, numbers[p.key] ?? 0) })).filter((x) => x.sp);
+  const total = split.reduce((n, x) => n + x.sp!.subs.length, 0);
+  return (
+    <section className={styles.where} aria-label="Sub-sections">
+      <div>
+        <div className={styles.barTitle}><b>Sub-sections</b><span>{total}</span></div>
+        <p className={styles.muted}>
+          {split.length ? `${split.length} of ${o.parts.length} parts are split. The buyer's parts stay as they are; sub-sections inside them are the only structure the assistant adds.` : 'No part is split.'}
+        </p>
+        <ul className={styles.subSum}>
+          {split.map(({ p, sp }) => (
+            <li key={p.key}>
+              <div className={styles.subSumHead}>
+                <button type="button" className={styles.textLink} onClick={() => go({ t: 'part', key: p.key })}>{numbers[p.key] ? `${numbers[p.key]}. ` : ''}{cleanTitle(p.title)}</button>
+                <span>{subsWord(sp!.subs.length)}</span>
+              </div>
+              <ul className={styles.subSumList} aria-label={`Sub-sections of ${cleanTitle(p.title)}`}>
+                {sp!.subs.map((x) => <li key={x.id}><span>{x.no}</span><button type="button" className={styles.textLink} onClick={() => goSub(p.key, x.i)}>{x.title}</button><span>{x.n} {x.n === 1 ? 'item' : 'items'}</span></li>)}
+              </ul>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </section>
+  );
+}
+
 export function Summary() {
   const { o, index, run, go } = useO();
   const bars = summaryBars(index);
@@ -78,6 +109,7 @@ export function Summary() {
         <BarView bar={bars.items} />
         <BarView bar={bars.criteria} />
       </section>
+      <SubSections />
     </div>
   );
 }

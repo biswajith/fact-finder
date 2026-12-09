@@ -15,6 +15,11 @@ describe('partNotes', () => {
     expect(partNotes({ ...part, mentioned: 2, criteria: 3 })).toEqual(['4 items', '2 mentioned']);
     expect(partNotes({ ...part, criteria: 3 })).toEqual(['4 items']);
   });
+  it('ends with the number of sub-sections when the part is split', () => {
+    expect(partNotes({ ...part, mentioned: 2 }, 3)).toEqual(['4 items', '2 mentioned', '3 sub-sections']);
+    expect(partNotes(part, 1)).toEqual(['4 items', '1 sub-section']);
+    expect(partNotes(part, 0)).toEqual(['4 items']);
+  });
 });
 
 describe('countsLine', () => {

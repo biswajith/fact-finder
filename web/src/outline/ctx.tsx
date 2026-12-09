@@ -28,6 +28,9 @@ export interface Ctl {
   goPlace: (key: string, label?: string) => void;
   /** The label whose row flashes now. */
   flash: string | null;
+  /** Opens a part and scrolls to one of its sub-sections (the element `sub-<part>-<i>`), flashing it. */
+  goSub: (key: string, i: number) => void;
+  subFlash: { id: string; n: number } | null;
   askAbout: (label: string) => void;
   chat: OutlineChat;
   /** The turn that is making or changing the outline now, null when none is. */

@@ -1,5 +1,6 @@
 // What the outline block says in words, kept apart from the drawing so it can be tested.
 import type { OutlineOut } from '../api/types';
+import { subsWord } from './outlineSubs';
 
 type Part = OutlineOut['parts'][number];
 type Question = OutlineOut['questions'][number];
@@ -9,14 +10,15 @@ type Conflict = OutlineOut['conflicts'][number];
 export const kindWord = (p: Part): string => (p.kind && p.kind !== 'section' ? p.kind : '');
 
 /** The small facts shown beside a part's title, in order: its kind, "proposed", "returned as <file>", its number of items
- * answered in full, and how many are only mentioned there (when any). */
-export function partNotes(p: Part): string[] {
+ * answered in full, how many are only mentioned there (when any), and how many sub-sections it is split into (when it is). */
+export function partNotes(p: Part, subsections = 0): string[] {
   const out: string[] = [];
   if (kindWord(p)) out.push(kindWord(p));
   if (p.proposed) out.push('proposed');
   if (p.returned_as.length) out.push(`returned as ${p.returned_as.join(', ')}`);
   out.push(`${p.items} ${p.items === 1 ? 'item' : 'items'}`);
   if (p.mentioned) out.push(`${p.mentioned} mentioned`);
+  if (subsections > 0) out.push(subsWord(subsections));
   return out;
 }
 

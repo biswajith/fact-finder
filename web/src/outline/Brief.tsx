@@ -1,8 +1,9 @@
-// A part as a writer's brief: what it is, what it must show, the items answered here, the ones only mentioned, how it is split, its risks.
+// A part as a writer's brief: what it is, how it is split, what it must show, the items answered here (in groups when split), the ones only mentioned, its risks.
 import { useState } from 'react';
-import type { OutlineItem, OutlinePlan } from '../api/types';
+import type { OutlineItem } from '../api/types';
 import { addsToTitle, cleanTitle, conflictText, partTop, type View } from '../lib/outlinePageView';
 import type { LivePart } from '../lib/outlineLive';
+import { restId, splitLine, splitOf, subsWord, wholeId, type Split, type SubEntry } from '../lib/outlineSubs';
 import { Say, Spin } from './Beats';
 import { LabelLinks, Meta, More, PlaceLink, Proposed, Section } from './Chips';
 import { useO } from './ctx';
@@ -42,21 +43,55 @@ function Header({ part }: { part: LivePart }) {
   );
 }
 
-/** Items answered in the part, one line each, with a filter when there are many. */
+/** One group of the items: a heading with its count and its items. An item the part only mentions is marked "answered at" where it is. */
+function Group({ id, no, title, proposed, entries }: { id: string; no?: string; title: string; proposed?: boolean; entries: SubEntry[] }) {
+  const { subFlash } = useO();
+  return (
+    <section id={id} className={styles.subBlock} aria-labelledby={`${id}-h`} data-flash={subFlash?.id === id}>
+      <h3 id={`${id}-h`} className={styles.subHead}>{no && <span className={styles.subNo}>{no}</span>}{title}{proposed && <Proposed />}<span className={styles.count}>{entries.length}</span></h3>
+      <ul className={styles.items}>
+        {entries.map((e) => (
+          <li key={e.item.label}><ItemRow item={e.item} extra={e.also ? <span className={styles.note}>answered at <PlaceLink k={e.item.main} label={e.item.label} /></span> : undefined} /></li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
+/** A split part's items in groups: for the whole part, one block per sub-section (while filtering, only those with a match), and a last
+ *  block for any item in neither, so nothing is lost. */
+function Groups({ partKey, sp, hit, filtering }: { partKey: string; sp: Split; hit: (i: OutlineItem) => boolean; filtering: boolean }) {
+  const keep = (es: SubEntry[]) => es.filter((e) => hit(e.item));
+  const whole = keep(sp.whole);
+  const rest = sp.rest.filter(hit);
+  return (
+    <>
+      {whole.length > 0 && <Group id={wholeId(partKey)} title="For the whole part" entries={whole} />}
+      {sp.subs.map((x) => ({ x, es: keep(x.entries) })).filter(({ es }) => !filtering || es.length > 0).map(({ x, es }) => <Group key={x.id} id={x.id} no={x.no} title={x.title} proposed={x.proposed} entries={es} />)}
+      {rest.length > 0 && <Group id={restId(partKey)} title="Not in a sub-section" entries={rest.map((item) => ({ item, also: false }))} />}
+    </>
+  );
+}
+
+/** Items answered in the part, one line each, with a filter when there are many; in groups when the part is split. */
 function Answered({ part }: { part: LivePart }) {
+  const { numbers } = useO();
   const [q, setQ] = useState('');
   const t = q.trim().toLowerCase();
-  const rows = part.items.filter((i) => !t || i.label.toLowerCase().includes(t) || i.text.toLowerCase().includes(t));
+  const hit = (i: OutlineItem) => !t || i.label.toLowerCase().includes(t) || i.text.toLowerCase().includes(t);
+  const rows = part.items.filter(hit);
+  const sp = splitOf(part, numbers[part.key] ?? 0);
   const filter = part.items.length > 8 && <input className={styles.mini} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter the items answered here" />;
   return (
     <Section title="Items answered here" count={part.items.length} aside={filter}>
       {part.items.length === 0 && <p className={styles.muted}>No item is answered in full here.</p>}
       {part.items.length > 0 && rows.length === 0 && <p className={styles.muted}>No item matches.</p>}
-      <ItemList items={rows} />
+      {sp ? <Groups partKey={part.key} sp={sp} hit={hit} filtering={t !== ''} /> : <ItemList items={rows} />}
     </Section>
   );
 }
 
+/** The items the part only mentions, except those a sub-section already shows. */
 function Mentioned({ items }: { items: OutlineItem[] }) {
   if (!items.length) return null;
   return (
@@ -78,17 +113,14 @@ function VolumeRules({ group }: { group: string }) {
   return <Section title={`Applies to all of ${g.title}`} count={g.rules.length}><ItemList items={g.rules} /></Section>;
 }
 
-function Split({ plan }: { plan: OutlinePlan }) {
-  const sp = plan.split;
-  if (!sp.subsections.length && !sp.at_part_level.length) return sp.reason ? <p className={styles.muted}><b>No split.</b> <More text={sp.reason} n={150} /></p> : null;
+/** Under the part's header: whether the part is split into sub-sections, and why; "Not split" is quiet. */
+function SplitLine({ part }: { part: LivePart }) {
+  const l = splitLine(part.plan);
+  if (!l) return null;
   return (
-    <Section title="Split into" count={sp.subsections.length}>
-      <p className={styles.muted}><b>{sp.decision === 'split' ? 'Split' : 'No split'}.</b> <More text={sp.reason} n={150} /></p>
-      <div className={styles.subs}>
-        {sp.subsections.map((x) => <div key={x.title}><div className={styles.subTitle}>{x.title}{x.proposed && <> <Proposed /></>}</div><LabelLinks labels={x.labels} /></div>)}
-      </div>
-      <Meta label="Stays at part level">{sp.at_part_level.length > 0 && <LabelLinks labels={sp.at_part_level} />}</Meta>
-    </Section>
+    <p className={styles.splitLine} data-none={!l.split || undefined}>
+      <b>{l.split ? `Split into ${subsWord(l.n)}.` : 'Not split.'}</b> {l.reason && <More text={l.reason} n={150} />}
+    </p>
   );
 }
 
@@ -151,15 +183,19 @@ function LiveLines({ part }: { part: LivePart }) {
 }
 
 export function PartBrief({ part }: { part: LivePart }) {
+  const { numbers } = useO();
+  // A mention a sub-section shows (marked "answered at") is not listed again.
+  const placed = splitOf(part, numbers[part.key] ?? 0)?.placed;
+  const mentioned = placed ? part.also.filter((a) => !placed.has(a.label)) : part.also;
   return (
     <article aria-label={`${part.key}: ${cleanTitle(part.title)}`}>
       <LiveLines part={part} />
       <Header part={part} />
+      <SplitLine part={part} />
       <MustShow part={part} />
       <Answered part={part} />
-      <Mentioned items={part.also} />
+      <Mentioned items={mentioned} />
       <VolumeRules group={part.group} />
-      {part.plan && <Split plan={part.plan} />}
       <Risks list={part.plan?.risks ?? []} />
       <Faults list={part.plan_faults} />
       <Guidance part={part} />

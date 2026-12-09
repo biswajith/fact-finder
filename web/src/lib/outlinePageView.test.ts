@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
-  instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf, subsectionLine,
+  instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf,
   summaryBars, onView, viewFromParams, withChatOpen, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
@@ -72,15 +72,11 @@ describe('itemLine', () => {
   });
 });
 
-describe('mustShowLine and subsectionLine', () => {
+describe('mustShowLine', () => {
   it('adds the labels a point is for, each a piece of its own', () => {
     expect(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] })).toEqual(['The hours (', { label: 'R1' }, ', ', { label: 'R2' }, ')']);
     expect(text(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] }))).toBe('The hours (R1, R2)');
     expect(mustShowLine({ text: 'The hours', labels: [] })).toEqual(['The hours']);
-  });
-  it('names a subsection, says when we proposed it, and adds its labels', () => {
-    expect(text(subsectionLine({ title: 'Hours', proposed: true, labels: ['R1'] }))).toBe('Hours (proposed) (R1)');
-    expect(subsectionLine({ title: 'Hours', proposed: false, labels: [] })).toEqual(['Hours']);
   });
 });
 
@@ -169,6 +165,13 @@ describe('indexItems and statusOf', () => {
     expect(labels({ q: 'nothing like this' })).toEqual([]);
     expect(labels({ q: 'r9' })).toEqual(['R9']);
   });
+  it('lets the words of the filter match the sub-section an item sits in', () => {
+    const subOf = new Map([['R1', '1.1 Rollout schedule'], ['R2', 'Whole part']]);
+    const rows = (q: string) => allRows(index, new Set(), { ...NO_FILTER, q }, subOf).map((e) => e.item.label);
+    expect(rows('rollout')).toEqual(['R1']);
+    expect(rows('1.1')).toEqual(['R1']);
+    expect(rows('whole part')).toEqual(['R2']);
+  });
   it('finds parts by title and items by label or words; a label needs a digit to match by its start', () => {
     const found = (q: string) => findIn(o, index, q);
     expect(found('S2').parts.map((p) => p.key)).toEqual(['S2']);
@@ -176,6 +179,14 @@ describe('indexItems and statusOf', () => {
     expect(found('keep').items).toHaveLength(index.size);
     expect(found('r').items).toEqual([]);
     expect(found('').items).toEqual([]);
+  });
+  it('finds a part by the title of one of its sub-sections, without the buyer\'s own number', () => {
+    const split = { decision: 'split' as const, reason: '', at_part_level: [], subsections: [{ title: '4.1. Rollout schedule', labels: [], proposed: false }] };
+    const withSub = part({ key: 'S5', title: 'Delivery', plan: { what_it_is: '', must_show: [], risks: [], split } });
+    const found = (q: string) => findIn({ parts: [withSub, part({ key: 'S6', title: 'Other' })] }, new Map(), q).parts.map((p) => p.key);
+    expect(found('rollout')).toEqual(['S5']);
+    expect(found('4.1')).toEqual([]);
+    expect(found('zzz')).toEqual([]);
   });
 });
 

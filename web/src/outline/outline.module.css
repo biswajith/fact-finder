@@ -130,8 +130,6 @@ a.btn { color: var(--text); }
 .mini { border: 1px solid var(--border); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: 12.5px; width: 140px; background: var(--surface); color: var(--text); }
 .stack { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--space-2); }
 .stack li { font-size: 14px; }
-.subs { display: flex; flex-direction: column; gap: 10px; margin: 12px 0; }
-.subTitle { font-size: 13.5px; font-weight: 600; margin-bottom: 2px; }
 .risks { margin-top: 34px; background: var(--warn-soft); border-radius: 12px; padding: 14px 18px; }
 .risks h3 { margin: 0 0 6px; font-size: 14px; font-weight: 650; }
 .risks ul { margin: 0; padding-left: 18px; font-size: 14px; line-height: 1.5; }
@@ -255,3 +253,35 @@ li[data-flash] { animation: o-flash 1400ms ease-out; border-radius: 8px; }
 @keyframes o-flash { from { background: var(--warn-soft); } to { background: transparent; } }
 .navTitle em[data-live] { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { li[data-flash] { animation: none; background: var(--warn-soft); } }
+
+/* sub-sections: child rows in the left list, the line and the groups on the part's page, the list in the summary, the column of All items */
+.partLine { display: flex; align-items: flex-start; }
+.partLine > :first-child { flex: 1; min-width: 0; }
+.navCaret, .navCaretGap { flex: none; width: 18px; }
+.navCaret { margin-top: 5px; height: 22px; border: 0; background: none; border-radius: 6px; color: var(--o-quiet); cursor: pointer; font-size: 12px; padding: 0; }
+.navCaret:hover { background: var(--hover); color: var(--text); }
+.navCaret[data-open='true'] span { display: inline-block; transform: rotate(90deg); }
+.navScroll .subNav { margin: 0 0 4px 22px; padding: 0 0 0 8px; border-left: 2px solid var(--o-line); list-style: none; }
+.subRow { width: 100%; display: flex; align-items: flex-start; gap: 6px; border: 0; background: none; text-align: left; font: inherit; font-size: 12.5px; line-height: 1.35; color: var(--o-quiet); padding: 5px 6px; border-radius: 7px; cursor: pointer; }
+.subRow:hover { background: var(--hover); color: var(--text); }
+.subNo { flex: none; min-width: 26px; color: var(--o-quiet); font-variant-numeric: tabular-nums; }
+
+.splitLine { margin: 14px 0 0; font-size: 14px; color: var(--text); line-height: 1.5; }
+.splitLine b { font-weight: 600; }
+.splitLine[data-none], .splitLine[data-none] b { color: var(--o-quiet); }
+.subBlock { margin-top: 18px; padding-top: 4px; scroll-margin-top: 12px; border-radius: 8px; }
+.subBlock:first-of-type { margin-top: 6px; }
+.subBlock[data-flash='true'] { background: var(--warn-soft); }
+.subHead { margin: 0 0 4px; font-size: 14.5px; font-weight: 650; display: flex; align-items: baseline; gap: 8px; }
+.subHead .subNo { min-width: 0; color: var(--o-mark); }
+.subHead .count { margin-left: 2px; }
+.subHead .proposedMark { margin-right: 0; }
+
+.subSum { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.subSum li { font-size: 13.5px; }
+.subSumHead { display: flex; gap: 10px; align-items: baseline; }
+.subSumHead > span { color: var(--o-quiet); font-size: 12.5px; }
+.subSumList { list-style: none; margin: 4px 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.subSumList li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.subSumList li > span { color: var(--o-quiet); font-size: 12px; }
+.subCell { font-size: 13px; color: var(--o-quiet); min-width: 140px; }

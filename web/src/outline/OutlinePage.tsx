@@ -12,6 +12,7 @@ import { useChatDraft } from '../chat/ChatStreamContext';
 import type { OutlinePage as Stored } from '../api/types';
 import type { LiveState } from '../lib/outlineLive';
 import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, partNumbers, onView, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
+import { subId } from '../lib/outlineSubs';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
@@ -86,6 +87,7 @@ function useView(o: LiveState, run: Run | null): { view: View; go: (v: View) => 
 function useBrowse(view: View, go: (v: View) => void) {
   const [item, setItem] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [subFlash, setSubFlash] = useState<{ id: string; n: number } | null>(null);
   const [q, setQ] = useState('');
   const [prefill, setPrefill] = useState({ text: '', nonce: 0 });
   const [brief, setBrief] = useState<View>(view.t === 'all' ? { t: 'needs' } : view);
@@ -97,8 +99,22 @@ function useBrowse(view: View, go: (v: View) => void) {
     const off = window.setTimeout(() => setFlash(null), 2400);
     return () => { window.clearTimeout(t); window.clearTimeout(off); };
   }, [flash, key]);
-  const goTo = (v: View) => { go(v); setItem(null); setFlash(null); };
-  return { item, setItem, flash, setFlash, q, setQ, prefill, setPrefill, brief, goTo, key };
+  // A sub-section jump: the same scroll and flash, to the sub-section's group on the part's page. When the jump also
+  // opens the part, the group is drawn a little later, so look for it until it is there.
+  useEffect(() => {
+    if (!subFlash) return;
+    let tries = 0;
+    const find = () => {
+      const el = document.getElementById(subFlash.id);
+      if (el) el.scrollIntoView({ block: 'start', behavior: 'smooth' });
+      else if (tries++ < 25) t = window.setTimeout(find, 60);
+    };
+    let t = window.setTimeout(find, 60);
+    const off = window.setTimeout(() => setSubFlash(null), 2400);
+    return () => { window.clearTimeout(t); window.clearTimeout(off); };
+  }, [subFlash, key]);
+  const goTo = (v: View) => { go(v); setItem(null); setFlash(null); setSubFlash(null); };
+  return { item, setItem, flash, setFlash, subFlash, setSubFlash, q, setQ, prefill, setPrefill, brief, goTo, key };
 }
 
 function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat: OutlineChat }) {
@@ -116,6 +132,8 @@ function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat
     q: b.q, setQ: b.setQ, item: b.item, openItem: b.setItem,
     goPlace: (key, label) => { b.goTo(viewOfPlace(key, o)); b.setFlash(label ?? null); },
     flash: b.flash,
+    goSub: (key, i) => { b.goTo({ t: 'part', key }); b.setSubFlash((f) => ({ id: subId(key, i), n: (f?.n ?? 0) + 1 })); },
+    subFlash: b.subFlash,
     askAbout: (label) => { draft.set(`Where is ${label} answered in the response outline, and what should the response say?`); chat.openDock(); b.setItem(null); },
     chat, run, blocked: o.editable, composer: b.prefill,
     openComposer: (text) => { b.goTo({ t: 'instr' }); b.setPrefill((p) => ({ text, nonce: p.nonce + 1 })); },
