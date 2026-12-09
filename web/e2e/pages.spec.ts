@@ -1,46 +1,32 @@
 import { type Page, expect, test } from '@playwright/test';
 import { cardAction, undoValue } from './helpers';
 
-test('every overview card is drawn the same way: rows, a menu, one footer link, and nothing folded', async ({ page, request }) => {
+test('every overview card is drawn the same way: a title, a menu, nothing folded; Edit opens the card as a prompt', async ({ page, request }) => {
   await request.delete('/api/bids/durham/overview/layout');
   await page.goto('/bids/durham/overview');
   await expect(page.getByRole('heading', { name: 'Overview', level: 1 })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Counts' }).getByRole('link', { name: /Open conflicts/ })).toBeVisible();
 
-  const sections: { key: string; title: string; rows: { row: string }[] }[] = (await (await request.get('/api/bids/durham/summaries')).json()).sections;
-  for (const s of sections) {
-    const card = page.getByRole('region', { name: s.title });
-    await expect(card.getByRole('heading', { name: s.title, level: 2 })).toBeVisible();
-    await expect(card.getByRole('button', { name: `Actions for ${s.title}` })).toBeVisible();
-    await expect(card.getByRole('link', { name: 'Show the facts' })).toBeVisible();
-    await expect(card.getByRole('button', { expanded: false, name: s.title, exact: true })).toHaveCount(0); // no card is folded away
+  // the cards of the default layout (the outline card is not among them), by the titles the cards API gives
+  const { cards } = (await (await request.get('/api/bids/durham/cards')).json()) as { cards: { id: string; title: string }[] };
+  const { columns } = (await (await request.get('/api/bids/durham/overview/layout')).json()) as { columns: string[][] };
+  const drawn = columns.flat().map((id) => cards.find((c) => c.id === id)!);
+  expect(drawn.map((c) => c.title)).toContain('Key dates');
+  for (const c of drawn) {
+    const card = page.getByRole('region', { name: c.title, exact: true });
+    await expect(card.getByRole('heading', { name: c.title, level: 2 })).toBeVisible();
+    await expect(card.getByRole('button', { name: `Actions for ${c.title}` })).toBeVisible();
+    await expect(card.getByRole('button', { expanded: false, name: c.title, exact: true })).toHaveCount(0); // no card is folded away
   }
 
-  // Key dates is a timeline, one stop for each row with a day
-  const dates = page.getByRole('region', { name: 'Key dates' });
-  const rows = sections.find((x) => x.key === 'dates')!.rows;
-  await expect(dates.getByRole('listitem')).toHaveCount(rows.filter((r) => /^\d{4}-\d{2}-\d{2}$/.test(r.row)).length);
-
-  // a long card shows four rows, then the rest on request
-  const contract = page.getByRole('region', { name: 'Contract terms and risks' });
-  const contractRows = sections.find((x) => x.key === 'contract')!.rows.length;
-  await expect(contract.getByRole('term')).toHaveCount(4);
-  await contract.getByRole('button', { name: `Show ${contractRows - 4} more rows` }).click();
-  await expect(contract.getByRole('term')).toHaveCount(contractRows);
-  await expect(contract.getByRole('button', { name: 'Show fewer' })).toHaveAttribute('aria-expanded', 'true');
-
-  // a table the rows cite is a link under the card that opens it whole
-  const scoring = page.getByRole('region', { name: 'Scoring criteria' });
-  await scoring.getByRole('group', { name: 'From the documents' }).getByRole('button', { name: 'RFP p. 15 table' }).click();
-  const shown = page.getByRole('dialog', { name: 'RFP p. 15 table' });
-  await expect(shown.getByRole('table')).toBeVisible();
-  await page.keyboard.press('Escape');
-  await expect(shown).toHaveCount(0);
-
-  // the card's one link goes to the facts of its categories
-  await page.getByRole('region', { name: 'Submission instructions' }).getByRole('link', { name: 'Show the facts' }).click();
-  await expect(page).toHaveURL(/\/bids\/durham\/facts\?cats=/);
-  await expect(page.getByRole('button', { name: 'Submission delivery' })).toHaveAttribute('aria-pressed', 'true');
+  // a system card's Edit shows its prompt, and its title cannot be changed
+  await cardAction(page, 'Key dates', 'Edit');
+  const dialog = page.getByRole('dialog', { name: /Edit/ });
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveValue('Key dates');
+  await expect(dialog.getByRole('textbox', { name: 'Title' })).toHaveAttribute('readonly', '');
+  await expect(dialog.getByRole('textbox', { name: 'Prompt' })).toHaveValue(/every dated event/);
+  await dialog.getByRole('button', { name: 'Cancel' }).click();
+  await expect(dialog).toHaveCount(0);
 });
 
 /** The cards of one column of the editor, in order. */
@@ -226,27 +212,8 @@ test('the developer page has the run report, the costs and the chat log', async 
   await expect(page.getByRole('grid', { name: 'Run report' })).toContainText('RFP');
   await page.getByRole('tab', { name: 'Costs' }).click();
   await expect(page).toHaveURL(/tab=costs/);
-  await expect(page.getByText('writing the summaries')).toBeVisible();
+  await expect(page.getByText('writing the cards')).toBeVisible();
+  await expect(page.getByRole('grid', { name: 'Cards' })).toBeVisible();
   await page.getByRole('tab', { name: 'Chat log' }).click();
   await expect(page.getByText('The chat has not been used yet.')).toBeVisible();
-});
-
-test('a summary row shows the bid team changes it rests on as links to the value and the conflict', async ({ page }) => {
-  await page.route('**/api/bids/durham/summaries', async (route) => {
-    const res = await route.fetch();
-    const body = await res.json();
-    const dates = body.sections.find((x: { key: string }) => x.key === 'dates');
-    const contract = body.sections.find((x: { key: string }) => x.key === 'contract');
-    const row = { text: 'x', page: '1', fact_ids: [], checked: true };
-    dates.rows = [{ ...row, row: '2027-01-02', text: 'Award', changes: [{ kind: 'value', ref: 'award.date', label: 'Award date: 2027-01-08 → 2027-01-02' }] }];
-    contract.rows = [{ ...row, row: 'Go live', text: 'March', changes: [{ kind: 'conflict', ref: 'd:ca280fab8e', label: 'Go live date: chose 2027-03-31' }] }];
-    await route.fulfill({ response: res, json: body });
-  });
-  await page.goto('/bids/durham/overview');
-  const value = page.getByRole('region', { name: 'Key dates' }).getByRole('link', { name: 'Changed by the bid team: Award date: 2027-01-08 → 2027-01-02' });
-  await expect(value).toHaveAttribute('href', '/bids/durham/values?q=award.date');
-  const conflict = page.getByRole('region', { name: 'Contract terms and risks' }).getByRole('link', { name: 'Changed by the bid team: Go live date: chose 2027-03-31' });
-  await expect(conflict).toHaveAttribute('href', '/bids/durham/conflicts?id=d%3Aca280fab8e');
-  await conflict.click();
-  await expect(page).toHaveURL(/\/bids\/durham\/conflicts\?id=d%3Aca280fab8e/);
 });

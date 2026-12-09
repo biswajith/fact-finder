@@ -57,18 +57,6 @@ export async function undoFact(request: APIRequestContext, bid: string, factId: 
   }
 }
 
-/** Takes every widget off a bid and empties the library, so a widget test starts from the built-in cards only. */
-export async function resetWidgets(request: APIRequestContext, bid: string): Promise<void> {
-  const shown = (await (await request.get(`/api/bids/${bid}/widgets`)).json()) as { widgets: { id: string }[] };
-  for (const w of shown.widgets) {
-    expect((await request.delete(`/api/bids/${bid}/widgets/${w.id}`)).ok(), `taking the widget ${w.id} off ${bid}`).toBeTruthy();
-  }
-  const library = (await (await request.get(`/api/bids/${bid}/widgets/library`)).json()) as { widgets: { id: string }[] };
-  for (const w of library.widgets) {
-    expect((await request.delete(`/api/widgets/library/${w.id}`)).ok(), `deleting the library widget ${w.id}`).toBeTruthy();
-  }
-}
-
 /** Picks `action` from the menu of the Overview card titled `title`. */
 export async function cardAction(page: Page, title: string, action: string): Promise<void> {
   await page.getByRole('region', { name: title }).getByRole('button', { name: `Actions for ${title}` }).click();

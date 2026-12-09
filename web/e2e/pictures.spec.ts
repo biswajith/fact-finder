@@ -86,7 +86,7 @@ test('asked for a summary, the chat shows the checked write-up with the table it
   await expect(chat.getByText('[[summary:', { exact: false })).toHaveCount(0); // the marker is drawn, never shown
 
   await summary.getByRole('link', { name: 'Open as a page' }).click();
-  await expect(page).toHaveURL(/\/bids\/durham\/summaries\/w_[0-9a-f]{10}$/);
+  await expect(page).toHaveURL(/\/bids\/durham\/summaries\/w_[0-9a-f]{10}(\?chat=1)?$/);
   const full = page.getByRole('main').getByRole('article', { name: 'Summary: Summary of the bid' });
   await expect(full.getByRole('region', { name: 'From a table' })).toBeVisible();
   await expect(full.getByRole('link', { name: 'Open as a page' })).toHaveCount(0);
