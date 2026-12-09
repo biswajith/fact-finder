@@ -2,7 +2,16 @@
 
 When someone writes "Ayar, ..." or brings a support ticket about the app, load the `ayar` skill (`.claude/skills/ayar/SKILL.md`) and follow it.
 
-Why the code is the way it is: `docs/DECISIONS.md`. Never call a model in tests or diagnosis without asking: run commands with `OPENAI_API_KEY=` (empty).
+Why the code is the way it is: `docs/DECISIONS.md`.
+
+## General, never tuned to one RFP
+
+Prompts and code must work for any RFP, proposal or deal, never for one test document.
+
+- No words, names, numbers or examples from a test RFP (Durham, Ulster, Caldera) in prompts, code rules or tool messages.
+- Fix the principle behind a failure, not the single case. If a change only makes one eval case pass, it is a patch: say so.
+- Before trusting a prompt or code fix, test it on cases it was not written against: another bid, another kind of
+  conflict or document. Say how many cases and runs back a claim; one run on the cases that drove the fix proves nothing. Never call a model in tests or diagnosis without asking: run commands with `OPENAI_API_KEY=` (empty).
 
 ## Playwright tests (`web/e2e`)
 
