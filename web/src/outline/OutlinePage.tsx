@@ -11,7 +11,7 @@ import { useClearOutline, useLatestOutline } from '../api/outlineQueries';
 import { useChatDraft } from '../chat/ChatStreamContext';
 import type { OutlinePage as Stored } from '../api/types';
 import type { LiveState } from '../lib/outlineLive';
-import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, partNumbers, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
+import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, partNumbers, onView, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
@@ -79,7 +79,7 @@ function useView(o: LiveState, run: Run | null): { view: View; go: (v: View) => 
     return next;
   }, { replace }), [setParams]);
   useEffect(() => { if (!named) write(fallback, true); }, [named, fallback, write]);
-  return { view: named ?? fallback, go: (v) => write(v, false) };
+  return { view: named ?? fallback, go: (v) => { if (!onView(window.location.search, v)) write(v, false); } };
 }
 
 /** What the page remembers between views: the open item, the row that flashes, the box's prefill, and where Brief goes back to. */

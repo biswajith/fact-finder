@@ -3,7 +3,7 @@ import { Button, TextArea } from '@adobe/react-spectrum';
 import { useSearchParams } from 'react-router';
 import { useStatus } from '../api/queries';
 import type { Pick } from '../lib/chatEvents';
-import { changeMessage } from '../lib/outlinePageView';
+import { changeMessage, withChatOpen } from '../lib/outlinePageView';
 import { useSharedChatStream, type ChatStream } from '../chat/ChatStreamContext';
 import styles from './outline.module.css';
 
@@ -22,8 +22,9 @@ export function useOutlineChat(): OutlineChat {
   const { send, sending, pending, error } = useSharedChatStream();
   const [, setParams] = useSearchParams();
   const noKey = useStatus().data?.has_key === false;
-  const openDock = () => setParams((p) => { const next = new URLSearchParams(p); next.set('chat', '1'); return next; });
-  const say = (message: string, pick?: Pick) => { void send(message, pick); openDock(); };
+  // The address as it is now, not as this render saw it. Open already: no Back step; a message opens it in place.
+  const openDock = () => { if (new URLSearchParams(window.location.search).get('chat') !== '1') setParams(() => withChatOpen(window.location.search)); };
+  const say = (message: string, pick?: Pick) => { void send(message, pick); setParams(() => withChatOpen(window.location.search), { replace: true }); };
   return { say, openDock, pending, error, sending, noKey };
 }
 

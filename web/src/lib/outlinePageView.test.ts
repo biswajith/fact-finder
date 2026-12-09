@@ -3,7 +3,7 @@ import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, Outlin
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
   instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf, subsectionLine,
-  summaryBars, viewFromParams, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
+  summaryBars, onView, viewFromParams, withChatOpen, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
 const text = (pieces: (string | { label: string })[]): string => pieces.map((x) => (typeof x === 'string' ? x : x.label)).join('');
@@ -194,6 +194,25 @@ describe('the views in the URL', () => {
     expect(viewFromParams('nonsense', null, keys)).toBeNull();
     expect(viewFromParams('part:S9', null, keys)).toBeNull();
     expect(viewFromParams('leftout', 'what', keys)).toEqual({ t: 'left', tab: 'left' });
+  });
+});
+
+describe('onView and withChatOpen', () => {
+  it('is on a view when the address names it, and for a left-out list on its tab', () => {
+    expect(onView('?view=drafting', { t: 'drafting' })).toBe(true);
+    expect(onView('?view=drafting&chat=1', { t: 'drafting' })).toBe(true);
+    expect(onView('?view=needs', { t: 'drafting' })).toBe(false);
+    expect(onView('', { t: 'needs' })).toBe(false);
+    expect(onView('?view=part:S1', { t: 'part', key: 'S1' })).toBe(true);
+    expect(onView('?view=part:S1', { t: 'part', key: 'S2' })).toBe(false);
+    expect(onView('?view=leftout&tab=none', { t: 'left', tab: 'none' })).toBe(true);
+    expect(onView('?view=leftout&tab=none', { t: 'left', tab: 'not' })).toBe(false);
+    expect(onView('?view=leftout', { t: 'left', tab: 'left' })).toBe(true);
+    expect(onView('?view=leftout', { t: 'left', tab: 'none' })).toBe(false);
+  });
+  it('sets chat=1 and keeps the rest', () => {
+    expect(withChatOpen('?view=needs').toString()).toBe('view=needs&chat=1');
+    expect(withChatOpen('?chat=0&view=all').toString()).toBe('chat=1&view=all');
   });
 });
 

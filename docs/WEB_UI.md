@@ -113,7 +113,7 @@ count), Summary, Your instructions, the parts numbered under their volumes, form
 sending, and Left out (with its tabs: left out, needs no response, not criteria, not placed). The right pane shows the selected
 view, with a find box above the nav. The view is in the URL (`?view=needs`, `summary`, `instructions`, `all`, `whole`, `sending`,
 `drafting`, `fixed`, `part:<key>`, `leftout` with `tab=`), so a link and Back return to it; none, or one the outline lacks, opens
-what needs the user, or the summary when nothing does (`lib/outlinePageView.ts`: `viewParams`, `viewFromParams`). A part's view shows its
+what needs the user, or the summary when nothing does (`lib/outlinePageView.ts`: `viewParams`, `viewFromParams`). A click on the view already shown adds no Back step (`onView`), and sending a message from the page opens the chat with `replace`, or leaves it open. A part's view shows its
 **must-show headlines** (a short line each, from the plan step; the first clause of the point when a stored plan has none) with the
 full point on click, its items as **one line each** (the full text and the facts on click, in a drawer), and its risks and checks.
 "All items" is one table of every item.
