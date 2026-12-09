@@ -21,7 +21,7 @@ from __future__ import annotations
 
 import asyncio
 from collections.abc import AsyncIterator, Callable, Collection, Sequence
-from dataclasses import dataclass, field, replace
+from dataclasses import dataclass, replace
 from pathlib import Path
 
 from ..domain.records import Rec, text
@@ -93,11 +93,9 @@ class HeadlessSpec:
 class HeadlessResult:
     text: str  # the reply as it was stored: block lines cleaned; empty when the turn failed
     steps: tuple[Rec, ...]  # the tool runs
-    written: tuple[Rec, ...]  # the correction-log entries written during the turn
     cost: float  # estimated dollars
     error: str  # why it failed; "" when it did not
     planning: str = ""  # the plan as it was shown, or ""
-    totals: Rec = field(default_factory=dict)  # the turn log's totals: calls, tokens, seconds, cost
 
     @property
     def ok(self) -> bool:
@@ -182,5 +180,5 @@ class HeadlessTurn(Turn):
         stored = text(reply, "text") if isinstance(reply, dict) else ""
         cost = s.tlog.totals.get("cost_usd", 0.0)
         steps = tuple(s.steps)
-        return HeadlessResult("" if s.error else stored, steps, tuple(s.ctx.ledger.log()[s.ctx.log_start:]), cost, s.error or "",
-                              shown_plan(s.route) if s.route is not None and s.route.steps else "", dict(s.tlog.totals))
+        return HeadlessResult("" if s.error else stored, steps, cost, s.error or "",
+                              shown_plan(s.route) if s.route is not None and s.route.steps else "")

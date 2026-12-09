@@ -55,7 +55,7 @@ class StubJudge:
         self.verdict = verdict
 
     async def judge(self, context, plan, reply):
-        return Feedback(self.verdict, "forced")
+        return Feedback(self.verdict, "judge")
 
 
 def planning(verdict="approve", ask="always"):

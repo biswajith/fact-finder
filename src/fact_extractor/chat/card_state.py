@@ -6,7 +6,6 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 from dataclasses import dataclass
-from typing import Final
 
 from ..bid.manifest import Bid
 from ..domain.records import Rec
@@ -16,7 +15,6 @@ from ..summaries.card_defs import CardDef
 from ..summaries.card_results import CardResult
 
 NOT_WRITTEN, QUEUED, RUNNING, DONE, FAILED, STALE = "not written", "queued", "running", "done", "failed", "stale"
-STATES: Final = (NOT_WRITTEN, QUEUED, RUNNING, DONE, FAILED, STALE)
 
 
 def facts_by_id(ledger: Ledger) -> dict[str, Rec]:

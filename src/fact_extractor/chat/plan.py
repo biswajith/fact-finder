@@ -133,7 +133,7 @@ class Route:
 @dataclass
 class Feedback:
     verdict: str  # one of VERDICTS
-    source: str  # "judge", "forced", "fallback"
+    source: str  # "judge", or "fallback" when the judge failed or was unsure
     confidence: float | None = None
     note: str = ""
     call: Rec | None = None  # the Decisions call, for the session log

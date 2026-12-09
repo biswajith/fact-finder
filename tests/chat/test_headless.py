@@ -59,7 +59,7 @@ async def test_a_card_turn_searches_makes_a_table_and_answers_with_its_marker(tm
     model = Writer([call("search", query="users")], [call("table", about="users by year", columns=["Year", "Users"], fact_ids=["f_u1", "f_u2"])])
     seen: list[dict] = []
     result = await HeadlessTurn(_agent(ledger, model), _spec(ledger, tmp_path, progress=seen.append)).run()
-    assert result.ok and result.error == "" and result.written == ()
+    assert result.ok and result.error == "" and ledger.log() == []
     assert [s["name"] for s in result.steps] == ["search", "table"] and all(s["ok"] for s in result.steps)
     assert result.text.startswith("Users in 2025: 1,200 [f_u1].") and "[[table:t_" in result.text
     cites = card_cites(result.text, {f["fact_id"]: f for f in FACTS}, ledger.bid.paths)
@@ -87,7 +87,7 @@ async def test_a_tool_that_is_not_offered_is_refused_naming_only_those_that_are(
     assert [s["ok"] for s in result.steps] == [False]
     refusal = json.loads(model.seen[1][-1]["content"])["error"]
     assert refusal == "edit_fact is not offered in this turn. The tools offered are: get_fact, search. Use only those."
-    assert ledger.log() == [] and result.written == ()
+    assert ledger.log() == []
     unknown = ScriptedChat([call("nope")], ["Done."])
     await HeadlessTurn(_agent(ledger, unknown), _spec(ledger, tmp_path, offered=("search",))).run()
     assert "nope is not offered" in json.loads(unknown.seen[1][-1]["content"])["error"]
@@ -98,7 +98,7 @@ async def test_the_caller_can_offer_write_tools_and_the_entries_written_are_list
     edit = call("edit_fact", fact_id="f_u1", text="The service has 1,300 users in 2025", reason="corrected")
     result = await HeadlessTurn(_agent(ledger, ScriptedChat([edit], ["Changed it."])),
                                 _spec(ledger, tmp_path, offered=("search", "edit_fact"))).run()
-    assert result.ok and [e["op"] for e in result.written] == ["edit"] and result.written == tuple(ledger.log())
+    assert result.ok and [e["op"] for e in ledger.log()] == ["edit"]
     assert _chat_files(ledger) == []
 
 

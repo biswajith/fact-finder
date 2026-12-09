@@ -104,9 +104,8 @@ async def test_what_the_run_writes_carries_the_answer_and_the_run_and_the_ledger
     ledger = make_ledger(tmp_path, FACTS)
     model = ScriptedChat([call("edit_fact", "c1", fact_id="f_b", text="The schedule closes the bid on 3 March", reason="decision", values_removed=True),
                           call("delete_fact", "c2", fact_id="f_a", reason="decision")], ["Done.\nAPPLIED"])
-    result = await HeadlessTurn(_agent(ledger, model), _spec(_agent(ledger, model), tmp_path)).run()
-    assert [(e["op"], e["choice"], e["run"]) for e in result.written] == [("edit", "r_1", "run_9"), ("delete", "r_1", "run_9")]
-    assert ledger.log() == list(result.written)
+    await HeadlessTurn(_agent(ledger, model), _spec(_agent(ledger, model), tmp_path)).run()
+    assert [(e["op"], e["choice"], e["run"]) for e in ledger.log()] == [("edit", "r_1", "run_9"), ("delete", "r_1", "run_9")]
     ledger.edit_fact("f_a", {"text": "By hand"}, source="ui")  # the plain ledger tags nothing
     assert "choice" not in ledger.log()[-1] and "run" not in ledger.log()[-1]
 
