@@ -204,6 +204,11 @@ facts (ACTING tools).
   - **Plus "no write before step 1" and "a replacing edit is a correction" (18bfd37), one run: 5 of 6 passed, $0.006.**
     Only words-contradict-the-pick still fails: it set the value to the words' number and closed APPLIED. Wording has
     not stopped it in three runs; a code check before the run is the remaining option (the owner chose wording first).
+  - **Code check for contradicting words (633bc7f), one run: 6 of 6 passed, $0.011.**
+  - **Not proven general:** every fix above was written against these same 6 Durham cases, and each score is one run.
+    Before trusting them, write about 6 cases on another bid and other conflict kinds (dates, a side between two
+    documents, a call against the RFP) and run once with no change first (CLAUDE.md, "General, never tuned to one RFP").
+    The owner said not now (2026-12-09).
 
 ### F11. Appendices as parts of the outline
 
