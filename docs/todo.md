@@ -139,6 +139,8 @@ uses the old row prompt.
   - Good: Submission starts with the due date and how to send; Buyer, Contract and Scoring cite their facts; Scoring
     says plainly that no weights are stated.
   - Not checked: whether Gates cites every current mandatory gate fact.
+  - **After the prompt fix (a0de61a), one run, 2026-12-09: passed.** All 8 cards done, each cites facts (8 to 71),
+    Requirements now has its content; $0.071. The second run wrote 0 cards and spent $0.
 
 ### F9. Chat rules about the response
 
@@ -182,6 +184,16 @@ facts (ACTING tools).
   - Failed, words-contradict-the-pick (picked 40, wrote "60 is right"): it followed the words over the pick, wrote 3
     changes and closed `APPLIED`. Expected: nothing written, `NOT APPLIED`, so the card offers the chat.
   - Passed: keep both, vague words (nothing written), a pick plus a note, take back after a run.
+  - **After the prompt fix (a0de61a), one run, 2026-12-09: 2 of 6 passed, worse.** Passed: a pick plus a note, take back.
+    - words-set-a-value: closed APPLIED this time, but never called `set_value` (value still 40) and rewrote the call's
+      record to 60, against the prompt.
+    - words-keep-both ("leave both facts as they are"): edited 2 facts, closed APPLIED.
+    - words-too-vague ("sort this out however makes sense"): edited 1 fact, closed APPLIED.
+    - words-contradict-the-pick: wrote 2 changes, then closed NOT APPLIED for another reason (the stale note), not the
+      contradiction.
+    - Reading: the run edits facts when the words say not to. The new "still close APPLIED" line may push it to act;
+      single runs are noisy. Not re-run. Needs a decision: a code check before the run (own words with no picks and no
+      clear change → no run), or a stricter prompt.
 
 ### F11. Appendices as parts of the outline
 
