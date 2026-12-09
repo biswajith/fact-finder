@@ -224,7 +224,7 @@ async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
         raise ToolError(f"that conflict is already resolved{f' (as: {chosen})' if chosen else ''}, so nothing was changed. Tell the "
                         "customer; they can reopen it on the Conflicts page if they want to choose again.")
     c = ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat")
-    return {"ok": True, "resolution": c["resolution"]}
+    return {"ok": True, "status": c["status"], "resolution": c["resolution"]}
 
 
 async def generate_summary_tool(ctx: Ctx, a: GenerateSummaryArgs) -> Rec:

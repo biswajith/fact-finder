@@ -40,7 +40,7 @@ PREFIX = "team "  # a team conflict's reason is this and the ID of the correctio
 WHO = {"chat": "the chat", "ui": "you"}
 DOCUMENTS = "the documents"  # what retired the team's value when the documents give the key more than one value
 KEEP = 1  # the index of "Keep ours" among a team conflict's options
-CHOICE_OPS = ("edit", "delete", "set_value", "retire")  # what a choice on a conflict writes after its resolve
+CHOICE_OPS = ("add", "edit", "delete", "set_value", "retire")  # what a choice on a conflict, or the run it started, writes
 
 Verdict = Literal["document", "ask"]
 
@@ -49,17 +49,18 @@ Verdict = Literal["document", "ask"]
 
 
 def choice_owners(log: Sequence[Rec]) -> dict[str, str]:
-    """The edits, deletes, set values and retires that came from choosing an option of a conflict, each with the `resolve`
-    entry that made it: the one logged before it for the same conflict. A conflict can be resolved, reopened and resolved
-    again; each change belongs to the resolve before it."""
-    latest: dict[str, str] = {}
+    """The adds, edits, deletes, set values and retires that an answer to a conflict made, each with the ID of the `resolve`
+    entry that owns it: the one its `choice` tag names, or else the one whose `run` is the entry's `run`. Log order decides
+    nothing: a late entry tagged with an old answer's ID belongs to that answer, never to a newer one. An entry with
+    neither tag is no answer's (an edit or a fact of the team's own)."""
+    by_run = {text(e, "run"): text(e, "id") for e in log if e.get("op") == "resolve" and text(e, "run")}
     owners: dict[str, str] = {}
     for e in log:
-        cid = text(e, "conflict_id")
-        if e.get("op") == "resolve":
-            latest[cid] = text(e, "id")
-        elif e.get("op") in CHOICE_OPS and cid:
-            owners[text(e, "id")] = latest.get(cid, "")
+        if e.get("op") not in CHOICE_OPS:
+            continue
+        owner = text(e, "choice") or by_run.get(text(e, "run"), "")
+        if owner:
+            owners[text(e, "id")] = owner
     return owners
 
 

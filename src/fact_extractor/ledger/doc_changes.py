@@ -104,7 +104,7 @@ _CHOSEN = {0: "applied", 1: "kept", 2: "asked the buyer"}  # the options of a te
 
 def _correction_status(c: Rec) -> str:
     if c["status"] == "open":
-        return "asked"
+        return "asked the buyer" if c.get("asked") else "asked"
     option = sub(c, "resolution").get("option")
     if not isinstance(option, int) or isinstance(option, bool):
         return "kept"  # an answer of the team's own, or a later document settled it: the team's value was not retired

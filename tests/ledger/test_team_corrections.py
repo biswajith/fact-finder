@@ -178,12 +178,13 @@ def test_keep_ours_leaves_the_team_value_decided(tmp_path, monkeypatch):
     assert [x["status"] for x in k.ledger.document_changes()[1]["corrections"]] == ["kept"]
 
 
-def test_ask_the_buyer_keeps_the_team_value_and_clears_the_review_mark(tmp_path, monkeypatch):
+def test_ask_the_buyer_keeps_the_team_value_and_the_conflict_open_and_under_review(tmp_path, monkeypatch):
     k = award(tmp_path, monkeypatch)
     [c] = k.team()
     k.ledger.resolve(c["id"], option=2)
     v = k.ledger.state().value("award.date")
-    assert (v["value"], v["status"], v["review"]) == ("2027-01-02", "decided", None) and k.entry("retire") == []
+    assert (v["value"], v["status"], v["review"]) == ("2027-01-02", "under_review", c["id"]) and k.entry("retire") == []
+    assert k.ledger.state().conflict(c["id"])["status"] == "open"
     assert [x["status"] for x in k.ledger.document_changes()[1]["corrections"]] == ["asked the buyer"]
 
 

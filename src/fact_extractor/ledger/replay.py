@@ -1,8 +1,9 @@
 """Replay: the effective facts and conflicts, from the build and the log. Pure: no file, no model.
 
 `replay(base, log, ...)` starts from the facts the build wrote and applies the live entries of the log in order, one handler
-for each op. An edit, delete, set_value or retire that came from resolving a conflict only counts while that resolve entry
-is live, so reopening a conflict takes its changes back with it. The log is never re-sorted. `before` holds, for every edit
+for each op. An add, edit, delete, set_value or retire that an answer to a conflict made (tagged with that resolve entry's
+ID: `bid.team.choice_owners`) only counts while that resolve entry is live, so reopening a conflict takes its changes back
+with it. An answer that picks "Ask the buyer" leaves the conflict open, with `asked` (the answer) set. The log is never re-sorted. `before` holds, for every edit
 entry (undone ones too), the values it replaced at that point, and for every live set_value entry the value it replaced.
 
 A team conflict (`bid.team`) shows only while its correction is live and still the newest of its key or fact; while one is
@@ -19,8 +20,9 @@ from ..bid import team
 from ..bid.conflicts import CUSTOM_LABEL, conflict_json, document_from_json, option_from_json, raised_conflict, source_conflict
 from ..bid.team import choice_owners
 from ..domain.facts import ConflictOrigin
-from ..domain.records import Rec, items, rec_list, recs, strs, sub, text
+from ..domain.records import Rec, as_list, flag, items, rec_list, recs, strs, sub, text
 from ..domain.types import Json
+from . import entries
 from .entries import EDITABLE
 from .records import document_order, normalize
 from .values import current_values
@@ -142,12 +144,21 @@ def _raised_conflict(e: Rec) -> Rec:
     return conflict_json(c)
 
 
-def _choice(c: Rec, option: int | None, custom: str) -> tuple[str, str]:
-    """The label and text of what a resolve chose: an option, or the customer's own answer."""
-    if option is None:
+def _choice(c: Rec, picked: Sequence[int], custom: str) -> tuple[str, str]:
+    """The label and text of what a resolve chose: its options (the labels joined, each option's text on its own line), with
+    the customer's own words after them; or the customer's own answer alone."""
+    opts = rec_list(c.get("options"))
+    chosen = [opts[i] for i in picked if 0 <= i < len(opts)]
+    if not chosen:
         return CUSTOM_LABEL, custom
-    o = rec_list(c.get("options"))[option]
-    return text(o, "label"), text(o, "text")
+    said = [t for o in chosen if (t := text(o, "text"))]
+    return "; ".join(text(o, "label") for o in chosen), "\n".join([*said, *([custom] if custom else [])])
+
+
+def _asks_buyer(c: Rec, picked: Sequence[int]) -> bool:
+    """Whether the answer includes "Ask the buyer": it changes nothing and the conflict stays open."""
+    opts = rec_list(c.get("options"))
+    return any(flag(opts[i], "question") for i in picked if 0 <= i < len(opts))
 
 
 class _Replay:
@@ -249,22 +260,30 @@ class _Replay:
 
     def _resolve_raised(self, c: Rec, e: Rec) -> None:
         f = sub(e, "fields")
-        option = f.get("option")
-        idx = option if isinstance(option, int) else None
-        label, said = _choice(c, idx, text(f, "text"))
-        c["status"] = "resolved"
-        c["resolution"] = {"option": option, "label": label, "text": said, "at": e["at"]}
+        picked = entries.picks(f)
+        label, said = _choice(c, picked, text(f, "text"))
+        answer: Rec = {"option": picked[0] if picked else None, "label": label, "text": said, "at": e["at"]}
+        if len(picked) > 1:
+            answer["options"] = as_list(picked)
+        if _asks_buyer(c, picked):
+            c["status"], c["resolution"], c["asked"] = "open", None, answer  # asked, not answered: it stays open
+            return
+        c["status"], c["resolution"] = "resolved", answer
+        c.pop("asked", None)  # an answer after the question closes it
         if c["kind"] == "document":
             c["acknowledged"] = text(f, "acknowledged")
 
     def _resolve_source(self, c: Rec, e: Rec) -> None:
         f = sub(e, "fields")
-        option = f.get("option")
-        chosen = option if isinstance(option, int) else None
+        picked = entries.picks(f)
+        chosen = picked[0] if picked else None
         opts = rec_list(c.get("options"))
-        label, said = _choice(c, chosen, text(f, "text"))
+        label, said = _choice(c, picked, text(f, "text"))
         c["status"] = "resolved"
-        c["resolution"] = {"option": chosen, "label": label, "text": said, "at": e["at"]}
+        answer: Rec = {"option": chosen, "label": label, "text": said, "at": e["at"]}
+        if len(picked) > 1:
+            answer["options"] = as_list(picked)
+        c["resolution"] = answer
         ids = strs(c, "fact_ids")
         if ids[0] in self.facts:
             self.facts[ids[0]]["resolution"] = {"conflict_id": c["id"], "label": label, "text": said, "at": e["at"]}

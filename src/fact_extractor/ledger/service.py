@@ -30,6 +30,7 @@ from ..extract.label import clean_key
 from ..store import append_jsonl, read_json_or, read_jsonl
 from . import entries
 from .cite import BidCiter
+from .clash import clashes
 from .consistency import CheckResult, Checker, MAX_RELATED, Ranker, conflict_text, options_for
 from .doc_changes import document_changes
 from .errors import BadRequest, Conflict, NotFound
@@ -222,14 +223,14 @@ class Ledger:
             by_id = {text(e, "id"): e for e in log}
             docs = self.bid.manifest().documents
             chosen = [c for c in state.conflicts
-                      if c.get("origin") == "team" and c["status"] == "open" and c["id"] not in written
+                      if c.get("origin") == "team" and c["status"] == "open" and not c.get("asked") and c["id"] not in written
                       and team.by_date(c, by_id.get(team.entry_of(c), {}), self.base(), docs=docs)]
             chosen = list({team.entry_of(c): c for c in reversed(chosen)}.values())  # one choice retires a correction
             for c in chosen:
                 cid = text(c, "id")
                 fields: Rec = {"option": 0, "doc_id": text(c, "doc_id"), "label": self._label(text(c, "doc_id"))}
                 new = [entries.make("resolve", "document", conflict_id=cid, fields=fields, reason="Issued after the bid team's change")]
-                new += [self._change_entry(ch, c, reason="", source="document", conflict_id=cid)
+                new += [self._change_entry(ch, c, reason="", source="document", conflict_id=cid, choice=text(new[0], "id"))
                         for ch in rec_list(rec_list(c.get("options"))[0].get("changes"))]
                 self._append(new)
             return [x for c in chosen if (x := self.state().conflict(text(c, "id"))) is not None]
@@ -369,64 +370,93 @@ class Ledger:
             self._append([entries.make("raise", source, conflict_id=cid, fields=fields)])
             return self.state().conflict(cid) or {}
 
-    def _change_entry(self, ch: Rec, c: Rec, *, reason: str, source: str, conflict_id: str) -> Rec:
-        """The log entry one change of a chosen option makes (an edit or a delete of a fact, a set_value or a retire)."""
+    def _change_entry(self, ch: Rec, c: Rec, *, reason: str, source: str, conflict_id: str, choice: str) -> Rec:
+        """The log entry one change of a chosen option makes (an edit or a delete of a fact, a set_value or a retire), tagged
+        with the `resolve` entry it belongs to."""
         op = text(ch, "op")
         if op == "set_value":
             fields: Rec = {"key": text(ch, "key"), "value": text(ch, "value"), "kind": text(ch, "kind") or "decision"}
-            return entries.make("set_value", source, fields=fields, reason=reason or text(c, "title"), conflict_id=conflict_id)
+            return entries.tagged(entries.make("set_value", source, fields=fields, reason=reason or text(c, "title"),
+                                               conflict_id=conflict_id), choice=choice)
         if op == "retire":
             fields = {"key": text(ch, "key"), "doc_id": text(ch, "doc_id"), "label": text(ch, "label")}
-            return entries.make("retire", source, fields=fields, target=text(ch, "target"), reason=reason or text(c, "title"),
-                                conflict_id=conflict_id)
+            return entries.tagged(entries.make("retire", source, fields=fields, target=text(ch, "target"),
+                                               reason=reason or text(c, "title"), conflict_id=conflict_id), choice=choice)
         fields = sub(ch, "fields")
         if ch.get("add_flag"):  # add to the flags the fact has now, which the user may have changed
             now_fact = self.state().get(text(ch, "fact_id"))
             flags = items(now_fact, "flags") if now_fact else []
             fields = {"flags": [*flags, *([] if ch["add_flag"] in flags else [ch["add_flag"]])]}
-        return entries.make(op, source, fact_id=text(ch, "fact_id"), fields=fields, reason=reason or text(c, "title"),
-                            conflict_id=conflict_id)
+        return entries.tagged(entries.make(op, source, fact_id=text(ch, "fact_id"), fields=fields, reason=reason or text(c, "title"),
+                                           conflict_id=conflict_id), choice=choice)
 
     @staticmethod
-    def _choice_fields(c: Rec, option: int | None, answer: str | None) -> Rec:
-        """What the resolve entry holds: the option chosen, or the customer's own answer."""
-        if option is not None:
-            count = len(rec_list(c.get("options")))
-            if isinstance(option, bool) or not isinstance(option, int) or not 0 <= option < count:
+    def _picks(c: Rec, option: int | None, options: Sequence[int] | None) -> list[int]:
+        """The options to choose, checked: each an index of the conflict's options, none twice."""
+        count = len(rec_list(c.get("options")))
+        picked = list(options) if options is not None else ([option] if option is not None else [])
+        for i in picked:
+            if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < count:
                 raise BadRequest(f"option must be between 0 and {count - 1}")
-            fields: Rec = {"option": option}
-        else:
-            if not isinstance(answer, str) or not answer.strip():
-                raise BadRequest("choose an option or give a custom answer")
-            fields = {"option": None, "text": answer.strip()}
+        if len(set(picked)) != len(picked):
+            raise BadRequest("an option was given twice")
+        if options is not None and option is not None:
+            raise BadRequest("give option or options, not both")
+        found = clashes(c, picked)
+        if found:
+            raise Conflict("these answers cannot be given together: " + "; ".join(
+                f"{text(rec_list(c.get('options'))[x.a], 'label')} and {text(rec_list(c.get('options'))[x.b], 'label')} ({x.why})"
+                for x in found))
+        return picked
+
+    @staticmethod
+    def _choice_fields(c: Rec, picked: Sequence[int], answer: str | None) -> Rec:
+        """What the resolve entry holds: the options chosen (`option` is the first, for old readers) and the customer's own
+        words, or the customer's own answer alone."""
+        words_given = isinstance(answer, str) and bool(answer.strip())
+        if not picked and not words_given:
+            raise BadRequest("choose an option or give a custom answer")
+        fields: Rec = {"option": picked[0] if picked else None}
+        if len(picked) > 1:
+            fields["options"] = [*picked]  # one pick is `option` alone, as it always was
+        if words_given and isinstance(answer, str):
+            fields["text"] = answer.strip()
         if c["kind"] == "document" and c.get("note"):  # chosen with the later document in view: stays resolved
             fields["acknowledged"] = c["closed_by"]
         return fields
 
     def resolve(self, conflict_id: str, option: int | None = None, answer: str | None = None, *, source: str = "ui",
-                reason: str = "") -> Rec:
-        """Choose an option of a conflict, or give an answer of your own. The option's changes are written with the choice."""
+                reason: str = "", options: Sequence[int] | None = None, run: str | None = None) -> Rec:
+        """Choose one option of a conflict (`option`), several that do not clash (`options`), or give an answer of your own,
+        alone or with the options. Each chosen option's changes are written, in the order of `options`, each tagged with the
+        resolve entry's ID (`choice`), so the answer owns them (`bid.team.choice_owners`). Two options that clash are refused
+        (`ledger.clash`). "Ask the buyer" leaves the conflict open, as asked."""
         with self.lock:
             c = self.state().conflict(conflict_id)
             if c is None:
                 raise NotFound(f"no conflict {conflict_id}")
             if c["status"] == "resolved":
                 raise Conflict("that conflict is already resolved; reopen it first")
-            fields = self._choice_fields(c, option, answer)
-            new = [entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason)]
-            if c["kind"] in ("raised", "document") and option is not None:
-                made = rec_list(rec_list(c.get("options"))[option].get("changes"))
-                new += [self._change_entry(ch, c, reason=reason, source=source, conflict_id=conflict_id) for ch in made]
+            picked = self._picks(c, option, options)
+            fields = self._choice_fields(c, picked, answer)
+            head = entries.tagged(entries.make("resolve", source, conflict_id=conflict_id, fields=fields, reason=reason), run=run or "")
+            new = [head]
+            if c["kind"] in ("raised", "document"):
+                made = [ch for i in picked for ch in rec_list(rec_list(c.get("options"))[i].get("changes"))]
+                new += [self._change_entry(ch, c, reason=reason, source=source, conflict_id=conflict_id, choice=text(head, "id"))
+                        for n, ch in enumerate(made) if ch not in made[:n]]
             self._append(new)
             return self.state().conflict(conflict_id) or {}
 
     def reopen(self, conflict_id: str, source: str = "ui") -> Rec:
-        """Take a choice back: the resolve is undone, and the changes it made go with it."""
+        """Take the latest answer back: one undo of its resolve. Every entry it owns (its changes, the facts it added, what its
+        run wrote: `choice_owners`) is out of force with it (`bid.team.in_force`), so replay shows none of them. A conflict
+        asked of the buyer is reopened the same way."""
         with self.lock:
             c = self.state().conflict(conflict_id)
             if c is None:
                 raise NotFound(f"no conflict {conflict_id}")
-            if c["status"] != "resolved":
+            if c["status"] != "resolved" and not c.get("asked"):
                 raise Conflict("that conflict is not resolved")
             live = [e for e in live_entries(self.log()) if e.get("op") == "resolve" and e.get("conflict_id") == conflict_id]
             if not live:
@@ -523,12 +553,17 @@ def _describe(e: Rec) -> str:
 
 
 def _conflict_words(e: Rec, state: State) -> Rec:
-    """A change on a conflict in words: the conflict's title, and for a choice what was chosen and what that changed."""
+    """A change on a conflict in words: the conflict's title, and for a choice what was chosen and what that changed. An
+    answer is one item: `choice` names every pick (and the customer's own words), `picks` lists each pick with its
+    `effects`, and `effects` is all of them in order."""
     c = state.conflict(text(e, "conflict_id"))
     out: Rec = {"conflict_title": c["title"] if c else (text(sub(e, "fields"), "title") if e.get("op") == "raise" else None)}
     if e.get("op") == "resolve":
-        out["choice"] = _choice(c, sub(e, "fields"))
-        out["effects"] = as_list(_effects(c, sub(e, "fields"), state))
+        f = sub(e, "fields")
+        made = _pick_effects(c, f, state)
+        out["choice"] = _choice(c, f)
+        out["picks"] = [{"label": label, "effects": as_list(lines)} for label, lines in made]
+        out["effects"] = as_list([line for _, lines in made for line in lines] or _effects(c, f, state))
     return out
 
 
@@ -547,17 +582,24 @@ def _set_line(e: Rec, state: State) -> str:
     return f"Set {name} from {old} to {text(f, 'value')}" if old else f"Set {name} to {text(f, 'value')}"
 
 
-def _effects(c: Rec | None, fields: Rec, state: State) -> list[str]:
-    """What a choice changed, one line per change, naming the fact or the value it touched."""
-    option = fields.get("option")
+def _pick_effects(c: Rec | None, fields: Rec, state: State) -> list[tuple[str, list[str]]]:
+    """Each option a choice picked, with what it changed, one line per change, naming the fact or the value it touched."""
     opts = rec_list(c.get("options")) if c is not None else []
-    if not isinstance(option, int) or not 0 <= option < len(opts):
-        return ["No fact changed: the conflict is closed with your answer."] if option is None else []
-    chosen = opts[option]
-    if chosen.get("question"):
-        return [words.ASK_EFFECT]
-    made = rec_list(chosen.get("changes"))
-    return [_effect(ch, state) for ch in made] or [words.option_effect(chosen)]
+    out: list[tuple[str, list[str]]] = []
+    for i in entries.picks(fields):
+        if not 0 <= i < len(opts):
+            continue
+        chosen = opts[i]
+        lines = [words.ASK_EFFECT] if chosen.get("question") else [_effect(ch, state) for ch in rec_list(chosen.get("changes"))]
+        out.append((text(chosen, "label"), lines or [words.option_effect(chosen)]))
+    return out
+
+
+def _effects(c: Rec | None, fields: Rec, state: State) -> list[str]:
+    """What a choice changed, in words, when it picked no option: the customer's own answer changes no fact."""
+    if entries.picks(fields):
+        return []
+    return ["No fact changed: the conflict is closed with your answer."]
 
 
 def _effect(ch: Rec, state: State) -> str:
@@ -586,14 +628,13 @@ def _first_page(f: Rec) -> str:
 
 
 def _choice(c: Rec | None, fields: Rec) -> str | None:
-    """What a resolve entry chose, in words: the option's label or the customer's own answer."""
-    option = fields.get("option")
-    if option is None:
-        return f"Your own answer: {text(fields, 'text')}"
+    """What a resolve entry chose, in words: the labels of its options, then the customer's own words; or the customer's own
+    answer alone."""
     opts = rec_list(c.get("options")) if c is not None else []
-    if isinstance(option, int) and 0 <= option < len(opts):
-        return text(opts[option], "label")
-    return None
+    labels = [text(opts[i], "label") for i in entries.picks(fields) if 0 <= i < len(opts)]
+    if not labels:
+        return f"Your own answer: {text(fields, 'text')}" if not entries.picks(fields) else None
+    return "; ".join([*labels, *([f"your words: {text(fields, 'text')}"] if text(fields, "text") else [])])
 
 
 __all__ = ["Ledger"]

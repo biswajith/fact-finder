@@ -4,6 +4,10 @@ An entry is one line of the append-only log:
 
     {"id": "c_<8 hex>", "at", "source": ui|chat|document, "op", "fact_id", "fields", "reason", "conflict_id", "target"}
 
+An entry a choice on a conflict made also has `choice` (the `resolve` entry's ID) and, when an agent run wrote it, `run`; a
+`resolve` entry has `fields.options` (the picks; `fields.option` is the first, for old readers) and, when it started a
+run, `run`.
+
 `op` is one of: `add`, `edit`, `delete`, `undo` (`target` is the entry it cancels), `raise` (a conflict), `resolve`,
 `set_value`, `retire` (only as a change of a choice on a team conflict: `target` is the team's `set_value`, which no longer
 sets the value, so the value follows the documents again; `fields` are `{key, doc_id, label}` of the document chosen),
@@ -46,6 +50,27 @@ def make(op: str, source: str, *, fact_id: str | None = None, fields: Mapping[st
         raise BadRequest("source must be chat or ui")
     return {"id": new_id("c_"), "at": now(), "source": source, "op": op, "fact_id": fact_id, "fields": dict(fields or {}),
             "reason": reason, "conflict_id": conflict_id, "target": target}
+
+
+def tagged(entry: Rec, *, choice: str = "", run: str = "") -> Rec:
+    """The entry with `choice` (the ID of the `resolve` entry an answer's change belongs to) and `run` (the ID of the agent run
+    that wrote it; a `resolve` entry names the run it started). Each is left out when empty. `bid.team.choice_owners` reads
+    them: who owns a change is what it says, never where it sits in the log."""
+    if choice:
+        entry["choice"] = choice
+    if run:
+        entry["run"] = run
+    return entry
+
+
+def picks(fields: Mapping[str, Json]) -> list[int]:
+    """The options a `resolve` entry chose, in order: `options` (several picks), else `option` (one, the only field old
+    entries have); none for an answer in the customer's own words."""
+    many = fields.get("options")
+    if isinstance(many, list):
+        return [i for i in many if isinstance(i, int) and not isinstance(i, bool)]
+    one = fields.get("option")
+    return [one] if isinstance(one, int) and not isinstance(one, bool) else []
 
 
 def _text_field(value: Json) -> str:

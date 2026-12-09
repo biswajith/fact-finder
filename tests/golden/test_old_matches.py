@@ -1034,9 +1034,24 @@ def as_replayed_now(stored: dict) -> dict:
     at = sum(c["status"] == "open" for c in out["conflicts"])
     out["conflicts"].insert(at, shown)
     with_feed_words(out)
+    with_choice_tags(out)
     with_several_in_one_document(out)
     with_value_history(out)
     return out
+
+
+def with_choice_tags(out: dict) -> None:
+    """An answer's changes name their resolve entry (`choice`), and a choice in the feed lists each pick (`picks`). The
+    recording's choices were each one option, and each change followed its resolve."""
+    latest: dict[str, str] = {}
+    for e in out["ledger"]:
+        if e["op"] == "resolve":
+            latest[e["conflict_id"]] = e["id"]
+        elif e["conflict_id"] and e["op"] in ("edit", "delete", "set_value", "retire"):
+            e["choice"] = latest[e["conflict_id"]]
+    for row in out["changes"]:
+        if row["op"] == "resolve":
+            row["picks"] = [{"label": row["choice"], "effects": row["effects"]}] if row["effects"] else []
 
 
 def with_value_history(out: dict) -> None:

@@ -150,3 +150,33 @@ def test_only_the_newest_live_correction_of_a_key_or_fact_counts():
     assert {k: e["id"] for k, e in got.values.items()} == {"award.date": "c_2"} and list(got.edits) == ["f_1"]
     assert team.in_view({"id": "d:x", "reason": "team c_2"}, [older, newer]) is True
     assert team.in_view({"id": "d:x", "reason": "team c_1"}, [older, newer]) is False
+
+
+# --- who owns a change: the tag says, not the order of the log (DECISIONS 9.50) -----------------------
+
+
+def entry(eid, op, **kw):
+    return {"id": eid, "at": TEAM_AT, "source": "ui", "op": op, "fact_id": None, "fields": {}, "reason": "", "conflict_id": "k_1",
+            "target": None, **kw}
+
+
+def test_a_change_is_owned_by_the_answer_its_choice_tag_names_whatever_the_log_order():
+    log = [entry("r1", "resolve"), entry("e1", "edit", choice="r1"), entry("r2", "resolve"), entry("late", "edit", choice="r1"),
+           entry("e2", "delete", choice="r2")]
+    assert team.choice_owners(log) == {"e1": "r1", "late": "r1", "e2": "r2"}  # the late one is not adopted by r2
+
+
+def test_a_change_is_owned_by_the_answer_whose_run_wrote_it_and_adds_count():
+    log = [entry("r1", "resolve", run="run_a"), entry("a1", "add", conflict_id=None, run="run_a"), entry("e1", "edit", run="run_b")]
+    assert team.choice_owners(log) == {"a1": "r1"}  # run_b started no answer: its edit is nobody's
+
+
+def test_an_untagged_change_and_other_ops_have_no_owner():
+    log = [entry("r1", "resolve"), entry("e1", "edit"), entry("u1", "undo", choice="r1"), entry("s1", "set_value", choice="r1")]
+    assert team.choice_owners(log) == {"s1": "r1"}
+
+
+def test_the_changes_of_an_answer_that_is_not_live_are_not_in_force():
+    log = [entry("r1", "resolve"), entry("a1", "add", choice="r1"), entry("e1", "edit", choice="r1"), entry("x", "undo", target="r1")]
+    assert [e["id"] for e in team.in_force(log)] == []
+    assert [e["id"] for e in team.in_force(log[:3])] == ["r1", "a1", "e1"]

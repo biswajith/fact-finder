@@ -270,8 +270,10 @@ def test_a_document_conflict_is_shown_and_resolved_like_a_raised_one(tmp_path):
     assert row["choice"] == "Rely on CALL" and row["conflict_title"] == "CALL disagrees with RFP"
     ws.reopen("d:abc1234567")  # takes the change back with it
     assert ws.state().get("f_d1")["flags"] == ["risk"] and ws.state().conflict("d:abc1234567")["status"] == "open"
-    ws.resolve("d:abc1234567", option=2)  # asking the buyer changes no fact
-    assert ws.state().conflict("d:abc1234567")["resolution"]["label"] == "Ask the buyer" and ws.state().get("f_d1")["flags"] == ["risk"]
+    ws.resolve("d:abc1234567", option=2)  # asking the buyer changes no fact and leaves the conflict open
+    asked = ws.state().conflict("d:abc1234567")
+    assert (asked["status"], asked["resolution"], asked["asked"]["label"]) == ("open", None, "Ask the buyer")
+    assert ws.state().get("f_d1")["flags"] == ["risk"]
 
 
 def grouped():

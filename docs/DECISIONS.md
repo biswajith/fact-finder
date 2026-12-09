@@ -262,6 +262,13 @@ about to change before you change it: a decision here holds until a later edit t
     - Everything after the build sees the prefixed text: GROUP, the pair check, RULES and conflict wording. Their stored answers are keyed on fact IDs (the ID is the document and unit, not the text), so a prefix changes none of them.
     - Kept as they were: the chat's "who is speaking" source label (it gives the side, which the prefix does not, and serves old readings) and the conflict's "who said it" line (2026-12-04, §14).
     - Unmeasured: whether the model stops naming the speaker, and what the figure and word checks do with a prefix that holds digits (a phone number as a speaker name).
+38. **An answer to a conflict can hold several picks, owns its changes by a tag, and "Ask the buyer" leaves the conflict open (2026-12-09; F10 WP1; ledger only, no API or page yet).** Why: the ask card lets a person pick several answers and give words; the old rule decided which answer a change belonged to by log order, so a late write from an old run would have been adopted by a newer answer, and taking an answer back left a fact it added in place.
+    - Several picks: one `resolve` entry with `fields.options: [i, j]`; `fields.option` is the first, for old readers. One pick is written as before (`option` alone). Own words may come with the picks (`fields.text`). Code writes each pick's changes inside `resolve`, in the order given, each entry tagged `choice` = the resolve's ID (a change two picks both make is written once). `Ledger.resolve(option=…, options=[…], answer=…, run=…)`; the single-pick API keeps working.
+    - Ownership is explicit (`bid/team.choice_owners`): an `add`, `edit`, `delete`, `set_value` or `retire` belongs to the `resolve` its `choice` names, or to the one whose `run` is the entry's `run` (a resolve names the agent run it started; the run's writes carry the same ID). Log order decides nothing, so a late entry tagged with an old answer stays that answer's and goes out of force with it. An entry with neither tag is no answer's. `add` is owned too, so taking an answer back removes a fact it added (it was missing from the list).
+    - Take back: `reopen` writes one undo, of the latest answer; everything it owns is out of force with it (`team.in_force`), so replay shows none of it. A question asked of the buyer can be reopened too.
+    - Clashes (`ledger/clash.py`, pure): two picks clash when one is "Ask the buyer" (it stands alone), the conflict is a contradiction inside a document (one citation can win), one changes nothing ("Keep...") and the other changes something, or both change the same fact or key with different results (delete against flag, two values, two flags). `resolve` refuses clashing picks with a 409 (`Conflict`) and writes nothing; the API will say which pairs first.
+    - "Ask the buyer" keeps the conflict open (the option's words say so; replay marked it resolved): status `open`, `asked` holds the answer (label, text, time), no `resolution`. A later answer closes it. A team conflict that was asked stays "under review" on its value, and `apply_documents` does not choose for it.
+    - The changes feed has one row per answer: `choice` names every pick (then the own words), `picks` lists each pick with its effects, `effects` all of them. Only a conflict a document derived offers "Ask the buyer"; options of a conflict raised in the chat are cleaned to label, text, citation and changes, so none can ask.
 
 ---
 
@@ -296,7 +303,7 @@ about to change before you change it: a decision here holds until a later edit t
 
 1. **The model holds no facts; it reads and changes them only through tools, and every change is an undoable entry in an append-only log.** The extracted facts are never edited; the effective facts are replayed from the log. (12a3590)
    - Operations: edit, delete, add, raise, resolve, undo; later set_value, reject a relation, ungroup.
-   - An undo cannot itself be undone. Restore writes an undo for each live change. Reopening a conflict undoes its resolve, and the conflict's changes go with it.
+   - An undo cannot itself be undone. Restore writes an undo for each live change. Reopening a conflict undoes its resolve, and everything that answer owns goes with it (§7.38).
 2. **The system prompt carries 20 rules; these are the decisions in them.**
    1. The customer's correction wins over the extraction.
    2. A correction edits the fact; new information is a new fact; a note goes where the customer says. Records of what someone said stay as records.

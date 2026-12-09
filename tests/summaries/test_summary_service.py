@@ -416,8 +416,9 @@ def test_the_change_list_has_one_entry_for_a_conflict_that_set_a_value(tmp_path)
         {"label": "Jan 2", "text": "2027-01-02", "changes": []}, {"label": "Keep", "text": "2027-01-08", "changes": []}])
     ledger.resolve(c1["id"], option=0)
     ledger.resolve(c2["id"], option=0)
-    ledger._append([entries.make("set_value", "ui", fields={"key": "award.date", "value": "2027-01-02", "kind": "decision"},
-                                 reason="Which award date", conflict_id=c2["id"])])  # what a key conflict's option writes
+    choice = next(e["id"] for e in ledger.log() if e["op"] == "resolve" and e["conflict_id"] == c2["id"])
+    ledger._append([entries.tagged(entries.make("set_value", "ui", fields={"key": "award.date", "value": "2027-01-02", "kind": "decision"},
+                                                reason="Which award date", conflict_id=c2["id"]), choice=choice)])  # what a key conflict's option writes
     state = ledger.state()
     facts = S.section_facts(S.DATES, state.facts)
     made = S.changes(state, facts)
