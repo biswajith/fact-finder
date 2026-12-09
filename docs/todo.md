@@ -50,6 +50,10 @@ File: `web/src/home/HomePage.tsx`.
   list_conflicts, not get_bid. The explore step picked the values tool for a due-date question. To look at: whether
   rule 23 or the GET_BID text should say a due date asked about the bid goes to get_bid, or whether get_values is an
   acceptable route (then the case should accept either).
+- **Latest wins by upload date (1137759, the owner 2026-12-09):** the bid record's due date is now the newer of the
+  typed date and the newest buyer upload, revertible on the Changes page; GET_BID says so. One run of `bid-metadata-due`
+  after it: passed, $0.004. Only that one case was run, which drove nothing here, but it does not test the newer-upload
+  case (no Durham case has a typed date and a later upload).
 - P4 (a6e9d64), RECORD in the Bids-page chat. Run (one, Durham as a chip, "Which documents were read, and when is it
   due and where does that come from?"): due date and source right, cited; but it said the one document's record "shows
   it was extracted, but does not say whether or when it was read". The record's document status is the manifest's
