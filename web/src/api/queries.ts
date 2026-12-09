@@ -23,6 +23,7 @@ export const keys = {
   overview: (id: string, view: string) => ['bid', id, 'overview', view] as const,
   overviewLayout: (id: string) => ['bid', id, 'overview-layout'] as const,
   matrix: (id: string) => ['bid', id, 'matrix'] as const,
+  cards: (id: string) => ['bid', id, 'cards'] as const,
   widgets: (id: string) => ['bid', id, 'widgets'] as const,
   library: (id: string) => ['bid', id, 'widgets', 'library'] as const,
   summaries: (id: string) => ['bid', id, 'summaries'] as const,

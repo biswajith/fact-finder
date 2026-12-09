@@ -3,10 +3,10 @@
 import type { QueryClient } from '@tanstack/react-query';
 import { keys } from './queries';
 
-export type Kind = 'facts' | 'conflicts' | 'values' | 'changes' | 'overview' | 'summaries' | 'matrix' | 'widgets';
+export type Kind = 'facts' | 'conflicts' | 'values' | 'changes' | 'overview' | 'summaries' | 'matrix' | 'widgets' | 'cards';
 
 /** A change to a fact, a conflict, a value or the matrix can show in all of these (a widget goes out of date). */
-export const EVERYTHING: readonly Kind[] = ['facts', 'conflicts', 'values', 'changes', 'overview', 'summaries', 'matrix', 'widgets'];
+export const EVERYTHING: readonly Kind[] = ['facts', 'conflicts', 'values', 'changes', 'overview', 'summaries', 'matrix', 'widgets', 'cards'];
 
 export function changed(qc: QueryClient, bid: string, kinds: readonly Kind[] = EVERYTHING): Promise<unknown> {
   return Promise.all([

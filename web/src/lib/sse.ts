@@ -6,34 +6,34 @@ import type { ChatEvent } from './chatEvents';
  * Only `data:` lines are used; each event's data lines are joined and parsed as JSON.
  * Events that are not valid JSON are skipped.
  */
-export class SseParser {
+export class SseParser<E extends { type: string } = ChatEvent> {
   private buffer = '';
 
-  push(chunk: string): ChatEvent[] {
+  push(chunk: string): E[] {
     this.buffer += chunk;
     // Normalise line endings, then split on blank lines.
     this.buffer = this.buffer.replace(/\r\n?/g, '\n');
-    const out: ChatEvent[] = [];
+    const out: E[] = [];
     let idx: number;
     while ((idx = this.buffer.indexOf('\n\n')) !== -1) {
       const raw = this.buffer.slice(0, idx);
       this.buffer = this.buffer.slice(idx + 2);
-      const ev = parseEvent(raw);
+      const ev = parseEvent<E>(raw);
       if (ev) out.push(ev);
     }
     return out;
   }
 
   /** Call at end of stream: a final event with no trailing blank line is still parsed. */
-  flush(): ChatEvent[] {
+  flush(): E[] {
     const raw = this.buffer;
     this.buffer = '';
-    const ev = raw.trim() ? parseEvent(raw) : null;
+    const ev = raw.trim() ? parseEvent<E>(raw) : null;
     return ev ? [ev] : [];
   }
 }
 
-function parseEvent(raw: string): ChatEvent | null {
+function parseEvent<E extends { type: string }>(raw: string): E | null {
   const data: string[] = [];
   for (const line of raw.split('\n')) {
     if (line.startsWith('data:')) data.push(line.slice(5).replace(/^ /, ''));
@@ -41,17 +41,17 @@ function parseEvent(raw: string): ChatEvent | null {
   if (!data.length) return null;
   try {
     const value = JSON.parse(data.join('\n'));
-    return value && typeof value.type === 'string' ? (value as ChatEvent) : null;
+    return value && typeof value.type === 'string' ? (value as E) : null;
   } catch {
     return null;
   }
 }
 
 /** Read a response body as events, calling `onEvent` for each as it completes. */
-export async function readEventStream(body: ReadableStream<Uint8Array>, onEvent: (e: ChatEvent) => void): Promise<void> {
+export async function readEventStream<E extends { type: string } = ChatEvent>(body: ReadableStream<Uint8Array>, onEvent: (e: E) => void): Promise<void> {
   const reader = body.getReader();
   const decoder = new TextDecoder();
-  const parser = new SseParser();
+  const parser = new SseParser<E>();
   for (;;) {
     const { value, done } = await reader.read();
     if (done) break;
