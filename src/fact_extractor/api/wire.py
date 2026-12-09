@@ -1073,6 +1073,8 @@ class DevReport(Wire):
     documents: list[Blob]
     summaries: list[Blob]
     summaries_cost_usd: float
+    cards: list[Blob]  # each Overview card's last run: card, when, why, cost in dollars, error
+    cards_cost_usd: float
     model: str  # the model each document's calls are priced at
 
 

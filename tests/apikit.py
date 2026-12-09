@@ -80,12 +80,12 @@ class ScriptedModels:
 
 def make_services(root: Path, *, chat: ChatClient | None = None, planning: Planning | None = None, checker: Checker | None = None,
                   models: ScriptedModels | None = None, renderer: FakeRenderer | None = None, static: Path | None = None,
-                  summaries: SummaryService | None = None) -> Services:
+                  summaries: SummaryService | None = None, settings: Settings | None = None) -> Services:
     wired = models or ScriptedModels()
     return Services(
         layout=Layout(root), summaries=summaries or wired.summaries, chat=chat or ScriptedChat(["hi"]), planning=planning,
         checker=checker, jobs=Jobs(), models=wired, renderer=renderer or FakeRenderer(),
-        static=static or root.parent / "no-static", pages=PageCache(2))
+        static=static or root.parent / "no-static", pages=PageCache(2), settings=settings)
 
 
 def client(app) -> httpx.AsyncClient:  # type: ignore[no-untyped-def]

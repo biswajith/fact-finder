@@ -253,9 +253,9 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
 | "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
-| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:92-97` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
-| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:103-104` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
-| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:109-110` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
+| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:95-100` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
+| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:106-107` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
+| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:112-113` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
@@ -275,11 +275,11 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
 
 1. Read the section in `summaries.json`: `generated_at`, `error`, `rows`. Then is it stale: `state.py ... summaries`,
    or `GET /api/bids/{bid}/summaries` on a running server, which also gives `updating`
-   (`src/fact_extractor/summaries/service.py:59` `stale = has_rows and`). A section is stale when the fingerprint of
+   (`src/fact_extractor/summaries/service.py:60` `stale = has_rows and`). A section is stale when the fingerprint of
    its facts and decisions differs from the stored `input_hash` (`src/fact_extractor/summaries/fingerprint.py:3-4`
    `The fingerprint hashes every fact`).
 2. **`error` is set.** The rebuild failed and kept the old rows
-   (`src/fact_extractor/summaries/service.py:163` `a failed call must not kill the rebuild loop`).
+   (`src/fact_extractor/summaries/service.py:166` `a failed call must not kill the rebuild loop`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`generated_at` is the
      last success), and there is no history of rebuilds (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:

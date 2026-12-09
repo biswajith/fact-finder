@@ -81,3 +81,36 @@ def test_only_a_system_card_can_be_overridden_and_the_prompt_is_checked(bid) -> 
     for card, text in (("buyer_told", "x"), ("outline", "x"), ("gates", "  "), ("gates", "x" * 4001)):
         with pytest.raises(BadRequest):
             R.set_prompt(bid, card, text)
+
+
+def test_the_cards_of_a_bid_are_the_system_cards_the_added_ones_and_the_outline_card(bid) -> None:  # noqa: ANN001
+    assert [c.id for c in R.cards_of(bid)][-1] == "outline" and [c.id for c in R.cards_of(bid)][:8] == list(R.SYSTEM_IDS)
+    added = R.add_card(bid, "  My   risks ", " List the risks. ")
+    assert (added.title, added.prompt, added.kind, added.version) == ("My risks", "List the risks.", "reader", 1)
+    assert added.id.startswith("rc_") and [c.id for c in R.cards_of(bid)][-2:] == [added.id, "outline"]
+    R.set_prompt(bid, "gates", "My gates")
+    assert R.card_of(bid, "gates").prompt == "My gates" and R.card_of(bid, "nope") is None
+    again = R.add_card(bid, "Forms", "List the forms.", kind="suggested", card_id="forms")
+    assert again.id == "forms" and R.card_of(bid, "forms").kind == "suggested"
+    with pytest.raises(BadRequest, match="already has a card forms"):
+        R.add_card(bid, "Forms", "x", kind="suggested", card_id="forms")
+    with pytest.raises(BadRequest, match="kind"):
+        R.add_card(bid, "t", "p", kind="system")
+
+
+def test_an_added_card_can_be_edited_and_deleted_with_its_result_and_a_system_card_cannot(bid) -> None:  # noqa: ANN001
+    card = R.add_card(bid, "Risks", "List the risks.")
+    R.save_result(bid, card.id, result())
+    R.edit_card(bid, card.id, title="Price risks", prompt="List the price risks.")
+    assert (R.card_of(bid, card.id).title, R.card_of(bid, card.id).prompt) == ("Price risks", "List the price risks.")
+    assert R.read_result(bid, card.id) is not None  # an edit keeps the answer: it is stale by its hash, not removed
+    with pytest.raises(BadRequest, match="not a card added to this bid"):
+        R.edit_card(bid, "gates", prompt="x")
+    with pytest.raises(BadRequest, match="system card"):
+        R.delete_card(bid, "gates")
+    with pytest.raises(BadRequest, match="system card"):
+        R.delete_card(bid, "outline")
+    R.delete_card(bid, card.id)
+    assert R.card_of(bid, card.id) is None and R.read_result(bid, card.id) is None
+    with pytest.raises(BadRequest, match="not a card added"):
+        R.delete_card(bid, card.id)

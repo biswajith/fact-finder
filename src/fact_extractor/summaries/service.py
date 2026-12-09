@@ -11,7 +11,7 @@ No FastAPI import here.
 from __future__ import annotations
 
 import asyncio
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
 from ..bid.manifest import Bid
@@ -44,6 +44,7 @@ class SummaryService:
         self.log = log if log is not None else CallLog()
         self.model: CompletionClient = model or providers.completion(settings or Settings.load(), log=self.log)
         self._queues: dict[str, _BidQueue] = {}
+        self.on_change: Callable[[Ledger], None] | None = None  # told when facts or conflicts change: the card runner (chat/card_runner.py)
 
     def _queue(self, bid: Bid) -> _BidQueue:
         return self._queues.setdefault(str(bid.paths.facts), _BidQueue())
@@ -90,7 +91,9 @@ class SummaryService:
         return wanted
 
     def notify_change(self, ledger: Ledger) -> None:
-        """Facts or conflicts changed: queue every stale section that has rows."""
+        """Facts or conflicts changed: tell the card runner, and queue every stale section that has rows."""
+        if self.on_change is not None:
+            self.on_change(ledger)
         stale = {text(s, "key") for s in self.sections(ledger) if s["stale"]}
         if stale:
             self._queue(ledger.bid).queued |= stale

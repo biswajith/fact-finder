@@ -12,14 +12,15 @@ from typing import Protocol
 
 from ..bid.jobs import Jobs
 from ..bid.manifest import Bid, release_interrupted
-from ..chat import Planning
+from ..chat import Agent, Planning
+from ..chat.card_runner import CardRunner
 from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
 from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, PictureClient, providers
 from ..read import mupdf
-from ..settings import Settings
+from ..settings import DEFAULT_CARD_SLOTS, Settings
 from ..store import Layout
 from ..summaries import SummaryService, WidgetService
 
@@ -134,10 +135,20 @@ class Services:
     ledgers: Ledgers = field(init=False)
     widgets: WidgetService = field(init=False)  # the Overview's widgets, written with the summaries' model
     pages: PageCache = field(default_factory=PageCache)
+    settings: Settings | None = None  # what the card runner's turns read; None: from the environment
+    cards: CardRunner = field(init=False)  # writes the Overview's cards (chat/card_runner.py)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
         object.__setattr__(self, "widgets", WidgetService(self.summaries.model))
+        object.__setattr__(self, "cards", CardRunner(self.ledgers.of, self.card_agent,
+                                                     slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS))
+        self.summaries.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
+
+    def card_agent(self, ledger: Ledger) -> Agent:
+        """The services a card's turn works with: the chat's own."""
+        return Agent(ledger, self.summaries, self.chat, self.planning, self.checker, self.settings, vectors=self.vectors,
+                     widgets=self.widgets, reading=self.jobs.running(ledger.bid.bid_id))
 
 
 def real_services(settings: Settings) -> Services:
@@ -147,7 +158,7 @@ def real_services(settings: Settings) -> Services:
     return Services(
         layout=Layout(settings.runs_dir), summaries=SummaryService(settings=settings), chat=providers.chat(settings),
         planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=ProviderModels(settings),
-        renderer=MupdfRenderer(), vectors=vectors_from(settings),
+        renderer=MupdfRenderer(), vectors=vectors_from(settings), settings=settings,
     )
 
 

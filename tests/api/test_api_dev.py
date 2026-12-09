@@ -36,7 +36,7 @@ async def test_report_of_a_bid_with_no_documents(tmp_path):
     async with client(app) as c:
         r = await c.get(f"{BID}/report")
         assert r.status_code == 200
-        assert r.json() == {"build": None, "documents": [], "summaries": [], "summaries_cost_usd": 0.0, "model": "gpt-6-luna"}
+        assert r.json() == {"build": None, "documents": [], "summaries": [], "summaries_cost_usd": 0.0, "cards": [], "cards_cost_usd": 0.0, "model": "gpt-6-luna"}
 
 
 async def test_report_shape_and_the_build(tmp_path):
@@ -44,7 +44,7 @@ async def test_report_shape_and_the_build(tmp_path):
     write_json(bid.paths.report, BUILD_REPORT)
     async with client(app) as c:
         r = (await c.get(f"{BID}/report")).json()
-        assert set(r) == {"build", "documents", "summaries", "summaries_cost_usd", "model"}
+        assert set(r) == {"build", "documents", "summaries", "summaries_cost_usd", "cards", "cards_cost_usd", "model"}
         assert r["build"] == BUILD_REPORT and r["documents"] == [] and r["summaries"] == []
 
 

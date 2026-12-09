@@ -5,6 +5,10 @@ One record per card ID: the run that wrote it, why it ran, the answer (the chat'
 made from and the hash, the figures in its prose no fact backs, the tool steps, the planning, the times, the error, the cost
 and the card's log file (`cards/<card>.jsonl`). Queued and running states are the runner's and are never stored.
 
+The cards a bid has beyond the shipped ones (a reader's, one the chat added) are kept in the same file under `cards`: title, prompt,
+kind. `cards_of` is the bid's cards in order: the eight system ones (with the bid's own prompt when it has one), the stored ones, and
+the outline mirror card.
+
 A bid's own wording for a system card's prompt is kept in the same entry as `prompt_override`; writing a result keeps it.
 Reads and writes hold the bid's lock, as the other stores do. The old widgets code reads and writes the same file for the
 `wg_` IDs and leaves other IDs alone until it is removed.
@@ -13,7 +17,8 @@ Reads and writes hold the bid's lock, as the other stores do. The old widgets co
 from __future__ import annotations
 
 import re
-from dataclasses import dataclass
+import secrets
+from dataclasses import dataclass, replace
 from typing import Final
 
 from ..bid.manifest import Bid
@@ -21,7 +26,7 @@ from ..domain.records import Rec, recs, strs, sub, text
 from ..ledger import BadRequest
 from ..store import read_json_or, write_json
 from .answer_hash import HashInputs
-from .card_defs import SYSTEM_IDS
+from .card_defs import OUTLINE, OUTLINE_ID, SYSTEM, SYSTEM_IDS, CardDef
 
 CARD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 REASONS: Final = ("after_read", "added", "accepted", "asked", "facts_changed", "documents_changed", "prompt_edited", "by_hand")
@@ -172,3 +177,96 @@ def reset_prompt(bid: Bid, card_id: str) -> None:
             written.pop(card_id, None)
         data["written"] = written
         _write_file(bid, data)
+
+
+# --- the cards of a bid -------------------------------------------------------------------------------------
+
+MAX_TITLE: Final = 80
+STORED_KINDS: Final = ("reader", "chat", "pinned", "suggested")
+
+
+def _stored_card(card_id: str, raw: Rec) -> CardDef | None:
+    kind, prompt = text(raw, "kind"), text(raw, "prompt")
+    version = raw.get("version")
+    if kind not in STORED_KINDS or not prompt:
+        return None
+    return CardDef(card_id, text(raw, "title") or card_id, version if isinstance(version, int) else 1, kind, prompt=prompt)
+
+
+def cards_of(bid: Bid) -> list[CardDef]:
+    """Every card of the bid in order: the system cards with the bid's prompt when it has its own, the cards added to the bid, and
+    the outline card (a mirror: never run)."""
+    with bid.lock:
+        data = _read_file(bid)
+    written, stored = sub(data, "written"), sub(data, "cards")
+    system = [replace(c, prompt=text(sub(written, c.id), "prompt_override") or c.prompt) for c in SYSTEM]
+    added = [c for k, v in stored.items() if isinstance(v, dict) and CARD_ID.fullmatch(k) and (c := _stored_card(k, v)) is not None]
+    return [*system, *added, OUTLINE]
+
+
+def card_of(bid: Bid, card_id: str) -> CardDef | None:
+    return next((c for c in cards_of(bid) if c.id == card_id), None)
+
+
+def _checked_title(title: str) -> str:
+    clean = " ".join(title.split())
+    if not clean or len(clean) > MAX_TITLE:
+        raise BadRequest(f"a card's title is 1 to {MAX_TITLE} characters; this one is {len(clean)}")
+    return clean
+
+
+def _checked_prompt(prompt: str) -> str:
+    body = prompt.strip()
+    if not body or len(body) > MAX_PROMPT:
+        raise BadRequest(f"a card's prompt is 1 to {MAX_PROMPT} characters; this one is {len(body)}")
+    return body
+
+
+def add_card(bid: Bid, title: str, prompt: str, *, kind: str = "reader", card_id: str = "") -> CardDef:
+    """Add a card to the bid: a title and a prompt. `card_id` is for a shipped suggestion being accepted (it keeps its ID); a new card
+    gets a made-up one. A card the bid already has is refused."""
+    if kind not in STORED_KINDS:
+        raise BadRequest(f"a card added to a bid is of kind {', '.join(STORED_KINDS)}, not {kind!r}")
+    card = CardDef(checked_id(card_id) if card_id else f"rc_{secrets.token_hex(4)}", _checked_title(title), 1, kind,
+                   prompt=_checked_prompt(prompt))
+    if card_of(bid, card.id) is not None:
+        raise BadRequest(f"the bid already has a card {card.id}")
+    with bid.lock:
+        data = _read_file(bid)
+        stored = sub(data, "cards")
+        stored[card.id] = {"title": card.title, "prompt": card.prompt, "kind": card.kind, "version": card.version}
+        data["cards"] = stored
+        _write_file(bid, data)
+    return card
+
+
+def edit_card(bid: Bid, card_id: str, *, title: str | None = None, prompt: str | None = None) -> None:
+    """Change an added card's title or prompt. A system card has no title to change: its prompt is replaced with `set_prompt`."""
+    with bid.lock:
+        data = _read_file(bid)
+        stored = sub(data, "cards")
+        raw = sub(stored, checked_id(card_id))
+        if not raw:
+            raise BadRequest(f"{card_id!r} is not a card added to this bid; only those can be edited (a system card's prompt is replaced)")
+        if title is not None:
+            raw["title"] = _checked_title(title)
+        if prompt is not None:
+            raw["prompt"] = _checked_prompt(prompt)
+        stored[card_id] = raw
+        data["cards"] = stored
+        _write_file(bid, data)
+
+
+def delete_card(bid: Bid, card_id: str) -> None:
+    """Remove an added card and what was written for it. A system card cannot be deleted, and the outline card is not stored."""
+    if checked_id(card_id) in (*SYSTEM_IDS, OUTLINE_ID):
+        raise BadRequest(f"{card_id!r} is a system card and cannot be deleted (hide it instead)")
+    with bid.lock:
+        data = _read_file(bid)
+        stored = sub(data, "cards")
+        if card_id not in stored:
+            raise BadRequest(f"{card_id!r} is not a card added to this bid")
+        del stored[card_id]
+        data["cards"] = stored
+        _write_file(bid, data)
+    clear_result(bid, card_id)

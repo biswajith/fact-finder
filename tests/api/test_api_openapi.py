@@ -24,5 +24,6 @@ def test_every_api_route_has_a_typed_response():
                and not p.endswith("/pictures/{picture_file}")  # an image, like the page images
                and not p.endswith("/calendars/{calendar_id}/file")  # the .ics file, like the csv
                and not p.endswith("/tables/{table_id}/file")  # the CSV file, like it
-               and not p.endswith("/outlines/{outline_id}/outline.md")]  # the Markdown file, like it
+               and not p.endswith("/outlines/{outline_id}/outline.md")  # the Markdown file, like it
+               and not p.endswith("/overview/stream")]  # a text/event-stream of the cards being written, like the chat's
     assert untyped == []

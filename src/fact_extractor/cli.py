@@ -3,6 +3,7 @@
     fact-extractor tag|anchors FILE        what the model reads of a file
     fact-extractor extract FILE            read one file as a bid of one document
     fact-extractor bid create|add|speakers|show|run
+    fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
     fact-extractor eval score|bid|chat|widgets|search|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
@@ -25,12 +26,14 @@ from .bid.build import build
 from .bid.manifest import Bid, BidDocument, create_bid, slug
 from .bid.order import issue_order
 from .bid.steps import StepEvent
+from .chat.agent import Agent
 from .domain.records import Rec, items, rec_list, strs
 from .domain.units import Tagged
 from .eval.chat_eval import Result
 from .eval.label_score import Prediction
 from .extract import Config
 from .extract.pictures import PictureReader
+from .ledger import Ledger
 from .llm import LLMClient, providers
 from .playbooks import Playbook
 from .playbooks import load as load_playbook
@@ -384,6 +387,60 @@ def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
     _provider_arg(p)
     _store_arg(p)
+
+
+# --- cards --------------------------------------------------------------------------------------
+
+
+def _card_agent(settings: Settings) -> Callable[[Ledger], Agent]:
+    """The services a card's turn works with, over any bid's ledger: the chat's own, built from the settings (tests replace this)."""
+    from .chat import Agent
+    from .chat.judge import planning_from
+    from .chat.vectors import vectors_from
+    from .ledger import Checker
+    from .summaries import SummaryService
+
+    summaries, chat, planning, vectors = SummaryService(settings=settings), providers.chat(settings), planning_from(settings), vectors_from(settings)
+    checker = Checker() if settings.has_openai_key else None
+    return lambda ledger: Agent(ledger, summaries, chat, planning, checker, settings, vectors=vectors)
+
+
+def run_cards_run(args: argparse.Namespace, settings: Settings) -> int:
+    """Write the Overview cards of a bid that have no answer, a failed one or a stale one, here and now (a fresh card is left alone, so
+    a second run writes none), one line for each card: its state and cost. `bid run` only reads; this spends tokens on the cards."""
+    from .chat.card_runner import CardRunner, log_to_stderr
+    from .summaries.card_results import read_all
+
+    from .store import Layout
+
+    store = Path(str(args.runs)) if args.runs else settings.runs_dir
+    bid = Bid(Layout(store), str(args.bid))
+    if not bid.exists():
+        return _fail(f"no bid named {args.bid!r}")
+    if not settings.has_api_key:
+        return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
+    log_to_stderr()
+    ledgers: dict[str, Ledger] = {}
+    runner = CardRunner(lambda b: ledgers.setdefault(b.bid_id, Ledger(b)), _card_agent(settings), slots=settings.card_slots)
+
+    async def write() -> list[str]:
+        queued = runner.queue_after_read(bid)
+        await runner.wait_idle()
+        return queued
+
+    queued = asyncio.run(write())
+    results = read_all(bid)
+    for card_id in queued:
+        r = results.get(card_id)
+        print(f"{card_id}: {'failed: ' + r.error if r is not None and r.error else 'done'}, ${r.cost if r else 0.0:.4f}")
+    print(f"{len(queued)} cards written, ${sum(results[i].cost for i in queued if i in results):.4f}")
+    return 1 if any(results[i].error for i in queued if i in results) else 0
+
+
+def _cards_run_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("--bid", required=True, help="the bid's ID")
+    p.add_argument("--runs", default=None, help="folder that holds the runs (default: runs)")
+    _provider_arg(p)
 
 
 # --- web ----------------------------------------------------------------------------------------
@@ -788,7 +845,11 @@ COMMANDS = (
             _extract_args, run_extract),
     Command("web", "open the chat workspace in a browser (needs the web extra)", _web_args, run_web),
 )
+CARDS_COMMANDS = (
+    Command("run", "write the Overview cards that have no answer or a stale one (spends API tokens)", _cards_run_args, run_cards_run),
+)
 GROUPS = (("bid", "a bid: several documents about one opportunity, read one by one and listed together", BID_COMMANDS),
+          ("cards", "the Overview's cards of a bid, written by the chat's own turn", CARDS_COMMANDS),
           ("eval", "score runs, bids and chat cases; measure the unit labels", EVAL_COMMANDS))
 
 

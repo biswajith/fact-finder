@@ -41,6 +41,116 @@ export interface paths {
         patch: operations["patch_api_bids__bid__patch"];
         trace?: never;
     };
+    "/api/bids/{bid}/cards": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Cards
+         * @description Every card of the bid, each with where its answer stands: not written, queued, running, done, failed, or stale (with why). The
+         *     answer is the chat's markdown; `cited` are the facts it rests on and `unchecked` the prose lines with a figure no fact states.
+         */
+        get: operations["list_cards_api_bids__bid__cards_get"];
+        put?: never;
+        /**
+         * Add Card
+         * @description Add a card of the reader's own (a title and a prompt) and write it.
+         */
+        post: operations["add_card_api_bids__bid__cards_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/cards/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write All
+         * @description Write by hand every card that has no answer, a failed one or a stale one (a fresh answer is left alone).
+         */
+        post: operations["write_all_api_bids__bid__cards_write_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/cards/{card_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Delete Card
+         * @description Delete an added card and what was written for it (stops it when it is being written). A system card has Hide, not Delete.
+         */
+        delete: operations["delete_card_api_bids__bid__cards__card_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Edit Card
+         * @description Change a card's prompt, and write it again. An added card's title can change too; a system card keeps its title and runs on the bid's
+         *     own wording of the prompt (`reset` goes back to the shipped one). The outline card has none.
+         */
+        patch: operations["edit_card_api_bids__bid__cards__card_id__patch"];
+        trace?: never;
+    };
+    "/api/bids/{bid}/cards/{card_id}/reset": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Card
+         * @description Go back to the shipped prompt of a system card (and write it again when the bid had its own wording).
+         */
+        post: operations["reset_card_api_bids__bid__cards__card_id__reset_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/cards/{card_id}/write": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Write Card
+         * @description Write one card again, by hand, even when its answer is fresh. 400 for the outline card.
+         */
+        post: operations["write_card_api_bids__bid__cards__card_id__write_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/changes": {
         parameters: {
             query?: never;
@@ -891,6 +1001,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/overview/stream": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Stream
+         * @description The cards being written, as a `text/event-stream`. First what the page missed: for each queued or running card a
+         *     `{"type": "card", "card_id", "state", "reason"}` and, for a running one, every event of its run so far; then each change and each
+         *     event as it happens, as `{"type": "event", "card_id", "run_id", "event": <the chat's stream event>}`, folded with the chat's own
+         *     reducer. A card ending sends `{"type": "card", "state": "done" | "failed"}`. The stream ends when no card is queued or running (also
+         *     at once when none is), so a page opens it when the card list says `busy`.
+         */
+        get: operations["stream_api_bids__bid__overview_stream_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/plan": {
         parameters: {
             query?: never;
@@ -1679,6 +1813,110 @@ export interface components {
             /** Title */
             title: string;
         };
+        /** CardIn */
+        CardIn: {
+            /** Prompt */
+            prompt: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CardOutlineView
+         * @description The mirror card's body, built from the bid's latest outline: `missing` when none has been made.
+         */
+        CardOutlineView: {
+            /** Made */
+            made: string;
+            /** Outline Id */
+            outline_id: string;
+            /** Parts */
+            parts: components["schemas"]["CardPartView"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "missing" | "done" | "stale";
+        };
+        /**
+         * CardPartView
+         * @description One part of the outline, as the mirror card lists it.
+         */
+        CardPartView: {
+            /** Items */
+            items: number;
+            /** Key */
+            key: string;
+            /** Kind */
+            kind: string;
+            /** Proposed */
+            proposed: boolean;
+            /** Title */
+            title: string;
+        };
+        /** CardPatch */
+        CardPatch: {
+            /** Prompt */
+            prompt?: string | null;
+            /** Title */
+            title?: string | null;
+        };
+        /**
+         * CardView
+         * @description A card of the bid: its definition, and where its answer stands.
+         */
+        CardView: {
+            /** Answer */
+            answer: string;
+            /** Cited */
+            cited: string[];
+            /** Cost */
+            cost: number;
+            /** Edited */
+            edited: boolean;
+            /** Error */
+            error: string;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "system" | "reader" | "suggested" | "chat" | "pinned" | "mirror";
+            outline?: components["schemas"]["CardOutlineView"] | null;
+            /** Prompt */
+            prompt: string;
+            /** Reason */
+            reason: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "not written" | "queued" | "running" | "done" | "failed" | "stale";
+            /** Title */
+            title: string;
+            /** Unchecked */
+            unchecked: string[];
+            /** Version */
+            version: number;
+            /** Why Stale */
+            why_stale: string[];
+            /** Written At */
+            written_at: string;
+            /** Written Reason */
+            written_reason: string;
+        };
+        /** CardsQueued */
+        CardsQueued: {
+            /** Queued */
+            queued: string[];
+        };
+        /** CardsView */
+        CardsView: {
+            /** Busy */
+            busy: boolean;
+            /** Cards */
+            cards: components["schemas"]["CardView"][];
+        };
         /** ChangeView */
         ChangeView: {
             /**
@@ -2147,6 +2385,12 @@ export interface components {
             build: {
                 [key: string]: unknown;
             } | null;
+            /** Cards */
+            cards: {
+                [key: string]: unknown;
+            }[];
+            /** Cards Cost Usd */
+            cards_cost_usd: number;
             /** Documents */
             documents: {
                 [key: string]: unknown;
@@ -4378,6 +4622,235 @@ export interface operations {
             };
         };
     };
+    list_cards_api_bids__bid__cards_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_card_api_bids__bid__cards_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_all_api_bids__bid__cards_write_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_card_api_bids__bid__cards__card_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_card_api_bids__bid__cards__card_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CardPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_card_api_bids__bid__cards__card_id__reset_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    write_card_api_bids__bid__cards__card_id__write_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                card_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CardsQueued"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_changes_api_bids__bid__changes_get: {
         parameters: {
             query?: never;
@@ -6174,6 +6647,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OverviewLayoutView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    stream_api_bids__bid__overview_stream_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
                 };
             };
             /** @description Validation Error */

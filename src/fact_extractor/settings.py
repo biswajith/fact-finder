@@ -23,6 +23,7 @@ DEFAULT_APPROVAL = "risky"
 APPROVALS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
 DEFAULT_RUNS_DIR = "runs"
 DEFAULT_EMBED_MODEL = "text-embedding-3-small"  # the chat's search by meaning; "off" switches it off
+DEFAULT_CARD_SLOTS = 6  # Overview cards written at once across all bids (three at once for one bid: chat/card_runner.py)
 
 ENV_PROVIDER = "FACT_EXTRACTOR_PROVIDER"
 ENV_MODEL = "FACT_EXTRACTOR_MODEL"
@@ -33,6 +34,7 @@ ENV_APPROVAL = "FACT_EXTRACTOR_CHAT_PLAN_APPROVAL"
 ENV_PLANNING = "FACT_EXTRACTOR_CHAT_PLANNING"  # no longer read; any value but `plan` is refused
 ENV_RUNS = "FACT_EXTRACTOR_RUNS"
 ENV_EMBED_MODEL = "FACT_EXTRACTOR_EMBED_MODEL"
+ENV_CARD_SLOTS = "FACT_EXTRACTOR_CARD_SLOTS"
 ENV_BREAKDOWN = "FACT_EXTRACTOR_CHAT_BREAKDOWN"  # "off": the planner gets no breakdown of the question
 ENV_API_KEY = "OPENAI_API_KEY"
 ENV_ANTHROPIC_KEY = "ANTHROPIC_API_KEY"
@@ -55,6 +57,7 @@ class Settings:
     model_set: bool = False  # FACT_EXTRACTOR_MODEL was set, so a change of provider keeps it
     has_openai_key: bool = False  # OPENAI_API_KEY is set: the Decisions API and the embeddings stay on OpenAI
     embed_model: str = DEFAULT_EMBED_MODEL  # "": the chat searches by words only
+    card_slots: int = DEFAULT_CARD_SLOTS  # Overview cards written at once across all bids
     chat_breakdown: bool = False  # a new question is broken into parts first (chat/breakdown.py); on from the environment
 
     @classmethod
@@ -96,6 +99,7 @@ class Settings:
             has_openai_key=bool(env.get(ENV_API_KEY)),
             has_anthropic_key=bool(env.get(ENV_ANTHROPIC_KEY)),
             embed_model=_embed_model(env.get(ENV_EMBED_MODEL)),
+            card_slots=_card_slots(env.get(ENV_CARD_SLOTS)),
             chat_breakdown=(env.get(ENV_BREAKDOWN) or "on").strip().lower() not in ("off", "none", "0", "false"),
         )
 
@@ -118,6 +122,19 @@ def _embed_model(value: str | None) -> str:
     """The embedding model of the chat's search by meaning; "off" or "none" switches it off (words only)."""
     text = (DEFAULT_EMBED_MODEL if value is None else value).strip()
     return "" if text.lower() in ("", "off", "none") else text
+
+
+def _card_slots(value: str | None) -> int:
+    """How many Overview cards are written at once across all bids: a whole number from 1 to 32."""
+    if not (value or "").strip():
+        return DEFAULT_CARD_SLOTS
+    try:
+        n = int(str(value).strip())
+    except ValueError:
+        n = 0
+    if not 1 <= n <= 32:
+        raise ValueError(f"{ENV_CARD_SLOTS} must be a whole number from 1 to 32, not {str(value).strip()!r}")
+    return n
 
 
 def _compose_effort(value: str | None) -> str | None:

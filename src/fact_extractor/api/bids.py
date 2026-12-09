@@ -108,5 +108,6 @@ async def patch(bid: BidDep, body: BidPatch) -> BidView:
 async def delete(bid: BidDep, svc: Svc) -> Ok:
     if svc.jobs.running(bid.bid_id):
         raise Conflict("the bid is being read: wait for the job to finish")
+    await svc.cards.stop(bid)
     delete_bid(bid)
     return Ok()

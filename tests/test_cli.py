@@ -38,7 +38,7 @@ def test_load_env(tmp_path, monkeypatch):
     (["web", "--port", "9", "--reload"], cli.run_web),
     (["bid", "create", "Name", "--deal-id", "d"], cli.run_bid_create), (["bid", "add", "b", "x.md", "y.md", "--yes"], cli.run_bid_add),
     (["bid", "speakers", "b", "1", "Dana=buyer"], cli.run_bid_speakers), (["bid", "show", "b"], cli.run_bid_show),
-    (["bid", "run", "b", "--votes", "3"], cli.run_bid_run),
+    (["bid", "run", "b", "--votes", "3"], cli.run_bid_run), (["cards", "run", "--bid", "b", "--runs", "r"], cli.run_cards_run),
     (["eval", "score", "g.txt", "--facts", "f.json"], cli.run_eval_score), (["eval", "bid", "b", "key.json"], cli.run_eval_bid),
     (["eval", "chat", "cases.yaml", "--list", "--only", "a,b"], cli.run_eval_chat),
     (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability),
@@ -235,3 +235,32 @@ def test_web_reports_a_missing_extra(monkeypatch, capsys):
 
 def test_settings_default_the_runs_folder():
     assert cli._store(cli.build_parser().parse_args(["bid", "show", "b"]), Settings()).name == "runs"
+
+
+def test_cards_run_writes_the_cards_inline_and_a_second_run_writes_none(tmp_path, capsys, monkeypatch):
+    from cardkit import CardChat, agent_of
+
+    from fact_extractor.summaries import card_results
+
+    bid = make_bid(tmp_path, MORE)
+    model = CardChat()
+    monkeypatch.setenv("OPENAI_API_KEY", "test")
+    monkeypatch.setattr(cli, "_card_agent", lambda settings: agent_of(model))
+    assert run("cards", "run", "--bid", "b1", "--runs", tmp_path / "runs") == 0
+    out = capsys.readouterr()
+    lines = out.out.splitlines()
+    assert lines[0] == "buyer: done, $0.0000" and lines[-1] == "8 cards written, $0.0000" and len(lines) == 9
+    assert "card bid=b1 card=buyer reason=after_read state=done" in out.err  # each write is logged to stderr
+    assert sorted(card_results.read_all(bid)) == sorted(c.id for c in card_results.cards_of(bid) if c.runs)
+    calls = len(model.chat_calls)
+    assert run("cards", "run", "--bid", "b1", "--runs", tmp_path / "runs") == 0
+    assert capsys.readouterr().out == "0 cards written, $0.0000\n" and len(model.chat_calls) == calls  # fresh cards are left alone
+
+
+def test_cards_run_needs_the_bid_and_a_key(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    make_bid(tmp_path, MORE)
+    assert run("cards", "run", "--bid", "nope", "--runs", tmp_path / "runs") == 1
+    assert "no bid named 'nope'" in capsys.readouterr().err
+    assert run("cards", "run", "--bid", "b1", "--runs", tmp_path / "runs") == 1
+    assert "OPENAI_API_KEY is not set" in capsys.readouterr().err

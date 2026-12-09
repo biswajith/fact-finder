@@ -44,6 +44,7 @@ class ReadingJob:
     bid: Bid
     votes: int | None
     model: str
+    loop: asyncio.AbstractEventLoop | None = None  # the server's: the cards are written there, after the job
 
     async def _plan(self, ledger: Ledger, writer: SummaryService) -> None:
         """Lay the Overview out (`plan_overview`) and write the widgets it added, with a service of this job: the app's own does not
@@ -81,6 +82,8 @@ class ReadingJob:
         docs = [d for d in self.bid.manifest().documents if d.result]
         if not docs or not n:
             raise JobFailed("no document was extracted" + (": " + "; ".join(failed) if failed else ""))
+        if self.loop is not None:  # the job is done at once; the cards are written on the server's loop, after it
+            self.loop.call_soon_threadsafe(self.svc.cards.queue_after_read, self.bid)
         note = f"; failed: {'; '.join(failed)}" if failed else ""
         return Outcome(f"{n} facts from {len(docs)} documents{note}", f"_bids/{self.bid.bid_id}")
 
@@ -112,7 +115,7 @@ async def process_route(bid: BidDep, body: ProcessIn, svc: Svc, *, settings: Con
     model = (body.model or "").strip() or settings.model
     svc.models.reader(model)  # refused here, with a message, when no model is available
     check_ready(bid)
-    return JobStarted(job_id=svc.jobs.submit(bid.bid_id, ReadingJob(svc, bid, body.votes, model)))
+    return JobStarted(job_id=svc.jobs.submit(bid.bid_id, ReadingJob(svc, bid, body.votes, model, asyncio.get_running_loop())))
 
 
 @router.get("/api/jobs/{job}")

@@ -8,6 +8,7 @@ from ..bid.stored import stored_of
 from ..domain.records import Rec, number, recs, sub, text
 from ..llm import CHAT, estimate
 from ..summaries import stored as summaries_stored
+from ..summaries.card_results import read_all as read_cards
 from ..bid.manifest import Bid
 from .deps import BidDep, Config, LedgerDep, Svc
 from .wire import DevReport, blob
@@ -48,11 +49,21 @@ def _summary_rows(bid: Bid) -> tuple[list[Rec], float]:
     return rows, round(total, 6)
 
 
+def _card_rows(bid: Bid) -> tuple[list[Rec], float]:
+    """What each Overview card's last run cost: the chat's own turn, so the dollars are the turn's."""
+    results = read_cards(bid)
+    rows: list[Rec] = [{"card": card_id, "written_at": r.finished_at, "reason": r.reason, "cost_usd": round(r.cost, 6), "error": r.error}
+                       for card_id, r in results.items()]
+    return rows, round(sum(r.cost for r in results.values()), 6)
+
+
 @router.get("/api/bids/{bid}/report")
 async def report(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config) -> DevReport:
     docs = [(d, stored_of(svc.layout, d)) for d in bid.manifest().documents]
     rows = [_document_row(d.no, d.doc_id, s.report(), model=settings.model) for d, s in docs if s is not None]
     summaries, usd = _summary_rows(bid)
+    cards, cards_usd = _card_rows(bid)
     built = ledger.report()
     return DevReport(build=blob(built) if built is not None else None, documents=[blob(r) for r in rows], summaries=[blob(r) for r in summaries],
-                     summaries_cost_usd=usd, model=settings.model)
+                     summaries_cost_usd=usd, cards=[blob(r) for r in cards],
+                     cards_cost_usd=cards_usd, model=settings.model)
