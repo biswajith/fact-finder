@@ -1,4 +1,4 @@
-// The shapes the API sends and takes: names for the generated schemas (api.gen.ts); the old widget shapes (legacyWidgets.ts) go with WP6b.
+// The shapes the API sends and takes: names for the generated schemas (api.gen.ts).
 import type { components } from '../api.gen';
 
 type S = components['schemas'];
@@ -59,9 +59,11 @@ export type ValueBody = S['ValueIn'];
 export type Change = S['ChangeView'];
 export type Overview = S['OverviewView'];
 export type Card = S['CardView'];
+export type CardIn = S['CardIn'];
+export type CardPatch = S['CardPatch'];
+export type Ok = S['Ok'];
 export type CardsView = S['CardsView'];
 export type CardsQueued = S['CardsQueued'];
-export type { LibraryWidget, Widget, WidgetChange, WidgetChanges, WidgetFields, WidgetPreview, WidgetProposal, WidgetRefined, WidgetScope, WidgetTried } from './legacyWidgets';
 export type ChatTiming = S['ChatTiming'];
 export type TimingGroup = S['TimingGroup'];
 export type TurnTiming = S['TurnTiming'];

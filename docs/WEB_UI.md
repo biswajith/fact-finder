@@ -18,7 +18,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 | `web/src/` | The app: one folder per page (`home/`, `overview/`, `facts/`, `matrix/`, `outline/`, `conflicts/`, `values/`, `changes/`, `developer/`, `intake/`, `pages/`), the shell, the chat panel (`chat/`), the Bids-page chat (`homechat/`), shared pieces (`ui/`: pictures, tables, citation lines), `lib/` (pure helpers with tests), `api/` (queries) |
 | `web/openapi.json`, `web/src/api.gen.ts` | The API schema and the TypeScript types generated from it (`npm --prefix web run gen:types`) |
 | `web/mock/` | The approved mocks, kept as design references (`npm --prefix web run mock`) |
-| `web/e2e/` | Playwright specs against a scripted server: 21 specs covering the bids list, intake, facts, matrix, the response outline, Overview widgets and charts, pictures, the chat, changes and the developer page |
+| `web/e2e/` | Playwright specs against a scripted server: 21 specs covering the bids list, intake, facts, matrix, the response outline, Overview cards and charts, pictures, the chat, changes and the developer page |
 
 Rules the app keeps:
 - What the server cannot give is left out, not faked: no cost or time meters on the intake, no confidence percentages, no
@@ -35,10 +35,10 @@ React Router URLs. The server serves `index.html` for any path that is not under
 | URL | Page | What it shows |
 | --- | --- | --- |
 | `/` | Home | A greeting that follows the hour (morning 05:00-11:59, afternoon to 16:59, evening to 20:59, otherwise a light line for working late, one a day, such as "Working late? Hope you are caffeinated."), the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
-| `/bids` | Bids | The full list: search, status and due filters, saved views, sort, grouping by due window, a pin star on each row, and multi-select "Ask about these" (5 at most). New bid. Header tabs outside a bid: Home, Bids (count), Widget library; inside a bid the header reads "Bids / <bid>" |
+| `/bids` | Bids | The full list: search, status and due filters, saved views, sort, grouping by due window, a pin star on each row, and multi-select "Ask about these" (5 at most). New bid. Header tabs outside a bid: Home, Bids (count); inside a bid the header reads "Bids / <bid>" |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |
-| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then, on an Overview the assistant laid out, the arrangement bar (below), then the cards in two columns: Key dates as a timeline (the next day marked) and a card for each summary section. Every card, summary or widget, is drawn the same way: title and status, a ⋯ menu (Hide, and a widget's own actions), its rows (four, then "Show N more rows"), the tables its rows cite listed once, and one footer line with what was checked and its link. A view picker (All, Bid, After award) and Update summaries. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. Add widget adds a card written from a prompt: describe it (the model proposes it; the reader checks the facts it uses, corrects them in words, and can try it after each correction to see what it writes) or take one from the library (DECISIONS 14.11, 14.12). On a laid-out Overview a card the assistant added has an "Added by the assistant" mark, Gates, Submission and Key dates show "Always shown" and cannot be hidden, and a "What changed" card draws the documents' stored changes (the widget's `changes` shape, no model) |
+| `/bids/:bid/overview` | Overview | A counts bar (open conflicts, risks, mandatory, unclear), then, on an Overview the assistant laid out, the arrangement bar (below), then the cards in two columns. Every card is one `CardView`: a title, a status chip (Waiting, Writing, Out of date, Failed), a ⋯ menu (Edit, Write again, Hide), the answer drawn with the chat's own markdown, and one footer line (facts cited, cost, when and why it was written, what was checked); the outline card is the chat's outline block and has no Edit or Write. A card being written shows its run live, as a chat turn does (`GET .../overview/stream`). A view picker (All, Bid, After award), Lay out for this bid, Add card and Customize. Customize shows the two columns to drag cards within or across (or move them with the arrow keys), hide and show them; Done saves the layout for the bid. On a laid-out Overview a card the assistant added has an "Added by the assistant" mark and Gates, Submission and Key dates show "Always shown" and cannot be hidden. **Card dialog** (Edit on a card, or Add card; `overview/CardDialog.tsx`, words in `lib/cardsView.ts`): a Title and a Prompt. A system card's title is read-only, its prompt is the bid's own wording, and "Reset to the app's wording" (`POST .../cards/{id}/reset`) shows only when the bid has its own. A card the reader added has an editable title and prompt, and Delete. Add card opens it empty (`POST .../cards`); saving sends `PATCH .../cards/{id}` with only what changed, and the server writes the card again. The server's refusals show in the dialog. Pinning a chat answer to the Overview is removed until it is rebuilt |
 | `/bids/:bid/facts` | Facts | The list, with filters, grouping and the open fact. The chat docks on the right |
 | `/bids/:bid/matrix` | Compliance matrix | The buyer-facing matrix: three tabs. Requirements (grouped by proposal section or RFP section; each row's place with Confirm and Move to, its answer and comment for the buyer, Not a requirement; folds for rows with no place, rows outside the proposal, rows that are not requirements). RFP sections (each block's kind and place, confirmed with one click). Proposal outline (parts, limits, criteria, rows). Draft the matrix asks the model after a dialog that says how many calls; Download for the buyer gives the .xlsx |
 | `/bids/:bid/outline` | Response outline | The bid's latest response outline in two panes: the outline's nav on the left, the selected view on the right (`?view=`, below). 404 shows "Make the outline" |
@@ -99,7 +99,7 @@ For a bid whose Overview the assistant laid out (`GET /api/bids/{bid}/overview/a
 - "Read as" a bid manager or a bid writer: reorders the cards, no model call (`PUT .../arrangement/role`); refused with 409 once the reader arranged by hand.
 - "Why these cards": the code-template line for each kept card, each card added and each card left off.
 - "Show the standard Overview" (and "Back to the assistant's layout" to come back): `PUT .../arrangement/standard`. Going back also clears the reader's arrangement, so "Read as" is free again; the reader's own order is not kept.
-- After the reader arranges (a move or hide by hand, or by the chat; not Done with nothing moved, and not accepting a suggestion), "Read as" is locked with a note that names the way back, and a banner says so with a one-click "Back to the assistant's layout". The assistant only suggests: a card to show or a widget to add, each with Accept and Decline (`POST .../arrangement/suggestions/{id}`).
+- After the reader arranges (a move or hide by hand, or by the chat; not Done with nothing moved, and not accepting a suggestion), "Read as" is locked with a note that names the way back, and a banner says so with a one-click "Back to the assistant's layout". The assistant only suggests: a card to show or a card to add, each with Accept and Decline (`POST .../arrangement/suggestions/{id}`).
 - A bid the assistant did not lay out has none of this and looks as before.
 
 ### Response outline
@@ -182,7 +182,7 @@ undid it and when.
 ### Developer
 
 Three tabs. Report: for each document, its facts, calls, tokens and seconds, and the bid's build. Costs: tokens and dollars for each
-document and for the summaries. Chat log: the chat sessions and the events of one.
+document and, in a Cards table, for each Overview card (card, written at, reason, cost, error, and the total). Chat log: the chat sessions and the events of one.
 
 The Chat log shows where the chat's seconds went, by stage, in one vocabulary for the whole page. The server groups the session
 log (`chat/timing.py`, which the chat eval's report uses too) and gives each group its plain label and a line on what it is, so
@@ -236,7 +236,6 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
 | `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |
-| `GET /bids/{bid}/summaries`, `POST .../summaries/generate` | The summaries (and whether they are being written); queue sections to be written again |
 | `GET /bids/{bid}/timeline?fact_ids=` | 1 to 12 facts as dated rows in time order |
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |
 | `GET /briefing?since=` | "Since your last visit": lines built by code from stored data (documents read, dates an addendum moved, new open conflicts, bids due within 14 days, bids being read), each with the bid and where it leads. `since` is an ISO time (default: 7 days back); 400 for one that is not |
@@ -245,13 +244,11 @@ checked before it makes a path (`api/deps.py`).
 | `PUT /bids/{bid}/overview/arrangement/role`, `.../standard` | Read the Overview as another role (409 once arranged by hand); show the standard Overview or the assistant's layout again. 404 for a bid not laid out |
 | `POST /bids/{bid}/overview/arrangement/suggestions/{id}` | Accept (`accept` true: the card is shown or added and the ledger keeps an `overview` entry from the page) or decline (not made again) a suggestion; 404 when it is not among the current ones |
 | `POST /bids/{bid}/overview/arrange` | Lay the Overview out now, as the first read does (one model call at most, a library pick). A bid already laid out is returned as it is; 409 for a bid being read, with no facts or arranged by hand; 400 with no model key |
-| `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview layout: two columns of card keys and the hidden ones (or the default, `saved` false); save it; reset it. The bid's widgets are cards too, by ID |
-| `GET /bids/{bid}/widgets`, `POST .../widgets` | The bid's widgets with what was written for each; add one (its own, or in the library and shown here), written in the background |
-| `POST /bids/{bid}/widgets/propose`, `/refine`, `/preview` | DEFINE a description; REFINE the facts in words (with the facts the correction left out and took in); the facts a scope selects. Nothing is stored |
-| `POST /bids/{bid}/widgets/try` | Write a draft once (`about`, `scope`); only the write-up is stored. `tried` on create or edit keeps it if the task, scope and facts are unchanged |
-| `PUT /bids/{bid}/widgets/{id}`, `POST .../{id}/write`, `POST .../{id}/library`, `DELETE .../{id}` | Edit a widget (a library one on every bid); write it again; keep it in the library; take it off the bid |
-| `POST /bids/{bid}/widgets/pin` | Pin a write-up (`writeup_id`) or chart (`chart_id`) the chat stored |
-| `GET /bids/{bid}/widgets/library`, `POST .../widgets/library/{id}`, `DELETE /widgets/library/{id}` | The library with the facts each would use here; show one on the bid; delete one from every bid |
+| `GET/PUT/DELETE /bids/{bid}/overview/layout` | The bid's Overview layout: two columns of card keys and the hidden ones (or the default, `saved` false); save it; reset it. Every card is in it by ID |
+| `GET/POST /bids/{bid}/cards` | The bid's cards with where each answer stands (`busy` while one is queued or running); add a card (`title`, `prompt`) and write it |
+| `PATCH/DELETE /bids/{bid}/cards/{id}`, `POST .../{id}/reset` | Change a card's prompt (an added card's title too; a system card keeps its title) and write it again; delete an added card; put a system card back to the shipped prompt |
+| `POST /bids/{bid}/cards/write`, `POST .../cards/{id}/write` | Write every card that has no answer, a failed one or a stale one; write one by hand |
+| `GET /bids/{bid}/overview/stream` | The cards being written, as server-sent events (a card's state, and the events of its run) |
 | `GET/DELETE /bids/{bid}/chat` | The conversation; clear it |
 | `POST /bids/{bid}/chat` | One customer message; the reply is a `text/event-stream` (section 4) |
 | `GET/DELETE /bids/{bid}/chat/sessions`, `.../sessions/{id}` | The session logs; delete one or all |
@@ -260,9 +257,9 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/chat/charts/{id}` | A chart the chat stored, as checked: what a `[[chart:ID]]` line shows |
 | `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows (an estimated event, counted from a time after another, has `estimated`, `after` and `offset`, and shows as `about <date>` with `Estimated: <offset> after <after>`). The block opens as the list; a List/Month toggle shows one month table for each month from the first event's to the last (weeks start Monday, estimated events marked, same citation chips; an event with no valid date is left out of the grid) |
 | `GET /bids/{bid}/chat/calendars/{id}/file` | The same calendar as an .ics file to download |
-| `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview widget, as checked: its columns, rows with their facts, and the facts in no row |
+| `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview card, as checked: its columns, rows with their facts, and the facts in no row |
 | `GET /bids/{bid}/chat/tables/{id}/file` | The same table as a CSV file to download (its columns and a Sources column of fact IDs, every row; the table block's "Download CSV") |
-| `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
+| `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, and each card's last run (when, why, cost, error) with the cards' total cost |
 | any other path | The built frontend |
 
 Jobs: one queue for each bid. Jobs run one at a time on a thread of their own, so two documents dropped together queue. A job
@@ -343,7 +340,7 @@ feeds a section.
 **Write-ups** are different: a summary in sections the chat writes when the customer asks for one (the `summarise` tool), of the
 bid, one document or a topic. A PLAN call picks the sections, claims and pictures; code checks each claim's figures against its
 facts and recomputes table comparisons; a WRITE call turns the checked plan into prose. It is stored under the bid's `chat/`
-folder and shown where the reply says `[[summary:ID]]` (a claim and a widget table's row cite the team's changes as C1, C2, ... too), and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
+folder and shown where the reply says `[[summary:ID]]` (a claim and a table's row cite the team's changes as C1, C2, ... too), and full width at `/bids/:bid/summaries/:id` (`summaries/writeup.py`,
 DECISIONS 9.36).
 
 ## 7. Files on disk

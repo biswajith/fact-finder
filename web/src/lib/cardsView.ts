@@ -1,6 +1,6 @@
 // What the Overview's cards say in words: the chip, the footer line, and the cards being written (the stream's events folded with
 // the chat's own reducer). Nothing here knows about React.
-import type { Card } from '../api/types';
+import type { Card, CardIn, CardPatch } from '../api/types';
 import type { Tone } from '../ui/Chip';
 import type { ChatEvent } from './chatEvents';
 import { applyEvent, startPending, type Pending } from './chatStream';
@@ -70,3 +70,44 @@ export function cardLine(c: Pick<Card, 'state' | 'cited' | 'answer' | 'outline'>
 /** The cards with no answer, which the page writes with one button (never the outline card). */
 export const unwritten = (cards: Pick<Card, 'id' | 'state' | 'kind'>[]): string[] =>
   cards.filter((c) => c.kind !== 'mirror' && c.state === 'not written').map((c) => c.id);
+
+/** What the card dialog shows and offers for one kind of card. A system card keeps its title and runs on the bid's own wording of its
+ *  prompt (it can go back to the app's); a card the reader added, or the chat or an accepted suggestion made, is theirs to rename and delete. */
+export interface DialogShape {
+  heading: string; saveLabel: string; titleEditable: boolean; canReset: boolean; canDelete: boolean;
+}
+
+/** The card the dialog edits: null for a new card. The outline card has no dialog (it has no prompt). */
+export type EditedCard = Pick<Card, 'kind' | 'edited'> | null;
+
+export function dialogShape(card: EditedCard): DialogShape {
+  if (card === null) return { heading: 'Add a card', saveLabel: 'Add card', titleEditable: true, canReset: false, canDelete: false };
+  if (card.kind === 'system') return { heading: 'Edit card', saveLabel: 'Save and write again', titleEditable: false, canReset: card.edited, canDelete: false };
+  return { heading: 'Edit card', saveLabel: 'Save and write again', titleEditable: true, canReset: false, canDelete: true };
+}
+
+/** Whether the card has a prompt to edit: every card but the outline's mirror. */
+export const hasPrompt = (c: Pick<Card, 'kind'>): boolean => c.kind !== 'mirror';
+
+export interface CardForm { title: string; prompt: string }
+
+/** What the dialog starts with: the card's title and prompt, or nothing for a new card. */
+export const startForm = (c: Pick<Card, 'title' | 'prompt'> | null): CardForm => ({ title: c?.title ?? '', prompt: c?.prompt ?? '' });
+
+/** The body of `POST /cards` for a new card: both words, as typed with the ends trimmed. */
+export const newBody = (f: CardForm): CardIn => ({ title: f.title.trim(), prompt: f.prompt.trim() });
+
+/** The body of `PATCH /cards/{id}`: only what changed (a system card never sends its title), or null when nothing did. */
+export function patchBody(c: Pick<Card, 'kind' | 'title' | 'prompt'>, f: CardForm): CardPatch | null {
+  const body: CardPatch = {};
+  if (c.kind !== 'system' && f.title.trim() !== c.title) body.title = f.title.trim();
+  if (f.prompt.trim() !== c.prompt.trim()) body.prompt = f.prompt.trim();
+  return body.title === undefined && body.prompt === undefined ? null : body;
+}
+
+/** What stops the dialog from saving, in words; empty when it can save. A card with no change cannot be saved either. */
+export function formProblem(shape: DialogShape, f: CardForm, changed: boolean): string {
+  if (shape.titleEditable && !f.title.trim()) return 'Give the card a title.';
+  if (!f.prompt.trim()) return 'Say what the card should write.';
+  return changed ? '' : 'Nothing has changed.';
+}

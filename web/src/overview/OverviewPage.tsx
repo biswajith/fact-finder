@@ -4,7 +4,7 @@ import ViewGrid from '@spectrum-icons/workflow/ViewGrid';
 import { useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
 import { Spark } from '../home/Spark';
-import type { Card, OverviewArrangement, Widget } from '../api/types';
+import type { Card, OverviewArrangement } from '../api/types';
 import { useArrange, useArrangement } from '../api/arrangementQueries';
 import { useCards, useWriteAll } from '../api/cardQueries';
 import { useConflicts } from '../api/conflictQueries';
@@ -22,11 +22,11 @@ import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
 import { useParam } from '../ui/useParam';
 import { ArrangementBar } from './ArrangementBar';
+import { CardDialog } from './CardDialog';
 import { CardView, WriteAll } from './CardView';
 import { LayoutEditor } from './LayoutEditor';
 import styles from './OverviewPage.module.css';
 import { useCardStream } from './useCardStream';
-import { AddWidgetDialog, EditWidgetDialog } from './WidgetDialogs';
 
 /** The counts, as one bar above the cards: open conflicts and risks in their colours when there are any. */
 function Counts({ tiles }: { tiles: Tile[] }) {
@@ -43,17 +43,18 @@ const byAssistantIn = (arrangement: OverviewArrangement | undefined, id: string)
   arrangement?.planned === true && arrangement.why.some((x) => x.key === id && (x.kind === 'added' || x.kind === 'library'));
 
 interface CardsProps {
-  bid: string; layout: Layout; cards: Card[]; live: LiveRuns; arrangement: OverviewArrangement | undefined; noKey: boolean; onHide: (key: string) => void;
+  bid: string; layout: Layout; cards: Card[]; live: LiveRuns; arrangement: OverviewArrangement | undefined; noKey: boolean;
+  onHide: (key: string) => void; onEdit: (card: Card) => void;
 }
 
 /** The cards in the bid's two columns, each column a stack of its own: a short card never leaves a gap beside a tall one. */
-function Cards({ bid, layout, cards, live, arrangement, noKey, onHide }: CardsProps) {
+function Cards({ bid, layout, cards, live, arrangement, noKey, onHide, onEdit }: CardsProps) {
   const card = (key: string) => {
     const c = cards.find((x) => x.id === key);
     if (!c) return null;
-    return <CardView key={key} bid={bid} card={c} live={live[key]} noKey={noKey} onHide={() => onHide(key)} byAssistant={byAssistantIn(arrangement, key)} locked={isLocked(arrangement, key)} />;
+    return <CardView key={key} bid={bid} card={c} live={live[key]} noKey={noKey} onHide={() => onHide(key)} onEdit={() => onEdit(c)} byAssistant={byAssistantIn(arrangement, key)} locked={isLocked(arrangement, key)} />;
   };
-  const [left, right] = drawn(layout, [], cards);
+  const [left, right] = drawn(layout, cards);
   return (
     <div className={styles.columns}>
       <div className={styles.column}>{left.map(card)}</div>
@@ -65,7 +66,7 @@ function Cards({ bid, layout, cards, live, arrangement, noKey, onHide }: CardsPr
 
 interface HeadProps { view: ViewName; onCustomize: () => void; onAdd: () => void; layOut: { run: () => void; busy: boolean } | null }
 
-/** The title and its buttons: the view, Add widget and Customize. */
+/** The title and its buttons: the view, Add card and Customize. */
 function Head({ view, onCustomize, onAdd, layOut }: HeadProps) {
   const [, setView] = useParam('view');
   return (
@@ -75,7 +76,7 @@ function Head({ view, onCustomize, onAdd, layOut }: HeadProps) {
         {VIEWS.map((v) => <Item key={v}>{viewLabel(v)}</Item>)}
       </Picker>
       {layOut && <ActionButton isQuiet isDisabled={layOut.busy} onPress={layOut.run}><Spark size={13} /><Text>{layOut.busy ? 'Laying out…' : 'Lay out for this bid'}</Text></ActionButton>}
-      <ActionButton onPress={onAdd}><Add /><Text>Add widget</Text></ActionButton>
+      <ActionButton onPress={onAdd}><Add /><Text>Add card</Text></ActionButton>
       <ActionButton onPress={onCustomize}><ViewGrid /><Text>Customize</Text></ActionButton>
     </PageHead>
   );
@@ -83,16 +84,17 @@ function Head({ view, onCustomize, onAdd, layOut }: HeadProps) {
 
 /** The cards on the Overview now, for the arrangement's reasons: which are not the standard ones, and which the assistant made. */
 function shownCards(layout: Layout, cards: Card[], arrangement: OverviewArrangement) {
-  return drawn(layout, [], cards).flat().map((key) => {
+  return drawn(layout, cards).flat().map((key) => {
     const c = cards.find((x) => x.id === key);
-    return { key, title: cardTitle(key, titlesOf(cards)), widget: c?.kind !== 'system', planned: byAssistantIn(arrangement, key) };
+    return { key, title: cardTitle(key, titlesOf(cards)), added: c?.kind !== 'system', planned: byAssistantIn(arrangement, key) };
   });
 }
 
 /** The titles the cards are named by. */
 const titlesOf = (cards: Card[]) => new Map(cards.map((c): [string, string] => [c.id, c.title]));
 
-type Open = { add: true } | { edit: Widget } | null;
+/** The card dialog the page has open: a new card (`add`), one being edited, or none. */
+type Open = { add: true } | { edit: Card } | null;
 
 /** What the cards are drawn from: the cards, and the counts for one view of the facts. */
 function useOverviewData(bid: string, view: ViewName) {
@@ -106,11 +108,11 @@ function useOverviewData(bid: string, view: ViewName) {
   };
 }
 
-/** The dialog the page has open: adding a widget, or editing one. */
-function WidgetDialog({ bid, open, close }: { bid: string; open: Open; close: () => void }) {
+/** The card dialog the page has open. */
+function CardDialogs({ bid, open, close }: { bid: string; open: Open; close: () => void }) {
   return (
     <DialogContainer onDismiss={close}>
-      {open && ('add' in open ? <AddWidgetDialog bid={bid} close={close} /> : <EditWidgetDialog bid={bid} w={open.edit} close={close} />)}
+      {open && <CardDialog bid={bid} card={'add' in open ? null : open.edit} close={close} />}
     </DialogContainer>
   );
 }
@@ -173,9 +175,9 @@ export function OverviewPage() {
           {counts}
           <WriteAll count={toWrite} busy={writeAll.isPending} noKey={noKey} onWrite={() => writeAll.mutate()} />
           <Cards bid={bid.bid_id} layout={layout} cards={cards} live={live} arrangement={arrangement} noKey={noKey}
-            onHide={(k) => save.mutate(hide(layout, k))} />
+            onHide={(k) => save.mutate(hide(layout, k))} onEdit={(c) => setDialog({ edit: c })} />
         </>}
-      <WidgetDialog bid={bid.bid_id} open={dialog} close={() => setDialog(null)} />
+      <CardDialogs bid={bid.bid_id} open={dialog} close={() => setDialog(null)} />
     </div>
   );
 }

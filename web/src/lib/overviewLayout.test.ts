@@ -47,7 +47,7 @@ describe('hiding and showing', () => {
   });
 });
 
-it('names a card by its summary title, else its own name', () => {
+it('names a card by its card title, else its own name', () => {
   const titles = new Map([['gates', 'Go/no-go gates']]);
   expect([cardTitle('gates', titles), cardTitle('dates', titles), cardTitle('x', titles)]).toEqual(['Go/no-go gates', 'Key dates', 'x']);
 });
@@ -59,12 +59,12 @@ it('sends only the layout', () => {
 
 it('starts with Key dates and Submission at the top, and draws only the sections the server sent', () => {
   expect([DEFAULT_LAYOUT.columns[0][0], DEFAULT_LAYOUT.columns[1][0]]).toEqual(['dates', 'submission']);
-  expect(drawn(DEFAULT_LAYOUT, [{ key: 'gates' }, { key: 'dates' }, { key: 'contract' }])).toEqual([['dates', 'gates'], ['contract']]);
+  expect(drawn(DEFAULT_LAYOUT, [{ id: 'gates' }, { id: 'dates' }, { id: 'contract' }])).toEqual([['dates', 'gates'], ['contract']]);
 });
 
-it('draws a widget card the bid has, and not one it no longer has', () => {
+it('draws a card the bid has, and not one it no longer has', () => {
   const l: Layout = { columns: [['wg_1'], ['wg_2']], hidden: [] };
-  expect(drawn(l, [], [{ id: 'wg_2' }])).toEqual([[], ['wg_2']]);
+  expect(drawn(l, [{ id: 'wg_2' }])).toEqual([[], ['wg_2']]);
 });
 
 describe('hiding a card the assistant keeps shown', () => {

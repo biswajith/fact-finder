@@ -47,9 +47,9 @@ export function ChatMarkdown({ bid, text, streaming = false, onMore }: { bid: st
       {splitBlocks(text, { streaming }).map((p, i) =>
         p.kind === 'text' ? <Markdown key={i} bid={bid} text={p.text} />
           : p.kind === 'source' ? <SourceSnippet key={i} bid={bid} factId={p.factId} />
-            : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} pinnable />
-              : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} pinnable />
-                : p.kind === 'table' ? <TableBlock key={i} bid={bid} tableId={p.tableId} pinnable />
+            : p.kind === 'summary' ? <WriteupBlock key={i} bid={bid} writeupId={p.writeupId} />
+              : p.kind === 'chart' ? <ChartBlock key={i} bid={bid} chartId={p.chartId} />
+                : p.kind === 'table' ? <TableBlock key={i} bid={bid} tableId={p.tableId} />
                 : p.kind === 'calendar' ? <CalendarBlock key={i} bid={bid} calendarId={p.calendarId} />
                 : p.kind === 'outline' ? <OutlineBlock key={i} bid={bid} outlineId={p.outlineId} />
                 : p.kind === 'more' ? (onMore ? <div key={i}><Button variant="secondary" onPress={() => onMore(p.label)}>{p.label}</Button></div> : null)

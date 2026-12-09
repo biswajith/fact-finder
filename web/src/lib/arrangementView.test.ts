@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { OverviewArrangement } from '../api/types';
-import { addedByAssistant, barOf, isLocked, roleName, suggestionAddLabel, whyOf, whyText } from './arrangementView';
+import { barOf, isLocked, roleName, suggestionAddLabel, whyOf, whyText } from './arrangementView';
 
 const NONE: OverviewArrangement = {
   planned: false, planned_by: '', planned_at: '', role: '', roles: [], arranged_by_reader: false, standard: false, why: [], left_off: [], suggestions: [], locked: [],
@@ -54,11 +54,11 @@ describe('the reasons', () => {
     expect(l.order).toMatch(/Gates/);
     expect(whyOf({ why, role: 'bid_writer' }, []).order).toMatch(/Requirements/);
   });
-  it('names the widgets the reader added after the layout', () => {
+  it('names the cards the reader added after the layout', () => {
     const shown = [
-      { key: 'gates', title: 'Gates', widget: false, planned: false },
-      { key: 'told', title: 'What the buyer told us', widget: true, planned: true },
-      { key: 'w-ins', title: 'Insurance levels', widget: true, planned: false },
+      { key: 'gates', title: 'Gates', added: false, planned: false },
+      { key: 'told', title: 'What the buyer told us', added: true, planned: true },
+      { key: 'w-ins', title: 'Insurance levels', added: true, planned: false },
     ];
     expect(whyOf({ why, role: 'bid_manager' }, shown).byYou).toEqual([{ key: 'w-ins', title: 'Insurance levels' }]);
   });
@@ -69,11 +69,6 @@ describe('the reasons', () => {
 });
 
 describe('cards', () => {
-  it('marks what the assistant made or picked', () => {
-    expect(addedByAssistant({ id: 'w1', planned: 'changed' }, [])).toBe(true);
-    expect(addedByAssistant({ id: 'w2', planned: '' }, [{ key: 'w2', kind: 'library' }])).toBe(true);
-    expect(addedByAssistant({ id: 'w3', planned: '' }, [{ key: 'w3', kind: 'kept' }])).toBe(false);
-  });
   it('locks a card only on a planned, non-standard Overview', () => {
     expect(isLocked(PLANNED, 'gates')).toBe(true);
     expect(isLocked(PLANNED, 'buyer')).toBe(false);

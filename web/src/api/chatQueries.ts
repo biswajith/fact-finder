@@ -40,7 +40,7 @@ export async function streamChat(bid: string, message: string, pick: Pick | unde
 export const useWriteup = (bid: string, writeupId: string, enabled = true) =>
   useQuery({ queryKey: keys.writeup(bid, writeupId), queryFn: () => getJson<Writeup>(`/bids/${bid}/chat/writeups/${writeupId}`), staleTime: Infinity, enabled });
 
-/** A table written for an Overview widget, as the server checked and stored it. A stored table never changes. */
+/** A table written for an Overview card, as the server checked and stored it. A stored table never changes. */
 export const useTable = (bid: string, tableId: string, enabled = true) =>
   useQuery({ queryKey: keys.writtenTable(bid, tableId), queryFn: () => getJson<WrittenTable>(`/bids/${bid}/chat/tables/${tableId}`), staleTime: Infinity, enabled });
 

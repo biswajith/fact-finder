@@ -7,7 +7,6 @@ import type { Chart } from '../api/types';
 import { Chip } from '../ui/Chip';
 import { axes, cardPlace, chartColours, countedFrom, detail, gantt, seriesOf, tickText, ticks, toggleSeries, todayIso, valueText, whenText } from '../lib/chartView';
 import { CiteChip } from './CiteChip';
-import { PinActions } from './PinActions';
 import styles from './ChartBlock.module.css';
 
 const BAD = 'var(--bad)';
@@ -225,12 +224,12 @@ function useMarks(c: Chart) {
   return { m: { picked, hot, light, pick } as Marks, setPicked, open, setOpen, hidden, toggle };
 }
 
-/** The chart `chartId` of the bid; `pinnable` in the chat, where it can be pinned to the Overview. */
-export function ChartBlock({ bid, chartId, pinnable = false }: { bid: string; chartId: string; pinnable?: boolean }) {
+/** The chart `chartId` of the bid. */
+export function ChartBlock({ bid, chartId }: { bid: string; chartId: string }) {
   const q = useChart(bid, chartId);
   if (q.isPending) return <p className={styles.muted}>Loading the chart…</p>;
   if (!q.data) return <p className={styles.muted}>This chart is not available.</p>;
-  return <Drawn bid={bid} c={q.data} pinnable={pinnable} />;
+  return <Drawn bid={bid} c={q.data} />;
 }
 
 function Dropped({ dropped }: { dropped: string[] }) {
@@ -243,7 +242,7 @@ function Dropped({ dropped }: { dropped: string[] }) {
   );
 }
 
-function Drawn({ bid, c, pinnable }: { bid: string; c: Chart; pinnable: boolean }) {
+function Drawn({ bid, c }: { bid: string; c: Chart }) {
   const [ref, W] = useWidth();
   const { m, setPicked, open, setOpen, hidden, toggle } = useMarks(c);
   return (
@@ -258,7 +257,6 @@ function Drawn({ bid, c, pinnable }: { bid: string; c: Chart; pinnable: boolean 
       {c.tasks.some((t) => t.estimated) && <p className={styles.note}>A dashed diamond is estimated: its date is counted from the time its fact gives after another task.</p>}
       <Values bid={bid} c={c} picked={m.picked} open={open} setOpen={setOpen} />
       <Dropped dropped={c.dropped} />
-      {pinnable && <p className={styles.pin}><PinActions bid={bid} stored={{ chart_id: c.id }} /></p>}
     </figure>
   );
 }

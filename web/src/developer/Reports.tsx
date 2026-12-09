@@ -1,7 +1,8 @@
 import { Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
 import { useReport } from '../api/devQueries';
-import type { Report } from '../api/blobs';
+import type { CardCost, Report } from '../api/blobs';
 import { docLabels, labelOf } from '../lib/factsView';
+import { reasonText } from '../lib/cardsView';
 import { dollars, num, readingCost, secondsWords, tokenTotals } from '../lib/devView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
@@ -60,6 +61,32 @@ export function RunReport() {
   );
 }
 
+/** What writing the Overview's cards cost: one row for each card, with when it was last written, why, and what failed. */
+function CardCosts({ cards, total }: { cards: CardCost[]; total: number }) {
+  return (
+    <>
+      <TableView aria-label="Cards" height={height(cards.length, 420)} marginTop="size-300">
+        <TableHeader>
+          <Column key="card" width="2fr">Card</Column>
+          <Column key="at" width="2fr">Written at</Column>
+          <Column key="why" width="2fr">Reason</Column>
+          <Column key="usd" align="end">Cost</Column>
+          <Column key="err" width="3fr">Error</Column>
+        </TableHeader>
+        <TableBody items={cards}>
+          {(c) => (
+            <Row key={c.card}>
+              <Cell>{c.card}</Cell><Cell>{c.written_at ? c.written_at.slice(0, 16).replace('T', ' ') : ''}</Cell><Cell>{c.reason ? reasonText(c.reason) : ''}</Cell>
+              <Cell>{dollars(c.cost_usd)}</Cell><Cell>{c.error}</Cell>
+            </Row>
+          )}
+        </TableBody>
+      </TableView>
+      <p className={styles.note}>Cards: {dollars(total)} in all.</p>
+    </>
+  );
+}
+
 export function Costs() {
   const { q, labels } = useReportData();
   if (q.isError) return <Failed error={q.error} />;
@@ -70,7 +97,7 @@ export function Costs() {
     <>
       <div className={styles.stats}>
         <Stat v={dollars(readingCost(r.documents))} l="reading the documents" />
-        <Stat v={dollars(r.summaries_cost_usd)} l="writing the summaries" />
+        <Stat v={dollars(r.cards_cost_usd)} l="writing the cards" />
         <Stat v={num(t.input)} l="input tokens" />
         <Stat v={num(t.output)} l="output tokens" />
       </div>
@@ -87,6 +114,7 @@ export function Costs() {
         </TableBody>
       </TableView>
       <p className={styles.note}>Estimated dollars at the list price of {r.model}, cached input at its cached rate. Each document's calls include its RELATE calls.</p>
+      <CardCosts cards={r.cards} total={r.cards_cost_usd} />
     </>
   );
 }

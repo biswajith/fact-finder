@@ -8,7 +8,6 @@ import { docLabels, labelOf } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import { PictureCard, PictureImage, TableFigure } from '../ui/Exhibits';
 import { CiteChip } from './CiteChip';
-import { PinActions } from './PinActions';
 import styles from './WriteupBlock.module.css';
 
 type Section = Writeup['sections'][number];
@@ -26,10 +25,10 @@ function Shown({ bid, e, labels, wide }: { bid: string; e: Exhibit; labels: Map<
   );
 }
 
-function OneSection({ bid, s, labels, wide, titled }: { bid: string; s: Section; labels: Map<number, string>; wide: boolean; titled: boolean }) {
+function OneSection({ bid, s, labels, wide }: { bid: string; s: Section; labels: Map<number, string>; wide: boolean }) {
   return (
     <section className={styles.section} aria-label={s.heading}>
-      {titled && <h4 className={styles.h}>{s.heading}</h4>}
+      <h4 className={styles.h}>{s.heading}</h4>
       <p className={styles.text}>
         {s.text}
         {!s.checked && <> <Chip tone="warn" title="A figure in this section was not found in the facts it cites">Unchecked</Chip></>}
@@ -60,17 +59,14 @@ export const writeupText = (w: Writeup): string => [w.title, ...w.sections.flatM
 interface BlockProps {
   bid: string; writeupId: string;
   wide?: boolean; // it has the whole page: pictures shown large
-  pinnable?: boolean; // in the chat: it can be pinned to the Overview or kept in the library
-  inCard?: boolean; // on an Overview widget: the card has the title, what was checked and the links; one section has no heading of its own
 }
 
-/** Under a write-up outside an Overview card: what was checked, then pin, open and copy. */
-function Foot({ bid, w, wide, pinnable }: { bid: string; w: Writeup; wide: boolean; pinnable: boolean }) {
+/** Under a write-up: what was checked, then open and copy. */
+function Foot({ bid, w, wide }: { bid: string; w: Writeup; wide: boolean }) {
   return (
     <footer className={styles.foot}>
       <Checks w={w} />
       <span className={styles.actions}>
-        {pinnable && <PinActions bid={bid} stored={{ writeup_id: w.id }} />}
         {!wide && <Link to={`/bids/${bid}/summaries/${w.id}`}>Open as a page</Link>}
         <button type="button" className={styles.copy} onClick={() => void navigator.clipboard.writeText(writeupText(w))}>Copy</button>
       </span>
@@ -82,17 +78,17 @@ function Foot({ bid, w, wide, pinnable }: { bid: string; w: Writeup; wide: boole
 const useLabels = (bid: string) => docLabels(useBid(bid).data?.documents ?? []);
 
 /** The summary `writeupId` of the bid. */
-export function WriteupBlock({ bid, writeupId, wide = false, pinnable = false, inCard = false }: BlockProps) {
+export function WriteupBlock({ bid, writeupId, wide = false }: BlockProps) {
   const q = useWriteup(bid, writeupId);
   const labels = useLabels(bid);
   if (q.isPending) return <p className={styles.muted}>Loading the summary…</p>;
   if (!q.data) return <p className={styles.muted}>This summary is not available.</p>;
   const w = q.data;
   return (
-    <article className={inCard ? styles.inCard : styles.writeup} aria-label={`Summary: ${w.title}`}>
-      {!inCard && <h3 className={styles.title}>{w.title}</h3>}
-      {w.sections.map((s) => <OneSection key={s.heading} bid={bid} s={s} labels={labels} wide={wide} titled={!inCard || w.sections.length > 1} />)}
-      {!inCard && <Foot bid={bid} w={w} wide={wide} pinnable={pinnable} />}
+    <article className={styles.writeup} aria-label={`Summary: ${w.title}`}>
+      <h3 className={styles.title}>{w.title}</h3>
+      {w.sections.map((s) => <OneSection key={s.heading} bid={bid} s={s} labels={labels} wide={wide} />)}
+      <Foot bid={bid} w={w} wide={wide} />
     </article>
   );
 }

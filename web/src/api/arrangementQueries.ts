@@ -17,7 +17,7 @@ function useArrangementWrite<V>(bid: string, send: (v: V) => Promise<OverviewArr
   const qc = useQueryClient();
   return useMutation({
     mutationFn: send,
-    onSuccess: (view) => { qc.setQueryData(arrangementKey(bid), view); return changed(qc, bid, ['overview', 'widgets', 'changes', 'summaries']); },
+    onSuccess: (view) => { qc.setQueryData(arrangementKey(bid), view); return changed(qc, bid, ['overview', 'changes', 'cards']); },
   });
 }
 

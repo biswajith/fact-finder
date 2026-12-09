@@ -17,7 +17,7 @@ import { InlineError } from '../ui/InlineError';
 import styles from './CardView.module.css';
 import { AddedBadge, CheckedText, LockHint, OverviewCard, footLink, hideAction, type MenuAction } from './OverviewCard';
 
-interface Props { bid: string; card: Card; live?: LiveRun; onHide: () => void; byAssistant?: boolean; locked?: boolean; noKey?: boolean }
+interface Props { bid: string; card: Card; live?: LiveRun; onHide: () => void; onEdit: () => void; byAssistant?: boolean; locked?: boolean; noKey?: boolean }
 
 /** What a card being written shows so far: the tools it ran, its words as they arrive, and what a running tool is doing now. */
 function Writing({ bid, run }: { bid: string; run: LiveRun | undefined }) {
@@ -92,7 +92,7 @@ const mirrorFoot = (card: Card) => {
   return `${o.parts.length} parts${o.made ? ` · made ${o.made.slice(0, 10)}` : ''}`;
 };
 
-type Shell = Omit<Props, 'card' | 'live' | 'noKey'> & { card: Card };
+type Shell = Omit<Props, 'card' | 'live' | 'noKey' | 'onEdit'> & { card: Card };
 
 /** The outline card: the chat's outline block in the shell; it can be hidden, never written. */
 function MirrorCard({ bid, card, onHide, byAssistant = false, locked = false }: Shell) {
@@ -113,12 +113,12 @@ function Status({ card, byAssistant, locked }: { card: Card; byAssistant: boolea
 }
 
 export function CardView(props: Props) {
-  const { bid, card, live, onHide, byAssistant = false, locked = false, noKey = false } = props;
+  const { bid, card, live, onHide, onEdit, byAssistant = false, locked = false, noKey = false } = props;
   const write = useWriteCard(bid);
   if (card.kind === 'mirror') return <MirrorCard {...props} />;
   const busy = card.state === 'queued' || card.state === 'running';
   const run = () => write.mutate(card.id);
-  const actions: MenuAction[] = [{ key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, hideAction(onHide, locked)];
+  const actions: MenuAction[] = [{ key: 'edit', label: 'Edit', run: onEdit }, { key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, hideAction(onHide, locked)];
   return (
     <OverviewCard title={card.title} actions={actions} meta={<Foot card={card} />}
       status={<Status card={card} byAssistant={byAssistant} locked={locked} />}>

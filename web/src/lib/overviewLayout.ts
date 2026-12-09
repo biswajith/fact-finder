@@ -7,7 +7,7 @@ export type Step = 'up' | 'down' | 'left' | 'right';
 
 const TITLES: Record<string, string> = { dates: 'Key dates' };
 
-/** The card's name in the editor: the summary's own title when there is one. */
+/** The card's name in the editor: the card's own title when there is one. */
 export const cardTitle = (key: string, titles: Map<string, string>): string => titles.get(key) ?? TITLES[key] ?? key;
 
 /** Until the bid's layout arrives: the same default as the server's (`summaries/layout.py`). */
@@ -16,9 +16,9 @@ export const DEFAULT_LAYOUT: Layout = {
   hidden: [],
 };
 
-/** The cards to draw in each column: a summary card only when the server sent that section, a widget when the bid has it. */
-export function drawn(l: Layout, sections: { key: string }[], widgets: { id: string }[] = []): Columns {
-  const has = (k: string) => sections.some((s) => s.key === k) || widgets.some((w) => w.id === k);
+/** The cards to draw in each column: the ones the bid has. */
+export function drawn(l: Layout, cards: { id: string }[]): Columns {
+  const has = (k: string) => cards.some((c) => c.id === k);
   return [l.columns[0].filter(has), l.columns[1].filter(has)];
 }
 

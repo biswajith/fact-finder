@@ -1,4 +1,4 @@
-// The one card every Overview card is drawn in, summary or widget: a header (title, at most a status, the card's menu),
+// The one card every Overview card is drawn in: a header (title, at most a status, the card's menu),
 // the body, and one footer line (where it comes from and what was checked, then its one link). Nothing on the Overview
 // draws a card of its own, so every card reads the same way.
 import { ActionMenu, Item } from '@adobe/react-spectrum';

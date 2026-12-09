@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../api/types';
 import type { ChatEvent } from './chatEvents';
 import { applyEvent, startPending } from './chatStream';
-import { applyCardEvent, cardLine, chipOf, foldCardEvents, footParts, reasonText, unwritten, type CardEvent } from './cardsView';
+import { applyCardEvent, cardLine, chipOf, dialogShape, foldCardEvents, footParts, formProblem, hasPrompt, newBody, patchBody, reasonText, startForm, unwritten, type CardEvent } from './cardsView';
 
 const ev = (card_id: string, run_id: string, event: ChatEvent): CardEvent => ({ type: 'event', card_id, run_id, event });
 const RUN: CardEvent[] = [
@@ -74,5 +74,54 @@ describe('what a card says', () => {
     expect(cardLine(card({ answer: '', state: 'not written' }))).toBe('Not written yet');
     expect(cardLine(card({ answer: '', state: 'running' }))).toBe('Being written');
     expect(cardLine(card())).toBe('From 2 facts');
+  });
+});
+
+describe('the card dialog', () => {
+  const added = { kind: 'reader' as const, edited: false };
+
+  it('keeps a system card\'s title fixed and offers going back only when the bid has its own wording', () => {
+    expect(dialogShape({ kind: 'system', edited: false })).toMatchObject({ titleEditable: false, canReset: false, canDelete: false });
+    expect(dialogShape({ kind: 'system', edited: true })).toMatchObject({ titleEditable: false, canReset: true, canDelete: false });
+  });
+
+  it('lets an added card be renamed and deleted, and a new card be typed in full', () => {
+    expect(dialogShape(added)).toMatchObject({ titleEditable: true, canReset: false, canDelete: true });
+    expect(dialogShape(null)).toMatchObject({ heading: 'Add a card', saveLabel: 'Add card', titleEditable: true, canReset: false, canDelete: false });
+  });
+
+  it('has no dialog for the outline card', () => {
+    expect([hasPrompt({ kind: 'mirror' }), hasPrompt({ kind: 'system' }), hasPrompt({ kind: 'chat' })]).toEqual([false, true, true]);
+  });
+
+  it('starts from the card\'s words, or empty', () => {
+    expect(startForm(card({ title: 'Buyer', prompt: 'Say who buys.' }))).toEqual({ title: 'Buyer', prompt: 'Say who buys.' });
+    expect(startForm(null)).toEqual({ title: '', prompt: '' });
+  });
+
+  it('builds a new card\'s body with the ends trimmed', () => {
+    expect(newBody({ title: ' Risks ', prompt: ' List them.\n' })).toEqual({ title: 'Risks', prompt: 'List them.' });
+  });
+
+  it('patches a system card with its prompt only, and nothing when the prompt is as it was', () => {
+    const c = card({ prompt: 'Say who buys.' });
+    expect(patchBody(c, { title: 'Other', prompt: 'Say who pays.' })).toEqual({ prompt: 'Say who pays.' });
+    expect(patchBody(c, { title: 'Buyer', prompt: 'Say who buys.  ' })).toBeNull();
+  });
+
+  it('patches an added card with only what changed', () => {
+    const c = card({ kind: 'reader', title: 'Risks', prompt: 'List them.' });
+    expect(patchBody(c, { title: 'Top risks', prompt: 'List them.' })).toEqual({ title: 'Top risks' });
+    expect(patchBody(c, { title: 'Risks', prompt: 'List the top 3.' })).toEqual({ prompt: 'List the top 3.' });
+    expect(patchBody(c, { title: 'Top risks', prompt: 'List the top 3.' })).toEqual({ title: 'Top risks', prompt: 'List the top 3.' });
+  });
+
+  it('says what stops a save', () => {
+    const added = dialogShape({ kind: 'reader', edited: false });
+    const system = dialogShape({ kind: 'system', edited: false });
+    expect(formProblem(added, { title: ' ', prompt: 'x' }, true)).toBe('Give the card a title.');
+    expect(formProblem(system, { title: '', prompt: 'x' }, true)).toBe('');
+    expect(formProblem(system, { title: '', prompt: ' ' }, true)).toBe('Say what the card should write.');
+    expect(formProblem(system, { title: '', prompt: 'x' }, false)).toBe('Nothing has changed.');
   });
 });

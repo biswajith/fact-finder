@@ -62,13 +62,13 @@ export interface WhyList {
 const KIND_ORDER = ['kept', 'added', 'library', 'left_off'];
 
 /** The reasons of the Why popover, grouped; `shown` are the cards now on the Overview (key and title) and `planned` the
- * widgets the assistant made: a shown card with neither a reason nor the assistant's hand was added by the reader. */
-export function whyOf(a: Pick<OverviewArrangement, 'why' | 'role'>, shown: { key: string; title: string; widget: boolean; planned: boolean }[]): WhyList {
+ * cards the assistant made: a shown card with neither a reason nor the assistant's hand was added by the reader. */
+export function whyOf(a: Pick<OverviewArrangement, 'why' | 'role'>, shown: { key: string; title: string; added: boolean; planned: boolean }[]): WhyList {
   const rank = (k: string) => { const i = KIND_ORDER.indexOf(k); return i < 0 ? KIND_ORDER.length : i; };
   const rows = a.why.map((w): WhyRow => ({ key: w.key, title: w.title, kind: w.kind, text: w.text }))
     .map((r, i) => ({ r, i })).sort((x, y) => rank(x.r.kind) - rank(y.r.kind) || x.i - y.i).map((x) => x.r);
   const told = new Set(a.why.map((w) => w.key));
-  const byYou = shown.filter((c) => c.widget && !c.planned && !told.has(c.key)).map(({ key, title }) => ({ key, title }));
+  const byYou = shown.filter((c) => c.added && !c.planned && !told.has(c.key)).map(({ key, title }) => ({ key, title }));
   return { rows, byYou, order: ORDER_LINE[a.role] ?? '' };
 }
 
@@ -85,11 +85,6 @@ export const WHY_KIND: Record<string, string> = { kept: 'Kept', added: 'Added', 
 /** The words on a suggestion's buttons: what Add does, and what it is for a screen reader. */
 export const suggestionAddLabel = (s: Pick<ArrangementSuggestion, 'kind' | 'title'>): string => `${s.kind === 'show' ? 'Show' : 'Add'} ${s.title}`;
 export const suggestionDeclineLabel = (s: Pick<ArrangementSuggestion, 'title'>): string => `No thanks, leave ${s.title} off`;
-
-/** The cards the assistant made or picked: a planned widget, or a library widget its plan lists as added from the library. */
-export function addedByAssistant(w: { id: string; planned: string }, why: Pick<ArrangementWhy, 'key' | 'kind'>[]): boolean {
-  return w.planned !== '' || why.some((x) => x.key === w.id && x.kind === 'library');
-}
 
 type Lockable = Pick<OverviewArrangement, 'planned' | 'standard' | 'locked'>;
 

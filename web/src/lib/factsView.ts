@@ -83,9 +83,6 @@ export function countText(shown: number, total: number, more: boolean, filtered:
   return more ? `Showing ${shown} of ${total} ${noun}${tail ? ' that match' : ''}.` : `${shown} ${shown === 1 ? 'fact' : 'facts'}${tail}.`;
 }
 
-/** Page numbers as the summaries give them ("1; 8"): a document without pages (a call, notes) has page 0, which is left out. */
-export const pagesOf = (pages: string): string => pages.split(';').map((p) => p.trim()).filter((p) => p && p !== '0').join('; ');
-
 /** "page 8", or nothing for a document that has no pages: the server labels those "0". */
 export function pageText(c: Pick<Citation, 'page' | 'page_label'> | undefined): string {
   if (!c || !c.page || c.page_label === '0') return '';

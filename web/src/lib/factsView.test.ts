@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Citation, FactItem } from '../api/types';
-import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, unitLabel, pagesOf, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
+import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, unitLabel, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
 
 const fact = (id: string, flags: string[] = []) => ({ fact_id: id, category: 'R', text: id, flags, citations: [] }) as unknown as FactItem['facts'][number];
 const item = (...facts: FactItem['facts']): FactItem => ({ kind: 'single', title: '', facts });
@@ -45,8 +45,6 @@ describe('replaced facts', () => {
 
 describe('wording', () => {
   it('leaves page 0 out, for a call or notes have no pages', () => {
-    expect(pagesOf('1; 0; 8')).toBe('1; 8');
-    expect(pagesOf('0')).toBe('');
     expect(pageText({ page: 8, page_label: '8' })).toBe('page 8');
     expect(pageText({ page: 0, page_label: '0' })).toBe('');
     expect(pageText(undefined)).toBe('');
