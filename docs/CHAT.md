@@ -368,7 +368,8 @@ modules or prompts (decisions: DECISIONS 14.15).
 | `portfolio.py`, `bidtool.py` | The answer with no bid in context: rounds with one tool, `list_bids` (name, customer, due date with `due_source` and `due_fact_ids`, status, documents, facts, open conflicts, values to review, and up to 8 standard keyed values with their fact IDs), then an answer with tools switched off. Arguments: `names`, `status`, `due_before`, `keys`. The due date is the one typed for the bid, else the Overview's (`chat/bidrecord.py` `bid_due`); `due_before` uses it; the result carries `today`; due facts are citable |
 | `lookups.py` | The lookups in one bid: the bid chat's EXPLORE (`explore.explore`) over that bid's own ledger, with `exploring` set so every change tool is refused by `guards.check_phase`. Only what was found is kept (the tool results and the findings of the plan it ends with); that plan is never shown or run |
 | `combine.py` | The one combining answer written from every bid's findings, with each bid's name and ID |
-| `blocks.py` | Cleaning the answer: only `[[source:BID/FACT]]` (a fact that bid's lookups returned) and `[[open:BID]]` (a bid in the context) are kept, each on a line of its own; every other marker is dropped |
+| `outputs.py` | The outputs a bid's lookups made: `made_in` reads the `table`, `chart`, `calendar` and `summarise` results and keeps those the bid has stored, `made_text` writes the MADE part of the bid's block, `stored_outputs` is what the cleaning checks a marker against |
+| `blocks.py` | Cleaning the answer: `[[source:BID/FACT]]` (a fact that bid's lookups returned), `[[open:BID]]` (a bid in the context) and `[[chart\|calendar\|table\|summary:BID/ID]]` (an output that bid has stored) are kept, each on a line of its own; every other marker, or one whose bid is not in the context or whose output is not stored, is dropped, never repaired |
 | `state.py` | `HomeTurn`: the state of one message |
 
 **The flow.** `POST /api/chat` (`api/home_chat.py`) checks the message and the bids (400 for an empty message, a repeated bid or more
@@ -382,7 +383,9 @@ store the user's message ──> no bid in context ──> portfolio (list_bids,
 
 The user's message is stored first, so a dropped connection loses nothing. In the combining call each bid's block starts with
 `RECORD` (the bid's own record from `chat/bidrecord.py`, compact, counted in the block's share of `TOTAL_CHARS`; DECISIONS 14.15),
-then its findings and tool results. A failure is an `error` event and kept in the reply; the
+then its findings and tool results, and last MADE: one line for each table, chart, calendar or summary the lookups stored, the marker to
+copy (`[[KIND:BID/ID]]`) and its title (never cut). The lookups can make them because the bid chat's read tools include the output tools,
+which store the output and change no fact. The combining call copies the marker of what the user asked for. A failure is an `error` event and kept in the reply; the
 stream still ends with `done`.
 
 **Prompts** (`chat/prompts/`, wording awaiting review, DECISIONS 14.18): `home-system.md` (the rules: answer only from the

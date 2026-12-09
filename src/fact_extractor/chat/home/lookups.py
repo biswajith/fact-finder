@@ -26,6 +26,7 @@ from ..prompt import state_message, system_prompt
 from ..search import documents_of
 from ..state import TurnState
 from ..turn import as_messages
+from .outputs import Made, made_in, made_text
 from .state import HomeTurn
 
 BID_NOTE = load("fact_extractor.chat", "prompts/home-bid-note.md")
@@ -41,6 +42,7 @@ class Found:
     results: list[tuple[str, str]] = field(default_factory=list)  # (tool name, the result as the model was shown it)
     findings: str = ""
     record: str = ""  # the bid's own record, compact (`record_text`); empty until the lookups start
+    made: list[Made] = field(default_factory=list)  # the outputs the lookups stored in the bid (`outputs.made_in`)
 
 
 def _state(t: HomeTurn, bid_id: str) -> TurnState:
@@ -96,6 +98,7 @@ async def look_in(t: HomeTurn, found: Found) -> AsyncIterator[Rec]:
                 yield _shown(event, found)
     finally:
         found.results = _results(s.messages, start)
+        found.made = made_in(t.agent.ledger_of(found.bid_id).bid.paths, found.results)
         proposed = s.ctx.proposed
         found.findings = proposed.findings if proposed is not None and proposed.findings else ""
 
@@ -112,10 +115,11 @@ def record_text(record: BidRecord) -> str:
 
 def render(found: Found, budget: int) -> str:
     """The block of one bid for the combining call: its RECORD (up to a third of `budget`), its findings (up to a third of what
-    is left), then each result, the whole within about `budget` characters. Each result gets an equal share of what is left,
-    cut where it is longer."""
+    is left), then each result, and MADE (the outputs the lookups stored, never cut), the whole within about `budget` characters.
+    Each result gets an equal share of what is left, cut where it is longer."""
     record = _clipped(found.record, budget // 3) if found.record else ""
-    left = budget - len(record)
+    made = made_text(found.bid_id, found.made)
+    left = budget - len(record) - len(made)
     findings = found.findings[: left // 3]
     left -= len(findings)
     parts = [f"RECORD\n{record}"] if record else []
@@ -125,6 +129,7 @@ def render(found: Found, budget: int) -> str:
         shown = _clipped(result, share)
         left -= len(shown)
         parts.append(f"{name} result\n{shown}")
+    parts += [made] if made else []
     return "\n\n".join(parts) or "(the lookups found nothing)"
 
 

@@ -24,6 +24,7 @@ from .blocks import clean_home
 from .combine import COMBINE, HOME_SYSTEM, combine
 from .history import home_history
 from .lookups import Found, look_in
+from .outputs import stored_outputs
 from .portfolio import portfolio
 from .state import HomeTurn
 
@@ -59,6 +60,7 @@ async def _answer(t: HomeTurn) -> AsyncIterator[Rec]:
         async for event in look_in(t, f):
             yield event
         t.seen[f.bid_id] = {str(x["fact_id"]) for x in t.agent.ledger_of(f.bid_id).state().visible()}
+        t.outputs[f.bid_id] = stored_outputs(t.agent.ledger_of(f.bid_id).bid.paths)
     async for event in combine(t, found):
         yield event
 
@@ -80,7 +82,7 @@ async def _stream(t: HomeTurn) -> AsyncIterator[Rec]:
 def _finish(t: HomeTurn) -> Rec:
     """Clean the answer, store it, close the log; the `done` event."""
     known = t.context or [b.bid_id for b in t.agent.all_bids()]
-    answer = clean_home("".join(t.said), t.seen, known) if t.said else ""
+    answer = clean_home("".join(t.said), t.seen, known, outputs=t.outputs) if t.said else ""
     reply: Rec = {**message("assistant", answer or t.error, tools=[*t.steps]), **t.ids, "context": [*t.context]}
     try:
         t.agent.store.append_message(reply)

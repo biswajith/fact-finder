@@ -22,4 +22,5 @@ class HomeTurn:
     said: list[str] = field(default_factory=list)  # what the user was shown of the answer
     steps: list[Rec] = field(default_factory=list)  # the tool runs, as the reply keeps them
     seen: dict[str, set[str]] = field(default_factory=dict)  # the facts the answer may cite, by bid
+    outputs: dict[str, dict[str, set[str]]] = field(default_factory=dict)  # the outputs the answer may show, by bid and kind
     error: str = ""
