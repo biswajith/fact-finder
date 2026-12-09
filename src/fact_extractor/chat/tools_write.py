@@ -204,7 +204,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     before = state.value(key)
     refuse_if_ambiguous(ctx, state, key)
     _known_key(state, a)
-    v = ctx.ledger.set_value(a.key, a.value, a.kind or "update", reason=a.reason, source="chat", new=a.new is True)
+    v = ctx.ledger.set_value(a.key, a.value, a.kind, reason=a.reason, source="chat", new=a.new is True)
     if v.get("unchanged"):
         return {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
     if v.get("kept"):

@@ -71,13 +71,13 @@ async def test_set_value_changes_the_key_and_says_the_facts_that_state_it_stay_a
 async def test_set_value_to_the_value_it_already_holds_writes_nothing(tmp_path):
     ledger = bid(tmp_path)
     ctx = ctx_of(ledger, summaries())
-    got = await use(ctx, "set_value", key="contract.term", value="3 years")
+    got = await use(ctx, "set_value", key="contract.term", value="3 years", kind="update")
     assert got == {"ok": True, "unchanged": True, "note": "The key already holds that value; nothing was written."}
     assert ledger.log() == []
 
 
 async def test_a_new_key_has_no_old_value_and_no_records(tmp_path):
-    got = await use(ctx_of(bid(tmp_path), summaries()), "set_value", key="contract.start", value="2025-01-01", new=True)
+    got = await use(ctx_of(bid(tmp_path), summaries()), "set_value", key="contract.start", value="2025-01-01", kind="update", new=True)
     assert got == {"ok": True, "key": "contract.start", "old": None, "new": "2025-01-01"}
 
 
@@ -106,10 +106,10 @@ async def test_set_value_asks_which_value_when_the_customer_named_none_of_severa
     ctx = ctx_of(ledger, summaries())
     ctx.said = "Update the user count to 75."
     with pytest.raises(ToolError, match=r"Ambiguous.*payroll\.users = 10; portal\.users = 40"):
-        await use(ctx, "set_value", key="payroll.users", value="75")
+        await use(ctx, "set_value", key="payroll.users", value="75", kind="update")
     assert ledger.log() == []  # nothing was changed
     ctx.said = "The payroll users are now 75."
-    assert (await use(ctx, "set_value", key="payroll.users", value="75"))["new"] == "75"
+    assert (await use(ctx, "set_value", key="payroll.users", value="75", kind="update"))["new"] == "75"
 
 
 async def test_get_values_on_a_value_in_an_open_conflict_says_how_to_settle_it_and_setting_the_shown_value_closes_it(tmp_path):
@@ -186,7 +186,7 @@ async def test_setting_a_team_value_under_review_again_chooses_keep_ours_and_say
     [c] = k.team()
     ctx = ctx_of(k.ledger, summaries())
     ctx.said = "Keep the award date at 2 January."
-    got = await use(ctx, "set_value", key="award.date", value="2027-01-02", reason="the customer keeps it")
+    got = await use(ctx, "set_value", key="award.date", value="2027-01-02", kind="update", reason="the customer keeps it")
     assert got == {"ok": True, "key": "award.date", "value": "2027-01-02", "kept_conflict": c["id"], "note": KEPT_NOTE}
     assert (k.ledger.log()[-1]["op"], k.ledger.log()[-1]["source"], k.ledger.log()[-1]["reason"]) == ("resolve", "chat", "the customer keeps it")
     assert k.ledger.state().conflict(c["id"])["resolution"]["label"] == "Keep ours"

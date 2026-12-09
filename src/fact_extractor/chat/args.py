@@ -2,7 +2,7 @@
 
 A field the model must choose from (a category, a flag, a section) is a plain `str` here with its choices in the schema: the
 code that owns the choice refuses a wrong value with its own message, as it always did. A field the schema calls required but
-the tool never needed (`reason`, `kind`) is accepted without it (`soft_required`).
+the tool never needed (`reason`) is accepted without it (`soft_required`).
 """
 
 from __future__ import annotations
@@ -14,6 +14,7 @@ from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from pydantic_core import PydanticCustomError
 
 from ..domain.categories import CATEGORIES, FLAGS
+from ..ledger.entries import VALUE_KINDS
 from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
 from ..summaries.arrange_ops import POSITIONS
@@ -207,10 +208,10 @@ class EditFactArgs(Args):
 
 
 class SetValueArgs(Args):
-    model_config = soft_required("kind", "reason")
+    model_config = soft_required("reason")
     key: str
     value: Annotated[str, Field(description="the value alone, with its unit; a date as YYYY-MM-DD")]
-    kind: Annotated[str, Field(json_schema_extra=choice(("correction", "update", "decision")))] = "update"
+    kind: Annotated[str, Field(json_schema_extra=choice(VALUE_KINDS))]
     reason: Annotated[str, Field(description="what the customer said")] = ""
     new: Annotated[bool | None, Field(description="true only to add a key no value has yet")] = None
 

@@ -55,10 +55,10 @@ async def test_get_fact_with_nothing_to_read_says_what_to_give(ws):
 async def test_set_value_with_an_unknown_key_says_how_to_read_keys_or_add_one(ws):
     ctx = ctx_of(ws, summaries())
     with pytest.raises(ToolError, match=r"no value has the key proposal\.due; read the keys with get_values, or give new: true"):
-        await use(ctx, "set_value", key="proposal.due", value="2026-01-01")
+        await use(ctx, "set_value", key="proposal.due", value="2026-01-01", kind="update")
     with pytest.raises(Exception, match=r"key must be thing\.attribute, for example proposal\.due"):
-        await use(ctx, "set_value", key="proposal", value="2026-01-01", new=True)
-    assert (await use(ctx, "set_value", key="proposal.due", value="2026-01-01", new=True))["new"] == "2026-01-01"
+        await use(ctx, "set_value", key="proposal", value="2026-01-01", kind="update", new=True)
+    assert (await use(ctx, "set_value", key="proposal.due", value="2026-01-01", kind="update", new=True))["new"] == "2026-01-01"
 
 
 async def test_raise_conflict_refuses_unknown_change_fields_and_a_single_option(ws):
@@ -258,3 +258,11 @@ async def test_planning_an_edit_of_a_fact_in_an_open_conflict_says_to_list_the_r
     assert ctx.replans == 0 and ctx.proposed is None
     got = await use(ctx, "propose_plan", **args)
     assert got["ok"] is True and [(c.op, c.id) for c in ctx.proposed.changes] == [("edit", "f_d1")]
+
+
+async def test_set_value_without_kind_is_refused_naming_the_kinds(ws):
+    ctx = ctx_of(ws, summaries())
+    before = ws.log()
+    with pytest.raises(ToolError, match=r"^bad arguments: kind: required; one of: correction, update, decision$"):
+        await use(ctx, "set_value", key="proposal.due", value="2026-01-01", new=True)
+    assert ws.log() == before

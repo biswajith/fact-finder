@@ -103,7 +103,7 @@ async def test_5_a_fact_id_under_value_and_a_key_under_fact(ledger):
 async def test_6_every_key_the_set_value_refusal_listed_must_be_offered(ledger):
     ctx = ctx_for(ledger)
     with pytest.raises(ToolError, match="Ambiguous"):
-        await use(ctx, "set_value", key="go-live.date", value="2027-01-02")
+        await use(ctx, "set_value", key="go-live.date", value="2027-01-02", kind="update")
     assert ctx.ambiguous_keys == sorted(FOUR)  # as the refusal lists them
     assert await refused(ctx, options=["go-live.date", "demo.date", "selection.date"]) == (
         "options: the set_value refusal listed 4 keys; migration.date is missing. Give every key it listed")
@@ -205,7 +205,7 @@ async def test_the_asked_status_is_stored_even_with_no_planning(ledger):
 
 
 async def test_a_text_before_the_card_stays_and_the_question_follows_it(ledger):
-    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02")],
+    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02", kind="update")],
                          ["Four dates fit. ", call("ask_customer", "c2", **ASK)])
     events = await run_chat(ledger, summaries(), model, "Move the date to January 2.")
     assert events[-1]["message"]["text"] == "Four dates fit. \n\n" + ASK["question"]
@@ -213,7 +213,7 @@ async def test_a_text_before_the_card_stays_and_the_question_follows_it(ledger):
 
 async def test_other_tools_in_the_round_refuse_the_card_and_the_next_round_may_ask_alone(ledger):
     model = ScriptedChat([call("get_values", "c1", keys=["go-live.date"]), call("ask_customer", "c2", **ASK)],
-                         [call("set_value", "c3", key="go-live.date", value="2027-01-02")],
+                         [call("set_value", "c3", key="go-live.date", value="2027-01-02", kind="update")],
                          [call("ask_customer", "c4", **ASK)])
     events = await run_chat(ledger, summaries(), model, "Move the date to January 2.")
     tools = events[-1]["message"]["tools"]
@@ -222,7 +222,7 @@ async def test_other_tools_in_the_round_refuse_the_card_and_the_next_round_may_a
 
 
 async def test_a_card_called_while_a_plan_runs_ends_the_turn_and_the_answer_is_routed_as_the_reply(ledger):
-    model = ScriptedChat([JSON_PLAN], [call("set_value", "c1", key="go-live.date", value="2027-01-02")], [call("ask_customer", "c2", **ASK)])
+    model = ScriptedChat([JSON_PLAN], [call("set_value", "c1", key="go-live.date", value="2027-01-02", kind="update")], [call("ask_customer", "c2", **ASK)])
     turn = Turn(Agent(ledger, summaries(), model, planning("never"), None, NO_COMPOSE), "Move the date to January 2.")
     events = [e async for e in turn.events()]
     assert turn.trace == [Stage.START, Stage.EXPLORE, Stage.SHOW, Stage.RUN, Stage.FINISH, Stage.DONE]
@@ -235,7 +235,7 @@ async def test_a_card_called_while_a_plan_runs_ends_the_turn_and_the_answer_is_r
 
 
 async def test_prose_after_an_ambiguous_refusal_is_replaced_by_a_card_code_builds(ledger):
-    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02")],
+    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02", kind="update")],
                          ["Which date do you mean: the go-live, the migration or the selection date?"])
     events = await run_chat(ledger, summaries(), model, "Move the date to January 2.")
     done = events[-1]["message"]
@@ -246,7 +246,7 @@ async def test_prose_after_an_ambiguous_refusal_is_replaced_by_a_card_code_build
 
 
 async def test_calls_that_kept_failing_end_in_the_same_card(ledger):
-    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02")],
+    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02", kind="update")],
                          [call("ask_customer", "c2", **{**ASK, "options": ["go-live.date", "demo.date"]})], ["Sorry."])
     events = await run_chat(ledger, summaries(), model, "Move the date to January 2.")
     assert events[-1]["message"]["text"] == SAFETY_QUESTION and len(events[-1]["message"]["ask"]["options"]) == 4
@@ -268,11 +268,11 @@ async def test_no_card_without_an_ambiguous_refusal(ledger):
 async def test_a_picked_key_is_named_so_set_value_goes_through_for_it_alone(ledger):
     ctx = ctx_for(ledger, "That one.")
     with pytest.raises(ToolError, match="Ambiguous"):
-        await use(ctx, "set_value", key="go-live.date", value="2027-01-02")
+        await use(ctx, "set_value", key="go-live.date", value="2027-01-02", kind="update")
     ctx.chosen.add("go-live.date")
-    assert (await use(ctx, "set_value", key="go-live.date", value="2027-01-02"))["new"] == "2027-01-02"
+    assert (await use(ctx, "set_value", key="go-live.date", value="2027-01-02", kind="update"))["new"] == "2027-01-02"
     with pytest.raises(ToolError, match="Ambiguous"):  # a sibling is still checked as before
-        await use(ctx, "set_value", key="migration.date", value="2027-01-02")
+        await use(ctx, "set_value", key="migration.date", value="2027-01-02", kind="update")
 
 
 async def asked_once(ledger, **kw):
@@ -295,7 +295,7 @@ async def test_the_next_turn_is_told_what_was_picked_and_may_set_the_picked_valu
 
 async def test_a_typed_answer_is_handled_as_before(ledger):
     await asked_once(ledger)
-    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02")], ["Which one?"])
+    model = ScriptedChat([call("set_value", "c1", key="go-live.date", value="2027-01-02", kind="update")], ["Which one?"])
     await run_chat(ledger, summaries(), model, "That one.")
     assert not any("The customer picked" in json.dumps(m) for m in model.seen[0])
 
