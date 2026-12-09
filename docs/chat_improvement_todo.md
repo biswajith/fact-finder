@@ -120,6 +120,22 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
 - **Case:** none yet. Add `bid-metadata-due` and `bid-metadata-documents` to `evals/chat/durham.yaml` and a Bids-page one;
   running them costs model tokens, so ask first.
 
+### C9. A spreadsheet and CSV from the chat (asked 2026-12-08)
+
+- **What the user wants:** ask the chat for a spreadsheet or a CSV ("give me the pass/fail conditions as a spreadsheet")
+  and get a file to download, as the calendar tool gives an .ics (DECISIONS 9.45).
+- **What exists:** the `table` tool (DECISIONS 9.39) already makes a checked, stored table from facts; the matrix exports
+  to Excel (`matrix/export.py`, openpyxl); the facts list exports to CSV (`GET /api/bids/{bid}/facts.csv`). Nothing turns
+  a chat table into a file.
+- **Simple version first:** no new model step. A stored chat table gets two downloads, CSV and Excel (`.xlsx`), built by
+  code from the stored rows, with a column for each row's fact IDs and source. The `table` tool's text says the customer
+  can download it, and the table's marker in the reply shows the two buttons.
+- **Bigger version, only if the simple one is not enough:** a `spreadsheet` tool that writes several sheets in one file
+  (one per table), or any columns the customer asks for.
+- **Open questions:** should the file keep internal citations (deal notes, calls, `visibility: internal`) or drop them
+  like the buyer-facing matrix? Does a file go out of date with its table (the table's fingerprint), and say so?
+- **Case:** none yet. Add one to `evals/chat/durham.yaml`; a model run, so ask first.
+
 ## Built, waiting on the owner
 
 The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only what is left is here.
