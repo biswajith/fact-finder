@@ -252,6 +252,7 @@ checked before it makes a path (`api/deps.py`).
 | `GET /bids/{bid}/chat/calendars/{id}` | A calendar the chat stored, as checked: what a `[[calendar:ID]]` line shows (an estimated event, counted from a time after another, has `estimated`, `after` and `offset`, and shows as `about <date>` with `Estimated: <offset> after <after>`) |
 | `GET /bids/{bid}/chat/calendars/{id}/file` | The same calendar as an .ics file to download |
 | `GET /bids/{bid}/chat/tables/{id}` | A table written for an Overview widget, as checked: its columns, rows with their facts, and the facts in no row |
+| `GET /bids/{bid}/chat/tables/{id}/file` | The same table as a CSV file to download (its columns and a Sources column of fact IDs, every row; the table block's "Download CSV") |
 | `GET /bids/{bid}/report` | The developer report: each document's calls and tokens, the build, the summaries' cost |
 | any other path | The built frontend |
 

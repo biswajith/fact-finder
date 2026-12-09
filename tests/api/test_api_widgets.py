@@ -265,3 +265,12 @@ async def test_the_cards_the_assistant_planned_name_their_kind_and_the_changes_c
     assert widgets["buyer_told"]["fact_count"] == 2 and widgets["changed"]["fact_count"] == 1
     r = await c.post(f"/api/bids/b3/widgets/{widgets['changed']['id']}/write")  # counted from the ledger: nothing to write
     assert r.status_code == 400
+
+
+async def test_a_chat_table_downloads_as_a_csv_file(app, c, root):
+    tid = _chat_table(root)
+    file = await c.get(f"{BID}/chat/tables/{tid}/file")
+    assert file.status_code == 200 and file.headers["content-type"] == "text/csv; charset=utf-8"
+    assert file.headers["content-disposition"] == 'attachment; filename="deadlines.csv"'
+    assert file.content.decode("utf-8") == '\ufeff"Deadline","Date","Sources"\r\n"Bids","March 3","f_d1"\r\n"Questions","March 1","f_d3"\r\n'
+    assert (await c.get(f"{BID}/chat/tables/t_0000000000/file")).status_code == 404

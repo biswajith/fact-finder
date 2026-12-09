@@ -10,9 +10,12 @@ out. Stored with the chat's write-ups and charts, under `chat/tables`.
 from __future__ import annotations
 
 import asyncio
+import csv
 import hashlib
+import io
 import json
 import re
+import unicodedata
 from collections.abc import Sequence
 from datetime import datetime, timezone
 
@@ -121,3 +124,32 @@ def stored_table(paths: BidPaths, table_id: str) -> Rec | None:
         return None
     raw = read_json_or(paths.table(table_id), None)
     return raw if isinstance(raw, dict) else None
+
+
+_NUMBER = re.compile(r"-\s?[£$€]?\d[\d,]*(\.\d+)?\s?%?")
+
+
+def _safe_cell(cell: str) -> str:
+    """A cell a spreadsheet will not run as a formula: one starting with `=`, `+` or `@`, or with `-` when it is not a
+    number ("-5%" and "-12.5" are numbers), gets a leading `'` (DECISIONS 9.39)."""
+    if cell.startswith(("=", "+", "@")) or (cell.startswith("-") and not _NUMBER.fullmatch(cell)):
+        return "'" + cell
+    return cell
+
+
+def table_csv(table: Rec) -> str:
+    """A stored table as a CSV file's text: its columns and a Sources column of fact IDs, every cell quoted, every row, UTF-8 with a BOM
+    (so Excel reads accents), CRLF lines."""
+    out = io.StringIO()
+    writer = csv.writer(out, quoting=csv.QUOTE_ALL, lineterminator="\r\n")
+    writer.writerow([_safe_cell(c) for c in [*strs(table, "columns"), "Sources"]])
+    for r in recs(table, "rows"):
+        writer.writerow([_safe_cell(c) for c in [*strs(r, "cells"), "; ".join(strs(r, "fact_ids"))]])
+    return "\ufeff" + out.getvalue()
+
+
+def csv_name(table: Rec) -> str:
+    """The download's file name: the title as an ASCII slug, `table.csv` when none is left."""
+    ascii_title = unicodedata.normalize("NFKD", text(table, "title")).encode("ascii", "ignore").decode()
+    slug = re.sub(r"[^a-z0-9]+", "-", ascii_title.lower()).strip("-")
+    return f"{slug or 'table'}.csv"

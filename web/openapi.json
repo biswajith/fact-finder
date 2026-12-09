@@ -7441,6 +7441,53 @@
         "summary": "Table"
       }
     },
+    "/api/bids/{bid}/chat/tables/{table_id}/file": {
+      "get": {
+        "description": "The table as a CSV file (columns and a Sources column of fact IDs), to open in a spreadsheet.",
+        "operationId": "table_file_api_bids__bid__chat_tables__table_id__file_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "table_id",
+            "required": true,
+            "schema": {
+              "title": "Table Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Table File"
+      }
+    },
     "/api/bids/{bid}/chat/timing": {
       "get": {
         "description": "Where the chat's time and dollars went, by stage: every session of the bid combined, or with `session_id` that one\nsession, with the same for each of its turns.",

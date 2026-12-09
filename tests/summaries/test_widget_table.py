@@ -91,3 +91,18 @@ def test_a_row_may_cite_a_change_and_one_giving_the_replaced_value_is_dropped():
     kept, dropped = T.check_rows(rows, facts, [change])
     assert kept == [{"cells": ["Liability", "$2,000,000"], "fact_ids": ["f_1"],
                      "changes": [{"kind": "value", "ref": "cover.limit", "label": "Cover limit: $1,000,000 → $2,000,000"}]}] and dropped == 1
+
+
+def test_a_table_as_csv_quotes_every_cell_adds_sources_and_guards_formulas():
+    table = {"title": "Limits, 2027", "columns": ["Item", "Change"],
+             "rows": [{"cells": ["=SUM(A1)", "-5%"], "fact_ids": ["f_1", "f_2"]},
+                      {"cells": ['say "hi"', "-12.5"], "fact_ids": ["f_3"]},
+                      {"cells": ["+1 call", "@home"], "fact_ids": []},
+                      {"cells": ["-all", "café"], "fact_ids": ["f_4"]}]}
+    assert T.table_csv(table) == (
+        '\ufeff"Item","Change","Sources"\r\n'
+        '"\'=SUM(A1)","-5%","f_1; f_2"\r\n'
+        '"say ""hi""","-12.5","f_3"\r\n'
+        '"\'+1 call","\'@home",""\r\n'
+        '"\'-all","café","f_4"\r\n')
+    assert T.csv_name(table) == "limits-2027.csv" and T.csv_name({"title": "Écart"}) == "ecart.csv" and T.csv_name({"title": "!!"}) == "table.csv"

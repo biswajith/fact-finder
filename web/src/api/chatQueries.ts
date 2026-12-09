@@ -54,6 +54,7 @@ export const useCalendar = (bid: string, calendarId: string) =>
 
 /** Where the calendar's .ics file is downloaded from. */
 export const calendarFileUrl = (bid: string, calendarId: string): string => `/api/bids/${bid}/chat/calendars/${calendarId}/file`;
+export const tableFileUrl = (bid: string, tableId: string): string => `/api/bids/${bid}/chat/tables/${tableId}/file`;
 
 /** A response outline the chat built, as the server stored it. Its parts never change, but whether its questions can still be answered does: it is refetched when a chat turn ends. */
 /** One stored outline; null when it is gone (the bid's outlines were cleared). */

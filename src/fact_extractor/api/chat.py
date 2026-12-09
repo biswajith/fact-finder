@@ -19,7 +19,7 @@ from ..domain.records import Rec, text
 from .deps import BidDep, Config, LedgerDep, Svc
 from ..ledger import BadRequest, NotFound
 from ..store.layout import BidPaths
-from ..summaries.table import stored_table
+from ..summaries.table import csv_name, stored_table, table_csv
 from ..summaries.writeup import stored_writeup
 from .wire import (CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob)
 
@@ -116,6 +116,16 @@ async def table(bid: BidDep, *, table_id: str) -> WrittenTableView:
     if found is None:
         raise NotFound(f"no table {table_id}")
     return WrittenTableView.model_validate({k: v for k, v in found.items() if k != "prompt"})  # which wording: not in the API
+
+
+@router.get("/api/bids/{bid}/chat/tables/{table_id}/file")
+async def table_file(bid: BidDep, *, table_id: str) -> Response:
+    """The table as a CSV file (columns and a Sources column of fact IDs), to open in a spreadsheet."""
+    found = stored_table(bid.paths, table_id)
+    if found is None:
+        raise NotFound(f"no table {table_id}")
+    return Response(table_csv(found).encode("utf-8"), media_type="text/csv; charset=utf-8",
+                    headers={"Content-Disposition": f'attachment; filename="{csv_name(found)}"'})
 
 
 @router.get("/api/bids/{bid}/chat/charts/{chart_id}")
