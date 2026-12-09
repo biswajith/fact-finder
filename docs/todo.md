@@ -42,6 +42,15 @@ File: `web/src/home/HomePage.tsx`.
   `lib/calendarView.ts`, `chat/CalendarBlock.tsx`.
 - **Chat rule 19:** "a CSV file or a spreadsheet" leads to the `table` tool. `prompts/system.md`, `prompts/tools.md`.
 
+- Built so far (2026-12-09): P1 bid record (ff84dc3), P2 list_bids due source and today (8491fb1), P3 get_bid and
+  rule 23 (1db89d2), P5 CSV download (f2f18f5), P8 month grid (8d4afbc). P2's run passed: the Bids-page chat said
+  Durham is due 10 June 2024, 2:00 p.m. ET, "from its documents", with the fact cited.
+- **P3's Durham run failed (eval case `bid-metadata-due`, one run):** the answer was right ("June 10, 2024 at 2:00
+  p.m. ET", from the RFP cover page and Section 3.15, cited), but the chat called search, get_values, get_fact and
+  list_conflicts, not get_bid. The explore step picked the values tool for a due-date question. To look at: whether
+  rule 23 or the GET_BID text should say a due date asked about the bid goes to get_bid, or whether get_values is an
+  acceptable route (then the case should accept either).
+
 ### F3. "Read as" role lock on the Overview
 
 - (Title and problem not legible.) Fix: "Back to the assistant's layout" now sets `standard: false` and
