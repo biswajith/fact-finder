@@ -291,6 +291,10 @@ among the searched rows; a term in the fact line counts a quarter more; the sect
 with each row; rows under a quarter of the best score are left out. 10 hits for one query, 6 each for several, 50 for a
 section. The consistency check ranks a new fact's neighbours with the same function.
 
+### The conflict-decision run
+
+A customer's answer to a conflict (own words, or a pick that leaves other facts stating the losing value) is applied by a headless turn (`conflict_spec.conflict_spec`, given an `Answer`: picks, own words, choice, run ID; DECISIONS 7.38, 9.38): its own system prompt (`prompts/conflict-decision.md`), a message written by code (`conflict_message.message`), no plan, and only `search`, `get_fact`, `get_values`, `about`, `list_conflicts`, `edit_fact`, `add_fact`, `delete_fact` and `set_value` (`CONFLICT_TOOLS`). It cannot resolve, raise or ask. What it writes is tagged with the answer's `choice` and the run's ID, a write is refused once the answer is taken back, and its last line is `APPLIED` or `NOT APPLIED: <reason>` (`conflict_message.closing`). Its tool notes name only tools it was offered.
+
 ### Guards
 
 Each is a rule added after the model got it wrong (`guards.py`, `tools_plan.py`):

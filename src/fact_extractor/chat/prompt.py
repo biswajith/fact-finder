@@ -31,6 +31,9 @@ WRAP_UP = load(_pkg, "prompts/wrap-up.md")
 # Added to the system prompt of a headless turn that writes an Overview card (`headless.py`).
 CARD_TURN = load(_pkg, "prompts/card-turn.md")
 
+# The system prompt of the headless turn that applies a customer's answer to a conflict (`conflict_spec.py`, DECISIONS 9.52).
+CONFLICT_DECISION = load(_pkg, "prompts/conflict-decision.md")
+
 
 def system_prompt() -> str:
     """Static: nothing here changes when facts, conflicts or summaries change, so the API can cache it."""

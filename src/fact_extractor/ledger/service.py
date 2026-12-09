@@ -12,6 +12,7 @@ are never touched. Rules kept (DECISIONS 9.1, 9.1, 7.15):
 
 from __future__ import annotations
 
+import copy
 import threading
 from collections.abc import Callable, Mapping, Sequence
 from pathlib import Path
@@ -60,6 +61,15 @@ class Ledger:
         self.cite = BidCiter(bid)
         self._base: tuple[Stamp, list[Rec]] | None = None
         self._state: tuple[tuple[Stamp, ...], State] | None = None
+        self._tag: tuple[str, str] = ("", "")  # (choice, run) a tagging view stamps on the changes it writes
+
+    def tagging(self, choice: str, run: str) -> Ledger:
+        """A view of this ledger (same bid, same lock, same files) whose every add, edit, delete, set value and retire carries
+        the tag `choice` (the ID of the `resolve` entry the answer made) and `run`, so `bid.team.choice_owners` gives them to that
+        answer. The agent run that applies an answer writes through one (F10): nothing it writes can be adopted by another answer."""
+        view = copy.copy(self)
+        view._tag = (choice, run)
+        return view
 
     # --- reading ------------------------------------------------------------------------------
 
@@ -108,7 +118,10 @@ class Ledger:
         return f
 
     def _append(self, new: Sequence[Rec]) -> None:
+        choice, run = self._tag
         for e in new:
+            if (choice or run) and e.get("op") in team.CHOICE_OPS and not e.get("choice") and not e.get("run"):
+                entries.tagged(e, choice=choice, run=run)
             append_jsonl(self.bid.paths.corrections, e)
 
     def _rebuild(self) -> None:

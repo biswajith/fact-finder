@@ -42,10 +42,30 @@ def voice(fact: Rec, docs: Sequence[BidDocument]) -> Rec:
             "speaker": speaker, "side": side, "said": _said(level, label, speaker=speaker, side=side)}
 
 
+def _page(fact: Rec) -> str:
+    """The page of a fact's first citation, as the document numbers it; "" for a fact with no citation."""
+    cites = recs(fact, "citations")
+    if not cites:
+        return ""
+    page = cites[0].get("page")
+    return text(cites[0], "page_label") or (str(page) if isinstance(page, int) else "")
+
+
+def sources(found: Sequence[Rec], state: State) -> list[Rec]:
+    """For each voice whose fact is still in the bid: its document, page, quoted text and who said it (what a conflict card shows)."""
+    out: list[Rec] = []
+    for v in found:
+        fact = state.get(text(v, "fact_id"))
+        if fact is not None:
+            out.append({"fact_id": v["fact_id"], "doc_no": v["doc_no"], "doc_label": v["doc_label"], "page": _page(fact),
+                        "text": text(fact, "text"), "said": v["said"]})
+    return out
+
+
 def voices(conflict: Rec, state: State, manifest: Manifest) -> list[Rec]:
     """One voice for each fact of the conflict that is still in the bid, in the conflict's order."""
     found = [f for i in strs(conflict, "fact_ids") if (f := state.get(i)) is not None]
     return [voice(f, manifest.documents) for f in found]
 
 
-__all__ = ["voice", "voices"]
+__all__ = ["sources", "voice", "voices"]

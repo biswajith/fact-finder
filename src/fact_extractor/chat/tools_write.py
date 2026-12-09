@@ -28,6 +28,22 @@ STALE_NOTE = ("These facts may still state what you just changed. If one says th
               "customer which facts you updated.")
 
 
+STALE_NOTE_RESTRICTED = ("These facts may still state what you just changed. If one says the same thing, update it too in this turn with "
+                         "edit_fact, keeping the rest of its text. If it is unclear whether it should change, leave it and say so in "
+                         "your closing line.")
+OPEN_CONFLICT_NOTE_RESTRICTED = "An open conflict covers these facts: leave it as it is and say so in your closing line."
+
+
+def offers(ctx: Ctx, name: str) -> bool:
+    """Whether the tool can be called in this turn: the chat offers every tool; a headless turn only the ones it lists. A note that
+    sends the model to a tool must check this (DECISIONS 9.38): a note naming a tool that is not offered is refused when followed."""
+    return ctx.offered is None or name in ctx.offered
+
+
+def open_conflict_note(ctx: Ctx) -> str:
+    return OPEN_CONFLICT_NOTE if offers(ctx, "resolve_conflict") else OPEN_CONFLICT_NOTE_RESTRICTED
+
+
 def dump(model: BaseModel) -> Rec:
     """The arguments of a model as plain data, without the fields that were not given."""
     raw: Json = model.model_dump(exclude_none=True)
@@ -48,7 +64,7 @@ async def edit_fact_tool(ctx: Ctx, a: EditFactArgs) -> Rec:
         found = await check_fact(ctx.ledger, ctx.checker, f, source="chat", tlog=ctx.tlog, kind="edited", raise_conflicts=False)
         if found.get("may_be_out_of_date"):
             out["may_be_out_of_date"] = found["may_be_out_of_date"]
-            out["note"] = STALE_NOTE
+            out["note"] = STALE_NOTE if offers(ctx, "raise_conflict") else STALE_NOTE_RESTRICTED
         elif found.get("check_skipped"):
             out["check_skipped"] = found["check_skipped"]
     return out
@@ -73,7 +89,7 @@ async def add_fact_tool(ctx: Ctx, a: AddFactArgs) -> Rec:
         raise ToolError(f"no source unit {', '.join(unknown)}; cite units as d<no>:<unit ID>, as get_fact shows them")
     f = ctx.ledger.add(dump(a), source="chat")
     out: Rec = {"ok": True, "fact": points.brief(f)}
-    found = await check_fact(ctx.ledger, ctx.checker, f, source="chat", tlog=ctx.tlog)
+    found = await check_fact(ctx.ledger, ctx.checker, f, source="chat", tlog=ctx.tlog, raise_conflicts=offers(ctx, "raise_conflict"))
     raised = strs(found, "conflicts_raised")
     if raised:
         ctx.conflict_ids.extend(raised)
@@ -173,9 +189,13 @@ def refuse_if_ambiguous(ctx: Ctx, state: State, key: str) -> None:
     if not others:
         return
     listed = others[:12]
+    shown = "; ".join(f"{v['key']} = {v['value']}" for v in listed)
+    if not offers(ctx, "ask_customer"):
+        raise ToolError("Ambiguous: the customer did not name which of these values to change. Change nothing for this key and say so "
+                        "in your closing line. The values: " + shown)
     ctx.ambiguous_keys = [text(v, "key") for v in listed]
     raise ToolError("Ambiguous: the customer did not name which of these values to change. Change nothing. Call ask_customer "
-                    "with kind \"value\" and these keys: " + "; ".join(f"{v['key']} = {v['value']}" for v in listed))
+                    "with kind \"value\" and these keys: " + shown)
 
 
 async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
@@ -199,7 +219,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     open_conflicts = [c["id"] for c in state.conflicts if c["status"] == "open" and set(strs(c, "fact_ids")) & behind]
     if open_conflicts and a.kind == "decision":
         out["open_conflicts"] = open_conflicts
-        out["note"] = (text(out, "note") + " " + OPEN_CONFLICT_NOTE).strip()
+        out["note"] = (text(out, "note") + " " + open_conflict_note(ctx)).strip()
     return out
 
 
