@@ -117,7 +117,7 @@ async def test_an_open_conflict_holding_an_item_is_linked_and_a_resolved_one_dro
         assert (link.id, link.title, link.internal, link.labels, link.parts) == ("q:f_q1", "Due date is given twice", False, ["R1"], ["S1", "S2"])
         file = (await c.get(f"{BID}/chat/outlines/{oid}/outline.md")).text
         assert file == "# Outline\n\nText\n\n## Open conflicts\n\n- R1 (S1, S2): in an open conflict: Due date is given twice (q:f_q1)\n"
-        assert (await c.post(f"{BID}/conflicts/q:f_q1/resolve", json={"option": 1})).status_code == 200
+        assert (await c.post(f"{BID}/conflicts/q:f_q1/answer", json={"options": [1]})).status_code == 200
         assert (await view()).conflicts == [] and (await view()).id == oid
         assert (await c.get(f"{BID}/chat/outlines/{oid}/outline.md")).text == "# Outline\n\nText\n"
         assert len(list(Bid(Layout(root), "b1").paths.outlines.glob("o_*.json"))) == 1  # the outline was not made again

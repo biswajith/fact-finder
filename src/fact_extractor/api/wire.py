@@ -107,11 +107,6 @@ class ReasonIn(Wire):
     reason: str | None = None
 
 
-class ResolveIn(Wire):
-    option: int | None = None
-    text: str | None = None
-
-
 class AnswerIn(Wire):
     """An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words."""
 
@@ -158,10 +153,19 @@ class OutlineChoiceIn(Wire):
     option: str
 
 
+class ConflictChoiceIn(Wire):
+    """The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked and the own words, if any."""
+
+    conflict_id: str
+    options: list[int]
+    text: str | None = None
+
+
 class ChatIn(Wire):
     message: str
     choice: ChoiceIn | None = None
     outline_choice: OutlineChoiceIn | None = None  # not together with `choice`
+    conflict_choice: ConflictChoiceIn | None = None  # not together with the others
 
 
 class HomeChatIn(Wire):

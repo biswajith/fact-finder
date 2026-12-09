@@ -16,8 +16,10 @@ import json
 from collections.abc import Iterable, Mapping
 from dataclasses import dataclass
 
+from ..domain import words
 from ..domain.records import Rec, flag, rec_list, text
 from ..domain.types import Json
+from .errors import BadRequest
 
 ASK = "ask"
 SOURCE = "source"
@@ -89,3 +91,23 @@ def clashes(conflict: Mapping[str, Json], picks: Iterable[int]) -> list[Clash]:
 def all_clashes(conflict: Mapping[str, Json]) -> list[Clash]:
     """The clashing pairs among all the options: what the card shows before anything is picked."""
     return clashes(conflict, range(len(rec_list(conflict.get("options")))))
+
+
+def clash_sentence(conflict: Mapping[str, Json], found: Iterable[Clash]) -> str:
+    """The clashing pairs in words: "Use the first and Keep both (why); ..." (the labels of the options, then the reason)."""
+    opts = rec_list(conflict.get("options"))
+    return "; ".join(f"{text(opts[x.a], 'label')} and {text(opts[x.b], 'label')} ({words.clash_reason(x.why)})" for x in found)
+
+
+def checked_picks(conflict: Mapping[str, Json], options: list[int]) -> list[Clash]:
+    """The pairs among the picked options that clash, once the picks are checked. BadRequest, with what was wrong, for an option outside
+    the conflict's, one given twice, or an exclusive one ("Ask the buyer") sent with others."""
+    opts = rec_list(conflict.get("options"))
+    if any(not 0 <= i < len(opts) for i in options):
+        raise BadRequest(f"option must be between 0 and {len(opts) - 1}")
+    if len(set(options)) != len(options):
+        raise BadRequest("an option was given twice")
+    alone = [i for i in exclusive(conflict) if i in options]
+    if alone and len(options) > 1:
+        raise BadRequest(f'"{text(opts[alone[0]], "label")}" stands alone: send it without the other options')
+    return clashes(conflict, options)

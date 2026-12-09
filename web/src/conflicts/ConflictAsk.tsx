@@ -4,7 +4,8 @@ import { Link } from 'react-router';
 import { useAnswer, useReopen } from '../api/conflictQueries';
 import type { Conflict } from '../api/types';
 import { FactLink } from '../facts/FactLink';
-import { answerOf, answerState, askedTag, isOpen, leadOf, originLabel, togglePick, wouldClash } from '../lib/conflictsView';
+import { answerOf, answerState, askedTag, isOpen, leadOf, originLabel, talkChoice, talkMessage, togglePick, wouldClash } from '../lib/conflictsView';
+import { useOutlineChat } from '../outline/ChangeBox';
 import { Chip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
 import styles from './ConflictAsk.module.css';
@@ -56,8 +57,10 @@ function AnswerForm({ bid, c }: { bid: string; c: Conflict }) {
   const answer = useAnswer(bid);
   const [picks, setPicks] = useState<number[]>([]);
   const [own, setOwn] = useState('');
+  const chat = useOutlineChat();
   const state = answerState(c, picks, own);
   const send = () => answer.mutate({ id: c.id, body: { options: picks, text: own.trim() || null } });
+  const talk = () => chat.say(talkMessage(c, picks, own), { conflict_choice: talkChoice(c, picks, own) });
   return (
     <>
       <Answers c={c} picks={picks} busy={answer.isPending} onPicks={setPicks} />
@@ -65,7 +68,12 @@ function AnswerForm({ bid, c }: { bid: string; c: Conflict }) {
         <TextField aria-label="Answer in your own words" value={own} onChange={setOwn} placeholder="Or answer in your own words" width="100%" />
         <Button variant="primary" isDisabled={answer.isPending || !state.canAnswer} onPress={send}>Answer</Button>
       </div>
-      {state.talkItThrough && <p className={styles.clash} role="status">These answers cannot be given together, so nothing is recorded. {state.clash}</p>}
+      {state.talkItThrough && (
+        <div className={styles.talk}>
+          <p className={styles.clash} role="status">These answers cannot be given together, so nothing is recorded. {state.clash}</p>
+          <Button variant="accent" isDisabled={chat.sending || chat.noKey} onPress={talk}>Talk it through in the chat</Button>
+        </div>
+      )}
       {answer.error && <InlineError title="The answer was not saved" error={answer.error} />}
     </>
   );

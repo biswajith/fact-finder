@@ -1,5 +1,6 @@
 // The Conflicts page's lists: the origins (where a conflict came from), the filters, and a settled conflict's answer in words.
 import type { Conflict } from '../api/types';
+import type { ConflictChoice } from './chatEvents';
 
 export const ORIGINS: { key: string; label: string }[] = [
   { key: 'check', label: 'Check' },
@@ -92,7 +93,7 @@ export function clashSentence(c: Pick<Conflict, 'clashes' | 'options'>, picks: n
 export interface AnswerState {
   /** Answer can be pressed: something is picked or written, and the picks do not clash. */
   canAnswer: boolean;
-  /** The picks clash: the card says why and records nothing. Handing this over to the chat is WP5; the card shows no button for it yet. */
+  /** The picks clash: the card says why, records nothing, and offers to talk it through in the chat. */
   talkItThrough: boolean;
   clash: string;
 }
@@ -104,3 +105,16 @@ export function answerState(c: Pick<Conflict, 'clashes' | 'options'>, picks: num
 
 /** "Asked the buyer" on a conflict that was asked and is still open; else ''. */
 export const askedTag = (c: Pick<Conflict, 'asked' | 'status'>): string => (c.asked && isOpen(c) ? 'Asked the buyer' : '');
+
+const listed = (labels: string[]): string => (labels.length < 2 ? labels.join('') : `${labels.slice(0, -1).join(', ')} and ${labels[labels.length - 1]}`);
+
+/** What the customer says to the chat when picks clash and they want to talk it through (written by code, never by a model). */
+export function talkMessage(c: Pick<Conflict, 'title' | 'clashes' | 'options'>, picks: number[], own: string): string {
+  const picked = listed(picks.map((p) => `"${c.options[p]?.label ?? ''}"`));
+  const why = pickClashes(c, picks).map((x) => x.reason).join(' ');
+  const words = own.trim() ? ` My own words: "${own.trim()}".` : '';
+  return `I picked ${picked} on "${c.title}"; they clash: ${why}${words} What should I do?`;
+}
+
+/** The picks sent with that message, so the server need not read them from the words. */
+export const talkChoice = (c: Pick<Conflict, 'id'>, picks: number[], own: string): ConflictChoice => ({ conflict_id: c.id, options: picks, text: own.trim() || null });

@@ -152,7 +152,10 @@ question, the reason in words, where each fact is stated (document, page, the qu
 a line on what it changes. Several answers may be picked; "Ask the buyer" stands alone (picking it clears the others and picking
 another clears it). A toggle that would clash with a pick already made says so under it (the server's `clashes`). Answer sends the
 picks and/or the own-words box to `POST .../answer`; it is on once something is picked or written and the picks do not clash. When
-they clash, the card says why and records nothing (the "Talk it through in the chat" hand-over is not built yet: no button). A 400 or
+they clash, the card says why, records nothing and shows "Talk it through in the chat": it opens the chat dock (`?chat=1`) and sends a message written by code
+(`talkMessage`: "I picked "A" and "B" on "<title>"; they clash: <reasons> What should I do?", with any own words) with
+`conflict_choice: {conflict_id, options, text}` in the POST body (CHAT.md section on the outline card's click); the button is off while a turn
+runs or when the server has no API key. The same button in a card drawn inside the chat sends into that chat. A 400 or
 409 sentence from the server shows under the card. "Ask the buyer" keeps the conflict open, tagged "Asked the buyer". A resolved
 conflict can be reopened ("Reopen"), which takes its changes back. The logic is in `lib/conflictsView.ts`. The chat's own question
 card (`AskCard`) is unchanged.
@@ -229,7 +232,7 @@ checked before it makes a path (`api/deps.py`).
 | `POST /bids/{bid}/matrix/draft` | Ask the model for the blocks and places still missing (`fresh` asks every step again). Spends tokens |
 | `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include or answer), a ledger `matrix` entry |
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
-| `POST /bids/{bid}/conflicts/{id}/resolve`, `/answer`, `/reopen` | `resolve`: one option (`option`) or own words (`text`). `answer`: several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked` and `picks` |
+| `POST /bids/{bid}/conflicts/{id}/answer`, `/reopen` | `answer`: one or several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked` and `picks` |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
 | `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |

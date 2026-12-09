@@ -1159,6 +1159,16 @@
               }
             ]
           },
+          "conflict_choice": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictChoiceIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "message": {
             "title": "Message",
             "type": "string"
@@ -1633,6 +1643,40 @@
           "reason"
         ],
         "title": "ClashView",
+        "type": "object"
+      },
+      "ConflictChoiceIn": {
+        "additionalProperties": false,
+        "description": "The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked and the own words, if any.",
+        "properties": {
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "options"
+        ],
+        "title": "ConflictChoiceIn",
         "type": "object"
       },
       "ConflictSourceView": {
@@ -5111,35 +5155,6 @@
         "title": "ReportView",
         "type": "object"
       },
-      "ResolveIn": {
-        "additionalProperties": false,
-        "properties": {
-          "option": {
-            "anyOf": [
-              {
-                "type": "integer"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Option"
-          },
-          "text": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Text"
-          }
-        },
-        "title": "ResolveIn",
-        "type": "object"
-      },
       "SessionDetail": {
         "additionalProperties": false,
         "properties": {
@@ -7727,7 +7742,7 @@
         "summary": "Get Chat"
       },
       "post": {
-        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,\nplan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on\nan option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.",
+        "description": "One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,\nplan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on\nan option of an open question of the bid's latest outline; `conflict_choice` hands over picks of an open conflict that clash (the conflict, the\noption indexes, own words if any) to talk through: nothing is recorded. A click on anything else is refused with 400, and so are two kinds together.",
         "operationId": "post_chat_api_bids__bid__chat_post",
         "parameters": [
           {
@@ -8551,64 +8566,6 @@
           }
         },
         "summary": "Reopen"
-      }
-    },
-    "/api/bids/{bid}/conflicts/{conflict_id}/resolve": {
-      "post": {
-        "operationId": "resolve_api_bids__bid__conflicts__conflict_id__resolve_post",
-        "parameters": [
-          {
-            "in": "path",
-            "name": "conflict_id",
-            "required": true,
-            "schema": {
-              "title": "Conflict Id",
-              "type": "string"
-            }
-          },
-          {
-            "in": "path",
-            "name": "bid",
-            "required": true,
-            "schema": {
-              "title": "Bid",
-              "type": "string"
-            }
-          }
-        ],
-        "requestBody": {
-          "content": {
-            "application/json": {
-              "schema": {
-                "$ref": "#/components/schemas/ResolveIn"
-              }
-            }
-          },
-          "required": true
-        },
-        "responses": {
-          "200": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/ConflictView"
-                }
-              }
-            },
-            "description": "Successful Response"
-          },
-          "422": {
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            },
-            "description": "Validation Error"
-          }
-        },
-        "summary": "Resolve"
       }
     },
     "/api/bids/{bid}/documents": {

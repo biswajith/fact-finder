@@ -47,7 +47,7 @@ from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
 from .log import TurnLog
 from .plan import (
-    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, outline_picked_prompt, pending_plan, picked_prompt,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, conflict_picked_prompt, outline_picked_prompt, pending_plan, picked_prompt,
     shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
@@ -123,7 +123,7 @@ def _report_ids(reply: Rec) -> Rec:
 class Turn:
     """One customer message, from START to DONE. `trace` lists the stages it went through."""
 
-    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | None = None) -> None:
+    def __init__(self, agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None) -> None:
         self.agent = agent
         self.user_text = user_text
         self.choice = choice  # the button of the chat's own card (or of an outline's open question) this message clicks
@@ -180,9 +180,13 @@ class Turn:
                          effort, pending, asked)
 
     def _outline_click(self, tlog: TurnLog) -> list[ChatMessage]:
-        """The note that tells the model which button of an outline's open question was clicked; none for any other message. The API
-        checked the click; a bad one fails here too."""
+        """The note that tells the model which button of an outline's open question was clicked, or which clashing picks of a conflict the
+        customer handed over; none for any other message. The API checked it; a bad one fails here too."""
         click = self.choice
+        if isinstance(click, card.ConflictChoice):
+            conflict, clashes = card.conflict_clash(self.agent.ledger.state(), click)
+            tlog.log("conflict_choice", conflict_id=click.conflict_id, options=list(click.options))
+            return [system_msg(conflict_picked_prompt(conflict, click.options, clashes, words=click.words))]
         if not isinstance(click, card.OutlineChoice):
             return []
         question, option = clicked(self.agent.ledger.bid.paths, click)
@@ -435,7 +439,7 @@ class Turn:
         yield {"type": "done", "message": reply}
 
 
-async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | None = None) -> AsyncIterator[Rec]:
+async def chat(agent: Agent, user_text: str, choice: card.Choice | card.OutlineChoice | card.ConflictChoice | None = None) -> AsyncIterator[Rec]:
     """Handle one customer message (a click on a card's button, when `choice` is given); yield the stream events (text, tool,
     progress, outline_build, plan, changed, conflict, error, done)."""
     async for event in Turn(agent, user_text, choice).events():

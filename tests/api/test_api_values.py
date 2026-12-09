@@ -69,7 +69,7 @@ async def test_setting_a_value_settles_it_and_undo_takes_it_back(dc):
 
 async def test_choosing_an_option_of_the_conflict_sets_the_value_and_reopening_takes_it_back(dc):
     cid = (await value(dc))["conflict"]["id"]
-    done = await dc.post(f"{BASE}/conflicts/{cid}/resolve", json={"option": 1})
+    done = await dc.post(f"{BASE}/conflicts/{cid}/answer", json={"options": [1]})
     assert done.status_code == 200 and done.json()["status"] == "resolved"
     v = await value(dc)
     assert (v["value"], v["status"]) == ("60 full users", "decided") and v["conflict"]["status"] == "resolved"

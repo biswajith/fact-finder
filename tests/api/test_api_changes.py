@@ -49,7 +49,7 @@ async def test_the_feed_is_newest_first_and_names_every_kind_of_change(c):
     await c.patch(f"{BID}/facts/f_b1", json={"text": "County buys", "reason": "customer said so"})
     await c.request("DELETE", f"{BID}/facts/f_r1", json={"reason": "dup"})
     added = (await c.post(f"{BID}/facts", json={"category": "R", "text": "New"})).json()
-    await c.post(f"{BID}/conflicts/q:f_q1/resolve", json={"option": 1})
+    await c.post(f"{BID}/conflicts/q:f_q1/answer", json={"options": [1]})
     log = (await c.get(f"{BID}/changes")).json()
     assert [e["op"] for e in log] == ["resolve", "add", "delete", "edit"]
     assert [e["fact_id"] for e in log[1:]] == [added["fact_id"], "f_r1", "f_b1"] and log[0]["fact_id"] is None
@@ -60,7 +60,7 @@ async def test_the_feed_is_newest_first_and_names_every_kind_of_change(c):
 async def test_undo_a_delete_an_add_and_a_resolve(c):
     await c.delete(f"{BID}/facts/f_r1")
     added = (await c.post(f"{BID}/facts", json={"category": "R", "text": "New"})).json()["fact_id"]
-    await c.post(f"{BID}/conflicts/q:f_q1/resolve", json={"option": 1})
+    await c.post(f"{BID}/conflicts/q:f_q1/answer", json={"options": [1]})
     resolve, add, delete = (await c.get(f"{BID}/changes")).json()
     for entry in (delete, add, resolve):
         assert (await c.post(f"{BID}/changes/{entry['id']}/undo")).json() == {"ok": True}

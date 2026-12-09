@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, answerState, askedTag, clashBetween, filterConflicts, isOpen, leadOf, openCount, originCounts, originLabel, togglePick, wouldClash } from './conflictsView';
+import { answerOf, answerState, askedTag, clashBetween, filterConflicts, isOpen, leadOf, openCount, originCounts, originLabel, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -74,6 +74,14 @@ describe('the ask card', () => {
     const s = answerState(ask, [0, 1], 'words');
     expect(s).toEqual({ canAnswer: false, talkItThrough: true, clash: 'Keep A and Use B: one keeps' });
     expect(answerState(ask, [1, 2], '').clash).toBe('Use B and Use C: same fact');
+  });
+
+  it('writes the message to the chat for picks that clash, with the reasons and any own words', () => {
+    const c = { ...ask, id: 'd:1', title: 'Two dates' } as unknown as Conflict;
+    expect(talkMessage(c, [0, 1], '')).toBe('I picked "Keep A" and "Use B" on "Two dates"; they clash: one keeps What should I do?');
+    expect(talkMessage(c, [0, 1, 2], ' later ')).toBe('I picked "Keep A", "Use B" and "Use C" on "Two dates"; they clash: one keeps same fact My own words: "later". What should I do?');
+    expect(talkChoice(c, [0, 1], '  ')).toEqual({ conflict_id: 'd:1', options: [0, 1], text: null });
+    expect(talkChoice(c, [0, 1], ' later ')).toEqual({ conflict_id: 'd:1', options: [0, 1], text: 'later' });
   });
 
   it('tags an asked conflict only while it is open', () => {

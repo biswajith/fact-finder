@@ -74,7 +74,7 @@ async def test_use_the_documents_on_a_disputed_key_retires_the_team_value_by_the
     assert "more than one value: 2027-01-22 or 2027-01-08" in team["options"][0]["text"]
     async with client(await _app(tmp_path)) as c:
         base = f"/api/bids/{k.bid.bid_id}"
-        assert (await c.post(f"{base}/conflicts/{team['id']}/resolve", json={"option": 0})).status_code == 200
+        assert (await c.post(f"{base}/conflicts/{team['id']}/answer", json={"options": [0]})).status_code == 200
         v = await _value(c, base)
         # the choice retires the team's value and sets none: the documents' own dispute is open again, to choose between them
         assert (v["value"], v["status"], v["earlier"][-1]["retired_by"]) == ("2027-01-22", "needs_review", "the documents")
@@ -98,7 +98,7 @@ async def test_use_the_document_retires_the_team_value_into_its_history_and_the_
     c, base, k = asked
     [team] = k.team()
     [entry] = k.entry("set_value")
-    assert (await c.post(f"{base}/conflicts/{team['id']}/resolve", json={"option": 0})).status_code == 200
+    assert (await c.post(f"{base}/conflicts/{team['id']}/answer", json={"options": [0]})).status_code == 200
     v = await _value(c, base)
     assert (v["value"], v["status"], v["review"]) == ("2027-01-22", "", None)
     assert v["earlier"][-1] == {"value": "2027-01-02", "replaced_at": ADDED, "status": "decided", "entry_id": entry["id"],

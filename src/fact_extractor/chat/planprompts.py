@@ -98,3 +98,6 @@ PICKED_PROMPT = load(_pkg, "prompts/plan-picked.md", slots=("option", "label"))
 
 # What the next message is handed when the customer clicked a button of an open question of an outline.
 OUTLINE_PICKED_PROMPT = load(_pkg, "prompts/plan-outline-picked.md", slots=("outline_id", "question", "finding", "option", "label"))
+
+# What the next message is handed when the customer picked answers of a conflict that clash and wants to talk it through.
+CONFLICT_PICKED_PROMPT = load(_pkg, "prompts/plan-conflict-picked.md", slots=("title", "conflict_id", "clashes", "picked", "words"))

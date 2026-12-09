@@ -199,7 +199,8 @@ export interface paths {
          * Post Chat
          * @description One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,
          *     plan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on
-         *     an option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together.
+         *     an option of an open question of the bid's latest outline; `conflict_choice` hands over picks of an open conflict that clash (the conflict, the
+         *     option indexes, own words if any) to talk through: nothing is recorded. A click on anything else is refused with 400, and so are two kinds together.
          */
         post: operations["post_chat_api_bids__bid__chat_post"];
         /** Clear Chat */
@@ -486,23 +487,6 @@ export interface paths {
         put?: never;
         /** Reopen */
         post: operations["reopen_api_bids__bid__conflicts__conflict_id__reopen_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/bids/{bid}/conflicts/{conflict_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resolve */
-        post: operations["resolve_api_bids__bid__conflicts__conflict_id__resolve_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2032,6 +2016,7 @@ export interface components {
         /** ChatIn */
         ChatIn: {
             choice?: components["schemas"]["ChoiceIn"] | null;
+            conflict_choice?: components["schemas"]["ConflictChoiceIn"] | null;
             /** Message */
             message: string;
             outline_choice?: components["schemas"]["OutlineChoiceIn"] | null;
@@ -2280,6 +2265,18 @@ export interface components {
             reason: string;
             /** Why */
             why: string;
+        };
+        /**
+         * ConflictChoiceIn
+         * @description The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked and the own words, if any.
+         */
+        ConflictChoiceIn: {
+            /** Conflict Id */
+            conflict_id: string;
+            /** Options */
+            options: number[];
+            /** Text */
+            text?: string | null;
         };
         /**
          * ConflictSourceView
@@ -3661,13 +3658,6 @@ export interface components {
             changed: components["schemas"]["ChangeView"][];
             /** Not Made */
             not_made: components["schemas"]["NotMadeView"][];
-        };
-        /** ResolveIn */
-        ResolveIn: {
-            /** Option */
-            option?: number | null;
-            /** Text */
-            text?: string | null;
         };
         /** SessionDetail */
         SessionDetail: {
@@ -5515,42 +5505,6 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ConflictView"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_api_bids__bid__conflicts__conflict_id__resolve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                conflict_id: string;
-                bid: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ResolveIn"];
-            };
-        };
         responses: {
             /** @description Successful Response */
             200: {

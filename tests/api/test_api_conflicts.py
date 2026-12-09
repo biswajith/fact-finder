@@ -1,4 +1,4 @@
-"""The conflicts routes of a bid: list, resolve (by an option or in the customer's own words), errors, and reopen."""
+"""The conflicts routes of a bid: list, answer (by an option or in the customer's own words) and reopen (the answer route's errors: test_api_conflict_answer.py)."""
 
 import pytest
 from apikit import client
@@ -25,8 +25,8 @@ async def test_list(c):
     assert all(o["question"] is False and o["changes"] == [] for o in q["options"])
 
 
-async def test_resolve_with_an_option(c):
-    done = (await c.post(f"{Q}/resolve", json={"option": 1})).json()
+async def test_answer_with_an_option(c):
+    done = (await c.post(f"{Q}/answer", json={"options": [1]})).json()
     assert done["status"] == "resolved" and done["resolution"]["label"] == "Page 5: Term"
     assert done["resolution"]["option"] == 1
     items = (await c.get(f"{BID}/facts")).json()["items"]
@@ -39,18 +39,18 @@ async def test_resolve_with_an_option(c):
     assert [(e["op"], e["source"]) for e in log] == [("resolve", "ui")] and log[0]["conflict_id"] == "q:f_q1"
 
 
-async def test_resolve_with_the_first_option_keeps_the_other_side_out(c):
-    done = (await c.post(f"{Q}/resolve", json={"option": 0})).json()
+async def test_answer_with_the_first_option_keeps_the_other_side_out(c):
+    done = (await c.post(f"{Q}/answer", json={"options": [0]})).json()
     assert done["resolution"]["label"] == "Page 1: Schedule" and done["resolution"]["option"] == 0
     facts = {f["fact_id"]: f for it in (await c.get(f"{BID}/facts")).json()["items"] for f in it["facts"]}
     assert facts["f_q1"]["resolution"]["text"] == "Bids are due March 3."
 
 
-async def test_resolve_in_your_own_words_and_reopen(c):
-    await c.post(f"{Q}/resolve", json={"option": 1})
+async def test_answer_in_your_own_words_and_reopen(c):
+    await c.post(f"{Q}/answer", json={"options": [1]})
     reopened = (await c.post(f"{Q}/reopen")).json()
     assert reopened["status"] == "open" and reopened["resolution"] is None
-    custom = (await c.post(f"{Q}/resolve", json={"text": "March 4"})).json()
+    custom = (await c.post(f"{Q}/answer", json={"text": "March 4"})).json()
     assert custom["resolution"] == {"option": None, "label": "Custom answer", "text": "March 4", "at": custom["resolution"]["at"]}
     assert custom["resolution"]["at"]
     log = (await c.get(f"{BID}/changes")).json()
@@ -59,35 +59,11 @@ async def test_resolve_in_your_own_words_and_reopen(c):
 
 
 async def test_reopen_restores_the_facts(c):
-    await c.post(f"{Q}/resolve", json={"option": 1})
+    await c.post(f"{Q}/answer", json={"options": [1]})
     await c.post(f"{Q}/reopen")
     facts = {f["fact_id"]: f for it in (await c.get(f"{BID}/facts")).json()["items"] for f in it["facts"]}
     assert facts["f_d1"]["status"] == "conflict" and "replaced" not in facts["f_d1"]["flags"]
     assert facts["f_q1"]["resolution"] is None
-
-
-async def test_resolve_errors(c):
-    assert (await c.post(f"{Q}/resolve", json={"option": 5})).json() == {"detail": "option must be between 0 and 1"}
-    assert (await c.post(f"{Q}/resolve", json={"option": -1})).status_code == 400
-    assert (await c.post(f"{Q}/resolve", json={})).json() == {"detail": "choose an option or give a custom answer"}
-    assert (await c.post(f"{Q}/resolve", json={"text": "  "})).status_code == 400
-    assert (await c.post(f"{Q}/resolve", json={"option": "first"})).status_code == 400
-    assert (await c.post(f"{Q}/resolve", json={"option": 0, "zzz": 1})).status_code == 400  # a field it does not know
-    assert (await c.post(f"{Q}/resolve", content=b"nope", headers={"content-type": "application/json"})).status_code == 400
-    assert (await c.post(f"{Q}/resolve")).status_code == 400  # no body
-    assert (await c.post(f"{BID}/conflicts/q:nope/resolve", json={"option": 0})).json() == {"detail": "no conflict q:nope"}
-    assert (await c.get(f"{BID}/conflicts")).json()[0]["status"] == "open"  # nothing was changed
-    assert (await c.get(f"{BID}/changes")).json() == []
-
-
-async def test_resolve_twice_is_a_conflict_until_it_is_reopened(c):
-    await c.post(f"{Q}/resolve", json={"option": 1})
-    r = await c.post(f"{Q}/resolve", json={"option": 0})
-    assert r.status_code == 409 and "reopen" in r.json()["detail"]
-    assert (await c.post(f"{Q}/resolve", json={"text": "x"})).status_code == 409
-    assert (await c.get(f"{BID}/conflicts")).json()[0]["resolution"]["label"] == "Page 5: Term"  # the first answer stands
-    await c.post(f"{Q}/reopen")
-    assert (await c.post(f"{Q}/resolve", json={"option": 0})).status_code == 200
 
 
 async def test_reopen_errors(c):
@@ -97,13 +73,13 @@ async def test_reopen_errors(c):
 
 
 async def test_the_changes_feed_names_the_conflict_and_its_answer(c):
-    await c.post(f"{Q}/resolve", json={"option": 1})
+    await c.post(f"{Q}/answer", json={"options": [1]})
     [entry] = (await c.get(f"{BID}/changes")).json()
     assert entry["conflict_title"] == "Due date is given twice" and entry["choice"] == "Page 5: Term"
 
 
 async def test_a_resolution_starts_the_summaries_rebuild_without_error(c, app):
-    await c.post(f"{Q}/resolve", json={"option": 1})
+    await c.post(f"{Q}/answer", json={"options": [1]})
     await app.state.services.summaries.wait_idle()
     assert (await c.get(f"{BID}/summaries")).json()["updating"] is False
 
@@ -119,7 +95,7 @@ async def test_every_conflict_says_who_said_each_of_its_facts(c):
     want = [{"fact_id": "f_q1", "doc_no": 0, "doc_label": "doc", "level": 0, "speaker": "", "side": "", "said": ""},
             {"fact_id": "f_d1", "doc_no": 0, "doc_label": "doc", "level": 0, "speaker": "", "side": "", "said": ""}]
     assert (await c.get(f"{BID}/conflicts")).json()[0]["voices"] == want
-    assert (await c.post(f"{Q}/resolve", json={"option": 0})).json()["voices"] == want
+    assert (await c.post(f"{Q}/answer", json={"options": [0]})).json()["voices"] == want
     assert (await c.post(f"{Q}/reopen")).json()["voices"] == want
 
 

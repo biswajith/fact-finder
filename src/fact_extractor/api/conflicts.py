@@ -1,5 +1,4 @@
-"""The conflicts of a bid, from every origin: list, resolve (choose an option or answer in your own words), answer (several
-picks, checked for clashes first), reopen."""
+"""The conflicts of a bid, from every origin: list, answer (several picks and/or own words, checked for clashes first), reopen."""
 
 from __future__ import annotations
 
@@ -9,10 +8,10 @@ from fastapi.responses import JSONResponse
 from ..domain import words
 from ..domain.records import Rec, rec_list, sub, text
 from ..ledger import BadRequest, Ledger
-from ..ledger.clash import Clash, all_clashes, clashes, exclusive
+from ..ledger.clash import Clash, all_clashes, checked_picks, clash_sentence, exclusive
 from ..ledger.entries import picks
 from .deps import BidDep, LedgerDep, Svc
-from .wire import AnswerIn, ClashRefusal, ClashView, ConflictView, ResolveIn
+from .wire import AnswerIn, ClashRefusal, ClashView, ConflictView
 
 router = APIRouter()
 
@@ -55,20 +54,6 @@ async def list_conflicts(bid: BidDep, ledger: LedgerDep) -> list[ConflictView]:
     return [conflict_view(ledger, c) for c in ledger.state().conflicts]
 
 
-@router.post("/api/bids/{bid}/conflicts/{conflict_id}/resolve")
-async def resolve(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, body: ResolveIn) -> ConflictView:
-    c = ledger.resolve(conflict_id, body.option, body.text, source="ui")
-    svc.summaries.notify_change(ledger)
-    return conflict_view(ledger, c)
-
-
-def _refuse_ask_with_others(c: Rec, options: list[int]) -> None:
-    alone = [i for i in exclusive(c) if i in options]
-    if alone and len(options) > 1:
-        label = text(rec_list(c.get("options"))[alone[0]], "label")
-        raise BadRequest(f'"{label}" stands alone: send it without the other options')
-
-
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/answer", response_model=ConflictView,
              responses={409: {"model": ClashRefusal}})
 async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, body: AnswerIn) -> ConflictView | JSONResponse:
@@ -77,17 +62,9 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
     resolved."""
     c = ledger.state().conflict(conflict_id)
     if c is not None and c["status"] != "resolved":
-        count = len(rec_list(c.get("options")))
-        if any(not 0 <= i < count for i in body.options):
-            raise BadRequest(f"option must be between 0 and {count - 1}")
-        if len(set(body.options)) != len(body.options):
-            raise BadRequest("an option was given twice")
-        _refuse_ask_with_others(c, body.options)
-        found = clashes(c, body.options)
+        found = checked_picks(c, body.options)
         if found:
-            labels = rec_list(c.get("options"))
-            sentence = "these answers cannot be given together: " + "; ".join(
-                f"{text(labels[x.a], 'label')} and {text(labels[x.b], 'label')} ({words.clash_reason(x.why)})" for x in found)
+            sentence = "these answers cannot be given together: " + clash_sentence(c, found)
             return JSONResponse(ClashRefusal(detail=sentence, clashes=[_clash_view(x) for x in found]).model_dump(),
                                 status_code=409)
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui")

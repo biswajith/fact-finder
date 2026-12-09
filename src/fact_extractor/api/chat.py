@@ -10,15 +10,14 @@ from fastapi.responses import Response, StreamingResponse
 
 from ..chat import Agent, ChatStore, chat
 from ..chat import timing
-from ..chat.ask import Choice, OutlineChoice, find_choice
+from ..chat.ask import Choice, ConflictChoice, OutlineChoice, conflict_clash, find_choice
 from ..chat.calendars import stored_calendar
 from ..chat.charts import stored_chart
 from ..chat.tools_outline import clicked
 from ..chat.ics import ics_name, to_ics
 from ..domain.records import Rec, text
 from .deps import BidDep, Config, LedgerDep, Svc, being_read
-from ..ledger import BadRequest, NotFound
-from ..store.layout import BidPaths
+from ..ledger import BadRequest, Ledger, NotFound
 from ..summaries.table import csv_name, stored_table, table_csv
 from ..summaries.writeup import stored_writeup
 from .wire import (CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob)
@@ -95,7 +94,7 @@ async def delete_sessions(bid: BidDep) -> SessionsDeleted:
     return SessionsDeleted.model_validate(ChatStore(bid).delete_all())
 
 
-async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | None) -> AsyncIterator[str]:
+async def _events(agent: Agent, message: str, choice: Choice | OutlineChoice | ConflictChoice | None) -> AsyncIterator[str]:
     async for ev in chat(agent, message, choice):
         yield sse(ev)
 
@@ -156,19 +155,26 @@ async def calendar_file(bid: BidDep, *, calendar_id: str) -> Response:
                     headers={"Content-Disposition": f'attachment; filename="{ics_name(found)}"'})
 
 
-def _checked_click(paths: BidPaths, store: ChatStore, body: ChatIn) -> Choice | OutlineChoice | None:
-    """The button the message clicks, when it does: it must answer the card the last reply ends with, or an open question of the bid's
-    latest outline that can be answered with that option. BadRequest otherwise, and when both kinds of click are given."""
-    if body.choice is not None and body.outline_choice is not None:
-        raise BadRequest("send choice or outline_choice, not both")
+def _checked_click(ledger: Ledger, store: ChatStore, body: ChatIn) -> Choice | OutlineChoice | ConflictChoice | None:
+    """The button the message clicks, when it does: it must answer the card the last reply ends with, an open question of the bid's
+    latest outline that can be answered with that option, or be picks of an open conflict that clash. BadRequest otherwise, and when
+    more than one kind of click is given."""
+    given = [n for n, c in (("choice", body.choice), ("outline_choice", body.outline_choice), ("conflict_choice", body.conflict_choice))
+             if c is not None]
+    if len(given) > 1:
+        raise BadRequest(f"send {' or '.join(given)}, not both" if len(given) == 2 else "send only one of choice, outline_choice and conflict_choice")
     if body.choice is not None:
         choice = Choice(body.choice.ask_id, body.choice.option)
         find_choice(store.messages(), choice)
         return choice
+    if body.conflict_choice is not None:
+        pick = ConflictChoice(body.conflict_choice.conflict_id, tuple(body.conflict_choice.options), body.conflict_choice.text)
+        conflict_clash(ledger.state(), pick)
+        return pick
     if body.outline_choice is None:
         return None
     click = OutlineChoice(body.outline_choice.outline_id, body.outline_choice.finding, body.outline_choice.option)
-    clicked(paths, click)
+    clicked(ledger.bid.paths, click)
     return click
 
 
@@ -176,11 +182,12 @@ def _checked_click(paths: BidPaths, store: ChatStore, body: ChatIn) -> Choice | 
 async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config, body: ChatIn) -> StreamingResponse:
     """One customer message. The reply is a `text/event-stream` of the events of the turn (text, tool, progress, outline_build,
     plan, changed, conflict, error, done). `choice` is a click on a button of the card the last reply ended with (its `ask`); `outline_choice` is a click on
-    an option of an open question of the bid's latest outline; a click on anything else is refused with 400, and so are both together."""
+    an option of an open question of the bid's latest outline; `conflict_choice` hands over picks of an open conflict that clash (the conflict, the
+    option indexes, own words if any) to talk through: nothing is recorded. A click on anything else is refused with 400, and so are two kinds together."""
     message = body.message.strip()
     if not message:
         raise BadRequest("message must not be empty")
-    choice = _checked_click(bid.paths, ChatStore(bid), body)
+    choice = _checked_click(ledger, ChatStore(bid), body)
     agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors,
                   widgets=svc.widgets, reading=being_read(svc, bid))
     return StreamingResponse(_events(agent, message, choice), media_type="text/event-stream",

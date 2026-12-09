@@ -17,6 +17,7 @@ from dataclasses import dataclass
 from ..domain.records import Rec, recs, strs, text
 from ..domain.types import Json
 from ..ledger import BadRequest, State, entries
+from ..ledger.clash import checked_picks, clash_sentence
 from .tools_read import section_of
 
 DETAIL_CHARS = 120  # characters of a fact's text a label or detail keeps
@@ -38,6 +39,31 @@ class OutlineChoice:
     outline_id: str
     finding: str
     option: str
+
+
+@dataclass(frozen=True)
+class ConflictChoice:
+    """The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked, the own words if any."""
+
+    conflict_id: str
+    options: tuple[int, ...]
+    words: str | None
+
+
+def conflict_clash(state: State, click: ConflictChoice) -> tuple[Rec, str]:
+    """A handover of picks, checked: the conflict and the clashes in words. BadRequest, with what was wrong, for a conflict that is
+    missing or already resolved, fewer than two picks, a bad pick, or picks that do not clash (then they are answered, not talked over)."""
+    conflict = state.conflict(click.conflict_id)
+    if conflict is None:
+        raise BadRequest(f"no conflict {click.conflict_id}")
+    if conflict["status"] == "resolved":
+        raise BadRequest(f"conflict {click.conflict_id} is already resolved: reopen it to answer it again")
+    if len(click.options) < 2:
+        raise BadRequest("conflict_choice needs at least two options that clash")
+    found = checked_picks(conflict, list(click.options))
+    if not found:
+        raise BadRequest("these options do not clash: answer the conflict with them instead")
+    return conflict, clash_sentence(conflict, found)
 
 
 def cut(t: str, chars: int = DETAIL_CHARS) -> str:
