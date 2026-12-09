@@ -1,10 +1,11 @@
 import { useEffect, useState } from 'react';
-import { greetingFor } from '../lib/greeting';
 import { browserStore, readSince, writeVisit } from '../lib/lastVisit';
 import { Briefing } from './Briefing';
 import { HomeBox } from './HomeBox';
 import { NeedsYou } from './NeedsYou';
 import styles from './Home.module.css';
+
+const greeting = (now: Date) => (now.getHours() < 12 ? 'Good morning.' : now.getHours() < 18 ? 'Good afternoon.' : 'Good evening.');
 
 /** The landing page: ask the assistant, what changed since the last visit, and the bids that need you. */
 export function HomePage() {
@@ -16,7 +17,7 @@ export function HomePage() {
     <div className={styles.wrap}>
       <div className={styles.hero}>
         <div className={styles.date}>{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <h1 className={styles.title}>{greetingFor(now.getHours())} <span>What do you need to know?</span></h1>
+        <h1 className={styles.title}>{greeting(now)} <span>What do you need to know?</span></h1>
         <div className={styles.composer}><HomeBox /></div>
       </div>
       <Briefing since={since} />

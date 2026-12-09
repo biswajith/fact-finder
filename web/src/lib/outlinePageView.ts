@@ -211,20 +211,6 @@ export function viewFromParams(view: string | null, tab: string | null, partKeys
   return t ? { t } : null;
 }
 
-/** Whether the address (`search`, as `window.location.search`) already shows view `v`: a click on it adds no Back step. */
-export function onView(search: string, v: View): boolean {
-  const params = new URLSearchParams(search);
-  const { view, tab } = viewParams(v);
-  return params.get('view') === view && (tab === undefined || params.get('tab') === tab);
-}
-
-/** The address's query with the docked chat open (`chat=1`), everything else kept. */
-export function withChatOpen(search: string): URLSearchParams {
-  const next = new URLSearchParams(search);
-  next.set('chat', '1');
-  return next;
-}
-
 const LIST_VIEW: Partial<Record<Place, View>> = {
   whole: { t: 'whole' }, 'c-whole': { t: 'whole' }, sending: { t: 'sending' }, left: { t: 'left', tab: 'left' }, none: { t: 'left', tab: 'none' },
   'c-not': { t: 'left', tab: 'not' }, notplaced: { t: 'left', tab: 'placed' },

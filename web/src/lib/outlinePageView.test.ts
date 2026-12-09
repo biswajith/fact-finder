@@ -3,7 +3,7 @@ import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, Outlin
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
   instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf, subsectionLine,
-  onView, summaryBars, viewFromParams, viewOfEntry, viewOfPlace, viewParams, withChatOpen, withdrawMessage, type OutlineData,
+  summaryBars, viewFromParams, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
 const text = (pieces: (string | { label: string })[]): string => pieces.map((x) => (typeof x === 'string' ? x : x.label)).join('');
@@ -229,27 +229,5 @@ describe('needsOf and coverage', () => {
     expect(addsToTitle('', 'Technical approach')).toBe(false);
     expect(partRowName({ title: '3. Pricing.', items: [1, 2], proposed: true }, 3, 1, 'waiting')).toBe('3. 3. Pricing, 2 items, waiting, has an open conflict, proposed by the assistant');
     expect(partRowName({ title: 'Form B', items: [1], proposed: false }, 0, 0, '')).toBe('Form B, 1 item');
-  });
-});
-
-describe('onView', () => {
-  it('is true only for the view the address shows', () => {
-    expect(onView('?view=drafting', { t: 'drafting' })).toBe(true);
-    expect(onView('?view=drafting&chat=1', { t: 'drafting' })).toBe(true);
-    expect(onView('?view=drafting', { t: 'needs' })).toBe(false);
-    expect(onView('', { t: 'needs' })).toBe(false);
-  });
-  it('compares a part by its key and a left-out list by its tab', () => {
-    expect(onView('?view=part%3AS1', { t: 'part', key: 'S1' })).toBe(true);
-    expect(onView('?view=part%3AS1', { t: 'part', key: 'S2' })).toBe(false);
-    expect(onView('?view=leftout&tab=none', { t: 'left', tab: 'none' })).toBe(true);
-    expect(onView('?view=leftout&tab=none', { t: 'left', tab: 'not' })).toBe(false);
-  });
-});
-
-describe('withChatOpen', () => {
-  it('sets chat=1 and keeps the rest', () => {
-    expect(withChatOpen('?view=all&tab=x').toString()).toBe('view=all&tab=x&chat=1');
-    expect(withChatOpen('?chat=0&view=all').toString()).toBe('chat=1&view=all');
   });
 });
