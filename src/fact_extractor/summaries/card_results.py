@@ -29,7 +29,8 @@ from .answer_hash import HashInputs
 from .card_defs import OUTLINE, OUTLINE_ID, SYSTEM, SYSTEM_IDS, CardDef
 
 CARD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
-REASONS: Final = ("after_read", "added", "accepted", "asked", "facts_changed", "documents_changed", "prompt_edited", "by_hand")
+REASONS: Final = ("after_read", "added", "accepted", "asked", "facts_changed", "documents_changed", "prompt_edited", "by_hand",
+           "conflict_answered")
 MAX_PROMPT: Final = 4000
 
 
@@ -62,6 +63,8 @@ class CardResult:
     error: str = ""
     cost: float = 0.0
     log: str = ""
+    conflict_id: str = ""  # reason `conflict_answered`: the conflict whose answer (or take back) made this answer stale
+    conflict_title: str = ""  # its title, as it was when the card was queued
 
     def __post_init__(self) -> None:
         if self.reason not in REASONS:
@@ -71,7 +74,8 @@ class CardResult:
         return {"run_id": self.run_id, "reason": self.reason, "answer": self.answer, "cited": [*self.cited],
                 "inputs": self.inputs.to_json(), "hash": self.hash, "unchecked": [*self.unchecked], "steps": [*self.steps],
                 "planning": self.planning, "started_at": self.started_at, "finished_at": self.finished_at,
-                "error": self.error, "cost": self.cost, "log": self.log}
+                "error": self.error, "cost": self.cost, "log": self.log, "conflict_id": self.conflict_id,
+                "conflict_title": self.conflict_title}
 
     @classmethod
     def from_json(cls, raw: Rec) -> CardResult | None:
@@ -84,7 +88,7 @@ class CardResult:
                    HashInputs.from_json(sub(raw, "inputs")), text(raw, "hash"), tuple(strs(raw, "unchecked")),
                    tuple(recs(raw, "steps")), text(raw, "planning"), text(raw, "started_at"), text(raw, "finished_at"),
                    text(raw, "error"), float(cost) if isinstance(cost, (int, float)) and not isinstance(cost, bool) else 0.0,
-                   text(raw, "log"))
+                   text(raw, "log"), text(raw, "conflict_id"), text(raw, "conflict_title"))
 
 
 # --- the file -----------------------------------------------------------------------------------------------

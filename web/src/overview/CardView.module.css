@@ -4,3 +4,4 @@
 .dim { opacity: 0.55; transition: opacity 0.2s; }
 .unchecked { margin: var(--space-2) 0 0; font-size: var(--font-sm); color: var(--warn); }
 .bar { display: flex; align-items: center; gap: var(--space-3); margin-bottom: var(--space-4); }
+.chipLink { text-decoration: none; }

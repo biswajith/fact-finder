@@ -44,6 +44,8 @@ class CardView(Wire):
     written_at: str
     written_reason: str  # why the answer shown was written (after_read, by_hand, facts_changed, ...)
     reason: str  # why it is queued or running now
+    conflict_id: str  # written_reason conflict_answered: the conflict whose answer (or take back) made the card be written again
+    conflict_title: str  # that conflict's title when the card was queued
     error: str
     outline: CardOutlineView | None = None  # the mirror card only
 

@@ -777,6 +777,14 @@
             "title": "Cited",
             "type": "array"
           },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "conflict_title": {
+            "title": "Conflict Title",
+            "type": "string"
+          },
           "cost": {
             "title": "Cost",
             "type": "number"
@@ -882,6 +890,8 @@
           "written_at",
           "written_reason",
           "reason",
+          "conflict_id",
+          "conflict_title",
           "error"
         ],
         "title": "CardView",
@@ -1645,6 +1655,37 @@
         "title": "ClashView",
         "type": "object"
       },
+      "ConflictCardView": {
+        "additionalProperties": false,
+        "description": "An Overview card rewritten (or being rewritten) after the conflict's answer.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "queued",
+              "running",
+              "done",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state"
+        ],
+        "title": "ConflictCardView",
+        "type": "object"
+      },
       "ConflictChoiceIn": {
         "additionalProperties": false,
         "description": "The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked and the own words, if any.",
@@ -1837,6 +1878,14 @@
               }
             ],
             "title": "Asked"
+          },
+          "cards": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConflictCardView"
+            },
+            "title": "Cards",
+            "type": "array"
           },
           "clashes": {
             "default": [],

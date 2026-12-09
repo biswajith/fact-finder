@@ -118,3 +118,65 @@ export function talkMessage(c: Pick<Conflict, 'title' | 'clashes' | 'options'>, 
 
 /** The picks sent with that message, so the server need not read them from the words. */
 export const talkChoice = (c: Pick<Conflict, 'id'>, picks: number[], own: string): ConflictChoice => ({ conflict_id: c.id, options: picks, text: own.trim() || null });
+
+// The run behind an answer (the agent that brings other facts into line), the cards it makes stale, and the Overview's strip.
+
+type Run = NonNullable<Conflict['run']>;
+type RunConflict = Pick<Conflict, 'run' | 'cards'>;
+
+/** A run is queued or going: the card shows its steps and the page asks again until it ends. */
+export const runActive = (run: Run | null | undefined): boolean => run?.status === 'queued' || run?.status === 'running';
+
+/** Some Overview card of the conflict is waiting or being written. */
+export const cardsActive = (c: Pick<Conflict, 'cards'>): boolean => c.cards.some((x) => x.state === 'queued' || x.state === 'running');
+
+/** Whether the conflicts are asked again soon: a run is going, or a card is being rewritten after an answer. */
+export const keepPolling = (list: RunConflict[] | undefined): boolean => (list ?? []).some((c) => runActive(c.run) || cardsActive(c));
+
+export interface RunText {
+  /** `working` while it goes, `done` when applied, `problem` when it was not applied or failed (the answer can be taken back). */
+  tone: 'working' | 'done' | 'problem';
+  headline: string;
+  /** The steps so far while it goes; what it wrote, in words, once applied. */
+  lines: string[];
+}
+
+/** What the card says of the answer's run, in words; null when there is none to show (no run, or it was cancelled by taking the answer back). */
+export function runText(run: Run | null | undefined): RunText | null {
+  if (!run || run.status === 'cancelled') return null;
+  switch (run.status) {
+    case 'queued': return { tone: 'working', headline: 'Waiting to apply your answer…', lines: [] };
+    case 'running': return { tone: 'working', headline: 'Applying your answer…', lines: run.steps };
+    case 'applied': return { tone: 'done', headline: 'Applied.', lines: run.entries.length ? run.entries.map((e) => e.line) : ['No other fact needed changing.'] };
+    case 'not_applied': return { tone: 'problem', headline: `Not applied: ${run.reason || 'the words did not say what to change'}`, lines: [] };
+    default: return { tone: 'problem', headline: `The run failed: ${run.error || 'no reason was given'}`, lines: [] };
+  }
+}
+
+/** Whether the answer was not applied or the run failed: the card offers to take the answer back or to carry on in the chat. */
+export const runProblem = (run: Run | null | undefined): boolean => runText(run)?.tone === 'problem';
+
+const titles = (cards: Conflict['cards']): string => cards.map((x) => x.title).join(', ');
+
+/** The Overview cards re-run for the answer, in words ("Rewriting 2 cards on the Overview: ..."); '' when none. */
+export function cardsText(c: Pick<Conflict, 'cards'>): string {
+  if (c.cards.length === 0) return '';
+  const n = c.cards.length;
+  const bad = c.cards.filter((x) => x.state === 'failed');
+  const what = `${n} ${n === 1 ? 'card' : 'cards'} on the Overview: ${titles(c.cards)}`;
+  if (cardsActive(c)) return `Rewriting ${what}`;
+  return bad.length ? `Rewrote ${what} (${titles(bad)} could not be written)` : `Rewrote ${what}`;
+}
+
+/** What the customer says to the chat to carry on with an answer the run did not apply (written by code, never by a model). */
+export function continueMessage(c: Pick<Conflict, 'id' | 'title' | 'run'>): string {
+  const why = c.run?.status === 'failed' ? `the run failed (${c.run.error || 'no reason given'})` : `it was not applied (${c.run?.reason || 'no reason given'})`;
+  return `I answered the conflict "${c.title}" [${c.id}], but ${why}. Please carry on with my answer: look at the conflict, tell me what you would change, and ask me before you change anything.`;
+}
+
+/** The conflicts the Overview's "Needs your answer" strip lists: every open one, a plan that breaks a rule first, one asked of the buyer
+ *  tagged (it stays open). Empty when there is nothing to answer, and then the strip is not drawn. */
+export const needsAnswer = (list: Conflict[]): Conflict[] => filterConflicts(list, { origin: 'all', status: 'open' });
+
+/** The strip's heading: how many need an answer. */
+export const needsAnswerHeading = (n: number): string => `Needs your answer (${n})`;

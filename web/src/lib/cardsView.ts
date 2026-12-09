@@ -32,6 +32,7 @@ export const foldCardEvents = (events: CardEvent[], from: LiveRuns = {}): LiveRu
 const REASONS: Record<string, string> = {
   after_read: 'after a read', added: 'added', accepted: 'suggestion accepted', asked_by_chat: 'asked by the chat', facts_changed: 'the facts changed',
   documents_changed: 'the documents changed', prompt_edited: 'its prompt was edited', by_hand: 'by hand',
+  conflict_answered: 'after an answer to a conflict',
 };
 
 /** A reason the runner gives, in words (an unknown one with its underscores taken out). */
@@ -47,6 +48,14 @@ export function chipOf(c: Pick<Card, 'state' | 'why_stale' | 'reason'>): { label
     case 'failed': return { label: 'Failed', tone: 'bad', title: 'The last write failed' };
     default: return null;
   }
+}
+
+/** The chip of a card written again after the customer's answer to a conflict (or taking it back): its words and the Conflicts page it
+ *  links to; null for any other card. */
+export function conflictChip(bid: string, c: Pick<Card, 'written_reason' | 'conflict_id' | 'conflict_title' | 'answer' | 'state'>): { label: string; to: string } | null {
+  if (c.written_reason !== 'conflict_answered' || !c.conflict_id || !c.answer || c.state === 'queued' || c.state === 'running') return null;
+  const title = c.conflict_title ? `'${c.conflict_title}'` : 'a conflict';
+  return { label: `Rewritten after your answer to ${title}`, to: `/bids/${bid}/conflicts?id=${encodeURIComponent(c.conflict_id)}` };
 }
 
 /** The footer's parts for a written card, in order: citations, cost, and when and why it was written. Empty for a card with no answer.

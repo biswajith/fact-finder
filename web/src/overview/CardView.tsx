@@ -9,7 +9,7 @@ import { Busy, Progress } from '../chat/Working';
 import { ChatMarkdown } from '../chat/Markdown';
 import { OutlineBlock } from '../chat/OutlineBlock';
 import { Tools } from '../chat/PlanViews';
-import { chipOf, footParts, type LiveRun } from '../lib/cardsView';
+import { chipOf, conflictChip, footParts, type LiveRun } from '../lib/cardsView';
 import { currentLine } from '../lib/chatStream';
 import { busyLabel } from '../lib/planView';
 import { Chip } from '../ui/Chip';
@@ -107,9 +107,16 @@ function MirrorCard({ bid, card, onHide, byAssistant = false, locked = false }: 
 }
 
 /** The header's status: that the assistant added it, that it is always shown, and the card's state. */
-function Status({ card, byAssistant, locked }: { card: Card; byAssistant: boolean; locked: boolean }) {
+function Status({ bid, card, byAssistant, locked }: { bid: string; card: Card; byAssistant: boolean; locked: boolean }) {
   const chip = chipOf(card);
-  return <>{byAssistant && <AddedBadge />}{locked && <LockHint />}{chip && <Chip tone={chip.tone} title={chip.title}>{chip.label}</Chip>}</>;
+  const conflict = conflictChip(bid, card);
+  return (
+    <>
+      {byAssistant && <AddedBadge />}{locked && <LockHint />}
+      {chip && <Chip tone={chip.tone} title={chip.title}>{chip.label}</Chip>}
+      {conflict && <Link to={conflict.to} className={styles.chipLink}><Chip tone="info" title="Open the conflict">{conflict.label}</Chip></Link>}
+    </>
+  );
 }
 
 export function CardView(props: Props) {
@@ -121,7 +128,7 @@ export function CardView(props: Props) {
   const actions: MenuAction[] = [{ key: 'edit', label: 'Edit', run: onEdit }, { key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, hideAction(onHide, locked)];
   return (
     <OverviewCard title={card.title} actions={actions} meta={<Foot card={card} />}
-      status={<Status card={card} byAssistant={byAssistant} locked={locked} />}>
+      status={<Status bid={bid} card={card} byAssistant={byAssistant} locked={locked} />}>
       <Body bid={bid} card={card} live={live} write={run} noKey={noKey} />
       {write.isError && <InlineError title="The card could not be written" error={write.error} />}
     </OverviewCard>

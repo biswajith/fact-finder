@@ -28,7 +28,7 @@ from dataclasses import dataclass, field, replace
 from typing import Final
 
 from ..bid.manifest import Bid, stamp
-from ..domain.records import Rec
+from ..domain.records import Rec, text
 from ..ledger import BadRequest, Ledger
 from ..settings import DEFAULT_CARD_SLOTS
 from ..summaries.answer_hash import inputs_for
@@ -78,6 +78,7 @@ class _Run:
     warm: bool = False  # its first model call returned: the prompt prefix is cached
     events: list[Rec] = field(default_factory=list)
     task: asyncio.Task[None] | None = None
+    conflict: tuple[str, str] = ("", "")  # reason `conflict_answered`: the conflict's ID and title
 
 
 @dataclass
@@ -104,7 +105,7 @@ class _Job:
         cites = card_cites(turn.text, self.facts, self.run.bid.paths)
         inputs = inputs_for(cites.cited, self.facts, documents=self.docs, prompt=card.prompt)
         return CardResult(self.run.run_id, self.run.reason, turn.text, cites.cited, inputs, inputs.digest(), cites.unchecked, turn.steps,
-                          turn.planning, self.started, stamp(), "", turn.cost, log_file(card.id))
+                          turn.planning, self.started, stamp(), "", turn.cost, log_file(card.id), *self.run.conflict)
 
     def failure(self, error: str) -> CardResult:
         """A failed run keeps the card's earlier answer, with the error; a card with none gets an empty result that says why."""
@@ -114,7 +115,7 @@ class _Job:
             return replace(earlier, error=error, finished_at=stamp(), log=log_file(card_id))
         empty = inputs_for((), {}, documents=(), prompt="")
         return CardResult(self.run.run_id, self.run.reason, "", (), empty, "", started_at=self.started, finished_at=stamp(), error=error,
-                          log=log_file(card_id))
+                          log=log_file(card_id), conflict_id=self.run.conflict[0], conflict_title=self.run.conflict[1])
 
 
 class CardRunner:
@@ -174,8 +175,9 @@ class CardRunner:
 
     # --- queueing --------------------------------------------------------------------------------------------
 
-    def queue(self, bid: Bid, card_ids: Iterable[str], reason: str) -> list[str]:
-        """Queue the cards to be written, for `reason` (one of `card_results.REASONS`). A card already queued or running stays as it is.
+    def queue(self, bid: Bid, card_ids: Iterable[str], reason: str, *, conflict: tuple[str, str] = ("", "")) -> list[str]:
+        """Queue the cards to be written, for `reason` (one of `card_results.REASONS`; `conflict_answered` names the conflict, its ID and
+        title, in `conflict`). A card already queued or running stays as it is.
         Refuses, writing nothing, an ID the bid has no card for and the outline card (a mirror: drawn by code). Returns the IDs queued."""
         ids = list(dict.fromkeys(card_ids))
         cards = {c.id: c for c in cards_of(bid)}
@@ -187,10 +189,25 @@ class CardRunner:
         st = self._state(bid)
         added = [i for i in ids if i not in st.runs]
         for i in added:
-            st.runs[i] = _Run(bid, i, reason)
+            st.runs[i] = _Run(bid, i, reason, conflict=conflict)
             self._announce(st, st.runs[i])
         self._pump()
         return added
+
+    def queue_after_conflict(self, bid: Bid, conflict_id: str) -> list[str]:
+        """A conflict's answer, the changes its run wrote or its take back changed the bid: queue at once (no debounce) the cards whose
+        answer went stale, for the reason `conflict_answered`, with the conflict named on each. A card already queued or running is left
+        as it is; the debounced pass of `notify_change` does not queue a card twice. Returns the IDs queued."""
+        stale = self.stale_cards(bid)
+        if not stale:
+            return []
+        found = self.ledger_of(bid).state().conflict(conflict_id)
+        return self.queue(bid, stale, "conflict_answered", conflict=(conflict_id, text(found, "title") if found else ""))
+
+    def rewriting(self, bid: Bid, conflict_id: str) -> list[str]:
+        """The cards queued or running now for the conflict's answer."""
+        st = self._peek(bid)
+        return [i for i, r in st.runs.items() if r.conflict[0] == conflict_id] if st else []
 
     def queue_after_read(self, bid: Bid) -> list[str]:
         """After a bid is read: queue every card with no answer, a failed one or a stale one. Called on the event loop."""

@@ -144,7 +144,8 @@ class Services:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
         object.__setattr__(self, "cards", CardRunner(self.ledgers.of, self.card_agent,
                                                      slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS))
-        object.__setattr__(self, "conflict_runs", ConflictRunner(self.ledgers.of, self.card_agent))
+        object.__setattr__(self, "conflict_runs", ConflictRunner(self.ledgers.of, self.card_agent,
+                                                                 on_written=self.cards.queue_after_conflict))
         self.holder.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
 
     def card_agent(self, ledger: Ledger) -> Agent:

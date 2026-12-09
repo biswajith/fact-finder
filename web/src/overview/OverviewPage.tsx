@@ -25,6 +25,7 @@ import { ArrangementBar } from './ArrangementBar';
 import { CardDialog } from './CardDialog';
 import { CardView, WriteAll } from './CardView';
 import { LayoutEditor } from './LayoutEditor';
+import { NeedsAnswer } from './NeedsAnswer';
 import styles from './OverviewPage.module.css';
 import { useCardStream } from './useCardStream';
 
@@ -172,6 +173,7 @@ export function OverviewPage() {
         : <>
           <Head view={view} onCustomize={() => setEditing(true)} onAdd={() => setDialog({ add: true })} layOut={layOut} />
           <Notices bid={bid.bid_id} arrangement={arrangement} shown={arrangement ? shownCards(layout, cards, arrangement) : []} errors={errors} />
+          <NeedsAnswer />
           {counts}
           <WriteAll count={toWrite} busy={writeAll.isPending} noKey={noKey} onWrite={() => writeAll.mutate()} />
           <Cards bid={bid.bid_id} layout={layout} cards={cards} live={live} arrangement={arrangement} noKey={noKey}

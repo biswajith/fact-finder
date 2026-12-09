@@ -11,12 +11,13 @@ from ..chat.conflict_runner import choice_of, live_choices, wants_run
 from ..chat.conflict_spec import Answer
 from ..domain import words
 from ..domain.records import Rec, rec_list, sub, text
+from ..summaries import card_results as card_store
 from ..ledger import BadRequest, Ledger, NotFound
 from ..ledger.clash import Clash, all_clashes, checked_picks, clash_sentence, exclusive
 from ..ledger.entries import picks
 from ..ledger.voices import sources
 from .deps import BidDep, LedgerDep, Svc
-from .wire import AnswerIn, ClashRefusal, ClashView, ConflictRunView, ConflictView
+from .wire import AnswerIn, ClashRefusal, ClashView, ConflictCardView, ConflictRunView, ConflictView
 
 router = APIRouter()
 
@@ -34,21 +35,40 @@ def latest_runs(ledger: Ledger) -> dict[str, runs.RunRecord]:
     return runs.latest_by_conflict(ledger.bid, live_choices(ledger))
 
 
-def conflict_view(ledger: Ledger, c: Rec, latest_run: dict[str, runs.RunRecord] | None = None) -> ConflictView:
-    """A conflict with who said each of its facts, the facts as the card quotes them, what cannot be picked together, and the run of
-    its answer. `latest_run` is `latest_runs(ledger)` when many are listed at once."""
+def rewritten_cards(svc: Svc, ledger: Ledger, c: Rec) -> list[ConflictCardView]:
+    """The Overview cards re-run for the conflict's latest answer, in the Overview's order: those queued or running now, and those whose
+    saved answer was written for it (reason `conflict_answered`, at or after the answer). None for a conflict that is not answered."""
+    resolution = sub(c, "resolution")
+    if c.get("status") != "resolved" or not resolution:
+        return []
+    cid, bid, results = text(c, "id"), ledger.bid, card_store.read_all(ledger.bid)
+    waiting = set(svc.cards.rewriting(bid, cid))
+    found: list[ConflictCardView] = []
+    for card in card_store.cards_of(bid):
+        now, result = svc.cards.status(bid, card.id), results.get(card.id)
+        if card.id in waiting and now:
+            found.append(ConflictCardView(id=card.id, title=card.title, state="queued" if now[0] == "queued" else "running"))
+        elif result and result.conflict_id == cid and result.finished_at >= text(resolution, "at"):
+            found.append(ConflictCardView(id=card.id, title=card.title, state="failed" if result.error else "done"))
+    return found
+
+
+def conflict_view(svc: Svc, ledger: Ledger, c: Rec, *, latest_run: dict[str, runs.RunRecord] | None = None) -> ConflictView:
+    """A conflict with who said each of its facts, the facts as the card quotes them, what cannot be picked together, the run of its
+    answer and the cards re-run after it. `latest_run` is `latest_runs(ledger)` when many are listed at once."""
     voices = ledger.voices(c)
     latest = sub(c, "resolution") or sub(c, "asked")
     found = (latest_run if latest_run is not None else latest_runs(ledger)).get(text(c, "id"))
     return ConflictView.model_validate({**c, "voices": voices, "sources": sources(voices, ledger.state()),
                                         "clashes": [_clash_view(x).model_dump() for x in all_clashes(c)], "exclusive": exclusive(c),
-                                        "picks": picks(latest), "run": run_view(found).model_dump() if found else None})
+                                        "picks": picks(latest), "run": run_view(found).model_dump() if found else None,
+                                        "cards": [x.model_dump() for x in rewritten_cards(svc, ledger, c)]})
 
 
 @router.get("/api/bids/{bid}/conflicts")
-async def list_conflicts(bid: BidDep, ledger: LedgerDep) -> list[ConflictView]:
+async def list_conflicts(bid: BidDep, ledger: LedgerDep, svc: Svc) -> list[ConflictView]:
     latest = latest_runs(ledger)
-    return [conflict_view(ledger, c, latest) for c in ledger.state().conflicts]
+    return [conflict_view(svc, ledger, c, latest_run=latest) for c in ledger.state().conflicts]
 
 
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/answer", response_model=ConflictView,
@@ -68,9 +88,10 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
     run_id = runs.new_run_id() if c is not None and wants_run(c, body.options, body.text) else None
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id)
     svc.holder.notify_change(ledger)
+    svc.cards.queue_after_conflict(bid, conflict_id)  # the cards its own changes made stale, at once
     if run_id is not None:
         svc.conflict_runs.start(bid, conflict_id, Answer(body.options, body.text, choice_of(ledger, run_id), run_id))
-    return conflict_view(ledger, done)
+    return conflict_view(svc, ledger, done)
 
 
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/reopen")
@@ -78,7 +99,8 @@ async def reopen(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str) 
     c = ledger.reopen(conflict_id, source="ui")
     await svc.conflict_runs.cancel(bid, conflict_id)
     svc.holder.notify_change(ledger)
-    return conflict_view(ledger, c)
+    svc.cards.queue_after_conflict(bid, conflict_id)  # the cards the answer's changes made stale go back
+    return conflict_view(svc, ledger, c)
 
 
 @router.get("/api/bids/{bid}/conflicts/{conflict_id}/runs/{run_id}")

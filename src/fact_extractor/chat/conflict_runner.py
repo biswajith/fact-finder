@@ -5,7 +5,7 @@ those already; the run brings other facts that state the losing value into line)
 neither does a pick that changes nothing ("Keep..."). `ConflictRunner.start` queues the run: one at a time for each bid, the next
 starts when the one before it ends. A run is `conflict_spec.conflict_spec` played by a `HeadlessTurn`; everything it writes goes
 through a view of the ledger tagged with the answer's `choice` and the run's ID, and is refused once the answer is no longer in
-force (taken back by `reopen`, here or in the chat). Its record (`conflict_runs.RunRecord`) is saved on every event. `cancel` ends a
+force (taken back by `reopen`, here or in the chat). Its record (`conflict_runs.RunRecord`) is saved on every event. A run that ends having written tells `on_written` (the cards that went stale are queued at once). `cancel` ends a
 queued or running run of a conflict: its record ends `cancelled`. Everything is called on one event loop. No FastAPI import here."""
 
 from __future__ import annotations
@@ -76,8 +76,10 @@ class _BidState:
 class ConflictRunner:
     """Runs the agent for an answer. `ledger_of` gives a bid's ledger and `agent_of` the turn's services over it."""
 
-    def __init__(self, ledger_of: Callable[[Bid], Ledger], agent_of: Callable[[Ledger], Agent]) -> None:
+    def __init__(self, ledger_of: Callable[[Bid], Ledger], agent_of: Callable[[Ledger], Agent], *,
+                 on_written: Callable[[Bid, str], object] | None = None) -> None:
         self.ledger_of, self.agent_of = ledger_of, agent_of
+        self.on_written = on_written  # told (bid, conflict ID) when a run ends having written: the Overview's cards are written again
         self._bids: dict[str, _BidState] = {}
 
     def _state(self, bid: Bid) -> _BidState:
@@ -145,6 +147,8 @@ class ConflictRunner:
         self._finish(job, ledger, result)
         if rec.entries:
             agent.holder.notify_change(ledger)
+            if self.on_written is not None and in_force(ledger, answer.choice):
+                self.on_written(bid, rec.conflict_id)
 
     def _progress(self, job: _Job, ledger: Ledger, event: Rec) -> None:
         """A tool step ran: keep its words and what the run has written so far."""

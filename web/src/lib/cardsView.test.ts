@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../api/types';
 import type { ChatEvent } from './chatEvents';
 import { applyEvent, startPending } from './chatStream';
-import { applyCardEvent, cardLine, chipOf, dialogShape, foldCardEvents, footParts, formProblem, hasPrompt, newBody, patchBody, reasonText, startForm, unwritten, type CardEvent } from './cardsView';
+import { applyCardEvent, cardLine, chipOf, conflictChip, dialogShape, foldCardEvents, footParts, formProblem, hasPrompt, newBody, patchBody, reasonText, startForm, unwritten, type CardEvent } from './cardsView';
 
 const ev = (card_id: string, run_id: string, event: ChatEvent): CardEvent => ({ type: 'event', card_id, run_id, event });
 const RUN: CardEvent[] = [
@@ -16,7 +16,7 @@ const RUN: CardEvent[] = [
 
 const card = (over: Partial<Card> = {}): Card => ({
   id: 'buyer', title: 'Buyer', kind: 'system', version: 1, prompt: 'p', edited: false, state: 'done', why_stale: [], answer: 'a', cited: ['f1', 'f2'],
-  unchecked: [], cost: 0.0123, written_at: '2026-12-01T10:00:00Z', written_reason: 'after_read', reason: '', error: '', ...over,
+  unchecked: [], cost: 0.0123, written_at: '2026-12-01T10:00:00Z', written_reason: 'after_read', reason: '', error: '', conflict_id: '', conflict_title: '', ...over,
 });
 
 describe('a card being written', () => {
@@ -123,5 +123,26 @@ describe('the card dialog', () => {
     expect(formProblem(system, { title: '', prompt: 'x' }, true)).toBe('');
     expect(formProblem(system, { title: '', prompt: ' ' }, true)).toBe('Say what the card should write.');
     expect(formProblem(system, { title: '', prompt: 'x' }, false)).toBe('Nothing has changed.');
+  });
+});
+
+describe('a card written after an answer to a conflict', () => {
+  const after = { written_reason: 'conflict_answered', conflict_id: 'k:1', conflict_title: 'Two due dates' };
+
+  it('has a chip with the conflict\'s title that links to it on the Conflicts page', () => {
+    expect(conflictChip('b1', card(after))).toEqual({ label: "Rewritten after your answer to 'Two due dates'", to: '/bids/b1/conflicts?id=k%3A1' });
+    expect(conflictChip('b1', card({ ...after, conflict_title: '' }))?.label).toBe('Rewritten after your answer to a conflict');
+    expect(conflictChip('b1', card({ ...after, state: 'stale' }))).not.toBeNull();
+  });
+
+  it('has none for another reason, with no answer, or while the card is being written again', () => {
+    expect(conflictChip('b1', card())).toBeNull();
+    expect(conflictChip('b1', card({ ...after, answer: '' }))).toBeNull();
+    expect(conflictChip('b1', card({ ...after, state: 'running' }))).toBeNull();
+    expect(conflictChip('b1', card({ ...after, conflict_id: '' }))).toBeNull();
+  });
+
+  it('says why the card was written in the footer', () => {
+    expect(reasonText('conflict_answered')).toBe('after an answer to a conflict');
   });
 });

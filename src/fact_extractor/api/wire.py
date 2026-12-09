@@ -847,6 +847,14 @@ class ConflictRunView(Wire):
     finished_at: str
 
 
+class ConflictCardView(Wire):
+    """An Overview card rewritten (or being rewritten) after the conflict's answer."""
+
+    id: str
+    title: str
+    state: Literal["queued", "running", "done", "failed"]
+
+
 class ConflictView(Open):
     id: str
     origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
@@ -866,6 +874,7 @@ class ConflictView(Open):
     asked: Blob | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
     run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
+    cards: list[ConflictCardView] = []  # the Overview cards re-run for the latest answer (queued, running or done), by card order
 
     @model_validator(mode="before")
     @classmethod

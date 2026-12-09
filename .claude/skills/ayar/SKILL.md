@@ -54,7 +54,7 @@ These come before any step.
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`
-     (`src/fact_extractor/api/services.py:159` `release_interrupted(Layout(settings.runs_dir))`). That changes the
+     (`src/fact_extractor/api/services.py:160` `release_interrupted(Layout(settings.runs_dir))`). That changes the
      evidence of a stuck reading. Start one only on a copy.
 
    Copy with `SCRATCH=$(mktemp -d); cp -r runs "$SCRATCH/runs"`. Then pass `--store "$SCRATCH/runs"` to the CLI, or

@@ -74,9 +74,11 @@ class _Listing:
 def _written(result: cr.CardResult | None) -> Rec:
     """The parts of a card's view that come from its stored result: nothing for a card with none."""
     if result is None:
-        return {"answer": "", "cited": [], "unchecked": [], "cost": 0.0, "written_at": "", "written_reason": "", "error": ""}
+        return {"answer": "", "cited": [], "unchecked": [], "cost": 0.0, "written_at": "", "written_reason": "", "error": "",
+                "conflict_id": "", "conflict_title": ""}
     return {"answer": result.answer, "cited": list(result.cited), "unchecked": list(result.unchecked), "cost": result.cost,
-            "written_at": result.finished_at, "written_reason": result.reason, "error": result.error}
+            "written_at": result.finished_at, "written_reason": result.reason, "error": result.error,
+            "conflict_id": result.conflict_id, "conflict_title": result.conflict_title}
 
 
 def _views(svc: Services, bid: Bid, ledger: Ledger, *, ids: list[str] | None = None) -> list[CardView]:

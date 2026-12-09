@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, answerState, askedTag, clashBetween, filterConflicts, isOpen, leadOf, openCount, originCounts, originLabel, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, runActive, runProblem, runText, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -88,5 +88,72 @@ describe('the ask card', () => {
     expect(askedTag({ asked: { label: 'Ask the buyer' }, status: 'open' })).toBe('Asked the buyer');
     expect(askedTag({ asked: { label: 'x' }, status: 'resolved' })).toBe('');
     expect(askedTag({ asked: null, status: 'open' })).toBe('');
+  });
+});
+
+type Run = NonNullable<Conflict['run']>;
+const run = (over: Partial<Run> = {}): Run => ({
+  run_id: 'run_1', conflict_id: 'k:1', status: 'running', steps: [], entries: [], closing: '', reason: '', error: '', cost: 0, queued_at: '', started_at: '', finished_at: '', ...over,
+});
+const withCards = (cards: Conflict['cards']): Pick<Conflict, 'cards'> => ({ cards });
+
+describe('the run behind an answer', () => {
+  it('shows the steps while it is queued or going, and the page keeps asking until it ends', () => {
+    expect(runText(run({ status: 'queued' }))).toEqual({ tone: 'working', headline: 'Waiting to apply your answer…', lines: [] });
+    expect(runText(run({ steps: ['Looked up due dates', 'Changed fact f_d2'] }))).toEqual({ tone: 'working', headline: 'Applying your answer…', lines: ['Looked up due dates', 'Changed fact f_d2'] });
+    expect([runActive(run()), runActive(run({ status: 'queued' })), runActive(run({ status: 'applied' })), runActive(null)]).toEqual([true, true, false, false]);
+    expect(keepPolling([{ run: run(), cards: [] }, { run: null, cards: [] }])).toBe(true);
+    expect(keepPolling([{ run: run({ status: 'applied' }), cards: [] }, { run: null, cards: [] }])).toBe(false);
+    expect(keepPolling(undefined)).toBe(false);
+  });
+
+  it('says what an applied run wrote, in words, and that nothing else changed when it wrote nothing', () => {
+    const entries = [{ id: 'c_1', line: 'Edited fact [f_d2]: Bids due March 3' }];
+    expect(runText(run({ status: 'applied', entries }))).toEqual({ tone: 'done', headline: 'Applied.', lines: ['Edited fact [f_d2]: Bids due March 3'] });
+    expect(runText(run({ status: 'applied' }))?.lines).toEqual(['No other fact needed changing.']);
+  });
+
+  it('gives the reason of a run that was not applied or failed, and offers the way out for those only', () => {
+    expect(runText(run({ status: 'not_applied', reason: 'the words do not say which date' }))).toEqual({ tone: 'problem', headline: 'Not applied: the words do not say which date', lines: [] });
+    expect(runText(run({ status: 'failed', error: 'the server stopped' }))?.headline).toBe('The run failed: the server stopped');
+    expect([runProblem(run({ status: 'not_applied' })), runProblem(run({ status: 'failed' })), runProblem(run({ status: 'applied' })), runProblem(run()), runProblem(null)]).toEqual([true, true, false, false, false]);
+  });
+
+  it('shows nothing for a cancelled run or an answer with no run', () => {
+    expect(runText(run({ status: 'cancelled' }))).toBeNull();
+    expect(runText(null)).toBeNull();
+  });
+
+  it('writes the message that carries on in the chat, with the reason, never choosing for the customer', () => {
+    const c = { id: 'k:1', title: 'Two dates' };
+    const said = continueMessage({ ...c, run: run({ status: 'not_applied', reason: 'no date named' }) });
+    expect(said).toContain('"Two dates" [k:1]');
+    expect(said).toContain('it was not applied (no date named)');
+    expect(said).toContain('ask me before you change anything');
+    expect(continueMessage({ ...c, run: run({ status: 'failed', error: 'down' }) })).toContain('the run failed (down)');
+  });
+});
+
+describe('the cards an answer makes stale', () => {
+  const card = (id: string, title: string, state: Conflict['cards'][number]['state']) => ({ id, title, state });
+
+  it('says which are being rewritten, then which were', () => {
+    expect(cardsText(withCards([]))).toBe('');
+    expect(cardsText(withCards([card('buyer', 'Buyer information', 'running'), card('dates', 'Key dates', 'queued')]))).toBe('Rewriting 2 cards on the Overview: Buyer information, Key dates');
+    expect(cardsText(withCards([card('buyer', 'Buyer information', 'done')]))).toBe('Rewrote 1 card on the Overview: Buyer information');
+    expect(cardsText(withCards([card('buyer', 'Buyer information', 'done'), card('dates', 'Key dates', 'failed')]))).toBe('Rewrote 2 cards on the Overview: Buyer information, Key dates (Key dates could not be written)');
+    expect(cardsActive(withCards([card('buyer', 'B', 'queued')]))).toBe(true);
+    expect(keepPolling([{ run: null, cards: [card('buyer', 'B', 'running')] }])).toBe(true);
+    expect(keepPolling([{ run: null, cards: [card('buyer', 'B', 'done')] }])).toBe(false);
+  });
+});
+
+describe('the Overview strip', () => {
+  it('lists every open conflict, an asked one too, and no resolved one', () => {
+    const asked = { ...c('raised', 'open'), id: 'asked', asked: { label: 'Ask the buyer' } } as unknown as Conflict;
+    const got = needsAnswer([c('check', 'resolved'), asked, c('key', 'open')]);
+    expect(got.map((x) => x.id)).toEqual(['asked', 'keyopen']);
+    expect(askedTag(got[0])).toBe('Asked the buyer');
+    expect(needsAnswer([c('check', 'resolved')])).toEqual([]);
   });
 });

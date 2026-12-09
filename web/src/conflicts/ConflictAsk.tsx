@@ -4,10 +4,11 @@ import { Link } from 'react-router';
 import { useAnswer, useReopen } from '../api/conflictQueries';
 import type { Conflict } from '../api/types';
 import { FactLink } from '../facts/FactLink';
-import { answerOf, answerState, askedTag, isOpen, leadOf, originLabel, talkChoice, talkMessage, togglePick, wouldClash } from '../lib/conflictsView';
+import { answerOf, answerState, askedTag, isOpen, leadOf, originLabel, runProblem, talkChoice, talkMessage, togglePick, wouldClash } from '../lib/conflictsView';
 import { useOutlineChat } from '../outline/ChangeBox';
 import { Chip, StatusChip } from '../ui/Chip';
 import { InlineError } from '../ui/InlineError';
+import { ConflictRun } from './ConflictRun';
 import styles from './ConflictAsk.module.css';
 
 interface Props { bid: string; c: Conflict; labels: Map<number, string>; focus?: boolean; link?: boolean }
@@ -94,7 +95,11 @@ function Resolved({ bid, c }: { bid: string; c: Conflict }) {
   const reopen = useReopen(bid);
   return (
     <>
-      <p className={styles.done}>Resolved: {answerOf(c)}. <Button variant="secondary" style="outline" isDisabled={reopen.isPending} onPress={() => reopen.mutate(c.id)}>Reopen</Button></p>
+      <p className={styles.done}>
+        Resolved: {answerOf(c)}.
+        {!runProblem(c.run) && <Button variant="secondary" style="outline" isDisabled={reopen.isPending} onPress={() => reopen.mutate(c.id)}>Reopen</Button>}
+      </p>
+      <ConflictRun bid={bid} c={c} />
       {reopen.error && <InlineError title="The answer was not taken back" error={reopen.error} />}
     </>
   );

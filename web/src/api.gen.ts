@@ -1580,6 +1580,10 @@ export interface components {
             answer: string;
             /** Cited */
             cited: string[];
+            /** Conflict Id */
+            conflict_id: string;
+            /** Conflict Title */
+            conflict_title: string;
             /** Cost */
             cost: number;
             /** Edited */
@@ -1994,6 +1998,21 @@ export interface components {
             why: string;
         };
         /**
+         * ConflictCardView
+         * @description An Overview card rewritten (or being rewritten) after the conflict's answer.
+         */
+        ConflictCardView: {
+            /** Id */
+            id: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "queued" | "running" | "done" | "failed";
+            /** Title */
+            title: string;
+        };
+        /**
          * ConflictChoiceIn
          * @description The picks of a conflict that clash, handed to the chat to talk through: the conflict, the options picked and the own words, if any.
          */
@@ -2072,6 +2091,11 @@ export interface components {
             asked?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Cards
+             * @default []
+             */
+            cards: components["schemas"]["ConflictCardView"][];
             /**
              * Clashes
              * @default []
