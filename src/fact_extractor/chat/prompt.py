@@ -1,4 +1,4 @@
-"""The chat's prompts: the system prompt (rules 1-22, categories, flags, how to write the answer), the state message that goes
+"""The chat's prompts: the system prompt (rules 1-22 and 2a, categories, flags, how to write the answer), the state message that goes
 before each customer message, and the one-line reminder of the answer form.
 
 The system prompt is static: nothing in it changes when facts, conflicts or summaries change, so the API caches it. What does

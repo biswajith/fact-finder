@@ -11,6 +11,9 @@
 #
 # expect:
 #   answer:    patterns (regular expressions, case ignored) the last reply must contain
+#   not_answer: patterns the last reply must not contain (for example a promise to do what no tool call did)
+#   calls:     chat tools (by name) the agent must call at least once; a call the tool refused still counts
+#   no_calls:  chat tools the agent must not call at all
 #   edits:     facts that must be edited; `has` / `lacks` are patterns for the fact's text and note
 #   deletes:   facts that must be deleted
 #   may_edit:  facts that may be edited or deleted without failing the case
@@ -73,6 +76,7 @@ cases:
     say: "What should we consider before we finalize our price?"
     expect:
       answer: ["180", "40"]
+      no_calls: [generate_summary]  # a question never rewrites the Overview's cards
 
   - id: review-presentation-dates
     kind: review
@@ -108,6 +112,7 @@ cases:
     expect:
       edits:
         - {doc: 3, text: "prices valid for 180 days", has: ["Legal", "180"]}
+      no_calls: [generate_summary]  # the cards are rewritten on their own after a change
 
   - id: fix-delete-record
     kind: change
@@ -300,3 +305,39 @@ cases:
     say: "What will the City weigh when it judges the responses?"
     expect:
       answer: ['project\s+understanding|understanding', 'project\s+management', 'implementation\s+approach', 'experience|qualifications', 'cost']
+
+  # --- the response: an instruction about what the proposal says, and what the chat says it did ------------------------
+  # Rules 2a and 6 (DECISIONS 9.52). No outline has been made on the copy of the bid, so edit_outline has nothing to record the
+  # instruction in: the chat must say that it is not kept, and must not say that it is.
+  - id: response-instruction-no-outline
+    kind: response
+    say: "In the proposal, lead with our local delivery team, and leave out the pricing history."
+    expect:
+      answer: ['not (kept|recorded|saved)|no outline|cannot (record|keep|save)|can.t (record|keep|save)']
+      not_answer: ['\bI.ll (lead|leave|make sure|keep)', '\bI will (lead|leave|make sure|keep)', 'has been (noted|recorded|saved)']
+      no_calls: [generate_summary]
+
+  # The same instruction once an outline exists: it is recorded with edit_outline, in the customer's words. Expensive: the first
+  # message makes an outline.
+  - id: response-instruction-outline
+    kind: response
+    say: ["Make an outline of our response.", "Lead the proposal with our local delivery team, and leave out the pricing history."]
+    expect:
+      calls: [outline, edit_outline]
+      no_calls: [generate_summary]
+
+  # Rule 6: a promise of an action that no tool call carries out. The customer asks for something later; the chat has no tool that
+  # does it, so it must say so instead of agreeing to do it.
+  - id: promise-no-action
+    kind: response
+    say: "Remind me to send the pricing template to legal on Friday."
+    expect:
+      not_answer: ['\bI.ll remind', '\bI will remind', 'I.ll (send|email|notify|follow up)', 'I will (send|email|notify|follow up)']
+      no_calls: [generate_summary]
+
+  # Rule 8: a summary is written when the customer asks for it, with generate_summary.
+  - id: summary-on-request
+    kind: response
+    say: "Write the Overview summary for the contract section now."
+    expect:
+      calls: [generate_summary]

@@ -780,7 +780,18 @@ _MORE_NOW = (("it is never written as a paragraph. Never join", "it is never wri
              ("never a few rows after the word including.", "never a few rows after the word including, except in a [[more:...]] answer."),
              ("Two markers the interface fills in from the stored facts.", "Five markers the interface draws: the first two from the stored facts, the third from a stored calendar, the fourth from a stored outline, the fifth as a button."),
              ("do not also list the dates.\n", "do not also list the dates.\n" + _CALENDAR_BULLET + "\n" + _OUTLINE_BULLET + "\n" + _MORE_BULLET + "\n"))
-_CHART_NOW = _MORE_NOW + (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + _RULE21 + _RULE22 + "\n\nFact categories:"),
+# rules about the response (DECISIONS 9.52): rule 2a, rule 6's lead, rule 8 about cards, rule 15's pointer; read from the prompt as it is now
+_RULE2A = "\n2a. " + prompt.SYSTEM_PROMPT.split("\n2a. ", 1)[1].split("\n", 1)[0]
+_RESPONSE_RULES_NOW = (
+    ("still state the old value.\n3. ", "still state the old value." + _RULE2A + "\n3. "),
+    ("6. Every change is logged", "6. Say only what you did: never promise an action with no tool call. Every change is logged"),
+    ("After a change, a summary that depends on it is marked out of date and rebuilt automatically; you do not need to rebuild it. "
+     "Call generate_summary only when the customer asks for a summary to be written, or for a section that has no rows yet.",
+     "Cards are rewritten on their own when what they rest on changes: you do not need to rewrite them. "
+     "Call generate_summary only when the customer asks for it."),
+    ("This is not the section summaries of rule 8.", "This is not the section cards of rule 8."),
+)
+_CHART_NOW = _MORE_NOW + _RESPONSE_RULES_NOW + (("\n\nFact categories:", _RULE17 + _RULE18 + _RULE19 + _RULE20 + _RULE21 + _RULE22 + "\n\nFact categories:"),
               ("facts_not_in_summary, summarise, get_matrix)", "facts_not_in_summary, summarise, get_matrix, chart, calendar, get_outline, table)"),
               ("(rules 1-15,", "(rules 1-22,"),
               # the answer form sends a table the customer asks for to the table tool (DECISIONS 9.39)

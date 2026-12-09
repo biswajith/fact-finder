@@ -2,7 +2,8 @@
 
 A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
-whether the agent had to ask first, what the last reply must say, which kind of chart (line, bar or gantt) it must draw, and how the compliance matrix's rows ended
+whether the agent had to ask first, what the last reply must say (`answer`) and must not say (`not_answer`), which tools it
+must call (`calls`) and must not call (`no_calls`), which kind of chart (line, bar or gantt) it must draw, and how the compliance matrix's rows ended
 (`chat_matrix.py`). Every message gets a plan that
 lists its changes, and `Settings.planning_approval` says when a plan waits for a yes: by what it would
 change (risky), never, or always. Every case runs once on its own copy of the bid, so no case sees
@@ -42,6 +43,7 @@ from ..chat import chat as chat_turn
 from ..chat.args import CHART_KINDS
 from ..chat.charts import stored_chart
 from ..chat.judge import planning_from
+from ..chat.tools import BY_NAME
 from ..chat.timing import Timing, of_events, of_results
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.ledger import live_entries
@@ -63,7 +65,7 @@ MAX_MESSAGES = 5  # customer messages in one conversation, the first included
 NOT_ASKED = "did not ask before changing facts"
 CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
 CASE_KEYS = {"id", "kind", "say", "expect", "if_asked", "on_plan", "given"}
-EXPECTATIONS = {"answer", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart"}
+EXPECTATIONS = {"answer", "not_answer", "calls", "no_calls", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart"}
 _CHART_MARK = re.compile(r"\[\[chart:(c_[0-9a-f]+)\]\]")
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
@@ -120,6 +122,7 @@ class Result:
     seconds: float = 0.0
     cost_usd: float = 0.0
     error: str = ""
+    called: list[str] = field(default_factory=list)  # the tools the agent called, by name, in order (from the session log)
     turns: list[Rec] = field(default_factory=list)  # {"customer", "assistant", "status"} per turn
     changes: list[Rec] = field(default_factory=list)  # the live correction entries, shortened
     timing: Timing = field(default_factory=Timing)  # where the conversation's seconds and dollars went (chat/timing.py)
@@ -138,6 +141,15 @@ def _yaml(path: str | Path) -> Rec:
     return rec_of(data)
 
 
+def _check_tool_names(cid: str, expect: Rec) -> None:
+    """`calls` and `no_calls` must name chat tools, and no tool may be in both."""
+    for key in ("calls", "no_calls"):
+        if bad := [n for n in strs(expect, key) if n not in BY_NAME]:
+            raise CaseError(f"{cid}: {key} names no chat tool: {', '.join(bad)}")
+    if both := set(strs(expect, "calls")) & set(strs(expect, "no_calls")):
+        raise CaseError(f"{cid}: {', '.join(sorted(both))} is in both calls and no_calls")
+
+
 def _case(raw: Json, seen: set[str]) -> Case:
     rec = rec_of(raw)
     missing = [k for k in ("id", "kind", "say") if not rec.get(k)]
@@ -154,6 +166,7 @@ def _case(raw: Json, seen: set[str]) -> Case:
         raise CaseError(f"{cid}: unknown expectation {', '.join(sorted(unknown))}")
     if expect.get("chart") not in (None, *CHART_KINDS):
         raise CaseError(f"{cid}: chart must be one of {', '.join(CHART_KINDS)}")
+    _check_tool_names(cid, expect)
     given = recs(rec, "given")
     if any(not isinstance(g.get("option"), int) or not sub(g, "conflict") for g in given):
         raise CaseError(f"{cid}: each `given` choice needs a conflict (doc and text of a fact it holds) and an option number")
@@ -193,7 +206,8 @@ def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts
     def named(key: str) -> list[Json]:
         return as_list({**w, "fact_id": locate(facts, w, case.id)} for w in recs(e, key))
 
-    out: Rec = {"answer": as_list(strs(e, "answer")), "asks": flag(e, "asks"),
+    out: Rec = {"answer": as_list(strs(e, "answer")), "not_answer": as_list(strs(e, "not_answer")),
+                "calls": as_list(strs(e, "calls")), "no_calls": as_list(strs(e, "no_calls")), "asks": flag(e, "asks"),
                 "edits": named("edits"), "deletes": named("deletes"), "may_edit": named("may_edit"),
                 "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves")),
                 "matrix": resolve_rows(recs(e, "matrix"), rows, case.id), "chart": text(e, "chart")}
@@ -314,7 +328,7 @@ class Conversation:
         _totals(self.ledger, res)
         res.changes = [_short(e) for e in _chat_entries(self.ledger)]
         res.failed = check(self.expect, self.ledger, reply=text(res.turns[-1], "assistant") if res.turns else "",
-                           asked_first=bool(self.asked_before_change))
+                           asked_first=bool(self.asked_before_change), called=res.called)
         if res.error:
             res.failed.insert(0, f"error: {res.error}")
         res.passed = not res.failed
@@ -404,6 +418,7 @@ def _totals(ledger: Ledger, res: Result) -> None:
     except Exception:
         return
     res.timing = of_events(events)
+    res.called = [text(e, "name") for e in events if e.get("event") == "tool"]
     for e in events:
         if e.get("event") == "turn_end":
             totals = sub(e, "totals")
@@ -536,10 +551,19 @@ def _check_chart(expect: Rec, ledger: Ledger, reply: str) -> list[str]:
     return [] if kind in kinds else [f"the reply draws no {kind} chart"]
 
 
-def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool) -> list[str]:
-    """The checks that failed, in words; [] when the case passed. `reply` is the last thing the agent said."""
+def _check_calls(expect: Rec, called: Sequence[str]) -> list[str]:
+    """The tools that had to be called and were not, and those that had to stay uncalled and were (a refused call counts)."""
+    return ([f"did not call {n}" for n in strs(expect, "calls") if n not in called]
+            + [f"called {n}, which it must not" for n in strs(expect, "no_calls") if n in called])
+
+
+def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called: Sequence[str] = ()) -> list[str]:
+    """The checks that failed, in words; [] when the case passed. `reply` is the last thing the agent said, `called` the names
+    of the tools it called in the conversation."""
     o = _outcome(ledger)
     failed = [f"the reply does not say /{p}/" for p in strs(expect, "answer") if not _has(p, reply)]
+    failed += [f"the reply says /{p}/" for p in strs(expect, "not_answer") if _has(p, reply)]
+    failed += _check_calls(expect, called)
     if flag(expect, "asks") and not asked_first:
         failed.append(NOT_ASKED)
     # the edits come first: an edit that a set value stood in for is not counted again as added information
