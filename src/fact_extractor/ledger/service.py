@@ -28,7 +28,7 @@ from ..domain.ledger import live_entries, undone_ids
 from ..domain.records import Rec, as_list, items, rec_list, strs, sub, text
 from ..domain.types import Json
 from ..extract.label import clean_key
-from ..store import append_jsonl, read_json_or, read_jsonl
+from ..store import append_jsonl, read_json_or, read_jsonl, scan_jsonl
 from . import entries
 from .cite import BidCiter
 from .clash import clashes
@@ -87,6 +87,10 @@ class Ledger:
 
     def log(self) -> list[Rec]:
         return rec_list(as_list(read_jsonl(self.bid.paths.corrections, strict=False)))
+
+    def damaged_lines(self) -> list[int]:
+        """The numbers of the log's lines that are not JSON: skipped, so the change (or undo) each held is not in force."""
+        return scan_jsonl(self.bid.paths.corrections)[1]
 
     def _issued(self) -> dict[str, str]:
         """Each document's issue date by doc_id, for ranking values inside a source level."""

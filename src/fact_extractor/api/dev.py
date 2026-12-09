@@ -43,12 +43,17 @@ def _card_rows(bid: Bid) -> tuple[list[Rec], float]:
     return rows, round(sum(r.cost for r in results.values()), 6)
 
 
+LOG_LINE = ("ledger/corrections.jsonl line {n} is damaged and is skipped: the change or undo written on it is not "
+            "in force. Repair the line by hand, or ask the person who made the change to make it again.")
+
+
 @router.get("/api/bids/{bid}/report")
 async def report(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config) -> DevReport:
     docs = [(d, stored_of(svc.layout, d)) for d in bid.manifest().documents]
     rows = [_document_row(d.no, d.doc_id, s.report(), model=settings.model) for d, s in docs if s is not None]
     cards, cards_usd = _card_rows(bid)
     built = ledger.report()
+    problems = [LOG_LINE.format(n=n) for n in ledger.damaged_lines()]
     return DevReport(build=blob(built) if built is not None else None, documents=[blob(r) for r in rows],
                      cards=[blob(r) for r in cards],
-                     cards_cost_usd=cards_usd, model=settings.model)
+                     cards_cost_usd=cards_usd, model=settings.model, problems=problems)

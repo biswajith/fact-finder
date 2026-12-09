@@ -1103,6 +1103,7 @@ class DevReport(Wire):
     cards: list[Blob]  # each Overview card's last run: card, when, why, cost in dollars, error
     cards_cost_usd: float
     model: str  # the model each document's calls are priced at
+    problems: list[str]  # what is wrong on disk that a developer should look at: damaged lines of the change log
 
 
 # --- the compliance matrix --------------------------------------------------------------------------

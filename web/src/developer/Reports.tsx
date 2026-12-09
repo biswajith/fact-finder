@@ -32,6 +32,7 @@ export function RunReport() {
   if (!r) return null;
   return (
     <>
+      {r.problems.length > 0 && <InlineError title="Damaged files" error={r.problems.join(' ')} />}
       <div className={styles.stats}>
         <Stat v={num(r.build?.facts ?? 0)} l="facts in the bid" />
         <Stat v={r.build?.documents.length ?? 0} l="documents read" />

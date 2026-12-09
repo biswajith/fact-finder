@@ -142,7 +142,8 @@ curl -s "$API/api/jobs/JOB_ID"                             # a reading's steps; 
 One line per change, never edited: `id`, `at`, `source` (ui, chat; document for a choice a document made itself on a
 team correction, D 7.5), `op` (add, edit, delete, undo, raise, resolve, set_value, retire, reject_relation, ungroup,
 matrix), `fact_id`, `fields`, `reason`, `conflict_id`, `target`. A `retire` names the team's `set_value` it retired in
-`target`. The file does not exist until the first change.
+`target`. The file does not exist until the first change. A damaged line in it is skipped by the replay (the change or
+undo on it is not in force); the Developer page and `problems` in `GET /api/bids/<bid>/report` name each one.
 
 ```bash
 L=$B/ledger/corrections.jsonl

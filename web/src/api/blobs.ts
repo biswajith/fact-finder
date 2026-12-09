@@ -27,6 +27,7 @@ export interface Report {
   cards: CardCost[];
   cards_cost_usd: number;
   model: string;
+  problems: string[];
 }
 
 export const asTimeline = (v: S['TimelineView']): TimelineRow[] => v.rows as unknown as TimelineRow[];

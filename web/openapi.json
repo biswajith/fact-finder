@@ -2083,6 +2083,13 @@
           "model": {
             "title": "Model",
             "type": "string"
+          },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
           }
         },
         "required": [
@@ -2090,7 +2097,8 @@
           "documents",
           "cards",
           "cards_cost_usd",
-          "model"
+          "model",
+          "problems"
         ],
         "title": "DevReport",
         "type": "object"

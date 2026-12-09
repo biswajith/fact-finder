@@ -2190,6 +2190,8 @@ export interface components {
             }[];
             /** Model */
             model: string;
+            /** Problems */
+            problems: string[];
         };
         /** DocPatch */
         DocPatch: {

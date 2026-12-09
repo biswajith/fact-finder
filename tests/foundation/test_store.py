@@ -28,6 +28,7 @@ from fact_extractor.store import (
     read_json_or,
     read_jsonl,
     safe_name,
+    scan_jsonl,
     version_of,
     write_json,
 )
@@ -116,6 +117,13 @@ def test_jsonl_appends_several_values_in_one_write_and_after_a_cut_line(tmp_path
         f.write('{"n": 3')  # the process died mid-line
     append_jsonl(p, {"n": 4})
     assert read_jsonl(p, strict=False) == [{"n": 1}, {"n": 2}, {"n": 4}]
+
+
+def test_scan_jsonl_names_the_damaged_lines_and_not_a_cut_last_line(tmp_path: Path) -> None:
+    p = tmp_path / "c.jsonl"
+    assert scan_jsonl(p) == ([], [])
+    p.write_text('{"n":1}\nnot json\n{"n":3}\n{"n":', encoding="utf-8")
+    assert scan_jsonl(p) == ([{"n": 1}, {"n": 3}], [2])
 
 
 def test_the_layout_places_a_bid_and_a_result(tmp_path: Path) -> None:

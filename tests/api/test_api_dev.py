@@ -1,9 +1,12 @@
 """The developer report of a bid: the build, what each document's reading used, and what each Overview card's last run cost."""
 
+import json
+
 import pytest
 from apikit import PDF_DOCUMENT, client, create_app, make_services, settings_for
 from ledger_kit import MORE, make_bid
 
+from fact_extractor.api.dev import LOG_LINE
 from fact_extractor.store import Layout, write_json
 
 BID = "/api/bids/b1"
@@ -34,7 +37,7 @@ async def test_report_of_a_bid_with_no_documents(tmp_path):
     async with client(app) as c:
         r = await c.get(f"{BID}/report")
         assert r.status_code == 200
-        assert r.json() == {"build": None, "documents": [], "cards": [], "cards_cost_usd": 0.0, "model": "gpt-6-luna"}
+        assert r.json() == {"build": None, "documents": [], "cards": [], "cards_cost_usd": 0.0, "model": "gpt-6-luna", "problems": []}
 
 
 async def test_report_shape_and_the_build(tmp_path):
@@ -42,8 +45,18 @@ async def test_report_shape_and_the_build(tmp_path):
     write_json(bid.paths.report, BUILD_REPORT)
     async with client(app) as c:
         r = (await c.get(f"{BID}/report")).json()
-        assert set(r) == {"build", "documents", "cards", "cards_cost_usd", "model"}
+        assert set(r) == {"build", "documents", "cards", "cards_cost_usd", "model", "problems"}
         assert r["build"] == BUILD_REPORT and r["documents"] == []
+
+
+async def test_a_damaged_line_of_the_change_log_is_reported(tmp_path):
+    bid, _, app = app_over(tmp_path)
+    good = json.dumps({"id": "c1", "op": "edit"})
+    bid.paths.corrections.parent.mkdir(parents=True, exist_ok=True)
+    bid.paths.corrections.write_text(f"{good}\ngarbage\n{good}\n", encoding="utf-8")
+    async with client(app) as c:
+        r = await c.get(f"{BID}/report")
+        assert r.json()["problems"] == [LOG_LINE.format(n=2)]
 
 
 async def test_report_has_a_row_for_each_extracted_document(tmp_path):

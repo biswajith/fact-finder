@@ -116,23 +116,33 @@ def append_jsonl(path: Path, *values: Json) -> None:
         os.fsync(f.fileno())
 
 
-def read_jsonl(path: Path, *, strict: bool = True) -> list[Json]:
-    """The lines of a JSON-lines file; none for a missing file. A last line that is cut short (the process died
-    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number, unless `strict` is
-    off: then every damaged line is skipped (the correction log must stay readable, whatever happened to a line)."""
+def scan_jsonl(path: Path) -> tuple[list[Json], list[int]]:
+    """The values of a JSON-lines file and the numbers of its damaged lines, skipped. A last line cut short (the
+    process died while appending) is dropped and not counted. A missing file has neither."""
     try:
         lines = path.read_text(encoding="utf-8").splitlines()
     except FileNotFoundError:
-        return []
+        return [], []
     out: list[Json] = []
+    damaged: list[int] = []
     for n, line in enumerate(lines, start=1):
         if not line.strip():
             continue
         try:
             value: Json = json.loads(line)
         except ValueError:
-            if n == len(lines) or not strict:
-                continue
-            raise ValueError(f"{path.name}: line {n} is not JSON") from None
+            if n != len(lines):
+                damaged.append(n)
+            continue
         out.append(value)
-    return out
+    return out, damaged
+
+
+def read_jsonl(path: Path, *, strict: bool = True) -> list[Json]:
+    """The lines of a JSON-lines file; none for a missing file. A last line that is cut short (the process died
+    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number, unless `strict` is
+    off: then every damaged line is skipped (the correction log must stay readable, whatever happened to a line)."""
+    values, damaged = scan_jsonl(path)
+    if strict and damaged:
+        raise ValueError(f"{path.name}: line {damaged[0]} is not JSON")
+    return values
