@@ -1,9 +1,10 @@
-import { type Page, expect, test } from '@playwright/test';
+import { type APIRequestContext, type Page, expect, test } from '@playwright/test';
 
-// A document read after the bid team changed a value (DECISIONS 7.5). The bid `tidewater` is Harbor's three documents, each
-// added when it was read, with two team changes between them (web/e2e/server.py, TEAM_CHANGES): the proposals due date, set
-// the day Addendum 1 was issued, is under review against it; the demonstrations date, set four days before the addendum was
-// issued, the addendum's later issue applied by itself. The test makes the bid anew each time, so nothing it chose is left.
+// A document read after the bid team changed a value (DECISIONS 7.5; the owner's rule of 2026-12-09: the last discovered fact
+// wins, by upload date). The bid `tidewater` is Harbor's three documents, each added when it was read, with two team changes
+// before Addendum 1 was uploaded (web/e2e/server.py, TEAM_CHANGES): the addendum applies by itself on both. `reopened` takes
+// back its choice on the proposals due date, as the Changes page offers, which leaves the team's value under review against
+// it. The test makes the bid anew each time, so nothing it chose is left.
 
 const TITLE = 'Addendum 1 gives proposal due as 2027-03-19 14:00 PT; the bid team set 2027-03-15 14:00 PT';
 
@@ -14,10 +15,21 @@ async function choose(page: Page, option: string): Promise<void> {
   await expect(conflict).toContainText(`Resolved: ${option}.`);
 }
 
-test('a team value under review: keep ours, reopen, then use the document, and the Changes page shows both documents\' choices', async ({ page, request }) => {
+/** Makes the bid anew and takes back the addendum's own choice on the proposals due date (Undo on the Changes page). */
+async function reopened(page: Page, request: APIRequestContext): Promise<void> {
   expect((await request.post('/api/test/team-bid')).ok(), 'making the bid tidewater anew').toBeTruthy();
+  await page.goto('/bids/tidewater/values');
+  await expect(page.getByRole('row', { name: 'Proposal: Due' })).toContainText('2027-03-19 14:00 PT');
+  await page.goto('/bids/tidewater/changes');
+  const applied = page.getByRole('listitem', { name: "Addendum 1 applied (uploaded after the bid team's change)" }).filter({ hasText: TITLE });
+  await applied.getByRole('button', { name: /^Undo change/ }).click();
+  await expect(applied).toContainText('Undone');
+}
 
-  // The value stays the team's, marked under review, and leads to its conflict.
+test('a team value under review: keep ours, reopen, then use the document, and the Changes page shows both documents\' choices', async ({ page, request }) => {
+  await reopened(page, request);
+
+  // The value is the team's again, marked under review the team's, marked under review, and leads to its conflict.
   await page.goto('/bids/tidewater/values');
   const due = page.getByRole('row', { name: 'Proposal: Due' });
   await expect(due).toContainText('2027-03-15 14:00 PT');
@@ -53,9 +65,9 @@ test('a team value under review: keep ours, reopen, then use the document, and t
   await page.goto('/bids/tidewater/changes');
   const used = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: 'Chosen: Use the document' });
   await expect(used.getByRole('region', { name: 'What it changed' })).toContainText("Retired the bid team's value of proposal.due: it follows the documents again");
-  const applied = page.getByRole('listitem', { name: "Addendum 1 applied (issued after the bid team's change)" });
+  const applied = page.getByRole('listitem', { name: "Addendum 1 applied (uploaded after the bid team's change)" }).filter({ hasText: 'demonstrations' });
   await expect(applied.getByRole('region', { name: 'What it changed' })).toContainText("Retired the bid team's value of demonstrations.date");
-  await expect(applied).toContainText("Why: Issued after the bid team's change");
+  await expect(applied).toContainText("Why: Uploaded after the bid team's change");
 
   const met = page.getByRole('listitem', { name: 'Read Addendum 1' }).getByRole('region', { name: 'Your changes it met' });
   await expect(met.getByRole('listitem').filter({ hasText: 'proposal due' })).toContainText("The documents' value applies");
@@ -63,7 +75,7 @@ test('a team value under review: keep ours, reopen, then use the document, and t
 });
 
 test('setting a value under review again keeps the team\'s value and closes its conflict as Keep ours, with the reason given', async ({ page, request }) => {
-  expect((await request.post('/api/test/team-bid')).ok(), 'making the bid tidewater anew').toBeTruthy();
+  await reopened(page, request);
 
   await page.goto('/bids/tidewater/values');
   const due = page.getByRole('row', { name: 'Proposal: Due' });

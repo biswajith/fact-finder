@@ -41,11 +41,14 @@ def conflicts(facts, docs, added, live=(set_value(),)):
     return [conflict_json(c) for c in team.value_conflicts(facts, list(live), docs, added=added)]
 
 
-def test_the_date_rule_needs_a_later_day():
-    assert team.verdict(TEAM_AT, "2026-12-06") == "document"
-    assert team.verdict(TEAM_AT, "2026-12-05") == team.verdict(TEAM_AT, "2026-11-03") == "ask"
-    assert team.verdict(TEAM_AT, None) == team.verdict(TEAM_AT, "") == team.verdict(TEAM_AT, "next week") == "ask"
-    assert team.verdict(TEAM_AT, "2026-12-06", disputed=True) == "ask"
+def test_the_upload_time_decides_and_the_issue_date_only_stands_in_when_no_time_was_kept():
+    assert team.verdict(TEAM_AT, "2026-12-05T09:29:34Z") == "document"
+    assert team.verdict(TEAM_AT, "2026-12-05T08:00:00Z") == team.verdict(TEAM_AT, TEAM_AT) == "ask"
+    assert team.verdict(TEAM_AT, "2026-12-05T09:29:34Z", issue_date="2026-10-01") == "document"  # the printed date is ignored
+    assert team.verdict(TEAM_AT, "", issue_date="2026-12-06") == "document"  # no time kept: the issue date
+    assert team.verdict(TEAM_AT, "", issue_date="2026-12-05") == team.verdict(TEAM_AT, "", issue_date="2026-11-03") == "ask"
+    assert team.verdict(TEAM_AT, "") == team.verdict(TEAM_AT, "", issue_date="next week") == "ask"
+    assert team.verdict(TEAM_AT, "2026-12-06T00:00:00Z", disputed=True) == "ask"
 
 
 def test_a_document_added_before_the_teams_change_asks_nothing():
@@ -75,19 +78,20 @@ def test_a_document_that_loses_among_the_documents_asks_nothing():
     assert conflicts(outranked, [RFP, notes], {**ADDED_AFTER, "NOTES": "2026-12-06T10:00:00Z"}) == []
 
 
-def test_a_document_with_no_issue_date_asks():
-    [c] = conflicts(REPLACED, [RFP, add(issued=None)], ADDED_AFTER)
-    assert team.by_date(c, set_value(), REPLACED, docs=[RFP, add(issued=None)]) is False
-    assert "applies" not in c["description"]
+def test_a_document_uploaded_after_the_change_wins_whatever_its_issue_date():
+    for issued in (None, "2026-12-05", "2026-11-03"):
+        docs = [RFP, add(issued=issued)]
+        [c] = conflicts(REPLACED, docs, ADDED_AFTER)
+        assert team.by_date(c, set_value(), REPLACED, docs=docs, added=ADDED_AFTER) is True
+        assert c["description"].endswith("Uploaded 2026-12-05, after the bid team's change on 2026-12-05: the document's value applies.")
 
 
-def test_a_document_issued_the_same_day_as_the_change_asks():
-    [c] = conflicts(REPLACED, [RFP, add(issued="2026-12-05")], ADDED_AFTER)
-    assert team.by_date(c, set_value(), REPLACED, docs=[RFP, add(issued="2026-12-05")]) is False
+def test_a_document_with_no_upload_time_falls_back_to_its_issue_date():
     docs = [RFP, add(issued="2026-12-06")]
-    [later] = conflicts(REPLACED, docs, ADDED_AFTER)
-    assert team.by_date(later, set_value(), REPLACED, docs=docs) is True
-    assert later["description"].endswith("Issued 2026-12-06, after the bid team's change on 2026-12-05: the document's value applies.")
+    [c] = conflicts(REPLACED, docs, ADDED_AFTER)
+    assert team.by_date(c, set_value(), REPLACED, docs=docs, added={}) is True
+    docs = [RFP, add(issued="2026-12-05")]
+    assert team.by_date(c, set_value(), REPLACED, docs=docs, added={}) is False
 
 
 def test_the_team_conflict_says_both_values_who_when_and_why_and_its_options_carry_their_changes():
@@ -95,7 +99,8 @@ def test_the_team_conflict_says_both_values_who_when_and_why_and_its_options_car
     assert (c["origin"], c["kind"], c["reason"], c["doc_id"], c["fact_ids"]) == ("team", "document", "team c_team1", "ADD", ["f_add"])
     assert c["title"] == "Addendum 1 gives award date as 2027-01-22; the bid team set 2027-01-02"
     assert c["description"] == ("Addendum 1 gives the award date as 2027-01-22; the bid team set 2027-01-02. "
-                                "You made the change on 2026-12-05 (the buyer said so on the phone).")
+                                "You made the change on 2026-12-05 (the buyer said so on the phone). "
+                                "Uploaded 2026-12-05, after the bid team's change on 2026-12-05: the document's value applies.")
     use, keep, ask = c["options"]
     assert (use["label"], use["text"], use["changes"]) == ("Use the document", "2027-01-22", [
         {"op": "retire", "target": "c_team1", "key": "award.date", "doc_id": "ADD", "label": "Addendum 1"}])
@@ -112,14 +117,14 @@ def test_documents_that_disagree_or_overload_the_key_always_ask_and_offer_use_th
     found = conflicts(disagree, docs, added)
     assert [c["doc_id"] for c in found] == ["ADD", "ADD2"]
     for c in found:
-        assert team.by_date(c, set_value(), disagree, docs=docs) is False  # issued later, still asks
+        assert team.by_date(c, set_value(), disagree, docs=docs, added=added) is False  # uploaded later, still asks
         assert [o["label"] for o in c["options"]] == ["Use the documents", "Keep ours", "Ask the buyer"]
         assert c["options"][0]["text"] == ("The documents give more than one value: 2027-01-22 or 2027-01-29. Their own "
                                            "conflict stays open to choose between them.")
         assert c["options"][0]["changes"][0]["label"] == "the documents"  # no one document retires the team's value
     several = [REPLACED[0], keyed("f_a1", "ADD", "2027-01-22"), keyed("f_a2", "ADD", "2027-02-15")]  # one addendum, two awards
     [c] = conflicts(several, docs[:2], ADDED_AFTER)
-    assert team.by_date(c, set_value(), several, docs=docs[:2]) is False
+    assert team.by_date(c, set_value(), several, docs=docs[:2], added=added) is False
     assert c["title"] == "Addendum 1 gives award date as 2027-01-22 or 2027-02-15; the bid team set 2027-01-02"
     assert [(o["label"], o["text"]) for o in c["options"][:2]] == [
         ("Use the documents", "The documents give more than one value: 2027-01-22 or 2027-02-15. The value follows the "

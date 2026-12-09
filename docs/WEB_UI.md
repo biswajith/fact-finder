@@ -179,6 +179,8 @@ on a conflict lists what it changed under "What it changed", naming each fact it
 changes are not rows of their own, and undoing the choice takes them back. An undone change stays in the list, marked, with who
 undid it and when.
 
+When the bid's due date was typed and a buyer document also states one, a row "Due date: typed <a> \u2192 document <b> (uploaded <date>)" says which is newer (the last discovered date wins, by the time it was typed or uploaded). Its button, "Keep the typed date", puts the typed date back; the row then reads the other way round with "Use the document's date". It has no Undo and is not counted among the changes.
+
 ### Developer
 
 Three tabs. Report: for each document, its facts, calls, tokens and seconds, and the bid's build. Costs: tokens and dollars for each

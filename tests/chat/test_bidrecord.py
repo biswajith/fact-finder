@@ -79,6 +79,35 @@ def test_with_no_typed_date_the_documents_give_it_with_the_fact(tmp_path):
     assert due["status"] == text(ledger.state().value("proposal.due") or {}, "status")
 
 
+def raced(tmp_path, *, typed_at, uploaded_at, typed="2027-04-01"):
+    """A bid whose due date was typed at `typed_at` and whose addendum (it states 3 March) was uploaded at `uploaded_at`."""
+    ledger = Ledger(make_bid(tmp_path, [keyed("f_1", "proposal.due", "2027-03-03", "Due March 3 2027")],
+                             documents=[{"no": 1, "doc_id": "doc", "file_name": "add.pdf", "playbook": "change-addendum"}]))
+    m = ledger.bid.manifest()
+    m.due, m.due_set_at, m.documents[0].added_at, m.documents[0].label = typed, typed_at, uploaded_at, "Addendum 1"
+    ledger.bid.save(m)
+    return ledger
+
+
+def test_a_document_uploaded_after_the_typed_date_wins_and_says_what_it_replaced(tmp_path):
+    due = bid_due(raced(tmp_path, typed_at="2026-12-01T10:00:00Z", uploaded_at="2026-12-02T09:00:00Z"))
+    assert due is not None and (due["value"], due["source"], due["fact_ids"]) == ("2027-03-03", "documents", ["f_1"])
+    assert due["overridden"] == {"value": "2027-04-01", "source": "details", "at": "2026-12-01T10:00:00Z"}
+    assert due["why"] == "Addendum 1 was uploaded on 2026-12-02, after the date was typed on 2026-12-01"
+
+
+def test_a_date_typed_after_the_upload_wins_and_names_the_document_it_replaced(tmp_path):
+    due = bid_due(raced(tmp_path, typed_at="2026-12-03T10:00:00Z", uploaded_at="2026-12-02T09:00:00Z"))
+    assert due is not None and (due["value"], due["source"], due["status"]) == ("2027-04-01", "details", "typed")
+    assert due["overridden"] == {"value": "2027-03-03", "source": "documents", "at": "2026-12-02T09:00:00Z"}
+    assert "typed on 2026-12-03, after Addendum 1 was uploaded on 2026-12-02" in due["why"]
+
+
+def test_a_typed_date_with_no_time_kept_always_wins_and_overrides_nothing(tmp_path):
+    due = bid_due(raced(tmp_path, typed_at="", uploaded_at="2026-12-02T09:00:00Z"))
+    assert due == {"value": "2027-04-01", "source": "details", "fact_ids": [], "status": "typed"}
+
+
 def test_a_value_the_team_set_is_the_teams(tmp_path):
     ledger = Ledger(make_bid(tmp_path, [keyed("f_1", "proposal.due", "2027-03-03", "Due March 3 2027")]))
     ledger.set_value("proposal.due", "2027-03-10", "correction", reason="extended")

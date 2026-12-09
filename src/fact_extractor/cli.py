@@ -324,7 +324,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     if not settings.has_api_key and not waiting:
         n = len(asyncio.run(process.settle(bid, None, None, say=say)))
         for c in ledger.apply_documents():
-            print(f"{c['title']}: the document's value applies (issued after the bid team's change)", file=sys.stderr)
+            print(f"{c['title']}: the document's value applies (uploaded after the bid team's change)", file=sys.stderr)
         print(f"{n} facts in the bid's list: {bid.paths.facts}")
         return 0
     holder = ModelHolder()

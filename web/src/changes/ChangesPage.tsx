@@ -2,7 +2,7 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useChanges, useUndo } from '../api/changeQueries';
 import type { Change } from '../api/types';
-import { canUndo, detailsOf, opLabel, whenMade, whoMade } from '../lib/changesView';
+import { canUndo, detailsOf, dueAction, opLabel, whenMade, whoMade } from '../lib/changesView';
 import { activeChanges } from '../lib/navView';
 import { factsLink } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -19,17 +19,24 @@ function UndoneBy({ c }: { c: Change }) {
   return d.undoneAt ? <p className={styles.reason}>Undone by {d.undoneBy.toLowerCase()} · {whenMade(d.undoneAt)}</p> : null;
 }
 
+/** The button of a row: Undo, or on the due date row the one that takes the other date. */
+function Actions({ c, undo }: { c: Change; undo: ReturnType<typeof useUndo> }) {
+  const label = dueAction(c) || 'Undo';
+  if (!dueAction(c) && !canUndo(c)) return null;
+  return <Button variant="secondary" style="outline" isDisabled={undo.isPending} onPress={() => undo.mutate(c.id)} aria-label={dueAction(c) ? undefined : `Undo change ${c.id}`}>{label}</Button>;
+}
+
 function ChangeItem({ bid, c }: { bid: string; c: Change }) {
   const undo = useUndo(bid);
   return (
-    <li className={`${styles.item} ${c.undone ? styles.gone : ''}`} aria-label={c.source === 'document' ? opLabel(c.op, c.fields, c.source) : `${opLabel(c.op)} ${c.fact_id ?? ''}`}>
+    <li className={`${styles.item} ${c.undone ? styles.gone : ''}`} aria-label={c.source === 'document' || c.op === 'due' ? opLabel(c.op, c.fields, c.source) : `${opLabel(c.op)} ${c.fact_id ?? ''}`}>
       <div className={styles.top}>
         <span className={styles.verb}>{opLabel(c.op, c.fields, c.source)}</span>
         <span className={styles.who}>{whoMade(c.source, c.fields)} · {whenMade(c.at)}</span>
         {c.undone && <Chip>Undone</Chip>}
         <span className={styles.grow} />
         {c.fact_id && <Link to={factsLink(bid, { fact: c.fact_id })} className={styles.link}>Open the fact</Link>}
-        {canUndo(c) && <Button variant="secondary" style="outline" isDisabled={undo.isPending} onPress={() => undo.mutate(c.id)} aria-label={`Undo change ${c.id}`}>Undo</Button>}
+        <Actions c={c} undo={undo} />
       </div>
       <ChangeBody c={c} />
       {c.reason && <p className={styles.reason}>Why: {c.reason}</p>}

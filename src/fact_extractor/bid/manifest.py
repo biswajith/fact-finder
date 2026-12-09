@@ -157,12 +157,14 @@ class Manifest:
     precedence: list[str] | None = None
     documents: list[BidDocument] = field(default_factory=list)
     pinned: bool = False  # starred on the Bids list; a manifest written before this was kept reads as false
+    due_set_at: str = ""  # when `due` was typed (UTC, `stamp`); "" when it was not kept: the typed date then always wins
 
     def to_json(self) -> Rec:
         precedence: Json = [*self.precedence] if self.precedence is not None else None
         return {"bid_id": self.bid_id, "name": self.name, "deal_id": self.deal_id, "created": self.created,
                 "customer": self.customer, "due": self.due, "team": [dict(t) for t in self.team],
-                "precedence": precedence, "documents": [d.to_json() for d in self.documents], "pinned": self.pinned}
+                "precedence": precedence, "documents": [d.to_json() for d in self.documents], "pinned": self.pinned,
+                "due_set_at": self.due_set_at}
 
     @classmethod
     def from_json(cls, raw: Rec) -> Manifest:
@@ -170,7 +172,8 @@ class Manifest:
         manifest = cls(text(raw, "bid_id"), text(raw, "name"), text(raw, "deal_id"), text(raw, "created"), text(raw, "customer"),
                    _opt_text(raw, "due"), rec_list(raw.get("team")),
                    [x for x in order if isinstance(x, str)] if isinstance(order, list) else None,
-                   [BidDocument.from_json(d) for d in rec_list(raw.get("documents"))], flag(raw, "pinned"))
+                   [BidDocument.from_json(d) for d in rec_list(raw.get("documents"))], flag(raw, "pinned"),
+                   text(raw, "due_set_at"))
         labels.fill(manifest.documents)
         return manifest
 
@@ -246,7 +249,8 @@ def create_bid(layout: Layout, name: str, deal_id: str = "", *, customer: str = 
         n += 1
         bid_id = f"{base}-{n}"
     bid = Bid(layout, bid_id)
-    bid.save(Manifest(bid_id, name.strip() or bid_id, deal_id or bid_id, now(), customer.strip(), due or None))
+    bid.save(Manifest(bid_id, name.strip() or bid_id, deal_id or bid_id, now(), customer.strip(), due or None,
+                       due_set_at=stamp() if due else ""))
     return bid
 
 

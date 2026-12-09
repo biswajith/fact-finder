@@ -9,7 +9,7 @@ from .. import playbooks
 from ..domain.records import Rec, items, recs, text
 from ..domain.types import Json
 from . import intake
-from .manifest import Bid, Manifest, valid_date
+from .manifest import Bid, Manifest, stamp, valid_date
 
 
 def check_due(value: str | None) -> str | None:
@@ -54,6 +54,13 @@ def _check(fields: Mapping[str, Json]) -> None:
         raise ValueError("pinned must be true or false")
 
 
+def _set_due(m: Manifest, due: str | None) -> None:
+    """Set the typed due date; a changed one is stamped, since the newest of it and a document's upload wins."""
+    if due != m.due:
+        m.due_set_at = stamp() if due else ""
+    m.due = due
+
+
 def _apply(m: Manifest, fields: Mapping[str, Json], *, due: str | None, team: list[Rec] | None) -> bool:
     """Set the fields on the manifest; True when the precedence order changed."""
     rebuild = False
@@ -65,7 +72,7 @@ def _apply(m: Manifest, fields: Mapping[str, Json], *, due: str | None, team: li
     if "customer" in fields:
         m.customer = str(fields["customer"] or "").strip()
     if "due" in fields:
-        m.due = due
+        _set_due(m, due)
     if "pinned" in fields:
         m.pinned = fields["pinned"] is True
     if team is not None:

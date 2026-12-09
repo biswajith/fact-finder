@@ -14,7 +14,7 @@ sets the value, so the value follows the documents again; `fields` are `{key, do
 `reject_relation`, `ungroup`, and `matrix` (a team decision about the compliance matrix: `fields.what` says which,
 `fields.key` names the block or row), and `overview` (a change to the Overview's layout made by the chat or the page: `fields` is
 the record `summaries/arrange_ops.py` gives, `{what, card, title, widget_id, before, after}`; it changes no fact or summary, and undoing it
-puts the layout back, which the API does, not the ledger). Source `document` marks what the app wrote for a document issued after the team's
+puts the layout back, which the API does, not the ledger). Source `document` marks what the app wrote for a document uploaded after the team's
 change (`Ledger.apply_documents`). Entries are never changed or removed, and the log is never re-sorted: its order carries
 meaning (a resolve comes before the edits its choice made).
 """

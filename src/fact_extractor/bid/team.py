@@ -11,7 +11,7 @@ settle (it wins, or the documents disagree or it gives the key several values: t
 edit when the ladder's outcome for its statement is to replace the fact (`ladder.Applied.held`). A document added before
 the correction is never weighed against it: the team corrected knowing it.
 
-Who wins without asking is the issue date's to say (`verdict`): a document issued on a later day than the correction wins,
+Who wins without asking is the upload date's to say (`verdict`; the owner's rule of 2026-12-09: the last discovered fact wins): a document uploaded after the correction wins,
 once (`Ledger.apply_documents`); otherwise the team's value stays, under review, until a person chooses. "Use the document"
 retires the team's value (a `retire` change: the value follows the documents again) or marks the edited fact replaced.
 When the documents give the key more than one value, it reads "Use the documents": no one document's value is offered,
@@ -121,13 +121,17 @@ def in_view(conflict: Mapping[str, Json], live: Sequence[Rec]) -> bool:
 # --- the rule -------------------------------------------------------------------------------------
 
 
-def verdict(entry_at: str, issue_date: str | None, *, disputed: bool = False) -> Verdict:
-    """Who wins between a correction made at `entry_at` and a document issued on `issue_date`, without asking: "document"
-    when the document was issued on a later day than the correction; "ask" when on the same day, earlier, with no issue
-    date, or always when the documents disagree among themselves or the document gives the key several values."""
-    if disputed or not valid_date(issue_date or "") or not entry_at:
+def verdict(entry_at: str, uploaded_at: str, *, issue_date: str | None = None, disputed: bool = False) -> Verdict:
+    """Who wins between a correction made at `entry_at` and a document uploaded at `uploaded_at`, without asking: "document"
+    when it was uploaded after the correction (the last discovered fact wins; the owner's rule of 2026-12-09, and the
+    Changes page can undo the choice); "ask" when it was not, or always when the documents disagree among themselves or the
+    document gives the key several values. A document with no upload time kept falls back to its issue date: a later day
+    than the correction."""
+    if disputed or not entry_at:
         return "ask"
-    return "document" if (issue_date or "") > entry_at[:10] else "ask"
+    if uploaded_at:
+        return "document" if uploaded_at > entry_at else "ask"
+    return "document" if valid_date(issue_date or "") and (issue_date or "") > entry_at[:10] else "ask"
 
 
 def newer(added: Mapping[str, str], doc_id: str, at: str) -> bool:
@@ -259,12 +263,12 @@ def _use_documents(w: _Value, change: Rec) -> ConflictOption:
                   [{**change, "label": DOCUMENTS}])
 
 
-def _about(e: Rec, when: Verdict, issue_date: str | None) -> str:
+def _about(e: Rec, when: Verdict, uploaded_at: str) -> str:
     """Who made the correction, when and why; and, when the document wins by date, why."""
     said = f" ({e['reason']})" if text(e, "reason") else ""
     out = f"{WHO.get(text(e, 'source'), 'the bid team').capitalize()} made the change on {text(e, 'at')[:10]}{said}."
     if when == "document":
-        out += f" Issued {issue_date}, after the bid team's change on {text(e, 'at')[:10]}: the document's value applies."
+        out += f" Uploaded {uploaded_at[:10]}, after the bid team's change on {text(e, 'at')[:10]}: the document's value applies."
     return out
 
 
@@ -276,7 +280,8 @@ def _value_conflict(w: _Value, docs: _Docs) -> Conflict:
     theirs = text(w.value, "value") if wins else " or ".join(_distinct([text(f, "value") for f in current]))
     split = disputed(w.value, {text(f, "fact_id") for f in w.facts if not is_replaced(f)})
     doc, label = docs.by_id.get(w.doc_id), docs.label(w.doc_id)
-    when = verdict(text(w.entry, "at"), doc.issue_date if doc else None, disputed=split)
+    up = docs.added.get(w.doc_id, "")
+    when = verdict(text(w.entry, "at"), up, issue_date=doc.issue_date if doc else None, disputed=split)
     what = f"{text(w.value, 'thing')} {text(w.value, 'attribute')}".lower()
     change: Rec = {"op": "retire", "target": text(w.entry, "id"), "key": key, "doc_id": w.doc_id, "label": label}
     use = _use_documents(w, change) if split else option("Use the document", theirs, [change])
@@ -285,7 +290,7 @@ def _value_conflict(w: _Value, docs: _Docs) -> Conflict:
         "team", PREFIX + text(w.entry, "id"), w.doc_id, fact_ids=[text(f, "fact_id") for f in w.facts],
         title=f"{label} gives {what} as {clip(theirs, 60)}; the bid team set {clip(team, 60)}",
         description=f"{label} gives the {what} as {clip(theirs, 120)}; the bid team set {clip(team, 120)}. "
-                    + _about(w.entry, when, doc.issue_date if doc else None),
+                    + _about(w.entry, when, up),
         options=options)
 
 
@@ -311,13 +316,14 @@ def value_conflicts(facts: Sequence[Rec], live: Sequence[Rec], docs: Sequence[Bi
 def _edit_conflict(fact: Rec, st: Rec, e: Rec, *, docs: _Docs) -> Conflict:
     doc, label = docs.by_id.get(text(st, "doc_id")), docs.label(text(st, "doc_id"))
     ours = text(sub(e, "fields"), "text") or text(fact, "text")
-    when = verdict(text(e, "at"), doc.issue_date if doc else None)
+    up = docs.added.get(text(st, "doc_id"), "")
+    when = verdict(text(e, "at"), up, issue_date=doc.issue_date if doc else None)
     ids = [text(fact, "fact_id"), *([text(st, "fact_id")] if text(st, "fact_id") else [])]
     return document_conflict(
         "team", PREFIX + text(e, "id"), text(st, "doc_id"), fact_ids=ids,
         title=f"{label} replaces a fact the bid team edited: {clip(ours)}",
         description=f"{label} says \"{clip(text(st, 'text'), 120)}\", which replaces a fact the bid team edited to "
-                    f"\"{clip(ours, 120)}\". " + _about(e, when, doc.issue_date if doc else None),
+                    f"\"{clip(ours, 120)}\". " + _about(e, when, up),
         options=[option("Use the document", clip(text(st, "text")), [replace_change(fact)]), option("Keep ours", clip(ours)),
                  option("Ask the buyer", question=True)])
 
@@ -344,9 +350,10 @@ def known(held: Sequence[tuple[Rec, Rec]], edits: Mapping[str, Rec], added: Mapp
 # --- the choice the date makes --------------------------------------------------------------------
 
 
-def by_date(conflict: Mapping[str, Json], entry: Rec, facts: Sequence[Rec], *, docs: Sequence[BidDocument]) -> bool:
+def by_date(conflict: Mapping[str, Json], entry: Rec, facts: Sequence[Rec], *, docs: Sequence[BidDocument],
+            added: Mapping[str, str]) -> bool:
     """Whether the document of an open team conflict wins without asking (`verdict`): `entry` is the correction, `facts`
-    the built facts."""
+    the built facts, `added` when each document was uploaded (`manifest.added_times`)."""
     doc = next((d for d in docs if d.doc_id == text(conflict, "doc_id")), None)
     if doc is None:
         return False
@@ -356,7 +363,7 @@ def by_date(conflict: Mapping[str, Json], entry: Rec, facts: Sequence[Rec], *, d
         value = next((v for v in keys.values(facts, _Docs.of(docs, {}).issued()) if text(v, "key") == key), {})
         own = {text(f, "fact_id") for f in facts if text(f, "doc_id") == doc.doc_id and not is_replaced(f)}
         split = disputed(value, own & set(strs(conflict, "fact_ids")))
-    return verdict(text(entry, "at"), doc.issue_date, disputed=split) == "document"
+    return verdict(text(entry, "at"), added.get(doc.doc_id, ""), issue_date=doc.issue_date, disputed=split) == "document"
 
 
 __all__ = ["DOCUMENTS", "KEEP", "Corrections", "PREFIX", "TEAM_SOURCES", "by_date", "choice_owners", "corrections", "disputed", "edit_conflicts",

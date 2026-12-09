@@ -1120,7 +1120,7 @@
   "type": "function",
   "function": {
    "name": "get_bid",
-   "description": "Read this bid's own record, not its documents: its name, customer, when it was created, the team (name and role), its due date and where that comes from (the date typed for the bid, its documents, the team, or internal notes), each document with its type, issue number and date, whether it was read (status, pages, how many facts it gave), and progress (open conflicts, values to review, whether the compliance matrix is drafted, the latest outline, which of the Overview's cards are out of date or not yet written). It also gives today's date and whether the documents are being read now. It takes no arguments.",
+   "description": "Read this bid's own record, not its documents: its name, customer, when it was created, the team (name and role), its due date and where that comes from (the date typed for the bid, its documents, the team, or internal notes; when a date typed and a document of the buyer both give one, the newest by when it was typed or uploaded applies, and overridden names the other date and why says how the newest was found, so say which replaced which), each document with its type, issue number and date, whether it was read (status, pages, how many facts it gave), and progress (open conflicts, values to review, whether the compliance matrix is drafted, the latest outline, which of the Overview's cards are out of date or not yet written). It also gives today's date and whether the documents are being read now. It takes no arguments.",
    "parameters": {
     "type": "object",
     "properties": {},

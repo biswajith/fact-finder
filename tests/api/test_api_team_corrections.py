@@ -117,6 +117,35 @@ async def test_the_documents_own_choice_is_a_resolve_from_the_document_with_its_
     async with client(await _app(tmp_path)) as c:
         base = f"/api/bids/{k.bid.bid_id}"
         [choice] = [r for r in (await c.get(f"{base}/changes")).json() if r["op"] == "resolve"]
-        assert (choice["source"], choice["fields"]["label"], choice["reason"]) == ("document", "Addendum 1", "Issued after the bid team's change")
+        assert (choice["source"], choice["fields"]["label"], choice["reason"]) == ("document", "Addendum 1", "Uploaded after the bid team's change")
         assert (await _doc_row(c, base))["fields"]["corrections"][0]["status"] == "applied"
         assert (await _value(c, base))["earlier"][-1]["retired_by"] == "Addendum 1"
+
+
+async def _due_row(c, base):
+    return [r for r in (await c.get(f"{base}/changes")).json() if r["id"] == "due:"]
+
+
+async def test_the_due_date_row_says_who_won_and_the_other_date_comes_back_both_ways(tmp_path, monkeypatch):
+    k = Kit(tmp_path, monkeypatch)
+    k.read(RFP, [said("RFP", "p1.1", "Award on 2027-01-08", "award.date", "2027-01-08")])
+    k.at("2026-12-02T09:00:00Z").read(addendum("2026-11-03", "2026-12-02T09:00:00Z"), [
+        said("ADD", "p1.4", "Bids are due 2027-03-03", "proposal.due", "2027-03-03")])
+    m = k.bid.manifest()
+    assert m.due is None
+    async with client(await _app(tmp_path)) as c:
+        base = f"/api/bids/{k.bid.bid_id}"
+        assert await _due_row(c, base) == []  # nothing was typed: nothing competes
+        m.due, m.due_set_at = "2027-04-01", "2026-12-01T10:00:00Z"  # typed the day before the upload
+        k.bid.save(m)
+        [row] = await _due_row(c, base)
+        assert row["fields"]["title"] == "Due date: typed 2027-04-01 \u2192 document 2027-03-03 (uploaded 2026-12-02)"
+        assert (row["fields"]["action"], row["at"]) == ("Keep the typed date", "2026-12-02T09:00:00Z")
+        assert "Addendum 1 uploaded on 2026-12-02, after the date was typed on 2026-12-01" in row["description"]
+        assert (await c.post(f"{base}/changes/due:/undo")).status_code == 200  # keep the typed date: stamped now
+        [row] = await _due_row(c, base)
+        assert row["fields"]["title"].startswith("Due date: document 2027-03-03 (uploaded 2026-12-02) \u2192 typed 2027-04-01")
+        assert row["fields"]["action"] == "Use the document's date"
+        assert (await c.post(f"{base}/changes/due:/undo")).status_code == 200  # and back to the document's
+        [row] = await _due_row(c, base)
+        assert row["fields"]["action"] == "Keep the typed date" and k.bid.manifest().due == "2027-04-01"

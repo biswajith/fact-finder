@@ -58,11 +58,12 @@ const OP_LABEL: Record<string, string> = {
 };
 
 /** A change in words: "Read Addendum 1" for a document, whose fields carry its name; the choice a document made itself on a
- * team correction (DECISIONS 7.5) as "Addendum 1 applied (issued after the bid team's change)". */
+ * team correction (DECISIONS 7.5) as "Addendum 1 applied (uploaded after the bid team's change)". */
 export function opLabel(op: string, fields?: Record<string, unknown>, source?: string): string {
-  if (op === 'document') return `Read ${str(fields?.label) || 'a document'}`;
-  if (op === 'resolve' && source === 'document') return `${str(fields?.label) || 'A document'} applied (issued after the bid team's change)`;
-  return OP_LABEL[op] ?? op;
+  const name = (key: string, otherwise: string): string => str(fields?.[key]) || otherwise;
+  const named: Record<string, string> = { due: name('title', 'Due date'), document: `Read ${name('label', 'a document')}` };
+  if (op === 'resolve' && source === 'document') return `${name('label', 'A document')} applied (uploaded after the bid team's change)`;
+  return named[op] ?? OP_LABEL[op] ?? op;
 }
 
 /** Who made a change: the chat's tools, the document that raised it, or the person on the screen. */
@@ -77,8 +78,11 @@ export function whenMade(iso: string): string {
   return Number.isNaN(d.getTime()) ? '' : d.toLocaleString('en-GB', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
 }
 
+/** The button of the due date row, which takes the other date: "Keep the typed date"; empty for any other row. */
+export const dueAction = (c: { op: string; fields?: Record<string, unknown> }): string => (c.op === 'due' ? str(c.fields?.action) : '');
+
 /** A change can be undone while it stands: not already undone, not an undo itself, and not what a document did (reject its link on the fact). */
-export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo' && c.op !== 'document';
+export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo' && c.op !== 'document' && c.op !== 'due';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 

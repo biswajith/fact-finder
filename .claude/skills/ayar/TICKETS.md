@@ -209,7 +209,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    (`src/fact_extractor/bid/process.py:315-316` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
-     (`src/fact_extractor/bid/manifest.py:260` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
+     (`src/fact_extractor/bid/manifest.py:264` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
      **NOT APP: deployment**, unless the server crashed, which nothing on disk records (**UNCLEAR**, G2). The user
      reads the document again (this spends its tokens again) or removes it.
    - "the document has no text": T1 step 1 (scanned).
@@ -226,7 +226,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
-     (`src/fact_extractor/bid/manifest.py:263-266` `def release_interrupted`). Then it can be read again or removed.
+     (`src/fact_extractor/bid/manifest.py:267-270` `def release_interrupted`). Then it can be read again or removed.
    - The server has been up the whole time and the job never ends: hung inside the process. Calls time out after 120 s
      and rate limits back off 5 times (`src/fact_extractor/llm/retry.py:20-24` `class RetryPolicy`), so a read does
      not take an hour. **APP**, and **UNCLEAR** on the cause: no job record exists on disk (G2). A restart releases it.

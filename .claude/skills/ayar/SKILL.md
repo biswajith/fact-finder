@@ -183,7 +183,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | Gap | What is missing | Hits |
 | --- | --- | --- |
 | G1 | A ledger entry does not name the chat turn that made it. The link is the time plus the fact ID in the tool's arguments | T5 |
-| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:263-266` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
+| G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:267-270` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
 | G3 | No single trace for a fact: unit, votes, STATE line, relations, conflicts, group, ledger, card answers are in 8 files | T1 to T4, T9 |
 | G4 | No provider request ID; rate-limit waits are not logged | T6, T7, T9 |
 | G5 | `meta.json` and `report.json` do not say which model produced a result | T6, T10 |

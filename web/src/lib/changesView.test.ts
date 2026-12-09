@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { canUndo, correctionWords, detailsOf, docCounts, docOf, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
+import { canUndo, correctionWords, detailsOf, docCounts, docOf, dueAction, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
 
 describe('wordDiff', () => {
   it('marks only the words that changed', () => {
@@ -102,7 +102,7 @@ describe('a document row', () => {
 describe('a team correction against a document', () => {
   it('words the retire, and the choice a document made itself by its name', () => {
     expect(opLabel('retire')).toBe('Retired a team value');
-    expect(opLabel('resolve', { option: 0, label: 'Addendum 1' }, 'document')).toBe("Addendum 1 applied (issued after the bid team's change)");
+    expect(opLabel('resolve', { option: 0, label: 'Addendum 1' }, 'document')).toBe("Addendum 1 applied (uploaded after the bid team's change)");
     expect(opLabel('resolve', { option: 0 }, 'ui')).toBe('Resolved a conflict');
     expect(whoMade('document', { label: 'Addendum 1' })).toBe('Addendum 1');
   });
@@ -116,5 +116,15 @@ describe('an Overview change', () => {
   });
   it('takes its words from the description the server wrote', () => {
     expect(detailsOf({ description: "Overview: card 'Insurance levels' added" }).description).toBe("Overview: card 'Insurance levels' added");
+  });
+});
+
+describe('the due date row', () => {
+  const fields = { title: 'Due date: typed 2027-04-01 \u2192 document 2027-03-03 (uploaded 2026-12-02)', action: 'Keep the typed date' };
+  it('reads as its title, has its own button and no Undo', () => {
+    expect(opLabel('due', fields)).toBe(fields.title);
+    expect(dueAction({ op: 'due', fields })).toBe('Keep the typed date');
+    expect(dueAction({ op: 'edit', fields })).toBe('');
+    expect(canUndo({ undone: false, op: 'due' })).toBe(false);
   });
 });

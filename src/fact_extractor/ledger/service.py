@@ -20,7 +20,7 @@ from pathlib import Path
 from ..bid import team
 from ..bid.build import build
 from ..bid.labels import name_of
-from ..bid.manifest import Bid
+from ..bid.manifest import Bid, added_times
 from ..bid.reissue import bid_map, map_log
 from ..domain import words
 from ..domain.categories import CATEGORIES
@@ -224,7 +224,7 @@ class Ledger:
     # --- documents read after a team correction (DECISIONS 7.5) --------------------------------
 
     def apply_documents(self) -> list[Rec]:
-        """After a build: where a document issued on a later day than the team's correction opened a team conflict
+        """After a build: where a document uploaded after the team's correction opened a team conflict
         (`bid.team`), choose "Use the document" for the team, with source `document`: the resolve and the retire (or the
         replace) of its first option. Once for each conflict, whether that choice is live or undone; a conflict that asks
         stays open for a person. Old entries of the upload-time rule are migrated first (`_migrate`). Returns the
@@ -235,14 +235,15 @@ class Ledger:
             written = {text(e, "conflict_id") for e in log if e.get("op") == "resolve" and e.get("source") == "document"}
             by_id = {text(e, "id"): e for e in log}
             docs = self.bid.manifest().documents
+            added = added_times(self.bid, self.bid.manifest())
             chosen = [c for c in state.conflicts
                       if c.get("origin") == "team" and c["status"] == "open" and not c.get("asked") and c["id"] not in written
-                      and team.by_date(c, by_id.get(team.entry_of(c), {}), self.base(), docs=docs)]
+                      and team.by_date(c, by_id.get(team.entry_of(c), {}), self.base(), docs=docs, added=added)]
             chosen = list({team.entry_of(c): c for c in reversed(chosen)}.values())  # one choice retires a correction
             for c in chosen:
                 cid = text(c, "id")
                 fields: Rec = {"option": 0, "doc_id": text(c, "doc_id"), "label": self._label(text(c, "doc_id"))}
-                new = [entries.make("resolve", "document", conflict_id=cid, fields=fields, reason="Issued after the bid team's change")]
+                new = [entries.make("resolve", "document", conflict_id=cid, fields=fields, reason="Uploaded after the bid team's change")]
                 new += [self._change_entry(ch, c, reason="", source="document", conflict_id=cid, choice=text(new[0], "id"))
                         for ch in rec_list(rec_list(c.get("options"))[0].get("changes"))]
                 self._append(new)

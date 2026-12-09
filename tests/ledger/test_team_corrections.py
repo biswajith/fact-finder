@@ -115,7 +115,7 @@ def test_a_document_issued_after_the_teams_change_retires_the_value_with_a_notic
     assert chosen["id"] == c["id"] and chosen["status"] == "resolved" and chosen["resolution"]["label"] == "Use the document"
     resolve, retire = k.ledger.log()[-2:]
     assert (resolve["op"], resolve["source"], resolve["fields"], resolve["reason"]) == (
-        "resolve", "document", {"option": 0, "doc_id": "ADD", "label": "Addendum 1"}, "Issued after the bid team's change")
+        "resolve", "document", {"option": 0, "doc_id": "ADD", "label": "Addendum 1"}, "Uploaded after the bid team's change")
     assert (retire["op"], retire["source"], retire["target"], retire["conflict_id"], retire["fact_id"], retire["fields"]) == (
         "retire", "document", team["id"], c["id"], None, {"key": "award.date", "doc_id": "ADD", "label": "Addendum 1"})
     v = k.ledger.state().value("award.date")
@@ -142,24 +142,25 @@ def test_a_document_issued_after_the_teams_edit_replaces_the_fact_with_a_notice(
     assert [(x["fact_id"], x["status"]) for x in add["corrections"]] == [("f_RFP_p1.2", "applied")]
 
 
-def test_a_document_issued_before_the_teams_change_asks_and_the_value_is_under_review(tmp_path, monkeypatch):
-    k = award(tmp_path, monkeypatch)
-    assert k.ledger.apply_documents() == []
+def test_the_upload_time_decides_not_the_issue_date_and_undo_restores_the_team_value(tmp_path, monkeypatch):
+    k = award(tmp_path, monkeypatch)  # issued 3 Nov, uploaded 5 Dec after the team's change of that day
     [c] = k.team()
     assert c["status"] == "open" and c["doc_id"] == "ADD" and c["fact_ids"] == ["f_ADD_p1.4"]
+    assert "Uploaded 2026-12-05, after the bid team's change on 2026-12-05" in c["description"]
+    [chosen] = k.at("2026-12-05T09:30:00Z").ledger.apply_documents()
+    assert chosen["resolution"]["label"] == "Use the document"
+    assert k.ledger.state().value("award.date")["value"] == "2027-01-22"
+    k.ledger.undo(k.entry("resolve", source="document")[-1]["id"])  # the revert, on the Changes page
     v = k.ledger.state().value("award.date")
-    assert (v["value"], v["status"], v["review"]) == ("2027-01-02", "under_review", c["id"])
-    [add] = [d for d in k.ledger.document_changes() if d["doc_id"] == "ADD"]
-    assert [x["status"] for x in add["corrections"]] == ["asked"] and add["raised"] == []  # listed once, as a correction
+    assert (v["value"], v["status"]) == ("2027-01-02", "under_review")
+    assert k.ledger.apply_documents() == []  # never written again
 
 
-def test_a_document_issued_before_the_teams_edit_asks_and_keeps_the_edit(tmp_path, monkeypatch):
-    k = due(tmp_path, monkeypatch)
-    assert k.ledger.apply_documents() == []
+def test_a_document_uploaded_after_the_teams_edit_replaces_the_fact_whatever_its_issue_date(tmp_path, monkeypatch):
+    k = due(tmp_path, monkeypatch)  # issued 3 Nov, uploaded 5 Dec after the edit
     [c] = k.team()
     assert c["status"] == "open" and c["fact_ids"] == ["f_RFP_p1.2", "f_ADD_p1.5"]
-    f = k.ledger.state().get("f_RFP_p1.2")
-    assert "replaced" not in f["flags"] and f["text"] == "Bids are due 2026-11-21"
+    assert [x["id"] for x in k.at("2026-12-05T09:30:00Z").ledger.apply_documents()] == [c["id"]]
 
 
 def test_an_edit_made_after_the_document_was_added_leaves_the_replacement_as_it_was(tmp_path, monkeypatch):
@@ -323,7 +324,7 @@ def test_a_retired_team_value_keeps_its_entry_and_shows_in_earlier(tmp_path, mon
         "source": "", "at": "", "reason": "", "retired_by": ""}
 
 
-@pytest.mark.parametrize("issued, after", [("2026-12-07", "2027-01-22"), ("2026-11-03", "2027-01-02")])
+@pytest.mark.parametrize("issued, after", [("2026-12-07", "2027-01-22"), ("2026-11-03", "2027-01-22")])
 def test_old_automatic_document_entries_are_migrated_once(tmp_path, monkeypatch, issued, after):
     k = award(tmp_path, monkeypatch, issued=issued, added_at="2026-12-07T10:00:00Z")
     old = entries.make("set_value", "document", reason="Replaced by Addendum 1, added after the bid team's change",
@@ -333,7 +334,7 @@ def test_old_automatic_document_entries_are_migrated_once(tmp_path, monkeypatch,
     [undo] = k.entry("undo", target=old["id"])
     assert (undo["source"], undo["reason"]) == ("document", MIGRATED)
     v = k.ledger.state().value("award.date")
-    assert v["value"] == after and v["status"] == ("" if after == "2027-01-22" else "under_review")
+    assert v["value"] == after and v["status"] == ""
     n = len(k.ledger.log())
     k.ledger.apply_documents()
     assert len(k.ledger.log()) == n  # once
