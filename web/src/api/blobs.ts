@@ -2,6 +2,7 @@
 // narrowing done in one place: a field the server stops sending shows up here and nowhere else.
 import type { components } from '../api.gen';
 import type { ChatMessage } from '../lib/chatEvents';
+import type { SummariesView } from './legacyWidgets';
 
 type S = components['schemas'];
 
@@ -39,7 +40,7 @@ export interface Report {
   model: string;
 }
 
-export const asSummaries = (v: S['SummariesView']): Summaries => v as unknown as Summaries;
+export const asSummaries = (v: SummariesView): Summaries => v as unknown as Summaries;
 export const asTimeline = (v: S['TimelineView']): TimelineRow[] => v.rows as unknown as TimelineRow[];
 export const asChat = (v: S['ChatMessageView'][]): ChatMessage[] => v as unknown as ChatMessage[];
 export const asSessions = (v: Record<string, unknown>[]): SessionRow[] => v as unknown as SessionRow[];

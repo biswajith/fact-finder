@@ -24,7 +24,6 @@ async def dc(tmp_path):
     app = create_app(settings_for(root), make_services(root))
     async with client(app) as dc:
         yield dc
-    await app.state.services.summaries.wait_idle()
 
 
 async def conflicts(dc):

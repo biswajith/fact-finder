@@ -19,7 +19,7 @@ from fact_extractor.chat.tools import BY_NAME, READ_TOOLS, run_tool  # noqa: E40
 from fact_extractor.domain.records import text  # noqa: E402
 from fact_extractor.llm import ToolCall  # noqa: E402
 from fact_extractor.outline.stored import stored_outline, stored_outlines  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
 
 class MadeUpMatrix:
@@ -39,7 +39,7 @@ def matrix(monkeypatch):
 
 def setup(tmp_path, **replies):
     ledger, _ = make_bid(tmp_path)
-    return ledger, ctx_of(ledger, SummaryService(runkit.bot(**replies)))
+    return ledger, ctx_of(ledger, ModelHolder(runkit.bot(**replies)))
 
 
 async def made(tmp_path):

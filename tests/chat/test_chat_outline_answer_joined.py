@@ -20,7 +20,7 @@ from fact_extractor.api.wire import OutlineOut  # noqa: E402
 from fact_extractor.chat.errors import ToolError  # noqa: E402
 from fact_extractor.domain.records import text  # noqa: E402
 from fact_extractor.outline.stored import closed_questions, store_outline, stored_outline, stored_outlines  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
 BID = "/api/bids/b1"
 LEFT = "Your answer leaves the outline as it is, so no new outline was stored."
@@ -49,7 +49,7 @@ async def stored_asked(tmp_path):
 
 
 def ctx_with_progress(ledger, repair=settle(MERGE)):
-    ctx = ctx_of(ledger, SummaryService(bot(repair=repair, plan=lambda user, n: plan_answer(user))))
+    ctx = ctx_of(ledger, ModelHolder(bot(repair=repair, plan=lambda user, n: plan_answer(user))))
     said: list[str] = []
     ctx.progress = said.append
     return ctx, said

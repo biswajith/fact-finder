@@ -120,15 +120,15 @@ jq -c '{asked, categories: (.categories | keys)}' "$B/answers/groups.json"
 state conflicts | jq -c '{id, origin, status, title: .title[:70]}'
 state values proposal.due | jq '{key, value, status, reason, fact_ids}'
 state fact f_816716ee8a | jq '{fact_id, text, category, flags, status, deleted, replaced_by, stale}'
-state summaries | jq -c '{key, stale, generated_at, error, rows}'
+state cards | jq -c '{card, state, why, finished_at, error, cited}'
 ```
 
-The same from a running server, which also knows what is in its memory (`updating`, jobs):
+The same from a running server, which also knows what is in its memory (`queued` and `running` cards, jobs):
 
 ```bash server
 curl -s "$API/api/status"                                  # model, has_key, runs_folder
 curl -s "$API/api/bids" | jq -c '.[] | {bid_id, name, documents, facts}'
-curl -s "$API/api/bids/$BID/summaries" | jq -c '.sections[] | {key, stale, updating, error}'
+curl -s "$API/api/bids/$BID/cards" | jq -c '.cards[] | {id, state, why_stale, error}'
 curl -s "$API/api/bids/$BID/values" | jq -c '.values[] | {key, value, status}'
 curl -s "$API/api/bids/$BID/conflicts" | jq -c '.[] | {id, origin, status}'
 curl -s "$API/api/bids/$BID/facts/f_816716ee8a" | jq '{fact_id, text, status}'
@@ -153,17 +153,22 @@ test -f "$L" && jq -c --arg f "$FACT" 'select(.fact_id == $f)' "$L"
 test -f "$L" && jq -c 'select(.at >= "2026-11-25T10:00:00Z" and .at <= "2026-11-25T11:00:00Z")' "$L"
 ```
 
-## Summaries: `ledger/summaries.json`
+## Cards: `widgets.json`
+
+A bid that was read but whose cards were never written has no `widgets.json`: the commands print nothing.
 
 ```bash
-jq -c '.sections | to_entries[] | {key, generated_at: .value.generated_at, input_hash: .value.input_hash, error: .value.error, cost: .value.cost, rows: (.value.rows | length)}' "$B/ledger/summaries.json"
-jq -c '.sections.dates.rows[] | {row, time, checked, fact_ids, text: .text[:80]}' "$B/ledger/summaries.json"
+W="$B/widgets.json"
+[ -f "$W" ] && jq -c '.written | to_entries[] | {card: .key, finished_at: .value.finished_at, reason: .value.reason, error: .value.error, cost: .value.cost, cited: (.value.cited | length), unchecked: (.value.unchecked | length)}' "$W"
+[ -f "$W" ] && jq -c '.written.dates | {finished_at, cited, unchecked, answer: .answer[:200]}' "$W"
 FACT=f_816716ee8a
-jq -c --arg f "$FACT" '.sections | to_entries[] | .key as $k | .value.rows[]? | select(.fact_ids | index($f)) | {section: $k, row, time, checked, text: .text[:80]}' "$B/ledger/summaries.json"    # rows that cite a fact
+[ -f "$W" ] && jq -c --arg f "$FACT" '.written | to_entries[] | select(.value.cited | index($f)) | {card: .key, finished_at: .value.finished_at}' "$W"    # cards that cite a fact
+true
 ```
 
-`stale` and `updating` are not in the file: `state summaries` computes `stale`; only a running server knows `updating`.
-`error` set means the last rebuild failed and the rows are the old ones.
+`state` is not in the file: `state cards` computes it (`not written`, `failed`, `done` or `stale`, and why); only a running
+server knows `queued` and `running`. `error` set means the last write failed and the answer is the old one, if any.
+The card's own turn is in `cards/<card>.jsonl` (the chat's log format).
 
 ## The chat: `chat/<session>.jsonl`, `chat/current.json`
 

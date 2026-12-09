@@ -1,12 +1,10 @@
-"""The developer report of a bid: the build, what each document's reading used, and what each summary cost."""
+"""The developer report of a bid: the build, what each document's reading used, and what each Overview card's last run cost."""
 
 import pytest
 from apikit import PDF_DOCUMENT, client, create_app, make_services, settings_for
-from ledger_kit import MORE, cite_all, make_bid
+from ledger_kit import MORE, make_bid
 
-from fact_extractor.llm import Scripted
 from fact_extractor.store import Layout, write_json
-from fact_extractor.summaries import SummaryService, stored
 
 BID = "/api/bids/b1"
 BUILD_REPORT = {"run_id": "bid", "pages": 5, "seconds": {"total": 3.5}, "failed_calls": []}
@@ -36,7 +34,7 @@ async def test_report_of_a_bid_with_no_documents(tmp_path):
     async with client(app) as c:
         r = await c.get(f"{BID}/report")
         assert r.status_code == 200
-        assert r.json() == {"build": None, "documents": [], "summaries": [], "summaries_cost_usd": 0.0, "cards": [], "cards_cost_usd": 0.0, "model": "gpt-6-luna"}
+        assert r.json() == {"build": None, "documents": [], "cards": [], "cards_cost_usd": 0.0, "model": "gpt-6-luna"}
 
 
 async def test_report_shape_and_the_build(tmp_path):
@@ -44,8 +42,8 @@ async def test_report_shape_and_the_build(tmp_path):
     write_json(bid.paths.report, BUILD_REPORT)
     async with client(app) as c:
         r = (await c.get(f"{BID}/report")).json()
-        assert set(r) == {"build", "documents", "summaries", "summaries_cost_usd", "cards", "cards_cost_usd", "model"}
-        assert r["build"] == BUILD_REPORT and r["documents"] == [] and r["summaries"] == []
+        assert set(r) == {"build", "documents", "cards", "cards_cost_usd", "model"}
+        assert r["build"] == BUILD_REPORT and r["documents"] == []
 
 
 async def test_report_has_a_row_for_each_extracted_document(tmp_path):
@@ -96,35 +94,6 @@ async def test_report_of_a_document_with_facts_but_no_report_file(tmp_path):
     async with client(app) as c:
         [row] = (await c.get(f"{BID}/report")).json()["documents"]
         assert (row["calls"], row["input_tokens"], row["output_tokens"], row["report"]) == (0, 0, 0, {})
-
-
-async def test_report_adds_up_what_the_summaries_cost(tmp_path):
-    bid, _, app = app_over(tmp_path)
-    stored.save_section(bid, "buyer", {"generated_at": "2026-01-01T00:00:00Z", "rows": [], "cost": {
-        "input_tokens": 1200, "cached_tokens": 0, "output_tokens": 80, "seconds": 1.5, "cost_usd": 0.0123456789}})
-    stored.save_section(bid, "dates", {"generated_at": "2026-01-02T00:00:00Z", "rows": [], "cost": {
-        "input_tokens": 300, "cached_tokens": 100, "output_tokens": 20, "seconds": 0.5, "cost_usd": 0.01}})
-    stored.save_section(bid, "gates", {"generated_at": "2026-01-03T00:00:00Z", "rows": [], "cost": None})  # no call was made
-    stored.save_section(bid, "scoring", {"generated_at": "2026-01-03T00:00:00Z", "rows": [], "cost": {"input_tokens": 5, "cost_usd": None}})
-    stored.save_section(bid, "contract", {"error": "boom"})
-    async with client(app) as c:
-        r = (await c.get(f"{BID}/report")).json()
-        assert [s["key"] for s in r["summaries"]] == ["buyer", "dates", "scoring"]  # a section that cost nothing has no row
-        buyer = r["summaries"][0]
-        assert buyer == {"key": "buyer", "generated_at": "2026-01-01T00:00:00Z", "input_tokens": 1200, "cached_tokens": 0,
-                         "output_tokens": 80, "seconds": 1.5, "cost_usd": 0.0123456789}
-        assert r["summaries_cost_usd"] == 0.022346  # rounded to six places; a cost that is not a number counts as nothing
-
-
-async def test_report_of_a_summary_the_app_wrote_with_a_model_that_logs_no_cost(tmp_path):
-    make_bid(tmp_path, MORE)
-    root = tmp_path / "runs"
-    svc = make_services(root, summaries=SummaryService(Scripted(completions=cite_all)))
-    async with client(create_app(settings_for(root), svc)) as c:
-        await c.post(f"{BID}/summaries/generate", json={"sections": ["submission"]})
-        await svc.summaries.wait_idle()
-        r = (await c.get(f"{BID}/report")).json()
-        assert r["summaries"] == [] and r["summaries_cost_usd"] == 0.0  # the scripted model logs no usage: no cost to show
 
 
 async def test_report_reflects_a_changed_report_file(tmp_path):

@@ -1,25 +1,19 @@
-"""What a section was written from: its facts, the bid team's changes to them, and the fingerprint that says either changed.
+"""The bid team's changes to the facts a write-up or table is written from.
 
-The fingerprint hashes every fact the section is written from (ID, category, flags, text, resolution) and the change
-entries, so a changed, deleted or added fact, a value set, a choice on a conflict, or the undo of one makes it stale.
 The changes are read from the change log (the ledger): a value the team set (`set_value`; while a document read after it
 is weighed against it, still the team's, "under review"), a team value a document's choice retired (`retire`: the value is
 the documents' again, set by that document), and a choice the team made on a conflict. Each is a numbered entry C1, C2,
-... in time order that a summary row can cite like a fact.
+... in time order that a row can cite like a fact.
 """
 
 from __future__ import annotations
 
-import hashlib
-import json
 from collections.abc import Sequence
 from dataclasses import dataclass, replace
 
 from ..domain.records import Rec, recs, strs, sub, text
-from ..domain.types import Json
 from ..domain.words import option_effect
 from ..ledger import State
-from ..ledger.changed import changed_since
 from ..text import clip
 
 
@@ -63,11 +57,6 @@ class Change:
     def as_row(self) -> Rec:
         """What a stored row keeps of the changes it cites."""
         return {"kind": self.kind, "ref": self.ref, "label": self.label}
-
-    def key(self) -> list[Json]:
-        base: list[Json] = [self.id, self.kind, self.ref, self.title, self.now, self.was, [*self.fact_ids], self.at, self.reason,
-                            self.conflict]
-        return [*base, self.document] if self.document else base  # a change not made by a document keeps its old fingerprint
 
 
 @dataclass(frozen=True)
@@ -196,21 +185,3 @@ def changes(state: State, facts: Sequence[Rec]) -> list[Change]:
     order = {text(f, "fact_id"): n for n, f in enumerate(facts)}
     found.sort(key=lambda x: (x[0].at, x[1]))  # by time, then by place in the log
     return [replace(c, id=f"C{n}", fact_ids=tuple(sorted(c.fact_ids, key=lambda i: order.get(i, 0)))) for n, (c, _) in enumerate(found, start=1)]
-
-
-def since(state: State, log: Sequence[Rec], docs: Sequence[Rec], *, at: str, facts: Sequence[Rec]) -> list[Rec]:
-    """What changed after `at` (when a section was written) in the facts and keyed values it was written from
-    (`ledger.changed.changed_since`): `log` is the ledger's log, `docs` its `document_changes`."""
-    return changed_since(state, log, docs, at=at, fact_ids=[text(f, "fact_id") for f in facts],
-                         keys=[text(f, "key") for f in facts if text(f, "key")])
-
-
-def input_hash(facts: Sequence[Rec], changed: Sequence[Change]) -> str:
-    """A fingerprint of everything the model is given, so any change to it shows as stale."""
-    rows: list[Json] = []
-    for f in sorted(facts, key=lambda f: text(f, "fact_id")):  # fact IDs are unique: the order is the IDs'
-        flags: list[Json] = [*sorted(strs(f, "flags"))]
-        rows.append([text(f, "fact_id"), text(f, "category"), flags, text(f, "text"), f.get("resolution")])
-    spoken: list[Json] = [c.key() for c in changed]
-    blob: Json = [rows, spoken]
-    return hashlib.sha256(json.dumps(blob, sort_keys=True).encode()).hexdigest()[:16]

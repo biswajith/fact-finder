@@ -10,8 +10,8 @@ kind. `cards_of` is the bid's cards in order: the eight system ones (with the bi
 the outline mirror card.
 
 A bid's own wording for a system card's prompt is kept in the same entry as `prompt_override`; writing a result keeps it.
-Reads and writes hold the bid's lock, as the other stores do. The old widgets code reads and writes the same file for the
-`wg_` IDs and leaves other IDs alone until it is removed.
+Reads and writes hold the bid's lock, as the other stores do. A record of the older widgets (`own`, `from_library`, a `written`
+entry with a `wg_` ID) is never read; the file keeps those keys as they were.
 """
 
 from __future__ import annotations

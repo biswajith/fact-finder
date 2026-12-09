@@ -7,7 +7,7 @@ from pathlib import Path
 from apikit import client, make_services, settings_for
 
 from fact_extractor.api.app import create_app
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "bid"))
 from test_matrix import read_bid  # noqa: E402
@@ -15,7 +15,7 @@ from test_matrix import read_bid  # noqa: E402
 
 async def test_the_routes_draft_decide_undo_and_export(tmp_path):
     bid, model = await read_bid(tmp_path)
-    app = create_app(settings_for(tmp_path), make_services(tmp_path, summaries=SummaryService(model)))
+    app = create_app(settings_for(tmp_path), make_services(tmp_path, holder=ModelHolder(model)))
     url = f"/api/bids/{bid.bid_id}/matrix"
     async with client(app) as c:
         before = (await c.get(url)).json()

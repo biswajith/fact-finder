@@ -198,7 +198,7 @@ async def test_the_outline_card_cannot_be_written_edited_or_deleted_and_an_unkno
 
 async def test_the_outline_card_shows_the_latest_outline_and_whether_the_bid_changed_since(parts):
     bid, svc, model, app = parts
-    view = MatrixService(svc.summaries.model).view(svc.ledgers.of(bid))
+    view = MatrixService(svc.holder.model).view(svc.ledgers.of(bid))
     built = fingerprint(gather(bid, svc.ledgers.of(bid), view), view)
     record = {"about": "Bid A", "created": "2026-12-06T10:00:00+00:00", "built_from": built, "parts": [
         {"key": "S1", "title": "Service", "kind": "section", "proposed": False, "returned_as": [], "items": ["R1", "R2"], "rules": []},

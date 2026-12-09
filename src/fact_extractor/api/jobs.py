@@ -15,7 +15,7 @@ from ..bid.manifest import Bid
 from ..bid.plan import plan
 from ..bid.steps import Listener
 from ..extract.pictures import PictureReader
-from ..ledger import BadRequest, Ledger, NotFound
+from ..ledger import BadRequest, NotFound
 from ..llm import CallLog
 from ..matrix import MatrixService
 from ..store import ResultStore
@@ -56,19 +56,18 @@ class ReadingJob:
     async def _go(self, say: Listener) -> tuple[int, list[str]]:
         calls = CallLog()
         ledger = self.svc.ledgers.of(self.bid)
-        writer = self.svc.models.writer(calls)
+        model = self.svc.models.completion(calls)
         first_read = not any(d.result for d in self.bid.manifest().documents)  # a new bid: the Overview is laid out after its first read
 
-        async def summarise() -> None:
-            ledger.apply_documents()  # before the summaries, so they see what a later document changed
-            await writer.build_missing(ledger)
+        async def after_build() -> None:
+            ledger.apply_documents()  # before the cards are written, so they see what a later document changed
             if first_read:
                 self._plan()
 
         client = self.svc.models.pictures(self.model, calls)
         pictures = PictureReader(client, self.svc.layout) if client is not None else None
-        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=calls, after_build=summarise, pictures=pictures,
-                         purposes=MatrixService(writer.model).roles)
+        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=calls, after_build=after_build, pictures=pictures,
+                         purposes=MatrixService(model).roles)
         reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
         return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)
 

@@ -7,23 +7,20 @@ import io
 import pytest
 from apikit import bid_with_pdf, client, create_app, make_services, settings_for
 from apikit_facts import TextDecisions, facts_with_internal, post_award_fact
-from ledger_kit import FACTS, MORE, cite, cite_all, fact
+from ledger_kit import FACTS, MORE, cite, fact
 
 from fact_extractor.bid.manifest import Bid
 from fact_extractor.ledger import Checker
-from fact_extractor.llm import Scripted
 from fact_extractor.store import Layout, write_json
-from fact_extractor.summaries import SummaryService
 
 BID = "/api/bids/b1"
 
 
 @pytest.fixture
 async def c(app):
-    """The client of the shared app; a write starts the summaries' rebuild in the background: let it end with the test."""
+    """The client of the shared app."""
     async with client(app) as c:
         yield c
-    await app.state.services.summaries.wait_idle()
 
 
 def ids(listing: dict) -> list[str]:
@@ -85,7 +82,6 @@ async def test_list_filters_and_by_category(tmp_path):
         assert (await get(docs="1")).json()["total"] == 0 and (await get(levels="2")).json()["total"] == 0
         none = (await get(q="no such words")).json()
         assert (none["total"], none["items"], none["by_category"]) == (0, [], {})
-    await app.state.services.summaries.wait_idle()
 
 
 @pytest.mark.parametrize("query", [{"view": "zzz"}, {"docs": "a"}, {"docs": "1,x"}, {"levels": "high"}, {"offset": -1}, {"limit": 0},
@@ -237,26 +233,11 @@ async def test_write_errors(c):
     assert (await c.get(f"{BID}/changes")).json() == []  # a refused write leaves no trace
 
 
-async def test_a_write_rebuilds_the_summaries_that_it_made_stale(tmp_path):
-    asked = []
-
-    def answer(system, user):
-        asked.append(system)
-        return cite_all(system, user)
-
-    bid_with_pdf(tmp_path)
-    root = tmp_path / "runs"
-    svc = make_services(root, summaries=SummaryService(Scripted(completions=answer)))
-    async with client(create_app(settings_for(root), svc)) as c:
-        await c.post(f"{BID}/summaries/generate", json={"sections": ["submission"]})
-        await svc.summaries.wait_idle()
-        built = len(asked)
-        assert built == 1
-        await c.patch(f"{BID}/facts/f_s1", json={"text": "Submit by post"})
-        await svc.summaries.wait_idle()
-        assert len(asked) == built + 1  # the one section that was built is written again, and no other
-        section = [s for s in (await c.get(f"{BID}/summaries")).json()["sections"] if s["key"] == "submission"][0]
-        assert section["stale"] is False
+async def test_a_write_tells_the_card_runner_that_the_bid_changed(c, app, monkeypatch):
+    told = []
+    monkeypatch.setattr(app.state.services.cards, "notify_change", told.append)
+    await c.patch(f"{BID}/facts/f_s1", json={"text": "Submit by post"})
+    assert [b.bid_id for b in told] == ["b1"]
 
 
 # --- the consistency check --------------------------------------------------------------------------------------
@@ -273,7 +254,6 @@ async def test_added_fact_is_checked_when_a_checker_is_given(root):
         assert r["check"]["conflicts_raised"]
         conflicts = (await c.get(f"{BID}/conflicts")).json()
         assert any(x["id"] == r["check"]["conflicts_raised"][0] and x["status"] == "open" for x in conflicts)
-    await app.state.services.summaries.wait_idle()
 
 
 async def test_added_fact_is_not_checked_without_a_checker(c):
@@ -288,7 +268,6 @@ async def test_a_check_that_finds_nothing_raises_no_conflict(root):
         r = (await c.post(f"{BID}/facts", json={"category": "D", "text": "Bids now due March 20"})).json()
         assert not r["check"]["conflicts_raised"]
         assert len((await c.get(f"{BID}/conflicts")).json()) == 1
-    await app.state.services.summaries.wait_idle()
 
 
 async def test_edit_is_checked_when_a_checker_is_given(root):
@@ -300,7 +279,6 @@ async def test_edit_is_checked_when_a_checker_is_given(root):
         assert r["check"] is None  # only text edits are checked
         r = (await c.delete(f"{BID}/facts/f_d2")).json()
         assert r == {"ok": True}
-    await app.state.services.summaries.wait_idle()
 
 
 # --- the CSV ----------------------------------------------------------------------------------------------------
@@ -330,7 +308,6 @@ async def test_csv_bom_headers_filters_and_effective_facts(tmp_path):
         await c.delete(f"{BID}/facts/f_r1")
         assert len(rows_of(await c.get(f"{BID}/facts.csv"))) == 7
         assert len(rows_of(await c.get(f"{BID}/facts.csv", params={"include_deleted": 1}))) == 8
-    await app.state.services.summaries.wait_idle()
 
 
 async def test_csv_is_not_paged(c):

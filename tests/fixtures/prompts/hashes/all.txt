@@ -170,13 +170,5 @@
  "group.B": "f340fecd91c1",
  "group.D": "5e1d51beb3b7",
  "group.R": "219ba280c8a2",
- "group.PRIORITY": "8c1aa8af3b0a",
- "summary.buyer": "13b8df5aca80",
- "summary.submission": "c0da16168c09",
- "summary.gates": "a24f69eae1f2",
- "summary.scoring": "04e194c54567",
- "summary.questions": "b4c9bdca40ed",
- "summary.contract": "927b910d9dea",
- "summary.requirements": "a62b159befe6",
- "summary.dates": "23facc6d4d9d"
+ "group.PRIORITY": "8c1aa8af3b0a"
 }

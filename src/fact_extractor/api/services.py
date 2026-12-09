@@ -14,15 +14,15 @@ from ..bid.jobs import Jobs
 from ..bid.manifest import Bid, release_interrupted
 from ..chat import Agent, Planning
 from ..chat.card_runner import CardRunner
+from ..chat.holder import ModelHolder
 from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
-from ..llm import CallLog, ChatClient, LLMClient, ModelUnavailable, PictureClient, providers
+from ..llm import CallLog, ChatClient, CompletionClient, LLMClient, ModelUnavailable, PictureClient, providers
 from ..read import mupdf
 from ..settings import DEFAULT_CARD_SLOTS, Settings
 from ..store import Layout
-from ..summaries import SummaryService, WidgetService
 
 STATIC = Path(__file__).parent / "static"
 
@@ -44,9 +44,9 @@ class Models(Protocol):
         """The environment variable of the model key, for the message when it is not set."""
         ...
 
-    def writer(self, log: CallLog) -> SummaryService:
-        """The summary service one job writes the first sections with. A model client is tied to the event loop it first
-        runs in, and a job's loop ends with the job, so the real one is made new for each job."""
+    def completion(self, log: CallLog) -> CompletionClient:
+        """The plain-completion model one job works with (the roles of the documents). A model client is tied to the event
+        loop it first runs in, and a job's loop ends with the job, so the real one is made new for each job."""
         ...
 
 
@@ -77,8 +77,8 @@ class ProviderModels:
     def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
         return providers.picture(self.settings, model, log=log) if self.settings.has_api_key else None
 
-    def writer(self, log: CallLog) -> SummaryService:
-        return SummaryService(log=log, settings=self.settings)
+    def completion(self, log: CallLog) -> CompletionClient:
+        return providers.completion(self.settings, log=log)
 
     def small(self) -> LLMClient | None:
         return providers.reader(self.settings) if self.settings.has_api_key else None
@@ -123,7 +123,7 @@ class Ledgers:
 @dataclass(frozen=True)
 class Services:
     layout: Layout
-    summaries: SummaryService
+    holder: ModelHolder  # the plain-completion model of the chat's tools, and the word that facts or conflicts changed
     chat: ChatClient
     planning: Planning | None
     checker: Checker | None
@@ -133,22 +133,20 @@ class Services:
     static: Path = STATIC
     vectors: Vectors | None = None  # the chat's search by meaning; None: words only
     ledgers: Ledgers = field(init=False)
-    widgets: WidgetService = field(init=False)  # the Overview's widgets, written with the summaries' model
     pages: PageCache = field(default_factory=PageCache)
     settings: Settings | None = None  # what the card runner's turns read; None: from the environment
     cards: CardRunner = field(init=False)  # writes the Overview's cards (chat/card_runner.py)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
-        object.__setattr__(self, "widgets", WidgetService(self.summaries.model))
         object.__setattr__(self, "cards", CardRunner(self.ledgers.of, self.card_agent,
                                                      slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS))
-        self.summaries.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
+        self.holder.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
 
     def card_agent(self, ledger: Ledger) -> Agent:
         """The services a card's turn works with: the chat's own."""
-        return Agent(ledger, self.summaries, self.chat, self.planning, self.checker, self.settings, vectors=self.vectors,
-                     widgets=self.widgets, reading=self.jobs.running(ledger.bid.bid_id))
+        return Agent(ledger, self.holder, self.chat, self.planning, self.checker, self.settings, vectors=self.vectors,
+                     reading=self.jobs.running(ledger.bid.bid_id))
 
 
 def real_services(settings: Settings) -> Services:
@@ -156,7 +154,7 @@ def real_services(settings: Settings) -> Services:
     Documents a stopped server left half-read are marked failed first (`release_interrupted`)."""
     release_interrupted(Layout(settings.runs_dir))
     return Services(
-        layout=Layout(settings.runs_dir), summaries=SummaryService(settings=settings), chat=providers.chat(settings),
+        layout=Layout(settings.runs_dir), holder=ModelHolder(settings=settings), chat=providers.chat(settings),
         planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=ProviderModels(settings),
         renderer=MupdfRenderer(), vectors=vectors_from(settings), settings=settings,
     )

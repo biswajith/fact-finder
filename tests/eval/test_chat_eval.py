@@ -11,7 +11,7 @@ from fact_extractor.eval import chat_eval as E
 from fact_extractor.chat import AWAITING, Planning, chat
 from fact_extractor.chat.plan import Feedback
 from fact_extractor.settings import Settings
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 CASES = """
 bid: b
@@ -68,7 +68,7 @@ PLAN_EDIT = '{"steps": ["Change the March 3 date in [f_d1]", "Answer"], "changes
 
 
 async def play(c, x, facts_path, model, plan=None):
-    models = E.Models(chat, SummaryService(summary_model()), model, None, plan)
+    models = E.Models(chat, ModelHolder(summary_model()), model, None, plan)
     return await E.converse(c, x, facts_path(), models=models, settings=NO_COMPOSE)
 
 
@@ -164,7 +164,7 @@ async def test_run_plays_every_case_on_a_copy_of_the_bid(tmp_path):
     out = tmp_path / "out"
     settings = Settings(compose_effort=None, planning_approval="never")
     results = await E.run(store, cases, settings, options=E.RunOptions(out=out),
-                          models=E.Models(chat, SummaryService(summary_model()), ByMessage()))
+                          models=E.Models(chat, ModelHolder(summary_model()), ByMessage()))
     assert [(r.case, r.passed) for r in results] == [("fix-date", True), ("ask-first", True)]
     assert not (bid / "ledger" / "corrections.jsonl").exists()  # the stored bid was not touched
     assert json.loads((out / "results.json").read_text())[0]["changes"][0]["fact_id"] == "f_d1"
@@ -248,7 +248,7 @@ async def test_run_keeps_the_chosen_cases_repeats_them_and_reports_each(tmp_path
     cases = tmp_path / "cases.yaml"
     cases.write_text(CASES)
     seen = []
-    models = E.Models(chat, SummaryService(summary_model()), ScriptedChat(*[["Which date do you mean?"]] * 6))
+    models = E.Models(chat, ModelHolder(summary_model()), ScriptedChat(*[["Which date do you mean?"]] * 6))
     results = await E.run(tmp_path / "runs", cases, Settings(compose_effort=None, planning_approval="never"),
                           options=E.RunOptions(only=["ambiguous"], repeat=2, parallel=1), models=models, on_result=seen.append)
     assert [r.case for r in results] == ["ask-first", "ask-first"] and seen == results and all(r.passed for r in results)

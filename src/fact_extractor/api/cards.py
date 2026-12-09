@@ -35,7 +35,7 @@ def _outline_view(svc: Services, bid: Bid, ledger: Ledger) -> CardOutlineView:
     found = latest_outline(bid.paths)
     if found is None:
         return CardOutlineView(state="missing", outline_id="", made="", parts=[])
-    view = MatrixService(svc.summaries.model).view(ledger)
+    view = MatrixService(svc.holder.model).view(ledger)
     stale = fingerprint(gather(bid, ledger, view), view) != text(found, "built_from")
     parts = [{"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
               "items": len(items(p, "items"))} for p in recs(found, "parts")]

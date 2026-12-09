@@ -33,7 +33,6 @@ async def setup(tmp_path):
     async with client(app) as c:
         [k] = [x for x in (await c.get(f"{BASE}/conflicts")).json() if x["origin"] == "key"]
         yield c, k, model, bid
-    await app.state.services.summaries.wait_idle()
 
 
 def body(k, options, **more):

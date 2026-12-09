@@ -31,6 +31,7 @@ fresh_copy() {
   mkdir -p "$S"
   _from_fixture
   rm -rf "$B/chat" "$B/ledger/corrections.jsonl"   # a ticket starts from the bid as extracted
+  mkdir -p "$B/ledger"
   if [ "${2:-}" != "--no-pdf" ]; then
     cp "$REPO/$PDF" "$B/files/$PDF_STORED"         # the fixture lacks its RFP upload; same sha256 as the manifest
   fi

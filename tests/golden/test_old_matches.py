@@ -52,13 +52,12 @@ from fact_extractor.read import cut_pages, read, tag  # noqa: E402
 from fact_extractor.domain.units import Document, Tagged, Unit  # noqa: E402
 from fact_extractor import chat as C  # noqa: E402
 from fact_extractor.chat import contents  # noqa: E402
-from fact_extractor import summaries  # noqa: E402
 from fact_extractor.chat import history, planprompts, prompt, tools  # noqa: E402
 from fact_extractor.llm import Scripted, ToolCall  # noqa: E402
 from fact_extractor.settings import Settings  # noqa: E402
-from fact_extractor.summaries import stored as summaries_stored  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
-KINDS = ("tagging", "prompts", "prompts_summaries", "ids", "bid_build", "replay", "extract", "chat_turn")
+KINDS = ("tagging", "prompts", "ids", "bid_build", "replay", "extract", "chat_turn")
 
 # Wall-clock fields: they differ on every run and say nothing about the output.
 VOLATILE = {"seconds", "queue_seconds", "ttft_seconds", "model_seconds", "at", "undone_at", "generated_at", "created"}
@@ -358,38 +357,11 @@ def task_name_of(body: dict) -> str:
 
 
 class RecordingCompletion:
-    """A summaries CompletionModel that records what it is asked and answers every row citing every fact."""
-
-    def __init__(self) -> None:
-        self.calls: list[dict] = []
+    """A CompletionModel the chat turn never asks (it only holds the place of the app's)."""
 
     async def ask(self, system: str, user: str, purpose: str = "", *, effort: str | None = None,
                   max_tokens: int | None = None) -> str:
-        self.calls.append({"system": system, "user": user})
-        if "date|time|event|fact numbers" in system:
-            n = [ln.split(".")[0].split()[0] for ln in user.splitlines() if ln[:1].isdigit()]
-            return f"2024-06-10||Proposals due|{n[0] if n else ''}\nEND|1"
-        rows = [line.split("|")[0] for line in system.splitlines() if line.endswith("|text|fact numbers")]
-        nums = ",".join(line.split("|")[0] for line in user.splitlines() if line[:1].isdigit())
-        return "\n".join(f"{r}|About {r.lower()}|{nums}" for r in rows) + f"\nEND|{len(rows)}"
-
-
-def produce_prompts_summaries() -> dict:
-    """The summary prompts: each section's system and user message, built over the Durham bid's facts
-    (the user message holds the section's facts and the customer's decisions)."""
-    with tempfile.TemporaryDirectory() as tmp, frozen_ids():
-        bid = durham_bid(tmp)
-        build(bid)
-        ws = Ledger(bid)
-        model = RecordingCompletion()
-        svc = summaries.SummaryService(model)
-        out = {}
-        for key in summaries.BY_KEY:
-            before = len(model.calls)
-            asyncio.run(svc.build(ws, key))
-            out[key] = {"input": {"bid": "durham", "section": key}, "calls": model.calls[before:],
-                        "rows": summaries_stored.read(bid)["sections"][key]["rows"]}
-        return norm(out)
+        raise AssertionError("the chat turn asked the completion model")
 
 
 # --- IDs ----------------------------------------------------------------------------------------
@@ -512,7 +484,7 @@ def produce_chat_turn() -> dict:
             ["The due date is now 2024-06-17."],  # the draft after the last tool round
             ["Done: proposals are now due 2024-06-17."],  # the composed reply
         ])
-        agent = C.Agent(ws, summaries.SummaryService(RecordingCompletion()), model, C.Planning(StubJudge(), "risky"), None, Settings())
+        agent = C.Agent(ws, ModelHolder(RecordingCompletion()), model, C.Planning(StubJudge(), "risky"), None, Settings())
 
         async def go():
             return [e async for e in C.chat(agent, "The proposals are now due June 17, 2024")]
@@ -939,22 +911,6 @@ def test_tagging_matches():
 
 def test_prompts_match():
     assert produce_prompts() == as_prompted_now(load.read("prompts"))
-
-
-def test_summary_prompts_match():
-    """Changed on purpose since the recording: a section with fixed rows is told to cite the facts read off a picture
-    (DECISIONS 1.16), and every summary is told what the bid team's changes are (8.3) and may cite them. Durham's recorded run has none, so the facts sent are unchanged; each row now carries the changes it cites (none)."""
-    stored = load.read("prompts_summaries")
-    for key, section in stored.items():
-        for call in section["calls"]:
-            call["system"] += ("" if key == "dates" else "\n" + summaries.prompt.SHOWN_PICTURES) + "\n" + summaries.prompt.CHANGES
-            call["system"] = (call["system"]  # the citation column may hold the changes' IDs too
-                              .replace("the facts the text rests on. Fact numbers go only here",
-                                       "the facts the text rests on, and of the change IDs (C1, ...) it states. Fact numbers and change IDs go only here")
-                              .replace("every fact the line rests on.", "every fact the line rests on, and of every change ID (C1, ...) it states."))
-        for row in section["rows"]:
-            row["changes"] = []
-    assert produce_prompts_summaries() == stored
 
 
 def test_ids_match():

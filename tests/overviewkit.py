@@ -1,32 +1,16 @@
-"""Shared by the planned-Overview tests: section views as the summary service gives them, a bid that read several kinds of
-document, and a library widget."""
+"""Shared by the planned-Overview tests: a bid that read several kinds of document, a library widget, and a stored result for a card."""
 
 from __future__ import annotations
 
 from ledger_kit import MORE, cite, fact, make_bid
 
 from fact_extractor.ledger import Ledger
+from fact_extractor.store.fs import write_json
 from fact_extractor.summaries import card_results
 from fact_extractor.summaries import layout as L
 from fact_extractor.summaries import widgets as W
 from fact_extractor.summaries.answer_hash import inputs_for
 from fact_extractor.summaries.card_defs import SYSTEM_IDS
-from fact_extractor.summaries.sections import SECTIONS
-
-TITLES = {s.key: s.title for s in SECTIONS}
-CITING = [{"row": "A", "text": "x", "fact_ids": ["f_1"], "checked": True}, {"row": "B", "text": "y", "fact_ids": [], "checked": False}]
-EMPTY = [{"row": "A", "text": "not found", "fact_ids": [], "checked": False}]
-
-
-def section(key: str, rows=CITING, *, written: bool = True, facts: int = 4, error: str | None = None) -> dict:
-    """A section view: `written=False` is one never built, `error` one whose last write failed."""
-    return {"key": key, "title": TITLES[key], "rows": rows if written else [], "generated_at": "2026-12-01T10:00:00Z" if written else None,
-            "error": error, "fact_count": facts}
-
-
-def sections(**over: dict) -> list[dict]:
-    """All eight, written and citing facts, except the ones named: `scoring=dict(rows=EMPTY)` ..."""
-    return [section(s.key, **over.get(s.key, {})) for s in SECTIONS]
 
 
 def doc(no: int, playbook: str, **kw) -> dict:
@@ -56,9 +40,9 @@ def ledger_of(tmp_path, facts=None, documents=None, name: str = "b1") -> Ledger:
 
 def library_widget(layout, title: str = "Deadlines", scope: dict | None = None) -> str:
     """A library definition whose scope picks the three date facts of the RFP; returns its ID."""
-    d = W.definition({"title": title, "about": f"Show {title}", "scope": scope or {"codes": ["D"], "words": ["due"]}},
-                     shape="writeup", made="test")
-    W.write_library(layout, [*W.read_library(layout), d])
+    d = {"id": f"wg_{len(W.read_library(layout)):010x}", "title": title, "about": f"Show {title}", "shape": "writeup", "columns": [],
+         "scope": scope or {"codes": ["D"], "words": ["due"]}, "refresh": "on_open", "version": 1, "made": "test"}
+    write_json(layout.library, {"widgets": [*W.read_library(layout), d]})
     return d["id"]
 
 

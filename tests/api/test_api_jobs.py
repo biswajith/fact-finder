@@ -250,26 +250,26 @@ async def test_a_whole_bid_through_the_routes(c, root, model):
     assert len(model.requests) >= n
 
 
-async def test_a_finished_reading_weighs_the_documents_against_the_teams_changes_before_the_summaries_are_written(c, monkeypatch):
+async def test_a_finished_reading_weighs_the_documents_against_the_teams_changes_before_the_overview_is_laid_out(c, monkeypatch):
+    from fact_extractor.api import jobs
     from fact_extractor.ledger import Ledger
-    from fact_extractor.summaries import SummaryService
 
     order = []
-    apply, build = Ledger.apply_documents, SummaryService.build_missing
+    apply, plan = Ledger.apply_documents, jobs.plan_overview
 
     def spy_apply(self):
         order.append("apply")
         return apply(self)
 
-    async def spy_build(self, ledger, *a, **kw):
-        order.append("summaries")
-        return await build(self, ledger, *a, **kw)
+    def spy_plan(bid):
+        order.append("plan")
+        return plan(bid)
 
     monkeypatch.setattr(Ledger, "apply_documents", spy_apply)
-    monkeypatch.setattr(SummaryService, "build_missing", spy_build)
+    monkeypatch.setattr(jobs, "plan_overview", spy_plan)
     await ready_bid(c)
     assert (await process_bid(c, "ulster"))["status"] == "done"
-    assert order[:2] == ["apply", "summaries"]
+    assert order[:2] == ["apply", "plan"]
 
 
 async def test_a_job_with_a_model_of_its_own_and_votes(c, root):

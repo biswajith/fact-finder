@@ -36,10 +36,10 @@ Copies go to `$AYAR_SCRATCH/<ticket>` (default `${TMPDIR:-/tmp}/ayar/<ticket>`).
 | K06 | An addendum is still "extracting" after an hour and can't be deleted | T7 | a fourth document left `extracting` |
 | K07 | Extracting an upload failed with "the document has no text" | T7, T1 | a scanned PDF as a fourth document, `failed` |
 | K08 | "It won't let me extract the call" | T8 | the call not yet read, its speakers not confirmed |
-| K09 | A summary shows "CallFailed: rate limited too many times" | T9 | that `error` on the contract section |
+| K09 | A card shows "CallFailed: rate limited too many times" | T9 | that `error` on the contract card |
 | K10 | Two readings of the RFP gave different lists | T10 | a second facts file with ten codes changed on split votes |
 | K11 | The page preview of an RFP fact is blank | T11 | the copy is left without the RFP's PDF |
-| K12 | Key dates is out of date after an edit | T9 | fresh summaries, then an edit on screen with no rebuild |
+| K12 | Key dates is out of date after an edit | T9 | a fresh Key dates card, then an edit on screen with no rewrite |
 
 ## Also here
 

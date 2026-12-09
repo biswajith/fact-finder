@@ -8,7 +8,7 @@ the tool never needed (`reason`, `kind`) is accepted without it (`soft_required`
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated, Literal
+from typing import Annotated
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from pydantic_core import PydanticCustomError
@@ -18,7 +18,7 @@ from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
 from ..summaries.arrange_ops import POSITIONS
 from ..summaries.card_results import MAX_PROMPT, MAX_TITLE
-from ..summaries.widgets import MAX_ABOUT, MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS, WIDGET_ID
+from ..summaries.widgets import MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS
 
 
 def choice(values: Sequence[str]) -> dict[str, JsonValue]:
@@ -349,29 +349,11 @@ class ProposePlanArgs(Args):
                     "documents do not state it); true or left out otherwise")] = None
 
 
-# --- making an Overview widget (chat/widget_lookup.py) ---------------------------------------------------------
-
-
-class LeftOut(Args):
-    fact_id: str
-    why: str
-
-
-class ProposeWidgetArgs(Args):
-    title: str
-    task: str
-    shape: Literal["writeup", "table"] = "writeup"
-    columns: Annotated[list[str], Field(description="a table's, 2 to 5")] = []
-    fact_ids: list[str]
-    left_out: list[LeftOut] = []
-    lookups: Annotated[list[str], Field(description="generic searches that find these facts on any bid")] = []
-
-
 # --- the Overview's layout (chat/tools_overview.py) ------------------------------------------------------------
 
-OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "add_outline", "add_widget", "add_from_library", "hide", "show", "move")
-_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "add_outline": (), "add_widget": ("description",),
-                   "add_from_library": ("widget_id",), "hide": ("card",), "show": ("card",), "move": ("card", "position")}  # what each action takes
+OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "add_outline", "hide", "show", "move")
+_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "add_outline": (),
+                   "hide": ("card",), "show": ("card",), "move": ("card", "position")}  # what each action takes
 
 
 class GetOverviewArgs(Args):
@@ -391,21 +373,18 @@ class ChangeOverviewArgs(Args):
 
     action: Annotated[str, Field(json_schema_extra=choice(OVERVIEW_ACTIONS), description=(
         "add_card: a new card from a title and a prompt; rewrite_card: write a card again; add_outline: the Response outline card; "
-        "add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; "
+        "hide, show: a card; "
         "move: a shown card"))]
     card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for rewrite_card, hide, show and move")] = None
     title: Annotated[str | None, Field(description=f"for add_card: the card's title, 1 to {MAX_TITLE} characters")] = None
     prompt: Annotated[str | None, Field(description=(
         f"for add_card: what the card should answer, as a short instruction in the customer's words, 1 to {MAX_PROMPT} characters"))] = None
-    description: Annotated[str | None, Field(description=(
-        f"for add_widget: what the card should show, in the customer's words, 1 to {MAX_ABOUT} characters"))] = None
-    widget_id: Annotated[str | None, Field(description="for add_from_library: the ID of a library widget as get_overview gives it (wg_ and ten hex digits)")] = None
     position: Annotated[str | None, Field(json_schema_extra=choice(POSITIONS), description=(
         "for move: first (top of the left column), last (foot of the shorter column), or before or after the card relative_to"))] = None
     relative_to: Annotated[str | None, Field(description="for move before or after: the key of another shown card")] = None
 
     def _given(self) -> dict[str, str | None]:
-        return {k: getattr(self, k) for k in ("card", "title", "prompt", "description", "widget_id", "position", "relative_to")}
+        return {k: getattr(self, k) for k in ("card", "title", "prompt", "position", "relative_to")}
 
     def _own_arguments(self) -> None:
         """The arguments of the action are all there, and none of another action's is."""
@@ -421,14 +400,10 @@ class ChangeOverviewArgs(Args):
                            + (" (and relative_to for before or after)" if self.action == "move" else ""))
 
     def _values(self) -> None:
-        if len((self.description or "").strip()) > MAX_ABOUT:
-            raise _refused(f"description must be 1 to {MAX_ABOUT} characters")
         if len(" ".join((self.title or "").split())) > MAX_TITLE:
             raise _refused(f"title must be 1 to {MAX_TITLE} characters")
         if len((self.prompt or "").strip()) > MAX_PROMPT:
             raise _refused(f"prompt must be 1 to {MAX_PROMPT} characters")
-        if self.action == "add_from_library" and not WIDGET_ID.match(self.widget_id or ""):
-            raise _refused("widget_id must be a library widget ID as get_overview gives it (wg_ and ten hex digits)")
 
     def _where_to(self) -> None:
         if self.action != "move":

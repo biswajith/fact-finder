@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 import test_old_matches as T  # noqa: E402
 
-GZIP = {"tagging", "prompts", "prompts_summaries", "bid_build", "replay", "chat_turn"}
+GZIP = {"tagging", "prompts", "bid_build", "replay", "chat_turn"}
 
 
 def main(kinds: list[str]) -> None:

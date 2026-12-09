@@ -83,7 +83,6 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval score GOLD... --facts FILE [--show N] [--json FILE]` | Recall against a reference list, by source ID | no |
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
-| `eval widgets CASES.yaml [--approach all\|define,lookups,chat] [--repeat N] [--out FILE] [--list]` | Which facts an Overview widget picks by each approach, against a person's list (`evals/widgets/`) | yes, unless `--list` |
 | `eval search GOLD.yaml [--weight W] [--top N] [--json FILE]` | Where the facts a question needs land in the chat's search, by variant (`evals/search/`) | embeds the questions only with an API key |
 | `eval label-sample FILE --gold LIST... --out TSV [--n 150] [--seed 1]` | Draws the units to label, at random over all units, and fills `reference` from the hand-written lists (docs/unit-labels.md) | no |
 | `eval label-annotate TSV FILE [--model]` | A second model labels the sampled units (`second`, `unsure`) | yes |
@@ -145,7 +144,7 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
 | `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
-Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, including the `speed-*.yaml` timing cases; widget cases in `widgets/`; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
+Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, including the `speed-*.yaml` timing cases; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
 multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
 
 ## Gotchas

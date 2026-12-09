@@ -18,7 +18,7 @@ from fact_extractor.domain.records import text  # noqa: E402
 from fact_extractor.llm import ToolCall  # noqa: E402
 from fact_extractor.outline import Answered, OutlineError, Watch  # noqa: E402
 from fact_extractor.outline.stored import store_outline, stored_outline, stored_outlines  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
 ZERO = {"total": 0, "in_parts": 0, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
 QUESTION = {"finding": "F1", "question": "Where does the price form go?", "found": "The price form is named in two parts.", "buyer_words": [],
@@ -84,7 +84,7 @@ def answering(monkeypatch):
 def setup(tmp_path, *created: str):
     ledger, _ = make_bid(tmp_path)
     ids = [store_outline(ledger.bid.paths, record(c))["id"] for c in created]
-    return ledger, ctx_of(ledger, SummaryService(ScriptedChat())), ids
+    return ledger, ctx_of(ledger, ModelHolder(ScriptedChat())), ids
 
 
 async def test_answering_stores_a_new_outline_and_tells_the_summary_and_what_was_done(tmp_path, answering):
@@ -152,7 +152,7 @@ async def test_what_the_outline_package_refuses_is_passed_through_and_nothing_is
 async def test_an_outline_with_nothing_to_answer_is_refused_with_the_reason(tmp_path, answering, monkeypatch):
     ledger, _ = make_bid(tmp_path)
     store_outline(ledger.bid.paths, record("2026-12-06T10:00:00+00:00", questions=[]))
-    ctx = ctx_of(ledger, SummaryService(ScriptedChat()))
+    ctx = ctx_of(ledger, ModelHolder(ScriptedChat()))
     with pytest.raises(ToolError, match="^the outline has no open question$"):
         await use(ctx, "answer_outline", finding="F1", option="1")
 

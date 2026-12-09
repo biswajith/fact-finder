@@ -8,6 +8,7 @@ import pytest
 from ledger_kit import MORE, make_bid
 
 from fact_extractor.ledger import BadRequest
+from fact_extractor.store import write_json
 from fact_extractor.summaries import card_results as R
 from fact_extractor.summaries import widgets as W
 from fact_extractor.summaries.answer_hash import inputs_for
@@ -38,8 +39,8 @@ def test_a_result_is_stored_and_read_back_whole(bid) -> None:  # noqa: ANN001
     assert R.read_result(bid, "dates") is None
 
 
-def test_the_file_keeps_what_the_widgets_code_keeps_there(bid) -> None:  # noqa: ANN001
-    W.write_bid(bid, {"own": [{"id": "wg_0123456789"}], "from_library": ["wg_abcdef0123"], "written": {}})
+def test_the_file_keeps_the_keys_an_older_version_kept_there(bid) -> None:  # noqa: ANN001
+    write_json(bid.paths.widgets, {"own": [{"id": "wg_0123456789"}], "from_library": ["wg_abcdef0123"], "written": {}})
     R.save_result(bid, "gates", result())
     data = json.loads(bid.paths.widgets.read_text())
     assert data["own"] == [{"id": "wg_0123456789"}] and data["from_library"] == ["wg_abcdef0123"]
@@ -48,7 +49,7 @@ def test_the_file_keeps_what_the_widgets_code_keeps_there(bid) -> None:  # noqa:
 
 
 def test_an_old_widget_entry_is_not_an_answer(bid) -> None:  # noqa: ANN001
-    W.save_written(bid, "wg_0123456789", {"shape": "writeup", "text": "old", "generated_at": "x"})
+    write_json(bid.paths.widgets, {"written": {"wg_0123456789": {"shape": "writeup", "text": "old", "generated_at": "x"}}})
     R.save_result(bid, "dates", result())
     assert list(R.read_all(bid)) == ["dates"]
     assert R.CardResult.from_json({"text": "old", "generated_at": "x"}) is None

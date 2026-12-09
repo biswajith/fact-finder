@@ -17,7 +17,7 @@ from fact_extractor.ledger import Checker, Ledger
 from fact_extractor.llm import ChatEvent, ChatMessage, Scripted, ToolCall
 from fact_extractor.llm.scripted import ChatCall
 from fact_extractor.settings import Settings
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 NO_COMPOSE = Settings(compose_effort=None)  # a turn that writes its reply in the loop, with no compose call
 
@@ -72,16 +72,16 @@ def with_unit(ledger: Ledger) -> Ledger:
     return ledger
 
 
-def summaries(answer=cite_all) -> SummaryService:  # type: ignore[no-untyped-def]
-    return SummaryService(Scripted(completions=answer))
+def summaries(answer=cite_all) -> ModelHolder:  # type: ignore[no-untyped-def]
+    return ModelHolder(Scripted(completions=answer))
 
 
-async def run_chat(ledger: Ledger, svc: SummaryService, model: Scripted, text: str = "hello", planning: Planning | None = None,
+async def run_chat(ledger: Ledger, svc: ModelHolder, model: Scripted, text: str = "hello", planning: Planning | None = None,
                    *, settings: Settings = NO_COMPOSE, checker: Checker | None = None) -> list[Rec]:
     return [e async for e in chat(Agent(ledger, svc, model, planning, checker, settings), text)]
 
 
-def ctx_of(ledger: Ledger, svc: SummaryService) -> Ctx:
+def ctx_of(ledger: Ledger, svc: ModelHolder) -> Ctx:
     return Ctx(ledger, svc)
 
 

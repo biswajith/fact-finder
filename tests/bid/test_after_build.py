@@ -1,15 +1,12 @@
-"""Reading a bid runs what is written from its built facts (every summary section) once the build is done."""
+"""Reading a bid runs what follows the built facts (the `summaries` step: document changes applied, the Overview laid out) once
+the build is done; a failure there never fails the reading."""
 
 import pytest
 from bidkit import FAST, NOTES, RULES, label_handler, new_bid, put
 from conftest import ScriptedClient
-from ledger_kit import cite_all
 
 from fact_extractor.bid import process
-from fact_extractor.ledger import Ledger
-from fact_extractor.llm import Scripted
 from fact_extractor.store import ResultStore
-from fact_extractor.summaries import ON_READ, SummaryService, stored
 
 
 @pytest.fixture
@@ -19,28 +16,29 @@ def bid(tmp_path):
     return bid
 
 
-def reader(bid, svc, steps):
-    ledger = Ledger(bid)
-    opts = process.Options(cfg=FAST, on_step=steps.append, after_build=lambda: svc.build_missing(ledger))
+def reader(bid, after_build, steps):
+    opts = process.Options(cfg=FAST, on_step=steps.append, after_build=after_build)
     return process.Reader(bid, ScriptedClient(label_handler(RULES)), ResultStore(bid.layout), opts=opts)
 
 
-async def test_every_section_is_written_after_the_build(bid):
-    steps = []
-    model = Scripted(completions=cite_all)
-    n, failed = await reader(bid, SummaryService(model), steps).run(None)
-    assert n and not failed
-    saved = stored.read(bid)["sections"]
-    assert set(ON_READ) <= set(saved)  # key dates, contract and requirements too, not only the first five
+async def test_the_step_runs_after_the_build(bid):
+    steps, ran = [], []
+
+    async def after_build():
+        ran.append(bid.paths.facts.is_file())  # the facts are stored before it runs
+
+    n, failed = await reader(bid, after_build, steps).run(None)
+    assert n and not failed and ran == [True]
     assert [(e.step, e.status) for e in steps if e.step == "summaries"] == [("summaries", "running"), ("summaries", "done")]
-    assert "summaries" not in bid.paths.report.read_text()  # the report no longer carries them
+    assert "summaries" not in bid.paths.report.read_text()  # the report does not carry it
 
 
-async def test_a_failing_summary_never_fails_the_reading(bid):
-    def boom(system, user):
+async def test_a_failing_step_never_fails_the_reading(bid):
+    async def boom():
         raise RuntimeError("no model")
 
     steps = []
-    n, failed = await reader(bid, SummaryService(Scripted(completions=boom)), steps).run(None)
+    n, failed = await reader(bid, boom, steps).run(None)
     assert n and not failed and bid.paths.facts.is_file()
-    assert any(s.get("error") for s in stored.read(bid)["sections"].values())  # kept on each section, to ask again
+    assert [(e.step, e.status, e.detail) for e in steps if e.step == "summaries"] == [
+        ("summaries", "running", ""), ("summaries", "failed", "no model")]

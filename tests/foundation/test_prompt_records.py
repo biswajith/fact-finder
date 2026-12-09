@@ -12,9 +12,7 @@ from fact_extractor.domain.ids import prompt_hash
 from fact_extractor.eval import annotate
 from fact_extractor.extract import Config, Job, classify, pictures, speakers, xref
 from fact_extractor.extract.pipeline import prompt_hashes
-from fact_extractor.summaries import prompt as summary_prompt
-from fact_extractor.summaries import writeup
-from fact_extractor.summaries.sections import BY_KEY
+from fact_extractor.summaries import table, writeup
 
 RFP = playbooks.load("rfp")
 
@@ -41,7 +39,7 @@ def _all() -> dict[str, str]:
     return {
         "xref": prompt_hashes(RFP, Job("d"))["xref"], "relate": relate.relate_prompt(relate.ALL_KINDS),
         "group": group.group_prompt("D"), "pair": pairs.pair_prompt(False), "depends": pairs.pair_prompt(True),
-        "summary": summary_prompt.summary_prompt(BY_KEY["buyer"]), "writeup": writeup.writeup_prompt(),
+        "table": table.table_prompt(), "writeup": writeup.writeup_prompt(),
         "picture": pictures.reading_prompt(), "classify": classify.classify_prompt(), "who": speakers.who_prompt(),
         "speakers": speakers.speakers_prompt(), "annotate": annotate.annotate_prompt(RFP), "rules": breaches.rules_prompt(),
     }
@@ -55,7 +53,7 @@ def test_a_changed_word_gives_another_hash(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(group, "GROUP_SYSTEM", group.GROUP_SYSTEM + " ")
     monkeypatch.setattr(pairs, "INSTRUCTIONS", pairs.INSTRUCTIONS + " ")
     monkeypatch.setattr(pairs, "DEPENDS", pairs.DEPENDS + " ")
-    monkeypatch.setattr(summary_prompt, "KEEP_FIGURES", summary_prompt.KEEP_FIGURES + " ")
+    monkeypatch.setattr(table, "TABLE_SYSTEM", table.TABLE_SYSTEM + " ")
     monkeypatch.setattr(writeup, "WRITE_SYSTEM", writeup.WRITE_SYSTEM + " ")
     monkeypatch.setattr(pictures, "SYSTEM", pictures.SYSTEM + " ")
     monkeypatch.setattr(classify, "CLASSIFY_FORMAT", classify.CLASSIFY_FORMAT + " ")

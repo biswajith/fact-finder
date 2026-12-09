@@ -8,7 +8,7 @@ from ledger_kit import cite, fact
 
 from fact_extractor.chat.card_cites import card_cites
 from fact_extractor.llm import Scripted
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 FACTS = [
     fact("f_u1", "S", "The service has 1,200 users in 2025", [cite("p1.1", 1, "1,200 users in 2025.")]),
@@ -22,7 +22,7 @@ BY_ID = {f["fact_id"]: f for f in FACTS}
 async def _blocks(tmp_path):
     ledger = make_ledger(tmp_path, FACTS)
     rows = [{"cells": ["2025", "1,200 users"], "fact_ids": ["f_u1"]}, {"cells": ["2026", "2.5k users"], "fact_ids": ["f_u2"]}]
-    ctx = ctx_of(ledger, SummaryService(Scripted(completions=lambda s, u: json.dumps({"title": "Users", "rows": rows}))))
+    ctx = ctx_of(ledger, ModelHolder(Scripted(completions=lambda s, u: json.dumps({"title": "Users", "rows": rows}))))
     table = await use(ctx, "table", about="users", columns=["Year", "Users"], fact_ids=["f_u1", "f_u2"])
     chart = await use(ctx, "chart", kind="bar", title="Users", unit="users",
                       points=[{"label": "2025", "value": 1200, "fact_ids": ["f_u1"]}])

@@ -9,10 +9,9 @@ Q = f"{BID}/conflicts/q:f_q1"
 
 @pytest.fixture
 async def c(app):
-    """The client of the shared app; a write starts the summaries' rebuild in the background: let it end with the test."""
+    """The client of the shared app."""
     async with client(app) as c:
         yield c
-    await app.state.services.summaries.wait_idle()
 
 
 async def test_list(c):
@@ -78,10 +77,11 @@ async def test_the_changes_feed_names_the_conflict_and_its_answer(c):
     assert entry["conflict_title"] == "Due date is given twice" and entry["choice"] == "Page 5: Term"
 
 
-async def test_a_resolution_starts_the_summaries_rebuild_without_error(c, app):
+async def test_a_resolution_tells_the_card_runner_that_the_bid_changed(c, app, monkeypatch):
+    told = []
+    monkeypatch.setattr(app.state.services.cards, "notify_change", told.append)
     await c.post(f"{Q}/answer", json={"options": [1]})
-    await app.state.services.summaries.wait_idle()
-    assert (await c.get(f"{BID}/summaries")).json()["updating"] is False
+    assert [b.bid_id for b in told] == ["b1"]
 
 
 async def test_the_server_words_each_option_and_the_origin(c):

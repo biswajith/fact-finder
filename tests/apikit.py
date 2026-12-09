@@ -18,10 +18,10 @@ from fact_extractor.bid.manifest import Bid
 from fact_extractor.chat import Planning
 from fact_extractor.domain.units import BBox
 from fact_extractor.ledger import Checker
-from fact_extractor.llm import CallLog, ChatClient, LLMClient, PictureClient
+from fact_extractor.llm import CallLog, ChatClient, CompletionClient, LLMClient, PictureClient
 from fact_extractor.settings import Settings
 from fact_extractor.store import Layout
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 PDF_DOCUMENT = {"no": 1, "doc_id": "doc", "file": "1_doc.pdf", "file_name": "doc.pdf", "result": "r1", "status": "extracted",
                 "confirmed": True}
@@ -53,9 +53,9 @@ class ScriptedModels:
     """The bid's own models, scripted: `reader_client` reads documents, `small_client` answers the short calls (None: no key)."""
 
     def __init__(self, reader_client: LLMClient | None = None, small_client: LLMClient | None = None,
-                 summaries: SummaryService | None = None, picture_client: PictureClient | None = None) -> None:
+                 holder: ModelHolder | None = None, picture_client: PictureClient | None = None) -> None:
         self.reader_client, self.small_client, self.picture_client = reader_client, small_client, picture_client
-        self.summaries = summaries or SummaryService(summary_model())
+        self.holder = holder or ModelHolder(summary_model())
 
     def pictures(self, model: str | None, log: CallLog) -> PictureClient | None:
         return self.picture_client  # None: pictures stay unread (tests/extract/test_picture_reading.py reads them)
@@ -74,16 +74,16 @@ class ScriptedModels:
     def key_name(self) -> str:
         return "OPENAI_API_KEY"
 
-    def writer(self, log: CallLog) -> SummaryService:
-        return self.summaries
+    def completion(self, log: CallLog) -> CompletionClient:
+        return self.holder.model
 
 
 def make_services(root: Path, *, chat: ChatClient | None = None, planning: Planning | None = None, checker: Checker | None = None,
                   models: ScriptedModels | None = None, renderer: FakeRenderer | None = None, static: Path | None = None,
-                  summaries: SummaryService | None = None, settings: Settings | None = None) -> Services:
+                  holder: ModelHolder | None = None, settings: Settings | None = None) -> Services:
     wired = models or ScriptedModels()
     return Services(
-        layout=Layout(root), summaries=summaries or wired.summaries, chat=chat or ScriptedChat(["hi"]), planning=planning,
+        layout=Layout(root), holder=holder or wired.holder, chat=chat or ScriptedChat(["hi"]), planning=planning,
         checker=checker, jobs=Jobs(), models=wired, renderer=renderer or FakeRenderer(),
         static=static or root.parent / "no-static", pages=PageCache(2), settings=settings)
 

@@ -65,11 +65,9 @@ def mark_arranged(bid: Bid) -> Rec | None:
 
 def names_of(bid: Bid) -> dict[str, str]:
     """Every card the bid can show, with its profile name: a system card's key, an added card's ID (a suggestion keeps its kind as
-    its ID), a planned widget's kind, else the widget's ID (named in no profile)."""
+    its ID)."""
     out = {k: k for k in L.CARDS}
     out |= {c.id: c.id for c in card_results.cards_of(bid) if c.kind not in ("system", "mirror")}
-    for d in w.on_bid(bid):
-        out[text(d, "id")] = text(d, "planned") or text(d, "id")
     return out
 
 

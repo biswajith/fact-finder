@@ -10,7 +10,6 @@ from dataclasses import dataclass
 from ..ledger import Checker, Ledger
 from ..llm import ChatClient
 from ..settings import Settings
-from ..summaries.widget_service import WidgetService
 from .holder import CardQueue, ModelHolder
 from .plan import Planning
 from .sessions import ChatStore, Conversation
@@ -28,7 +27,6 @@ class Agent:
     checker: Checker | None = None
     settings: Settings | None = None  # read from the environment at each turn when not given
     vectors: Vectors | None = None  # the search by meaning, shared by every turn; None: words only
-    widgets: WidgetService | None = None  # writes the Overview's widgets, for the tools that add a card; None: none can be added
     cards: CardQueue | None = None  # the card runner, for the tools that add or rewrite a card; None: none can be written
     reading: bool = False  # the bid's documents are being read now, for get_bid
     conversation: Conversation | None = None  # where the turn keeps its messages and log; None: the bid's chat

@@ -42,6 +42,7 @@ from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
 from ..chat.args import CHART_KINDS
 from ..chat.charts import stored_chart
+from ..chat.holder import ModelHolder
 from ..chat.judge import planning_from
 from ..chat.tools import BY_NAME
 from ..chat.timing import Timing, of_events, of_results
@@ -55,7 +56,6 @@ from ..matrix import Row
 from ..matrix.decide import all_rows
 from ..settings import Settings
 from ..store import Layout
-from ..summaries import SummaryService
 from .chat_matrix import CaseError as CaseError  # raised for a wrong fact too; the CLI catches it here
 from .chat_matrix import check_matrix, matrix_view, resolve_rows
 
@@ -85,11 +85,11 @@ class Case:
 
 @dataclass(frozen=True)
 class Models:
-    """What a conversation talks to: the chat function, the summaries, the chat model, the checker, and how plans are approved
+    """What a conversation talks to: the chat function, the model holder, the chat model, the checker, and how plans are approved
     (`planning` None means `run` builds it from the settings)."""
 
     chat: ChatFn
-    summaries: SummaryService
+    holder: ModelHolder
     model: ChatClient
     checker: Checker | None = None
     planning: Planning | None = None
@@ -277,7 +277,7 @@ def _rows(ledger: Ledger, cases: Sequence[Case]) -> list[Row]:
 
 def copy_bid(store: Path, bid: str, to: Path) -> Path:
     """Copy the bid and the stored results of its documents into the runs folder `to`, with a clean ledger (no corrections,
-    no chat sessions); the summaries stay, and so do the chat's vectors, which are keyed by the hash of each fact's line and
+    no chat sessions); the written cards stay, and so do the chat's vectors, which are keyed by the hash of each fact's line and
     so stay valid: the first search of a conversation finds them, as in the app, and does not embed every fact again.
     Returns the copy's runs folder."""
     source = Bid(Layout(store), bid)
@@ -385,7 +385,7 @@ class Conversation:
 
 class _RecordedCards:
     """The card runner of a conversation: it records the cards the chat queues and writes none (a card is a headless turn of its own,
-    outlives the copy of the bid, and is not part of what the cases are scored on), as `_NoRebuild` does for the summaries."""
+    outlives the copy of the bid, and is not part of what the cases are scored on), as `_NoRebuild` does for facts that change."""
 
     def __init__(self) -> None:
         self.queued: dict[str, str] = {}
@@ -401,7 +401,7 @@ class _RecordedCards:
 
 async def converse(case: Case, expect: Rec, ledger: Ledger, *, models: Models, settings: Settings) -> Result:
     """Play the case's conversation on the bid of `ledger` and score it. `models.chat` is `chat.chat`, or a stand-in for it."""
-    agent = Agent(ledger, models.summaries, models.model, models.planning, models.checker, settings, vectors=models.vectors,
+    agent = Agent(ledger, models.holder, models.model, models.planning, models.checker, settings, vectors=models.vectors,
                   cards=_RecordedCards())
     return await Conversation(case, expect, ledger, agent=agent, chat=models.chat).play()
 
@@ -591,9 +591,9 @@ def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called:
 # --- the run and its report -----------------------------------------------------------------------
 
 
-class _NoRebuild(SummaryService):
-    """Summaries are read as stored and not rebuilt after a change: a rebuild runs in the background,
-    outlives the copy of the bid, and is not part of what the cases are scored on."""
+class _NoRebuild(ModelHolder):
+    """Cards are not written again after a change: a card runs in the background, outlives the copy of the bid, and is not part of
+    what the cases are scored on."""
 
     def notify_change(self, ledger: Ledger) -> None:
         pass

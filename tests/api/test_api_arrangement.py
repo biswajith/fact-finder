@@ -12,7 +12,8 @@ from overviewkit import ledger_of
 from fact_extractor.llm import Scripted
 from fact_extractor.bid.manifest import Bid
 from fact_extractor.store import Layout
-from fact_extractor.summaries import SummaryService, card_results
+from fact_extractor.chat.holder import ModelHolder
+from fact_extractor.summaries import card_results
 from fact_extractor.summaries import layout as L
 
 BID = "/api/bids/b1"
@@ -31,8 +32,8 @@ def root(tmp_path):
 
 @pytest.fixture
 def app(root):
-    summaries = SummaryService(Scripted())
-    return create_app(settings_for(root), make_services(root, models=ScriptedModels(Scripted(), summaries=summaries), summaries=summaries,
+    summaries = ModelHolder(Scripted())
+    return create_app(settings_for(root), make_services(root, models=ScriptedModels(Scripted(), holder=summaries), holder=summaries,
                                                         chat=CardChat(), settings=NO_COMPOSE))
 
 
@@ -111,8 +112,8 @@ async def test_a_card_whose_answer_cites_no_fact_is_left_off_after_the_first_bat
 
 
 async def test_arrange_is_refused_without_a_key_while_being_read_and_once_arranged_by_hand(root, tmp_path):
-    summaries = SummaryService(Scripted())
-    keyless = create_app(settings_for(root), make_services(root, models=ScriptedModels(None, summaries=summaries), summaries=summaries))
+    summaries = ModelHolder(Scripted())
+    keyless = create_app(settings_for(root), make_services(root, models=ScriptedModels(None, holder=summaries), holder=summaries))
     async with client(keyless) as c:
         r = await c.post(f"{OV}/arrange")
         assert r.status_code == 400 and "not set" in r.json()["detail"]

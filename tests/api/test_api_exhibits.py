@@ -16,7 +16,7 @@ from fact_extractor.bid import intake, process
 from fact_extractor.bid.manifest import create_bid
 from fact_extractor.store import Layout, ResultStore
 
-from fact_extractor.api.exhibits import row_exhibits, table_view
+from fact_extractor.api.exhibits import table_view
 from fact_extractor.domain.units import Unit
 from fact_extractor.extract.pictures import PictureReader
 from fact_extractor.llm import Scripted
@@ -119,18 +119,6 @@ def test_a_table_continued_on_the_next_page_is_one_table_and_the_next_table_is_n
     assert got.header == ["Module", "Users", "Limited"] and got.rows[0].cells == ["Finance", "35", ""]
     assert got.caption == "Table 2: User Counts"
     assert [r.id for r in table_view(units, "p8.t2r1").rows] == ["p8.t2r1"]
-
-
-def test_an_overview_row_shows_the_pictures_its_facts_were_read_from_and_tables_with_two_cited_rows() -> None:
-    units = [_row("p7.t1r1", 7, "Module: Finance | Users: 35"), _row("p7.t1r2", 7, "Module: Payroll | Users: 100"),
-             _row("p8.t1r1", 8, "Module: Billing | Users: 40")]
-    cite = lambda uid, no=1: {"id": uid, "doc_no": no, "page_label": uid[1]}  # noqa: E731
-    facts = [{"citations": [cite("p4.f1.5"), cite("p4.f1.6"), cite("p7.t1r2")]}, {"citations": [cite("p8.t1r1"), cite("p2.3")]},
-             {"citations": [cite("p3.t1r1", 2)]}]
-    assert row_exhibits(facts, lambda no: units if no == 1 else []) == [
-        {"kind": "picture", "doc_no": 1, "picture": "p4.f1", "page_label": "4"},
-        {"kind": "table", "doc_no": 1, "row": "p7.t1r1", "rows_cited": 2},  # two cited rows, one table over two pages
-    ]
 
 
 def test_a_citation_says_what_its_unit_is_and_a_readings_picture() -> None:

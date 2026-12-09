@@ -16,10 +16,10 @@ from fact_extractor.api.app import create_app
 from fact_extractor.api.services import PageCache, Services
 from fact_extractor.bid.jobs import Jobs
 from fact_extractor.domain.units import BBox
-from fact_extractor.llm import CallLog, LLMClient, Scripted
+from fact_extractor.chat.holder import ModelHolder
+from fact_extractor.llm import CallLog, CompletionClient, LLMClient, Scripted
 from fact_extractor.settings import Settings
 from fact_extractor.store import Layout
-from fact_extractor.summaries import SummaryService
 
 
 class FakeModels:
@@ -32,8 +32,8 @@ class FakeModels:
     def pictures(self, model: str | None, log: CallLog) -> None:
         return None
 
-    def writer(self, log: CallLog) -> SummaryService:
-        return SummaryService(Scripted())
+    def completion(self, log: CallLog) -> CompletionClient:
+        return Scripted()
 
 
 class FakeRenderer:
@@ -43,7 +43,7 @@ class FakeRenderer:
 
 def schema() -> dict[str, object]:
     root = Path(tempfile.gettempdir()) / "fact-extractor-openapi"
-    services = Services(layout=Layout(root), summaries=SummaryService(Scripted()), chat=Scripted(), planning=None, checker=None,
+    services = Services(layout=Layout(root), holder=ModelHolder(Scripted()), chat=Scripted(), planning=None, checker=None,
                         jobs=Jobs(), models=FakeModels(), renderer=FakeRenderer(), pages=PageCache())
     return dict(create_app(Settings(runs_dir=root), services).openapi())
 

@@ -1,15 +1,16 @@
-"""What the chat takes from the services around it. The service that holds the app's models: the model its write-up, table, matrix and outline tools ask, and
-the word that the bid's facts or conflicts changed (so the cards that rest on them are written again). Nothing else of the service
-is the chat's to reach: `SummaryService` has both, and the card service will."""
+"""What the chat takes from the services around it: the model holder (the plain-completion model its write-up, table, matrix and
+outline tools ask, and the word that the bid's facts or conflicts changed, so the cards that rest on them are written again) and
+the card queue. Nothing else of the services is the chat's to reach."""
 
 from __future__ import annotations
 
-from collections.abc import Iterable
+from collections.abc import Callable, Iterable
 from typing import Protocol
 
 from ..bid.manifest import Bid
 from ..ledger import Ledger
-from ..llm import CompletionClient
+from ..llm import CallLog, CompletionClient, providers
+from ..settings import Settings
 
 
 class CardQueue(Protocol):
@@ -20,8 +21,16 @@ class CardQueue(Protocol):
     def queue(self, bid: Bid, card_ids: Iterable[str], reason: str) -> list[str]: ...
 
 
-class ModelHolder(Protocol):
-    @property
-    def model(self) -> CompletionClient: ...
+class ModelHolder:
+    """The model of the app's plain completions, with the call log its cost is read from. `on_change` is told when facts or
+    conflicts change: the card runner (`chat/card_runner.py`) is set there by the services."""
 
-    def notify_change(self, ledger: Ledger) -> None: ...
+    def __init__(self, model: CompletionClient | None = None, *, log: CallLog | None = None, settings: Settings | None = None) -> None:
+        self.log = log if log is not None else CallLog()
+        self.model: CompletionClient = model or providers.completion(settings or Settings.load(), log=self.log)
+        self.on_change: Callable[[Ledger], None] | None = None
+
+    def notify_change(self, ledger: Ledger) -> None:
+        """Facts or conflicts changed: tell the card runner."""
+        if self.on_change is not None:
+            self.on_change(ledger)

@@ -107,11 +107,6 @@ async def test_a_missing_or_wrong_argument_comes_with_its_description_and_allowe
         await use(ctx, "get_fact", fact_ids="f_d1")
     with pytest.raises(ToolError, match=r"flags: Input should be a valid list; one of: mandatory, desirable"):
         await use(ctx, "edit_fact", fact_id="f_d1", flags="mandatory")
-    from fact_extractor.chat.args import ProposeWidgetArgs
-    from fact_extractor.chat.tools import parse
-
-    with pytest.raises(ToolError, match=r"shape: Input should be 'writeup' or 'table'"):
-        parse(ProposeWidgetArgs, {"title": "t", "task": "k", "shape": "chart", "fact_ids": []})
 
 
 # --- search -----------------------------------------------------------------------------------------------

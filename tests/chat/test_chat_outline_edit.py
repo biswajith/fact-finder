@@ -22,7 +22,7 @@ from fact_extractor.domain.records import text  # noqa: E402
 from fact_extractor.llm import ToolCall  # noqa: E402
 from fact_extractor.outline import Edited, OutlineError, Watch  # noqa: E402
 from fact_extractor.outline.stored import latest_outline, store_outline, stored_outline, stored_outlines  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 from test_chat_plan import listed  # noqa: E402
 
 WORDS = "answer R3 in the price form"
@@ -103,7 +103,7 @@ async def stored_plain(tmp_path, *, instructions=None):
 
 
 def chat_ctx(ledger, model=None):
-    ctx = ctx_of(ledger, SummaryService(model or plain_bot()))
+    ctx = ctx_of(ledger, ModelHolder(model or plain_bot()))
     said: list[str] = []
     ctx.progress = said.append
     return ctx, said
@@ -265,7 +265,7 @@ def tool_result(model: ScriptedChat, call_id: str) -> dict:
 
 async def test_a_change_in_words_is_looked_up_planned_carried_out_and_told(tmp_path):
     ledger, old = await stored_plain(tmp_path)
-    svc = SummaryService(plain_bot(repair=carrying_out(MOVE)))
+    svc = ModelHolder(plain_bot(repair=carrying_out(MOVE)))
     chat = ScriptedChat([call("get_outline", "x1")],
                         [call("propose_plan", "p1", steps=["Change the outline: answer R3 in the price form (S3)", "Answer"], changes=[],
                               findings="R3 is answered in full in S1 3 Technical; S3 is Form P Price form.")],
@@ -322,7 +322,7 @@ async def test_making_the_outline_again_applies_the_instructions_again_and_says_
     store_outline(ledger.bid.paths, {**{k: v for k, v in edited.items() if k != "id"}, "created": "2099-01-01T00:00:00+00:00",
                                      "instructions": [*edited["instructions"], gone]})
     chat = ScriptedChat([call("outline", "o1")], ["Made again: I1 still holds; I2 was not applied."])
-    events = await run_chat(ledger, SummaryService(made_again(repair=again)), chat, "make the outline again")
+    events = await run_chat(ledger, ModelHolder(made_again(repair=again)), chat, "make the outline again")
     assert [(e["name"], e["ok"]) for e in events if e["type"] == "tool"] == [("outline", True)]
     told = tool_result(chat, "o1")
     assert told["instructions"] == [

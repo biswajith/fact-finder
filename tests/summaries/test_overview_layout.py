@@ -6,8 +6,8 @@ import pytest
 from fact_extractor.ledger import BadRequest
 from fact_extractor.store.fs import write_json
 from fact_extractor.store.layout import BidPaths
-from fact_extractor.summaries import SECTIONS
 from fact_extractor.summaries import layout as L
+from fact_extractor.summaries.card_defs import SYSTEM_IDS
 
 
 @pytest.fixture
@@ -19,8 +19,8 @@ def keys(view):
     return [k for col in view["columns"] for k in col]
 
 
-def test_every_summary_section_is_a_card():
-    assert set(L.CARDS) == {s.key for s in SECTIONS}
+def test_every_system_card_is_in_the_layout():
+    assert set(L.CARDS) == set(SYSTEM_IDS)
 
 
 def test_a_bid_without_a_layout_gets_the_default(paths):

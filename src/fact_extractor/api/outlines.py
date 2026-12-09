@@ -95,7 +95,7 @@ async def latest(bid: BidDep, ledger: LedgerDep, svc: Svc) -> OutlinePageOut:
     found = latest_outline(bid.paths)
     if found is None:
         raise NotFound("no outline has been made for this bid")
-    view = MatrixService(svc.summaries.model).view(ledger)
+    view = MatrixService(svc.holder.model).view(ledger)
     stale = fingerprint(gather(bid, ledger, view), view) != text(found, "built_from")
     page = page_record(found, closed=closed_questions(bid.paths, text(found, "id")), links=_links(ledger, found))
     why = text(page, "editable") or (f"the bid changed since outline {text(found, 'id')} was made: make the outline again{STALE}" if stale else "")

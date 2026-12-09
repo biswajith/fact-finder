@@ -13,7 +13,7 @@ from fact_extractor.chat.card_runner import CardRunner
 from fact_extractor.ledger import Ledger
 from fact_extractor.llm import ChatEvent, Scripted
 from fact_extractor.llm.scripted import ChatCall
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 PLAN = '{"steps": ["Look the facts up"], "findings": "", "changes": []}'
 ANSWER = "The buyer is the County [f_b1]."
@@ -59,7 +59,7 @@ class CardChat(ScriptedChat):
 
 def agent_of(model: Scripted):  # type: ignore[no-untyped-def]
     """The services of a card turn over a ledger, with `model` as the chat."""
-    return lambda ledger: Agent(ledger, SummaryService(Scripted()), model, settings=NO_COMPOSE)
+    return lambda ledger: Agent(ledger, ModelHolder(Scripted()), model, settings=NO_COMPOSE)
 
 
 def runner_over(ledger: Ledger, model: Scripted, **kw: float) -> CardRunner:

@@ -44,7 +44,7 @@ from fact_extractor.api.services import STATIC, MupdfRenderer, Services  # noqa:
 from fact_extractor.bid.build import build  # noqa: E402
 from fact_extractor.bid.manifest import Bid  # noqa: E402
 from fact_extractor.store import Layout, append_jsonl, read_json, write_json  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
 FORBIDDEN_PORT = 8765
 
@@ -442,7 +442,7 @@ def outline_bid(runs: Path, services: Services, made: str) -> dict[str, str]:
 def store_page_outline(bid: Bid, services: Services, made: str = "fresh") -> dict[str, str]:
     """Stores the full outline in the bid `outlined` as it is, "fresh" (not stale) or "stale"."""
     ledger = services.ledgers.of(bid)
-    view = MatrixService(services.summaries.model).view(ledger)
+    view = MatrixService(services.holder.model).view(ledger)
     built_from = fingerprint(gather(bid, ledger, view), view) if made == "fresh" else "made before the bid changed"
     stored = store_outline(bid.paths, {**page_outline_record(), "built_from": built_from})
     return {"bid": OUTLINE_BID, "id": str(stored["id"])}
@@ -577,11 +577,11 @@ def main() -> None:
     if args.port == FORBIDDEN_PORT:
         raise SystemExit("port 8765 is for a real server")
     runs = scratch_runs(args.root.resolve())
-    summaries = SummaryService(Scripted(completions=summaries_model))
-    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), summaries,
+    holder = ModelHolder(Scripted(completions=summaries_model))
+    models = ScriptedModels(ScriptedClient(handler), ScriptedClient(small_model), holder,
                             picture_client=Scripted(readings=lambda _call: SCOPE_READING))
     services = make_services(runs, chat=scripted_chat(runs), planning=chatkit.planning("risky", "approve"), models=models, checker=fake_checker(),
-                             static=STATIC, renderer=MupdfRenderer(), summaries=summaries)
+                             static=STATIC, renderer=MupdfRenderer(), holder=holder)
     settings = settings_for(runs, has_api_key=True, compose_effort=None)  # a key is claimed so the chat is on; no model is called
     app = create_app(settings, services)
     add_test_routes(app, runs, services)

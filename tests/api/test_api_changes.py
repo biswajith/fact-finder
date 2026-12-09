@@ -8,10 +8,9 @@ BID = "/api/bids/b1"
 
 @pytest.fixture
 async def c(app):
-    """The client of the shared app; a write starts the summaries' rebuild in the background: let it end with the test."""
+    """The client of the shared app."""
     async with client(app) as c:
         yield c
-    await app.state.services.summaries.wait_idle()
 
 
 async def fact_text(c, fid):
@@ -111,7 +110,6 @@ async def d(tmp_path):
     app = create_app(settings_for(root), make_services(root, renderer=FakeRenderer()))
     async with client(app) as c:
         yield c
-    await app.state.services.summaries.wait_idle()
 
 
 async def test_the_feed_has_the_ledger_rows_and_one_row_for_a_document_that_changed_something(d):

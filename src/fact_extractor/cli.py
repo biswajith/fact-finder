@@ -5,7 +5,7 @@
     fact-extractor bid create|add|speakers|show|run
     fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|widgets|search|stability
+    fact-extractor eval score|bid|chat|search|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -312,8 +312,8 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     from .bid import process
     from .ledger import Checker, Ledger
     from .store import Layout, ResultStore
+    from .chat.holder import ModelHolder
     from .matrix import MatrixService
-    from .summaries import SummaryService
 
     bid = _open_bid(args, settings)
     if bid is None:
@@ -327,16 +327,15 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
             print(f"{c['title']}: the document's value applies (issued after the bid team's change)", file=sys.stderr)
         print(f"{n} facts in the bid's list: {bid.paths.facts}")
         return 0
-    summaries = SummaryService()
+    holder = ModelHolder()
 
-    async def summarise() -> None:
-        ledger.apply_documents()  # before the summaries, so they see what a later document changed
-        await summaries.build_missing(ledger)
+    async def apply_documents() -> None:
+        ledger.apply_documents()  # a later document's change is applied before the cards are written
 
     try:
         opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
-                               model=args.model or settings.model, on_step=say, after_build=summarise,
-                               pictures=_pictures(args, settings), purposes=MatrixService(summaries.model).roles)
+                               model=args.model or settings.model, on_step=say, after_build=apply_documents,
+                               pictures=_pictures(args, settings), purposes=MatrixService(holder.model).roles)
     except ValueError as e:
         return _fail(str(e))
     reader = process.Reader(bid, providers.reader(settings, args.model), ResultStore(Layout(_store(args, settings))), opts=opts)
@@ -398,11 +397,11 @@ def _card_agent(settings: Settings) -> Callable[[Ledger], Agent]:
     from .chat.judge import planning_from
     from .chat.vectors import vectors_from
     from .ledger import Checker
-    from .summaries import SummaryService
+    from .chat.holder import ModelHolder
 
-    summaries, chat, planning, vectors = SummaryService(settings=settings), providers.chat(settings), planning_from(settings), vectors_from(settings)
+    holder, chat, planning, vectors = ModelHolder(settings=settings), providers.chat(settings), planning_from(settings), vectors_from(settings)
     checker = Checker() if settings.has_openai_key else None
-    return lambda ledger: Agent(ledger, summaries, chat, planning, checker, settings, vectors=vectors)
+    return lambda ledger: Agent(ledger, holder, chat, planning, checker, settings, vectors=vectors)
 
 
 def run_cards_run(args: argparse.Namespace, settings: Settings) -> int:
@@ -568,30 +567,6 @@ def run_eval_search(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
-def run_eval_widgets(args: argparse.Namespace, settings: Settings) -> int:
-    from .eval import widget_eval
-
-    store = _store(args, settings)
-    cases = Path(str(args.cases))
-    try:
-        if args.list:
-            print(widget_eval.listing(store, cases))
-            return 0
-        if not settings.has_api_key:
-            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
-        approaches = widget_eval.APPROACHES if args.approach == "all" else tuple(a.strip() for a in str(args.approach).split(","))
-        if not set(approaches) <= set(widget_eval.APPROACHES):
-            return _fail(f"--approach: one or more of {', '.join(widget_eval.APPROACHES)}")
-        results = asyncio.run(widget_eval.run(store, cases, settings, approaches=approaches, repeat=int(args.repeat)))
-    except (widget_eval.WidgetCaseError, FileNotFoundError) as e:
-        print(str(e), file=sys.stderr)
-        return 2
-    print(widget_eval.report(results))
-    if args.out:
-        Path(str(args.out)).write_text(json.dumps([r.record() for r in results], ensure_ascii=False, indent=1), encoding="utf-8")
-    return 0
-
-
 def _chat_progress(r: Result) -> None:
     print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.messages} messages, {r.seconds}s", file=sys.stderr)
 
@@ -743,15 +718,6 @@ def _eval_search_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--json", default=None, help="write the ranks and numbers here")
 
 
-def _eval_widgets_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("cases", help="the cases file, YAML (evals/widgets/durham.yaml)")
-    _store_arg(p)
-    p.add_argument("--approach", default="all", help="all, or some of define, lookups, chat, comma separated")
-    p.add_argument("--repeat", type=int, default=1, help="run each case and approach this many times")
-    p.add_argument("--out", default=None, help="write every result, with what each approach proposed, to this JSON file")
-    p.add_argument("--list", action="store_true", help="show the cases and how many facts they name; no model call")
-
-
 def _labels_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("labels", help="the label file, TSV (evals/labels/NAME.tsv)")
     p.add_argument("--playbook", default="rfp", help="the playbook whose categories apply (default rfp)")
@@ -826,8 +792,6 @@ EVAL_COMMANDS = (
     Command("score", "score a run against a reference list by source ID (no model call)", _eval_score_args, run_eval_score),
     Command("bid", "score a built bid against a key of relations, sides and groups (no model call)", _eval_bid_args, run_eval_bid),
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
-    Command("widgets", "which facts a widget picks, by each approach, against a person's list (spends API tokens unless --list)",
-            _eval_widgets_args, run_eval_widgets),
     Command("search", "where the facts a question needs land in the chat's search, by variant (embeds only with a key)",
             _eval_search_args, run_eval_search),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),

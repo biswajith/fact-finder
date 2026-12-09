@@ -96,7 +96,7 @@ def now_fingerprint(root) -> str:
     services = make_services(root)
     bid = Bid(Layout(root), "b1")
     ledger = services.ledgers.of(bid)
-    view = MatrixService(services.summaries.model).view(ledger)
+    view = MatrixService(services.holder.model).view(ledger)
     return fingerprint(gather(bid, ledger, view), view)
 
 

@@ -7,7 +7,6 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec
 from ..ledger import Checker, Ledger
-from ..summaries.widget_service import WidgetService
 from .contents import Places
 from .holder import CardQueue, ModelHolder
 from .log import TurnLog
@@ -55,7 +54,6 @@ class Ctx:
     sections_read: set[str] = field(default_factory=set)  # sections a search read whole this turn (its `section`, lower case): propose_plan with found false needs one
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)
-    widgets: WidgetService | None = None  # writes the Overview's widgets; None: the Overview's cards can be read and moved, not added
     cards: CardQueue | None = None  # the card runner: the Overview's cards can be written from here; None: they can be read, not written
     reading: bool = False  # the bid's documents are being read now (get_bid says so; the files do not)
     offered: frozenset[str] | None = None  # a headless turn: the only tools that run (`guards.check_offered`); None: every tool, as in the chat

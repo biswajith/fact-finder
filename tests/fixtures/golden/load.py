@@ -109,6 +109,5 @@ def new_runs_copy(dest: str | Path) -> Path:
         shutil.copyfile(f, bid / "files" / f.name)
     for name in ("groups", "pairs"):
         _write(bid / "answers" / f"{name}.json", _read_json(old_bid / f"{name}.json"))
-    _write(bid / "ledger" / "summaries.json", _read_json(old_bid / "workspace" / "summaries.json"))
     _write(root / "_docs" / "index.json", {"version": 1, "results": rows})
     return root

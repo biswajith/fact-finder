@@ -13,7 +13,7 @@ from fact_extractor.chat.headless import CARD_TOOLS, HeadlessSpec, HeadlessTurn,
 from fact_extractor.chat.prompt import CARD_TURN, system_prompt
 from fact_extractor.chat.tools import PLAN_TOOL_SPECS, TOOL_SPECS, TOOLS, checked_offer, offered_reads, offered_specs, READ_TOOLS
 from fact_extractor.llm import Scripted
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 FACTS = [
     fact("f_u1", "S", "The service has 1,200 users in 2025", [cite("p1.1", 1, "1,200 users in 2025.")]),
@@ -33,8 +33,8 @@ class Writer(ScriptedChat):
             yield item
 
 
-def _svc() -> SummaryService:
-    return SummaryService(Scripted(completions=lambda system, user: json.dumps({"title": "Users by year", "rows": ROWS})))
+def _svc() -> ModelHolder:
+    return ModelHolder(Scripted(completions=lambda system, user: json.dumps({"title": "Users by year", "rows": ROWS})))
 
 
 def _agent(ledger, model) -> Agent:  # type: ignore[no-untyped-def]

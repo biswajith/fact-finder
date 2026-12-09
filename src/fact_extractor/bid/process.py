@@ -51,7 +51,7 @@ class Options:
     pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.15); None (tests) leaves them unread
     purposes: PurposeReader | None = None  # asks what each block of a buyer's base document is for (DECISIONS 9.42); None (tests) asks nothing
     model: str = ""
-    after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (the summaries are written)
+    after_build: Callable[[], Awaitable[None]] | None = None  # runs when the bid's facts are built (what a later document changed is applied, the Overview laid out)
 
     def __post_init__(self) -> None:
         if self.output == "json" and self.layers == "split":
@@ -410,11 +410,11 @@ class Reader:
         return len(facts), failed
 
     async def _summarise(self, after_build: Callable[[], Awaitable[None]]) -> None:
-        """Whatever is written from the built facts (every summary section): its failure never fails the reading."""
+        """Whatever follows the built facts (the step `summaries`: document changes applied, the Overview laid out): its failure never fails the reading."""
         self._say(0, "summaries", "running")
         try:
             await after_build()
-        except Exception as e:  # the facts are built and stored; the summaries can be asked for again
+        except Exception as e:  # the facts are built and stored; the cards can be written by hand
             self._say(0, "summaries", "failed", detail=str(e))
             return
         self._say(0, "summaries", "done")

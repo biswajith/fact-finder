@@ -100,7 +100,7 @@ def test_the_layout_places_a_bid_and_a_result(tmp_path: Path) -> None:
     assert bid.facts.relative_to(bid.folder).as_posix() == "build/facts.json"
     assert bid.conflicts.name == "conflicts.json" and bid.report.parent.name == "build"
     assert (bid.groups.parent.name, bid.pairs.name) == ("answers", "pairs.json")
-    assert (bid.corrections.relative_to(bid.folder).as_posix(), bid.summaries.name) == ("ledger/corrections.jsonl", "summaries.json")
+    assert bid.corrections.relative_to(bid.folder).as_posix() == "ledger/corrections.jsonl"
     assert bid.session("s1").relative_to(bid.folder).as_posix() == "chat/s1.jsonl"
     assert bid.file("rfp.pdf").parent == bid.files
     res = layout.result("RFP 1", "res_1")

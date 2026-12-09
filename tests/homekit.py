@@ -14,7 +14,7 @@ from fact_extractor.domain.records import Rec
 from fact_extractor.ledger import Ledger
 from fact_extractor.settings import Settings
 from fact_extractor.store import Layout
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 from fact_extractor.llm import Scripted
 
 QUIET = Settings(compose_effort=None, chat_breakdown=False)  # no compose effort, no breakdown call: fewer scripted calls
@@ -46,7 +46,7 @@ class Home:
             bid.save(m)
             self.rows.append(HomeBid(bid.bid_id, name, m.customer, int(extra.get("documents", 1)), len(facts)))
         self.model = model
-        self.agent = HomeAgent(HomeStore(self.layout), model, self.ledger_of, lambda _id: SummaryService(Scripted()),
+        self.agent = HomeAgent(HomeStore(self.layout), model, self.ledger_of, lambda _id: ModelHolder(Scripted()),
                                lambda i: i in self.reading_ids, lambda: list(self.rows), settings=QUIET)
 
     def ledger_of(self, bid_id: str) -> Ledger:

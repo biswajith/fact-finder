@@ -3,7 +3,6 @@ other kinds of change are undone as before."""
 
 import pytest
 from apikit import client
-from overviewkit import library_widget
 
 from fact_extractor.bid.manifest import Bid
 from fact_extractor.summaries import arrange_ops as ops
@@ -17,7 +16,6 @@ BID = "/api/bids/b1"
 async def c(app):
     async with client(app) as c:
         yield c
-    await app.state.services.summaries.wait_idle()
 
 
 @pytest.fixture
@@ -61,10 +59,7 @@ async def test_each_kind_is_undone(c, bid, ledger):
     start = columns(bid)
     ledger.change_overview(ops.move(bid, "scoring", "first"), source="ui")
     ledger.change_overview(ops.hide(bid, "questions"), source="chat")
-    wid = library_widget(bid.layout)
-    ledger.change_overview(ops.add_from_library(bid, wid), source="chat")
-    ledger.change_overview(ops.add_widget(bid, W.definition({"title": "Insurance", "about": "Insurance levels", "scope": {"words": ["insur"]}},
-                                                              shape="writeup", made="test")), source="chat")
+    ledger.change_overview(ops.add_card(bid, "Insurance", "What insurance levels are required?", kind="reader", by_reader=True), source="chat")
     for row in await feed(c):  # newest first: each is the latest change when it is undone
         assert (await c.post(f"{BID}/changes/{row['id']}/undo")).status_code == 200
     assert columns(bid) == start and hidden(bid) == [] and W.card_ids(bid) == []

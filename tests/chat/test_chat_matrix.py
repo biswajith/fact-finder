@@ -15,7 +15,7 @@ from fact_extractor.chat.tools_matrix import rows_of
 from fact_extractor.chat.tools_plan import plan_changes
 from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.matrix import MatrixService
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "bid"))
 from test_matrix import read_bid  # noqa: E402
@@ -25,7 +25,7 @@ from test_matrix import read_bid  # noqa: E402
 async def ctx(tmp_path):
     bid, model = await read_bid(tmp_path)
     ledger = Ledger(bid)
-    c = Ctx(ledger, SummaryService(model))
+    c = Ctx(ledger, ModelHolder(model))
     assert (await use(c, "get_matrix"))["drafted"] is False  # nothing drafted: the chat sends the customer to the page
     await MatrixService(model).draft(ledger)
     return c

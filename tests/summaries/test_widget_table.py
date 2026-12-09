@@ -1,19 +1,16 @@
-"""Tables written for widgets (docs/archive/widget-table-plan.md): DEFINE and REFINE choose the shape and columns; a row is kept
+"""Tables written by the chat's table tool (docs/archive/widget-table-plan.md): a row is kept
 only when every figure in it is in the facts it cites; the facts no row cites are listed; long tables are written in
 batches and joined in the facts' order. The model is scripted."""
 
 import json
+import re
 
 import pytest
 from ledger_kit import MORE
-from widgetkit import DEFINED, REFINED, widget_model
 
-from fact_extractor.ledger import BadRequest
 from fact_extractor.llm import Scripted
 from fact_extractor.store.layout import BidPaths
 from fact_extractor.summaries import table as T
-from fact_extractor.summaries import widgets as W
-from fact_extractor.summaries.define import define, refine
 from fact_extractor.summaries.writeup import Ask
 
 FACTS = [{"fact_id": "f_1", "category": "R", "text": "Keep liability cover of $1,000,000"},
@@ -21,28 +18,15 @@ FACTS = [{"fact_id": "f_1", "category": "R", "text": "Keep liability cover of $1
          {"fact_id": "f_3", "category": "R", "text": "Keep a local office"}]
 
 
-def test_a_table_needs_two_to_five_short_columns_and_a_model_answer_falls_back():
-    assert W.checked_form({"shape": "table", "columns": [" Item ", "Item", "When", *"abcdef"]})["columns"] == ["Item", "When", "a", "b", "c"]
-    with pytest.raises(BadRequest):
-        W.checked_form({"shape": "table", "columns": ["Item"]})
-    with pytest.raises(BadRequest):
-        W.checked_form({"shape": "chart"})  # a chart is only pinned from the chat
-    assert W.checked_form({"shape": "writeup", "columns": ["x", "y"]}) == {"shape": "writeup", "columns": []}
-    table = {"shape": "table", "columns": ["Item", "When"]}
-    assert W.form_of({"shape": "table", "columns": ["Only"]}, {"shape": "writeup"}) == {"shape": "writeup", "columns": []}
-    assert W.form_of({"shape": "table"}, table) == table  # columns kept from before
-    assert W.form_of({}, table) == table and W.form_of({"shape": "nope"}, {"shape": "writeup"})["shape"] == "writeup"
+def table_model() -> Scripted:
+    """A table from the facts shown: a row for each, its text in the first column and the rest empty."""
 
+    def answer(system: str, user: str) -> str:
+        width = len(json.loads(user.split("COLUMNS\n", 1)[1].split("\n", 1)[0]))
+        facts = re.findall(r"^\[(f_[0-9a-z_]+)\] \([A-Z]+\) (.+)$", user, re.M)
+        return json.dumps({"title": "Table", "rows": [{"cells": [t, *[""] * (width - 1)], "fact_ids": [f]} for f, t in facts]})
 
-async def test_define_proposes_a_table_with_its_columns_and_refine_changes_them():
-    asked = await define(widget_model(defined={**DEFINED, "shape": "table", "columns": ["Deadline", "Date"]}), "a table of every deadline", MORE)
-    assert asked["shape"] == "table" and asked["columns"] == ["Deadline", "Date"]
-    model = widget_model(refined={**REFINED, "columns": ["Deadline", "Date", "Who"]})
-    got = await refine(model, about="Deadlines", scope={"codes": ["D"]}, said="add who", facts=MORE, form=asked)
-    assert got["shape"] == "table" and got["columns"] == ["Deadline", "Date", "Who"]
-    assert '"shape": "table", "columns": ["Deadline", "Date"]' in model.asked[0][1]  # it is told how it is drawn now
-    kept = await refine(widget_model(), about="Deadlines", scope={"codes": ["D"]}, said="not the questions one", facts=MORE, form=asked)
-    assert kept["shape"] == "table" and kept["columns"] == ["Deadline", "Date"]  # an answer without them keeps them
+    return Scripted(completions=answer)
 
 
 def test_an_answer_gives_each_row_exactly_its_columns():
@@ -65,7 +49,7 @@ def test_a_row_is_kept_only_when_its_figures_are_in_its_facts_and_rows_follow_th
 
 async def test_a_table_is_written_in_batches_checked_and_stored(tmp_path, monkeypatch):
     monkeypatch.setattr(T, "BATCH", 2)
-    model = widget_model()
+    model = table_model()
     paths = BidPaths(tmp_path)
     out = await T.write_table(model, paths, Ask("Every obligation", FACTS, lambda _: []), columns=["Obligation", "Detail"])
     assert len(model.asked) == 2  # 3 facts in batches of 2

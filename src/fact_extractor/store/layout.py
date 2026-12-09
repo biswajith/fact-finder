@@ -8,7 +8,7 @@
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
-        ledger/             corrections.jsonl (the customer's changes), summaries.json
+        ledger/             corrections.jsonl (the customer's changes)
         chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), tables/<id>.json (widget tables), charts/<id>.json,
                             calendars/<id>.json (the chat's calendars),
                             outlines/<id>.json (proposal outlines),
@@ -116,10 +116,6 @@ class BidPaths:
     @property
     def corrections(self) -> Path:
         return self.ledger / "corrections.jsonl"
-
-    @property
-    def summaries(self) -> Path:
-        return self.ledger / "summaries.json"
 
     @property
     def chat(self) -> Path:

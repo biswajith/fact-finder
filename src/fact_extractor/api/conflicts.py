@@ -68,12 +68,12 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
             return JSONResponse(ClashRefusal(detail=sentence, clashes=[_clash_view(x) for x in found]).model_dump(),
                                 status_code=409)
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui")
-    svc.summaries.notify_change(ledger)
+    svc.holder.notify_change(ledger)
     return conflict_view(ledger, done)
 
 
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/reopen")
 async def reopen(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str) -> ConflictView:
     c = ledger.reopen(conflict_id, source="ui")
-    svc.summaries.notify_change(ledger)
+    svc.holder.notify_change(ledger)
     return conflict_view(ledger, c)

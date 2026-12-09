@@ -134,10 +134,6 @@ class OverviewLayoutView(Wire):
     saved: bool  # false: the bid has no layout of its own and this is the default
 
 
-class GenerateIn(Wire):
-    sections: list[str] | None = None
-
-
 class ChoiceIn(Wire):
     """A click on a button of the chat's own card: the question (`ask_id`) and the option's `id` (a value key or a fact ID)."""
 
@@ -909,11 +905,6 @@ class ChangeView(Open):
     fact_text: str | None = None
 
 
-class SummariesView(Wire):
-    sections: list[Blob]  # each section's `rows` are {row, text, page, fact_ids, changes: [CitedChangeView], checked, ...}
-    updating: bool
-
-
 class TimelineView(Wire):
     rows: list[Blob]
 
@@ -1075,8 +1066,6 @@ class SessionsDeleted(Wire):
 class DevReport(Wire):
     build: Blob | None
     documents: list[Blob]
-    summaries: list[Blob]
-    summaries_cost_usd: float
     cards: list[Blob]  # each Overview card's last run: card, when, why, cost in dollars, error
     cards_cost_usd: float
     model: str  # the model each document's calls are priced at
@@ -1167,174 +1156,3 @@ class MatrixView(Wire):
     redo_calls: int  # at most this many to draft everything again
     problems: list[str]
     documents: list[FactDocument]
-
-
-# --- the Overview's widgets (docs/overview-widgets-proposal.md) -------------------------------------
-
-
-class WidgetScope(Wire):
-    """Which facts a widget is written from. Kept so it runs on any bid; the page shows the facts it selects, not this."""
-
-    codes: list[str] = []
-    flags: list[str] = []  # a fact must have one of these: post-award, mandatory, desirable, risk, unclear, tentative
-    words: list[str] = []
-    skip_levels: list[int] = []  # sources left out: 1 the RFP and addenda, 2 the call, 3 the team, 4 our notes
-    without: list[str] = []
-    playbooks: list[str] = []  # document types: a fact must come from a document of one of these (empty: any)
-    fact_ids: list[str] = []  # a pinned widget: exactly these facts, on this bid only
-
-
-class WidgetSource(Wire):
-    level: int
-    label: str  # "the RFP and addenda", "the call", "the team", "our notes"
-    count: int
-
-
-class WidgetSample(Wire):
-    fact_id: str
-    text: str
-    level: int
-
-
-class WidgetPreview(Wire):
-    """The facts a scope selects on this bid: how many, from where, and the first few."""
-
-    count: int
-    sources: list[WidgetSource]
-    samples: list[WidgetSample]
-
-
-class WidgetFields(Wire):
-    title: str
-    about: str  # what the widget should show: the task the writer is given
-    scope: WidgetScope
-    refresh: Literal["on_open", "by_hand"] = "on_open"
-    shape: Literal["writeup", "table"] = "writeup"
-    columns: list[str] = []  # a table's, 2 to 5
-    tried: str = ""  # a trial write-up of these fields (widgets/try): kept as written if they and the facts are unchanged
-
-
-class WidgetIn(WidgetFields):
-    library: bool = False  # in the library for every bid (and shown on this one), or this bid's own
-
-
-class WidgetProposeIn(Wire):
-    description: str
-
-
-class WidgetRefineIn(Wire):
-    about: str
-    scope: WidgetScope
-    said: str  # the reader's correction, in words
-    shape: Literal["writeup", "table"] = "writeup"
-    columns: list[str] = []
-
-
-class WidgetTryIn(Wire):
-    about: str
-    scope: WidgetScope
-    shape: Literal["writeup", "table"] = "writeup"
-    columns: list[str] = []
-
-
-class WidgetTried(Wire):
-    writeup_id: str = ""  # the trial write-up, stored with the chat's write-ups
-    table_id: str = ""  # or the trial table
-
-
-class WidgetPreviewIn(Wire):
-    scope: WidgetScope
-
-
-class WidgetPinIn(Wire):
-    """A write-up, a chart or a table the chat stored, to pin to the Overview: name one."""
-
-    writeup_id: str = ""
-    chart_id: str = ""
-    table_id: str = ""
-
-
-class WidgetProposal(Wire):
-    title: str
-    about: str
-    scope: WidgetScope
-    shape: Literal["writeup", "table"]
-    columns: list[str]
-    preview: WidgetPreview
-
-
-class WidgetChange(Wire):
-    """The facts a correction dropped and added: the first few of each, and how many."""
-
-    dropped: list[WidgetSample]
-    dropped_count: int
-    added: list[WidgetSample]
-    added_count: int
-
-
-class WidgetRefined(Wire):
-    scope: WidgetScope
-    shape: Literal["writeup", "table"]
-    columns: list[str]
-    did: str  # what changed, for the reader
-    preview: WidgetPreview
-    change: WidgetChange
-
-
-class WidgetChangesView(Wire):
-    """What a "changes" widget shows: the documents read, the values they moved and the ones they kept."""
-
-    documents: int
-    moved: int
-    kept: int
-
-
-class WidgetView(Wire):
-    """A widget on this bid: its definition, and what was written for it."""
-
-    id: str
-    title: str
-    about: str
-    scope: WidgetScope
-    shape: Literal["writeup", "table", "chart", "changes"]
-    columns: list[str] = []  # a table's
-    refresh: Literal["on_open", "by_hand"]
-    origin: Literal["bid", "library"]
-    version: int
-    made: str
-    created: str
-    pinned_from: str = ""  # the write-up, chart or table of the chat it was pinned from
-    writeup_id: str  # what was written, empty until it is
-    table_id: str = ""  # or the table written
-    chart_id: str  # a pinned chart
-    generated_at: str
-    stale: bool  # its facts or its definition changed after it was written
-    writing: bool
-    error: str | None
-    fact_count: int
-    sources: list[WidgetSource]
-    planned: str = ""  # the document-type card kind the Overview planner added it for; empty when it was not planned
-    changes: WidgetChangesView | None = None  # the shape "changes"
-
-
-class WidgetsView(Wire):
-    widgets: list[WidgetView]
-
-
-class LibraryWidgetView(Wire):
-    """A library widget, with the facts it would use on this bid."""
-
-    id: str
-    title: str
-    about: str
-    shape: Literal["writeup", "table", "chart"]
-    columns: list[str] = []
-    refresh: Literal["on_open", "by_hand"]
-    made: str
-    version: int
-    shown: bool  # this bid already shows it
-    preview: WidgetPreview
-
-
-class LibraryView(Wire):
-    widgets: list[LibraryWidgetView]

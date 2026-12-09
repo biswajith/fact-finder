@@ -2,19 +2,15 @@
 Overview; the freedom of a bid the assistant did not lay out."""
 
 import pytest
-from overviewkit import cols, ledger_of, library_widget, sections
+from overviewkit import cols, ledger_of
 from ledger_kit import MORE, make_bid
 
 from fact_extractor.ledger import BadRequest, Conflict
-from fact_extractor.llm import Scripted
 from fact_extractor.store import read_json_or
 from fact_extractor.summaries import arrange_ops as ops
 from fact_extractor.summaries import layout as L
 from fact_extractor.summaries import planner
 from fact_extractor.summaries import widgets as W
-
-FIELDS = {"title": "Insurance", "about": "Insurance levels", "scope": {"words": ["insur"]}}
-
 
 @pytest.fixture
 def legacy(tmp_path):
@@ -90,27 +86,15 @@ def test_a_move_is_undone_only_where_it_put_the_card(legacy):
         ops.move(legacy, "dates", "first")
 
 
-def test_a_widget_is_added_at_the_foot_of_the_shorter_column_and_undone(legacy):
-    rec = ops.add_widget(legacy, W.definition(FIELDS, shape="writeup", made="test"))
-    assert rec["what"] == "add" and rec["widget_id"] == rec["card"] and rec["title"] == "Insurance"
+def test_a_card_is_added_at_the_foot_of_the_shorter_column_and_undone(legacy):
+    rec = ops.add_card(legacy, "Insurance", "What insurance levels are required?", kind="reader", by_reader=True)
+    assert rec["what"] == "add" and rec["title"] == "Insurance" and rec["card"] in W.card_ids(legacy)
     assert rec["before"] == {"col": None, "at": None} and rec["after"] == {"col": 0, "at": 4}
     assert W.card_ids(legacy) == [rec["card"]]
     gone = ops.undo(legacy, rec)
     assert W.card_ids(legacy) == [] and gone["what"] == "remove" and cols(legacy) == [list(L.LEFT), list(L.RIGHT)]
     with pytest.raises(Conflict, match="no longer on this Overview"):
         ops.undo(legacy, rec)
-
-
-def test_a_library_widget_is_shown_and_undone_but_stays_in_the_library(legacy):
-    wid = library_widget(legacy.layout)
-    rec = ops.add_from_library(legacy, wid)
-    assert rec["what"] == "add_library" and rec["card"] == wid and wid in W.card_ids(legacy)
-    with pytest.raises(BadRequest, match="already"):
-        ops.add_from_library(legacy, wid)
-    ops.undo(legacy, rec)
-    assert W.card_ids(legacy) == [] and [d["id"] for d in W.read_library(legacy.layout)] == [wid]
-    with pytest.raises(Exception, match="no library widget"):
-        ops.add_from_library(legacy, "wg_0000000000")
 
 
 async def test_gates_submission_and_key_dates_cannot_be_hidden_on_a_planned_overview(bid):
@@ -132,5 +116,5 @@ async def test_an_accepted_suggestion_does_not_mark_the_overview_arranged(bid):
     marked = lambda: read_json_or(bid.paths.overview_plan, None)["arranged_by_reader"]  # noqa: E731
     ops.show(bid, "scoring", by_reader=False)
     assert marked() is False
-    ops.add_widget(bid, W.definition(FIELDS, shape="writeup", made="test"), by_reader=False)
+    ops.add_card(bid, "Insurance", "What insurance levels are required?", by_reader=False)
     assert marked() is False

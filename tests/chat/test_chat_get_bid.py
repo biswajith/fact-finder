@@ -18,7 +18,7 @@ from fact_extractor.ledger import Ledger  # noqa: E402
 from fact_extractor.llm import Scripted, ToolCall  # noqa: E402
 from fact_extractor.matrix import MatrixService  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
+from fact_extractor.chat.holder import ModelHolder  # noqa: E402
 
 
 @pytest.fixture(scope="module")
@@ -29,7 +29,7 @@ def durham(tmp_path_factory):
 
 
 async def test_get_bid_returns_the_record_of_the_golden_durham_bid(durham):
-    ctx = ctx_of(durham, SummaryService(Scripted()))
+    ctx = ctx_of(durham, ModelHolder(Scripted()))
     got = await use(ctx, "get_bid")
     want = bid_record(durham, MatrixService(Scripted()))
     assert got == json.loads(json.dumps(want))
@@ -38,13 +38,13 @@ async def test_get_bid_returns_the_record_of_the_golden_durham_bid(durham):
 
 
 async def test_get_bid_says_when_the_documents_are_being_read(durham):
-    ctx = ctx_of(durham, SummaryService(Scripted()))
+    ctx = ctx_of(durham, ModelHolder(Scripted()))
     ctx.reading = True
     assert (await use(ctx, "get_bid"))["status"] == "reading"
 
 
 async def test_get_bid_refuses_arguments_by_name(durham):
-    ctx = ctx_of(durham, SummaryService(Scripted()))
+    ctx = ctx_of(durham, ModelHolder(Scripted()))
     run = await run_tool(ctx, ToolCall("c1", "get_bid", json.dumps({"bid": "durham", "details": True})))
     assert run.event["ok"] is False
     assert run.result["error"] == ("bad arguments: unknown argument bid; it takes no arguments: send {} | "

@@ -117,7 +117,7 @@ class HeadlessTurn(Turn):
     def __init__(self, agent: Agent, spec: HeadlessSpec) -> None:
         offered = checked_offer(spec.offered)
         planning = Planning(_NoJudge(), "never") if spec.plan else None
-        own = replace(agent, conversation=spec.conversation, offered=offered, rounds=spec.rounds, planning=planning, widgets=None, cards=None)
+        own = replace(agent, conversation=spec.conversation, offered=offered, rounds=spec.rounds, planning=planning, cards=None)
         super().__init__(own, spec.message)
         self.spec = spec
 

@@ -1,11 +1,11 @@
-"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a widget, a card, the outline card, or a library widget.
+"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a card or the outline card.
 
 Each returns a record of what it did, `{what, card, title, widget_id, before: {col, at}, after: {col, at}}`, which the ledger
-keeps as an entry (`what` is hide, show, move, add or add_library; a hidden or absent card has `col` and `at` null).
-`undo(record)` applies the inverse to the layout as it is now: a hide is shown, a show hidden, an added widget taken off, a
+keeps as an entry (`what` is hide, show, move or add; a hidden or absent card has `col` and `at` null).
+`undo(record)` applies the inverse to the layout as it is now: a hide is shown, a show hidden, an added card taken off, a
 move put back, but only when the card is still where the move put it (else `Conflict`, which the API answers with 409).
 
-The reading of the two columns is `layout.py`'s: it saves the file. A card is named by its key: a built-in's, or a widget's ID.
+The reading of the two columns is `layout.py`'s: it saves the file. A card is named by its key.
 Where the assistant laid out the Overview (`arrangement.py`), Gates, Submission and Key dates may not be hidden, and every
 operation marks the Overview as arranged by the reader, so the planner only suggests from then on. A bid with no sidecar
 keeps today's freedom.
@@ -22,7 +22,6 @@ from . import arrangement, card_results
 from .card_defs import OUTLINE_ID
 from . import layout as L
 from . import widgets as w
-from .sections import BY_KEY
 
 POSITIONS = ("first", "last", "before", "after")
 
@@ -49,10 +48,8 @@ def _where(columns: Sequence[Sequence[str]], card: str) -> Rec:
 
 
 def _title(bid: Bid, card: str) -> str:
-    if card in BY_KEY:
-        return BY_KEY[card].title
     added = card_results.card_of(bid, card)
-    return added.title if added is not None else text(w.find(bid, card), "title")
+    return added.title if added is not None else card
 
 
 def _known(bid: Bid, card: str) -> None:
@@ -159,17 +156,6 @@ def move(bid: Bid, card: str, position: str, *, relative_to: str = "") -> Rec:
 # --- adding ------------------------------------------------------------------------------------------------
 
 
-def add_widget(bid: Bid, definition: Rec, *, by_reader: bool = True) -> Rec:
-    """Add a widget of this bid (a new definition, `widgets.definition`) as a card at the foot of the shorter column. The caller
-    queues writing it. `by_reader` False is an accepted suggestion (see `show`)."""
-    with bid.lock:
-        d = w.add_own(bid, definition)
-        card = text(d, "id")
-        columns, hidden = _read(bid)
-        _commit(bid, columns, hidden, by_reader=by_reader)
-        return _record(bid, "add", card, before={"col": None, "at": None}, after=_where(_read(bid)[0], card))
-
-
 def add_card(bid: Bid, title: str, prompt: str, *, card_id: str = "", kind: str = "suggested", by_reader: bool = False) -> Rec:
     """Add a card (a title and a prompt, `card_results.add_card`) at the foot of the shorter column. `card_id` and the default kind are
     an accepted suggestion, which does not lock the role; the chat's own card has no ID yet (one is made) and arranges by the reader.
@@ -189,18 +175,6 @@ def add_outline(bid: Bid) -> Rec:
         _commit(bid, columns, hidden)
         return _record(bid, "add", OUTLINE_ID, before={"col": None, "at": None},
                        after=_where(_read(bid)[0], OUTLINE_ID))
-
-
-def add_from_library(bid: Bid, widget_id: str) -> Rec:
-    """Show a library widget on this bid, as a card at the foot of the shorter column. The caller queues writing it."""
-    with bid.lock:
-        if widget_id in w.card_ids(bid):
-            raise BadRequest("that widget is already on this Overview")
-        w.show_from_library(bid, widget_id)
-        columns, hidden = _read(bid)
-        _commit(bid, columns, hidden)
-        return _record(bid, "add_library", widget_id, before={"col": None, "at": None},
-                       after=_where(_read(bid)[0], widget_id))
 
 
 # --- undo --------------------------------------------------------------------------------------------------
@@ -223,10 +197,8 @@ def _taken_off(bid: Bid, record: Rec) -> Rec:
     try:
         if card == OUTLINE_ID:
             card_results.remove_outline(bid)
-        elif card_results.card_of(bid, card) is not None:
-            card_results.delete_card(bid, card)
         else:
-            w.remove(bid, card)
+            card_results.delete_card(bid, card)
     except (NotFound, BadRequest) as e:
         raise Conflict(f"{text(record, 'title')} is no longer on this Overview: nothing to undo") from e
     arrangement.mark_arranged(bid)
@@ -239,7 +211,7 @@ def undo(bid: Bid, record: Rec) -> Rec:
     cannot be undone because its card is no longer where the move put it, or an added card is already gone."""
     what, card = text(record, "what"), text(record, "card")
     with bid.lock:
-        if what in ("add", "add_library"):
+        if what == "add":
             return _taken_off(bid, record)
         _known(bid, card)
         if what == "move":

@@ -105,9 +105,7 @@ def main() -> int:
             save("fact-details", {i: get(f"{BASE}/facts/{i}") for i in ids[:DETAILS]})
             save("conflicts", get(f"{BASE}/conflicts"))
             save("values", get(f"{BASE}/values"))
-            save("summaries", get(f"{BASE}/summaries"))
-            dated = next(s for s in get(f"{BASE}/summaries")["sections"] if s["key"] == "dates")  # type: ignore[index]
-            ids12 = [i for row in dated["rows"] for i in row["fact_ids"]][:12]
+            ids12 = [f["fact_id"] for it in facts["items"] for f in it["facts"] if f["category"] == "D"][:12]  # type: ignore[index]
             save("timeline", get(f"{BASE}/timeline", fact_ids=",".join(ids12)))
             save("overview", get(f"{BASE}/overview"))
             save("overview-bid", get(f"{BASE}/overview", view="Bid"))

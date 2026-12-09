@@ -14,7 +14,7 @@ async def c(tmp_path):
     app = make_app(tmp_path / "runs")
     async with client(app) as c:
         yield c
-    await app.state.services.widgets.wait_idle()
+    await app.state.services.cards.wait_idle()
 
 
 async def test_a_first_read_lays_the_overview_out(c):

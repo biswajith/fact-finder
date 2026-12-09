@@ -30,12 +30,9 @@ from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.outline import texts as outline_texts
 from fact_extractor.read import Heading, Page, Paragraph, cut_pages, tag
 from fact_extractor.summaries import card_defs
-from fact_extractor.summaries import prompt as s_prompt
-from fact_extractor.summaries import define as w_define
 from fact_extractor.summaries import table as w_table
 from fact_extractor.summaries import writeup
 from fact_extractor.summaries.fingerprint import Change
-from fact_extractor.summaries.sections import SECTIONS
 
 IDS = ["p1.1", "p1.2", "p1.3"]
 KNOWN = {"proposal.due": "2027-03-03 17:00"}
@@ -171,17 +168,10 @@ def _bid(out: dict[str, str]) -> None:
     out["pairs/request"] = _json({"inputs": list(asked.inputs), "questions": dict(asked.instructions)})
 
 
-# --- summaries and the write-up -----------------------------------------------------------------
+# --- the write-up and the table -----------------------------------------------------------------
 
 
-def _summaries(out: dict[str, str]) -> None:
-    for sec in SECTIONS:
-        out[f"summaries/system.{sec.key}"] = s_prompt.system_for(sec)
-    facts = [{"fact_id": "f_1", "text": "Proposals due 2027-03-03 | 17:00", "citations": [{"id": "p1.3"}]},
-             {"fact_id": "f_2", "text": "Hosting in the region", "citations": [{"id": "p4.f1.2"}]}]
-    out["summaries/user.plain"] = s_prompt.user_message(facts, [])
-    change = Change("C1", "value", "proposal.due", "Proposal due", "2027-03-10", "2027-03-03", ("f_1",), "2026-12-05T10:00:00Z", "The buyer moved it | a week")
-    out["summaries/user.changes"] = s_prompt.user_message(facts, [change])
+def _writeup(out: dict[str, str]) -> None:
     out["writeup/plan-system"] = writeup.PLAN_SYSTEM
     out["writeup/write-system"] = writeup.WRITE_SYSTEM
     wfacts = [{"fact_id": "f_1", "category": "D", "text": "Proposals due 2027-03-03"}]
@@ -193,14 +183,7 @@ def _summaries(out: dict[str, str]) -> None:
 
 
 def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
-    """DEFINE, REFINE and TABLE (Overview widgets): the systems, and each user message as sent."""
-    client = Scripted(completions=lambda _s, _u: '{"title": "Dates", "about": "The dates", "did": "Left out the call."}')
-    asyncio.run(w_define.define(client, "Every deadline, with its date", facts))  # type: ignore[arg-type]
-    asyncio.run(w_define.refine(client, about="The dates", scope={"codes": ["D"], "words": ["due"]}, said="leave out the call",
-                                facts=facts))  # type: ignore[arg-type]
-    (define_system, define_user), (refine_system, refine_user) = client.asked
-    out["widgets/define-system"], out["widgets/define-user"] = define_system, define_user
-    out["widgets/refine-system"], out["widgets/refine-user"] = refine_system, refine_user
+    """The table writer's system and user message, and the shipped card prompts."""
     out["widgets/table-system"] = w_table.TABLE_SYSTEM
     out["widgets/table-user"] = w_table.table_input("Every deadline, with its date", ["Deadline", "Date"], facts)  # type: ignore[arg-type]
     for card in card_defs.SHIPPED:
@@ -335,13 +318,12 @@ def _hashes(out: dict[str, str]) -> None:
         "writeup": writeup.writeup_prompt(), "rules": breaches.rules_prompt(), "matrix.blocks": prompt_hash(m_blocks.SYSTEM),
         "matrix.crosswalk": prompt_hash(crosswalk.SYSTEM), "matrix.places": prompt_hash(places.SYSTEM),
         **{f"group.{c}": group.group_prompt(c) for c in ("B", "D", "R", "PRIORITY")},
-        **{f"summary.{s.key}": s_prompt.summary_prompt(s) for s in SECTIONS},
     })
     out["hashes/all"] = _json(rows)
 
 
 PARTS: tuple[Callable[[dict[str, str]], None], ...] = (
-    _reading, _classify_and_speakers, _pictures, _bid, _summaries, _matrix, _chat, _home, _outline, _eval, _hashes)
+    _reading, _classify_and_speakers, _pictures, _bid, _writeup, _matrix, _chat, _home, _outline, _eval, _hashes)
 
 
 def build() -> dict[str, str]:

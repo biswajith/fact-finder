@@ -54,7 +54,7 @@ These come before any step.
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`
-     (`src/fact_extractor/api/services.py:157` `release_interrupted(Layout(settings.runs_dir))`). That changes the
+     (`src/fact_extractor/api/services.py:155` `release_interrupted(Layout(settings.runs_dir))`). That changes the
      evidence of a stuck reading. Start one only on a copy.
 
    Copy with `SCRATCH=$(mktemp -d); cp -r runs "$SCRATCH/runs"`. Then pass `--store "$SCRATCH/runs"` to the CLI, or
@@ -80,7 +80,7 @@ Ask these one or two at a time. Fill in what you can find yourself.
 | 4 | When did they see it, and in which time zone? | Matches the ledger's `at` and the chat events' `at`. Every time on disk is UTC | |
 | 5 | What did they expect, and where does it say so (document and page)? | Separates "the app is wrong" from "the source says otherwise" | |
 | 6 | Which server and runs folder? | A server started elsewhere reads another `runs/` | `GET /api/status` gives `runs_folder`, `model`, `has_key` |
-| 7 | Was the server restarted since? Is it running now? | Jobs and the summary queue live in memory; a start also releases stuck documents | ask ops; nothing on disk records a restart |
+| 7 | Was the server restarted since? Is it running now? | Jobs and the card queue live in memory; a start also releases stuck documents | ask ops; nothing on disk records a restart |
 
 A ticket can hold two complaints ("it's stuck, and I can't delete it"). Give each one its own answer.
 
@@ -131,9 +131,9 @@ Each artifact and what it settles. The commands are in `EVIDENCE.md`. The layout
 | Bid build | `_bids/<bid>/build/facts.json`, `conflicts.json`, `report.json` | the bid as extracted, never edited: `level`, `doc_no`, `relations`, `replaced_by`, `stale`, `group_id`, citations with `visibility` |
 | Bid answers | `_bids/<bid>/answers/groups.json`, `pairs.json` | GROUP's raw answers; the pair check's probabilities and `skipped` |
 | Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` |
-| Summaries | `_bids/<bid>/ledger/summaries.json` | per section: `rows` (`text`, `fact_ids`, `checked`), `generated_at`, `input_hash`, `error`, `cost` |
+| Cards | `_bids/<bid>/widgets.json`, `written.<card>`; `cards/<card>.jsonl` | per card: `answer`, `cited`, `unchecked`, `hash`, `inputs`, `reason`, `finished_at`, `error`, `cost`; the card's own log of its turn; cards a bid added are under `cards` (title, prompt) |
 | Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `turn_end`, each with `session_id`, `turn_id`, `seq` |
-| Effective state | `state.py`, or the GET routes | the build with the ledger replayed: is a summary stale, the current value of a key, every open conflict |
+| Effective state | `state.py`, or the GET routes | the build with the ledger replayed: is a card stale, the current value of a key, every open conflict |
 | Jobs | memory only: `GET /api/jobs/{job}` | the steps of a reading. Lost when the server stops |
 
 ## 6. Router
@@ -150,7 +150,7 @@ Pick the tree by what the user says. Then open `TICKETS.md` at that tree.
 | it cost too much, token use, "why was it read twice?" | T6 |
 | a reading is stuck, "still extracting", failed, interrupted | T7 |
 | an upload was refused, "it won't let me extract", not ready | T8 |
-| a summary is out of date, "Not verified", a summary error | T9 |
+| a card is out of date, "not verified", a card error | T9 |
 | two runs gave different facts | T10 |
 | a bid disappeared, a page image is blank | T11 |
 
@@ -184,13 +184,13 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | --- | --- | --- |
 | G1 | A ledger entry does not name the chat turn that made it. The link is the time plus the fact ID in the tool's arguments | T5 |
 | G2 | Reading jobs leave no record on disk. Partly fixed: a document left `extracting` is marked `failed` ("interrupted: ...") at the next server start (`src/fact_extractor/bid/manifest.py:263-266` `def release_interrupted`). Still open: no job log, and `extracting` still counts as done until that start | T7 |
-| G3 | No single trace for a fact: unit, votes, STATE line, relations, conflicts, group, ledger, summary rows are in 8 files | T1 to T4, T9 |
+| G3 | No single trace for a fact: unit, votes, STATE line, relations, conflicts, group, ledger, card answers are in 8 files | T1 to T4, T9 |
 | G4 | No provider request ID; rate-limit waits are not logged | T6, T7, T9 |
 | G5 | `meta.json` and `report.json` do not say which model produced a result | T6, T10 |
 | G6 | Refusals (4xx) are not logged on the server | T8 |
 | G7 | A scanned page is caught late or never: upload accepts any PDF with pages | T1, T7 |
-| G8 | No history of summary rebuilds: only the latest `generated_at` and `error` | T9 |
-| G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) is converted from an older layout (`version: converted/...`), its RFP upload is not in it, and 7 of its 8 summaries read as stale before any change. (The test tickets in `tickets/` put the PDF back, and K12 makes the summaries fresh) | all tests |
+| G8 | No history of card writes: only the latest `finished_at` and `error` (the card's log keeps its last turn) | T9 |
+| G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) is converted from an older layout (`version: converted/...`), its RFP upload is not in it, and none of its cards was ever written (`state cards` gives `not written` for all eight). (The test tickets in `tickets/` put the PDF back, and K12 writes a fresh Key dates card) | all tests |
 
 ## 9. The handoff
 

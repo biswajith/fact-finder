@@ -44,7 +44,6 @@ async def test_chat_stream_format_and_history(root):
         assert (await c.delete(f"{BID}/chat")).json() == {"ok": True}
         assert (await c.get(f"{BID}/chat")).json() == []
         assert len((await c.get(f"{BID}/changes")).json()) == 1  # the changes stay
-        await app.state.services.summaries.wait_idle()
     assert len(model.chat_calls) == 2
 
 
@@ -108,9 +107,7 @@ async def test_chat_without_an_api_key_streams_an_error_then_done(root):
         assert ev[0] == {"type": "error", "message": "OPENAI_API_KEY is not set"} and ev[-1]["type"] == "done"
         assert [e["type"] for e in ev] == ["error", "done"]
         assert (await c.get(f"{BID}/changes")).json() == []
-        s = await c.post(f"{BID}/summaries/generate", json={"sections": ["submission"]})
-        assert s.status_code == 200  # the rest of the app works
-        await app.state.services.summaries.wait_idle()
+        assert (await c.get(f"{BID}/cards")).status_code == 200  # the rest of the app works
 
 
 async def test_a_model_that_breaks_streams_an_error_then_done(root):

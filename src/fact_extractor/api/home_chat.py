@@ -48,7 +48,7 @@ def _agent(svc: Services, settings: Config) -> HomeAgent:
         return svc.ledgers.of(_bid(svc, bid_id))
 
     def holder_of(_bid_id: str) -> ModelHolder:
-        return svc.summaries
+        return svc.holder
 
     def reading(bid_id: str) -> bool:
         return being_read(svc, _bid(svc, bid_id))

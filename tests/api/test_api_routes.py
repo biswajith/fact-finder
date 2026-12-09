@@ -24,8 +24,8 @@ def routes(app):
 def test_every_route_belongs_to_a_router_with_a_test_file():
     app = create_app(settings_for(Path("/nonexistent")), make_services(Path("/nonexistent")))
     names = {r.routes[0].endpoint.__module__.rsplit(".", 1)[-1] for r in ROUTERS if r.routes}
-    assert names == {"bids", "briefing", "documents", "jobs", "facts", "matrix", "conflicts", "values", "changes", "relations", "summaries",
-                     "pages", "exhibits", "chat", "outlines", "dev", "static", "widgets", "home_chat", "arrangement", "cards"}
+    assert names == {"bids", "briefing", "documents", "jobs", "facts", "matrix", "conflicts", "values", "changes", "relations", "overview",
+                     "pages", "exhibits", "chat", "outlines", "dev", "static", "home_chat", "arrangement", "cards"}
     tests = Path(__file__).parent
     for name in names:
         assert (tests / f"test_api_{name}.py").is_file(), name

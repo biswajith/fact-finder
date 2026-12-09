@@ -65,15 +65,17 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
 
 ## T3 "The date (or value) on the Overview is wrong"
 
-The Overview's cards come from the summaries; its counts come from the facts
-(`src/fact_extractor/api/summaries.py:66-68` `The counts the Overview's tiles show`). Key dates is the `dates` section:
-the model writes one row per event, and code checks its date and time against the cited facts (D 10.9).
+The Overview's cards are written by the card runner, each from a short prompt; its counts come from the facts
+(`src/fact_extractor/api/overview.py:47-48` `The counts the Overview's tiles show`). Key dates is the `dates` card:
+the model writes its answer from the date facts, and code looks for every date, time and number of a line of prose in the
+facts that line cites (D 10.9).
 
-1. Find the row in `summaries.json` (`.sections.dates.rows`), its `fact_ids` and `checked`.
-2. `checked: false`: the page shows the cited facts themselves, marked "Not verified"
-   (`src/fact_extractor/summaries/check.py:3-5` `Not verified`). The check worked: **BY DESIGN** (E23).
-3. `checked: true`, and the row is right about its cited facts, but the facts disagree with each other (one row that
-   says so, or two rows for one event with different values). This is not a summary bug. Read the facts' `key` and `value`, then the key's current value (`state.py ... values <key>`).
+1. Find the card's answer in `widgets.json` (`.written.dates.answer`), the facts it cites (`cited`) and the figures
+   no cited fact states (`unchecked`).
+2. The figure is in `unchecked`: the page shows the line and says it was not verified
+   (`src/fact_extractor/chat/card_cites.py:9-10` `the page says it was not verified`). The check worked: **BY DESIGN** (E23).
+3. The figure is not in `unchecked`, and the answer is right about its cited facts, but the facts disagree with each
+   other (a line that says so, or two lines for one event with different values). This is not a card bug. Read the facts' `key` and `value`, then the key's current value (`state.py ... values <key>`).
    - The value is settled in code: the level first, then the later document
      (`src/fact_extractor/bid/keys.py:10-11` `The source level ranks them`; D 8.2). A lower level never changes a
      higher one; both stay and a conflict opens for the user (D 7.3): **BY DESIGN** (E7).
@@ -83,7 +85,7 @@ the model writes one row per event, and code checks its date and time against th
      disagreeing facts. Titles repeat; tell conflicts apart by `fact_ids` and `description`.
    - Editing a fact's text does not change the key's current value. Only `set_value` does (D 8.3). If the user edited
      the text and the value did not follow, that is how keys work: tell them to set the value on the Values page.
-4. The row is older than a change the user made: T9.
+4. The answer is older than a change the user made: T9.
 5. The value is wrong at its source (the RFP itself gives the other date): **NOT APP: the document.** Point to the
    citation, page and unit.
 6. The current value contradicts the level rule (the notes won over the RFP with no `set_value` in the ledger):
@@ -190,8 +192,8 @@ the model writes one row per event, and code checks its date and time against th
    (`src/fact_extractor/extract/pipeline.py:64` `VERSION = `) or the playbook's version changed (D 3.11, D 2.19):
    **BY DESIGN** (E2). Check `_docs/index.json`: two rows for one doc_id say why (different sha256 or version).
    A document left `extracting` and released at a restart is also read again (T7).
-4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). Summary rebuilds are
-   not in the chat log: they are in `summaries.json` under `cost`.
+4. **Chat.** `turn_end.totals.cost_usd` per turn; a normal turn is $0.0001 to $0.0015 (D 13.6). A card's write is
+   not in the chat log: it is in `widgets.json` under `written.<card>.cost`, and its turn in `cards/<card>.jsonl`.
 5. **The bill is far above the logged usage.** Every call the app makes is recorded
    (`src/fact_extractor/llm/calllog.py:1` `A record of every model call`). **NOT APP: provider billing**, or calls made
    outside the app with the same key. The app keeps no provider request ID to match against (G4), and does not store
@@ -239,7 +241,7 @@ A reading is a job in the server's memory. The manifest holds only each document
      part of the same bug: **APP (known, G2).** It ends when the document is released.
 4. **`uploaded` or `confirmed`, and it never started:** the start was refused. Go to T8.
 5. **The job failed but every document says `extracted`:** the job's own error is "no document was extracted: ..." or
-   a summaries step failed. Summaries never fail a reading; go to T9.
+   the step after the build failed. It never fails a reading; the cards are written apart from it: go to T9.
 
 ## T8 "My upload was refused" (or "it won't let me extract")
 
@@ -253,7 +255,7 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
 | "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
-| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:95-100` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
+| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:94-99` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:101-102` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:107-108` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
@@ -271,39 +273,40 @@ What the readiness gate wants (`src/fact_extractor/bid/intake.py:323-337` `def r
 
 The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` and each speaker's `side` in `bid.json`.
 
-## T9 "The summary is out of date" (or "Not verified", or shows an error)
+## T9 "The card is out of date" (or "not verified", or shows an error)
 
-1. Read the section in `summaries.json`: `generated_at`, `error`, `rows`. Then is it stale: `state.py ... summaries`,
-   or `GET /api/bids/{bid}/summaries` on a running server, which also gives `updating`
-   (`src/fact_extractor/summaries/service.py:60` `stale = has_rows and`). A section is stale when the fingerprint of
-   its facts and decisions differs from the stored `input_hash` (`src/fact_extractor/summaries/fingerprint.py:3-4`
-   `The fingerprint hashes every fact`).
-2. **`error` is set.** The rebuild failed and kept the old rows
-   (`src/fact_extractor/summaries/service.py:166` `a failed call must not kill the rebuild loop`).
-   - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`generated_at` is the
-     last success), and there is no history of rebuilds (G8).
+1. Read the card in `widgets.json` (`.written.<card>`): `finished_at`, `error`, `answer`. Then is it stale: `state.py ... cards`
+   (`state` and `why`), or `GET /api/bids/{bid}/cards` on a running server, which also gives `queued` and `running`.
+   A card is stale when what its answer was written from differs from the stored `hash`
+   (`src/fact_extractor/summaries/answer_hash.py:3-4` `An answer is stale when what it was written from changed`): the facts it cites as they are
+   now, the documents read, and the card's prompt.
+2. **`error` is set.** The run failed; the card keeps the answer it had, if any
+   (`src/fact_extractor/chat/card_runner.py:195-198` `def queue_after_read`).
+   - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`finished_at` is the
+     time of that failed run), and there is no history of writes (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:
      up to 5 backoffs for a rate limit, one retry for an error
      (`src/fact_extractor/llm/retry.py:48-52` `rate limited too many times`). The waits and the provider's request ID
-     are not logged (G4). The user presses Generate again later.
+     are not logged (G4). The user writes the card again later.
    - "OPENAI_API_KEY is not set": **NOT APP: deployment.**
-   - Anything else: **APP.** Owner: `summaries`.
-3. **Stale, no `error`, not updating.** No rebuild ran. Find the change that made it stale: a ledger entry with `at`
-   after the section's `generated_at`, on a fact the section's rows cite. Every section that holds the fact goes
-   stale with it: list them (EVIDENCE.md, "rows that cite a fact").
-   - The server restarted after that change: the rebuild queue is in memory and was lost (D 10.6): **BY DESIGN**
-     (E25). The user presses Generate (it needs the key and spends tokens: say so, do not run it).
-   - `contract` or `requirements` with no rows: written only when asked (D 10.2): **BY DESIGN** (E24).
-   - No restart, and a change was made through the app: the rebuild should have run. **UNCLEAR**; there is no history
-     of rebuilds (G8). Leaning **APP**. Owner: `summaries`.
-   - A section that is stale with no ledger entry after its `generated_at` was not made stale by a user's change. The
-     Durham test bid has 7 of 8 sections like that (G9).
-   - Before you promise that Generate fixes it: if the user edited the text of a fact that has a `key`, the key's
+   - Anything else: **APP.** Owner: `chat` (the card runner).
+3. **Stale, no `error`, not queued or running.** No write ran. Find the change that made it stale: a ledger entry with `at`
+   after the card's `finished_at`, on a fact the answer cites. Every card that cites the fact goes
+   stale with it: list them (EVIDENCE.md, "cards that cite a fact").
+   - The server restarted after that change: the rewrite waits in the runner's memory and was lost (D 10.6): **BY DESIGN**
+     (E25). The user writes the card (it needs the key and spends tokens: say so, do not run it).
+   - A card never written (`state` is `not written`): a read only queues the cards after it, and `bid run` never writes
+     them: **BY DESIGN** (E24).
+   - No restart, and a change was made through the app: the rewrite should have been queued. **UNCLEAR**; there is no
+     history of writes (G8). Leaning **APP**. Owner: `chat` (the card runner).
+   - A card that is stale with no ledger entry after its `finished_at` was not made stale by a user's change: look at
+     `why` (documents read again, prompt edited).
+   - Before you promise that writing the card fixes it: if the user edited the text of a fact that has a `key`, the key's
      value did not change (T3 step 3). Compare the fact's text with `state.py ... values <key>` and say what you find.
-4. **Fresh (not stale), yet a change the user made is not reflected.** Deleted and replaced facts are left out of
-   sections (D 10.8). Otherwise the fingerprint missed a change: **APP.** Owner: `summaries`.
-5. **"Not verified".** The row's `checked` is false: a figure in the row was not in the facts it cites, so the page
-   shows the facts instead (D 10.3): **BY DESIGN** (E23).
+4. **Fresh (not stale), yet a change the user made is not reflected.** A card answers from the facts it cites, so a change to a
+   fact the answer does not cite does not make it stale. Otherwise the hash missed a change: **APP.** Owner: `chat` (the card runner).
+5. **"Not verified".** The figure is in `unchecked`: it was in none of the facts its line cites, and the page says so
+   (D 10.3): **BY DESIGN** (E23).
 
 ## T10 "Two runs gave different facts"
 

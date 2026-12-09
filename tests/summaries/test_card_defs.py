@@ -13,9 +13,7 @@ TEST_NAMES = ("durham", "ulster", "caldera", "info-tech", "oracle", "springfield
 
 
 def test_the_eight_system_cards_keep_the_old_section_keys() -> None:
-    from fact_extractor.summaries.sections import ON_READ
-
-    assert tuple(c.id for c in D.SYSTEM) == D.SYSTEM_IDS == ON_READ
+    assert tuple(c.id for c in D.SYSTEM) == D.SYSTEM_IDS == ("buyer", "submission", "gates", "scoring", "questions", "contract", "requirements", "dates")
     assert all(c.kind == "system" and c.prompt and c.version == 1 for c in D.SYSTEM)
 
 

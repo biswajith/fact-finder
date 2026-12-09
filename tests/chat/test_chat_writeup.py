@@ -11,7 +11,7 @@ from fact_extractor.chat import ChatStore
 from fact_extractor.domain.usage import Usage
 from fact_extractor.llm import CallLog, Scripted
 from fact_extractor.settings import Settings
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 from fact_extractor.summaries.writeup import stored_writeup, stored_writeups
 
 
@@ -30,7 +30,7 @@ def _answers(fact: dict):
 async def test_summarise_writes_checks_and_stores_a_writeup_and_gives_its_marker(tmp_path):
     ledger = make_ledger(tmp_path)
     fact = ledger.state().visible()[0]
-    svc = SummaryService(Scripted(completions=_answers(fact)))
+    svc = ModelHolder(Scripted(completions=_answers(fact)))
     got = await use(ctx_of(ledger, svc), "summarise", about="the bid")
     wid = got["summary_id"]
     assert got["marker"] == f"[[summary:{wid}]]" and got["sections"] == [{"heading": "Scope", "text": fact["text"], "checked": True}]
@@ -47,14 +47,14 @@ async def test_summarise_says_when_it_was_cut_to_the_first_facts(tmp_path, monke
     fact = ledger.state().visible()[0]
     monkeypatch.setattr(writeup, "MAX_FACTS", 1)
     monkeypatch.setattr(tools_writeup, "MAX_FACTS", 1)
-    got = await use(ctx_of(ledger, SummaryService(Scripted(completions=_answers(fact)))), "summarise", about="the bid")
+    got = await use(ctx_of(ledger, ModelHolder(Scripted(completions=_answers(fact)))), "summarise", about="the bid")
     assert "Only the first 1 facts were summarised" in got["note"] and "fact_ids" in got["note"] and "doc_no" in got["note"]
 
 
 async def test_summarise_with_no_facts_to_summarise_is_an_error(tmp_path):
     ledger = make_ledger(tmp_path)
     with pytest.raises(ToolError, match="leave doc_no out"):
-        await use(ctx_of(ledger, SummaryService(Scripted())), "summarise", about="document 99", doc_no=99)
+        await use(ctx_of(ledger, ModelHolder(Scripted())), "summarise", about="document 99", doc_no=99)
 
 
 class _Logging:
@@ -73,7 +73,7 @@ class _Logging:
 async def test_the_writeups_own_model_calls_are_in_the_turns_log_and_totals(tmp_path):
     ledger = make_ledger(tmp_path)
     fact = ledger.state().visible()[0]
-    svc = SummaryService(_Logging(_answers(fact)))
+    svc = ModelHolder(_Logging(_answers(fact)))
     model = ScriptedChat([call("summarise", about="the bid")], ["Here it is."])
     await run_chat(ledger, svc, model, "Summarise the bid.")
     store = ChatStore(ledger.bid)
@@ -91,7 +91,7 @@ async def test_a_writeup_call_is_logged_without_tokens_when_its_model_keeps_no_l
     ledger = make_ledger(tmp_path)
     fact = ledger.state().visible()[0]
     model = ScriptedChat([call("summarise", about="the bid")], ["Here it is."])
-    await run_chat(ledger, SummaryService(Scripted(completions=_answers(fact))), model, "Summarise the bid.")
+    await run_chat(ledger, ModelHolder(Scripted(completions=_answers(fact))), model, "Summarise the bid.")
     store = ChatStore(ledger.bid)
     calls = [e for e in store.events(store.session()) if e["event"] == "llm_call" and e["purpose"].startswith("writeup")]
     assert len(calls) == 2 and all("input_tokens" not in c and "cost_usd" not in c for c in calls)
@@ -104,7 +104,7 @@ def test_a_summary_line_is_kept_only_for_a_writeup_the_bid_stored():
 
 async def test_a_writeup_reaches_the_reply_through_compose_when_the_draft_is_cut(tmp_path):
     ledger = make_ledger(tmp_path)
-    svc = SummaryService(Scripted(completions=_answers(ledger.state().visible()[0])))
+    svc = ModelHolder(Scripted(completions=_answers(ledger.state().visible()[0])))
     model = ScriptedChat([call("summarise", "c1", about="the bid")], ["Zq9 the write-up ", "is here."], ["Here it is."])
     events = await run_chat(ledger, svc, model, "Summarise the bid", settings=Settings(compose_effort="low"))
     [wid] = stored_writeups(ledger.bid.paths)

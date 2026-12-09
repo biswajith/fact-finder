@@ -11,7 +11,7 @@ from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.chat.errors import ToolError
 from fact_extractor.chat.timing import of_events
 from fact_extractor.llm import Scripted
-from fact_extractor.summaries import SummaryService
+from fact_extractor.chat.holder import ModelHolder
 from fact_extractor.summaries.table import TABLE_SYSTEM, stored_table, stored_tables
 
 FACTS = [
@@ -24,11 +24,11 @@ ROWS = [{"cells": ["2025", "1,200 users"], "fact_ids": ["f_u1"]},
 IDS = ["f_u1", "f_u2", "f_p2"]
 
 
-def _svc(rows=ROWS) -> SummaryService:
+def _svc(rows=ROWS) -> ModelHolder:
     def answer(system: str, user: str) -> str:
         assert system == TABLE_SYSTEM and "COLUMNS\n" in user
         return json.dumps({"title": "Users by year", "rows": rows})
-    return SummaryService(Scripted(completions=answer))
+    return ModelHolder(Scripted(completions=answer))
 
 
 async def test_table_stores_a_checked_table_and_gives_its_marker_counts_and_uncovered_facts(tmp_path):
@@ -121,7 +121,7 @@ class _Logging:
 async def test_the_tables_model_call_is_in_the_turns_log_and_its_own_timing_group(tmp_path):
     ledger = make_ledger(tmp_path, FACTS)
     model = ScriptedChat([call("table", about="users", columns=["Year", "Users"], fact_ids=IDS)], ["Here it is."])
-    events = await run_chat(ledger, SummaryService(_Logging()), model, "Put the users in a table.")
+    events = await run_chat(ledger, ModelHolder(_Logging()), model, "Put the users in a table.")
     store = ChatStore(ledger.bid)
     log = store.events(store.session())
     calls = [e for e in log if e["event"] == "llm_call"]

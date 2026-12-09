@@ -1,5 +1,5 @@
 """What the pages show besides text (DECISIONS 1.16): a picture of a document, a document's pictures with their
-readings, the whole table a row belongs to, and the pictures and tables an Overview row's facts come from.
+readings, and the whole table a row belongs to.
 
 Everything here is worked out from the stored units and the facts' citations: no model call, nothing stored. A picture
 is taken again from the uploaded file (`read/pictures.py`).
@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import asyncio
 import re
-from collections.abc import Callable, Sequence
+from collections.abc import Sequence
 from typing import Literal
 
 from fastapi import APIRouter
@@ -17,9 +17,8 @@ from fastapi.responses import Response
 
 from ..bid.manifest import BidDocument
 from ..bid.stored import stored_of
-from ..domain.records import Rec, number, recs, text
 from ..domain import tables
-from ..domain.units import Unit, kind_of_id, picture_of
+from ..domain.units import Unit, picture_of
 from ..extract.pictures import label_parts
 from ..ledger import NotFound
 from ..read.pictures import picture_image
@@ -124,38 +123,3 @@ def table_view(units: Sequence[Unit], uid: str) -> TableView:
 async def table(bid: BidDep, svc: Svc, *, no: int, unit: str) -> TableView:
     """The whole table a row of the document is in, joined over page breaks: the document's own cells."""
     return table_view(units_of(svc, find(bid, no)), unit)
-
-
-# --- an Overview row's pictures and tables ----------------------------------------------
-
-
-def _pictures_of(cites: Sequence[Rec]) -> list[Rec]:
-    out: dict[tuple[int, str], Rec] = {}
-    for c in cites:
-        pid = picture_of(text(c, "id"))
-        if pid:
-            out.setdefault((number(c, "doc_no"), pid), {"kind": "picture", "doc_no": number(c, "doc_no"), "picture": pid,
-                                                        "page_label": text(c, "page_label")})
-    return list(out.values())
-
-
-def _tables_of(cites: Sequence[Rec], units: Callable[[int], Sequence[Unit]]) -> list[Rec]:
-    """The tables two or more of the cited rows are in, by their first row."""
-    cited: dict[tuple[int, str], set[str]] = {}
-    for c in cites:
-        uid, no = text(c, "id"), number(c, "doc_no")
-        if kind_of_id(uid) != "table_row":
-            continue
-        try:
-            first = table_around(units(no), uid)[0].id
-        except NotFound:
-            continue
-        cited.setdefault((no, first), set()).add(uid)
-    return [{"kind": "table", "doc_no": no, "row": first, "rows_cited": len(ids)}
-            for (no, first), ids in cited.items() if len(ids) >= 2]
-
-
-def row_exhibits(facts: Sequence[Rec], units: Callable[[int], Sequence[Unit]]) -> list[Rec]:
-    """The pictures an Overview row's facts were read from, then the tables two or more of their rows are in."""
-    cites = [c for f in facts for c in recs(f, "citations")]
-    return [*_pictures_of(cites), *_tables_of(cites, units)]

@@ -4,7 +4,6 @@ from ledger_kit import FACTS, cite, fact, make_ledger
 
 from fact_extractor.ledger import entries
 from fact_extractor.ledger.changed import changed_since
-from fact_extractor.summaries.fingerprint import since
 
 BUILT = "2026-12-05T10:00:00Z"
 TERM = {**fact("f_t", "D", "The term is 3 years", [cite("p2.1", 2, "Three years.")]), "key": "contract.term", "value": "3 years", "level": 1}
@@ -59,13 +58,3 @@ def test_documents_read_after_the_time_that_replaced_removed_or_retired_one(tmp_
     got = changed_since(w.state(), w.log(), docs, at=BUILT, fact_ids=["f_b1"], keys=["contract.term"])
     assert [(x["kind"], x["id"], x["fact_ids"], x["keys"]) for x in got] == [("document", "ADD", ["f_b1"], ["contract.term"])]
     assert got[0]["title"] == "Addendum 1 changed what this was built from"
-
-
-def test_a_section_asks_with_its_own_facts_and_keys(tmp_path, monkeypatch):
-    w, clock = ledger(tmp_path, monkeypatch)
-    clock[0] = "2026-12-05T11:00:00Z"
-    w.set_value("contract.term", "4 years")
-    w.edit_fact("f_r1", {"text": "Vendor must keep support"})
-    state = w.state()
-    assert [x["keys"] for x in since(state, w.log(), [], at=BUILT, facts=[state.get("f_t")])] == [["contract.term"]]
-    assert since(state, w.log(), [], at="2026-12-05T11:00:00Z", facts=[state.get("f_t")]) == []

@@ -1,1 +1,0 @@
-A fact ending in (from a picture) was read off a diagram, chart or image in the RFP, and the screen shows that picture under every row that cites it. When such a fact belongs in a row, cite it there with the other facts, even when a text fact says much the same: the picture shows the reader what the words cannot.

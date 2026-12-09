@@ -76,7 +76,7 @@ def _document_suggestions(ledger: Ledger, held: set[str]) -> list[Rec]:
 def _library_candidates(bid: Bid, facts: Sequence[Rec], held: set[str]) -> list[tuple[Rec, int]]:
     """The library widgets not on the bid that pick at least three of its facts, the most first."""
     shown = {*held, *w.card_ids(bid)}
-    found = [(d, w.preview(w.scope_of(d.get("scope")), facts)["count"]) for d in w.read_library(bid.layout)
+    found = [(d, len(w.select(w.scope_of(d.get("scope")), facts))) for d in w.read_library(bid.layout)
              if text(d, "id") not in shown and text(d, "shape") in w.WRITTEN and w.portable(w.scope_of(d.get("scope")))]
     counted = [(d, n) for d, n in found if isinstance(n, int) and n >= MIN_FACTS]
     return sorted(counted, key=lambda dn: -dn[1])

@@ -39,5 +39,5 @@ async def undo(bid: BidDep, ledger: LedgerDep, svc: Svc, *, change_id: str) -> O
     if change_id.startswith(DOC_PREFIX):
         raise BadRequest("what a document changed cannot be undone as a whole; reject a link on the fact instead")
     ledger.undo(change_id, source="ui", on_overview=lambda record: arrange_ops.undo(bid, record))  # a stale move: Conflict, 409
-    svc.summaries.notify_change(ledger)
+    svc.holder.notify_change(ledger)
     return Ok()
