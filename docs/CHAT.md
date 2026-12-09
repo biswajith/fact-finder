@@ -192,7 +192,7 @@ and each result goes back as a tool message. A long tool may say what it is doin
 
 - **Rounds:** 8 rounds with tools without a plan (`MAX_ROUNDS`), 16 while a plan runs (`PLAN_ROUNDS`), then one more call
   (`run_rounds` loops `limit + 1` times). On that last call the tools are still sent but switched off (so the cached prefix matches) and `WRAP_UP` tells the model to answer with what it found and say what it
-  could not confirm. Running out of rounds is reported as an error on the reply.
+  could not confirm. Running out of rounds is reported as an error on the reply. A card or a conflict-decision run that runs out fails with that error (the card keeps its earlier answer).
 - **No reasoning in the loop:** the model rejects tools together with a reasoning effort.
 - **Compose:** after any tool round, the model's reply is not written out: its stream is closed at the first text piece
   (`rounds._cuts`), and a compose call with no tools and reasoning on (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`, default `low`;
@@ -297,7 +297,7 @@ An Overview card is written by a headless turn (`headless.HeadlessTurn`, DECISIO
 reads the result. The caller gives the system prompt, the message (the card's prompt), the `Ctx`, the tools offered (`Agent.offered`; `None` leaves the chat's
 tool lists as they were) and a log of its own (`Agent.conversation`: a card's file, never the bid's chat session); any other call is refused naming the tools
 that work (`guards.check_offered`), and `ask_customer` is never offered. Planning never waits for approval, and a question nobody can answer ends the turn as
-failed with the question as its error. A round limit, the model and a callback for every stream event are parameters; cancelling the task ends the log with
+failed with the question as its error. A round limit (a turn that runs out fails with the rounds error), the model and a callback for every stream event are parameters; cancelling the task ends the log with
 "cancelled".
 
 For a card the offered tools are `CARD_TOOLS`: `search`, `get_fact`, `get_values`, `about`, `list_conflicts`, `get_matrix`, `get_outline`, `get_overview`,

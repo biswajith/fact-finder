@@ -208,15 +208,6 @@ async def test_bad_arguments_and_unknown_tool_are_errors_not_crashes(ws, svc):
     assert ws.log() == []
 
 
-async def test_round_limit(ws, svc):
-    model = ScriptedChat(*[[call("search", query="bids")] for _ in range(20)])
-    events = await run_chat(ws, svc, model)
-    assert len(model.seen) == MAX_ROUNDS + 1  # eight rounds of tools, then the ninth ask is refused
-    assert sum(1 for e in events if e["type"] == "tool") == MAX_ROUNDS
-    assert types(events)[-2:] == ["error", "done"] and "8 rounds" in events[-2]["message"]
-    assert events[-1]["message"]["text"].startswith("Stopped")
-
-
 async def test_other_model_failure_ends_with_error_and_done(ws, svc):
     events = await run_chat(ws, svc, ScriptedChat(["partial "], ), "x")
     assert types(events)[-1] == "done"
@@ -699,7 +690,9 @@ async def test_the_last_round_has_no_tools_so_the_model_answers(ws, svc):
     # the tool list is sent on every call, the same one; the last call may not use it
     assert [c.allow_tools for c in model.chat_calls] == [True] * MAX_ROUNDS + [False]
     assert len({len(c.tools) for c in model.chat_calls}) == 1 and len(model.chat_calls[0].tools) == len(TOOL_SPECS)
-    assert types(events)[-1] == "done" and "error" not in types(events)
+    assert sum(1 for e in events if e["type"] == "tool") == MAX_ROUNDS
+    # every round used its tools: the rounds ran out, and the error says so beside the answer written with the tools off
+    assert types(events)[-2:] == ["error", "done"] and events[-2]["message"] == f"Stopped after {MAX_ROUNDS} rounds of tool calls."
     assert events[-1]["message"]["text"] == "Here is what I found."
 
 

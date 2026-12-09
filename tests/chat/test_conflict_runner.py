@@ -15,7 +15,7 @@ from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.chat import Agent
 from fact_extractor.chat import conflict_runs as cr
 from fact_extractor.chat.conflict_runner import ConflictRunner, choice_of, in_force, live_choices, wants_run
-from fact_extractor.chat.conflict_spec import TAKEN_BACK, Answer
+from fact_extractor.chat.conflict_spec import CONFLICT_ROUNDS, TAKEN_BACK, Answer
 from fact_extractor.chat.holder import ModelHolder
 from fact_extractor.llm import Scripted
 from fact_extractor.llm.scripted import ChatCall
@@ -201,6 +201,17 @@ async def test_a_run_cut_off_by_a_restart_becomes_failed_and_the_others_are_left
     seen = {r.run_id: r for r in cr.read_all(ledger.bid)}
     assert (seen["run_q"].status, seen["run_r"].status, seen["run_ok"].status) == ("failed", "failed", "applied")
     assert seen["run_q"].error.startswith("interrupted") and seen["run_q"].finished_at and seen["run_ok"].error == ""
+
+
+async def test_a_run_that_runs_out_of_rounds_fails_even_when_it_says_applied(tmp_path):
+    ledger = make_ledger(tmp_path, FACTS)
+    c = raised(ledger)
+    model = ScriptedChat(*[[call("get_fact", f"c{i}", fact_id="f_a")] for i in range(CONFLICT_ROUNDS)], ["APPLIED"])
+    runner = runner_for(ledger, model)
+    runner.start(ledger.bid, c["id"], answered(ledger, c, [], "Fix it.", "run_r"))
+    await runner.wait_idle()
+    done = cr.read(ledger.bid, "run_r")
+    assert done is not None and done.status == "failed" and done.error == f"Stopped after {CONFLICT_ROUNDS} rounds of tool calls."
 
 
 async def test_a_closing_line_that_is_not_one_fails_the_run_and_a_not_applied_one_is_a_decline_not_a_failure(tmp_path):

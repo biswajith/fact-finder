@@ -139,9 +139,10 @@ async def test_planning_in_a_card_turn_never_waits_for_approval(tmp_path):
 
 async def test_the_round_limit_stops_the_turn(tmp_path):
     ledger = make_ledger(tmp_path, FACTS)
-    model = ScriptedChat(*[[call("search", f"c{i}", query="users")] for i in range(5)])
+    model = ScriptedChat(*[[call("search", f"c{i}", query="users")] for i in range(2)], ["Partial."])
     result = await HeadlessTurn(_agent(ledger, model), _spec(ledger, tmp_path, rounds=2)).run()
-    assert result.error == "Stopped after 2 rounds of tool calls." and len(result.steps) == 2 and len(model.chat_calls) == 3
+    assert result.error == "Stopped after 2 rounds of tool calls." and result.text == ""
+    assert len(result.steps) == 2 and len(model.chat_calls) == 3
 
 
 async def test_cancelling_the_turn_ends_its_log_and_leaves_the_chat_alone(tmp_path):

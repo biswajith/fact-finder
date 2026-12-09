@@ -21,7 +21,7 @@ from collections.abc import AsyncIterator, Callable, Mapping, Sequence
 from dataclasses import dataclass, field
 
 from ..domain.usage import Usage
-from .chat import ChatEvent, ChatMessage, ToolSpec
+from .chat import ChatEvent, ChatMessage, ToolCall, ToolSpec
 from .decisions import Chosen, DecisionCall, Predicted
 from .picture import PictureCall
 from .types import Request, Response, purpose_of
@@ -38,6 +38,20 @@ class ChatCall:
     cache_key: str | None
     allow_tools: bool
     effort: str | None
+
+
+def tools_on(tools: Sequence[ToolSpec], *, allow_tools: bool, effort: str | None) -> bool:
+    """Whether a real chat client lets the model call a tool on this call: tools are sent (none with an effort: the compose call)
+    and not switched off (`tool_choice` none). Mirrors `OpenAIChat._open` and `AnthropicChat._open`."""
+    return bool(tools) and effort is None and allow_tools
+
+
+def played(event: ChatEvent, on: bool) -> ChatEvent:
+    """A scripted event as a real model could give it: a tool call on a call with tools off is a broken script."""
+    if isinstance(event, ToolCall) and not on:
+        raise AssertionError(f"the script calls {event.name} on a call with the tools off; a real model can only answer "
+                             "there: script text for this call")
+    return event
 
 
 @dataclass(frozen=True)
@@ -124,9 +138,10 @@ class Scripted:
     ) -> AsyncIterator[ChatEvent]:
         self.chat_calls.append(ChatCall(tuple(messages), tuple(tools), cache_key, allow_tools, effort))
         n = len(self.chat_calls) - 1
+        on = tools_on(tools, allow_tools=allow_tools, effort=effort)
         for event in self.chat_turns[n] if n < len(self.chat_turns) else ["(no more script)"]:
             await asyncio.sleep(0)
-            yield event
+            yield played(event, on)
 
     # --- decisions ----------------------------------------------------------------------
 

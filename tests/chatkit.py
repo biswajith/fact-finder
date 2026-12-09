@@ -15,7 +15,7 @@ from fact_extractor.chat.tools import BY_NAME, parse_arguments
 from fact_extractor.domain.records import Rec
 from fact_extractor.ledger import Checker, Ledger
 from fact_extractor.llm import ChatEvent, ChatMessage, Scripted, ToolCall
-from fact_extractor.llm.scripted import ChatCall
+from fact_extractor.llm.scripted import ChatCall, played, tools_on
 from fact_extractor.settings import Settings
 from fact_extractor.chat.holder import ModelHolder
 
@@ -34,8 +34,9 @@ class ScriptedChat(Scripted):
         turn = self.turns.pop(0) if self.turns else ["(no more script)"]
         if isinstance(turn, Exception):
             raise turn
+        on = tools_on(tools, allow_tools=allow_tools, effort=effort)
         for item in turn:
-            yield item
+            yield played(item, on)
 
     @property
     def seen(self) -> list[list[ChatMessage]]:

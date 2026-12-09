@@ -190,8 +190,8 @@ async def test_a_plan_that_cannot_be_written_runs_as_the_plain_loop(ws, svc):
 
 
 async def test_a_plan_gets_more_rounds(ws, svc):
-    loop = [[call("search", f"c{i}", query="x")] for i in range(PLAN_ROUNDS + 1)]
-    events = await run(ws, svc, ScriptedChat(['{"steps": ["search", "answer"]}'], *loop), planning("never"))
+    loop = [[call("search", f"c{i}", query="x")] for i in range(PLAN_ROUNDS)]
+    events = await run(ws, svc, ScriptedChat(['{"steps": ["search", "answer"]}'], *loop, ["Done."]), planning("never"))
     assert sum(1 for e in events if e["type"] == "tool") == PLAN_ROUNDS
     assert f"after {PLAN_ROUNDS} rounds" in events[-2]["message"]
 

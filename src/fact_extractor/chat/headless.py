@@ -11,7 +11,7 @@ the chat:
   answer ends the turn as failed with the question as its error;
 - `compose` off keeps the model's own last reply (the compose call writes the reply again, with the chat's instruction, so a closing line
   that code reads would not survive it);
-- the round limit, the model (`Agent.model`, so tests script it) and a callback for every stream event are parameters.
+- the round limit (running out fails the turn), the model (`Agent.model`, so tests script it) and a callback for every stream event are parameters.
 
 `HeadlessTurn.run()` plays the turn and gives a `HeadlessResult`. Cancelling the task that runs it ends the log with "cancelled"
 and re-raises. No FastAPI import here.

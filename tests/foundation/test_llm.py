@@ -485,9 +485,12 @@ async def test_scripted_refuses_an_unscripted_call_and_raises_scripted_errors() 
     assert (cut.text, cut.truncated) == ("abcd", True)
 
 
+SPEC = {"type": "function", "function": {"name": "search", "parameters": {}}}
+
+
 async def test_scripted_plays_chat_turns_completions_and_decisions() -> None:
     s = Scripted(chat_turns=[["Hello ", ToolCall("c1", "search", "{}")], ["Bye"]], completions=["first", "second"], chosen="revise")
-    first = [e async for e in s.stream([{"role": "user", "content": "q"}], [], cache_key="k")]
+    first = [e async for e in s.stream([{"role": "user", "content": "q"}], [SPEC], cache_key="k")]
     second = [e async for e in s.stream([], [], effort="low")]
     assert first == ["Hello ", ToolCall("c1", "search", "{}")] and second == ["Bye"]
     assert [c.cache_key for c in s.chat_calls] == ["k", None] and s.chat_calls[1].effort == "low"
@@ -495,6 +498,18 @@ async def test_scripted_plays_chat_turns_completions_and_decisions() -> None:
     got = await s.choice(["x"], "pick", {"approve": "yes", "revise": "change"})
     assert got.choice == "revise" and s.decisions[0].choices == ("approve", "revise")
     assert (await s.predicates(["n"], {"q0": "?"})).probabilities == {"q0": 0.9}
+
+
+@pytest.mark.parametrize("off", [{"allow_tools": False}, {"effort": "low"}, {"tools": []}])
+async def test_scripted_refuses_a_tool_call_on_a_call_with_the_tools_off(off) -> None:
+    def script() -> Scripted:
+        return Scripted(chat_turns=[[ToolCall("c1", "search", "{}")]])
+
+    args = {"tools": [SPEC], "allow_tools": True, "effort": None} | off
+    with pytest.raises(AssertionError, match="tools off"):
+        [e async for e in script().stream([], args["tools"], allow_tools=args["allow_tools"], effort=args["effort"])]
+    on = [e async for e in script().stream([], [SPEC])]
+    assert on == [ToolCall("c1", "search", "{}")]
 
 
 def test_importing_the_model_layer_loads_no_sdk() -> None:

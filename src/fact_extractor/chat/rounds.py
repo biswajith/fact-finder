@@ -2,7 +2,7 @@
 
 A turn stops when the model answers without a tool call, when it calls ask_customer (its card is the reply), or after MAX_ROUNDS
 rounds (PLAN_ROUNDS when a plan is carried out). On the last round the tools are still sent, switched off, so the request starts the same and stays cached, and the model must
-answer with what it found. A plan's answer that comes while changes the plan lists were never made is sent back once
+answer with what it found; the turn then ends with the error `Stopped after N rounds of tool calls.`. A plan's answer that comes while changes the plan lists were never made is sent back once
 (`guards.unmade`); if they are still not made when the turn ends, the reply says which. The loop runs without reasoning (gpt-6-luna rejects tools together with a reasoning effort); the
 reply after a tool round is written again by the compose call with reasoning on and no tools, and the draft is the fallback.
 """
@@ -258,8 +258,10 @@ async def _after_tools(s: TurnState, r: Round, number: int) -> AsyncIterator[Rec
 
 
 def _end(s: TurnState, r: Round, limit: int) -> list[Rec]:
-    """The loop ends: an answer, or the rounds ran out. The listed changes still not made are said in the reply."""
-    if r.calls:
+    """The loop ends: the model answered, or this was the last call, which runs only when every round before it called tools: the
+    rounds ran out, and the error says so beside the answer written with the tools switched off (CHAT.md section 6). The listed
+    changes still not made are said in the reply."""
+    if r.last:
         s.error = f"Stopped after {limit} rounds of tool calls."
     return _not_made_note(s)
 
