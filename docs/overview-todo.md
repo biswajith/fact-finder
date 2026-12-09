@@ -2,6 +2,10 @@
 
 ## O1. System widgets plus AI-suggested widgets, no prompt-driven static cards (asked 2026-12-08)
 
+**Now:** built on the other machine as F6 to F8 in [fact-finder-changes-todo.md](fact-finder-changes-todo.md): the 8
+sections become widgets written by the chat's own turn, streamed in. Follow that design; the rest of this item is the
+earlier proposal, kept for its open questions.
+
 **What the owner wants:** the Overview is made of two kinds of card only:
 
 1. **System widgets**: drawn by code from what is stored (facts, keyed values, conflicts, documents, the outline). No

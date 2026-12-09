@@ -98,6 +98,9 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
 
 ### C8. The chat can't answer questions about the bid itself (found 2026-12-08)
 
+- **Now:** mostly covered by F2 (the bid record) in [fact-finder-changes-todo.md](fact-finder-changes-todo.md). Keep this item
+  for what F2 does not cover: the documents' due date when none was typed, and the bid chat's own lookup.
+
 - **What the user sees:** asked on the Bids page "What's due in the next month?", the chat said "Durham has no listed due
   date, so I can't identify anything due in the next month." Durham's documents say the proposal is due 2024-06-10 14:00 ET
   (`proposal.due`, 4 facts). Log: `runs/_chats/home/s_72f68cd7b171.jsonl`, 2026-12-08 23:43 UTC.
@@ -121,6 +124,8 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
   running them costs model tokens, so ask first.
 
 ### C9. A spreadsheet and CSV from the chat (asked 2026-12-08)
+
+- **Now:** the CSV download is F2 in [fact-finder-changes-todo.md](fact-finder-changes-todo.md). Keep this item for Excel.
 
 - **What the user wants:** ask the chat for a spreadsheet or a CSV ("give me the pass/fail conditions as a spreadsheet")
   and get a file to download, as the calendar tool gives an .ics (DECISIONS 9.45).
