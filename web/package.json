@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p mock && tsc --noEmit -p e2e",
     "test": "vitest run",
     "mock": "vite --config mock/vite.config.ts",
     "gen:types": "uv run --project .. python ../scripts/openapi.py openapi.json && node scripts/gen-types.mjs",

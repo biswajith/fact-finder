@@ -21,8 +21,8 @@ const PINNED = ['transit-hub-cctv', 'durham', 'caldera'];
 
 const base: BidSummary[] = [
   ...durhamBids,
-  { bid_id: 'caldera', name: 'Caldera Water Treatment', customer: 'Caldera County', due: '2027-03-12', run: '', documents: 4, facts: 312, modified: '2026-12-01T10:00:00+00:00' },
-  { bid_id: 'northgate', name: 'Northgate Library Fit-out', customer: 'Northgate Borough Council', due: '2026-12-20', run: '', documents: 3, facts: 198, modified: '2026-12-03T09:30:00+00:00' },
+  { bid_id: 'caldera', name: 'Caldera Water Treatment', customer: 'Caldera County', due: '2027-03-12', run: '', documents: 4, facts: 312, modified: '2026-12-01T10:00:00+00:00', pinned: false, state: 'ready', status_line: '' },
+  { bid_id: 'northgate', name: 'Northgate Library Fit-out', customer: 'Northgate Borough Council', due: '2026-12-20', run: '', documents: 3, facts: 198, modified: '2026-12-03T09:30:00+00:00', pinned: false, state: 'ready', status_line: '' },
 ];
 const META: Record<string, Pick<MockBid, 'status' | 'owner' | 'shared' | 'conflicts' | 'ai'>> = {
   'transit-hub-cctv': { status: 'Reading', owner: 'You', shared: false, conflicts: 0, ai: 'Reading document 3 of 7' },
@@ -36,7 +36,7 @@ const originals: MockBid[] = base.map((b) => ({
 }));
 const generated: MockBid[] = GENERATED.map((g) => ({
   bid_id: g.id, name: g.name, customer: g.customer, due: g.due, run: '', documents: g.docs, facts: g.facts, modified: daysAgo(g.ch),
-  short: g.name, mock: true, status: g.status, owner: g.owner, shared: g.shared, conflicts: g.conflicts, ai: g.ai, pinned: false,
+  short: g.name, mock: true, status: g.status, owner: g.owner, shared: g.shared, conflicts: g.conflicts, ai: g.ai, pinned: false, state: 'ready', status_line: '',
 }));
 
 export const allBids: MockBid[] = [...originals, ...generated];

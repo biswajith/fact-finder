@@ -28,6 +28,8 @@ report*.json
 compare*.json
 labels*.json
 *.judge.json
+# ...except the captured mock responses (web/mock/data), which the mock imports.
+!web/mock/data/**
 *.grades.json
 *.log
 tagged.txt
