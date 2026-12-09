@@ -16,6 +16,7 @@ from ..matrix.model import Part
 from .gather import one_line
 
 PART_KINDS = ("section", "form", "attachment", "table")
+FILE_KINDS = PART_KINDS[1:]  # what the buyer wants back: a form, an attachment or a table
 
 
 def find_input(buyer_docs: Sequence[BidDocument], units_by_doc: Mapping[int, Sequence[Rec]]) -> str:

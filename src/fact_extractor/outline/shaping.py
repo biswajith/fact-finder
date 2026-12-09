@@ -16,7 +16,7 @@ from ..domain.records import Rec, items, recs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .gather import Entry, Gathered, one_line
-from .prescribed import PART_KINDS, prescribed_parts
+from .prescribed import FILE_KINDS, PART_KINDS, prescribed_parts
 
 
 def labels_of(v: Json) -> list[str]:
@@ -299,10 +299,11 @@ def buyer_heading(title: str, headings: Sequence[Rec]) -> Rec | None:
 
 
 def _check_proposed_parts(s: Rec, headings: Sequence[Rec]) -> list[str]:
-    """A part the buyer's outline does not give (from is empty) is not a heading of the buyer's documents."""
+    """A part the buyer's outline does not give (from is empty) is not a heading of the buyer's documents. A proposed form, attachment
+    or table is exempt: an appendix the buyer only names under a heading is a part of its own, titled as that heading."""
     problems: list[str] = []
     for p in recs(s, "parts"):
-        h = buyer_heading(text(p, "title"), headings) if p.get("from") == [] else None
+        h = buyer_heading(text(p, "title"), headings) if p.get("from") == [] and p.get("kind") not in FILE_KINDS else None
         if h:
             problems.append(f'{p.get("key")} "{p.get("title")}": it is a heading of the buyer\'s documents ({h.get("ref")} "{h.get("title")}"), not a '
                             "part of the response: remove this part. Its items are answered in the prescribed part they belong to, where the "

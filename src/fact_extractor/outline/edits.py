@@ -24,9 +24,10 @@ from collections.abc import Callable
 from ..domain.records import Rec, as_list, number, recs, strs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
-from .draft import ACTS_ON, EDIT_TOOLS, FILE_KINDS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place
+from .draft import ACTS_ON, EDIT_TOOLS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place
 from .gather import one_line
 from .instructions import finding_words, guided_name, named
+from .prescribed import FILE_KINDS
 from .shaping import labels_of
 
 PART_KINDS = ("section", "form", "attachment", "table")

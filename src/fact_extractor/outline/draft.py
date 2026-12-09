@@ -21,6 +21,7 @@ from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .errors import OutlineError
 from .gather import one_line
+from .prescribed import FILE_KINDS
 from .shaping import FormRows, form_rows, labels_of
 
 REPAIR_TURNS = 6
@@ -43,7 +44,6 @@ TOOL_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {  # tool -> (
 }
 EDIT_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part")
 ACTS_ON = ("keep", "drop", "part", "after", "file_part", "parts", "items_to", "from", "to", "labels")  # the fields that name a part or item
-FILE_KINDS = ("form", "attachment", "table")
 WORDS_TOOLS = ("move_items", "remove_place")  # buyer_words is needed, but a missing one gets its own refusal message
 MIN_QUOTE = 12
 QUOTE_MARKS = ('"', "'")  # every quotation mark is one of these after norm_words

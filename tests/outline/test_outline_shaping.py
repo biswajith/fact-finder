@@ -408,3 +408,23 @@ def test_returned_as_that_names_proposed_parts_is_refused_and_one_that_names_pre
     b = one_part(returned_as=[returned_naming("S1")])
     assert check_structure(b, FOUND) == []
     assert check_structure(with_proposed("Risk register", returned_as=[returned_naming("S3")]), None) != []  # no P label: refused for another reason
+
+
+@pytest.mark.parametrize("kind", ["form", "attachment", "table"])
+def test_a_proposed_form_attachment_or_table_may_be_titled_as_a_heading_of_the_buyers_documents(kind):
+    a = with_proposed("Section 6 Vendor Requirements")
+    a["parts"][-1].update(kind=kind, purpose="the buyer's summary form, answered in it")
+    assert check_structure(a, FOUND, HEADINGS) == []
+
+
+def test_a_proposed_section_titled_as_a_heading_is_still_refused():
+    a = with_proposed("Appendix A. Bidder Response Summary")
+    heads = [{"ref": "H9", "title": "Appendix A. Bidder Response Summary"}]
+    assert check_structure(a, FOUND, heads) == [heading_problem("S3", "Appendix A. Bidder Response Summary", "H9", "Appendix A. Bidder Response Summary")]
+    a["parts"][-1].update(kind="attachment", purpose="the buyer's summary form, answered in it")
+    assert check_structure(a, FOUND, heads) == []
+
+
+def test_returned_as_with_a_label_that_is_not_a_p_label_is_refused():
+    a = one_part(returned_as=[{**returned_naming("S1"), "label": "H7"}])
+    assert "returned_as entry 1: label 'H7' is not a P label you were given; use one of P1, P2" in check_structure(a, FOUND)

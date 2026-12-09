@@ -14,8 +14,9 @@ from collections import Counter, defaultdict
 
 from ..domain.records import Rec, as_list, strs, text
 from ..matrix.model import WHOLE
-from .draft import FILE_KINDS, Draft, fid
+from .draft import Draft, fid
 from .gather import one_line
+from .prescribed import FILE_KINDS
 
 ATTACHMENT_NAME = re.compile(r"\b[Aa]ttachments?\s+([A-Z]|\d+)\b")  # "Attachment A", "Attachments B", "attachment 3"
 
@@ -149,8 +150,10 @@ def source_headings(draft: Draft, k: str) -> list[str]:
 
 def overlap_findings(draft: Draft) -> list[Rec]:
     """K5: two proposed parts that both hold items and draw on the same sections: every known source heading of one is also a
-    source heading of the other. A part whose items have no known heading is not compared."""
-    heads = {text(p, "key"): source_headings(draft, text(p, "key")) for p in draft.parts if p.get("proposed")}
+    source heading of the other. A part whose items have no known heading is not compared, and neither is a proposed form, attachment
+    or table: an appendix of its own is a thing the buyer wants back, not a copy of another part, so it is not merged away."""
+    heads = {text(p, "key"): source_headings(draft, text(p, "key")) for p in draft.parts
+             if p.get("proposed") and p.get("kind") not in FILE_KINDS}
     keys = [k for k, h in heads.items() if h]
     out: list[Rec] = []
     for i, a in enumerate(keys):

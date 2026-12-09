@@ -124,6 +124,17 @@ def test_k5_needs_one_side_to_have_every_heading_in_the_other_and_both_to_hold_i
     assert by_check(proposed_pair([("C1", "5.1 A")], [("C2", "5.1 A")]), "K5") == []  # criteria are not items here
 
 
+def test_k5_does_not_merge_away_proposed_appendices_that_draw_on_the_same_heading():
+    d = proposed_pair([("R2", "Appendices")], [("R3", "Appendices")])
+    assert by_check(d, "K5")
+    for kinds in (("attachment", "form"), ("table", "attachment")):
+        for p, kind in zip(d.parts[1:], kinds):
+            p["kind"] = kind
+        assert by_check(d, "K5") == []
+    d.parts[1]["kind"] = "section"  # a proposed section is compared only with another proposed section
+    assert by_check(d, "K5") == []
+
+
 def test_k5_does_not_compare_a_proposed_part_with_a_buyers_part():
     d = proposed_pair([("R2", "1 Intro")], [])
     assert by_check(d, "K5") == []
