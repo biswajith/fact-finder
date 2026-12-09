@@ -13,8 +13,8 @@ from typing import TYPE_CHECKING, Protocol
 from ..domain.usage import Usage
 from .calllog import CallLog
 from .chat import require_key
-from .errors import CallFailed, RateLimited
 from .openai_client import effort_param
+from .openai_common import failure, usage_of
 
 if TYPE_CHECKING:
     import openai
@@ -91,12 +91,6 @@ class OpenAIPicture:
                 max_completion_tokens=PICTURE_MAX_TOKENS,
                 response_format={"type": "json_schema", "json_schema": {"name": "reading", "schema": call.schema, "strict": True}},
             )
-        except openai.RateLimitError as e:
-            raise RateLimited(str(e)) from e
         except (openai.APIError, TimeoutError) as e:
-            raise CallFailed(str(e)) from e
-        usage = Usage()
-        if r.usage is not None:
-            details = r.usage.prompt_tokens_details
-            usage = Usage(r.usage.prompt_tokens, (details.cached_tokens or 0) if details else 0, r.usage.completion_tokens)
-        return r.choices[0].message.content or "", usage
+            raise failure(e) from e
+        return r.choices[0].message.content or "", usage_of(r.usage)

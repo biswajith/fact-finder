@@ -13,7 +13,8 @@ from typing import TYPE_CHECKING, Protocol
 
 from ..domain.types import Json
 from .chat import require_key
-from .errors import CallFailed, RateLimited
+from .errors import CallFailed
+from .openai_common import failure
 from .retry import RetryPolicy, call_with_retry
 
 if TYPE_CHECKING:
@@ -106,10 +107,8 @@ class OpenAIDecisionsClient:
 
             try:
                 return await client.ainvoke(request)
-            except openai.RateLimitError as e:
-                raise RateLimited(str(e)) from e
             except openai.APIError as e:
-                raise CallFailed(str(e)) from e
+                raise failure(e) from e
 
         outcome = await call_with_retry(attempt, self._policy)
         return outcome.value, time.monotonic() - started

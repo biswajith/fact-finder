@@ -6,7 +6,7 @@ from collections.abc import Callable
 from typing import TYPE_CHECKING, TypedDict
 
 from ..domain.usage import Usage
-from .errors import CallFailed, RateLimited
+from .openai_common import failure, usage_of
 from .types import Request, Response
 
 if TYPE_CHECKING:  # the SDK is imported when a client is built, so importing fact_extractor.llm stays light
@@ -71,20 +71,13 @@ class OpenAIClient:
             )
             async for chunk in stream:
                 if chunk.usage:
-                    details = chunk.usage.prompt_tokens_details
-                    usage = Usage(
-                        input_tokens=chunk.usage.prompt_tokens,
-                        cached_tokens=(details.cached_tokens or 0) if details else 0,
-                        output_tokens=chunk.usage.completion_tokens,
-                    )
+                    usage = usage_of(chunk.usage)
                 for choice in chunk.choices:
                     if choice.delta and choice.delta.content:
                         parts.append(choice.delta.content)
                         on_text(choice.delta.content)
                     if choice.finish_reason:
                         finish = choice.finish_reason
-        except openai.RateLimitError as e:
-            raise RateLimited(str(e)) from e
         except (openai.APIError, TimeoutError) as e:
-            raise CallFailed(str(e)) from e
+            raise failure(e) from e
         return Response("".join(parts), finish == "length", usage)

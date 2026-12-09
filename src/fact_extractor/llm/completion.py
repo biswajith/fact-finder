@@ -9,6 +9,7 @@ from ..domain.usage import Usage
 from .calllog import CallLog
 from .chat import ChatMessage, require_key
 from .openai_client import effort_param
+from .openai_common import failure, usage_of
 
 if TYPE_CHECKING:
     import openai
@@ -50,20 +51,19 @@ class OpenAICompletion:
         return text
 
     async def _ask(self, system: str, user: str, effort: str, *, cap: int) -> tuple[str, Usage]:
-        if self._client is None:
-            import openai
+        import openai
 
+        if self._client is None:
             require_key(self._api_key)
             self._client = openai.AsyncOpenAI(api_key=self._api_key, timeout=self.timeout, max_retries=0)
         messages: list[ChatMessage] = [{"role": "system", "content": system}, {"role": "user", "content": user}]
-        r = await self._client.chat.completions.create(
-            model=self.model,
-            messages=messages,
-            reasoning_effort=effort_param(effort),
-            max_completion_tokens=cap,
-        )
-        usage = Usage()
-        if r.usage is not None:
-            details = r.usage.prompt_tokens_details
-            usage = Usage(r.usage.prompt_tokens, (details.cached_tokens or 0) if details else 0, r.usage.completion_tokens)
-        return r.choices[0].message.content or "", usage
+        try:
+            r = await self._client.chat.completions.create(
+                model=self.model,
+                messages=messages,
+                reasoning_effort=effort_param(effort),
+                max_completion_tokens=cap,
+            )
+        except (openai.APIError, TimeoutError) as e:
+            raise failure(e) from e
+        return r.choices[0].message.content or "", usage_of(r.usage)

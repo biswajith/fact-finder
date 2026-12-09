@@ -235,3 +235,21 @@ async def test_a_missing_key_is_a_clear_error(monkeypatch: pytest.MonkeyPatch) -
     monkeypatch.delenv("ANTHROPIC_API_KEY", raising=False)
     with pytest.raises(ModelUnavailable, match="ANTHROPIC_API_KEY"):
         await run(AnthropicChat("claude-haiku-5-5"))
+
+
+async def test_an_sdk_rate_limit_is_ours() -> None:
+    import anthropic
+    import httpx
+
+    from fact_extractor.llm import RateLimited
+
+    request = httpx.Request("POST", "https://api.anthropic.com/v1/messages")
+    limited = anthropic.RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
+
+    def stream(**_kw: Any) -> None:
+        raise limited
+
+    chat = AnthropicChat("claude-haiku-5-5", api_key="not-a-key")
+    chat._client = SimpleNamespace(messages=SimpleNamespace(stream=stream))  # type: ignore[assignment]
+    with pytest.raises(RateLimited):
+        await run(chat)

@@ -292,7 +292,7 @@ async def test_the_chat_assembles_tool_calls_and_reports_usage() -> None:
     assert events[0] == "Hi "
     assert events[1] == ToolCall("c1", "search", '{"q":"x"}')
     assert events[2].name == "get_fact" and events[2].id.startswith("call_")  # type: ignore[union-attr]
-    assert events[3] == ChatUsage(50, None, 5, "m")
+    assert events[3] == ChatUsage(50, 0, 5, "m")
     assert seen["tool_choice"] == "none" and seen["tools"] == tools and seen["prompt_cache_key"] == "fxchat-1"
     assert seen["reasoning_effort"] == "none" and seen["max_completion_tokens"] == 8000
 
@@ -335,7 +335,7 @@ async def test_a_runaway_tool_call_is_cut_and_made_again_once() -> None:
     chat = OpenAIChat("m", api_key="not-a-key")
     chat._client = sdk = _Streams(runaway, fine)  # type: ignore[assignment]
     events = [e async for e in chat.stream([{"role": "user", "content": "q"}], [])]
-    assert events == [ToolCall("c2", "get_values", '{"query":"date"}'), ChatUsage(50, None, 5, "m")]
+    assert events == [ToolCall("c2", "get_values", '{"query":"date"}'), ChatUsage(50, 0, 5, "m")]
     assert sdk.closed == [True, False]  # cut where it was seen, not read to the end
 
     chat._client = sdk = _Streams(runaway, runaway, fine)  # type: ignore[assignment]
@@ -624,3 +624,46 @@ async def test_a_picture_maps_sdk_errors_to_ours_and_logs_the_failure():
                                  AnthropicClient, AnthropicCompletion, AnthropicPicture, AnthropicChat])
 def test_no_model_client_reads_the_environment_for_its_model(cls: type) -> None:
     assert inspect.signature(cls).parameters["model"].default is inspect.Parameter.empty
+
+
+def _failing_sdk(error: Exception) -> SimpleNamespace:
+    async def create(**_kw: object) -> None:
+        raise error
+
+    return SimpleNamespace(chat=SimpleNamespace(completions=SimpleNamespace(create=create)), embeddings=SimpleNamespace(create=create))
+
+
+async def _complete(sdk: SimpleNamespace) -> None:
+    c = OpenAICompletion("m", api_key="not-a-key")
+    c._client = sdk  # type: ignore[assignment]
+    await c.ask("s", "u")
+
+
+async def _chat(sdk: SimpleNamespace) -> None:
+    c = OpenAIChat("m", api_key="not-a-key")
+    c._client = sdk  # type: ignore[assignment]
+    _ = [e async for e in c.stream([], [])]
+
+
+async def _embed(sdk: SimpleNamespace) -> None:
+    e = OpenAIEmbedder("m", api_key="not-a-key")
+    e._client = sdk  # type: ignore[assignment]
+    await e.embed(["a"])
+
+
+@pytest.mark.parametrize("call", [_complete, _chat, _embed])
+@pytest.mark.parametrize("kind", ["rate limit", "connection"])
+async def test_every_openai_client_maps_sdk_errors_to_ours(call: Callable[[SimpleNamespace], object], kind: str) -> None:
+    request = httpx.Request("POST", "https://api.openai.com/v1/chat/completions")
+    error = (openai.RateLimitError("slow down", response=httpx.Response(429, request=request), body=None)
+             if kind == "rate limit" else openai.APIConnectionError(request=request))
+    with pytest.raises(RateLimited if kind == "rate limit" else CallFailed) as raised:
+        await call(_failing_sdk(error))  # type: ignore[misc]
+    assert type(raised.value) is (RateLimited if kind == "rate limit" else CallFailed)
+
+
+def test_usage_of_counts_cached_tokens_as_zero_when_the_api_gives_no_details() -> None:
+    from fact_extractor.llm.openai_common import usage_of
+
+    assert usage_of(SimpleNamespace(prompt_tokens=5, completion_tokens=2, prompt_tokens_details=None)) == Usage(5, 0, 2)  # type: ignore[arg-type]
+    assert usage_of(None) == Usage()

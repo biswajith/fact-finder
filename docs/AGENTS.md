@@ -24,6 +24,7 @@ Provider: `FACT_EXTRACTOR_PROVIDER`, `openai` (default) or `anthropic` (DECISION
 (default `gpt-6-luna`, or `claude-haiku-5-5` with anthropic) for everything but the Decisions questions, which use
 `FACT_EXTRACTOR_DECISIONS_MODEL`. Prices for the cost estimates are in `llm/cost.py`. Every call is logged with its purpose,
 tokens and seconds: a document's calls in its `report.json`, the bid's in the build report, the chat's in its session log.
+Every client maps the SDK's errors to `RateLimited` or `CallFailed` (`llm/openai_common.py`, `llm/anthropic_common.py`).
 
 ## 2. Reading one document (`extract/`)
 

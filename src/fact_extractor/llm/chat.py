@@ -11,6 +11,7 @@ from typing import TYPE_CHECKING, Protocol, TypeAlias
 from ..settings import Settings
 from .errors import ModelUnavailable
 from .openai_client import effort_param
+from .openai_common import failure, usage_of
 
 if TYPE_CHECKING:  # the SDK is imported when a client is built, so importing fact_extractor.llm stays light
     import openai
@@ -91,11 +92,8 @@ class _ToolCalls:
 
 
 def _usage_of(chunk: ChatCompletionChunk, model: str) -> ChatUsage | None:
-    if not chunk.usage:
-        return None
-    details = chunk.usage.prompt_tokens_details
-    return ChatUsage(chunk.usage.prompt_tokens, details.cached_tokens if details else None,
-                     chunk.usage.completion_tokens, model)
+    u = usage_of(chunk.usage)
+    return ChatUsage(u.input_tokens, u.cached_tokens, u.output_tokens, model) if chunk.usage else None
 
 
 class _Read:
@@ -161,10 +159,15 @@ class OpenAIChat:
         """A runaway tool call (MAX_TOOL_ARGUMENTS) is cut where it is seen and the call is made again once, when no text
         was given yet; a second runaway is given as it was cut, and the tool run reports its arguments as not JSON. The
         tokens of a cut call are not reported: the API counts them only at the end of the stream."""
+        import openai
+
         for attempt in (1, 2):
             read = _Read(self.model)
-            async for piece in read.play(await self._open(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort)):
-                yield piece
+            try:
+                async for piece in read.play(await self._open(messages, tools, cache_key=cache_key, allow_tools=allow_tools, effort=effort)):
+                    yield piece
+            except (openai.APIError, TimeoutError) as e:
+                raise failure(e) from e
             if not read.calls.runaway() or read.said or attempt == 2:
                 break
         calls, usage = read.calls, read.usage

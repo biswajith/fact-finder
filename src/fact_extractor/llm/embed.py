@@ -11,6 +11,7 @@ from collections.abc import Sequence
 from typing import TYPE_CHECKING, Protocol
 
 from .chat import require_key
+from .openai_common import failure
 
 if TYPE_CHECKING:
     import openai
@@ -48,9 +49,14 @@ class OpenAIEmbedder:
         return self._client
 
     async def embed(self, texts: Sequence[str]) -> list[list[float]]:
+        import openai
+
         out: list[list[float]] = []
         for start in range(0, len(texts), EMBED_BATCH):
             batch = [t or " " for t in texts[start:start + EMBED_BATCH]]  # the API refuses an empty string
-            res = await self._sdk().embeddings.create(model=self.model, input=batch, dimensions=self.dimensions)
+            try:
+                res = await self._sdk().embeddings.create(model=self.model, input=batch, dimensions=self.dimensions)
+            except (openai.APIError, TimeoutError) as e:
+                raise failure(e) from e
             out += [list(d.embedding) for d in sorted(res.data, key=lambda d: d.index)]
         return out

@@ -25,7 +25,7 @@ from collections.abc import AsyncIterator, Sequence
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING, Literal
 
-from .anthropic_common import cache_marker, effort_param, max_tokens, require_key, thinking_param, usage_of
+from .anthropic_common import cache_marker, effort_param, failure, max_tokens, require_key, thinking_param, usage_of
 from .chat import CHAT_EFFORT, CHAT_MAX_TOKENS, COMPOSE_MAX_TOKENS, MAX_TOOL_ARGUMENTS, ChatEvent, ChatMessage, ChatUsage, ToolCall, ToolSpec
 from .errors import CallFailed
 
@@ -263,11 +263,16 @@ class AnthropicChat:
         """A runaway tool call (MAX_TOOL_ARGUMENTS) is cut where it is seen and the call is made again once, when no text
         was given yet; a second runaway is given as it was cut, and the tool run reports its arguments as not JSON. The
         tokens of a cut call are not reported. `cache_key` is not sent: the cache is a prefix match."""
+        import anthropic
+
         for attempt in (1, 2):
             read = _Read(self.model)
-            async with self._open(messages, tools, allow_tools=allow_tools, effort=effort) as stream:
-                async for piece in read.play(stream):
-                    yield piece
+            try:
+                async with self._open(messages, tools, allow_tools=allow_tools, effort=effort) as stream:
+                    async for piece in read.play(stream):
+                        yield piece
+            except (anthropic.APIError, TimeoutError) as e:
+                raise failure(e) from e
             if not read.calls.runaway() or read.said or attempt == 2:
                 break
         for call in read.calls.done():
