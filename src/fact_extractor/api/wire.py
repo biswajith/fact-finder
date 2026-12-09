@@ -112,6 +112,13 @@ class ResolveIn(Wire):
     text: str | None = None
 
 
+class AnswerIn(Wire):
+    """An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words."""
+
+    options: list[int] = []
+    text: str | None = None
+
+
 class ValueIn(Wire):
     value: str
     kind: str = "update"
@@ -789,6 +796,33 @@ class VoiceView(Wire):
     said: str
 
 
+class ClashView(Wire):
+    """Two options of a conflict that cannot be picked together: their indexes (`a` < `b`), the rule (`ledger.clash`) and why."""
+
+    a: int
+    b: int
+    why: str  # ask, source, keep or same
+    reason: str
+
+
+class ClashRefusal(Wire):
+    """The body of a 409 from the answer route: the sentence and the clashing pairs; nothing was written."""
+
+    detail: str
+    clashes: list[ClashView]
+
+
+class ConflictSourceView(Wire):
+    """One fact of a conflict as the card shows it: the document, the page, the quoted text and who said it."""
+
+    fact_id: str
+    doc_no: int
+    doc_label: str
+    page: str  # the page as the document numbers it, "" when the fact has no citation
+    text: str
+    said: str  # "" for a buyer document (DECISIONS 14.8)
+
+
 class ConflictView(Open):
     id: str
     origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
@@ -801,11 +835,20 @@ class ConflictView(Open):
     resolution: Blob | None = None
     meaning: str = ""  # what a conflict of this origin is, in one line
     voices: list[VoiceView] = []  # one for each fact, filled by the route (the ledger's `voices`)
+    question: str = ""  # what a card asks, worded from the origin
+    sources: list[ConflictSourceView] = []  # one for each fact still in the bid, in the conflict's order
+    clashes: list[ClashView] = []  # every pair of options that cannot be picked together, so the card knows before sending
+    exclusive: list[int] = []  # the options that stand alone ("Ask the buyer")
+    asked: Blob | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
+    picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
 
     @model_validator(mode="before")
     @classmethod
     def _word_meaning(cls, data: object) -> object:
-        return {**data, "meaning": words.origin_meaning(str(data.get("origin", "")))} if isinstance(data, dict) else data
+        if not isinstance(data, dict):
+            return data
+        origin = str(data.get("origin", ""))
+        return {**data, "meaning": words.origin_meaning(origin), "question": words.origin_question(origin)}
 
 
 class SourceView(Wire):

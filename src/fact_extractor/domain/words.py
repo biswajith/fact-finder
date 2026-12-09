@@ -21,6 +21,23 @@ ORIGIN_MEANING: dict[str, str] = {
     "raised": "Someone raised this in the chat.",
     "team": "A document read after a change of the bid team says otherwise.",
 }
+ORIGIN_QUESTION: dict[str, str] = {
+    "check": "Which of these is right?",
+    "xref": "What should happen to the missing reference?",
+    "relate": "Which of these documents is right?",
+    "ladder": "Which of these should stand?",
+    "pair": "Are these the same point, and if not, which stands?",
+    "key": "Which value stands?",
+    "consistency": "Your change disagrees with another fact: which stands?",
+    "raised": "How should this be settled?",
+    "team": "Which should stand: the document, or your team's change?",
+}
+CLASH_REASON: dict[str, str] = {
+    "ask": "Ask the buyer stands alone: it changes nothing and leaves the conflict open.",
+    "source": "Only one of these facts can be right.",
+    "keep": "One keeps everything as it is, the other changes something.",
+    "same": "Both change the same fact or value, in different ways.",
+}
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
 KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
 
@@ -28,6 +45,16 @@ KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
 def origin_meaning(origin: str) -> str:
     """One line on what a conflict of this origin is."""
     return ORIGIN_MEANING.get(origin, "")
+
+
+def origin_question(origin: str) -> str:
+    """The question a card asks for a conflict of this origin (general wording; the origin decides it)."""
+    return ORIGIN_QUESTION.get(origin, "Which of these should stand?")
+
+
+def clash_reason(why: str) -> str:
+    """One line on why two answers cannot be given together (`ledger.clash`: ask, source, keep, same)."""
+    return CLASH_REASON.get(why, "These answers cannot be given together.")
 
 
 def change_effect(change: Mapping[str, Json]) -> str:

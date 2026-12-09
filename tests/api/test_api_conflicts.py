@@ -121,3 +121,52 @@ async def test_every_conflict_says_who_said_each_of_its_facts(c):
     assert (await c.get(f"{BID}/conflicts")).json()[0]["voices"] == want
     assert (await c.post(f"{Q}/resolve", json={"option": 0})).json()["voices"] == want
     assert (await c.post(f"{Q}/reopen")).json()["voices"] == want
+
+
+# --- the answer route and the view's new fields (DECISIONS 7.38, 7.39) ---------------------------------------------
+
+async def test_the_view_has_a_question_sources_clashes_and_no_answer_yet(c):
+    [q] = (await c.get(f"{BID}/conflicts")).json()
+    assert q["question"] == "Which of these is right?" and q["exclusive"] == [] and q["asked"] is None and q["picks"] == []
+    assert [(s["fact_id"], s["doc_label"], s["page"], s["said"]) for s in q["sources"]] == [("f_q1", "doc", "1", ""), ("f_d1", "doc", "1", "")]
+    assert all(s["text"] for s in q["sources"]) and "run" not in q
+    assert [(x["a"], x["b"], x["why"]) for x in q["clashes"]] == [(0, 1, "source")]  # one citation can win
+    assert q["clashes"][0]["reason"] == "Only one of these facts can be right."
+
+
+async def test_answer_with_one_pick_and_the_picks_come_back(c):
+    done = (await c.post(f"{Q}/answer", json={"options": [1]})).json()
+    assert done["status"] == "resolved" and done["resolution"]["label"] == "Page 5: Term" and done["picks"] == [1]
+    assert (await c.get(f"{BID}/conflicts")).json()[0]["picks"] == [1]
+
+
+async def test_answer_in_own_words_alone_and_with_a_pick(c):
+    done = (await c.post(f"{Q}/answer", json={"text": "March 4"})).json()
+    assert done["resolution"]["label"] == "Custom answer" and done["picks"] == []
+    await c.post(f"{Q}/reopen")
+    done = (await c.post(f"{Q}/answer", json={"options": [0], "text": "per the addendum"})).json()
+    assert done["picks"] == [0] and "per the addendum" in done["resolution"]["text"]
+
+
+async def test_answer_that_clashes_is_a_409_with_the_pairs_and_writes_nothing(c):
+    r = await c.post(f"{Q}/answer", json={"options": [0, 1]})
+    assert r.status_code == 409
+    body = r.json()
+    assert body["clashes"] == [{"a": 0, "b": 1, "why": "source", "reason": "Only one of these facts can be right."}]
+    assert body["detail"].startswith("these answers cannot be given together: Page 1: Schedule and Page 5: Term")
+    assert (await c.get(f"{BID}/conflicts")).json()[0]["status"] == "open"
+    assert (await c.get(f"{BID}/changes")).json() == []
+
+
+async def test_answer_errors(c):
+    assert (await c.post(f"{Q}/answer", json={})).json() == {"detail": "choose an option or give a custom answer"}
+    assert (await c.post(f"{Q}/answer", json={"options": [], "text": " "})).status_code == 400
+    assert (await c.post(f"{Q}/answer", json={"options": [2]})).json() == {"detail": "option must be between 0 and 1"}
+    assert (await c.post(f"{Q}/answer", json={"options": [-1]})).status_code == 400
+    assert (await c.post(f"{Q}/answer", json={"options": [1, 1]})).json() == {"detail": "an option was given twice"}
+    assert (await c.post(f"{Q}/answer", json={"options": ["x"]})).status_code == 400
+    assert (await c.post(f"{Q}/answer", json={"options": [0], "zzz": 1})).status_code == 400
+    assert (await c.post(f"{BID}/conflicts/q:nope/answer", json={"options": [0]})).json() == {"detail": "no conflict q:nope"}
+    assert (await c.get(f"{BID}/changes")).json() == []
+    await c.post(f"{Q}/answer", json={"options": [1]})
+    assert (await c.post(f"{Q}/answer", json={"options": [0]})).status_code == 409  # already answered: reopen first

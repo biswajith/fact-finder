@@ -343,6 +343,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Answer
+         * @description Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
+         *     with others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already
+         *     resolved.
+         */
+        post: operations["answer_api_bids__bid__conflicts__conflict_id__answer_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/conflicts/{conflict_id}/reopen": {
         parameters: {
             query?: never;
@@ -1380,6 +1402,19 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AnswerIn
+         * @description An answer to a conflict: the options picked (several that do not clash; "Ask the buyer" alone), and/or own words.
+         */
+        AnswerIn: {
+            /**
+             * Options
+             * @default []
+             */
+            options: number[];
+            /** Text */
+            text?: string | null;
+        };
         /** ArrangementRoleIn */
         ArrangementRoleIn: {
             /** Role */
@@ -1984,13 +2019,69 @@ export interface components {
             /** Ref */
             ref: string;
         };
+        /**
+         * ClashRefusal
+         * @description The body of a 409 from the answer route: the sentence and the clashing pairs; nothing was written.
+         */
+        ClashRefusal: {
+            /** Clashes */
+            clashes: components["schemas"]["ClashView"][];
+            /** Detail */
+            detail: string;
+        };
+        /**
+         * ClashView
+         * @description Two options of a conflict that cannot be picked together: their indexes (`a` < `b`), the rule (`ledger.clash`) and why.
+         */
+        ClashView: {
+            /** A */
+            a: number;
+            /** B */
+            b: number;
+            /** Reason */
+            reason: string;
+            /** Why */
+            why: string;
+        };
+        /**
+         * ConflictSourceView
+         * @description One fact of a conflict as the card shows it: the document, the page, the quoted text and who said it.
+         */
+        ConflictSourceView: {
+            /** Doc Label */
+            doc_label: string;
+            /** Doc No */
+            doc_no: number;
+            /** Fact Id */
+            fact_id: string;
+            /** Page */
+            page: string;
+            /** Said */
+            said: string;
+            /** Text */
+            text: string;
+        };
         /** ConflictView */
         ConflictView: {
+            /** Asked */
+            asked?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Clashes
+             * @default []
+             */
+            clashes: components["schemas"]["ClashView"][];
             /**
              * Description
              * @default
              */
             description: string;
+            /**
+             * Exclusive
+             * @default []
+             */
+            exclusive: number[];
             /** Fact Ids */
             fact_ids: string[];
             /** Id */
@@ -2006,10 +2097,25 @@ export interface components {
             options: components["schemas"]["OptionView"][];
             /** Origin */
             origin: string;
+            /**
+             * Picks
+             * @default []
+             */
+            picks: number[];
+            /**
+             * Question
+             * @default
+             */
+            question: string;
             /** Resolution */
             resolution?: {
                 [key: string]: unknown;
             } | null;
+            /**
+             * Sources
+             * @default []
+             */
+            sources: components["schemas"]["ConflictSourceView"][];
             /** Status */
             status: string;
             /** Title */
@@ -4867,6 +4973,51 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConflictView"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_api_bids__bid__conflicts__conflict_id__answer_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictView"];
+                };
+            };
+            /** @description Conflict */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClashRefusal"];
                 };
             };
             /** @description Validation Error */

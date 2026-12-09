@@ -223,7 +223,7 @@ checked before it makes a path (`api/deps.py`).
 | `POST /bids/{bid}/matrix/draft` | Ask the model for the blocks and places still missing (`fresh` asks every step again). Spends tokens |
 | `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include or answer), a ledger `matrix` entry |
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
-| `POST /bids/{bid}/conflicts/{id}/resolve`, `/reopen` | Choose an option (`option`) or answer in your own words (`text`); reopen |
+| `POST /bids/{bid}/conflicts/{id}/resolve`, `/answer`, `/reopen` | `resolve`: one option (`option`) or own words (`text`). `answer`: several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked` and `picks` |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
 | `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |

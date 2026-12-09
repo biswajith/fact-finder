@@ -1,6 +1,33 @@
 {
   "components": {
     "schemas": {
+      "AnswerIn": {
+        "additionalProperties": false,
+        "description": "An answer to a conflict: the options picked (several that do not clash; \"Ask the buyer\" alone), and/or own words.",
+        "properties": {
+          "options": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "AnswerIn",
+        "type": "object"
+      },
       "ArrangementRoleIn": {
         "additionalProperties": false,
         "properties": {
@@ -1270,13 +1297,134 @@
         "title": "CitedChangeView",
         "type": "object"
       },
+      "ClashRefusal": {
+        "additionalProperties": false,
+        "description": "The body of a 409 from the answer route: the sentence and the clashing pairs; nothing was written.",
+        "properties": {
+          "clashes": {
+            "items": {
+              "$ref": "#/components/schemas/ClashView"
+            },
+            "title": "Clashes",
+            "type": "array"
+          },
+          "detail": {
+            "title": "Detail",
+            "type": "string"
+          }
+        },
+        "required": [
+          "detail",
+          "clashes"
+        ],
+        "title": "ClashRefusal",
+        "type": "object"
+      },
+      "ClashView": {
+        "additionalProperties": false,
+        "description": "Two options of a conflict that cannot be picked together: their indexes (`a` < `b`), the rule (`ledger.clash`) and why.",
+        "properties": {
+          "a": {
+            "title": "A",
+            "type": "integer"
+          },
+          "b": {
+            "title": "B",
+            "type": "integer"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "a",
+          "b",
+          "why",
+          "reason"
+        ],
+        "title": "ClashView",
+        "type": "object"
+      },
+      "ConflictSourceView": {
+        "additionalProperties": false,
+        "description": "One fact of a conflict as the card shows it: the document, the page, the quoted text and who said it.",
+        "properties": {
+          "doc_label": {
+            "title": "Doc Label",
+            "type": "string"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "said": {
+            "title": "Said",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "doc_no",
+          "doc_label",
+          "page",
+          "text",
+          "said"
+        ],
+        "title": "ConflictSourceView",
+        "type": "object"
+      },
       "ConflictView": {
         "additionalProperties": true,
         "properties": {
+          "asked": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Asked"
+          },
+          "clashes": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ClashView"
+            },
+            "title": "Clashes",
+            "type": "array"
+          },
           "description": {
             "default": "",
             "title": "Description",
             "type": "string"
+          },
+          "exclusive": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Exclusive",
+            "type": "array"
           },
           "fact_ids": {
             "items": {
@@ -1309,6 +1457,19 @@
             "title": "Origin",
             "type": "string"
           },
+          "picks": {
+            "default": [],
+            "items": {
+              "type": "integer"
+            },
+            "title": "Picks",
+            "type": "array"
+          },
+          "question": {
+            "default": "",
+            "title": "Question",
+            "type": "string"
+          },
           "resolution": {
             "anyOf": [
               {
@@ -1320,6 +1481,14 @@
               }
             ],
             "title": "Resolution"
+          },
+          "sources": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/ConflictSourceView"
+            },
+            "title": "Sources",
+            "type": "array"
           },
           "status": {
             "title": "Status",
@@ -7634,6 +7803,75 @@
           }
         },
         "summary": "List Conflicts"
+      }
+    },
+    "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
+      "post": {
+        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already\nresolved.",
+        "operationId": "answer_api_bids__bid__conflicts__conflict_id__answer_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClashRefusal"
+                }
+              }
+            },
+            "description": "Conflict"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer"
       }
     },
     "/api/bids/{bid}/conflicts/{conflict_id}/reopen": {
