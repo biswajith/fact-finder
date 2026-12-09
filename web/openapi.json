@@ -1679,6 +1679,110 @@
         "title": "ConflictChoiceIn",
         "type": "object"
       },
+      "ConflictRunEntryView": {
+        "additionalProperties": false,
+        "description": "One entry a conflict-decision run wrote, in words.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "line": {
+            "title": "Line",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "line"
+        ],
+        "title": "ConflictRunEntryView",
+        "type": "object"
+      },
+      "ConflictRunView": {
+        "additionalProperties": false,
+        "description": "The run that applies a customer's answer to a conflict (the agent that tidies other facts after a pick or own words).",
+        "properties": {
+          "closing": {
+            "title": "Closing",
+            "type": "string"
+          },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "cost": {
+            "title": "Cost",
+            "type": "number"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/ConflictRunEntryView"
+            },
+            "title": "Entries",
+            "type": "array"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "finished_at": {
+            "title": "Finished At",
+            "type": "string"
+          },
+          "queued_at": {
+            "title": "Queued At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "run_id": {
+            "title": "Run Id",
+            "type": "string"
+          },
+          "started_at": {
+            "title": "Started At",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "queued",
+              "running",
+              "applied",
+              "not_applied",
+              "failed",
+              "cancelled"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "required": [
+          "run_id",
+          "conflict_id",
+          "status",
+          "steps",
+          "entries",
+          "closing",
+          "reason",
+          "error",
+          "cost",
+          "queued_at",
+          "started_at",
+          "finished_at"
+        ],
+        "title": "ConflictRunView",
+        "type": "object"
+      },
       "ConflictSourceView": {
         "additionalProperties": false,
         "description": "One fact of a conflict as the card shows it: the document, the page, the quoted text and who said it.",
@@ -1810,6 +1914,16 @@
               }
             ],
             "title": "Resolution"
+          },
+          "run": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConflictRunView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "sources": {
             "default": [],
@@ -7588,7 +7702,7 @@
     },
     "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
       "post": {
-        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already\nresolved.",
+        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already\nresolved. The picks' own changes are written at once; for own words, or a pick that has changes, the agent then runs (`run` of\nthe conflict that comes back is its record; the page polls the conflict while it is going).",
         "operationId": "answer_api_bids__bid__conflicts__conflict_id__answer_post",
         "parameters": [
           {
@@ -7701,6 +7815,64 @@
           }
         },
         "summary": "Reopen"
+      }
+    },
+    "/api/bids/{bid}/conflicts/{conflict_id}/runs/{run_id}": {
+      "get": {
+        "description": "The record of one run of an answer to the conflict: status, steps in words, the entries it wrote, its closing line, cost, error and times.",
+        "operationId": "conflict_run_api_bids__bid__conflicts__conflict_id__runs__run_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "conflict_id",
+            "required": true,
+            "schema": {
+              "title": "Conflict Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "run_id",
+            "required": true,
+            "schema": {
+              "title": "Run Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConflictRunView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Conflict Run"
       }
     },
     "/api/bids/{bid}/documents": {

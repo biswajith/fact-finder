@@ -14,6 +14,8 @@ from ..bid.jobs import Jobs
 from ..bid.manifest import Bid, release_interrupted
 from ..chat import Agent, Planning
 from ..chat.card_runner import CardRunner
+from ..chat.conflict_runner import ConflictRunner
+from ..chat.conflict_runs import interrupt_all
 from ..chat.holder import ModelHolder
 from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
@@ -136,11 +138,13 @@ class Services:
     pages: PageCache = field(default_factory=PageCache)
     settings: Settings | None = None  # what the card runner's turns read; None: from the environment
     cards: CardRunner = field(init=False)  # writes the Overview's cards (chat/card_runner.py)
+    conflict_runs: ConflictRunner = field(init=False)  # applies a customer's answer to a conflict (chat/conflict_runner.py)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
         object.__setattr__(self, "cards", CardRunner(self.ledgers.of, self.card_agent,
                                                      slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS))
+        object.__setattr__(self, "conflict_runs", ConflictRunner(self.ledgers.of, self.card_agent))
         self.holder.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
 
     def card_agent(self, ledger: Ledger) -> Agent:
@@ -151,8 +155,9 @@ class Services:
 
 def real_services(settings: Settings) -> Services:
     """The services of the running app: the provider's chat and models, the Decisions-based plan judge and consistency check.
-    Documents a stopped server left half-read are marked failed first (`release_interrupted`)."""
+    Documents a stopped server left half-read are marked failed first (`release_interrupted`), and so are conflict runs it left going."""
     release_interrupted(Layout(settings.runs_dir))
+    interrupt_all(Layout(settings.runs_dir))
     return Services(
         layout=Layout(settings.runs_dir), holder=ModelHolder(settings=settings), chat=providers.chat(settings),
         planning=planning_from(settings), checker=Checker(), jobs=Jobs(), models=ProviderModels(settings),

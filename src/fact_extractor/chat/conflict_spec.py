@@ -50,4 +50,4 @@ def conflict_spec(agent: Agent, conflict: Rec, sources: Sequence[Rec], *, answer
     ctx = Ctx(agent.ledger.tagging(answer.choice, answer.run_id), agent.holder, guard=taken_back_guard(live))
     text = message(conflict, sources, picks=answer.picks, own_words=answer.own_words)
     return HeadlessSpec(CONFLICT_DECISION, text, RunLog(log_path, answer.run_id), offered=CONFLICT_TOOLS, context=bid_contents(agent),
-                        ctx=ctx, rounds=CONFLICT_ROUNDS, plan=False, progress=progress)
+                        ctx=ctx, rounds=CONFLICT_ROUNDS, plan=False, compose=False, progress=progress)

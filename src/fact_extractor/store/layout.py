@@ -114,6 +114,19 @@ class BidPaths:
         return self.folder / "ledger"
 
     @property
+    def conflict_runs(self) -> Path:
+        """The runs that applied a customer's answer to a conflict (chat/conflict_runs.py): one record and one log each."""
+        return self.ledger / "conflict-runs"
+
+    def conflict_run(self, run_id: str) -> Path:
+        """The record of one such run, by its ID."""
+        return safe_join(self.conflict_runs, check_name(f"{run_id}.json"))
+
+    def conflict_run_log(self, run_id: str) -> Path:
+        """The conversation of one such run, by its ID."""
+        return safe_join(self.conflict_runs, check_name(f"{run_id}.log.jsonl"))
+
+    @property
     def corrections(self) -> Path:
         return self.ledger / "corrections.jsonl"
 

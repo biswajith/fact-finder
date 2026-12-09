@@ -467,7 +467,8 @@ export interface paths {
          * Answer
          * @description Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
          *     with others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already
-         *     resolved.
+         *     resolved. The picks' own changes are written at once; for own words, or a pick that has changes, the agent then runs (`run` of
+         *     the conflict that comes back is its record; the page polls the conflict while it is going).
          */
         post: operations["answer_api_bids__bid__conflicts__conflict_id__answer_post"];
         delete?: never;
@@ -487,6 +488,26 @@ export interface paths {
         put?: never;
         /** Reopen */
         post: operations["reopen_api_bids__bid__conflicts__conflict_id__reopen_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/bids/{bid}/conflicts/{conflict_id}/runs/{run_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Conflict Run
+         * @description The record of one run of an answer to the conflict: status, steps in words, the entries it wrote, its closing line, cost, error and times.
+         */
+        get: operations["conflict_run_api_bids__bid__conflicts__conflict_id__runs__run_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1985,6 +2006,49 @@ export interface components {
             text?: string | null;
         };
         /**
+         * ConflictRunEntryView
+         * @description One entry a conflict-decision run wrote, in words.
+         */
+        ConflictRunEntryView: {
+            /** Id */
+            id: string;
+            /** Line */
+            line: string;
+        };
+        /**
+         * ConflictRunView
+         * @description The run that applies a customer's answer to a conflict (the agent that tidies other facts after a pick or own words).
+         */
+        ConflictRunView: {
+            /** Closing */
+            closing: string;
+            /** Conflict Id */
+            conflict_id: string;
+            /** Cost */
+            cost: number;
+            /** Entries */
+            entries: components["schemas"]["ConflictRunEntryView"][];
+            /** Error */
+            error: string;
+            /** Finished At */
+            finished_at: string;
+            /** Queued At */
+            queued_at: string;
+            /** Reason */
+            reason: string;
+            /** Run Id */
+            run_id: string;
+            /** Started At */
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "queued" | "running" | "applied" | "not_applied" | "failed" | "cancelled";
+            /** Steps */
+            steps: string[];
+        };
+        /**
          * ConflictSourceView
          * @description One fact of a conflict as the card shows it: the document, the page, the quoted text and who said it.
          */
@@ -2052,6 +2116,7 @@ export interface components {
             resolution?: {
                 [key: string]: unknown;
             } | null;
+            run?: components["schemas"]["ConflictRunView"] | null;
             /**
              * Sources
              * @default []
@@ -4812,6 +4877,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ConflictView"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    conflict_run_api_bids__bid__conflicts__conflict_id__runs__run_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                conflict_id: string;
+                run_id: string;
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ConflictRunView"];
                 };
             };
             /** @description Validation Error */

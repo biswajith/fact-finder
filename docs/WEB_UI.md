@@ -232,7 +232,8 @@ checked before it makes a path (`api/deps.py`).
 | `POST /bids/{bid}/matrix/draft` | Ask the model for the blocks and places still missing (`fresh` asks every step again). Spends tokens |
 | `POST /bids/{bid}/matrix/decide` | One team decision (`what`: block, row, exclude, include or answer), a ledger `matrix` entry |
 | `GET /bids/{bid}/conflicts` | Every conflict, open first |
-| `POST /bids/{bid}/conflicts/{id}/answer`, `/reopen` | `answer`: one or several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked` and `picks` |
+| `POST /bids/{bid}/conflicts/{id}/answer`, `/reopen` | `answer`: one or several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked`, `picks` and `run` (the run of the answer in force, while it is going or after) |
+| `GET /bids/{bid}/conflicts/{id}/runs/{run_id}` | One run's record: status, steps, entries written, closing line and reason, cost, error, times. `answer` starts a run for own words or a pick with changes of its own (its record comes back as `run`); `reopen` ends one still going |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
 | `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |
@@ -355,6 +356,7 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/build/` | `facts.json`, `conflicts.json`, `report.json`: derived by the build from the documents' results, never edited |
 | `_bids/<bid>/answers/` | `groups.json`, `pairs.json`, `breaches.json` and `matrix.json`: the model's answers about the whole bid, never asked twice |
 | `_bids/<bid>/ledger/` | `corrections.jsonl` (section 5) and `summaries.json` |
+| `_bids/<bid>/ledger/conflict-runs/` | `<run_id>.json`, the record of a run that applied an answer to a conflict (status, steps, entries written, closing line, cost, error), and `<run_id>.log.jsonl`, its conversation |
 | `_bids/<bid>/chat/` | One `<session>.jsonl` for each conversation, `current.json`, `writeups/w_<hash>.json` (the stored write-ups), `tables/t_<hash>.json` (widget tables), `charts/c_<hash>.json`, `calendars/k_<hash>.json` and `vectors/<model>-<dims>.npz` (the facts by meaning, for the chat's search) |
 | `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
 | `_bids/<bid>/widgets.json` | The bid's Overview widgets: its own definitions, the library widgets it shows, and what was written for each |

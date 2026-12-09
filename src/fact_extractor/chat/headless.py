@@ -9,6 +9,8 @@ the chat:
 - there is no history: the conversation is a file of the caller's own (`RunLog`), never the bid's chat session;
 - planning, when on, never waits for approval (`Planning(ask="never")`); a question, from the planner or a text plan, nobody can
   answer ends the turn as failed with the question as its error;
+- `compose` off keeps the model's own last reply (the compose call writes the reply again, with the chat's instruction, so a closing line
+  that code reads would not survive it);
 - the round limit, the model (`Agent.model`, so tests script it) and a callback for every stream event are parameters.
 
 `HeadlessTurn.run()` plays the turn and gives a `HeadlessResult`. Cancelling the task that runs it ends the log with "cancelled"
@@ -85,6 +87,7 @@ class HeadlessSpec:
     ctx: Ctx | None = None  # None: a plain one; F10 passes its own, with the write tag and `guard` set
     rounds: int = ROUNDS
     plan: bool = True  # look up and plan first (never waiting for approval); False: the plain tool loop
+    compose: bool = True  # False: the model's own last reply is kept, with no compose call to rewrite it (F10: its last line is read by code)
     progress: Callable[[Rec], None] | None = None  # called with every stream event (text, tool, progress, plan, changed, error, done)
 
 
@@ -134,7 +137,7 @@ class HeadlessTurn(Turn):
         ctx.offered = frozenset({*(a.offered or ()), "propose_plan", "update_plan"}) if spec.plan else a.offered
         ctx.places = places_of(maps_of(a.ledger))
         messages = [system_msg(spec.system), *[system_msg(c) for c in spec.context], user_msg(spec.message)]
-        effort = (a.settings or Settings.load()).compose_effort
+        effort = (a.settings or Settings.load()).compose_effort if spec.compose else None
         return TurnState(a, store, tlog, ctx, spec.message, [], "", cache_key(a.ledger.bid.folder), ids, messages, effort)
 
     def _tell(self, said: str) -> Rec:

@@ -11,7 +11,7 @@ from ledger_kit import cite, fact
 from fact_extractor.bid import keys as K
 from fact_extractor.bid.conflicts import conflict_json
 from fact_extractor.chat.errors import ToolError
-from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE, SEVERAL_NOTE, UNDER_REVIEW_NOTE
+from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE, SEVERAL_NOTE, UNDER_REVIEW_NOTE, UNDER_REVIEW_NOTE_RESTRICTED
 from fact_extractor.chat.tools_write import KEPT_NOTE, OPEN_CONFLICT_NOTE, RECORDS_NOTE
 
 sys.path.insert(0, str(Path(__file__).parents[1] / "ledger"))
@@ -152,6 +152,9 @@ async def test_a_team_value_under_review_names_its_conflict_and_the_documents_va
     assert v["under_review"] == {"conflict_id": c["id"], "title": c["title"], "document_value": "2027-01-22"}
     assert got["note"] == UNDER_REVIEW_NOTE
     assert [x["key"] for x in (await use(ctx, "get_values", open=True))["values"]] == ["award.date"]  # a person must settle it
+    ctx.offered = frozenset({"get_values", "search", "edit_fact"})  # a turn that cannot resolve a conflict is not sent to resolve_conflict
+    restricted = (await use(ctx, "get_values", keys=["award.date"]))["note"]
+    assert restricted == UNDER_REVIEW_NOTE_RESTRICTED and "resolve_conflict" not in restricted and "your closing line" in restricted
 
 
 async def test_a_team_value_a_document_retired_is_in_the_history_with_who_when_why_and_the_document(tmp_path, monkeypatch):

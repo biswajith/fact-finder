@@ -105,7 +105,7 @@ async def test_the_view_has_a_question_sources_clashes_and_no_answer_yet(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
     assert q["question"] == "Which of these is right?" and q["exclusive"] == [] and q["asked"] is None and q["picks"] == []
     assert [(s["fact_id"], s["doc_label"], s["page"], s["said"]) for s in q["sources"]] == [("f_q1", "doc", "1", ""), ("f_d1", "doc", "1", "")]
-    assert all(s["text"] for s in q["sources"]) and "run" not in q
+    assert all(s["text"] for s in q["sources"]) and q["run"] is None
     assert [(x["a"], x["b"], x["why"]) for x in q["clashes"]] == [(0, 1, "source")]  # one citation can win
     assert q["clashes"][0]["reason"] == "Only one of these facts can be right."
 

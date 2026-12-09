@@ -823,6 +823,30 @@ class ConflictSourceView(Wire):
     said: str  # "" for a buyer document (DECISIONS 14.8)
 
 
+class ConflictRunEntryView(Wire):
+    """One entry a conflict-decision run wrote, in words."""
+
+    id: str
+    line: str
+
+
+class ConflictRunView(Wire):
+    """The run that applies a customer's answer to a conflict (the agent that tidies other facts after a pick or own words)."""
+
+    run_id: str
+    conflict_id: str
+    status: Literal["queued", "running", "applied", "not_applied", "failed", "cancelled"]
+    steps: list[str]  # the tool steps so far, in words
+    entries: list[ConflictRunEntryView]  # what it wrote so far; taking the answer back takes them back
+    closing: str  # the last line of its reply: APPLIED or NOT APPLIED: <reason>
+    reason: str  # why it was NOT APPLIED
+    error: str  # why it failed
+    cost: float
+    queued_at: str
+    started_at: str
+    finished_at: str
+
+
 class ConflictView(Open):
     id: str
     origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
@@ -841,6 +865,7 @@ class ConflictView(Open):
     exclusive: list[int] = []  # the options that stand alone ("Ask the buyer")
     asked: Blob | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
+    run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
 
     @model_validator(mode="before")
     @classmethod

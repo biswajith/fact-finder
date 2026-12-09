@@ -258,7 +258,7 @@ Ask for its exact words; refusals are not logged (G6). `bid show` prints what ea
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:94-99` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:101-102` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:107-108` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
-| "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:73-74` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
+| "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:75-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
 What the readiness gate wants (`src/fact_extractor/bid/intake.py:323-337` `def ready`):

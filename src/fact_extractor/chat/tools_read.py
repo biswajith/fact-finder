@@ -281,11 +281,19 @@ UNDER_REVIEW_NOTE = ("A value with status under_review is the bid team's own val
                      "someone chooses on that conflict with resolve_conflict: Use the document (Use the documents when they "
                      "give more than one value), Keep ours, or Ask the buyer. "
                      "Setting the team's value again with set_value is the same as Keep ours: it resolves that conflict.")
+UNDER_REVIEW_NOTE_RESTRICTED = ("A value with status under_review is the bid team's own value, and a document read after the team set it "
+                                "gives another (under_review names the conflict and the document's value). The team's value holds: leave "
+                                "it as it is and say so in your closing line.")
 SEVERAL_NOTE = ("A value with status several has no single value: one buyer document gives the key several values, one per thing "
                 "it names there (each part, lot or item), listed in other_values. It is not a dispute; when the customer asks, "
                 "say which value goes with which thing, and ask which thing they mean before setting one.")
 _TO_SETTLE = ("needs_review", "under_review")  # `open`: the values a person must settle
-_NOTES = {"needs_review": NEEDS_REVIEW_NOTE, "under_review": UNDER_REVIEW_NOTE, "several": SEVERAL_NOTE}
+
+
+def _value_notes(ctx: Ctx) -> dict[str, str]:
+    """The note for each status; the one for under_review names `resolve_conflict` only in a turn that offers it (DECISIONS 9.38)."""
+    under = UNDER_REVIEW_NOTE if ctx.offered is None or "resolve_conflict" in ctx.offered else UNDER_REVIEW_NOTE_RESTRICTED
+    return {"needs_review": NEEDS_REVIEW_NOTE, "under_review": under, "several": SEVERAL_NOTE}
 
 
 def value_view(v: Rec, state: State, documents: Documents, *, full: bool = True) -> Rec:
@@ -329,7 +337,7 @@ async def get_values_tool(ctx: Ctx, a: GetValuesArgs) -> Rec:
         out["more"] = len(rows) - MAX_VALUES
     if not rows:
         out["note"] = "No keyed value matches. A value without a key is in the facts: use search."
-    notes = [note for status, note in _NOTES.items() if any(v["status"] == status for v in rows[:MAX_VALUES])]
+    notes = [note for status, note in _value_notes(ctx).items() if any(v["status"] == status for v in rows[:MAX_VALUES])]
     if notes:
         out["note"] = " ".join(notes)
     return out
