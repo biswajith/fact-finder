@@ -173,6 +173,30 @@ before it is found by no search, by words or by meaning.
   longer a dispute, so "10 pages or 2 pages" is gone (8.11). The LABEL key wording (8.1) awaits the owner's approval and
   a model run.
 
+### C8. The chat can't answer questions about the bid itself (found 2026-12-08)
+
+- **What the user sees:** asked on the Bids page "What's due in the next month?", the chat said "Durham has no listed due
+  date, so I can't identify anything due in the next month." Durham's documents say the proposal is due 2024-06-10 14:00 ET
+  (`proposal.due`, 4 facts). Log: `runs/_chats/home/s_72f68cd7b171.jsonl`, 2026-12-08 23:43 UTC.
+- **Why:** `list_bids` (`chat/home/bidtool.py`) gives `due` from the manifest only, which nobody filled in for Durham, and
+  the model called it without `keys`, so it never saw `proposal.due`. The `due_before` filter uses the manifest only too,
+  so a bid with no typed date drops out of every "due soon" question.
+- **The wider gap:** neither chat can see the bid's own record. The bid chat's tools read facts, values, conflicts,
+  summaries, the matrix, the outline and the Overview, but nothing gives the team, the created date, the customer, the
+  documents (type, issue number and date, read or failed) or how far the work has got. So "who's on the team?", "has
+  addendum 2 been read?" and "where are we on this bid?" have no answer.
+- **Proposed fix:**
+  - One read-only tool, `get_bid`, in the bid chat's read tools (so the Bids-page lookups get it too). It returns name,
+    customer, created, team; the due date (manifest, else `proposal.due`, saying which); each document with type, issue
+    number and date, status and error; and progress: open conflicts, values to review, whether an outline exists and how
+    many sections are drafted, stale summaries.
+  - `list_bids`: `due` falls back to `proposal.due` when the manifest has none, saying which; `due_before` uses the same date.
+  - One line in each chat's prompt: questions about the bid itself go to this tool. That is prompt wording, so it needs
+    approval.
+- **Not in scope:** changing bid details from the chat (due date, team). It stays read-only.
+- **Case:** none yet. Add `bid-metadata-due` and `bid-metadata-documents` to `evals/chat/durham.yaml` and a Bids-page one;
+  running them costs model tokens, so ask first.
+
 ## Left on purpose
 
 - **An empty plan update is refused.** When it starts carrying out a plan, the chat often sends a plan update with nothing
