@@ -8,7 +8,7 @@ import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
-import { ConflictCard } from './ConflictCard';
+import { ConflictAsk } from './ConflictAsk';
 import { useParam } from '../ui/useParam';
 import styles from './ConflictsPage.module.css';
 
@@ -46,7 +46,7 @@ export function ConflictsPage() {
       </div>
       {all.isError && <InlineError title="The conflicts could not be loaded" error={all.error} />}
       <div className={styles.list}>
-        {rows.map((c) => <ConflictCard key={c.id} bid={bid.bid_id} c={c} labels={labels} focus={focus === c.id} />)}
+        {rows.map((c) => <ConflictAsk key={c.id} bid={bid.bid_id} c={c} labels={labels} focus={focus === c.id} />)}
         {all.data && rows.length === 0 && <div className={page.empty}>No conflicts match.</div>}
       </div>
     </div>

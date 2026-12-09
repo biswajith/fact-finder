@@ -57,3 +57,50 @@ export function answerOf(c: Pick<Conflict, 'resolution'>): string {
 
 /** The words that open a conflict card: what the checker found, or (with nothing found) what this kind of conflict is. */
 export const leadOf = (c: Pick<Conflict, 'description' | 'meaning'>): string => c.description || c.meaning || '';
+
+// The ask card: which answers can be picked together, and what the Answer button does.
+
+type Clash = Conflict['clashes'][number];
+
+/** The server's clash between two options, whichever order they are given in; undefined when they do not clash. */
+export function clashBetween(c: Pick<Conflict, 'clashes'>, i: number, j: number): Clash | undefined {
+  const [a, b] = i < j ? [i, j] : [j, i];
+  return c.clashes.find((x) => x.a === a && x.b === b);
+}
+
+/** The picks after a click on option `i`: one that stands alone ("Ask the buyer") clears the rest, and any other pick clears it. */
+export function togglePick(c: Pick<Conflict, 'exclusive'>, picks: number[], i: number): number[] {
+  if (picks.includes(i)) return picks.filter((p) => p !== i);
+  if (c.exclusive.includes(i)) return [i];
+  return [...picks.filter((p) => !c.exclusive.includes(p)), i].sort((a, b) => a - b);
+}
+
+/** The sentence for a toggle that is off: what picking it now would clash with (a pick made without clearing another), or ''. */
+export function wouldClash(c: Pick<Conflict, 'clashes' | 'options' | 'exclusive'>, picks: number[], i: number): string {
+  if (picks.includes(i) || c.exclusive.includes(i)) return '';
+  const hit = picks.filter((p) => !c.exclusive.includes(p)).map((p) => clashBetween(c, p, i)).find((x) => x !== undefined);
+  return hit ? `${c.options[hit.a]?.label ?? ''} and ${c.options[hit.b]?.label ?? ''}: ${hit.reason}` : '';
+}
+
+/** The clashes among the picks made; nothing is recorded while there is one. */
+export const pickClashes = (c: Pick<Conflict, 'clashes'>, picks: number[]): Clash[] => c.clashes.filter((x) => picks.includes(x.a) && picks.includes(x.b));
+
+export function clashSentence(c: Pick<Conflict, 'clashes' | 'options'>, picks: number[]): string {
+  return pickClashes(c, picks).map((x) => `${c.options[x.a]?.label ?? ''} and ${c.options[x.b]?.label ?? ''}: ${x.reason}`).join(' ');
+}
+
+export interface AnswerState {
+  /** Answer can be pressed: something is picked or written, and the picks do not clash. */
+  canAnswer: boolean;
+  /** The picks clash: the card says why and records nothing. Handing this over to the chat is WP5; the card shows no button for it yet. */
+  talkItThrough: boolean;
+  clash: string;
+}
+
+export function answerState(c: Pick<Conflict, 'clashes' | 'options'>, picks: number[], own: string): AnswerState {
+  const clash = clashSentence(c, picks);
+  return { canAnswer: (picks.length > 0 || own.trim() !== '') && clash === '', talkItThrough: clash !== '', clash };
+}
+
+/** "Asked the buyer" on a conflict that was asked and is still open; else ''. */
+export const askedTag = (c: Pick<Conflict, 'asked' | 'status'>): string => (c.asked && isOpen(c) ? 'Asked the buyer' : '');

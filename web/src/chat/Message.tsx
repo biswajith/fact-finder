@@ -1,5 +1,5 @@
 import { useConflicts } from '../api/conflictQueries';
-import { ConflictCard } from '../conflicts/ConflictCard';
+import { ConflictAsk } from '../conflicts/ConflictAsk';
 import type { ChatMessage, ToolStep } from '../lib/chatEvents';
 import { planOf } from '../lib/planView';
 import { docLabels } from '../lib/factsView';
@@ -19,7 +19,7 @@ export function ConflictRefs({ ids }: { ids: string[] }) {
     <>
       {ids.map((id) => {
         const c = conflicts.data?.find((x) => x.id === id);
-        return c ? <ConflictCard key={id} bid={bid.bid_id} c={c} labels={labels} link /> : <div key={id} className={styles.small}>Conflict {id}{conflicts.isPending ? '' : ' is not available.'}</div>;
+        return c ? <ConflictAsk key={id} bid={bid.bid_id} c={c} labels={labels} link /> : <div key={id} className={styles.small}>Conflict {id}{conflicts.isPending ? '' : ' is not available.'}</div>;
       })}
     </>
   );

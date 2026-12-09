@@ -146,10 +146,16 @@ The chat's outline card links here ("Open the outline page"). The words are in `
 ### Conflicts
 
 One list across the origins `check`, `xref`, `relate`, `ladder`, `pair`, `key`, `consistency` and `raised`
-(`domain/facts.py:ConflictOrigin`), filtered by origin and status (open, resolved). Each card gives the reason in words, the facts
-involved, each option with a line saying what choosing it changes, and a box to answer in your own words. A resolved conflict can be
-reopened, which takes its changes back.
-
+(`domain/facts.py:ConflictOrigin`), filtered by origin and status (open, resolved). Each conflict is a `ConflictAsk` card
+(`conflicts/ConflictAsk.tsx`, also drawn in the chat for a conflict the chat raised, with an "Open in Conflicts" link). It shows the
+question, the reason in words, where each fact is stated (document, page, the quoted fact, who said it), and one toggle per answer with
+a line on what it changes. Several answers may be picked; "Ask the buyer" stands alone (picking it clears the others and picking
+another clears it). A toggle that would clash with a pick already made says so under it (the server's `clashes`). Answer sends the
+picks and/or the own-words box to `POST .../answer`; it is on once something is picked or written and the picks do not clash. When
+they clash, the card says why and records nothing (the "Talk it through in the chat" hand-over is not built yet: no button). A 400 or
+409 sentence from the server shows under the card. "Ask the buyer" keeps the conflict open, tagged "Asked the buyer". A resolved
+conflict can be reopened ("Reopen"), which takes its changes back. The logic is in `lib/conflictsView.ts`. The chat's own question
+card (`AskCard`) is unchanged.
 ### Values
 
 One row for each key, grouped by the thing it is about: the current value with its status (`auto_resolved`, `needs_review`,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, filterConflicts, isOpen, leadOf, openCount, originCounts, originLabel } from './conflictsView';
+import { answerOf, answerState, askedTag, clashBetween, filterConflicts, isOpen, leadOf, openCount, originCounts, originLabel, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -42,5 +42,43 @@ describe('words', () => {
   it("leads with what was found, else with what this kind of conflict is", () => {
     expect(leadOf({ description: 'Two dates.', meaning: 'Facts differ.' })).toBe('Two dates.');
     expect(leadOf({ description: '', meaning: 'Facts differ.' })).toBe('Facts differ.');
+  });
+});
+
+describe('the ask card', () => {
+  const ask = {
+    options: [{ label: 'Keep A' }, { label: 'Use B' }, { label: 'Use C' }, { label: 'Ask the buyer' }],
+    exclusive: [3],
+    clashes: [{ a: 0, b: 1, why: 'keep', reason: 'one keeps' }, { a: 0, b: 3, why: 'ask', reason: 'asks' }, { a: 1, b: 3, why: 'ask', reason: 'asks' }, { a: 2, b: 3, why: 'ask', reason: 'asks' }, { a: 1, b: 2, why: 'same', reason: 'same fact' }],
+    status: 'open',
+  } as unknown as Conflict;
+
+  it('lets several be picked, and Ask the buyer stand alone', () => {
+    expect(togglePick(ask, [1], 2)).toEqual([1, 2]);
+    expect(togglePick(ask, [1, 2], 3)).toEqual([3]);
+    expect(togglePick(ask, [3], 1)).toEqual([1]);
+    expect(togglePick(ask, [1, 2], 1)).toEqual([2]);
+  });
+
+  it('says what a toggle would clash with before it is picked', () => {
+    expect(wouldClash(ask, [1], 0)).toBe('Keep A and Use B: one keeps');
+    expect(wouldClash(ask, [0], 2)).toBe('');
+    expect(wouldClash(ask, [1], 3)).toBe('');
+    expect(clashBetween(ask, 1, 0)?.why).toBe('keep');
+  });
+
+  it('enables Answer for picks or words, and not for a clash', () => {
+    expect(answerState(ask, [], '  ').canAnswer).toBe(false);
+    expect(answerState(ask, [], 'own words').canAnswer).toBe(true);
+    expect(answerState(ask, [2], '').canAnswer).toBe(true);
+    const s = answerState(ask, [0, 1], 'words');
+    expect(s).toEqual({ canAnswer: false, talkItThrough: true, clash: 'Keep A and Use B: one keeps' });
+    expect(answerState(ask, [1, 2], '').clash).toBe('Use B and Use C: same fact');
+  });
+
+  it('tags an asked conflict only while it is open', () => {
+    expect(askedTag({ asked: { label: 'Ask the buyer' }, status: 'open' })).toBe('Asked the buyer');
+    expect(askedTag({ asked: { label: 'x' }, status: 'resolved' })).toBe('');
+    expect(askedTag({ asked: null, status: 'open' })).toBe('');
   });
 });
