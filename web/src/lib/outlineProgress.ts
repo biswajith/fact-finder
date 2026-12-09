@@ -5,30 +5,25 @@
 /** Lines that arrived together: before any head, or under one step. */
 export interface LineGroup { lines: string[] }
 
-export interface OutlineStep extends LineGroup { k: number; n: number; name: string; state: 'done' | 'current' }
+export interface OutlineStep extends LineGroup { k: number; n: number; name: string }
 
 export interface OutlineProgress {
   /** Lines before the first head: all of them when the run says no heads (a change or an answer). */
   before: LineGroup;
   steps: OutlineStep[];
-  /** The steps not reached yet, as their numbers, while the tool runs and a head said how many there are. */
-  ahead: { k: number; n: number }[];
 }
 
 const STEP = /^Step (\d+) of (\d+): (.+)$/;
 
-/** The steps of a run from its lines. `running` is whether the tool still works: then the last step is the current one. */
-export function outlineProgress(texts: string[], running: boolean): OutlineProgress {
+/** The steps of a run from its lines. */
+export function outlineProgress(texts: string[]): OutlineProgress {
   const before: LineGroup = { lines: [] };
   const steps: OutlineStep[] = [];
   for (const raw of texts) {
     const text = raw.trim();
     const step = STEP.exec(text);
-    if (step) steps.push({ lines: [], k: Number(step[1]), n: Number(step[2]), name: step[3].trim(), state: 'done' });
+    if (step) steps.push({ lines: [], k: Number(step[1]), n: Number(step[2]), name: step[3].trim() });
     else if (text) (steps[steps.length - 1] ?? before).lines.push(text);
   }
-  const last = steps[steps.length - 1];
-  if (last && running) last.state = 'current';
-  const ahead = last && running ? Array.from({ length: Math.max(0, last.n - last.k) }, (_, i) => ({ k: last.k + i + 1, n: last.n })) : [];
-  return { before, steps, ahead };
+  return { before, steps };
 }

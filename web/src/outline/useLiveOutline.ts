@@ -39,7 +39,7 @@ export function stepLine(p: OutlineProgress): string {
 const totalOf = (c: BuildCounts | null | undefined): number => (c ? c.requirements + c.gates + c.criteria + c.rules : 0);
 
 export function runOf(pending: Pending): Run {
-  const progress = outlineProgress(pending.progress.map((l) => l.text), currentLine(pending) !== null);
+  const progress = outlineProgress(pending.progress.map((l) => l.text));
   const draft = pending.build;
   const findings = draft?.findings ?? [];
   const c = draft?.counts;

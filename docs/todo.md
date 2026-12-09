@@ -281,6 +281,8 @@ Order: M1, then M2 (M2's part tiles show M1's sub-section counts), then M3 after
 
 ### M1. Sub-sections on the outline page
 
+Done 2026-12-09 (dc52898), with the mock's choices: mentioned items stay in their groups; numbering by part.
+
 Problem: the outline makes sub-sections (DECISIONS 51: they are the only structure added inside the buyer's parts; on
 Durham's outline of 2026-12-08, 6 of 14 parts are split), but the page shows them only as a "Split into" block of label
 codes at the bottom of a part. The owner had never seen them.
@@ -307,6 +309,10 @@ codes at the bottom of a part. The owner had never seen them.
      part ("9.1"). Alternative: keep the buyer's numbers when the title has them.
 
 ### M2. A visual progress screen while the outline is made
+
+Done 2026-12-09. The real tool checks before it plans, so the track reads Read, Find parts, Place items, Check, Plan.
+The lanes go two across when the pane is narrow (chat open). `web/e2e/outline-live.spec.ts` still asserts the old text
+view (Now, Progress list, Checks list items): update it when e2e is picked up again.
 
 Problem: the run view (`outline/DraftingView.tsx`) is a wall of text: numbered steps with lines under them, a thin bar,
 and a list of checks.

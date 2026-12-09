@@ -124,13 +124,6 @@ function withFinding(d: OutlineDraft, e: Extract<BuildEvent, { kind: 'finding' }
   return { ...d, findings, changed: { items: [], parts: [] } };
 }
 
-/** "198 requirements · 10 pass/fail conditions · 32 scoring criteria · 34 rules on submission and layout". */
-export function countsLine(c: BuildCounts): string {
-  const n = (k: number, one: string, many: string) => `${k} ${k === 1 ? one : many}`;
-  return [n(c.requirements, 'requirement', 'requirements'), n(c.gates, 'pass/fail condition', 'pass/fail conditions'),
-    n(c.criteria, 'scoring criterion', 'scoring criteria'), n(c.rules, 'rule on submission and layout', 'rules on submission and layout')].join(' · ');
-}
-
 /** The items of each place outside the parts. An item whose part is gone (a fix removed or merged it) waits under "not placed" until its
  *  next placement arrives. */
 export function outsideItems(d: OutlineDraft): Record<Exclude<BuildWhere, 'part'>, BuildItem[]> {

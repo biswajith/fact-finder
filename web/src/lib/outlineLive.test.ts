@@ -157,7 +157,7 @@ describe('the marks of a change', () => {
 
 describe('what the run says about itself', () => {
   it('knows a full make by its steps, and the stage by the head of the latest one', () => {
-    const p = (texts: string[]) => runFacts(outlineProgress(texts, true));
+    const p = (texts: string[]) => runFacts(outlineProgress(texts));
     expect(p([])).toEqual({ full: false, phase: '' });
     expect(p(['Placed 3 items'])).toEqual({ full: false, phase: '' });
     expect(p(['Step 1 of 6: Reading what the buyer asks for'])).toEqual({ full: true, phase: 'read' });

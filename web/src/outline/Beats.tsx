@@ -7,9 +7,9 @@ import styles from './drafting.module.css';
 
 export const Spin = () => <i className={styles.spin} aria-hidden="true" />;
 
-/** A beat's name as a chip: what stage the fix is in; a spinner while it is still going on. */
-export function BeatChip({ stage, live }: { stage: Stage; live?: boolean }) {
-  return <span className={styles.chip} data-stage={stage}>{live && <Spin />}{BEAT_NAME[stage]}</span>;
+/** A beat's name as a chip: what stage the fix is in. */
+export function BeatChip({ stage }: { stage: Stage }) {
+  return <span className={styles.chip} data-stage={stage}>{BEAT_NAME[stage]}</span>;
 }
 
 /** Words with each part's title in them as a link that opens the part. */

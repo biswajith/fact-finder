@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { OutlinePlan } from '../api/types';
 import {
-  applyBuild, beatLine, countsLine, currentFinding, emptyDraft, lastBeat, outsideItems,
+  applyBuild, beatLine, currentFinding, emptyDraft, lastBeat, outsideItems,
   type BuildItem, type BuildPart, type OutlineDraft,
 } from './outlineBuild';
 
@@ -93,12 +93,5 @@ describe('the beats of a finding', () => {
     expect(beatLine({ stage: 'fixed', text: 'Moved R2' })).toBe('Fixed: Moved R2');
     expect(beatLine({ stage: 'found', text: 'R2 asks' })).toBe('R2 asks');
     expect(currentFinding(run([find('fixed', ['x'])]).findings)).toBeUndefined();
-  });
-});
-
-describe('the words of the draft', () => {
-  it('counts what the buyer asks for, one or many', () => {
-    expect(countsLine({ requirements: 198, gates: 10, criteria: 32, rules: 34 })).toBe('198 requirements · 10 pass/fail conditions · 32 scoring criteria · 34 rules on submission and layout');
-    expect(countsLine({ requirements: 1, gates: 1, criteria: 1, rules: 1 })).toBe('1 requirement · 1 pass/fail condition · 1 scoring criterion · 1 rule on submission and layout');
   });
 });
