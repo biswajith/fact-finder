@@ -3,7 +3,7 @@
 Everything still open, in one list (merged 2026-12-09 from the chat list, the Overview list and the list of the other
 machine's changes). Items keep their letters: F (changes made on the other machine), C (chat).
 
-## Open: changes made on the other machine (F1 to F10)
+## Open: changes made on the other machine (F1 to F13)
 
 Work done in another copy of this app (the "fact-finder" folder on the owner's Mac, started from main at d925787) and
 described in its change log (`fact-finder-changes.html`, seen as photos, 2026-12-09). None of it is on GitHub, and it will not be pushed:
@@ -134,6 +134,40 @@ facts (ACTING tools).
   which asks the user what they want to do next (the owner, 2026-12-09).
 - Also wanted (the owner, 2026-12-09): the card has a detailed description; the user may pick more than one answer; the
   Overview cards change after the answer.
+
+### F11. Appendices as parts of the outline
+
+- Problem: "add Appendices A, B and C to the outline" failed; two rules refused it.
+
+| Rule | Why it refused | Change |
+| --- | --- | --- |
+| `returned_as` labels | The model put the appendices under H labels, or reused P1, P6, P7. Only P labels are valid. | `structure-system.md`: `returned_as` takes P labels only. A form or appendix with an H or T ref is a part of its own, marked proposed, with an empty `from`. |
+| Heading rule (DECISIONS 51 there) | A proposed part titled like a buyer heading is refused; "Appendix A. Bidder Response Summary" is a heading. | `shaping.py`: a proposed part of kind `form`, `attachment` or `table` is exempt. A section is still refused. |
+
+- Result there: the outline had S1–S10 plus Appendices A, B and C (18, 2 and 1 items). Trial structure calls: 4 of 4
+  failed before, 6 of 6 passed after. The owner approved the rule change.
+- Side effect seen there: the repair step merged away 2 proposed parts ("Service levels response table", "Cost
+  category"). Check this here.
+
+### F12. "Response outline" card on the Overview
+
+- Problem: the outline card on the Overview was written from facts, so it did not match the outline in the chat.
+- New widget shape `outline`: code reads the latest stored outline; no model writes the card, so it cannot differ from the
+  outline.
+- The card shows the parts in order, the item count of each, a "proposed" tag, the date the outline was made, and a note
+  when the bid changed after that date. A link opens the Outline page.
+- Its menu has Hide and "Remove from this bid"; no Write, Edit or "How this is made".
+- Chat action `add_outline` (on `change_overview`) adds the card, or shows it again if hidden; refused when no outline
+  exists.
+- Files there: `web/src/overview/OutlineCard.tsx`, `summaries/widgets.py` (`SHAPES`, `COUNTED`), `widget_service.py`,
+  `api/wire.py` `WidgetOutlineView`, `chat/tools_overview.py`; test `tests/outline/test_outline_card.py`.
+- Note: this is a code-drawn card with its own component, an exception to F8's "fully dynamic" rule. It mirrors stored
+  data rather than a model's answer; confirm with the owner when F8 is built.
+
+### F13. Outline and matrix take their model from the widget service
+
+The outline and matrix code took its model from `svc.summaries`. That service goes with F6, so the code takes the model
+from `svc.widgets` instead. Behaviour is the same. Do it as part of F6.
 
 ## Open: chat (C)
 
