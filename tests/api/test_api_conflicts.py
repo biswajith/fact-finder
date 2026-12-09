@@ -16,12 +16,13 @@ async def c(app):
 
 async def test_list(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
-    assert q["id"] == "q:f_q1" and q["status"] == "open" and q["resolution"] is None and len(q["options"]) == 2
+    assert q["id"] == "q:f_q1" and q["status"] == "open" and q["resolution"] is None and len(q["options"]) == 3
     assert (q["origin"], q["kind"], q["title"]) == ("check", "source", "Due date is given twice")
     assert q["fact_ids"] == ["f_q1", "f_d1"]
     assert [(o["label"], o["text"]) for o in q["options"]] == [("Page 1: Schedule", "Bids are due March 3."),
-                                                                ("Page 5: Term", "Bids are due March 5.")]
-    assert all(o["question"] is False and o["changes"] == [] for o in q["options"])
+                                                                ("Page 5: Term", "Bids are due March 5."),
+                                                                ("Ask the buyer", "")]
+    assert [o["question"] for o in q["options"]] == [False, False, True] and all(o["changes"] == [] for o in q["options"])
 
 
 async def test_answer_with_an_option(c):
@@ -87,7 +88,8 @@ async def test_a_resolution_tells_the_card_runner_that_the_bid_changed(c, app, m
 async def test_the_server_words_each_option_and_the_origin(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
     assert q["meaning"] == "One document contradicts itself."
-    assert {o["effect"] for o in q["options"]} == {"Closes the conflict. Both facts stay as they are."}
+    assert {o["effect"] for o in q["options"]} == {
+        "Closes the conflict. Both facts stay as they are.", "Changes nothing. The conflict stays open as a question for the buyer."}
 
 
 async def test_every_conflict_says_who_said_each_of_its_facts(c):
@@ -103,10 +105,10 @@ async def test_every_conflict_says_who_said_each_of_its_facts(c):
 
 async def test_the_view_has_a_question_sources_clashes_and_no_answer_yet(c):
     [q] = (await c.get(f"{BID}/conflicts")).json()
-    assert q["question"] == "Which of these is right?" and q["exclusive"] == [] and q["asked"] is None and q["picks"] == []
+    assert q["question"] == "Which of these is right?" and q["exclusive"] == [2] and q["asked"] is None and q["picks"] == []
     assert [(s["fact_id"], s["doc_label"], s["page"], s["said"]) for s in q["sources"]] == [("f_q1", "doc", "1", ""), ("f_d1", "doc", "1", "")]
     assert all(s["text"] for s in q["sources"]) and q["run"] is None
-    assert [(x["a"], x["b"], x["why"]) for x in q["clashes"]] == [(0, 1, "source")]  # one citation can win
+    assert [(x["a"], x["b"], x["why"]) for x in q["clashes"]] == [(0, 1, "source"), (0, 2, "ask"), (1, 2, "ask")]  # one citation can win; Ask the buyer stands alone
     assert q["clashes"][0]["reason"] == "Only one of these facts can be right."
 
 
@@ -137,7 +139,7 @@ async def test_answer_that_clashes_is_a_409_with_the_pairs_and_writes_nothing(c)
 async def test_answer_errors(c):
     assert (await c.post(f"{Q}/answer", json={})).json() == {"detail": "choose an option or give a custom answer"}
     assert (await c.post(f"{Q}/answer", json={"options": [], "text": " "})).status_code == 400
-    assert (await c.post(f"{Q}/answer", json={"options": [2]})).json() == {"detail": "option must be between 0 and 1"}
+    assert (await c.post(f"{Q}/answer", json={"options": [3]})).json() == {"detail": "option must be between 0 and 2"}
     assert (await c.post(f"{Q}/answer", json={"options": [-1]})).status_code == 400
     assert (await c.post(f"{Q}/answer", json={"options": [1, 1]})).json() == {"detail": "an option was given twice"}
     assert (await c.post(f"{Q}/answer", json={"options": ["x"]})).status_code == 400

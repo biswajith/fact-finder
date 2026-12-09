@@ -279,11 +279,14 @@ class _Replay:
         chosen = picked[0] if picked else None
         opts = rec_list(c.get("options"))
         label, said = _choice(c, picked, text(f, "text"))
-        c["status"] = "resolved"
         answer: Rec = {"option": chosen, "label": label, "text": said, "at": e["at"]}
         if len(picked) > 1:
             answer["options"] = as_list(picked)
-        c["resolution"] = answer
+        if _asks_buyer(c, picked):
+            c["status"], c["resolution"], c["asked"] = "open", None, answer
+            return
+        c["status"], c["resolution"] = "resolved", answer
+        c.pop("asked", None)
         ids = strs(c, "fact_ids")
         if ids[0] in self.facts:
             self.facts[ids[0]]["resolution"] = {"conflict_id": c["id"], "label": label, "text": said, "at": e["at"]}

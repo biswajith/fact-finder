@@ -359,12 +359,15 @@ class Ledger:
             for fid in named:
                 if state.get(fid) is None:
                     raise NotFound(f"no fact {fid}")
+            if text(opt, "label").casefold() == words.ASK_LABEL.casefold():
+                raise BadRequest(f'"{words.ASK_LABEL}" is added to every conflict: leave it out of the options')
             out.append(opt)
-        return out
+        return [*out, {"label": words.ASK_LABEL, "text": "", "citation": None, "changes": [], "question": True}]
 
     def raise_conflict(self, title: Json, description: Json, fact_ids: Json, *, options: Json, source: str = "chat",
                        origin: str = "raised") -> Rec:
-        """A conflict between facts, with the options a person may choose; each option carries the changes it makes."""
+        """A conflict between facts, with the options a person may choose; each option carries the changes it makes. "Ask the
+        buyer" is added after them."""
         with self.lock:
             if not isinstance(title, str) or not title.strip():
                 raise BadRequest("title must not be empty")

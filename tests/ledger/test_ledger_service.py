@@ -141,7 +141,7 @@ def test_resolve_errors_and_reopen(ws):
     with pytest.raises(NotFound):
         ws.resolve("q:nope", option=0)
     with pytest.raises(BadRequest):
-        ws.resolve("q:f_q1", option=2)
+        ws.resolve("q:f_q1", option=3)
     with pytest.raises(BadRequest):
         ws.resolve("q:f_q1", option=-1)
     with pytest.raises(BadRequest):

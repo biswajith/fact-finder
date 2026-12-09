@@ -39,7 +39,7 @@ def test_no_log_gives_base_facts_and_source_conflict(ws):
     assert c["id"] == "q:f_q1" and c["kind"] == "source" and c["status"] == "open"
     assert c["title"] == "Due date is given twice"
     assert c["fact_ids"] == ["f_q1", "f_d1"]
-    assert [o["label"] for o in c["options"]] == ["Page 1: Schedule", "Page 5: Term"]
+    assert [o["label"] for o in c["options"]] == ["Page 1: Schedule", "Page 5: Term", "Ask the buyer"]
     assert c["options"][1]["citation"] == {"id": "p5.1", "page": 5, "page_label": "5", "section": "Term"}
     assert not ws.bid.paths.ledger.exists()  # reading creates nothing
 

@@ -259,6 +259,20 @@ async def test_conflict_tools(ws, svc):
     assert "pin" not in SYSTEM_PROMPT.lower()
 
 
+async def test_a_raised_conflict_offers_ask_the_buyer_and_the_chat_may_choose_it(ws, svc):
+    ctx = ctx_of(ws, svc)
+    two = [{"label": "A", "text": "a"}, {"label": "B", "text": "b"}]
+    made = await use(ctx, "raise_conflict", title="T", description="d", fact_ids=["f_d1"], options=two)
+    [listed] = [c for c in (await use(ctx, "list_conflicts", status="open"))["conflicts"] if c["conflict_id"] == made["conflict_id"]]
+    assert [o["label"] for o in listed["options"]][-1] == "Ask the buyer" and listed["asked"] is None
+    with pytest.raises(Exception, match="added to every conflict"):
+        await use(ctx, "raise_conflict", title="T", description="d", fact_ids=["f_d1"], options=[*two, {"label": "Ask the buyer"}])
+    r = await use(ctx, "resolve_conflict", conflict_id=made["conflict_id"], option=2)
+    assert r["status"] == "open" and r["resolution"] is None and r["asked"]["label"] == "Ask the buyer" and "stays open" in r["note"]
+    [after] = [c for c in (await use(ctx, "list_conflicts", status="open"))["conflicts"] if c["conflict_id"] == made["conflict_id"]]
+    assert after["asked"]["option"] == 2
+
+
 async def test_add_delete_restore_tools(ws, svc):
     ctx = ctx_of(with_unit(ws), svc)
     added = (await use(ctx, "add_fact", category="R", text="Must have ISO cert", flags=["mandatory"], citation_ids=[UNIT]))["fact"]

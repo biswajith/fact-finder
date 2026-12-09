@@ -62,7 +62,7 @@ async def test_a_likely_contradiction_raises_a_conflict_with_working_options(ws)
     assert len(result.conflict_ids) == 1 and result.call["input_tokens"] == 300 and result.call["model"] == "gpt-6-luna"
     c = ws.state().conflict(result.conflict_ids[0])
     assert c["status"] == "open" and c["fact_ids"] == [new["fact_id"], "f_d1"] and "92% likely" in c["description"]
-    assert [len(o["changes"]) for o in c["options"]] == [1, 1, 0]  # every option does what it says
+    assert [len(o["changes"]) for o in c["options"]] == [1, 1, 0, 0]  # every option does what it says
     q = fake.requests[0]
     assert q["input"][0] == "NEW: The buyer moved the bid deadline to March 20"
     assert any("Bids due March 3" in x for x in q["questions"].values())
@@ -157,6 +157,17 @@ async def test_screen_edit_raises_a_conflict_whose_options_work(ws):
     edited = ws.edit_fact("f_d1", {"text": "Bids due March 20"}, "", source="ui")
     result = await run_check(ws, edited, "ui", kind="edited", checker=ConsistencyChecker(client=FakePredicates({"Email bids by March 3": 0.9})))
     c = ws.state().conflict(result.conflict_ids[0])
-    assert c["title"].startswith("Edited fact") and [len(o["changes"]) for o in c["options"]] == [1, 0]
+    assert c["title"].startswith("Edited fact") and [len(o["changes"]) for o in c["options"]] == [1, 0, 0]
     ws.resolve(c["id"], option=0)
     assert "replaced" in ws.state().get(other["fact_id"])["flags"]
+
+
+@pytest.mark.parametrize("kind", ["added", "edited"])
+async def test_a_consistency_conflict_offers_ask_the_buyer_once_and_it_changes_nothing(ws, kind):
+    new = added(ws, "The buyer moved the bid deadline to March 20")
+    result = await run_check(ws, new, kind=kind, checker=ConsistencyChecker(client=FakePredicates({"Bids due March 3": 0.92})))
+    c = ws.state().conflict(result.conflict_ids[0])
+    assert [o["label"] for o in c["options"]].count("Ask the buyer") == 1 and c["options"][-1]["question"] is True
+    asked = ws.resolve(c["id"], option=len(c["options"]) - 1)
+    assert asked["status"] == "open" and asked["asked"]["label"] == "Ask the buyer"
+    assert "replaced" not in ws.state().get("f_d1")["flags"] and not ws.state().get(new["fact_id"])["deleted"]

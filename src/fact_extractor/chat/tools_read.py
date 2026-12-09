@@ -424,7 +424,8 @@ def conflict_view(c: Rec) -> Rec:
                             "effect": words.option_effect(o)}
                            for i, o in enumerate(rec_list(c["options"]))]
     return {"conflict_id": c["id"], "kind": c["kind"], "title": c["title"], "description": c["description"],
-            "fact_ids": c["fact_ids"], "status": c["status"], "resolution": c["resolution"], "options": options}
+            "fact_ids": c["fact_ids"], "status": c["status"], "resolution": c["resolution"], "asked": c.get("asked"),
+            "options": options}
 
 
 async def list_conflicts_tool(ctx: Ctx, a: ListConflictsArgs) -> Rec:

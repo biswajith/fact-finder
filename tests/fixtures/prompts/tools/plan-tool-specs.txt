@@ -392,7 +392,7 @@
   "type": "function",
   "function": {
    "name": "raise_conflict",
-   "description": "Record a conflict for the customer to choose from. Use it when facts disagree, or when a correction could apply to several facts in ways that differ. Each option lists the changes it would make if chosen, and its changes must do everything its text says: an option that adds, qualifies or notes something carries that as a change (edit the fact's text or note). An option with no changes leaves every fact exactly as it is.",
+   "description": "Record a conflict for the customer to choose from. Use it when facts disagree, or when a correction could apply to several facts in ways that differ. Each option lists the changes it would make if chosen, and its changes must do everything its text says: an option that adds, qualifies or notes something carries that as a change (edit the fact's text or note). An option with no changes leaves every fact exactly as it is. Give the choices only: \"Ask the buyer\" is added to every conflict as its last option, and giving it yourself is refused.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -517,7 +517,7 @@
   "type": "function",
   "function": {
    "name": "resolve_conflict",
-   "description": "Resolve a conflict. Only when the customer has stated the choice in this conversation.",
+   "description": "Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option \"Ask the buyer\", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked.",
    "parameters": {
     "type": "object",
     "properties": {

@@ -1,1 +1,1 @@
-Resolve a conflict. Only when the customer has stated the choice in this conversation.
+Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option "Ask the buyer", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked.

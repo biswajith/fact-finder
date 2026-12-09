@@ -23,12 +23,14 @@ from __future__ import annotations
 from collections.abc import Iterable, Mapping, Sequence
 
 from ..domain import ids as _ids
+from ..domain import words
 from ..domain.facts import Conflict, ConflictOption, ConflictOrigin
 from ..domain.records import Rec, flag, items, rec_list, text
 from ..domain.types import ConflictId, FactId, Json
 
 DOCUMENT_ORIGINS: tuple[ConflictOrigin, ...] = ("ladder", "pair", "key", "team")  # derived by the build, with `d:` IDs
 CUSTOM_LABEL = "Custom answer"
+ASK_LABEL = words.ASK_LABEL
 
 
 def option(label: str, text: str = "", changes: Sequence[Mapping[str, Json]] = (), *, question: bool = False) -> ConflictOption:
@@ -78,11 +80,12 @@ def source_origin(fact: Mapping[str, Json]) -> ConflictOrigin:
 
 
 def source_conflict(fact: Mapping[str, Json], linked: Iterable[str]) -> Conflict:
-    """The contradiction a Q fact states: one option for each place it cites, none of which changes anything."""
+    """The contradiction a Q fact states: one option for each place it cites, none of which changes anything, and Ask the buyer."""
     opts = []
     for c in rec_list(fact.get("citations")):
         cite: Rec = {k: c.get(k) for k in ("id", "page", "page_label", "section")}
         opts.append(ConflictOption(f"Page {text(c, 'page_label')}: {text(c, 'section')}", (), text(c, "text"), cite))
+    opts.append(option(ASK_LABEL, question=True))
     fid = text(fact, "fact_id")
     return Conflict(source_id(fid), source_origin(fact), "source", text(fact, "text"),
                     (FactId(fid), *(FactId(i) for i in linked)), tuple(opts), description="The document contradicts itself.")

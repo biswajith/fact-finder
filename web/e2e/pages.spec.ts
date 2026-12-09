@@ -112,24 +112,26 @@ test('a value is set with a reason, and it shows as set by you', async ({ page, 
   await undoValue(request, 'durham', 'meter-to-cash-module.users');  // Durham keeps the value it had
 });
 
-test('a conflict is resolved with an option, shown as resolved, and reopened', async ({ page, request }) => {
-  type Conflict = { id: string; title: string; status: string; options: { effect: string; question: boolean; changes: unknown[] }[] };
+test('a conflict is answered with an option, shown as resolved, and reopened', async ({ page, request }) => {
+  type Conflict = { id: string; title: string; status: string; options: { label: string; effect: string; question: boolean; citation: unknown; changes: unknown[] }[] };
   const conflicts = (await (await request.get('/api/bids/durham/conflicts')).json()) as Conflict[];
-  // an open conflict with one plain option that changes no fact, so choosing it leaves the facts alone
-  const c = conflicts.find((x) => x.status === 'open' && x.options.length === 1 && !x.options[0].question && x.options[0].changes.length === 0)!;
-  const title = c.title;
+  // an open conflict whose first option keeps both facts as they are, so answering it starts no run and leaves the facts alone
+  const c = conflicts.find((x) => x.status === 'open' && !x.options[0].question && !x.options[0].citation && x.options[0].changes.length === 0)!;
+  const { title } = c;
+  const [keep] = c.options;
   await page.goto('/bids/durham/conflicts');
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
   const card = page.getByRole('article', { name: title });
   // the server's words for what the option changes
-  await expect(card.getByText(c.options[0].effect)).toBeVisible();
-  await card.getByRole('button', { name: 'Choose' }).click();
+  await expect(card.getByText(keep.effect, { exact: true }).first()).toBeVisible();
+  await card.getByRole('switch', { name: keep.label }).check();
+  await card.getByRole('button', { name: 'Answer' }).click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list
 
   await page.getByRole('button', { name: /Status/ }).click();
   await page.getByRole('option', { name: 'Resolved' }).click();
   const resolved = page.getByRole('article').filter({ has: page.getByRole('heading', { name: title }) });
-  await expect(resolved).toContainText('Resolved:');
+  await expect(resolved).toContainText(`Resolved: ${keep.label}`);
   await resolved.getByRole('button', { name: 'Reopen' }).click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0);
 });
@@ -170,7 +172,7 @@ test('a choice on a conflict says what it changed', async ({ page, request }) =>
   const option = c.options.findIndex((o) => o.changes.length);
   const undoneBefore = ((await (await request.get('/api/bids/durham/changes')).json()) as Row[])
     .filter((r) => r.op === 'resolve' && r.conflict_id === c.id && r.undone).length;  // earlier runs chose it too
-  expect((await request.post(`/api/bids/durham/conflicts/${encodeURIComponent(c.id)}/resolve`, { data: { option } })).ok()).toBeTruthy();
+  expect((await request.post(`/api/bids/durham/conflicts/${encodeURIComponent(c.id)}/answer`, { data: { options: [option] } })).ok()).toBeTruthy();
 
   await page.goto('/bids/durham/changes');
   const choices = page.getByRole('listitem', { name: /^Resolved a conflict/ }).filter({ hasText: c.title });

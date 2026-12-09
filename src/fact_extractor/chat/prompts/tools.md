@@ -56,10 +56,10 @@ Bring a changed or deleted fact back to its extracted value.
 List conflicts with their options, optionally only open or resolved ones.
 
 ## RAISE_CONFLICT
-Record a conflict for the customer to choose from. Use it when facts disagree, or when a correction could apply to several facts in ways that differ. Each option lists the changes it would make if chosen, and its changes must do everything its text says: an option that adds, qualifies or notes something carries that as a change (edit the fact's text or note). An option with no changes leaves every fact exactly as it is.
+Record a conflict for the customer to choose from. Use it when facts disagree, or when a correction could apply to several facts in ways that differ. Each option lists the changes it would make if chosen, and its changes must do everything its text says: an option that adds, qualifies or notes something carries that as a change (edit the fact's text or note). An option with no changes leaves every fact exactly as it is. Give the choices only: "Ask the buyer" is added to every conflict as its last option, and giving it yourself is refused.
 
 ## RESOLVE_CONFLICT
-Resolve a conflict. Only when the customer has stated the choice in this conversation.
+Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option "Ask the buyer", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked.
 
 ## GET_MATRIX
 Read the compliance matrix: the buyer's requirements the proposal must answer, one row each, and where in the proposal each is answered. It gives the places (codes such as P1 for a part of the proposal, W1 for a whole volume, ALL for the whole proposal, NONE for answered nowhere in it), the counts, and the rows: id, ref (the buyer's ID or the RFP section), text, from (RFP section and page), places (codes), status (confirmed by a person; cited, the model pointed to the RFP's words; suggested), and the team's answer and comment. show picks the rows: matrix (the default), unchecked (places no person confirmed), outside, unplaced, excluded (marked not a requirement); query names rows by the buyer's IDs (several at once: M-1 M-2 M-3) or else by words, all of which a row must hold; place keeps the rows placed there. When it says the matrix is not drafted, tell the customer to draft it on the Compliance matrix page.

@@ -986,6 +986,7 @@ def as_replayed_now(stored: dict) -> dict:
     for c in out["conflicts"]:
         c["origin"] = {"source": "check", "document": "ladder", "raised": "raised"}[c["kind"]]
     with_labels(out["conflicts"])
+    with_ask_the_buyer(out)
     shown = {**KEY_CONFLICT, "note": "", "acknowledged": ""}
     at = sum(c["status"] == "open" for c in out["conflicts"])
     out["conflicts"].insert(at, shown)
@@ -994,6 +995,20 @@ def as_replayed_now(stored: dict) -> dict:
     with_several_in_one_document(out)
     with_value_history(out)
     return out
+
+
+ASK_THE_BUYER = {"label": "Ask the buyer", "text": "", "citation": None, "changes": [], "question": True}
+
+
+def with_ask_the_buyer(out: dict) -> None:
+    """Every conflict offers "Ask the buyer" as its last option (DECISIONS 9.54): the contradictions of a document and the
+    conflicts the chat raised, in the view and in the `raise` entries that hold them."""
+    for c in out["conflicts"]:
+        if c["kind"] in ("source", "raised"):
+            c["options"].append(dict(ASK_THE_BUYER))
+    for row in [*out["ledger"], *out["changes"]]:
+        if row["op"] == "raise":
+            row["fields"]["options"].append(dict(ASK_THE_BUYER))
 
 
 def with_choice_tags(out: dict) -> None:
@@ -1148,6 +1163,12 @@ _REVIEW_WORDS = (
      "it with resolve_conflict on the conflict named under under_review, or by setting that same value again, which keeps the "
      "team's); several when one buyer document gives the key a value per thing it names (no single value: listed, not a "
      "dispute)), what the other"),
+    ("An option with no changes leaves every fact exactly as it is.",
+     "An option with no changes leaves every fact exactly as it is. Give the choices only: \\\"Ask the buyer\\\" is added to every "
+     "conflict as its last option, and giving it yourself is refused."),
+    ("Resolve a conflict. Only when the customer has stated the choice in this conversation.",
+     "Resolve a conflict. Only when the customer has stated the choice in this conversation. Every conflict has an option "
+     "\\\"Ask the buyer\\\", shown by list_conflicts: choosing it changes nothing and leaves the conflict open, marked asked."),
     ("asks for that record to be changed.\\n14.",
      "asks for that record to be changed. A value under review is settled by resolve_conflict on its conflict.\\n14."),
 )

@@ -38,6 +38,7 @@ CLASH_REASON: dict[str, str] = {
     "keep": "One keeps everything as it is, the other changes something.",
     "same": "Both change the same fact or value, in different ways.",
 }
+ASK_LABEL = "Ask the buyer"  # the option every conflict offers; it stands alone
 ASK_EFFECT = "Changes nothing. The conflict stays open as a question for the buyer."
 KEEP_EFFECT = "Closes the conflict. Both facts stay as they are."
 
