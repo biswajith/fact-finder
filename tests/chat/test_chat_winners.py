@@ -32,7 +32,7 @@ async def test_a_replaced_fact_in_a_lookup_has_its_winner_followed_before_the_pl
     follow = model.chat_calls[1]
     assert follow.tools == () and follow.effort == "low"  # reasoning, no tools (DECISIONS 9.4)
     asked = follow.messages[-1]["content"]
-    assert asked.startswith(f"The question: {QUESTION}") and f"Won: Contacting anyone but the named contact" in asked
+    assert asked.startswith(f"The question: {QUESTION}") and "Won: Contacting anyone but the named contact" in asked
     planner = model.seen[2]  # the planner's next round sees the search and the note
     found = [m for m in planner if m["role"] == "tool"][-1]["content"]
     assert '"query": "Who is the named contact?"' in found and CONTACT in found
@@ -65,7 +65,7 @@ async def test_a_replaced_fact_in_the_breakdowns_search_is_followed_when_the_pla
                          ["Done."], ["Done."], ["Done."])
     await run_chat(ledger, summaries(), model, QUESTION, planning("never"), settings=Settings(compose_effort=None, chat_breakdown=True))
     assert [c.tools == () for c in model.chat_calls[:3]] == [True, True, False]  # breakdown, winners, then the planner
-    assert f"Won: Contacting anyone but the named contact" in model.chat_calls[1].messages[-1]["content"]
+    assert "Won: Contacting anyone but the named contact" in model.chat_calls[1].messages[-1]["content"]
     found = [m for m in model.seen[2] if m["role"] == "tool"][-1]["content"]
     assert '"query": "Who is the named contact?"' in found and CONTACT in found
     assert CONTACT in logged(ledger, "winners_found")[0]["fact_ids"]

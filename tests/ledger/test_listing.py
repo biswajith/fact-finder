@@ -143,7 +143,9 @@ def test_deleted_edited_split_docs_and_levels():
         fact("R", "unanimous", fact_id="f", votes=["R", "R"], origin="extracted"),
         fact("R", "doc2", fact_id="g", doc_no=2, level=3, origin="extracted"),
     ])
-    ids = lambda **kw: sorted(r["fact_id"] for r in keep(recs, **kw))
+    def ids(**kw):  # noqa: ANN003, ANN202
+        return sorted(r["fact_id"] for r in keep(recs, **kw))
+
     assert ids() == ["b", "c", "d", "e", "f", "g"]  # deleted ones are hidden
     assert ids(include_deleted=True) == ["a", "b", "c", "d", "e", "f", "g"]
     assert ids(edited=True) == ["b", "c"]  # edited, or added by a person

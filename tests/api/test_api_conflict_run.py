@@ -5,10 +5,8 @@ import asyncio
 import sys
 from pathlib import Path
 
-import pytest
 from apikit import client, create_app, make_services, settings_for
 from chatkit import ScriptedChat, call
-from ledger_kit import MORE
 
 from fact_extractor.bid.manifest import Bid
 from fact_extractor.ledger import Ledger

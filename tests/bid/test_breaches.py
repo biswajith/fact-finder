@@ -141,7 +141,9 @@ async def test_a_breach_the_user_rejected_does_not_come_back_from_either_finder(
     for no in (rfp.no, notes.no):
         await read(bid, no, client)
     await process.settle(bid, client, None)
-    breaches = lambda: [c for c in json.loads(bid.paths.conflicts.read_text()) if c["reason"] == "breaks a rule"]
+    def breaches():  # noqa: ANN202
+        return [c for c in json.loads(bid.paths.conflicts.read_text()) if c["reason"] == "breaks a rule"]
+
     [c] = breaches()  # both finders found it: it shows once
     assert json.loads(bid.paths.breaches.read_text())["breaks"]
     ws = Ledger(bid)

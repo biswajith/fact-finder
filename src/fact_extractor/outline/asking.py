@@ -47,7 +47,6 @@ class Asker:
     seen: Seen = field(default_factory=Seen)  # what the page was last shown of the outline, and the title of every part key met
     faults: list[Rec] = field(default_factory=list)  # {"step", "fault"}
     calls: Counter[str] = field(default_factory=Counter)  # calls by step ("3-place", "5-plan")
-    prompts_checked: int = 0
 
     def fault(self, step: str, what: str) -> None:
         self.faults.append({"step": step, "fault": what})
@@ -83,7 +82,6 @@ class Asker:
         for n in self.internal_names:
             if n in prompt:
                 raise OutlineError(f"an internal document is named in a prompt: {n}")
-        self.prompts_checked += 1
 
     async def call(self, step: str, system: str, user: str, *, purpose: str) -> tuple[Rec | None, str]:
         """One call. (the JSON object or None, the raw answer). A failed call or an answer that is not JSON is a fault of the step."""

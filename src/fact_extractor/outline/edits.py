@@ -27,10 +27,9 @@ from ..matrix.model import WHOLE
 from .draft import ACTS_ON, EDIT_TOOLS, READ_LINES, TOOL_FIELDS, WORDS_TOOLS, Draft, Refuse, cell, swap_place
 from .gather import one_line
 from .instructions import finding_words, guided_name, named
-from .prescribed import FILE_KINDS
+from .prescribed import FILE_KINDS, PART_KINDS
 from .shaping import labels_of
 
-PART_KINDS = ("section", "form", "attachment", "table")
 EVIDENCE = ("buyer_words", "found_in", "customer_words")  # what a call rested on, as its change entry keeps it
 CHANGED = (*EDIT_TOOLS, "set_guidance")  # the calls that carry out an instruction of the customer
 

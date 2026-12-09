@@ -5,7 +5,7 @@ from __future__ import annotations
 import json
 
 import pytest
-from draftkit import (FORM_WORDS, HEADING, JOINED, MARKED_LINE, PRICE_SHEET, applied, ask_k3, call, draft, ids, placed, refreshed, refused,
+from draftkit import (FORM_WORDS, HEADING, JOINED, MARKED_LINE, PRICE_SHEET, applied, ask_k3, call, ids, placed, refreshed, refused,
                       with_criterion, with_form)
 
 from fact_extractor.outline import OutlineError

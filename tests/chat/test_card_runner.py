@@ -119,7 +119,7 @@ async def test_a_card_that_fails_before_its_first_call_returns_does_not_hold_the
 
 async def test_the_limit_across_bids_is_the_setting(tmp_path):
     first, second = make_ledger(tmp_path / "a", MORE), make_ledger(tmp_path / "b", MORE)
-    ledgers = {str(l.bid.folder): l for l in (first, second)}
+    ledgers = {str(led.bid.folder): led for led in (first, second)}
     model = CardChat()
     gates = {prompt_of(first, i): asyncio.Event() for i in ("buyer", "dates")}  # both bids ask the same prompts
     model.answer_gates.update(gates)

@@ -12,7 +12,7 @@ from fact_extractor.outline.findings import open_findings
 from fact_extractor.outline.instructions import WHAT_AGAIN, WHAT_EDIT, instruction_finding
 from fact_extractor.outline.repair import (message, repair_outline, repair_turns, revalidate_questions, review, review_all_input,
                                            review_part_input)
-from fact_extractor.outline.texts import P_REPAIR, P_REVIEW, REPAIR, REVIEW_ALL, REVIEW_PART
+from fact_extractor.outline.texts import REPAIR, REVIEW_ALL, REVIEW_PART
 
 
 def run(coro):

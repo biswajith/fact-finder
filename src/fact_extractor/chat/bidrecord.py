@@ -16,7 +16,7 @@ from typing import Literal, NotRequired, TypedDict
 
 from ..bid.labels import name_of
 from ..bid.manifest import Bid, BidDocument, added_times
-from ..domain.records import Rec, recs, text
+from ..domain.records import recs, text
 from ..ledger import Ledger
 from ..ledger.replay import State
 from ..matrix import MatrixService

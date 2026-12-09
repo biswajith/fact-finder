@@ -57,10 +57,6 @@ def inputs_for(cited_ids: Sequence[str], facts: Mapping[str, Rec], *, documents:
     return HashInputs(found, tuple(sorted(set(documents))), _digest(prompt))
 
 
-def answer_hash(cited_ids: Sequence[str], facts: Mapping[str, Rec], *, documents: Sequence[str], prompt: str) -> str:
-    return inputs_for(cited_ids, facts, documents=documents, prompt=prompt).digest()
-
-
 def why_stale(stored: HashInputs, now: HashInputs) -> list[str]:
     """What moved since the answer was written, in words for the page: empty when nothing did."""
     out: list[str] = []

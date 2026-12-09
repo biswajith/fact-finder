@@ -60,7 +60,9 @@ async def test_list_filters_and_by_category(tmp_path):
     bid_with_pdf(tmp_path, [*MORE, post_award_fact()])
     app = create_app(settings_for(tmp_path / "runs"), make_services(tmp_path / "runs"))
     async with client(app) as c:
-        get = lambda **q: c.get(f"{BID}/facts", params=q)
+        def get(**q):  # noqa: ANN003, ANN202
+            return c.get(f"{BID}/facts", params=q)
+
         r = (await get()).json()
         assert r["total"] == 8 == len(ids(r)) and set(r["by_category"]) == {"B", "D", "Q", "R", "S", "O"}
         d = (await get(categories="D")).json()

@@ -94,7 +94,7 @@ async def test_guidance_is_kept_with_the_part_and_shown_to_its_plan_only(tmp_pat
     assert got.edited["did"] == ["S2 (4 Management) will follow the customer's instruction I1 when its plan is written"]
     plan_in = asked_of(model, PLAN)[0]
     assert f"THE BUYER'S WORDS FOR IT: 4. Management Explain how the service is run, staffed and reported on each month.\n{GUIDANCE_HEAD}\nI1 | {GUIDE}\n" in plan_in
-    assert f'### S2 4 Management (section)\n' in new["markdown"] and f'Your instructions for it: "{GUIDE}" (I1)\n' in new["markdown"]
+    assert '### S2 4 Management (section)\n' in new["markdown"] and f'Your instructions for it: "{GUIDE}" (I1)\n' in new["markdown"]
 
 
 async def test_an_instruction_the_agent_cannot_carry_out_stores_nothing_and_says_why(tmp_path):

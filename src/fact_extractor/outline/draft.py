@@ -21,7 +21,6 @@ from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .errors import OutlineError
 from .gather import one_line
-from .prescribed import FILE_KINDS
 from .shaping import FormRows, form_rows, labels_of
 
 REPAIR_TURNS = 6

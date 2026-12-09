@@ -17,7 +17,7 @@ REPAIR = {
 }
 
 
-async def test_the_repair_is_in_words_with_the_keys_it_names(units):
+async def test_the_repair_is_in_words_with_the_keys_it_names(units):  # noqa: F811
     store(units, {**RECORD, "repair": REPAIR})
     status, body = await page(units)
     assert status == 200
@@ -30,7 +30,7 @@ async def test_the_repair_is_in_words_with_the_keys_it_names(units):
 
 
 @pytest.mark.parametrize("record", [{**RECORD, "repair": {"after": {"parts": []}, "findings": [], "changes": []}}, {**RECORD, "repair": None}, OLD])
-async def test_an_outline_stored_without_a_record_has_an_empty_repair(units, record):
+async def test_an_outline_stored_without_a_record_has_an_empty_repair(units, record):  # noqa: F811
     store(units, record)
     _, body = await page(units)
     assert body["repair"] == {"findings": [], "moved_items": 0, "parts_before": 0, "parts_after": 0}

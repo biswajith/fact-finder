@@ -12,7 +12,6 @@ from ledger_kit import MORE
 
 from fact_extractor.chat.conflict_runner import ConflictRunner, choice_of
 from fact_extractor.chat.conflict_spec import Answer
-from fact_extractor.llm import ChatEvent
 from fact_extractor.llm.scripted import ChatCall
 from fact_extractor.summaries import card_results as cr
 

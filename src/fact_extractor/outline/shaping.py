@@ -219,7 +219,6 @@ def _check_groups(s: Rec, keys: Sequence[Json]) -> list[str]:
     return problems
 
 
-FILE_KINDS = ("form", "attachment", "table")  # the kinds of part that must say what they are for
 DECISIONS = ("send back", "read only")  # what may be decided for an attachment, appendix, form or table of the buyer's documents
 PURPOSE_ASK = "say in one sentence what this {} is for and what kind of requirement is answered in it rather than in the written parts"
 

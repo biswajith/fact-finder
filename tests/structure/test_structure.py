@@ -13,7 +13,9 @@ from fact_extractor.bid.manifest import Bid  # noqa: E402
 from fact_extractor.domain.units import Unit  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
 from fact_extractor.store.documents import tagged_from_rows  # noqa: E402
-from fact_extractor.structure import bid_maps, build_map, describe, marker_of, split_number  # noqa: E402
+from fact_extractor.structure import bid_maps, build_map, describe  # noqa: E402
+from fact_extractor.structure.document_map import split_number  # noqa: E402
+from fact_extractor.structure.lists import marker_of  # noqa: E402
 
 GOLDEN = Path(load.GOLDEN) / "runs"
 

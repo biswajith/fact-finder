@@ -25,7 +25,6 @@ from dataclasses import dataclass, field, replace
 from pathlib import Path
 
 from ..domain.records import Rec, text
-from ..ledger import entries
 from ..settings import Settings
 from ..store import append_jsonl
 from .agent import Agent

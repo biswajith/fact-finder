@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from fact_extractor.summaries.answer_hash import MISSING, HashInputs, answer_hash, inputs_for, why_stale
+from fact_extractor.summaries.answer_hash import MISSING, HashInputs, inputs_for, why_stale
 
 F1 = {"fact_id": "f_1", "category": "D", "text": "Due March 3", "flags": ["mandatory", "risk"], "status": "valid"}
 F2 = {"fact_id": "f_2", "category": "R", "text": "Support 24/7", "flags": []}
@@ -10,7 +10,7 @@ FACTS = {"f_1": F1, "f_2": F2}
 
 
 def h(cited=("f_1",), facts=FACTS, docs=("d1:a",), prompt="p"):  # noqa: ANN001, ANN201
-    return answer_hash(cited, facts, documents=docs, prompt=prompt)
+    return inputs_for(cited, facts, documents=docs, prompt=prompt).digest()
 
 
 def test_the_same_inputs_give_the_same_hash_whatever_the_order() -> None:

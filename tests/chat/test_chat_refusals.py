@@ -253,7 +253,7 @@ async def test_planning_an_edit_of_a_fact_in_an_open_conflict_says_to_list_the_r
     with pytest.raises(ToolError) as e:
         await use(ctx, "propose_plan", **args)
     said = str(e.value)
-    assert f"list {{op: resolve, id: q:f_q1}} in the plan's changes instead of this change" in said
+    assert "list {op: resolve, id: q:f_q1} in the plan's changes instead of this change" in said
     assert "call propose_plan again as it is: it will be accepted" in said and "resolve_conflict" not in said
     assert ctx.replans == 0 and ctx.proposed is None
     got = await use(ctx, "propose_plan", **args)

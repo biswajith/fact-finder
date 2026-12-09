@@ -924,8 +924,8 @@ DOC_LABELS = {"durham-call-2024-07-24": "Call 24 Jul", "durham-deal-notes": "Dea
 
 
 def _named_by_label(text: str) -> str:
-    for doc_id, label in DOC_LABELS.items():
-        text = text.replace(doc_id, label)
+    for doc_id, name in DOC_LABELS.items():
+        text = text.replace(doc_id, name)
     return text
 
 

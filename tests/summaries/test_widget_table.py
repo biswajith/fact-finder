@@ -6,7 +6,6 @@ import json
 import re
 
 import pytest
-from ledger_kit import MORE
 
 from fact_extractor.llm import Scripted
 from fact_extractor.store.layout import BidPaths
