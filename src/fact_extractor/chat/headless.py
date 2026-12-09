@@ -63,8 +63,7 @@ class RunLog:
         append_jsonl(self.path, {"event": "message", "message": message})
 
     def append_events(self, sid: str, events: list[Rec]) -> None:
-        for e in events:
-            append_jsonl(self.path, e)
+        append_jsonl(self.path, *events)
 
 
 class _NoJudge:

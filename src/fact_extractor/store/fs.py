@@ -96,11 +96,22 @@ def read_json_or(path: Path, default: Json) -> Json:
         return default
 
 
-def append_jsonl(path: Path, value: Json) -> None:
-    """Add one line to a JSON-lines file (created with its folder when missing), flushed to disk."""
+def append_jsonl(path: Path, *values: Json) -> None:
+    """Add lines to a JSON-lines file (created with its folder when missing): all of them in one write, flushed to
+    disk once, so the lines of one operation land together. When the file ends with a line cut short (the process
+    died while appending), the new lines start on a line of their own; the cut line stays damaged, and is skipped and
+    reported by its readers, instead of taking the first new line with it."""
+    if not values:
+        return
     path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as f:
-        f.write(json.dumps(value, ensure_ascii=False) + "\n")
+    data = "".join(json.dumps(v, ensure_ascii=False) + "\n" for v in values).encode("utf-8")
+    with path.open("ab+") as f:
+        f.seek(0, os.SEEK_END)
+        if f.tell() > 0:
+            f.seek(-1, os.SEEK_END)
+            if f.read(1) != b"\n":
+                data = b"\n" + data
+        f.write(data)
         f.flush()
         os.fsync(f.fileno())
 

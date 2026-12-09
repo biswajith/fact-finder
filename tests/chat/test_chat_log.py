@@ -76,6 +76,14 @@ async def test_a_failing_log_never_breaks_the_chat(ledger, svc, monkeypatch):
     assert events[-1]["message"]["text"] == "Hi."
 
 
+def test_events_appended_together_keep_their_order(ledger):
+    store = ChatStore(ledger.bid)
+    sid = store.session()
+    before = len(store.events(sid))
+    store.append_events(sid, [{"event": "tool", "name": "a"}, {"event": "tool", "name": "b"}])
+    assert [e["name"] for e in store.events(sid)[before:]] == ["a", "b"]
+
+
 def test_cost_estimates_use_the_price_table():
     # 200K input with 80K cached, 20K output: 120K x $0.10 + 80K x $0.01 + 20K x $0.50 per 1M
     assert estimate(CHAT, "gpt-6-luna", 200_000, cached_tokens=80_000, output_tokens=20_000) == pytest.approx(0.012 + 0.0008 + 0.01)

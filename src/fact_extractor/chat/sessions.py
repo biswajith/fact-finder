@@ -98,8 +98,7 @@ class ChatStore:
     def append_events(self, sid: str, events: list[Rec]) -> None:
         with self.lock:
             self._check(sid)
-            for e in events:
-                append_jsonl(self._file(sid), e)
+            append_jsonl(self._file(sid), *events)
 
     def _check(self, sid: str) -> None:
         if not SESSION_ID.match(sid or "") or not self._file(sid).is_file():

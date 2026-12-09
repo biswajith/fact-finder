@@ -2,6 +2,7 @@
 Offline, no model."""
 
 import json
+import os
 import re
 
 import pytest
@@ -188,6 +189,32 @@ def test_raised_conflict_applies_chosen_changes_and_reopen_takes_them_back(ws):
     assert ws.state().get("f_d1")["text"] == "Bids due March 3"
     ws.resolve(c["id"], option=1)
     assert ws.state().get("f_d2")["deleted"] and ws.state().get("f_d1")["text"] == "Bids due March 3"
+
+
+def count_syncs(monkeypatch):
+    syncs = []
+    real_fsync = os.fsync
+
+    def counting(fd):
+        syncs.append(fd)
+        real_fsync(fd)
+
+    monkeypatch.setattr("fact_extractor.store.fs.os.fsync", counting)
+    return syncs
+
+
+def test_an_operation_of_several_entries_is_one_write(ws, monkeypatch):
+    ws.edit_fact("f_b1", {"text": "a"})
+    ws.edit_fact("f_b1", {"category": "C"})
+    before = len(ws.log())
+    syncs = count_syncs(monkeypatch)
+    ws.restore("f_b1")
+    ops = [e["op"] for e in ws.log()]
+    assert len(syncs) == 1 and len(ops) == before + 2 and ops[-2:] == ["undo", "undo"]
+    c = raise_it(ws)
+    syncs.clear()
+    ws.resolve(c["id"], option=0)
+    assert len(syncs) == 1  # the resolve and the edit it made, together
 
 
 def test_raised_conflict_custom_answer_applies_nothing(ws):

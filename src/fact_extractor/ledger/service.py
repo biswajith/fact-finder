@@ -122,7 +122,7 @@ class Ledger:
         for e in new:
             if (choice or run) and e.get("op") in team.CHOICE_OPS and not e.get("choice") and not e.get("run"):
                 entries.tagged(e, choice=choice, run=run)
-            append_jsonl(self.bid.paths.corrections, e)
+        append_jsonl(self.bid.paths.corrections, *new)  # one operation, one write (a crash keeps all of it or none)
 
     def _rebuild(self) -> None:
         """Derive the bid's facts again (a rejected relation changes which facts are replaced)."""

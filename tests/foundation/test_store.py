@@ -98,6 +98,26 @@ def test_jsonl_appends_and_reads_back_and_drops_a_torn_last_line(tmp_path: Path)
         read_jsonl(p)
 
 
+def test_jsonl_appends_several_values_in_one_write_and_after_a_cut_line(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    syncs: list[int] = []
+    real_fsync = os.fsync
+
+    def counting(fd: int) -> None:
+        syncs.append(fd)
+        real_fsync(fd)
+
+    monkeypatch.setattr("fact_extractor.store.fs.os.fsync", counting)
+    p = tmp_path / "log" / "c.jsonl"
+    append_jsonl(p)
+    assert not p.exists() and not p.parent.exists()
+    append_jsonl(p, {"n": 1}, {"n": 2})
+    assert len(syncs) == 1 and read_jsonl(p) == [{"n": 1}, {"n": 2}]
+    with p.open("a", encoding="utf-8") as f:
+        f.write('{"n": 3')  # the process died mid-line
+    append_jsonl(p, {"n": 4})
+    assert read_jsonl(p, strict=False) == [{"n": 1}, {"n": 2}, {"n": 4}]
+
+
 def test_the_layout_places_a_bid_and_a_result(tmp_path: Path) -> None:
     layout = Layout(tmp_path)
     bid = layout.bid("durham")
