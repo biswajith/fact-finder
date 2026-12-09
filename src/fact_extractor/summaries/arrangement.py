@@ -2,8 +2,9 @@
 
 The sidecar holds who planned it and when, the role it was read as, whether the reader moved or hid a card by hand
 (`arranged_by_reader`: from then on the planner only suggests), whether the standard Overview is shown (`standard`), the
-layout the assistant made (`agent_layout`, kept for the way back), a "why" line for each card, the built-in cards left off
-(`left_off`) and the suggestions the reader declined. Suggestions are derived when read from the bid as it is now, never stored.
+layout the assistant made (`agent_layout`, kept for the way back), a "why" line for each card, the system cards left off
+(`left_off`), whether the left-off rule has run (`settled`, `planner.settle`) and the suggestions the reader declined. Suggestions
+(`suggestions.py`) are derived when read from the bid as it is now, never stored.
 
 A bid with no sidecar was not laid out by the assistant: every function here does nothing and answers None (or no
 suggestions), and the Overview keeps today's behaviour (`layout.py`). The layout file itself is `layout.py`'s.
@@ -16,9 +17,9 @@ from collections.abc import Sequence
 from ..bid.manifest import Bid
 from ..domain.records import Rec, strs, sub, text
 from ..domain.types import Json
-from ..ledger import BadRequest, Ledger
+from ..ledger import BadRequest
 from ..store import read_json_or, write_json
-from . import cards, profiles, status
+from . import card_results, profiles
 from . import layout as L
 from . import widgets as w
 
@@ -63,9 +64,10 @@ def mark_arranged(bid: Bid) -> Rec | None:
 
 
 def names_of(bid: Bid) -> dict[str, str]:
-    """Every card the bid can show, with its profile name: a built-in's key, a planned widget's kind, else the widget's ID
-    (named in no profile)."""
+    """Every card the bid can show, with its profile name: a system card's key, an added card's ID (a suggestion keeps its kind as
+    its ID), a planned widget's kind, else the widget's ID (named in no profile)."""
     out = {k: k for k in L.CARDS}
+    out |= {c.id: c.id for c in card_results.cards_of(bid) if c.kind not in ("system", "mirror")}
     for d in w.on_bid(bid):
         out[text(d, "id")] = text(d, "planned") or text(d, "id")
     return out
@@ -153,40 +155,7 @@ def back_to_planned(bid: Bid) -> Rec | None:
         return planned
 
 
-# --- suggestions -------------------------------------------------------------------------------------------
-
-
-def _show_suggestions(bid: Bid, plan: Rec, sections: Sequence[Rec]) -> list[Rec]:
-    """A card left off that now holds something: its rows cite facts."""
-    now = status.statuses(sections)
-    hidden = set(strs(L.read(bid.paths, w.card_ids(bid)), "hidden"))
-    keys = [k for k in strs(plan, "left_off") if k in now and now[k].usable and now[k].written and k in hidden]
-    titles = {text(s, "key"): text(s, "title") for s in sections}
-    return [{"id": f"show:{k}", "kind": "show", "key": k, "title": titles.get(k, k),
-             "text": f"{titles.get(k, k)} was left off, but {now[k].cited} of its rows now cite a fact"} for k in keys]
-
-
-def _add_suggestions(ledger: Ledger, held: set[str]) -> list[Rec]:
-    """A document type read in the bid that has no card of its own, and facts to write one from."""
-    facts = ledger.state().facts
-    out: list[Rec] = []
-    for card in cards.CARDS.values():
-        found = len(cards.facts_of(card, facts))
-        if card.kind not in held and found and cards.present(ledger.bid, card):
-            out.append({"id": f"add:{card.kind}", "kind": "add", "key": card.kind, "title": card.title,
-                        "text": f"{card.title}: {card.seen} was read ({found} facts)"})
-    return out
-
-
-def suggestions(ledger: Ledger, sections: Sequence[Rec]) -> list[Rec]:
-    """What the assistant would add or show now, derived from the bid as it is: not the ones the reader declined. `sections`
-    are `SummaryService.sections(ledger)`. Nothing for a bid the assistant did not lay out."""
-    plan = read(ledger.bid)
-    if plan is None:
-        return []
-    found = [*_show_suggestions(ledger.bid, plan, sections), *_add_suggestions(ledger, cards.planned_kinds(ledger.bid))]
-    declined = set(strs(plan, "declined"))
-    return [s for s in found if text(s, "id") not in declined]
+# --- declining a suggestion (the suggestions are `suggestions.py`'s) ---------------------------------------
 
 
 def decline(bid: Bid, suggestion_id: str) -> Rec | None:

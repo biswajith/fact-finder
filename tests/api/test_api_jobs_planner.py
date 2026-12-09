@@ -44,7 +44,7 @@ async def test_a_second_read_of_a_bid_already_read_does_not_plan(c):
 
 
 async def test_a_failed_plan_leaves_the_standard_overview_and_the_job_succeeds(c, monkeypatch):
-    async def broken(*args, **kwargs):
+    def broken(*args, **kwargs):
         raise RuntimeError("the planner broke")
 
     monkeypatch.setattr("fact_extractor.api.jobs.plan_overview", broken)

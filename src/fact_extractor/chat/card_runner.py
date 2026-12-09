@@ -34,6 +34,7 @@ from ..settings import DEFAULT_CARD_SLOTS
 from ..summaries.answer_hash import HashInputs, inputs_for, why_stale
 from ..summaries.card_defs import CardDef
 from ..summaries.card_results import CardResult, cards_of, log_file, read_all, save_result
+from ..summaries.planner import settle
 from .agent import Agent
 from .card_cites import card_cites
 from .headless import HeadlessResult, HeadlessSpec, HeadlessTurn, RunLog, bid_contents
@@ -274,7 +275,18 @@ class CardRunner:
             self._tell(st, {"type": "card", "card_id": run.card_id, "state": state, "reason": run.reason})
             log.info("card bid=%s card=%s reason=%s state=%s", st.bid.bid_id, run.card_id, run.reason, state)
             if state != "cancelled":
+                self._batch_over(st)
                 self._pump()
+
+    def _batch_over(self, st: _BidState) -> None:
+        """A batch ended (nothing is queued or running for the bid): settle a new bid's Overview. `settle` acts once, when every system
+        card has a result, and never on a bid the reader arranged; a failure is logged and never stops the next card."""
+        if st.runs:
+            return
+        try:
+            settle(st.bid)
+        except Exception:
+            log.exception("card bid=%s: settling the Overview failed", st.bid.bid_id)
 
     async def _write(self, st: _BidState, run: _Run) -> str:
         """Write the card and save the result; the state it ends in (done, or failed with the error kept on the card)."""

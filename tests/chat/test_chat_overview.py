@@ -23,7 +23,7 @@ from overviewkit import sections
 @pytest.fixture
 async def ledger(tmp_path):
     ledger = ledger_of(tmp_path)
-    await planner.plan_overview(Scripted(completions=lambda s, u: "{}"), ledger, sections())
+    planner.plan_overview(ledger.bid)
     return ledger
 
 
@@ -67,9 +67,7 @@ async def test_get_overview_gives_each_card_and_the_library(ctx):
     wid = library_widget(ctx.ledger.bid.layout)
     got = await use(ctx, "get_overview")
     by_key = {c["key"]: c for c in got["cards"]}
-    planned = W.card_ids(ctx.ledger.bid)  # the cards the assistant added for the call, the notes and the addendum
-    assert len(planned) == 3 and set(by_key) == {*L.CARDS, *planned}
-    assert {by_key[k]["origin"] for k in planned} == {"assistant"} and by_key["scoring"]["origin"] == "built-in"
+    assert set(by_key) == set(L.CARDS) and by_key["scoring"]["origin"] == "built-in"  # the planner adds no card: it offers suggestions
     assert by_key["gates"] == {"key": "gates", "title": by_key["gates"]["title"], "shown": True, "column": "left", "position": by_key["gates"]["position"],
                                "always_shown": True, "origin": "built-in"}
     assert not by_key["scoring"]["always_shown"] and "Key dates" in got["note"]
@@ -84,7 +82,7 @@ async def test_cards_say_where_they_came_from(ctx):
     await use(ctx, "change_overview", action="add_from_library", widget_id=wid)
     await use(ctx, "change_overview", action="add_widget", description="the deadlines")
     cards = (await use(ctx, "get_overview"))["cards"]
-    assert sorted(c["origin"] for c in cards if c["key"] not in L.CARDS) == ["assistant"] * 3 + ["library", "reader"]
+    assert sorted(c["origin"] for c in cards if c["key"] not in L.CARDS) == ["library", "reader"]
     assert next(c for c in (await use(ctx, "get_overview"))["library"])["on_overview"] is True
 
 

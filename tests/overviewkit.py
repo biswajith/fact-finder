@@ -6,8 +6,11 @@ from __future__ import annotations
 from ledger_kit import MORE, cite, fact, make_bid
 
 from fact_extractor.ledger import Ledger
+from fact_extractor.summaries import card_results
 from fact_extractor.summaries import layout as L
 from fact_extractor.summaries import widgets as W
+from fact_extractor.summaries.answer_hash import inputs_for
+from fact_extractor.summaries.card_defs import SYSTEM_IDS
 from fact_extractor.summaries.sections import SECTIONS
 
 TITLES = {s.key: s.title for s in SECTIONS}
@@ -61,3 +64,14 @@ def library_widget(layout, title: str = "Deadlines", scope: dict | None = None) 
 
 def cols(bid) -> list[list[str]]:
     return L.read(bid.paths, W.card_ids(bid))["columns"]
+
+
+def write(bid, key, *cited, error=""):
+    """A stored result for a card: its answer cites these facts (an `error` makes it a failed run)."""
+    inputs = inputs_for((), {}, documents=(), prompt="")
+    card_results.save_result(bid, key, card_results.CardResult("run_1", "after_read", "x", tuple(cited), inputs, "h", error=error))
+
+
+def write_all(bid, empty=(), failed=()):
+    for key in SYSTEM_IDS:
+        write(bid, key, *(() if key in empty else ("f_1",)), error="boom" if key in failed else "")

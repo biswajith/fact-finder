@@ -24,7 +24,7 @@ def legacy(tmp_path):
 @pytest.fixture
 async def bid(tmp_path):
     ledger = ledger_of(tmp_path)
-    await planner.plan_overview(Scripted(completions=lambda s, u: "{}"), ledger, sections())
+    planner.plan_overview(ledger.bid)
     return ledger.bid
 
 

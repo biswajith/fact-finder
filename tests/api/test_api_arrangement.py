@@ -1,22 +1,26 @@
 """The routes of the assistant's arrangement of an Overview, and the layout routes on a bid it laid out. Scripted models only."""
 
+import asyncio
 import json
 
 import pytest
 from apikit import ScriptedModels, client, create_app, make_services, settings_for
-from overviewkit import CALL_FACTS, ledger_of
+from cardkit import CardChat
+from chatkit import NO_COMPOSE
+from overviewkit import ledger_of
 
 from fact_extractor.llm import Scripted
-from fact_extractor.summaries import SummaryService, arrangement
+from fact_extractor.bid.manifest import Bid
+from fact_extractor.store import Layout
+from fact_extractor.summaries import SummaryService, card_results
 from fact_extractor.summaries import layout as L
-from fact_extractor.summaries import widgets as W
 
 BID = "/api/bids/b1"
 OV = f"{BID}/overview"
 
 
-def no_pick(system, user):
-    return json.dumps({"pick": []}) if "pick" in system.lower() else "END|0"
+def _bid(app):
+    return Bid(Layout(app.state.services.layout.root), "b1")
 
 
 @pytest.fixture
@@ -27,22 +31,25 @@ def root(tmp_path):
 
 @pytest.fixture
 def app(root):
-    summaries = SummaryService(Scripted(completions=no_pick))
-    return create_app(settings_for(root), make_services(root, models=ScriptedModels(Scripted(), summaries=summaries), summaries=summaries))
+    summaries = SummaryService(Scripted())
+    return create_app(settings_for(root), make_services(root, models=ScriptedModels(Scripted(), summaries=summaries), summaries=summaries,
+                                                        chat=CardChat(), settings=NO_COMPOSE))
 
 
 @pytest.fixture
 async def c(app):
     async with client(app) as c:
         yield c
-    await app.state.services.widgets.wait_idle()
+    await app.state.services.cards.wait_idle()
 
 
 @pytest.fixture
-async def planned(c):
+async def planned(c, app):
+    """The Overview laid out and its first batch of cards written and settled (every card cites f_b1, so none is left off)."""
     r = await c.post(f"{OV}/arrange")
     assert r.status_code == 200 and r.json()["planned"] is True, r.text
-    return r.json()
+    await app.state.services.cards.wait_idle()
+    return (await c.get(f"{OV}/arrangement")).json()
 
 
 # --- a bid the assistant did not lay out ------------------------------------------------------------------------------
@@ -75,15 +82,36 @@ async def test_arrange_lays_the_overview_out_and_the_view_tells_why(c, planned):
     assert planned["planned_by"] == "assistant" and planned["role"] == "bid_manager" and planned["roles"] == ["bid_manager", "bid_writer"]
     assert planned["arranged_by_reader"] is False and planned["standard"] is False
     assert planned["locked"] == ["gates", "submission", "dates"]
-    assert {w["kind"] for w in planned["why"]} >= {"kept", "added"}
+    assert len(planned["why"]) == 8 and {w["kind"] for w in planned["why"]} == {"kept"}  # every card cited a fact: none left off
     assert (await c.get(f"{OV}/arrangement")).json() == planned
     assert (await c.get(f"{OV}/layout")).json()["saved"] is True
     again = await c.post(f"{OV}/arrange")  # already laid out: returned as it is, no second plan
     assert again.status_code == 200 and again.json()["planned_at"] == planned["planned_at"]
 
 
+async def test_arrange_lays_all_eight_cards_out_at_once_and_queues_them(c, app):
+    hold = app.state.services.chat.hold = asyncio.Event()  # the cards wait: nothing is written yet
+    r = await c.post(f"{OV}/arrange")
+    assert r.json()["planned"] is True and r.json()["left_off"] == []
+    layout = (await c.get(f"{OV}/layout")).json()
+    assert sorted(k for col in layout["columns"] for k in col) == sorted(L.CARDS) and layout["hidden"] == []  # before any card is written
+    assert (await c.get(f"{BID}/cards")).json()["busy"] is True
+    hold.set()
+    await app.state.services.cards.wait_idle()
+    assert (await c.get(f"{OV}/arrangement")).json()["left_off"] == []
+
+
+async def test_a_card_whose_answer_cites_no_fact_is_left_off_after_the_first_batch(c, app):
+    app.state.services.chat.answers = {card_results.card_of(_bid(app), "scoring").prompt: "Nothing is stated."}
+    await c.post(f"{OV}/arrange")
+    await app.state.services.cards.wait_idle()
+    got = (await c.get(f"{OV}/arrangement")).json()
+    assert got["left_off"] == ["scoring"] and (await c.get(f"{OV}/layout")).json()["hidden"] == ["scoring"]
+    assert next(x for x in got["why"] if x["key"] == "scoring")["kind"] == "left_off"
+
+
 async def test_arrange_is_refused_without_a_key_while_being_read_and_once_arranged_by_hand(root, tmp_path):
-    summaries = SummaryService(Scripted(completions=no_pick))
+    summaries = SummaryService(Scripted())
     keyless = create_app(settings_for(root), make_services(root, models=ScriptedModels(None, summaries=summaries), summaries=summaries))
     async with client(keyless) as c:
         r = await c.post(f"{OV}/arrange")
@@ -141,32 +169,33 @@ async def test_the_standard_overview_and_the_way_back(c, planned):
 # --- suggestions -------------------------------------------------------------------------------------------------------
 
 
-async def make_suggestion(c, root, app, planned):
-    """Take the planned 'buyer_told' widget off, so the call transcript offers it again."""
-    mine = next(i for i in (await c.get(f"{BID}/widgets")).json()["widgets"] if i["planned"] == "buyer_told")
-    assert (await c.delete(f"{BID}/widgets/{mine['id']}")).status_code == 200
+async def test_the_cards_of_the_documents_read_are_offered_before_they_are_added(c, planned):
     got = (await c.get(f"{OV}/arrangement")).json()
-    assert [s["id"] for s in got["suggestions"]] == ["add:buyer_told"]
-    return got["suggestions"][0]
+    assert [s["id"] for s in got["suggestions"]] == ["add:buyer_told", "add:competitors", "add:changed"]
+    assert "buyer_told" not in [x["id"] for x in (await c.get(f"{BID}/cards")).json()["cards"]]  # offered, not added
 
 
-async def test_accepting_a_suggestion_adds_the_card_and_the_ledger_keeps_it_as_the_page(c, root, app, planned):
-    s = await make_suggestion(c, root, app, planned)
-    assert s["kind"] == "add" and s["title"] == "What the buyer told us"
-    r = await c.post(f"{OV}/arrangement/suggestions/{s['id']}", json={"accept": True})
-    assert r.status_code == 200 and r.json()["suggestions"] == [] and r.json()["arranged_by_reader"] is False  # accepting does not lock the role
-    ids = [i["id"] for i in (await c.get(f"{BID}/widgets")).json()["widgets"] if i["planned"] == "buyer_told"]
-    assert len(ids) == 1 and ids[0] in [k for col in (await c.get(f"{OV}/layout")).json()["columns"] for k in col]
+async def test_accepting_a_suggestion_adds_and_queues_the_card_and_the_ledger_keeps_it_as_the_page(c, app, planned):
+    hold = app.state.services.chat.hold = asyncio.Event()
+    r = await c.post(f"{OV}/arrangement/suggestions/add:buyer_told", json={"accept": True})
+    assert r.status_code == 200 and "add:buyer_told" not in [s["id"] for s in r.json()["suggestions"]]
+    assert r.json()["arranged_by_reader"] is False  # accepting does not lock the role
+    mine = {x["id"]: x for x in (await c.get(f"{BID}/cards")).json()["cards"]}["buyer_told"]
+    assert mine["kind"] == "suggested" and mine["title"] == "What the buyer told us" and mine["state"] in ("queued", "running")
+    assert mine["reason"] == "accepted" and "buyer_told" in [k for col in (await c.get(f"{OV}/layout")).json()["columns"] for k in col]
+    hold.set()
+    await app.state.services.cards.wait_idle()
+    assert {x["id"]: x for x in (await c.get(f"{BID}/cards")).json()["cards"]}["buyer_told"]["written_reason"] == "accepted"
     entry = next(e for e in (await c.get(f"{BID}/changes")).json() if e.get("source") == "ui" and "overview" in json.dumps(e))
     assert entry["source"] == "ui"
+    assert (await c.put(f"{OV}/arrangement/role", json={"role": "bid_writer"})).status_code == 200
 
 
-async def test_declining_a_suggestion_is_final(c, root, app, planned):
-    s = await make_suggestion(c, root, app, planned)
-    r = await c.post(f"{OV}/arrangement/suggestions/{s['id']}", json={"accept": False})
-    assert r.status_code == 200 and r.json()["suggestions"] == []
-    assert (await c.get(f"{OV}/arrangement")).json()["suggestions"] == []
-    assert (await c.post(f"{OV}/arrangement/suggestions/{s['id']}", json={"accept": True})).status_code == 404
+async def test_declining_a_suggestion_is_final(c, planned):
+    r = await c.post(f"{OV}/arrangement/suggestions/add:buyer_told", json={"accept": False})
+    assert r.status_code == 200 and "add:buyer_told" not in [s["id"] for s in r.json()["suggestions"]]
+    assert "add:buyer_told" not in [s["id"] for s in (await c.get(f"{OV}/arrangement")).json()["suggestions"]]
+    assert (await c.post(f"{OV}/arrangement/suggestions/add:buyer_told", json={"accept": True})).status_code == 404
     assert [e for e in (await c.get(f"{BID}/changes")).json() if "overview" in json.dumps(e)] == []
 
 

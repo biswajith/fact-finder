@@ -203,21 +203,9 @@ def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
     out["widgets/refine-system"], out["widgets/refine-user"] = refine_system, refine_user
     out["widgets/table-system"] = w_table.TABLE_SYSTEM
     out["widgets/table-user"] = w_table.table_input("Every deadline, with its date", ["Deadline", "Date"], facts)  # type: ignore[arg-type]
-    _planned_overview(out)
     for card in card_defs.SHIPPED:
         if card.prompt:
             out[f"cards/{card.id}"] = card.prompt
-
-
-def _planned_overview(out: dict[str, str]) -> None:
-    """The planned Overview: the document-type cards' wording, and the library pick's system and a user message."""
-    from fact_extractor.summaries import planner
-    from fact_extractor.text.templates import load
-
-    out["widgets/planned-cards"] = load("fact_extractor.summaries", "prompts/planned-cards.md")
-    out["widgets/overview-pick-system"] = planner.OVERVIEW_PICK
-    found = {"wg_0123456789": ({"title": "Insurance levels", "about": "Every insurance level we must hold"}, 23)}
-    out["widgets/overview-pick-user"] = planner._pick_message(["Buyer information", "What the buyer told us"], found)  # type: ignore[arg-type]
 
 
 # --- the compliance matrix ----------------------------------------------------------------------

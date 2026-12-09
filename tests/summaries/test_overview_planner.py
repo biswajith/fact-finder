@@ -1,149 +1,205 @@
-"""The planned Overview: built-in cards kept or left off by status, cards for the kinds of document read, at most three
-library widgets picked by a scripted model and checked again by code, the role's order, and what is written."""
-
-import json
+"""The planned Overview, in code with no model: the eight system cards laid out at once in the role's order, `settle` (the left-off
+rule after the first batch), and the suggestions (a card for a kind of document read, library cards)."""
 
 import pytest
-from overviewkit import EMPTY, TITLES, cols, ledger_of, library_widget, sections
+from overviewkit import cols, ledger_of, library_widget, write, write_all
 
-from fact_extractor.llm import Scripted
 from fact_extractor.store import read_json_or
-from fact_extractor.summaries import arrangement, planner, profiles
+from fact_extractor.summaries import arrange_ops as ops
+from fact_extractor.summaries import arrangement, card_results, planner, profiles, suggestions
 from fact_extractor.summaries import layout as L
 from fact_extractor.summaries import widgets as W
-
-
-def pick(*ids):
-    return Scripted(completions=lambda system, user: json.dumps({"pick": list(ids)}))
-
-
-def quiet():
-    return Scripted(completions=lambda system, user: pytest.fail("no model call was expected"))
+from fact_extractor.summaries.card_defs import SYSTEM_IDS
 
 
 def why_of(plan, key):
     return next(x for x in plan["why"] if x["key"] == key)
 
 
-async def test_a_built_in_card_is_left_off_only_when_written_and_nothing_cites_a_fact(tmp_path):
-    ledger = ledger_of(tmp_path)
-    got = await planner.plan_overview(quiet(), ledger, sections(scoring={"rows": EMPTY}, contract={"written": False}))
-    assert got.plan["left_off"] == ["scoring"]
-    assert why_of(got.plan, "scoring") == {"key": "scoring", "title": "Scoring criteria", "kind": "left_off",
-                                           "text": "Scoring criteria left off: nothing on it cites a fact in what was read"}
-    assert "scoring" in L.read(ledger.bid.paths, W.card_ids(ledger.bid))["hidden"]
-    assert why_of(got.plan, "contract")["kind"] == "kept"  # not written: kept
+# --- the immediate layout -----------------------------------------------------------------------------------
 
 
-async def test_gates_submission_and_key_dates_are_always_kept(tmp_path):
-    empty = {"rows": EMPTY, "facts": 0}
-    got = await planner.plan_overview(quiet(), ledger_of(tmp_path), sections(gates=empty, submission=empty, dates=empty))
-    assert got.plan["left_off"] == []
-    assert [why_of(got.plan, k)["text"] for k in ("gates", "submission", "dates")] == [
-        "Go/no-go gates kept: it is always shown", "Submission instructions kept: it is always shown", "Key dates kept: it is always shown"]
+def test_all_eight_cards_are_laid_out_at_once_before_any_card_is_written(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    plan = planner.plan_overview(bid)
+    assert card_results.read_all(bid) == {}  # nothing written yet
+    assert sorted(k for c in cols(bid) for k in c) == sorted(L.CARDS) and L.read(bid.paths, W.card_ids(bid))["hidden"] == []
+    assert plan["left_off"] == [] and plan["settled"] is False and plan["agent_layout"]["hidden"] == []
+    assert [why_of(plan, k)["kind"] for k in L.CARDS] == ["kept"] * 8
 
 
-async def test_a_card_is_added_for_each_kind_of_document_that_gave_facts(tmp_path):
-    ledger = ledger_of(tmp_path)
-    got = await planner.plan_overview(quiet(), ledger, sections())
-    mine = {W.find(ledger.bid, i)["planned"]: W.find(ledger.bid, i) for i in W.card_ids(ledger.bid)}
-    assert set(mine) == {"buyer_told", "competitors", "changed"}  # the form gave no fact: left off
-    assert mine["buyer_told"]["scope"]["playbooks"] == ["call-transcript", "deal-notes"]
-    assert mine["changed"]["shape"] == "changes"
-    assert why_of(got.plan, mine["buyer_told"]["id"]) == {
-        "key": mine["buyer_told"]["id"], "title": "What the buyer told us", "kind": "added",
-        "text": "What the buyer told us added: a call transcript or our deal notes was read (2 facts)"}
-    assert why_of(got.plan, "forms") == {"key": "forms", "title": "Forms to complete", "kind": "left_off",
-                                         "text": "Forms to complete left off: a form to fill in was read, but no fact in it fits this card"}
-    assert sorted(got.to_write) == sorted(mine[k]["id"] for k in ("buyer_told", "competitors"))  # the changes card is not written
-
-
-async def test_a_kind_with_no_document_in_the_bid_is_not_mentioned(tmp_path):
-    ledger = ledger_of(tmp_path, facts=[], documents=[])
-    got = await planner.plan_overview(quiet(), ledger, sections())
-    assert W.card_ids(ledger.bid) == [] and [x["kind"] for x in got.plan["why"]] == ["kept"] * 8
-
-
-async def test_the_bid_manager_and_the_bid_writer_read_in_their_own_order(tmp_path):
-    manager = await planner.plan_overview(quiet(), ledger_of(tmp_path, name="m"), sections())
-    writer = await planner.plan_overview(quiet(), ledger_of(tmp_path, name="w"), sections(), role="bid_writer")
-    assert manager.plan["role"] == "bid_manager" and writer.plan["role"] == "bid_writer"
+def test_the_bid_manager_and_the_bid_writer_read_in_their_own_order(tmp_path):
+    manager = planner.plan_overview(ledger_of(tmp_path, name="m").bid)
+    writer = planner.plan_overview(ledger_of(tmp_path, name="w").bid, role="bid_writer")
+    assert manager["role"] == "bid_manager" and writer["role"] == "bid_writer"
     flat = lambda plan: arrangement.reading_order(plan["agent_layout"]["columns"])  # noqa: E731
-    assert flat(manager.plan)[:3] == ["gates", "submission", "dates"]
-    assert flat(writer.plan)[:2] == ["requirements", "buyer"]
-    one = flat(manager.plan)
-    assert manager.plan["agent_layout"]["columns"] == [one[0::2], one[1::2]]  # dealt one by one
+    assert flat(manager)[:3] == ["gates", "submission", "dates"] and flat(writer)[:2] == ["requirements", "buyer"]
+    one = flat(manager)
+    assert manager["agent_layout"]["columns"] == [one[0::2], one[1::2]]  # dealt one by one
+    assert sorted(flat(writer)) == sorted(L.CARDS)
 
 
-async def test_the_layout_and_the_sidecar_are_written(tmp_path):
-    ledger = ledger_of(tmp_path)
-    got = await planner.plan_overview(quiet(), ledger, sections(scoring={"rows": EMPTY}))
-    bid = ledger.bid
+def test_the_layout_and_the_sidecar_are_written_and_a_second_plan_changes_nothing(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    plan = planner.plan_overview(bid)
     side = read_json_or(bid.paths.overview_plan, None)
-    assert side == got.plan
-    assert {k: side[k] for k in ("planned_by", "role", "arranged_by_reader", "standard", "declined")} == {
-        "planned_by": "assistant", "role": "bid_manager", "arranged_by_reader": False, "standard": False, "declined": []}
-    assert side["planned_at"] and side["agent_layout"] == {"columns": cols(bid), "hidden": ["scoring"]}
-    assert read_json_or(bid.paths.overview, None)["hidden"] == ["scoring"]
-    again = await planner.plan_overview(quiet(), ledger, sections())  # a second run changes nothing
-    assert again.plan == side and again.to_write == []
+    assert side == plan and side["planned_at"] and side["planned_by"] == "assistant" and side["declined"] == []
+    assert side["agent_layout"] == {"columns": cols(bid), "hidden": []}
+    assert planner.plan_overview(bid, role="bid_writer") == plan  # already laid out: as it is
 
 
-async def test_an_unknown_role_is_refused(tmp_path):
+def test_an_unknown_role_is_refused(tmp_path):
     with pytest.raises(Exception, match="role"):
-        await planner.plan_overview(quiet(), ledger_of(tmp_path), sections(), role="ceo")
+        planner.plan_overview(ledger_of(tmp_path).bid, role="ceo")
 
 
-# --- the library -------------------------------------------------------------------------------------------
+def test_every_system_card_has_a_title_and_a_place_in_the_profiles():
+    assert set(planner.TITLES) == set(L.CARDS) == set(SYSTEM_IDS) and set(profiles.ORDERS["bid_manager"]) >= set(L.CARDS)
 
 
-async def test_no_model_call_when_no_library_widget_passes_the_prefilter(tmp_path):
-    ledger = ledger_of(tmp_path)
-    library_widget(ledger.bid.layout, scope={"codes": ["R"]})  # one requirement fact only
-    got = await planner.plan_overview(quiet(), ledger, sections())
-    assert not [x for x in got.plan["why"] if x["kind"] == "library"]
+# --- settle -------------------------------------------------------------------------------------------------
 
 
-async def test_the_pick_is_checked_by_code(tmp_path):
-    ledger = ledger_of(tmp_path)
+def test_settle_hides_a_card_whose_answer_cites_no_fact(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    planner.plan_overview(bid)
+    write_all(bid, empty=("scoring", "contract"))
+    got = planner.settle(bid)
+    assert got["settled"] is True and sorted(got["left_off"]) == ["contract", "scoring"]
+    assert set(L.read(bid.paths, W.card_ids(bid))["hidden"]) == {"scoring", "contract"}
+    assert sorted(k for c in cols(bid) for k in c) == sorted(set(L.CARDS) - {"scoring", "contract"})
+    assert why_of(got, "scoring") == {"key": "scoring", "title": "Scoring criteria", "kind": "left_off",
+                                      "text": "Scoring criteria left off: its answer cites no fact"}
+    assert why_of(got, "buyer")["text"] == "Buyer information kept: its answer cites 1 facts"
+    assert got["agent_layout"] == {"columns": cols(bid), "hidden": got["agent_layout"]["hidden"]} and set(got["agent_layout"]["hidden"]) == {"scoring", "contract"}
+
+
+def test_settle_leaves_gates_submission_key_dates_and_failed_cards_shown(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    planner.plan_overview(bid)
+    write_all(bid, empty=("gates", "submission", "dates", "buyer"), failed=("buyer",))  # buyer failed: nothing says it is empty
+    got = planner.settle(bid)
+    assert got["left_off"] == [] and L.read(bid.paths, W.card_ids(bid))["hidden"] == []
+    assert why_of(got, "gates")["text"] == "Go/no-go gates kept: it is always shown"
+
+
+def test_settle_waits_for_every_system_card_and_acts_once(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    planner.plan_overview(bid)
+    write(bid, "scoring")  # one card written, the rest not: the first batch is not over
+    assert planner.settle(bid) is None and read_json_or(bid.paths.overview_plan, None)["settled"] is False
+    write_all(bid, empty=("scoring",))
+    assert planner.settle(bid) is not None
+    write(bid, "questions")  # a later batch: nothing is hidden again
+    assert planner.settle(bid) is None and L.read(bid.paths, W.card_ids(bid))["hidden"] == ["scoring"]
+
+
+def test_settle_hides_nothing_once_the_reader_arranged(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    planner.plan_overview(bid)
+    ops.move(bid, "dates", "last")
+    arranged = cols(bid)
+    write_all(bid, empty=("scoring",))
+    assert planner.settle(bid) is None and cols(bid) == arranged and L.read(bid.paths, W.card_ids(bid))["hidden"] == []
+    assert read_json_or(bid.paths.overview_plan, None)["settled"] is False
+
+
+def test_settle_does_nothing_for_a_bid_the_assistant_did_not_lay_out(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    write_all(bid, empty=("scoring",))
+    assert planner.settle(bid) is None and not bid.paths.overview.exists()
+
+
+def test_the_way_back_keeps_the_settled_hides_and_frees_the_role(tmp_path):
+    bid = ledger_of(tmp_path).bid
+    planner.plan_overview(bid)
+    write_all(bid, empty=("scoring",))
+    planner.settle(bid)
+    settled = cols(bid)
+    ops.move(bid, "dates", "last")  # the reader arranges: the role is locked
+    with pytest.raises(Exception, match="by hand"):
+        arrangement.set_role(bid, "bid_writer")
+    back = arrangement.back_to_planned(bid)
+    assert back["arranged_by_reader"] is False and cols(bid) == settled and L.read(bid.paths, W.card_ids(bid))["hidden"] == ["scoring"]
+    assert arrangement.set_role(bid, "bid_writer")["role"] == "bid_writer" and L.read(bid.paths, W.card_ids(bid))["hidden"] == ["scoring"]
+
+
+# --- suggestions --------------------------------------------------------------------------------------------
+
+
+def planned(tmp_path, **kw):
+    ledger = ledger_of(tmp_path, **kw)
+    planner.plan_overview(ledger.bid)
+    return ledger
+
+
+def test_a_card_is_offered_for_each_kind_of_document_that_gave_facts(tmp_path):
+    ledger = planned(tmp_path)
+    found = {s["key"]: s for s in suggestions.suggestions(ledger)}
+    assert set(found) == {"buyer_told", "competitors", "changed"}  # the form gave no fact: nothing offered
+    assert found["buyer_told"] == {"id": "add:buyer_told", "kind": "add", "key": "buyer_told", "title": "What the buyer told us",
+                                   "text": "What the buyer told us: a call transcript or our deal notes was read (2 facts)"}
+    assert found["changed"]["text"] == "What changed: an addendum or a reissued RFP was read (1 facts)"
+    assert card_results.card_of(ledger.bid, "buyer_told") is None  # offered, not added
+
+
+def test_a_kind_with_no_document_in_the_bid_is_not_offered(tmp_path):
+    assert suggestions.suggestions(planned(tmp_path, facts=[], documents=[])) == []
+
+
+def test_nothing_is_offered_for_a_bid_the_assistant_did_not_lay_out(tmp_path):
+    assert suggestions.suggestions(ledger_of(tmp_path)) == []
+
+
+def test_a_card_that_the_bid_already_has_is_not_offered_again(tmp_path):
+    ledger = planned(tmp_path)
+    ops.add_card(ledger.bid, "What changed", "Write what changed.", card_id="changed")
+    assert "changed" not in {s["key"] for s in suggestions.suggestions(ledger)}
+
+
+def test_a_library_widget_that_picks_three_facts_is_offered_with_its_description_as_the_prompt(tmp_path):
+    ledger = planned(tmp_path)
     good = library_widget(ledger.bid.layout, "Deadlines")
-    thin = library_widget(ledger.bid.layout, "Requirements", {"codes": ["R"]})
-    model = pick("wg_0000000000", thin, good, good)  # unknown, too few facts, fine, again
-    got = await planner.plan_overview(model, ledger, sections())
-    assert [x["key"] for x in got.plan["why"] if x["kind"] == "library"] == [good]
-    assert why_of(got.plan, good)["text"] == "Deadlines added from the library: 4 facts on this bid"
-    assert good in W.card_ids(ledger.bid) and thin not in W.card_ids(ledger.bid) and good in got.to_write
-    assert len(model.asked) == 1 and good in model.asked[0][1] and thin not in model.asked[0][1]  # only candidates are offered
+    library_widget(ledger.bid.layout, "Requirements", {"codes": ["R"]})  # one fact only
+    [s] = [s for s in suggestions.suggestions(ledger) if s["key"] == good]
+    assert s == {"id": f"add:{good}", "kind": "add", "key": good, "title": "Deadlines", "text": "Deadlines: from the library, 4 facts of this bid fit it"}
+    assert suggestions.card_spec(ledger.bid, good) == ("Deadlines", "Show Deadlines")
+    assert len([x for x in suggestions.suggestions(ledger) if x["key"] not in {"buyer_told", "competitors", "changed"}]) == 1
 
 
-async def test_at_most_three_library_widgets_are_added(tmp_path):
-    ledger = ledger_of(tmp_path)
+def test_at_most_three_library_widgets_are_offered_and_a_declined_one_is_not(tmp_path):
+    ledger = planned(tmp_path)
     ids = [library_widget(ledger.bid.layout, f"Library {n}") for n in range(5)]
-    got = await planner.plan_overview(pick(*ids), ledger, sections())
-    assert [x["key"] for x in got.plan["why"] if x["kind"] == "library"] == ids[:3]
+    own = lambda: [s["key"] for s in suggestions.suggestions(ledger) if s["key"] in ids]  # noqa: E731
+    assert len(own()) == 3
+    arrangement.decline(ledger.bid, f"add:{own()[0]}")
+    assert len(own()) == 3  # the next one takes its place
 
 
-async def test_a_pick_is_rechecked_against_the_facts_it_would_use(tmp_path):
-    ledger = ledger_of(tmp_path)
-    good = library_widget(ledger.bid.layout)
-    facts = ledger.state().facts
-    found = planner._candidates(ledger.bid, facts)
-    assert planner.checked_picks(json.dumps({"pick": [good]}), found, facts) == [good]
-    assert planner.checked_picks(json.dumps({"pick": [good]}), found, facts[:3]) == []  # fewer than three facts now
+def test_a_card_left_off_whose_answer_now_cites_a_fact_is_offered_to_show(tmp_path):
+    ledger = planned(tmp_path)
+    bid = ledger.bid
+    write_all(bid, empty=("scoring",))
+    planner.settle(bid)
+    assert not [s for s in suggestions.suggestions(ledger) if s["kind"] == "show"]  # still empty
+    write(bid, "scoring", "f_1", "f_2")
+    [s] = [s for s in suggestions.suggestions(ledger) if s["kind"] == "show"]
+    assert s == {"id": "show:scoring", "kind": "show", "key": "scoring", "title": "Scoring criteria",
+                 "text": "Scoring criteria was left off, but its answer now cites 2 facts"}
+    ops.show(bid, "scoring")  # the reader shows it: nothing to offer
+    assert not [s for s in suggestions.suggestions(ledger) if s["kind"] == "show"]
 
 
-async def test_a_failed_pick_adds_nothing_and_the_plan_is_still_written(tmp_path):
-    library_widget(ledger_of(tmp_path, name="first").bid.layout)  # the library is shared by the bids of one folder
-
-    def broken(system, user):
-        raise RuntimeError("down")
-
-    for n, answer in enumerate((broken, lambda s, u: "not json")):
-        model = Scripted(completions=answer)
-        got = await planner.plan_overview(model, ledger_of(tmp_path, name=f"b{n}"), sections())
-        assert len(model.asked) == 1  # it was asked
-        assert got.plan["planned_by"] == "assistant" and not [x for x in got.plan["why"] if x["kind"] == "library"]
-
-
-def test_every_built_in_card_has_a_title_in_the_why_lines():
-    assert set(TITLES) == set(L.CARDS) and set(profiles.ORDERS["bid_manager"]) >= set(L.CARDS)
+def test_accepting_adds_the_card_with_its_shipped_prompt_and_does_not_lock_the_role(tmp_path):
+    ledger = planned(tmp_path)
+    bid = ledger.bid
+    title, prompt = suggestions.card_spec(bid, "buyer_told")
+    record = ops.add_card(bid, title, prompt, card_id="buyer_told", by_reader=False)
+    added = card_results.card_of(bid, "buyer_told")
+    assert added is not None and added.kind == "suggested" and added.prompt == prompt and added.title == "What the buyer told us"
+    assert record["what"] == "add" and record["card"] == "buyer_told" and record["after"]["col"] is not None
+    assert read_json_or(bid.paths.overview_plan, None)["arranged_by_reader"] is False
+    assert arrangement.set_role(bid, "bid_writer")["role"] == "bid_writer"  # the role stays free
+    assert "buyer_told" in {k for c in cols(bid) for k in c}
+    ops.undo(bid, record)  # one click back
+    assert card_results.card_of(bid, "buyer_told") is None

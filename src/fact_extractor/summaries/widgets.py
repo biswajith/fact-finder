@@ -29,6 +29,7 @@ from ..domain.records import Rec, is_example, is_replaced, items, number, recs, 
 from ..domain.types import Json
 from ..ledger import BadRequest, NotFound
 from ..store import Layout, read_json_or, write_json
+from . import card_results
 from .writeup import MAX_FACTS
 
 WIDGET_ID = re.compile(r"^wg_[0-9a-f]{10}$")
@@ -261,8 +262,10 @@ def find(bid: Bid, widget_id: str) -> Rec:
 
 
 def card_ids(bid: Bid) -> list[str]:
-    """The widgets the Overview may show as cards."""
-    return [text(d, "id") for d in on_bid(bid)]
+    """The cards the Overview may show besides the eight system ones: the bid's widgets, and the cards added to the bid (a reader's,
+    the chat's, an accepted suggestion)."""
+    added = [c.id for c in card_results.cards_of(bid) if c.kind not in ("system", "mirror")]
+    return [*(text(d, "id") for d in on_bid(bid)), *added]
 
 
 # --- changes -------------------------------------------------------------------------------------------------

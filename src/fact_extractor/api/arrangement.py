@@ -7,7 +7,7 @@ from fastapi import APIRouter
 
 from ..domain.records import recs, text
 from ..ledger import BadRequest, Conflict, Ledger, NotFound
-from ..summaries import arrange_ops, arrangement, cards, profiles
+from ..summaries import arrange_ops, arrangement, profiles, suggestions
 from ..summaries import layout as overview_layout
 from ..summaries import widgets as w
 from ..summaries.planner import plan_overview
@@ -23,11 +23,10 @@ def view_of(ledger: Ledger, svc: Svc) -> ArrangementView:
     plan = arrangement.read(ledger.bid)
     if plan is None:
         return ArrangementView(planned=False)
-    sections = svc.summaries.sections(ledger)
     return ArrangementView.model_validate({
         "planned": True, "planned_by": text(plan, "planned_by"), "planned_at": text(plan, "planned_at"), "role": text(plan, "role"),
         "roles": [*profiles.ROLES], "arranged_by_reader": plan.get("arranged_by_reader") is True, "standard": plan.get("standard") is True,
-        "why": recs(plan, "why"), "left_off": plan.get("left_off", []), "suggestions": arrangement.suggestions(ledger, sections),
+        "why": recs(plan, "why"), "left_off": plan.get("left_off", []), "suggestions": suggestions.suggestions(ledger),
         "locked": [*arrangement.locked(ledger.bid)]})
 
 
@@ -64,10 +63,10 @@ async def put_standard(ledger: LedgerDep, svc: Svc, body: ArrangementStandardIn)
 
 @router.post(PATH + "/arrangement/suggestions/{suggestion_id}")
 async def answer_suggestion(ledger: LedgerDep, svc: Svc, *, suggestion_id: str, body: SuggestionAnswerIn) -> ArrangementView:
-    """Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`
-    entry from the page; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions."""
+    """Accept a suggestion (the card is shown, or added and queued to be written, and the ledger keeps an `overview` entry from the
+    page; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions."""
     _planned(ledger)
-    found = next((s for s in arrangement.suggestions(ledger, svc.summaries.sections(ledger)) if text(s, "id") == suggestion_id), None)
+    found = next((s for s in suggestions.suggestions(ledger) if text(s, "id") == suggestion_id), None)
     if found is None:
         raise NotFound(f"no suggestion {suggestion_id}")
     bid = ledger.bid
@@ -77,18 +76,18 @@ async def answer_suggestion(ledger: LedgerDep, svc: Svc, *, suggestion_id: str, 
     if text(found, "kind") == "show":
         record = arrange_ops.show(bid, text(found, "key"), by_reader=False)
     else:
-        record = arrange_ops.add_widget(bid, cards.definition(cards.CARDS[text(found, "key")]), by_reader=False)
-        if text(w.find(bid, text(record, "card")), "shape") in w.WRITTEN:
-            svc.widgets.write(ledger, text(record, "card"))
+        title, prompt = suggestions.card_spec(bid, text(found, "key"))
+        record = arrange_ops.add_card(bid, title, prompt, card_id=text(found, "key"), by_reader=False)
+        svc.cards.queue(bid, [text(record, "card")], "accepted")
     ledger.change_overview(record, source="ui")
     return view_of(ledger, svc)
 
 
 @router.post(PATH + "/arrange")
 async def arrange(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config) -> ArrangementView:
-    """Lay the Overview out now, as the first read does: one model call at most (a library pick), after the summaries are written.
-    A bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose Overview the reader
-    arranged; 400 when no model key is set."""
+    """Lay the Overview out now, as the first read does (no model call): the eight cards in the role's order, then the cards with no
+    answer are queued. A bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose
+    Overview the reader arranged; 400 when no model key is set."""
     if arrangement.read(bid) is not None:
         return view_of(ledger, svc)
     if being_read(svc, bid):
@@ -98,8 +97,6 @@ async def arrange(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config)
     if overview_layout.read(bid.paths, w.card_ids(bid))["saved"] is True:
         raise Conflict("the Overview was arranged by hand: reset it first, or ask the assistant to change it")
     svc.models.reader(settings.model)  # refused here, with a message, when no model is available
-    await svc.summaries.build_missing(ledger)
-    planned = await plan_overview(svc.summaries.model, ledger, svc.summaries.sections(ledger))
-    for widget_id in planned.to_write:
-        svc.widgets.write(ledger, widget_id)
+    plan_overview(bid)
+    svc.cards.queue_after_read(bid)
     return view_of(ledger, svc)

@@ -10093,7 +10093,7 @@
     },
     "/api/bids/{bid}/overview/arrange": {
       "post": {
-        "description": "Lay the Overview out now, as the first read does: one model call at most (a library pick), after the summaries are written.\nA bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose Overview the reader\narranged; 400 when no model key is set.",
+        "description": "Lay the Overview out now, as the first read does (no model call): the eight cards in the role's order, then the cards with no\nanswer are queued. A bid the assistant already laid out is returned as it is. 409 for a bid being read, with no facts, or whose\nOverview the reader arranged; 400 when no model key is set.",
         "operationId": "arrange_api_bids__bid__overview_arrange_post",
         "parameters": [
           {
@@ -10272,7 +10272,7 @@
     },
     "/api/bids/{bid}/overview/arrangement/suggestions/{suggestion_id}": {
       "post": {
-        "description": "Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`\nentry from the page; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions.",
+        "description": "Accept a suggestion (the card is shown, or added and queued to be written, and the ledger keeps an `overview` entry from the\npage; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions.",
         "operationId": "answer_suggestion_api_bids__bid__overview_arrangement_suggestions__suggestion_id__post",
         "parameters": [
           {

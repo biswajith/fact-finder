@@ -18,7 +18,7 @@ from collections.abc import Sequence
 from ..bid.manifest import Bid
 from ..domain.records import Rec, items, number, strs, sub, text
 from ..ledger import BadRequest, Conflict, NotFound
-from . import arrangement
+from . import arrangement, card_results
 from . import layout as L
 from . import widgets as w
 from .sections import BY_KEY
@@ -48,7 +48,10 @@ def _where(columns: Sequence[Sequence[str]], card: str) -> Rec:
 
 
 def _title(bid: Bid, card: str) -> str:
-    return BY_KEY[card].title if card in BY_KEY else text(w.find(bid, card), "title")
+    if card in BY_KEY:
+        return BY_KEY[card].title
+    added = card_results.card_of(bid, card)
+    return added.title if added is not None else text(w.find(bid, card), "title")
 
 
 def _known(bid: Bid, card: str) -> None:
@@ -166,6 +169,16 @@ def add_widget(bid: Bid, definition: Rec, *, by_reader: bool = True) -> Rec:
         return _record(bid, "add", card, before={"col": None, "at": None}, after=_where(_read(bid)[0], card))
 
 
+def add_card(bid: Bid, title: str, prompt: str, *, card_id: str, by_reader: bool = False) -> Rec:
+    """Add a card (a title and a prompt, `card_results.add_card` of kind suggested, keeping `card_id`) at the foot of the shorter column:
+    an accepted suggestion, so by default it does not lock the role. The caller queues writing it (reason accepted)."""
+    with bid.lock:
+        card_results.add_card(bid, title, prompt, kind="suggested", card_id=card_id)
+        columns, hidden = _read(bid)
+        _commit(bid, columns, hidden, by_reader=by_reader)
+        return _record(bid, "add", card_id, before={"col": None, "at": None}, after=_where(_read(bid)[0], card_id))
+
+
 def add_from_library(bid: Bid, widget_id: str) -> Rec:
     """Show a library widget on this bid, as a card at the foot of the shorter column. The caller queues writing it."""
     with bid.lock:
@@ -196,8 +209,11 @@ def _unmoved(bid: Bid, record: Rec) -> Rec:
 def _taken_off(bid: Bid, record: Rec) -> Rec:
     card = text(record, "card")
     try:
-        w.remove(bid, card)
-    except NotFound as e:
+        if card_results.card_of(bid, card) is not None:
+            card_results.delete_card(bid, card)
+        else:
+            w.remove(bid, card)
+    except (NotFound, BadRequest) as e:
         raise Conflict(f"{text(record, 'title')} is no longer on this Overview: nothing to undo") from e
     arrangement.mark_arranged(bid)
     return {"what": "remove", "card": card, "title": text(record, "title"), "widget_id": card,

@@ -248,25 +248,6 @@ async def test_an_old_widget_has_no_planned_kind_and_no_changes(c):
     assert (await c.get(f"{BID}/widgets")).json()["widgets"][0]["planned"] == ""
 
 
-async def test_the_cards_the_assistant_planned_name_their_kind_and_the_changes_card_its_counts(root, app, c):
-    from overviewkit import ledger_of, sections
-
-    from fact_extractor.llm import Scripted
-    from fact_extractor.summaries import planner
-
-    ledger = ledger_of(root.parent, name="b3")  # a bid of several kinds of document, in the app's folder
-    await planner.plan_overview(Scripted(), ledger, sections())
-    got = await c.get("/api/bids/b3/widgets")
-    assert got.status_code == 200, got.text
-    widgets = {x["planned"]: x for x in got.json()["widgets"]}
-    assert set(widgets) == {"buyer_told", "competitors", "changed"}
-    assert widgets["changed"]["shape"] == "changes" and set(widgets["changed"]["changes"]) == {"documents", "moved", "kept"}
-    assert widgets["buyer_told"]["changes"] is None and widgets["buyer_told"]["scope"]["playbooks"] == ["call-transcript", "deal-notes"]
-    assert widgets["buyer_told"]["fact_count"] == 2 and widgets["changed"]["fact_count"] == 1
-    r = await c.post(f"/api/bids/b3/widgets/{widgets['changed']['id']}/write")  # counted from the ledger: nothing to write
-    assert r.status_code == 400
-
-
 async def test_a_chat_table_downloads_as_a_csv_file(app, c, root):
     tid = _chat_table(root)
     file = await c.get(f"{BID}/chat/tables/{tid}/file")

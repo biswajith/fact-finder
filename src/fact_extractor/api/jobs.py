@@ -19,7 +19,6 @@ from ..ledger import BadRequest, Ledger, NotFound
 from ..llm import CallLog
 from ..matrix import MatrixService
 from ..store import ResultStore
-from ..summaries import SummaryService, WidgetService
 from ..summaries.planner import plan_overview
 from .deps import BidDep, Config, Svc
 from .services import Services
@@ -46,15 +45,11 @@ class ReadingJob:
     model: str
     loop: asyncio.AbstractEventLoop | None = None  # the server's: the cards are written there, after the job
 
-    async def _plan(self, ledger: Ledger, writer: SummaryService) -> None:
-        """Lay the Overview out (`plan_overview`) and write the widgets it added, with a service of this job: the app's own does not
-        survive the job's event loop. A failure is logged and the standard Overview stays, like a failed summary."""
+    def _plan(self) -> None:
+        """Lay the Overview out (`plan_overview`: eight cards, in code, before any card is written). A failure is logged and the standard
+        Overview stays."""
         try:
-            planned = await plan_overview(writer.model, ledger, writer.sections(ledger))
-            service = WidgetService(writer.model)
-            for widget_id in planned.to_write:
-                service.write(ledger, widget_id)
-            await service.wait_idle()
+            plan_overview(self.bid)
         except Exception:
             log.exception("laying out the Overview of %s failed; the standard Overview stays", self.bid.bid_id)
 
@@ -68,7 +63,7 @@ class ReadingJob:
             ledger.apply_documents()  # before the summaries, so they see what a later document changed
             await writer.build_missing(ledger)
             if first_read:
-                await self._plan(ledger, writer)
+                self._plan()
 
         client = self.svc.models.pictures(self.model, calls)
         pictures = PictureReader(client, self.svc.layout) if client is not None else None
