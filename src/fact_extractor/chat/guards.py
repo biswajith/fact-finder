@@ -106,13 +106,20 @@ def check_figures_kept(current: str, new: str) -> None:
             "customer gave new information rather than a correction, use add_fact instead.")
 
 
+def own_entries(ctx: Ctx) -> list[Rec]:
+    """The entries this turn wrote: after the turn began, written by a tool (source chat), and carrying the run tag of the ledger
+    the turn writes through (none for the chat, the run's ID for a conflict-decision run). The page, a conflict run beside a
+    chat turn, or the chat beside a run, are not this turn's."""
+    run = ctx.ledger.run_tag
+    return [e for e in ctx.ledger.log()[ctx.log_start:] if text(e, "source") == "chat" and text(e, "run") == run]
+
+
 def made_ids(ctx: Ctx) -> set[str]:
     """The facts, conflicts and matrix rows the correction log entries of this turn change. An undo (restore writes them)
     changes what its target changed."""
-    log = ctx.ledger.log()
-    by_id = {text(e, "id"): e for e in log}
+    by_id = {text(e, "id"): e for e in ctx.ledger.log()}
     out: set[str] = set()
-    for e in log[ctx.log_start:]:
+    for e in own_entries(ctx):
         entry = by_id.get(text(e, "target"), {}) if e.get("op") == "undo" else e
         out.update(x for x in (text(entry, "fact_id"), text(entry, "conflict_id"), text(sub(entry, "fields"), "key")) if x)
     return out

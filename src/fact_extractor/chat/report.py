@@ -8,19 +8,15 @@ from __future__ import annotations
 
 from ..domain.records import Rec, as_list, text
 from .ctx import Ctx
-from .guards import unmade
+from .guards import own_entries, unmade
 from .plan import Route
 from .tools_matrix import rows_of
 
 
 def _chat_ids(ctx: Ctx) -> set[str]:
     """The IDs of the entries the chat wrote since the turn began. An undo the chat wrote counts for the entry it undoes (that is
-    how the Changes page shows a restore); an entry the interface wrote in the same seconds is not the chat's."""
-    out: set[str] = set()
-    for e in ctx.ledger.log()[ctx.log_start:]:
-        if text(e, "source") == "chat":
-            out.add(text(e, "target") if e.get("op") == "undo" else text(e, "id"))
-    return out
+    how the Changes page shows a restore); an entry another writer made in the same seconds is not the chat's."""
+    return {text(e, "target") if e.get("op") == "undo" else text(e, "id") for e in own_entries(ctx)}
 
 
 def changed(ctx: Ctx) -> list[Rec]:

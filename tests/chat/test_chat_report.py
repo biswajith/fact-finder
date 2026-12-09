@@ -4,10 +4,14 @@ from the ledger, so it matches the Changes page, and it is never sent to the mod
 import json
 
 import pytest
-from chatkit import UNIT, ScriptedChat, with_unit, call, events_of, make_ledger, planning, run_chat, summaries
+from chatkit import UNIT, ScriptedChat, ctx_of, with_unit, call, events_of, make_ledger, planning, run_chat, summaries
 from test_chat_plan import records_ws
 
 from fact_extractor.chat import ChatStore
+from fact_extractor.chat.conflict_runner import choice_of
+from fact_extractor.chat.guards import made_ids, unmade
+from fact_extractor.chat.plan import Step
+from fact_extractor.chat.report import build
 from fact_extractor.chat.history import model_history
 from fact_extractor.ledger import Checker
 from fact_extractor.llm import DecisionCall, Predicted
@@ -130,3 +134,26 @@ async def test_a_resolve_and_a_delete_and_a_restore_are_reported(ws, svc):
     back = await run_chat(ws, svc, ScriptedChat([call("restore_fact", "u1", fact_id="f_r1")], ["Back."]), "Bring it back")
     [undone] = back[-1]["message"]["report"]["changed"]
     assert undone["op"] == "delete" and undone["undone"] is True and undone["undone_source"] == "chat"
+
+
+async def test_a_write_by_the_page_or_a_conflict_run_during_the_turn_is_not_the_chats(ws, svc):
+    ctx = ctx_of(ws, svc)
+    ctx.log_start = len(ws.log())
+    ws.edit_fact("f_d1", {"text": "Bids due March 20"}, source="chat")
+    ws.tagging("r_x", "run_9").edit_fact("f_d3", {"text": "Questions due March 2"}, source="chat")
+    ws.edit_fact("f_d3", {"text": "Questions due March 4"}, source="ui")
+    ctx.plan, ctx.plan_changes = [Step("x")], {"f_d1", "f_d3"}
+    assert made_ids(ctx) == {"f_d1"} and unmade(ctx) == ["f_d3"]
+
+
+async def test_a_conflict_runs_report_lists_only_what_the_run_wrote(ws, svc):
+    conflict = ws.raise_conflict("Two dates", "The dates differ.", ["f_d1", "f_d3"],
+                                 options=[{"label": "Keep both", "text": "", "changes": []}, {"label": "Keep neither", "text": "", "changes": []}],
+                                 source="chat")
+    ws.resolve(conflict["id"], None, "Use March 20.", source="ui", run="run_9")
+    run = ws.tagging(choice_of(ws, "run_9"), "run_9")
+    ctx = ctx_of(run, svc)
+    ctx.log_start = len(ws.log())
+    run.edit_fact("f_d1", {"text": "Bids due March 20"}, source="chat")  # owned by the answer: the Changes page shows it with the answer
+    ws.edit_fact("f_d3", {"text": "Questions due March 2"}, source="chat")  # a chat turn beside the run
+    assert build(ctx, None) is None

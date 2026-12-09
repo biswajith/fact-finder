@@ -145,6 +145,20 @@ async def test_the_round_limit_stops_the_turn(tmp_path):
     assert len(result.steps) == 2 and len(model.chat_calls) == 3
 
 
+async def test_a_card_turn_stores_no_report(tmp_path):
+    ledger = make_ledger(tmp_path, FACTS)
+    model = ScriptedChat([call("search", query="users")], ["Users in 2025: 1,200 [f_u1]."])
+
+    def other_writer(event) -> None:  # type: ignore[no-untyped-def]
+        if event.get("type") == "tool" and not ledger.log():
+            ledger.edit_fact("f_u1", {"text": "The service has 1,300 users in 2025"}, source="chat")
+
+    result = await HeadlessTurn(_agent(ledger, model), _spec(ledger, tmp_path, progress=other_writer)).run()
+    assert result.ok and [e["op"] for e in ledger.log()] == ["edit"]
+    stored = [e["message"] for e in _log(ledger) if e.get("event") == "message" and e["message"].get("role") == "assistant"]
+    assert len(stored) == 1 and "report" not in stored[0]
+
+
 async def test_cancelling_the_turn_ends_its_log_and_leaves_the_chat_alone(tmp_path):
     ledger = make_ledger(tmp_path, FACTS)
     started = asyncio.Event()

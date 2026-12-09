@@ -164,7 +164,7 @@ change." Nothing else runs in that turn.
 ### Reporting back
 
 At FINISH, code (not the model) puts a `report` on the stored reply (`report.py`, DECISIONS 9.31): `changed`, the Changes
-page's rows for the entries the chat wrote this turn, and `not_made`, the plan's listed changes no tool made, each with a label.
+page's rows for the entries the chat wrote this turn (source chat, with the run tag of the ledger the turn writes through; a card turn, which offers no change tool, has no report), and `not_made`, the plan's listed changes no tool made, each with a label.
 A turn that changed nothing and left nothing unmade has no `report`. It is never sent to the model. The page draws it under the
 reply as "What changed".
 

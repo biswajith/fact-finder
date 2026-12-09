@@ -149,6 +149,11 @@ class HeadlessTurn(Turn):
         if route is not None and route.changes and not any(BY_NAME[n].changes for n in self.agent.offered or ()):
             route.changes, self.s.ctx.plan_changes = [], set()
 
+    def _report(self, reply: Rec) -> None:
+        """No report for a turn that can change nothing (a card): what it would list was written by someone else."""
+        if any(BY_NAME[n].changes for n in self.agent.offered or ()):
+            super()._report(reply)
+
     async def _ask(self) -> AsyncIterator[Rec]:
         """Nobody can answer: the turn fails, and the question is the error."""
         s = self.s

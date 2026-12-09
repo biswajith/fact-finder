@@ -71,6 +71,11 @@ class Ledger:
         view._tag = (choice, run)
         return view
 
+    @property
+    def run_tag(self) -> str:
+        """The run ID this view stamps on what it writes (`tagging`); "" for the plain ledger."""
+        return self._tag[1]
+
     # --- reading ------------------------------------------------------------------------------
 
     def base(self) -> list[Rec]:
