@@ -34,7 +34,7 @@ React Router URLs. The server serves `index.html` for any path that is not under
 
 | URL | Page | What it shows |
 | --- | --- | --- |
-| `/` | Home | A greeting that follows the hour (morning 05:00-11:59, afternoon to 16:59, evening to 20:59, otherwise "Hello."), the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
+| `/` | Home | A greeting that follows the hour (morning 05:00-11:59, afternoon to 16:59, evening to 20:59, otherwise a light line for working late, one a day, such as "Working late? Hope you are caffeinated."), the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |
 | `/bids` | Bids | The full list: search, status and due filters, saved views, sort, grouping by due window, a pin star on each row, and multi-select "Ask about these" (5 at most). New bid. Header tabs outside a bid: Home, Bids (count), Widget library; inside a bid the header reads "Bids / <bid>" |
 | `/bids/:bid` | Bid home | Before the first read: the intake steps and what is next. After it, redirects to Overview |
 | `/bids/:bid/intake` | Documents | The intake wizard, five steps (below) |

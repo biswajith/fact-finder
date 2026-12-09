@@ -16,7 +16,7 @@ export function HomePage() {
     <div className={styles.wrap}>
       <div className={styles.hero}>
         <div className={styles.date}>{now.toLocaleDateString('en-GB', { weekday: 'long', day: 'numeric', month: 'long' })}</div>
-        <h1 className={styles.title}>{greetingFor(now.getHours())} <span>What do you need to know?</span></h1>
+        <h1 className={styles.title}>{greetingFor(now.getHours(), now.getDate())} <span>What do you need to know?</span></h1>
         <div className={styles.composer}><HomeBox /></div>
       </div>
       <Briefing since={since} />
