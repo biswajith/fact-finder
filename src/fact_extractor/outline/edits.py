@@ -780,8 +780,28 @@ def done(draft: Draft, a: Rec) -> str:
     return f"Carried out the customer's instruction {fid}: {text(a, 'reason').strip()}"
 
 
+SETTLED = ("K5", "K6", "M1")  # findings about proposed parts the buyer's parts already hold: settled, never left
+
+
+def waits_on_answer(draft: Draft, f: Rec) -> bool:
+    """Whether the customer answered this finding, or is asked about another that shares a part with it (the same choice is asked once)."""
+    return bool(f.get("answer")) or any(set(strs(draft.findings[x["finding"]], "parts")) & set(strs(f, "parts"))
+                                        for x in draft.questions if x["finding"] != f["id"] and x["finding"] in draft.findings)
+
+
+def check_not_left(draft: Draft, f: Rec) -> None:
+    """K5, K6 and M1 between proposed parts are not left as they are: merge, move into the buyer's part, or ask."""
+    between_proposed = all((draft.part(k) or {}).get("proposed") for k in strs(f, "parts"))
+    if f.get("check") not in SETTLED or not (between_proposed or f.get("check") == "K6") or waits_on_answer(draft, f):
+        return
+    raise Refuse(f"no_change: {f['id']} ({f['check']}) cannot be left as it is: proposed parts that draw on the same sections, or that the buyer's "
+                 "parts already hold, are not kept apart. Merge the parts (merge_parts), move the items into the buyer's part "
+                 "(move_items, or remove_part with items_to), or, when the buyer's documents truly do not settle it, ask_customer")
+
+
 def no_change(draft: Draft, a: Rec) -> str:
     f = draft.findings[text(a, "finding")]
+    check_not_left(draft, f)
     f["state"], f["reason"] = "left", text(a, "reason").strip()
     return f"Left {f['id']} as it is: {text(a, 'reason').strip()}"
 

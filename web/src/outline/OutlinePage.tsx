@@ -11,7 +11,7 @@ import { useClearOutline, useLatestOutline } from '../api/outlineQueries';
 import { useChatDraft } from '../chat/ChatStreamContext';
 import type { OutlinePage as Stored } from '../api/types';
 import type { LiveState } from '../lib/outlineLive';
-import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, sectionNumbers, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
+import { MAKE_MESSAGE, cleanTitle, factIdsByLabel, conflictLabels, indexItems, needsOf, partNumbers, viewFromParams, viewOfPlace, viewParams, type View } from '../lib/outlinePageView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
 import { PageHead } from '../ui/PageHead';
@@ -112,7 +112,7 @@ function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat
   const draft = useChatDraft();
   const index = useMemo(() => indexItems(o), [o]);
   const ctl: Ctl = {
-    bid, o, index, numbers: sectionNumbers(o.parts), conflicted: conflictLabels(o.conflicts), view, brief: b.brief, go: b.goTo,
+    bid, o, index, numbers: partNumbers(o.parts), conflicted: conflictLabels(o.conflicts), view, brief: b.brief, go: b.goTo,
     q: b.q, setQ: b.setQ, item: b.item, openItem: b.setItem,
     goPlace: (key, label) => { b.goTo(viewOfPlace(key, o)); b.setFlash(label ?? null); },
     flash: b.flash,

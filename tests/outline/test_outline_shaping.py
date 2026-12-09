@@ -347,3 +347,64 @@ def test_form_rows_follow_the_t_refs_of_each_part_to_the_gathered_tables():
     tables = [{"ref": "T1", "all_rows": ["a | 1", "b | 2"]}, {"ref": "T2", "all_rows": ["c | 3"]}, {"ref": "T3"}]
     assert form_rows({"S1": ["T2", "T1"], "S2": [], "S3": ["T9", "T3"]}, tables) == {
         "S1": FormRows(("T2", "T1"), ("c | 3", "a | 1", "b | 2")), "S3": FormRows(("T9", "T3"), ())}
+
+
+# ---- check_structure: the buyer's outline is the outline
+
+HEADINGS = [{"ref": "H1", "title": "4.2.1. Implementation Methodology"}, {"ref": "H2", "title": "5 Support Levels"},
+            {"ref": "H3", "title": "Section 6 Vendor Requirements"}]
+
+
+def with_proposed(title, **changes):
+    """The clean answer plus a proposed part S3 of this title."""
+    a = answer(**changes)
+    a["parts"].append({"key": "S3", "title": title, "kind": "section", "proposed": True, "from": [], "note": "", "purpose": ""})
+    return a
+
+
+def heading_problem(key, title, ref, heading):
+    return (f'{key} "{title}": it is a heading of the buyer\'s documents ({ref} "{heading}"), not a part of the response: remove this part. '
+            "Its items are answered in the prescribed part they belong to, where the plan step may make it a subsection")
+
+
+@pytest.mark.parametrize("title, ref, heading", [
+    ("4.2.1 Implementation Methodology", "H1", "4.2.1. Implementation Methodology"),  # the same words, numbering written another way
+    ("implementation methodology", "H1", "4.2.1. Implementation Methodology"),  # numbering left off, case aside
+    ("4.2.1 How we will deliver", "H1", "4.2.1. Implementation Methodology"),  # a numbered reference to a section
+    ("Section 6 vendor requirements", "H3", "Section 6 Vendor Requirements"),
+    ("Support Levels!", "H2", "5 Support Levels"),
+])
+def test_a_proposed_part_that_is_a_heading_of_the_buyers_documents_is_refused_and_a_corrected_answer_is_accepted(title, ref, heading):
+    assert check_structure(with_proposed(title), FOUND, HEADINGS) == [heading_problem("S3", title, ref, heading)]
+    assert check_structure(with_proposed("Risk register"), FOUND, HEADINGS) == []  # a proposed part that is no heading of theirs
+    assert check_structure(answer(), FOUND, HEADINGS) == []  # the heading's part removed
+
+
+def test_a_part_that_comes_from_a_prescribed_item_may_be_titled_as_a_heading():
+    a = part_with(0, title="4.2.1 Implementation Methodology")
+    assert check_structure(a, FOUND, HEADINGS) == []
+
+
+def test_a_proposed_part_titled_as_a_heading_is_allowed_when_the_buyer_prescribes_no_outline():
+    for found in (None, {"prescribed": "no", "parts": []}, {"prescribed": "partly", "parts": []}):
+        proposed = answer(source="proposed", returned_as=[])
+        for p in proposed["parts"]:
+            p.update({"from": [], "proposed": True})
+        proposed["parts"][0]["title"] = "4.2.1 Implementation Methodology"
+        assert check_structure(proposed, found, HEADINGS) == []
+
+
+def returned_naming(*keys):
+    return {"label": "P2", "name": "Form P", "why": "words", "parts": list(keys), "purpose": "the prices"}
+
+
+def test_returned_as_that_names_proposed_parts_is_refused_and_one_that_names_prescribed_parts_is_accepted():
+    a = with_proposed("Risk register", returned_as=[returned_naming("S3")], attachments=[])
+    a["parts"].pop(1)  # P2 is answered by the returned file only
+    assert check_structure(a, FOUND) == [
+        "returned_as P2: names S3, which are proposed parts. A form or template the buyer asks for stays a part (kind form, attachment or table, "
+        "from its P label) and the requirements it records are answered in it: send it as a part of its own, take it out of returned_as, "
+        "and remove the proposed parts"]
+    b = one_part(returned_as=[returned_naming("S1")])
+    assert check_structure(b, FOUND) == []
+    assert check_structure(with_proposed("Risk register", returned_as=[returned_naming("S3")]), None) != []  # no P label: refused for another reason

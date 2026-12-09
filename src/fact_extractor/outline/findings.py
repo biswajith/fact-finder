@@ -1,4 +1,4 @@
-"""What the check finds in the draft: five checks by code (K1 to K5, run again after every change) and the findings of the model
+"""What the check finds in the draft: six checks by code (K1 to K6, run again after every change) and the findings of the model
 review (run once, then kept while they still hold).
 
 A finding is `{"id", "check", "parts", "labels", "evidence", "what", "state"}`. State: "open", then "fixed", "asked", "left" or
@@ -22,13 +22,13 @@ ATTACHMENT_NAME = re.compile(r"\b[Aa]ttachments?\s+([A-Z]|\d+)\b")  # "Attachmen
 
 def code_findings(draft: Draft) -> list[Rec]:
     """K1 a proposed part among the buyer's parts, K2 a proposed part with no item, K3 a section the buyer's words point to is
-    answered elsewhere, K4 a thing the buyer wants back that no part covers, K5 two proposed parts that draw on the same sections.
-    In that order."""
+    answered elsewhere, K4 a thing the buyer wants back that no part covers, K5 two proposed parts that draw on the same sections,
+    K6 a proposed part whose items all come from sections that a prescribed part points to. In that order."""
     out: list[Rec] = []
     for p in draft.parts:
         if p.get("proposed"):
             out += proposed_part_findings(draft, text(p, "key"))
-    return out + section_findings(draft) + returned_findings(draft) + overlap_findings(draft)
+    return out + section_findings(draft) + returned_findings(draft) + overlap_findings(draft) + pointed_findings(draft)
 
 
 def proposed_part_findings(draft: Draft, k: str) -> list[Rec]:
@@ -48,18 +48,28 @@ def proposed_part_findings(draft: Draft, k: str) -> list[Rec]:
     return out
 
 
-def pointing_sections(draft: Draft) -> tuple[dict[str, list[str]], dict[tuple[str, str], str]]:
-    """The section numbers the buyer's words of the parts point to: N -> the parts that point to it; (part, N) -> the words."""
+def pointing_sections(draft: Draft, *, prescribed: bool = False) -> tuple[dict[str, list[str]], dict[tuple[str, str], str]]:
+    """The section numbers the buyer's words of the parts point to: N -> the parts that point to it; (part, N) -> the words. With
+    `prescribed`, only the buyer's parts are read, and also what a form of theirs is for (a part's purpose, a returned file's purpose
+    for each part it answers)."""
     pointing: defaultdict[str, list[str]] = defaultdict(list)
     snippet: dict[tuple[str, str], str] = {}
-    for p in draft.parts:
-        k = text(p, "key")
-        for m in re.finditer(r"\bSections?\s+(\d+(?:\.\d+)*)", text(p, "buyer_words"), re.I):
+    for k, words in _pointing_words(draft, prescribed):
+        for m in re.finditer(r"\bSections?\s+(\d+(?:\.\d+)*)", words, re.I):
             n = m.group(1)
             if k not in pointing[n]:
                 pointing[n].append(k)
             snippet.setdefault((k, n), m.group(0))
     return dict(pointing), snippet
+
+
+def _pointing_words(draft: Draft, prescribed: bool) -> list[tuple[str, str]]:
+    """(part key, words that may point to a section): the buyer's words of each part; for the buyer's parts also the purpose of a form."""
+    if not prescribed:
+        return [(text(p, "key"), text(p, "buyer_words")) for p in draft.parts]
+    out = [(text(p, "key"), text(p, "buyer_words") + " " + (text(p, "purpose") if p.get("kind") in FILE_KINDS else ""))
+           for p in draft.parts if not p.get("proposed")]
+    return out + [(k, text(q, "purpose")) for q in draft.returned_files() for k in strs(q, "parts") if draft.part(k)]
 
 
 def items_of_section(draft: Draft, n: str, ks: list[str]) -> list[str]:
@@ -150,7 +160,29 @@ def overlap_findings(draft: Draft) -> list[Rec]:
                 shared = [h for h in heads[a] if h in sb]
                 out.append({"id": fid("K5", [a, b]), "check": "K5", "parts": [a, b], "labels": [], "evidence": "; ".join(shared),
                             "what": f"{draft.name(a)} and {draft.name(b)} are both proposed and draw on the same sections of the buyer's "
-                                    "documents: merge them, or leave them with the reason they are separate"})
+                                    "documents: merge them, or move the items into the buyer's part"})
+    return out
+
+
+def pointed_findings(draft: Draft) -> list[Rec]:
+    """K6: a proposed part whose items all come from sections that the buyer's words (or the purpose of a form) of a buyer's part
+    point to. Its items belong in that part. A part whose items have no known heading is not checked."""
+    pointing, snippet = pointing_sections(draft, prescribed=True)
+    rx = {n: re.compile(r"^" + re.escape(n) + r"(?=[.\s]|$)") for n in pointing}
+    out: list[Rec] = []
+    for p in draft.parts:
+        k = text(p, "key")
+        heads = source_headings(draft, k) if p.get("proposed") else []
+        hit = {h: next((n for n in pointing if rx[n].match(h)), "") for h in heads}
+        if not heads or not all(hit.values()):
+            continue
+        ns = list(dict.fromkeys(hit.values()))
+        owners = list(dict.fromkeys(o for n in ns for o in pointing[n]))
+        words = "; ".join(snippet.get((o, n), f"Section {n}") for n in ns for o in pointing[n])
+        out.append({"id": fid("K6", [k]), "check": "K6", "parts": [k, *owners], "labels": [], "evidence": words,
+                    "what": f"every item of {draft.name(k)}, a proposed part, comes from sections the buyer's words point to "
+                            f"({', '.join(f'Section {n}' for n in ns)}: {', '.join(draft.name(o) for o in owners)}): the items belong in the "
+                            "buyer's part, not in a part of its own"})
     return out
 
 

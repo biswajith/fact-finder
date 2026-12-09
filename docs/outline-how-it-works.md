@@ -125,7 +125,7 @@ and pass/fail conditions, and the evaluation statements (only to understand what
 
 **Code checks:** part keys unique and well formed; every `P` label answered exactly once (a part, a returned file, or
 "not a part"); groups consistent; a purpose for every form, attachment, table and returned file; every attachment a list
-entry with "send back" or "read only" and a part that exists. **An answer that names a part it did not make is refused.**
+entry with "send back" or "read only" and a part that exists. **When the buyer prescribes an outline it is the outline (§9.51): a proposed part titled as a heading of the buyer's documents is refused, and so is a `returned_as` entry that names proposed parts (a form or template the buyer asks for stays a part, and what it records is answered in it).** **An answer that names a part it did not make is refused.**
 If a note or reason says "return the redline separately as S15" and there is no S15, the answer is sent back with "names
 S15, which is not one of your parts". A structure that still fails after the ask-again stops the run; nothing is stored.
 
@@ -225,8 +225,9 @@ fixed, asked, left (with a reason), or not settled.
 | K2 | code | A proposed part has nothing placed in it |
 | K3 | code | The buyer's words for a part name a section ("Section 4"), but items from that section sit only in other parts (evaluation statements are not counted: the item tools do not move them) |
 | K4 | code | Something the buyer wants sent back has no part and is no returned file |
-| K5 | code | Two proposed parts draw on the same buyer sections |
-| M1 | model, whole outline | Two parts are the same thing (the buyer names one section, form or file twice) |
+| K5 | code | Two proposed parts draw on the same buyer sections. Settled by merging or moving the items into the buyer's part, or by asking; `no_change` is refused |
+| K6 | code | A proposed part whose items all come from sections that a buyer's part's words (or a buyer's form's purpose) point to. Settled like K5 |
+| M1 | model, whole outline | Two parts are the same thing (the buyer names one section, form or file twice). Between two proposed parts it is settled like K5 |
 | M2 | model, whole outline | A part is a form, template or file that the buyer says is how another part is answered |
 | M3 | model, one part at a time | An item is missing a place: the buyer's words say it is also answered in another part |
 | M4 | model, one part at a time | An item does not belong in this part, with the buyer's exact words as proof |

@@ -277,7 +277,61 @@ def _check_named_parts(s: Rec, keys: Sequence[Json]) -> list[str]:
     return problems
 
 
-def check_structure(s: Rec, found: Rec | None = None) -> list[str]:
+NUMBERED = re.compile(r"^(?:section\s+)?(\d+(?:\.\d+)*)\.?(?:\s+|$)(.*)$", re.I)  # "4.2.1. Title", "Section 4 title"
+
+
+def _number_and_words(title: str) -> tuple[str, str]:
+    """The section number a title starts with ("" when none) and its remaining words: lower case, letters and digits only."""
+    m = NUMBERED.match(title.strip())
+    rest = m.group(2) if m else title
+    return (m.group(1) if m else ""), " ".join(re.findall(r"[a-z0-9]+", rest.lower()))
+
+
+def buyer_heading(title: str, headings: Sequence[Rec]) -> Rec | None:
+    """The heading of the buyer's documents a part title is: the same words once numbering, punctuation and case are set aside, or a
+    numbered reference ("4.2.1 ...", "Section 4 ...") to the number a heading carries."""
+    num, words = _number_and_words(title)
+    for h in headings:
+        hnum, hwords = _number_and_words(text(h, "title"))
+        if (num and num == hnum) or (words and words == hwords):
+            return h
+    return None
+
+
+def _check_proposed_parts(s: Rec, headings: Sequence[Rec]) -> list[str]:
+    """A part the buyer's outline does not give (from is empty) is not a heading of the buyer's documents."""
+    problems: list[str] = []
+    for p in recs(s, "parts"):
+        h = buyer_heading(text(p, "title"), headings) if p.get("from") == [] else None
+        if h:
+            problems.append(f'{p.get("key")} "{p.get("title")}": it is a heading of the buyer\'s documents ({h.get("ref")} "{h.get("title")}"), not a '
+                            "part of the response: remove this part. Its items are answered in the prescribed part they belong to, where the "
+                            "plan step may make it a subsection")
+    return problems
+
+
+def _check_returned_proposed(s: Rec) -> list[str]:
+    """A form or template the buyer asks for is a part, so a returned_as entry does not name proposed parts."""
+    proposed = [text(p, "key") for p in recs(s, "parts") if p.get("from") == []]
+    problems: list[str] = []
+    for q in recs(s, "returned_as"):
+        named = [k for k in labels_of(q.get("parts")) if k in proposed]
+        if named:
+            problems.append(f"returned_as {q.get('label')}: names {', '.join(named)}, which are proposed parts. A form or template the buyer asks "
+                            "for stays a part (kind form, attachment or table, from its P label) and the requirements it records are answered "
+                            "in it: send it as a part of its own, take it out of returned_as, and remove the proposed parts")
+    return problems
+
+
+def _check_buyer_outline(s: Rec, found: Rec | None, headings: Sequence[Rec]) -> list[str]:
+    """When the buyer prescribes an outline it is the outline: a new main part is not a heading of their documents and does not
+    stand in for a form or template they ask for."""
+    if not (isinstance(found, dict) and found.get("prescribed") == "yes"):
+        return []
+    return _check_proposed_parts(s, headings) + _check_returned_proposed(s)
+
+
+def check_structure(s: Rec, found: Rec | None = None, headings: Sequence[Rec] = ()) -> list[str]:
     """Strict check of the structure answer. Returns the list of problems, in the order the checks run; nothing is repaired."""
     parts = s.get("parts")
     if not isinstance(parts, list) or not parts:
@@ -292,6 +346,7 @@ def check_structure(s: Rec, found: Rec | None = None) -> list[str]:
     if s.get("source") not in ("buyer", "customer", "proposed"):
         problems.append(f"source {s.get('source')!r} is not buyer, customer or proposed")
     problems += _check_groups(s, keys)
+    problems += _check_buyer_outline(s, found, headings)
     return problems + _check_purposes(s) + _check_attachments(s, keys) + _check_named_parts(s, keys)
 
 

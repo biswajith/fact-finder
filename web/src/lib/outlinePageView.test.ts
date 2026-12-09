@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
-  instructionState, itemLine, madeLine, mustShowLine, navSections, needsOf, partRowName, pointText, sectionNumbers, statusOf, subsectionLine,
+  instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf, subsectionLine,
   summaryBars, viewFromParams, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
@@ -118,10 +118,10 @@ describe('headlineOf', () => {
   });
 });
 
-describe('cleanTitle and sectionNumbers', () => {
-  it('drops a trailing dot or colon, and numbers only the sections', () => {
+describe('cleanTitle and partNumbers', () => {
+  it('drops a trailing dot or colon, and numbers every part in order', () => {
     expect(cleanTitle(' 3. Pricing: ')).toBe('3. Pricing');
-    expect(sectionNumbers([{ key: 'S1', kind: 'section' }, { key: 'S2', kind: 'form' }, { key: 'S3', kind: 'section' }])).toEqual({ S1: 1, S3: 2 });
+    expect(partNumbers([{ key: 'S1' }, { key: 'S2' }, { key: 'S3' }])).toEqual({ S1: 1, S2: 2, S3: 3 });
   });
 });
 
@@ -197,16 +197,19 @@ describe('the views in the URL', () => {
   });
 });
 
+describe('partTop', () => {
+  it('gives the number in the outline and the kind', () => {
+    expect(partTop({ kind: 'section' }, 1)).toBe('Part 1 · Section');
+    expect(partTop({ kind: 'form' }, 2)).toBe('Part 2 · Form');
+  });
+});
+
 describe('navSections', () => {
   const p = (key: string, kind: string, group = ''): OutlinePagePart => part({ key, kind, group });
-  it('lists the sections, then the forms, then the attachments and tables, leaving out empty headings', () => {
-    const s = navSections({ parts: [p('S1', 'section'), p('S2', 'form'), p('S3', 'table'), p('S4', 'attachment'), p('S5', 'section')], groups: [] });
-    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['The response', ['S1', 'S5']], ['Forms to return', ['S2']], ['Attachments', ['S3', 'S4']]]);
-  });
-  it('puts the parts of a volume under it, then the parts of no volume, and keeps a volume that has only rules', () => {
-    const rule = item({ label: 'R6' });
-    const s = navSections({ parts: [p('S1', 'section', 'V1'), p('S2', 'form')], groups: [group('V1', 'Volume 1'), group('V2', 'Volume 2', [rule]), group('V3', 'Volume 3')] });
-    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['Volume 1', ['S1']], ['Volume 2', []], ['Forms to return', ['S2']]]);
+  it('lists every part in the outline order under one heading, whatever its kind or group', () => {
+    const s = navSections({ parts: [p('S1', 'section'), p('S2', 'form', 'V1'), p('S4', 'attachment'), p('S3', 'section', 'V1')] });
+    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['The response', ['S1', 'S2', 'S4', 'S3']]]);
+    expect(navSections({ parts: [] })).toEqual([]);
   });
 });
 

@@ -1,5 +1,5 @@
 // What the outline page says in words, and the chat messages it sends, kept apart from the drawing so they can be tested.
-import type { OutlineDue, OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan, OutlineSubsection } from '../api/types';
+import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan, OutlineSubsection } from '../api/types';
 import { dayText } from './dates';
 
 /** The message the page's box sends, with the customer's words after it. */
@@ -89,10 +89,10 @@ export function headlineOf(m: Point): string {
 /** A text cut to about `n` characters at a word, with "…". */
 export const short = (t: string, n = 110): string => (t.length <= n ? t : `${t.slice(0, n).replace(/\s+\S*$/, '')}…`);
 
-/** The number of each section among the sections, in order (1, 2, 3...). Forms, attachments and tables have none. */
-export function sectionNumbers(parts: { key: string; kind: string }[]): Record<string, number> {
+/** The number of each part in the outline's order (1, 2, 3...), forms, attachments and tables included. */
+export function partNumbers(parts: { key: string }[]): Record<string, number> {
   const out: Record<string, number> = {};
-  parts.filter((p) => p.kind === 'section').forEach((p, i) => { out[p.key] = i + 1; });
+  parts.forEach((p, i) => { out[p.key] = i + 1; });
   return out;
 }
 
@@ -233,20 +233,12 @@ export function viewOfPlace(key: string, o: Pick<OutlineData, 'parts' | 'groups'
 
 // ---- the nav ----
 
-export interface NavSection { heading: string; group?: OutlineGroup; parts: OutlinePagePart[] }
+export interface NavSection { heading: string; parts: OutlinePagePart[] }
 
-/** The parts the nav lists, under headings: each volume (when the outline has any) with its parts, then the parts of no volume as
- *  "The response" (sections), "Forms to return" and "Attachments" (attachments and tables). Empty headings are left out. */
-export function navSections<P extends OutlinePagePart>(o: { parts: P[]; groups: OutlineGroup[] }): (Omit<NavSection, 'parts'> & { parts: P[] })[] {
-  const keys = new Set(o.groups.map((g) => g.key));
-  const out: (Omit<NavSection, 'parts'> & { parts: P[] })[] = o.groups.map((g) => ({ heading: g.title, group: g, parts: o.parts.filter((p) => p.group === g.key) }));
-  const loose = o.parts.filter((p) => !keys.has(p.group));
-  const sections = loose.filter((p) => p.kind === 'section'), forms = loose.filter((p) => p.kind === 'form');
-  const files = loose.filter((p) => p.kind !== 'section' && p.kind !== 'form');
-  if (sections.length) out.push({ heading: 'The response', parts: sections });
-  if (forms.length) out.push({ heading: 'Forms to return', parts: forms });
-  if (files.length) out.push({ heading: 'Attachments', parts: files });
-  return out.filter((s) => s.parts.length > 0 || (s.group?.rules.length ?? 0) > 0);
+/** The parts the nav lists: every part in the outline's own order, under one heading. A response is read in order, so parts are
+ *  not split by the buyer's group or by kind (a part's group is named on its brief). */
+export function navSections<P extends OutlinePagePart>(o: { parts: P[] }): (Omit<NavSection, 'parts'> & { parts: P[] })[] {
+  return o.parts.length ? [{ heading: 'The response', parts: o.parts }] : [];
 }
 
 /** What the find box finds: the parts whose title or key it names, and the items whose label or words it names. A label needs a digit
@@ -315,8 +307,8 @@ export function coverage(p: Pick<OutlinePagePart, 'items' | 'plan'>): { covered:
 /** The part's kind in words. */
 export const KIND_NAME: Record<string, string> = { section: 'Section', form: 'Form', attachment: 'Attachment', table: 'Table' };
 
-/** What a part is called above its title: "Part 3 · S5", "Form · S9". */
-export const partTop = (p: { key: string; kind: string }, no: number): string => `${no ? `Part ${no}` : (KIND_NAME[p.kind] ?? p.kind)} · ${p.key}`;
+/** What a part is called above its title: its number in the outline and its kind, "Part 2 · Form". */
+export const partTop = (p: { kind: string }, no: number): string => `Part ${no} · ${KIND_NAME[p.kind] ?? p.kind}`;
 
 /** Whether the plan's "what it is" says something the title does not (compared ignoring case and punctuation). */
 export function addsToTitle(whatItIs: string, title: string): boolean {

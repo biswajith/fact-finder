@@ -113,14 +113,14 @@ test('Make the outline fills the page in as it is drafted: parts wait, are place
   run.send(build({ kind: 'parts', parts: PARTS }));
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toContainText('Step 2 of 6 · Finding the parts of the response');
   await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 0 items, waiting' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 0 items, waiting' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Case studies, 0 items, waiting, proposed by the assistant' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, waiting' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '3. Case studies, 0 items, waiting, proposed by the assistant' })).toBeVisible();
   await expect(pane(page).getByRole('region', { name: 'Making the outline' })).toBeVisible();
 
   run.send(step(3, STEPS[2]));
   run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1'), placed('R3', 'Give two case studies', 'S3')] }));
   await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 1 item, placing' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 0 items, waiting' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, waiting' })).toBeVisible();
   const bar = pane(page).getByRole('progressbar', { name: 'Items placed' });
   await expect(bar).toHaveAttribute('aria-valuenow', '2');
   await expect(bar).toHaveAttribute('aria-valuemax', '274');
@@ -130,24 +130,24 @@ test('Make the outline fills the page in as it is drafted: parts wait, are place
   run.send(build(written('S1', 'Show the booking screen')));
   const ready = nav(page).getByRole('button', { name: '1. 1 Technical approach, 1 item' });
   await expect(ready).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 0 items, writing' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, writing' })).toBeVisible();
 
   await ready.click();
   const brief = pane(page).getByRole('article', { name: 'S1: 1 Technical approach' });
   await expect(brief.getByRole('button', { name: 'Show the full text of point 1: Show the booking screen' })).toBeVisible();
   await expect(brief.getByRole('status', { name: 'Part state' })).toHaveCount(0);
-  await nav(page).getByRole('button', { name: 'Form B Pricing, 0 items, writing' }).click();
+  await nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, writing' }).click();
   await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Part state' })).toHaveText('Writing what this part must show.');
 
   run.send(step(6, STEPS[5]));
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 0 items' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items' })).toBeVisible();
   expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy(); // the tool stores its outline as it ends
   run.send({ type: 'tool', name: 'outline', label: 'Made the outline', ok: true });
   run.send({ type: 'text', delta: 'The outline is ready.' });
   run.send(done('The outline is ready.'));
   run.end();
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
-  await expect(nav(page).getByRole('region', { name: 'Volume 1 Technical' })).toBeVisible();
+  await expect(nav(page).getByRole('region', { name: 'The response' })).toBeVisible();
   await expect(page.getByText('No outline has been made for this bid yet.')).toHaveCount(0);
 });
 
@@ -210,7 +210,7 @@ test('after the run, What I fixed lists what was wrong and done and what is left
   await page.goto(`${PAGE}?view=summary`);
 
   await expect(nav(page).getByRole('button', { name: 'What I fixed, 1 fixed, 1 for you' })).toBeVisible();
-  await nav(page).getByRole('button', { name: /^Form B Pricing/ }).click();
+  await nav(page).getByRole('button', { name: /^2\. Form B Pricing/ }).click();
   await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' })).toContainText('Fixed while drafting: Moved R2 to Form B Pricing');
 
   await nav(page).getByRole('button', { name: 'What I fixed, 1 fixed, 1 for you' }).click();

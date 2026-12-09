@@ -1,6 +1,7 @@
 // What the Overview reads: the written summaries, the counts for one view of the facts, and dates for the chat's timelines.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asSummaries, asTimeline } from './blobs';
+import { arrangementKey } from './arrangementQueries';
 import { changed } from './changed';
 import { getJson, writeJson } from './http';
 import { keys } from './queries';
@@ -51,7 +52,7 @@ export function useSaveLayout(bid: string) {
     mutationFn: (l: Layout | null) => (l ? writeJson<OverviewLayout>('PUT', `/bids/${bid}/overview/layout`, toBody(l))
       : writeJson<OverviewLayout>('DELETE', `/bids/${bid}/overview/layout`)),
     onMutate: (l) => { if (l) qc.setQueryData<OverviewLayout>(keys.overviewLayout(bid), { ...toBody(l), saved: true }); },
-    onSuccess: (saved) => qc.setQueryData(keys.overviewLayout(bid), saved),
+    onSuccess: (saved) => { qc.setQueryData(keys.overviewLayout(bid), saved); void qc.invalidateQueries({ queryKey: arrangementKey(bid) }); }, // a layout the reader saved is theirs: the bar says so
     onError: () => qc.invalidateQueries({ queryKey: keys.overviewLayout(bid) }),
   });
 }

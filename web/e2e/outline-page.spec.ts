@@ -47,7 +47,7 @@ async function withHeadline(page: Page): Promise<void> {
   });
 }
 
-test('the nav lists the entries and the parts under their volume, numbered, with ✦ for a proposed part and a dot for an open conflict', async ({ page, request }) => {
+test('the nav lists the entries and every part in the outline order, numbered, with ✦ for a proposed part and a dot for an open conflict', async ({ page, request }) => {
   await makeOutline(request);
   await page.goto(`/bids/${BID}/values`);
   await page.getByRole('navigation', { name: 'This bid' }).getByRole('link', { name: 'Response outline' }).click();
@@ -57,9 +57,12 @@ test('the nav lists the entries and the parts under their volume, numbered, with
   await expect(nav(page)).toContainText('Made 3 Mar 2027 · the whole response · 10 items');
   await expect(nav(page).getByRole('button', { name: 'Needs you, 4' })).toHaveAttribute('aria-current', 'true');
   await expect(nav(page).getByRole('button', { name: 'Your instructions, 3' })).toBeVisible();
-  await expect(nav(page).getByRole('region', { name: 'Volume 1 Technical' }).getByRole('button', { name: '1. 1 Technical approach, 2 items, has an open conflict' })).toBeVisible();
-  await expect(nav(page).getByRole('region', { name: 'Volume 2 Commercial' }).getByRole('button', { name: 'Form B Pricing, 1 item' })).toBeVisible();
-  await expect(nav(page).getByRole('region', { name: 'The response' }).getByRole('button', { name: '2. Case studies, 1 item, proposed by the assistant' })).toBeVisible();
+  const parts = nav(page).getByRole('region', { name: 'The response' }).getByRole('button');
+  await expect(parts).toHaveText([/1 Technical approach/, /Form B Pricing/, /Case studies/]);
+  await expect(parts.filter({ hasText: 'Technical approach' })).toHaveAccessibleName('1. 1 Technical approach, 2 items, has an open conflict');
+  await expect(parts.filter({ hasText: 'Form B Pricing' })).toHaveAccessibleName('2. Form B Pricing, 1 item');
+  await expect(parts.filter({ hasText: 'Case studies' })).toHaveAccessibleName('3. Case studies, 1 item, proposed by the assistant');
+  await expect(nav(page).getByRole('region', { name: 'Volume 1 Technical' })).toHaveCount(0);
   await expect(nav(page).getByRole('button', { name: 'Whole response' })).toContainText('2');
   await expect(nav(page).getByRole('button', { name: 'Packaging and sending' })).toContainText('1');
   await expect(nav(page).getByRole('button', { name: 'Left out and not criteria' })).toContainText('4');
@@ -72,7 +75,7 @@ test('the selected view is in the URL: choosing one changes it, Back returns to 
   await nav(page).getByRole('button', { name: 'Summary' }).click();
   await expect(page).toHaveURL(/view=summary/);
   await expect(pane(page).getByRole('heading', { name: 'Summary', level: 2 })).toBeVisible();
-  await nav(page).getByRole('button', { name: 'Form B Pricing, 1 item' }).click();
+  await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   await expect(page).toHaveURL(/view=part%3AS2/);
   await expect(pane(page).getByRole('heading', { name: 'Form B Pricing', level: 2 })).toBeVisible();
 
@@ -106,7 +109,7 @@ test('a part is a writer\'s brief: its facts, what it must show, the items answe
   await page.goto(`${PAGE}?view=part:S1`);
   const brief = pane(page).getByRole('article', { name: 'S1: 1 Technical approach' });
   await expect(brief.getByRole('heading', { name: '1 Technical approach', level: 2 })).toBeVisible();
-  await expect(brief).toContainText('Part 1 · S1 · Volume 1 Technical');
+  await expect(brief).toContainText('Part 1 · Section · Volume 1 Technical');
   await expect(brief).toContainText('Limit 20 pages');
   await expect(brief).toContainText('What it is for Shows how the berths and gates are run');
   await expect(brief).toContainText('What it is How berths are booked and gates run, day to day');
@@ -170,11 +173,11 @@ test('a form shows the checks its plan failed, closed until opened, and what it 
   await expect(faults.getByText('must_show names R9')).toHaveCount(0);
   await faults.getByRole('button', { name: '1 check failed ▸' }).click();
   await expect(faults.getByRole('listitem')).toHaveText(['must_show names R9, which is not an item of the part']);
-  await expect(pane(page)).toContainText('Form · S2 · Volume 2 Commercial');
+  await expect(pane(page)).toContainText('Part 2 · Form · Volume 2 Commercial');
   await expect(pane(page).getByRole('button', { name: 'Previous part: 1 Technical approach' })).toBeVisible();
   await pane(page).getByRole('button', { name: 'Next part: Case studies' }).click();
   await expect(pane(page).getByRole('heading', { name: 'Case studies', level: 2 })).toBeVisible();
-  await expect(pane(page)).toContainText('Part 2 · S3');
+  await expect(pane(page)).toContainText('Part 3 · Section');
 });
 
 test('Packaging and sending shows the due date and where it comes from, the sending items, and the forms to return with what each is for', async ({ page, request }) => {
@@ -234,7 +237,7 @@ test('Put back… on a left-out item opens the instructions with the box filled 
   const box = pane(page).getByRole('region', { name: 'Change the outline' }).getByRole('textbox', { name: 'Tell the outline what to change' });
   await expect(box).toHaveValue('Put R9 back in the outline: ');
 
-  await nav(page).getByRole('button', { name: 'Form B Pricing, 1 item' }).click();
+  await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   await pane(page).getByRole('button', { name: 'Change in words' }).click();
   await expect(page).toHaveURL(/view=instructions/);
   await expect(box).toHaveValue('In Form B Pricing: ');
@@ -349,7 +352,7 @@ test('the find box finds parts and items, and an item found opens where it sits 
 
   await nav(page).getByRole('searchbox', { name: 'Find a part or an item' }).fill('pric');
   await expect(results).toContainText('1 part · 2 items');
-  await results.getByRole('button', { name: 'Form B Pricing, 1 item' }).click();
+  await results.getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   await expect(pane(page).getByRole('heading', { name: 'Form B Pricing', level: 2 })).toBeVisible();
   await nav(page).getByRole('searchbox', { name: 'Find a part or an item' }).fill('zzz');
   await expect(results).toContainText('Nothing found for "zzz".');
@@ -366,7 +369,7 @@ test('a stale outline says the bid changed and cannot be changed in words; a fre
 
   await makeOutline(request, 'fresh');
   await page.reload();
-  await expect(nav(page).getByRole('region', { name: 'Volume 1 Technical' })).toBeVisible();
+  await expect(nav(page).getByRole('region', { name: 'The response' })).toBeVisible();
   await expect(box).toBeEnabled();
   await expect(changed).toHaveCount(0);
 });
@@ -374,7 +377,7 @@ test('a stale outline says the bid changed and cannot be changed in words; a fre
 test('Clear the outline asks first: Cancel keeps the outline, Clear removes it and the page offers to make it again', async ({ page, request }) => {
   await makeOutline(request);
   await page.goto(PAGE);
-  const technical = nav(page).getByRole('region', { name: 'Volume 1 Technical' });
+  const technical = nav(page).getByRole('region', { name: 'The response' });
   await expect(technical).toBeVisible();
 
   await page.getByRole('button', { name: 'Clear the outline' }).click();

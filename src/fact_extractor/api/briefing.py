@@ -83,7 +83,7 @@ def _bid_rows(svc: Services, bid: Bid, *, since: datetime, now: datetime) -> lis
     if bid.paths.facts.is_file():
         rows = document_rows(svc.ledgers.of(bid))
         out += _read_rows(bid, manifest, [sub(e, "fields") for e in rows if (at := parse_time(str(e["at"]))) is not None and at >= since])
-    due = _due_row(manifest, now.date())
+    due = _due_row(manifest, now.astimezone().date())  # the reader's day, not UTC's
     if due is not None:
         out.append((now, due))
     return out

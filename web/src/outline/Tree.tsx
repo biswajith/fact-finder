@@ -34,7 +34,7 @@ function Badges({ p, warn, tag }: { p: LivePart; warn: number; tag: string }) {
   );
 }
 
-/** One part of the response: its number (a section's), title, ✦ when proposed, how many items it answers, a dot for an open conflict. */
+/** One part of the response: its number, title, ✦ when proposed, how many items it answers, a dot for an open conflict. */
 function PartRow({ p }: { p: LivePart }) {
   const { view, go, numbers, o } = useO();
   const on = view.t === 'part' && view.key === p.key;

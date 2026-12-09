@@ -684,3 +684,56 @@ def test_done_settles_an_instruction_once_a_change_is_applied():
     again = refreshed()
     again.findings["I1"] = {**instruction_finding("I1", "mention R1 in pricing", again, what=WHAT_EDIT), "again": True}
     assert applied(again, call("done", "I1", reason="R1 is mentioned there already")).startswith("Carried out")  # handed back: it may hold
+
+
+# ---- no_change: proposed parts the buyer's parts already hold are settled, never left
+def proposed_pair_draft(*, check="K5", **over):
+    """Two proposed parts S5 and S6 drawing on the same section, and a buyer's part S1 whose words point to it."""
+    from test_outline_findings import proposed_pair
+    d = proposed_pair([("R2", "5.1 A")], [("R3", "5.1 A")])
+    d.parts[0]["buyer_words"] = "see Section 5.1 for the scope"
+    d.findings.clear()
+    refresh(d)
+    return d
+
+
+def finding_of(d, check):
+    return next(f["id"] for f in d.findings.values() if f["check"] == check)
+
+
+@pytest.mark.parametrize("check", ["K5", "K6"])
+def test_no_change_on_overlapping_proposed_parts_or_a_proposed_part_the_buyers_part_holds_is_refused(check):
+    d = proposed_pair_draft()
+    msg = refused(d, call("no_change", finding_of(d, check)))
+    assert msg == (f"no_change: {finding_of(d, check)} ({check}) cannot be left as it is: proposed parts that draw on the same sections, or that "
+                   "the buyer's parts already hold, are not kept apart. Merge the parts (merge_parts), move the items into the buyer's part "
+                   "(move_items, or remove_part with items_to), or, when the buyer's documents truly do not settle it, ask_customer")
+    assert d.findings[finding_of(d, check)]["state"] == "open"
+
+
+def test_no_change_on_two_proposed_parts_that_look_the_same_is_refused_but_not_between_a_proposed_and_a_buyers_part():
+    d = proposed_pair_draft()
+    for parts, ok in ((["S5", "S6"], False), (["S1", "S5"], True)):
+        d.findings["M1-x"] = {"id": "M1-x", "check": "M1", "parts": parts, "labels": [], "evidence": "", "what": "same", "state": "open"}
+        if ok:
+            assert applied(d, call("no_change", "M1-x")).startswith("Left M1-x")
+        else:
+            assert "cannot be left as it is" in refused(d, call("no_change", "M1-x"))
+
+
+def test_k5_and_m1_are_settled_by_merging_and_k6_by_moving_the_items():
+    d = proposed_pair_draft()
+    assert "Merged" in applied(d, call("merge_parts", finding_of(d, "K5"), keep="S5", drop="S6"))
+    refresh(d)
+    assert d.findings[finding_of(d, "K5")]["state"] == "fixed"
+    assert "R2" not in d.at("S6") and "R3" in d.at("S5")
+
+
+def test_no_change_is_allowed_when_the_customer_answered_or_is_asked_about_a_finding_that_shares_a_part():
+    d = proposed_pair_draft()
+    d.findings[finding_of(d, "K5")]["answer"] = "keep them apart"
+    assert applied(d, call("no_change", finding_of(d, "K5"))).startswith("Left K5")
+    e = proposed_pair_draft()
+    e.findings["M1-x"] = {"id": "M1-x", "check": "M1", "parts": ["S5", "S6"], "labels": [], "evidence": "", "what": "same", "state": "asked"}
+    e.questions.append({"finding": "M1-x", "options": []})
+    assert applied(e, call("no_change", finding_of(e, "K5"))).startswith("Left K5")

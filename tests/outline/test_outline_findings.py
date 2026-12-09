@@ -113,7 +113,7 @@ def test_k5_two_proposed_parts_that_draw_on_the_same_sections():
     assert k5["parts"] == ["S5", "S6"] and k5["id"].startswith("K5-") and k5["labels"] == []
     assert k5["evidence"] == "5.1 Support; 7.1 Pricing"
     assert k5["what"] == ("S5 (Support tiers) and S6 (Supporting papers) are both proposed and draw on the same sections of the "
-                          "buyer's documents: merge them, or leave them with the reason they are separate")
+                          "buyer's documents: merge them, or move the items into the buyer's part")
 
 
 def test_k5_needs_one_side_to_have_every_heading_in_the_other_and_both_to_hold_items_with_headings():
@@ -214,3 +214,53 @@ def test_refresh_never_fixes_or_reopens_an_instruction_of_the_customer():
     d.findings["I1"]["state"] = "fixed"
     refresh(d)
     assert d.findings["I1"]["state"] == "fixed"
+
+
+def prescribed_pointing(purpose="", words="", kind="form", **over):
+    """A buyer's part S1 pointing to a section (by its words or the purpose of its form), and a proposed part S5 holding the items given."""
+    parts = [part("S1", "Requirements form", kind, False, ["P1"], words), part("S5", "Functional topics", "section", True, [])]
+    parts[0]["purpose"] = purpose
+    return parts
+
+
+def proposed_holding(items, parts, returned=()):
+    d = proposed_pair(items, [])
+    return draft(parts=parts, returned_as=list(returned), placements=d.placements, items_info=d.items_info)
+
+
+def test_k6_a_proposed_part_whose_items_all_come_from_a_section_a_buyers_part_points_to():
+    parts = prescribed_pointing(words="Complete the template for Section 4 and return it")
+    d = proposed_holding([("R2", "4.2 Scope"), ("R3", "4.3 Method")], [parts[0], {**parts[1], "key": "S5"}])
+    (k6,) = by_check(d, "K6")
+    assert k6["parts"] == ["S5", "S1"] and k6["id"].startswith("K6-") and k6["evidence"] == "Section 4"
+    assert k6["what"] == ("every item of S5 (Functional topics), a proposed part, comes from sections the buyer's words point to "
+                          "(Section 4: S1 (Requirements form)): the items belong in the buyer's part, not in a part of its own")
+
+
+def test_k6_also_reads_the_purpose_of_a_form_and_of_a_returned_file():
+    by_purpose = prescribed_pointing(purpose="Records the answers to Section 4 requirements")
+    assert by_check(proposed_holding([("R2", "4.2 Scope")], by_purpose), "K6")
+    returned = [{"label": "P2", "name": "Template", "parts": ["S1"], "why": "w", "purpose": "Answers the requirements of Section 4"}]
+    assert by_check(proposed_holding([("R2", "4.2 Scope")], prescribed_pointing(), returned), "K6")
+
+
+def test_k6_is_not_raised_when_a_source_is_outside_the_pointed_sections_or_unknown_or_the_part_is_not_proposed():
+    parts = prescribed_pointing(words="Section 4")
+    assert by_check(proposed_holding([("R2", "4.2 Scope"), ("R3", "7 Other")], parts), "K6") == []  # one item from elsewhere
+    assert by_check(proposed_holding([("R2", "")], parts), "K6") == []  # no known heading
+    assert by_check(proposed_holding([("R2", "4.2 Scope")], prescribed_pointing()), "K6") == []  # nothing points to a section
+    assert by_check(proposed_holding([("R2", "44 Scope")], parts), "K6") == []  # Section 44 is not Section 4
+    buyers = [parts[0], {**parts[1], "proposed": False}]
+    assert by_check(proposed_holding([("R2", "4.2 Scope")], buyers), "K6") == []
+    assert by_check(proposed_holding([("C1", "4.2 Scope")], parts), "K6") == []  # evaluation statements are not items here
+    assert by_check(draft(), "K6") == []
+
+
+def test_k6_is_settled_by_moving_the_items_into_the_buyers_part():
+    from draftkit import applied, call, ids
+    d = proposed_holding([("R2", "4.2 Scope")], prescribed_pointing(words="Section 4"))
+    refresh(d)
+    k6 = ids(d)["K6"]
+    applied(d, call("remove_part", k6, part="S5", items_to="S1"))
+    refresh(d)
+    assert d.findings[k6]["state"] == "fixed"

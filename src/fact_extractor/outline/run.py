@@ -76,7 +76,7 @@ async def _find(run: Run, view: View) -> None:
 
 # ---- step 2: the structure
 def _structure_checks(run: Run, st: Rec | None) -> list[str]:
-    return check_structure(st, run.found) if st else [NO_STRUCTURE]
+    return check_structure(st, run.found, run.gathered.headings) if st else [NO_STRUCTURE]
 
 
 async def _structure(run: Run) -> None:
