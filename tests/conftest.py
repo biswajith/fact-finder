@@ -83,19 +83,18 @@ def who_answer(req: Request) -> str:
 
 
 @pytest.fixture(autouse=True)
-def no_compose_call(monkeypatch):
-    """The chat's compose call is a second model call after a tool round: scripted turns that do not expect it switch it off."""
-    monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")
+def clean_environment(monkeypatch):
+    """No test sees the developer's environment: every variable Settings reads (FACT_EXTRACTOR_*, OPENAI_API_KEY,
+    ANTHROPIC_API_KEY) is removed, and the CLI's default `.env` is not read. A test that wants a value sets it; `load_env` with
+    an explicit path still reads that file. The chat's compose call is off unless a test turns it on."""
+    import os
 
-
-@pytest.fixture(autouse=True)
-def no_real_key(monkeypatch):
-    """No test sees a real OpenAI key: the environment's key is removed, and the CLI's default `.env` (a developer's real one,
-    or a link to it) is not read. A test that wants a key sets one; `load_env` with an explicit path still reads that file."""
     from fact_extractor import cli
-    from fact_extractor.settings import apply_dotenv
+    from fact_extractor.settings import PROVIDER_KEYS, apply_dotenv
 
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
+    for name in [n for n in os.environ if n.startswith("FACT_EXTRACTOR_")] + list(PROVIDER_KEYS.values()):
+        monkeypatch.delenv(name, raising=False)
+    monkeypatch.setenv("FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT", "off")
     monkeypatch.setattr(cli, "load_env", lambda path=".env": None if path == ".env" else apply_dotenv(path))
 
 

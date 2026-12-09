@@ -68,7 +68,6 @@ def test_tag_and_anchors_print_what_the_model_reads(tmp_path, capsys):
 
 
 def test_a_bid_from_the_command_line(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     store = ["--store", str(tmp_path / "runs")]
     assert run("bid", "create", "Ulster", "--deal-id", "d1", *store) == 0
     assert capsys.readouterr().out.strip() == "ulster"
@@ -90,7 +89,6 @@ def test_a_bid_from_the_command_line(tmp_path, capsys, monkeypatch):
 def test_bid_add_says_who_suggested_the_type(tmp_path, capsys, monkeypatch):
     from fact_extractor.extract import classify
 
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     store = ["--store", str(tmp_path / "runs")]
     run("bid", "create", "Ulster", *store)
     real = classify.by_rules
@@ -104,7 +102,6 @@ def test_bid_add_says_who_suggested_the_type(tmp_path, capsys, monkeypatch):
 def test_a_call_gets_its_sides_from_the_command_line(tmp_path, capsys, monkeypatch):
     from bid.bidkit import CALL, add_call, new_bid
 
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     import asyncio
 
     bid = new_bid(tmp_path / "runs", "Ulster")
@@ -181,7 +178,6 @@ def test_eval_bid_scores_the_key(tmp_path, capsys):
 
 
 def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     make_bid(tmp_path, MORE, name="b1")
     cases = tmp_path / "cases.yaml"
     cases.write_text("bid: b1\ncases:\n  - id: c1\n    kind: lookup\n    say: Who is the buyer?\n    expect: {answer: [County]}\n")
@@ -194,7 +190,6 @@ def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypa
 
 
 def test_eval_conflicts_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     make_bid(tmp_path, MORE, name="b1")
     cases = tmp_path / "cases.yaml"
     cases.write_text("bid: b1\ncases:\n  - {id: c1, kind: own_words, conflict: 'd:9', text: Use March 5}\n")
@@ -211,7 +206,6 @@ def test_eval_conflicts_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, mon
 
 
 def test_eval_chat_list_shows_every_case_and_fails_when_some_cannot_be_resolved(tmp_path, capsys, monkeypatch):
-    monkeypatch.delenv("OPENAI_API_KEY", raising=False)
     make_bid(tmp_path, MORE, name="b1")
     cases = tmp_path / "cases.yaml"
     cases.write_text("bid: b1\ncases:\n"
