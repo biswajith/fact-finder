@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import io
 import json
+import threading
 from typing import get_args
 
 import pytest
@@ -478,3 +479,25 @@ async def test_a_worse_second_answer_is_dropped(tmp_path):
 async def test_a_clean_first_answer_is_not_asked_again(tmp_path):
     calls, got = await _blocks_asked(tmp_path, bad_first=False)
     assert len(calls) == 1 and got["problems"] == []
+
+
+async def test_two_writers_of_the_matrix_file_keep_both_changes(tmp_path):
+    bid, model = await read_bid(tmp_path)
+    svc = MatrixService(model)
+    inside, go = threading.Event(), threading.Event()
+
+    def slow(st):
+        st["a"] = 1
+        inside.set()
+        go.wait(2)
+
+    a = threading.Thread(target=svc._save, args=(bid, slow))
+    b = threading.Thread(target=svc._save, args=(bid, lambda st: st.__setitem__("b", 1)))
+    a.start()
+    assert inside.wait(2)
+    b.start()
+    b.join(timeout=0.3)
+    go.set()
+    a.join()
+    b.join()
+    assert {"a", "b"} <= set(MatrixService.stored(bid))

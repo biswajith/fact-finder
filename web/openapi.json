@@ -9267,7 +9267,7 @@
     },
     "/api/bids/{bid}/matrix/draft": {
       "post": {
-        "description": "Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each\nform row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most how many.",
+        "description": "Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each\nform row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most\nhow many. 409 while the bid is being read: the reading asks BLOCKS for its buyer documents itself.",
         "operationId": "draft_matrix_api_bids__bid__matrix_draft_post",
         "parameters": [
           {

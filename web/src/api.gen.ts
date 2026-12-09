@@ -835,7 +835,8 @@ export interface paths {
         /**
          * Draft Matrix
          * @description Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each
-         *     form row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most how many.
+         *     form row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most
+         *     how many. 409 while the bid is being read: the reading asks BLOCKS for its buyer documents itself.
          */
         post: operations["draft_matrix_api_bids__bid__matrix_draft_post"];
         delete?: never;

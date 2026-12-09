@@ -241,9 +241,12 @@ class MatrixService:
         await self._places(ledger, units=units, blocks=blocks, parts=parts, fresh=fresh)
 
     def _save(self, bid: Bid, fn: Callable[[Rec], object]) -> None:
-        stored = self.stored(bid)
-        fn(stored)
-        write_json(bid.paths.matrix, stored)
+        """Change the stored answers under the bid's lock: a reading keeps a document's BLOCKS answer from its own thread
+        (`roles`) while a draft may be storing its steps."""
+        with bid.lock:
+            stored = self.stored(bid)
+            fn(stored)
+            write_json(bid.paths.matrix, stored)
 
     async def _ask(self, system: str, user: str, purpose: str) -> tuple[str, str]:
         """The answer and "", or "" and the error. Every call is logged by the client (`CallLog`)."""
@@ -272,11 +275,11 @@ class MatrixService:
         current (`_read`) for as long as the document is not read again."""
         ans = asked.answer
         if ans is None:  # keep what the last good answer gave; the error shows on the page
-            got: Rec = {**sub(sub(self.stored(bid), "docs"), str(doc.no)), "error": asked.error}
-        else:
-            got = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": asked.raw, "prompt": prompt_hash(blocks_step.SYSTEM),
-                   "result": result, "blocks": [b.to_json() for b in ans.blocks], "parts": [p.to_json() for p in ans.parts],
-                   "problems": [*ans.problems], "error": None}
+            self._save(bid, _doc_error_saver(doc.no, asked.error))
+            return
+        got: Rec = {"doc_id": doc.doc_id, "at": ledger_entries.now(), "raw": asked.raw, "prompt": prompt_hash(blocks_step.SYSTEM),
+                    "result": result, "blocks": [b.to_json() for b in ans.blocks], "parts": [p.to_json() for p in ans.parts],
+                    "problems": [*ans.problems], "error": None}
         self._save(bid, _doc_saver(doc.no, got))
 
     async def _blocks(self, bid: Bid, doc: BidDocument, *, line: str) -> None:
@@ -365,6 +368,15 @@ def _doc_saver(no: int, got: Rec) -> Callable[[Rec], None]:
         docs = st.setdefault("docs", {})
         assert isinstance(docs, dict)
         docs[str(no)] = got
+    return save
+
+
+def _doc_error_saver(no: int, error: str) -> Callable[[Rec], None]:
+    """The document's stored answer as it is, with the error of the call that failed."""
+    def save(st: Rec) -> None:
+        docs = st.setdefault("docs", {})
+        assert isinstance(docs, dict)
+        docs[str(no)] = {**sub(docs, str(no)), "error": error}
     return save
 
 

@@ -1,5 +1,7 @@
 """The bid's manifest (bid/manifest.py): creating a bid, listing bids, dates."""
 
+import threading
+
 from fact_extractor.bid.manifest import create_bid, list_bids, valid_date
 from fact_extractor.store import Layout, read_json, write_json
 
@@ -71,3 +73,29 @@ def test_a_document_without_added_at_counts_from_its_files_time_and_without_a_fi
     bid.put_file("2_f.pdf", b"x")
     os.utime(bid.paths.file("2_f.pdf"), (1796463000, 1796463000))  # 2026-12-05T09:30:00Z
     assert added_times(bid, bid.manifest()) == {"KEPT": "2026-11-01T00:00:00Z", "FILE": "2026-12-05T09:30:00Z"}
+
+
+def test_two_threads_changing_the_manifest_keep_both_changes(tmp_path):
+    from fact_extractor.bid import intake
+
+    bid = create_bid(Layout(tmp_path), "Two writers", "d")
+    one = intake.add_document(bid, b"one", "one.txt")
+    two = intake.add_document(bid, b"two", "two.txt")
+    inside, go = threading.Event(), threading.Event()
+
+    def slow(m, d):
+        d.label = "A"
+        inside.set()
+        go.wait(2)
+
+    a = threading.Thread(target=bid.change, args=(one.no, slow))
+    b = threading.Thread(target=bid.change, args=(two.no, lambda m, d: setattr(d, "label", "B")))
+    a.start()
+    assert inside.wait(2)
+    b.start()
+    b.join(timeout=0.3)
+    go.set()
+    a.join()
+    b.join()
+    docs = {d.no: d.label for d in bid.manifest().documents}
+    assert docs == {one.no: "A", two.no: "B"}

@@ -11,12 +11,13 @@ from fastapi import APIRouter
 from fastapi.responses import Response
 
 from ..bid.manifest import Bid
+from ..ledger import Conflict
 from ..matrix import MatrixService, Place, Row, View
 from ..matrix.decide import decide as decide_matrix
 from ..matrix.model import place_list
 from ..matrix.export import workbook
 from ..store import safe_name
-from .deps import BidDep, LedgerDep, Svc
+from .deps import BidDep, LedgerDep, Svc, being_read
 from .views import fact_documents
 from .wire import (
     MatrixBlockView,
@@ -72,7 +73,10 @@ async def get_matrix(bid: BidDep, ledger: LedgerDep, svc: Svc) -> MatrixView:
 @router.post("/api/bids/{bid}/matrix/draft")
 async def draft_matrix(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: MatrixDraftIn | None = None) -> MatrixView:
     """Ask the model for what is missing: the blocks of each buyer document, where each block is answered, where each
-    form row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most how many."""
+    form row is answered. `fresh` asks every step again. Spends tokens; `calls` and `redo_calls` in the view say at most
+    how many. 409 while the bid is being read: the reading asks BLOCKS for its buyer documents itself."""
+    if being_read(svc, bid):
+        raise Conflict(f"{bid.manifest().name} is still being read")
     await _service(svc).draft(ledger, fresh=bool(body and body.fresh))
     return _wire(bid, _service(svc).view(ledger))
 

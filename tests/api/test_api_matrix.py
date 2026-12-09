@@ -2,6 +2,7 @@
 Offline. The bid is the one the matrix tests read (tests/bid/test_matrix.py)."""
 
 import sys
+import threading
 from pathlib import Path
 
 from apikit import client, make_services, settings_for
@@ -45,3 +46,18 @@ async def test_the_routes_draft_decide_undo_and_export(tmp_path):
         assert got["outside"] == []
         sheet = await c.get(f"/api/bids/{bid.bid_id}/matrix.xlsx")
         assert sheet.status_code == 200 and sheet.headers["content-type"].startswith("application/vnd.openxml")
+
+
+async def test_draft_while_the_bid_is_being_read_is_409_and_asks_nothing(tmp_path):
+    bid, model = await read_bid(tmp_path)
+    app = create_app(settings_for(tmp_path), make_services(tmp_path, holder=ModelHolder(model)))
+    release = threading.Event()
+    app.state.services.jobs.submit(bid.bid_id, lambda say: (release.wait(5), None)[1])  # type: ignore[arg-type,return-value]
+    try:
+        async with client(app) as c:
+            r = await c.post(f"/api/bids/{bid.bid_id}/matrix/draft")
+        assert r.status_code == 409
+        assert r.json()["detail"] == f"{bid.manifest().name} is still being read"
+        assert model.asked == []
+    finally:
+        release.set()
