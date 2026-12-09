@@ -29,6 +29,7 @@ from fact_extractor.matrix import crosswalk, places
 from fact_extractor.matrix.model import Block, Part, Row
 from fact_extractor.outline import texts as outline_texts
 from fact_extractor.read import Heading, Page, Paragraph, cut_pages, tag
+from fact_extractor.summaries import card_defs
 from fact_extractor.summaries import prompt as s_prompt
 from fact_extractor.summaries import define as w_define
 from fact_extractor.summaries import table as w_table
@@ -203,6 +204,9 @@ def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
     out["widgets/table-system"] = w_table.TABLE_SYSTEM
     out["widgets/table-user"] = w_table.table_input("Every deadline, with its date", ["Deadline", "Date"], facts)  # type: ignore[arg-type]
     _planned_overview(out)
+    for card in card_defs.SHIPPED:
+        if card.prompt:
+            out[f"cards/{card.id}"] = card.prompt
 
 
 def _planned_overview(out: dict[str, str]) -> None:
