@@ -39,47 +39,49 @@ no approval stage; the write tag and the guard are F10's additions.
 - Fact links in the Bids-page chat go to `/bids//facts`, and a summary cannot be shown there (F2 P7).
 - Neither chat knows today's date (F2 P2).
 
-## Questions for the owner (recommended answer first)
+## The owner's answers (2026-12-09)
 
 **Overview cards (F6-F8, F12)**
-1. A stale card re-runs on its own (debounced, about $0.01 a card), or waits for a button? F9's rule 8 says on its own.
-2. Keep "left off" (hide a card whose answer cites nothing after the first batch), or always show all 8?
-3. "What changed": add a read tool for the documents' changes, or rely on search?
-4. Drop the library auto-pick for suggestions? Recommended: yes.
-5. Existing bids: no automatic spend, one "Write the cards" button? Recommended: yes.
-6. Delete the widget lookups code and its eval now? Recommended: yes.
-7. Should `fact-extractor bid run` in the CLI write the cards too?
-8. 3 cards at once per bid?
-9. The e2e specs that will break (overview-agent, widgets, pages, screenshots, pictures): delete, skip, or leave failing?
-10. The outline card: its own small component (the change log's design), or the chat's outline block as its body?
+1. A stale card re-runs on its own (debounced).
+2. Keep "left off": after a new bid's first batch, hide a card whose answer cites no fact (only if the reader has not
+   arranged).
+3. "What changed" reads the existing change log (the documents' stored changes, today's `changes` shape data) through a
+   read tool; no new data is collected.
+4. Library cards become suggestions; the auto-pick goes.
+5. Existing bids are deleted and read again from scratch: **no migration** of old summaries, widgets or written results.
+   Drop every "carry over" step from F6-F8 (DECISIONS 10.16 not needed).
+6. Delete the widget lookups code and its eval now.
+7. `bid run` stays reading only; a separate `fact-extractor cards run` writes the cards.
+8. 3 cards at once per bid.
+9. Delete the e2e specs that test the old Overview.
+10. The Response outline card reuses the chat's outline block (`[[outline:ID]]`, `OutlineBlock.tsx`); no new component.
 
 **Conflict cards (F10)**
-11. Should a pick that carries its own changes also run the agent to tidy other facts? Recommended: no.
-12. "Ask the buyer" with another answer? Recommended: no, it stands alone.
-13. Which conflicts show on the Overview: all open, or only those a card's facts touch?
-14. When a run fails or says NOT APPLIED: "Try again", or only "Take back" and "Continue in the chat"?
-15. "Ask the buyer": does the conflict stay open, or count as resolved?
+11. A pick also runs the agent, to bring other facts that state the losing value into line (code applies the pick's own
+    changes first, then the agent tidies; its changes are listed and taken back with the answer).
+12. "Ask the buyer" stands alone.
+13. The Overview shows all open conflicts.
+14. A failed or NOT APPLIED run offers "Take back the answer" and "Continue in the chat"; no "Try again".
+15. "Ask the buyer" keeps the conflict open, tagged "Asked the buyer" (fix replay, which resolves it today).
 
 **Bids-page chat (F2, C8)**
-16. CSV formula injection (a cell starting `=`, `+`, `@` or a non-number `-` runs as a formula in Excel): prefix those
-    with `'`? Recommended: yes.
-17. "Sections drafted" (from C8) has no stored data: leave it out? Recommended: yes.
-18. Pin Bids-page tables and charts to a bid's Overview? Planned: no.
-19. Calendar: month view by default when all events fall in one or two months?
+16. CSV: a cell starting with `=`, `+`, `@`, or `-` when it is not a number, gets a leading `'`.
+17. "Sections drafted" is left out of the bid record.
+18. Tables and charts in a Bids-page answer can be pinned to that bid's Overview (a change to that bid, with Undo).
+19. Calendars open as the list; the month grid is a toggle.
 
 **Role lock and chat rules (F3, F9)**
-20. Done in Customize with no change counts as arranging? Recommended: no.
-21. One-click "Back to the assistant's layout" on an arranged Overview? Recommended: yes.
-22. Does accepting a suggestion lock the role?
-23. Approve the 2a pointer sentences (edit_outline, the matrix, "no outline yet: say it is not kept").
-24. Rule 8 drops "or for a section that has no rows yet": fine until F6 removes sections?
-25. Rule 6 for the read-only Bids-page chat too?
+20. Done in Customize with nothing moved saves and locks nothing.
+21. A one-click "Back to the assistant's layout" on an arranged Overview.
+22. Accepting a suggestion does not lock the role.
+23. The 2a pointer sentences are approved.
+24. Open: rule 8 wording before the sections are replaced (keep "or for a section that has no rows yet" for now, or not).
+25. Rule 6 goes in the Bids-page chat too.
 
-**Small items (F4, F5)**
-26. F4: no Back step for a click on the view already shown (every view), or only fix the run start?
-    Recommended: every view.
-27. F5: a chip shows the file's page in the unit ID (`p7.6`) while the fact panel shows the printed page ("page 9").
-    Keep the unit ID? Recommended: yes.
+**Small items (F4, F5, F14)**
+26. F4: no Back step for a click on the view already shown, on every view.
+27. F5: the chip shows the unit ID (`RFP p7.6`).
+28. F14's prompt wording and the one re-ask are approved.
 
 ## F14. The reading step asks again when PART lines are bad (not planned by an agent; small)
 
