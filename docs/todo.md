@@ -201,6 +201,9 @@ facts (ACTING tools).
       APPLIED. The prompt should say that a decision replacing a value is a correction (`values_removed: true`).
     - words-contradict-the-pick: an OpenAI server error ended the run (provider), but before that it had already set the
       value to the words' number: it did not stop at step 1. Still a real failure.
+  - **Plus "no write before step 1" and "a replacing edit is a correction" (18bfd37), one run: 5 of 6 passed, $0.006.**
+    Only words-contradict-the-pick still fails: it set the value to the words' number and closed APPLIED. Wording has
+    not stopped it in three runs; a code check before the run is the remaining option (the owner chose wording first).
 
 ### F11. Appendices as parts of the outline
 
