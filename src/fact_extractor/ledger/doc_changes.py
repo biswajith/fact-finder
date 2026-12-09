@@ -91,12 +91,13 @@ def _entry(state: State, d: BidDocument, *, at: str, changed: list[tuple[Rec, Re
     own = {text(f, "fact_id") for f in state.facts if text(f, "doc_id") == d.doc_id}
     added = {text(r, "id") for f in state.visible() for r in recs(f, "relations")
              if text(r, "kind") == "ADDS" and not r.get("rejected") and text(sub(r, "from"), "doc_id") == d.doc_id}
-    raised = [{"id": c["id"], "title": c["title"], "said": _said(state, c, own=own, docs=docs)}
-              for c in state.conflicts if _is_documents(c) and c["status"] == "open" and own & set(strs(c, "fact_ids"))]
-    return {"doc_no": d.no, "doc_id": d.doc_id, "label": name_of(d), "at": at, "values": values, "replaced": replaced,
-            "removed": removed, "kept": _kept(state, d.doc_id), "stale": stale.get(d.doc_id, 0), "added": len(added),
+    raised: list[Rec] = [{"id": c["id"], "title": c["title"], "said": as_list(_said(state, c, own=own, docs=docs))}
+                         for c in state.conflicts if _is_documents(c) and c["status"] == "open" and own & set(strs(c, "fact_ids"))]
+    return {"doc_no": d.no, "doc_id": d.doc_id, "label": name_of(d), "at": at, "values": as_list(values),
+            "replaced": as_list(replaced), "removed": as_list(removed), "kept": as_list(_kept(state, d.doc_id)),
+            "stale": stale.get(d.doc_id, 0), "added": len(added),
             "settled": [{"id": c["id"], "title": c["title"]} for c in state.conflicts if text(c, "closed_by") == d.doc_id],
-            "raised": raised, "corrections": as_list(_corrections(state, d.doc_id))}
+            "raised": as_list(raised), "corrections": as_list(_corrections(state, d.doc_id))}
 
 
 _CHOSEN = {0: "applied", 1: "kept", 2: "asked the buyer"}  # the options of a team conflict (`bid.team`), in order
@@ -147,7 +148,8 @@ def _is_documents(c: Rec) -> bool:
 def _said(state: State, conflict: Rec, *, own: set[str], docs: Sequence[BidDocument]) -> list[str]:
     """Who said each fact of the conflict that is this document's own, when it is someone's voice."""
     found = [f for i in strs(conflict, "fact_ids") if i in own and (f := state.get(i)) is not None]
-    return [v["said"] for f in found if (v := voice(f, docs))["said"]]
+    said = (text(voice(f, docs), "said") for f in found)
+    return [s for s in said if s]
 
 
 def _stale(state: State, changed: list[tuple[Rec, Rec | None, str]], order: Sequence[str]) -> dict[str, int]:
