@@ -1,5 +1,4 @@
-"""The tools that change something: edit, delete, add and restore a fact, set a keyed value, raise and resolve a conflict, and
-start a summary rebuild. Each goes through `Ledger`, the one write API; the chat adds the guards and the notes to the model."""
+"""The tools that change something: edit, delete, add and restore a fact, set a keyed value, raise and resolve a conflict. Each goes through `Ledger`, the one write API; the chat adds the guards and the notes to the model."""
 
 from __future__ import annotations
 
@@ -16,14 +15,13 @@ from ..ledger import State
 from ..text import stems
 from . import points
 from .args import (
-    AddFactArgs, DeleteFactArgs, EditFactArgs, GenerateSummaryArgs, RaiseConflictArgs, ResolveConflictArgs, RestoreFactArgs,
+    AddFactArgs, DeleteFactArgs, EditFactArgs, RaiseConflictArgs, ResolveConflictArgs, RestoreFactArgs,
     SetValueArgs,
 )
 from .check import check_fact
 from .ctx import Ctx
 from .errors import ToolError
 from .guards import check_figures_kept
-from .tools_read import section_keys
 
 STALE_NOTE = ("These facts may still state what you just changed. If one says the same thing, update it too in this turn with "
               "edit_fact, keeping the rest of its text; if it is unclear whether it should change, raise_conflict. Tell the "
@@ -205,7 +203,7 @@ async def set_value_tool(ctx: Ctx, a: SetValueArgs) -> Rec:
     return out
 
 
-# --- conflicts and summaries ----------------------------------------------------------------------------
+# --- conflicts ----------------------------------------------------------------------------
 
 
 async def raise_conflict_tool(ctx: Ctx, a: RaiseConflictArgs) -> Rec:
@@ -225,10 +223,3 @@ async def resolve_conflict_tool(ctx: Ctx, a: ResolveConflictArgs) -> Rec:
                         "customer; they can reopen it on the Conflicts page if they want to choose again.")
     c = ctx.ledger.resolve(a.conflict_id, a.option, a.text, source="chat")
     return {"ok": True, "status": c["status"], "resolution": c["resolution"]}
-
-
-async def generate_summary_tool(ctx: Ctx, a: GenerateSummaryArgs) -> Rec:
-    if a.sections is not None and not a.sections:
-        raise ToolError("sections is empty: leave sections out for all, or name at least one")
-    started = ctx.summaries.generate(ctx.ledger, section_keys(a.sections))
-    return {"ok": True, "started": [*started], "note": "Generation runs in the background; the interface shows progress."}

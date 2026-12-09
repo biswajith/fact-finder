@@ -38,7 +38,7 @@ async def summarise_tool(ctx: Ctx, a: SummariseArgs) -> Rec:
     if not facts:
         raise ToolError("no facts to summarise: find the facts first with search")
     bid = ctx.ledger.bid
-    model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
+    model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     try:
         out = await write_up(model, bid.paths, Ask(a.about, facts, units_by_no(bid), changes(state, facts)))
     except ValueError as e:

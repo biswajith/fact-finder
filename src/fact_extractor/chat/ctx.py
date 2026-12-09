@@ -1,4 +1,4 @@
-"""What one turn's tools share: the ledger and the summaries, what the turn has sent, and where the plan stands."""
+"""What one turn's tools share: the ledger and the model holder, what the turn has sent, and where the plan stands."""
 
 from __future__ import annotations
 
@@ -7,9 +7,9 @@ from dataclasses import dataclass, field
 
 from ..domain.records import Rec
 from ..ledger import Checker, Ledger
-from ..summaries import SummaryService
 from ..summaries.widget_service import WidgetService
 from .contents import Places
+from .holder import CardQueue, ModelHolder
 from .log import TurnLog
 from .plan import Change, Step
 from .vectors import Vectors
@@ -30,7 +30,7 @@ class Proposal:
 @dataclass
 class Ctx:
     ledger: Ledger
-    summaries: SummaryService
+    holder: ModelHolder
     conflict_ids: list[str] = field(default_factory=list)  # conflicts raised this turn
     plan: list[Step] | None = None  # the plan being carried out
     sent: set[str] = field(default_factory=set)  # fact and unit IDs search already returned in full this turn
@@ -56,6 +56,7 @@ class Ctx:
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)
     widgets: WidgetService | None = None  # writes the Overview's widgets; None: the Overview's cards can be read and moved, not added
+    cards: CardQueue | None = None  # the card runner: the Overview's cards can be written from here; None: they can be read, not written
     reading: bool = False  # the bid's documents are being read now (get_bid says so; the files do not)
     offered: frozenset[str] | None = None  # a headless turn: the only tools that run (`guards.check_offered`); None: every tool, as in the chat
     guard: Callable[[str, Rec], None] | None = None  # a headless turn's own check of a call (raises ToolError); runs after the arguments parse

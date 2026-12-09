@@ -152,7 +152,7 @@ async def _execute(s: TurnState, r: Round) -> AsyncIterator[Rec]:
             if r.waiting:
                 return
         if run.changed:
-            s.agent.summaries.notify_change(s.agent.ledger)
+            s.agent.holder.notify_change(s.agent.ledger)
             yield {"type": "changed", "what": [*BY_NAME[c.name].changes]}
         for cid in ctx.conflict_ids[before:]:
             yield {"type": "conflict", "conflict_id": cid}

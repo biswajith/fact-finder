@@ -114,3 +114,17 @@ def test_an_added_card_can_be_edited_and_deleted_with_its_result_and_a_system_ca
     assert R.card_of(bid, card.id) is None and R.read_result(bid, card.id) is None
     with pytest.raises(BadRequest, match="not a card added"):
         R.delete_card(bid, card.id)
+
+
+def test_the_outline_card_is_on_the_overview_only_once_added_and_comes_off_again(bid) -> None:  # noqa: ANN001
+    from fact_extractor.summaries import widgets as W
+
+    assert not R.outline_on(bid) and "outline" not in W.card_ids(bid) and R.card_of(bid, "outline") is not None  # listed, not placed
+    assert R.add_outline(bid).id == "outline" and R.outline_on(bid) and "outline" in W.card_ids(bid)
+    with pytest.raises(BadRequest, match="already has the Response outline card"):
+        R.add_outline(bid)
+    assert [c.id for c in R.cards_of(bid)].count("outline") == 1  # stored once, still the one mirror card
+    R.remove_outline(bid)
+    assert not R.outline_on(bid) and "outline" not in W.card_ids(bid)
+    with pytest.raises(BadRequest, match="no Response outline card"):
+        R.remove_outline(bid)

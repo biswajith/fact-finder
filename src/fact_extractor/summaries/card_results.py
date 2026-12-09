@@ -257,8 +257,40 @@ def edit_card(bid: Bid, card_id: str, *, title: str | None = None, prompt: str |
         _write_file(bid, data)
 
 
+def outline_on(bid: Bid) -> bool:
+    """Whether the bid's Overview has the Response outline card: it is listed with the cards always, and is placed on the Overview only
+    once it is added (`add_outline`)."""
+    with bid.lock:
+        return OUTLINE_ID in sub(_read_file(bid), "cards")
+
+
+def add_outline(bid: Bid) -> CardDef:
+    """Put the Response outline card (a mirror, never run) on the bid's Overview. Refused when it is there already."""
+    with bid.lock:
+        data = _read_file(bid)
+        stored = sub(data, "cards")
+        if OUTLINE_ID in stored:
+            raise BadRequest(f"the Overview already has the {OUTLINE.title} card")
+        stored[OUTLINE_ID] = {"title": OUTLINE.title, "kind": OUTLINE.kind, "shape": OUTLINE.shape, "version": OUTLINE.version}
+        data["cards"] = stored
+        _write_file(bid, data)
+    return OUTLINE
+
+
+def remove_outline(bid: Bid) -> None:
+    """Take the Response outline card off the bid's Overview (it comes back with `add_outline`)."""
+    with bid.lock:
+        data = _read_file(bid)
+        stored = sub(data, "cards")
+        if OUTLINE_ID not in stored:
+            raise BadRequest(f"the Overview has no {OUTLINE.title} card")
+        del stored[OUTLINE_ID]
+        data["cards"] = stored
+        _write_file(bid, data)
+
+
 def delete_card(bid: Bid, card_id: str) -> None:
-    """Remove an added card and what was written for it. A system card cannot be deleted, and the outline card is not stored."""
+    """Remove an added card and what was written for it. A system card cannot be deleted, and the outline card is taken off with `remove_outline`."""
     if checked_id(card_id) in (*SYSTEM_IDS, OUTLINE_ID):
         raise BadRequest(f"{card_id!r} is a system card and cannot be deleted (hide it instead)")
     with bid.lock:

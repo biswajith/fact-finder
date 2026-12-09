@@ -8,7 +8,7 @@ from dataclasses import dataclass
 from ...ledger import Checker, Ledger
 from ...llm import ChatClient
 from ...settings import Settings
-from ...summaries import SummaryService
+from ..holder import ModelHolder
 from ..vectors import Vectors
 from .store import HomeStore
 
@@ -26,12 +26,12 @@ class HomeBid:
 
 @dataclass
 class HomeAgent:
-    """The services a turn needs: the conversation, the model, and for each bid its ledger, summaries and whether it is being read."""
+    """The services a turn needs: the conversation, the model, and for each bid its ledger, model holder and whether it is being read."""
 
     store: HomeStore
     model: ChatClient
     ledger_of: Callable[[str], Ledger]  # a bid's ledger by ID; raises for a bid that does not exist
-    summaries_of: Callable[[str], SummaryService]
+    holder_of: Callable[[str], ModelHolder]
     reading: Callable[[str], bool]  # the bid's documents are being read now
     all_bids: Callable[[], list[HomeBid]]  # every bid there is, for `list_bids`
     checker: Checker | None = None

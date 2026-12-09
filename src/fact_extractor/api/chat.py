@@ -189,6 +189,6 @@ async def post_chat(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Confi
         raise BadRequest("message must not be empty")
     choice = _checked_click(ledger, ChatStore(bid), body)
     agent = Agent(ledger, svc.summaries, svc.chat, svc.planning, svc.checker, settings, vectors=svc.vectors,
-                  widgets=svc.widgets, reading=being_read(svc, bid))
+                  widgets=svc.widgets, cards=svc.cards, reading=being_read(svc, bid))
     return StreamingResponse(_events(agent, message, choice), media_type="text/event-stream",
                              headers={"Cache-Control": "no-cache", "X-Accel-Buffering": "no"})

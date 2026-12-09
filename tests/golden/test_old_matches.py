@@ -1208,8 +1208,17 @@ def with_example_and_review(turn: dict) -> dict:
     return json.loads(text)
 
 
+GONE_TOOLS = ("get_summary", "facts_not_in_summary", "generate_summary")  # removed by F8 WP5a: the cards write themselves
 OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid")  # get_bid last (DECISIONS 9.53): the bid's own record
 _RULE23 = "\n23. " + prompt.SYSTEM_PROMPT.split("\n23. ", 1)[1].split("\n", 1)[0]  # the bid itself
+# rule 8 and rule 15 after F8 (owner's answer 24), and the lookups the explore prompt names, without the removed tools
+_AFTER_F8 = (
+    ("Cards are rewritten on their own when what they rest on changes: you do not need to rewrite them. Call generate_summary only when the customer asks for it.",
+     "The Overview's cards are rewritten on their own when what they rest on changes: do not rewrite them."),
+    ("8. Each section (buyer, submission, gates, scoring, questions, contract, requirements) has one summary in fixed rows, each row citing the facts it rests on. The Overview's", "8. The Overview's"),
+    ("This is not the section cards of rule 8.", "This is not one of the Overview's cards (rule 8)."),
+    ("list_conflicts, get_summary, facts_not_in_summary, summarise", "list_conflicts, summarise"),
+)
 
 
 def _with_overview(obj):
@@ -1218,11 +1227,14 @@ def _with_overview(obj):
     if isinstance(obj, dict):
         return {k: _with_overview(v) for k, v in obj.items()}
     if isinstance(obj, str):
-        return obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid); a tool that changes").replace(
+        text = obj.replace("calendar, get_outline, table); a tool that changes", "calendar, get_outline, table, get_overview, get_bid); a tool that changes").replace(
             "\n\nFact categories:", _RULE23 + "\n\nFact categories:")
+        for old, new in _AFTER_F8:
+            text = text.replace(old, new)
+        return text
     if not isinstance(obj, list):
         return obj
-    out = [_with_overview(v) for v in obj]
+    out = [_with_overview(v) for v in obj if (v.get("function", {}).get("name") if isinstance(v, dict) else v) not in GONE_TOOLS]
     names = [v.get("function", {}).get("name") if isinstance(v, dict) else v for v in out]
     if "ask_customer" in names and "get_overview" not in names:
         at = names.index("ask_customer") + 1

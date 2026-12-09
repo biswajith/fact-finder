@@ -48,9 +48,9 @@ class Found:
 def _state(t: HomeTurn, bid_id: str) -> TurnState:
     agent, text, tlog = t.agent, t.text, t.tlog
     ledger = agent.ledger_of(bid_id)
-    summaries = agent.summaries_of(bid_id)
-    inner = Agent(ledger, summaries, agent.model, None, agent.checker, agent.settings, agent.vectors)
-    ctx = Ctx(ledger, summaries, checker=agent.checker, tlog=tlog, said=text, log_start=len(ledger.log()), vectors=agent.vectors,
+    holder = agent.holder_of(bid_id)
+    inner = Agent(ledger, holder, agent.model, None, agent.checker, agent.settings, agent.vectors)
+    ctx = Ctx(ledger, holder, checker=agent.checker, tlog=tlog, said=text, log_start=len(ledger.log()), vectors=agent.vectors,
               exploring=True)
     maps = maps_of(ledger)
     ctx.places = places_of(maps)
@@ -87,8 +87,8 @@ async def look_in(t: HomeTurn, found: Found) -> AsyncIterator[Rec]:
     """Look in one bid for what `text` needs; fill `found`. Yields a progress line, then the tool events (with `bid`)."""
     yield {"type": "progress", "name": "lookup", "text": f"Looking in {found.name}"}
     t.tlog.log("home_bid", bid=found.bid_id)
-    summaries = t.agent.summaries_of(found.bid_id)
-    found.record = record_text(bid_record(t.agent.ledger_of(found.bid_id), summaries, MatrixService(summaries.model),
+    holder = t.agent.holder_of(found.bid_id)
+    found.record = record_text(bid_record(t.agent.ledger_of(found.bid_id), MatrixService(holder.model),
                                           reading=t.agent.reading(found.bid_id)))
     s = _state(t, found.bid_id)
     start = len(s.messages)

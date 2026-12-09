@@ -31,7 +31,7 @@ def durham(tmp_path_factory):
 async def test_get_bid_returns_the_record_of_the_golden_durham_bid(durham):
     ctx = ctx_of(durham, SummaryService(Scripted()))
     got = await use(ctx, "get_bid")
-    want = bid_record(durham, SummaryService(Scripted()), MatrixService(Scripted()))
+    want = bid_record(durham, MatrixService(Scripted()))
     assert got == json.loads(json.dumps(want))
     assert (got["id"], got["status"], got["due"]["source"], got["due"]["value"]) == ("durham", "ready", "documents", "2024-06-10 14:00 ET")
     assert [d["type"] for d in got["documents"]] == ["call-transcript", "deal-notes", "rfp"]

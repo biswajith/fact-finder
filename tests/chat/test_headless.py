@@ -112,7 +112,7 @@ async def test_a_guard_of_the_caller_refuses_a_call(tmp_path):
     def guard(name: str, args: dict) -> None:
         raise ToolError(f"{name} may not touch {args['fact_id']}")
 
-    ctx = Ctx(ledger, agent.summaries, guard=guard)
+    ctx = Ctx(ledger, agent.holder, guard=guard)
     result = await HeadlessTurn(agent, _spec(ledger, tmp_path, offered=("edit_fact",), ctx=ctx)).run()
     assert ledger.log() == [] and result.steps[0]["summary"] == "error: edit_fact may not touch f_u1"
 

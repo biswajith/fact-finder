@@ -15,7 +15,7 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..bid.manifest import Bid
-from ..chat.card_runner import NOT_WRITTEN, STALE, document_marks, facts_by_id, freshness
+from ..chat.card_state import NOT_WRITTEN, STALE, document_marks, facts_by_id, freshness
 from ..domain.records import Rec, items, recs, text
 from ..ledger import BadRequest, Ledger, NotFound
 from ..matrix import MatrixService

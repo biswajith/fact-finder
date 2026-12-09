@@ -69,8 +69,8 @@ async def outline_tool(ctx: Ctx, a: OutlineArgs) -> Rec:
     instructions (those of the bid's latest outline, applied again, each with whether it was) and the marker."""
     if ctx.other_calls > 1:  # the calls of the round other than ask_customer, this one included
         raise ToolError(_alone("outline"))
-    view = MatrixService(ctx.summaries.model).view(ctx.ledger)
-    model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
+    view = MatrixService(ctx.holder.model).view(ctx.ledger)
+    model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     latest = latest_outline(ctx.ledger.bid.paths)
     given = recs(latest, "instructions") if latest is not None else []
     try:
@@ -122,7 +122,7 @@ def _stored(paths: BidPaths, outline_id: str | None) -> Rec:
 
 def _stale(ctx: Ctx, record: Rec) -> bool:
     """Whether the bid's items, their places or its parts have changed since the outline was made."""
-    view = MatrixService(ctx.summaries.model).view(ctx.ledger)
+    view = MatrixService(ctx.holder.model).view(ctx.ledger)
     return fingerprint(gather(ctx.ledger.bid, ctx.ledger, view), view) != text(record, "built_from")
 
 
@@ -160,8 +160,8 @@ async def answer_outline_tool(ctx: Ctx, a: AnswerOutlineArgs) -> Rec:
     record = _stored(paths, a.outline_id)
     if why := replaced_by(paths, record):
         raise ToolError(why)
-    view = MatrixService(ctx.summaries.model).view(ctx.ledger)
-    model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
+    view = MatrixService(ctx.holder.model).view(ctx.ledger)
+    model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     try:
         got = await answer_question(model, ctx.ledger, view, record=record, answer=Answer(a.finding, a.option, a.words), watch=_watch(ctx),
                                     closed=closed_questions(paths, text(record, "id")))
@@ -199,8 +199,8 @@ async def edit_outline_tool(ctx: Ctx, a: EditOutlineArgs) -> Rec:
 
 async def _edited(ctx: Ctx, record: Rec, a: EditOutlineArgs) -> Edited:
     """The outline package's change in words (`edit_outline`) or withdrawal (`withdraw_instruction`), with the model logged."""
-    view = MatrixService(ctx.summaries.model).view(ctx.ledger)
-    model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
+    view = MatrixService(ctx.holder.model).view(ctx.ledger)
+    model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     closed = closed_questions(ctx.ledger.bid.paths, text(record, "id"))
     if a.withdraw is not None:
         return await withdraw_instruction(model, ctx.ledger, view, record=record, instruction=a.withdraw, watch=_watch(ctx), closed=closed)

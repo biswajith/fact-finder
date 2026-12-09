@@ -76,7 +76,7 @@ async def test_a_lookup_that_makes_a_table_lists_it_as_made_and_its_marker_reach
     model = Copying([call("table", about="key dates", columns=["Event", "Date"], fact_ids=["f_a2"])], ["Looked."],
                     ['{"steps": ["Answer"], "findings": "Alpha is due March 3 (f_a2)"}'])
     h: Home = two_bids(tmp_path, model)
-    h.agent.summaries_of = lambda _id: SummaryService(Scripted(completions=table_answer))
+    h.agent.holder_of = lambda _id: SummaryService(Scripted(completions=table_answer))
     events = [e async for e in home_chat(h.agent, "Make a table of Alpha's key dates", ["alpha"])]
     tools = [t for t in events if t["type"] == "tool"]
     assert [(t["name"], t["ok"]) for t in tools] == [("table", True)]

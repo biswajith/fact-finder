@@ -542,87 +542,6 @@
  {
   "type": "function",
   "function": {
-   "name": "get_summary",
-   "description": "Read the summary rows (row name, text, fact IDs) of each section and whether each section is out of date.",
-   "parameters": {
-    "type": "object",
-    "properties": {
-     "section": {
-      "type": "string",
-      "enum": [
-       "buyer",
-       "submission",
-       "gates",
-       "scoring",
-       "questions",
-       "contract",
-       "requirements",
-       "dates"
-      ]
-     }
-    },
-    "required": []
-   }
-  }
- },
- {
-  "type": "function",
-  "function": {
-   "name": "facts_not_in_summary",
-   "description": "List the facts that no summary row cites.",
-   "parameters": {
-    "type": "object",
-    "properties": {
-     "section": {
-      "type": "string",
-      "enum": [
-       "buyer",
-       "submission",
-       "gates",
-       "scoring",
-       "questions",
-       "contract",
-       "requirements",
-       "dates"
-      ]
-     }
-    },
-    "required": []
-   }
-  }
- },
- {
-  "type": "function",
-  "function": {
-   "name": "generate_summary",
-   "description": "Start rewriting summary sections (all when none are named). It answers at once; the interface shows progress.",
-   "parameters": {
-    "type": "object",
-    "properties": {
-     "sections": {
-      "type": "array",
-      "items": {
-       "type": "string",
-       "enum": [
-        "buyer",
-        "submission",
-        "gates",
-        "scoring",
-        "questions",
-        "contract",
-        "requirements",
-        "dates"
-       ]
-      }
-     }
-    },
-    "required": []
-   }
-  }
- },
- {
-  "type": "function",
-  "function": {
    "name": "summarise",
    "description": "Write a summary in sections for the customer, from the bid's facts: the whole bid (no other argument), one document (doc_no), or a topic (fact_ids you found first with search or about). It plans the sections, checks every claim and figure against the facts and every highest/lowest/higher/lower comparison against its table, writes the text, and shows under a section the picture or table it comes from when that explains it better. It returns the summary's ID and its sections. Put the marker it returns on a line of its own in your reply; the customer sees the stored summary there, so do not repeat its sections. Use it only when the customer asks for a summary, an overview or a write-up.",
    "parameters": {
@@ -1135,7 +1054,7 @@
   "type": "function",
   "function": {
    "name": "get_overview",
-   "description": "Read the Overview's cards: each one's key, title, whether it is shown or hidden, its column (left or right) and place in it, whether it is always shown (the assistant laid the Overview out and the card may not be hidden), and where it came from (built-in, assistant, reader, or library). It also lists the library's widgets: widget_id, title, whether it is already on the Overview, and how many facts of this bid it would show.",
+   "description": "Read the Overview's cards. Each card has an id, a title, its kind (system, reader, suggested, chat, pinned, mirror, or widget for an older card), whether it is shown or hidden, its column (left or right) and place in it, and whether it is always shown (the assistant laid the Overview out and the card may not be hidden). A written card also has its state (not written, queued, running, done, failed or stale), why it is stale (what its answer rests on that changed), a clipped answer, and the IDs of the facts the answer cites; a failed card gives its error and a queued one what it was queued for. A mirror card (the Response outline) has no answer: it shows the bid's latest outline, and gives that outline's ID to put in a marker. Cards the Overview does not have yet are listed under not_on_the_overview with the action that adds them. It also lists the library's widgets: widget_id, title, whether it is already on the Overview, and how many facts of this bid it would show.",
    "parameters": {
     "type": "object",
     "properties": {},
@@ -1147,24 +1066,35 @@
   "type": "function",
   "function": {
    "name": "change_overview",
-   "description": "Change the Overview's layout; the customer can undo each change on the Changes page. action says which: hide or show (card: a key from get_overview), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the key of another shown card), add_from_library (widget_id: a library widget from get_overview), add_widget (description: what the new card should show, in the customer's words). Send only the arguments of the action you chose. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden. add_widget and add_from_library refuse a card that would show no fact of this bid.",
+   "description": "Change the Overview's cards; the customer can undo each change on the Changes page, except a rewrite_card. action says which: add_card (title: 1 to 80 characters; prompt: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters; the card is written in the background, the customer sees it appear), rewrite_card (card: an id from get_overview; writes its answer again; only when the customer asks for it, because a card is rewritten on its own when what it rests on changes; a card already waiting or being written is refused), add_outline (puts the Response outline card on the Overview; refused when the bid has no outline, and when the card is there already), hide or show (card), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the id of another shown card), add_from_library (widget_id: a library widget from get_overview), add_widget (description: what the new card should show, in the customer's words). Send only the arguments of the action you chose; a missing or extra one is refused by name. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden. add_widget and add_from_library refuse a card that would show no fact of this bid.",
    "parameters": {
     "type": "object",
     "properties": {
      "action": {
       "type": "string",
       "enum": [
+       "add_card",
+       "rewrite_card",
+       "add_outline",
        "add_widget",
        "add_from_library",
        "hide",
        "show",
        "move"
       ],
-      "description": "add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; move: a shown card"
+      "description": "add_card: a new card from a title and a prompt; rewrite_card: write a card again; add_outline: the Response outline card; add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; move: a shown card"
      },
      "card": {
       "type": "string",
-      "description": "the key of the card (a built-in's, or a widget's ID) as get_overview gives it; for hide, show and move"
+      "description": "the key of the card as get_overview gives it; for rewrite_card, hide, show and move"
+     },
+     "title": {
+      "type": "string",
+      "description": "for add_card: the card's title, 1 to 80 characters"
+     },
+     "prompt": {
+      "type": "string",
+      "description": "for add_card: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters"
      },
      "description": {
       "type": "string",
@@ -1200,7 +1130,7 @@
   "type": "function",
   "function": {
    "name": "get_bid",
-   "description": "Read this bid's own record, not its documents: its name, customer, when it was created, the team (name and role), its due date and where that comes from (the date typed for the bid, its documents, the team, or internal notes), each document with its type, issue number and date, whether it was read (status, pages, how many facts it gave), and progress (open conflicts, values to review, whether the compliance matrix is drafted, the latest outline, which summaries are out of date or not yet written). It also gives today's date and whether the documents are being read now. It takes no arguments.",
+   "description": "Read this bid's own record, not its documents: its name, customer, when it was created, the team (name and role), its due date and where that comes from (the date typed for the bid, its documents, the team, or internal notes), each document with its type, issue number and date, whether it was read (status, pages, how many facts it gave), and progress (open conflicts, values to review, whether the compliance matrix is drafted, the latest outline, which of the Overview's cards are out of date or not yet written). It also gives today's date and whether the documents are being read now. It takes no arguments.",
    "parameters": {
     "type": "object",
     "properties": {},

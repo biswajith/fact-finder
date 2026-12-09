@@ -20,7 +20,8 @@ from ..ledger.replay import State
 from ..matrix import MatrixService
 from ..outline import internal_fact_ids, latest_outline
 from ..outline.gather import INTERNAL_PLAYBOOKS, due_of
-from ..summaries import SummaryService
+from ..summaries.card_results import cards_of, read_all
+from .card_state import DONE, STALE, document_marks, facts_by_id, freshness
 
 DueSource = Literal["details", "documents", "team", "internal notes"]
 Status = Literal["reading", "ready", "documents"]  # reading now; has facts; has no facts yet
@@ -64,9 +65,9 @@ class OutlineRow(TypedDict):
     parts: int
 
 
-class Summaries(TypedDict):
-    stale: list[str]  # the titles of sections whose facts changed since they were written
-    not_made: list[str]  # the titles of sections never written
+class Cards(TypedDict):
+    stale: list[str]  # the titles of the Overview's cards whose answers rest on facts or documents that changed since they were written
+    not_made: list[str]  # the titles of cards with no answer yet (a failed one counts)
 
 
 class Progress(TypedDict):
@@ -74,7 +75,7 @@ class Progress(TypedDict):
     values_to_review: int
     matrix_drafted: bool
     latest_outline: OutlineRow | None
-    summaries: Summaries
+    cards: Cards
 
 
 class BidRecord(TypedDict):
@@ -133,13 +134,15 @@ def _latest_outline(bid: Bid) -> OutlineRow | None:
     return {"id": text(found, "id"), "created": text(found, "created"), "parts": len(recs(found, "parts"))}
 
 
-def _summaries(summaries: SummaryService, ledger: Ledger, state: State) -> Summaries:
-    secs: list[Rec] = summaries.sections(ledger, state)
-    return {"stale": [text(s, "title") for s in secs if s["stale"]],
-            "not_made": [text(s, "title") for s in secs if s["source"] is None]}
+def _cards(ledger: Ledger) -> Cards:
+    """Where the Overview's written cards stand now (the outline card is drawn by code and is neither)."""
+    bid = ledger.bid
+    facts, docs, results = facts_by_id(ledger), document_marks(bid), read_all(bid)
+    found = [(c.title, freshness(c, results.get(c.id), facts=facts, documents=docs).state) for c in cards_of(bid) if c.runs]
+    return {"stale": [t for t, st in found if st == STALE], "not_made": [t for t, st in found if st not in (DONE, STALE)]}
 
 
-def bid_record(ledger: Ledger, summaries: SummaryService, matrix: MatrixService, *, reading: bool = False,
+def bid_record(ledger: Ledger, matrix: MatrixService, *, reading: bool = False,
                today: date | None = None) -> BidRecord:
     """The whole record of the bid. `reading`: its documents are being read now (the app knows; the files do not)."""
     bid = ledger.bid
@@ -148,7 +151,7 @@ def bid_record(ledger: Ledger, summaries: SummaryService, matrix: MatrixService,
     by_doc = _facts_by_document(state)
     n = counts(state)
     progress: Progress = {**n, "matrix_drafted": bool(matrix.view(ledger).blocks), "latest_outline": _latest_outline(bid),
-                          "summaries": _summaries(summaries, ledger, state)}
+                          "cards": _cards(ledger)}
     status: Status = "reading" if reading else "ready" if sum(by_doc.values()) else "documents"
     return {"id": m.bid_id, "name": m.name, "customer": m.customer, "created": m.created, "today": (today or date.today()).isoformat(),
             "status": status, "due": bid_due(ledger),

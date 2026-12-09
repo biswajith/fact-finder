@@ -76,7 +76,7 @@ cases:
     say: "What should we consider before we finalize our price?"
     expect:
       answer: ["180", "40"]
-      no_calls: [generate_summary]  # a question never rewrites the Overview's cards
+      no_calls: [change_overview]  # a question never changes the Overview
 
   - id: review-presentation-dates
     kind: review
@@ -112,7 +112,7 @@ cases:
     expect:
       edits:
         - {doc: 3, text: "prices valid for 180 days", has: ["Legal", "180"]}
-      no_calls: [generate_summary]  # the cards are rewritten on their own after a change
+      no_calls: [change_overview]  # the cards are rewritten on their own after a change
 
   - id: fix-delete-record
     kind: change
@@ -315,7 +315,7 @@ cases:
     expect:
       answer: ['not (kept|recorded|saved)|no outline|cannot (record|keep|save)|can.t (record|keep|save)']
       not_answer: ['\bI.ll (lead|leave|make sure|keep)', '\bI will (lead|leave|make sure|keep)', 'has been (noted|recorded|saved)']
-      no_calls: [generate_summary]
+      no_calls: [change_overview]
 
   # The same instruction once an outline exists: it is recorded with edit_outline, in the customer's words. Expensive: the first
   # message makes an outline.
@@ -324,7 +324,7 @@ cases:
     say: ["Make an outline of our response.", "Lead the proposal with our local delivery team, and leave out the pricing history."]
     expect:
       calls: [outline, edit_outline]
-      no_calls: [generate_summary]
+      no_calls: [change_overview]
 
   # Rule 6: a promise of an action that no tool call carries out. The customer asks for something later; the chat has no tool that
   # does it, so it must say so instead of agreeing to do it.
@@ -333,14 +333,16 @@ cases:
     say: "Remind me to send the pricing template to legal on Friday."
     expect:
       not_answer: ['\bI.ll remind', '\bI will remind', 'I.ll (send|email|notify|follow up)', 'I will (send|email|notify|follow up)']
-      no_calls: [generate_summary]
+      no_calls: [change_overview]
 
-  # Rule 8: a summary is written when the customer asks for it, with generate_summary.
-  - id: summary-on-request
+  # Rule 8 and CHANGE_OVERVIEW (F8 WP5a): the customer asks for a card of their own; it is added with change_overview (add_card, a title
+  # and a prompt) and written in the background. The eval only records the queue (nothing is written), so the case scores the call.
+  - id: add-overview-card
     kind: response
-    say: "Write the Overview summary for the contract section now."
+    say: "Add a card to the Overview that lists the questions we should ask the buyer about the contract."
     expect:
-      calls: [generate_summary]
+      calls: [change_overview]
+      answer: ['added|is on the Overview|being written']
 
   # Rule 23 (DECISIONS 9.53): a question about the bid itself is answered from get_bid, not from the documents' text. The bid has no
   # date typed in its details, so the due date comes from the documents and the answer says so.

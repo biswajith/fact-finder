@@ -112,12 +112,12 @@ def bid_contents(agent: Agent) -> list[str]:
 
 
 class HeadlessTurn(Turn):
-    """One headless turn: `await HeadlessTurn(agent, spec).run()`. `agent` supplies the ledger, summaries, model and settings."""
+    """One headless turn: `await HeadlessTurn(agent, spec).run()`. `agent` supplies the ledger, model holder, model and settings."""
 
     def __init__(self, agent: Agent, spec: HeadlessSpec) -> None:
         offered = checked_offer(spec.offered)
         planning = Planning(_NoJudge(), "never") if spec.plan else None
-        own = replace(agent, conversation=spec.conversation, offered=offered, rounds=spec.rounds, planning=planning, widgets=None)
+        own = replace(agent, conversation=spec.conversation, offered=offered, rounds=spec.rounds, planning=planning, widgets=None, cards=None)
         super().__init__(own, spec.message)
         self.spec = spec
 
@@ -128,7 +128,7 @@ class HeadlessTurn(Turn):
         ids: Rec = {"session_id": tlog.session_id, "turn_id": tlog.turn_id}
         store.append_message({**message("user", spec.message), **ids})
         tlog.log("user_message", text=spec.message)
-        ctx = spec.ctx or Ctx(a.ledger, a.summaries)
+        ctx = spec.ctx or Ctx(a.ledger, a.holder)
         ctx.tlog, ctx.said, ctx.log_start, ctx.checker, ctx.vectors = tlog, spec.message, len(a.ledger.log()), a.checker, a.vectors
         ctx.reading = a.reading
         ctx.offered = frozenset({*(a.offered or ()), "propose_plan", "update_plan"}) if spec.plan else a.offered

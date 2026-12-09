@@ -192,12 +192,6 @@ async def test_edit_fact_with_nothing_to_change_says_what_to_give(ws):
         await use(ctx, "edit_fact", fact_id="f_d1", reason="why")
 
 
-async def test_generate_summary_with_no_sections_says_to_leave_it_out_or_name_one(ws):
-    ctx = ctx_of(ws, summaries())
-    with pytest.raises(ToolError, match=r"leave sections out for all, or name at least one"):
-        await use(ctx, "generate_summary", sections=[])
-
-
 # --- summarise --------------------------------------------------------------------------------------------
 
 

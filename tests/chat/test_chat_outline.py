@@ -84,7 +84,7 @@ async def test_the_customer_sees_each_step_while_the_outline_is_made(tmp_path):
 
 async def test_progress_events_come_before_the_tool_event_in_a_turn(tmp_path):
     ledger, ctx = setup(tmp_path)
-    events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("outline")], ["Done."]))
+    events = await run_chat(ledger, ctx.holder, ScriptedChat([call("outline")], ["Done."]))
     kinds = types(events)
     n = kinds.index("tool")
     assert n > 6 and set(kinds[:n]) == {"progress", "outline_build"} and events[0]["name"] == "outline"
@@ -94,7 +94,7 @@ async def test_progress_events_come_before_the_tool_event_in_a_turn(tmp_path):
 
 async def test_the_outline_as_it_is_built_streams_in_order_with_the_lines_and_is_not_kept_in_the_message(tmp_path):
     ledger, ctx = setup(tmp_path)
-    events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("outline")], ["Done."]))
+    events = await run_chat(ledger, ctx.holder, ScriptedChat([call("outline")], ["Done."]))
     told = events[:types(events).index("tool")]
     assert {e["name"] for e in told} == {"outline"} and {e["type"] for e in told} == {"progress", "outline_build"}
     built = [e["event"]["kind"] for e in told if e["type"] == "outline_build"]
@@ -132,7 +132,7 @@ async def test_outline_refuses_to_run_with_another_tool_in_the_same_reply(tmp_pa
 
 async def test_two_calls_in_one_reply_refuse_the_outline_and_still_run_the_other(tmp_path):
     ledger, ctx = setup(tmp_path)
-    events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("outline", "c1"), call("get_outline", "c2")], ["Done."]))
+    events = await run_chat(ledger, ctx.holder, ScriptedChat([call("outline", "c1"), call("get_outline", "c2")], ["Done."]))
     tools = [e for e in events if e["type"] == "tool"]
     assert [(e["name"], e["ok"]) for e in tools] == [("outline", False), ("get_outline", False)]
     assert "call outline alone" in tools[0]["label"] and "no outline has been made for this bid" in tools[1]["label"]

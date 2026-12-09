@@ -1,4 +1,4 @@
-"""The tools that only read: search, get_fact, get_values, about, list_conflicts, get_summary, facts_not_in_summary."""
+"""The tools that only read: search, get_fact, get_values, about, list_conflicts, get_bid."""
 
 from __future__ import annotations
 
@@ -13,10 +13,10 @@ from ..domain.records import Rec, rec_of, recs, rec_list, strs, text
 from ..domain.types import Json
 from ..ledger import Ledger, State, document_order
 from ..matrix import MatrixService
-from ..summaries import BY_KEY, SECTIONS, from_picture
+from ..summaries import from_picture
 from ..text import search_terms
 from . import points
-from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetBidArgs, GetFactArgs, GetSummaryArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
+from .args import CONFLICT_STATUSES, FACT_STATUSES, AboutArgs, GetBidArgs, GetFactArgs, GetValuesArgs, ListConflictsArgs, SearchArgs
 from .bidrecord import bid_record
 from .contents import place_parts
 from .ctx import Ctx
@@ -425,41 +425,7 @@ async def list_conflicts_tool(ctx: Ctx, a: ListConflictsArgs) -> Rec:
     return {"conflicts": found}
 
 
-# --- summaries -------------------------------------------------------------------------------------------
-
-
-def section_keys(wanted: Sequence[str] | None) -> list[str]:
-    """The sections named, all when none; an unknown one is an error that lists the real ones."""
-    if wanted is None:
-        return [s.key for s in SECTIONS]
-    bad = [k for k in wanted if k not in BY_KEY]
-    if bad:
-        raise ToolError(f"unknown section {bad[0]}; sections: {', '.join(BY_KEY)}")
-    return list(wanted)
-
-
-async def get_summary_tool(ctx: Ctx, a: GetSummaryArgs) -> Rec:
-    keys = section_keys(None if a.section is None else [a.section])
-    shown: list[Json] = []
-    for s in ctx.summaries.sections(ctx.ledger):
-        if s["key"] in keys:
-            rows: list[Json] = [{k: r[k] for k in ("row", "text", "fact_ids")} for r in recs(s, "rows")]
-            shown.append({**{k: s[k] for k in ("key", "title", "stale", "updating", "generated_at", "fact_count")}, "rows": rows})
-    return {"sections": shown}
-
-
-async def facts_not_in_summary_tool(ctx: Ctx, a: GetSummaryArgs) -> Rec:
-    keys = section_keys(None if a.section is None else [a.section])
-    state = ctx.ledger.state()
-    out: Rec = {}
-    for s in ctx.summaries.sections(ctx.ledger, state):
-        if s["key"] in keys:
-            left: list[Json] = [points.brief(f) for f in (state.get(i) for i in strs(s, "uncovered")) if f is not None]
-            out[text(s, "key")] = {"has_rows": bool(s["rows"]), "facts": left}
-    return {"sections": out}
-
-
 async def get_bid_tool(ctx: Ctx, a: GetBidArgs) -> Rec:
     """The bid's own record (`chat/bidrecord.py`): what it is, its due date and source, its documents and progress."""
-    record = bid_record(ctx.ledger, ctx.summaries, MatrixService(ctx.summaries.model), reading=ctx.reading)
+    record = bid_record(ctx.ledger, MatrixService(ctx.holder.model), reading=ctx.reading)
     return rec_of(json.loads(json.dumps(record)))

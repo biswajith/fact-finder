@@ -282,9 +282,9 @@ def test_copy_bid_keeps_the_vectors_and_drops_the_chat_sessions_and_the_correcti
 def test_load_checks_calls_and_no_calls_against_the_chat_tools(tmp_path):
     path = tmp_path / "cases.yaml"
     head = "bid: b\ncases:\n  - {id: x, kind: response, say: hi, expect: "
-    path.write_text(head + "{calls: [edit_outline], no_calls: [generate_summary], not_answer: ['I will']}}")
+    path.write_text(head + "{calls: [edit_outline], no_calls: [change_overview], not_answer: ['I will']}}")
     expect_ = E.load(path)[1][0].expect
-    assert (expect_["calls"], expect_["no_calls"], expect_["not_answer"]) == (["edit_outline"], ["generate_summary"], ["I will"])
+    assert (expect_["calls"], expect_["no_calls"], expect_["not_answer"]) == (["edit_outline"], ["change_overview"], ["I will"])
     path.write_text(head + "{calls: [edit_outlines]}}")
     with pytest.raises(E.CaseError, match="calls names no chat tool: edit_outlines"):
         E.load(path)
@@ -295,15 +295,15 @@ def test_load_checks_calls_and_no_calls_against_the_chat_tools(tmp_path):
 
 def test_check_scores_calls_no_calls_and_not_answer(facts_path):
     ledger = facts_path()
-    x = expect(calls=["edit_outline"], no_calls=["generate_summary"], not_answer=["I will (?:add|note)"])
+    x = expect(calls=["edit_outline"], no_calls=["change_overview"], not_answer=["I will (?:add|note)"])
     assert E.check(x, ledger, reply="Noted.", asked_first=False, called=["edit_outline", "search"]) == []
-    assert E.check(x, ledger, reply="I will note that.", asked_first=False, called=["search", "generate_summary"]) == [
-        "the reply says /I will (?:add|note)/", "did not call edit_outline", "called generate_summary, which it must not"]
+    assert E.check(x, ledger, reply="I will note that.", asked_first=False, called=["search", "change_overview"]) == [
+        "the reply says /I will (?:add|note)/", "did not call edit_outline", "called change_overview, which it must not"]
 
 
 async def test_the_tools_a_conversation_called_are_read_from_its_session_log(facts_path):
     model = ScriptedChat([call("search", queries=["bids due"])], ["Bids are due March 3."])
-    x = expect(calls=["search"], no_calls=["generate_summary"])
+    x = expect(calls=["search"], no_calls=["change_overview"])
     res = await play(case(), x, facts_path, model)
     assert res.called == ["search"] and res.passed
     again = await play(case(), expect(calls=["edit_outline"]), facts_path, ScriptedChat(["Nothing."]))

@@ -249,24 +249,13 @@ async def test_get_fact(ws, svc):
         await use(ctx, "get_fact", fact_id="zz")
 
 
-async def test_conflict_and_summary_tools(ws, svc):
+async def test_conflict_tools(ws, svc):
     ctx = ctx_of(ws, svc)
     cs = await use(ctx, "list_conflicts", status="open")
     assert cs["conflicts"][0]["conflict_id"] == "q:f_q1" and cs["conflicts"][0]["options"][1]["index"] == 1
     r = await use(ctx, "resolve_conflict", conflict_id="q:f_q1", option=1)
     assert r["resolution"]["option"] == 1
     assert (await use(ctx, "list_conflicts", status="open"))["conflicts"] == []
-    started = await use(ctx, "generate_summary", sections=["submission"])
-    assert started["started"] == ["submission"]
-    await svc.wait_idle()
-    got = await use(ctx, "get_summary", section="submission")
-    s0 = got["sections"][0]
-    assert s0["key"] == "submission" and s0["rows"][0]["row"] == "Deadline" and s0["rows"][0]["fact_ids"] and s0["stale"] is False
-    assert set(s0["rows"][0]) == {"row", "text", "fact_ids"}
-    assert (await use(ctx, "facts_not_in_summary", section="submission"))["sections"]["submission"]["has_rows"] is True
-    assert (await use(ctx, "facts_not_in_summary", section="contract"))["sections"]["contract"]["has_rows"] is False
-    with pytest.raises(Exception, match="unknown section"):
-        await use(ctx, "get_summary", section="nope")
     assert "pin" not in SYSTEM_PROMPT.lower()
 
 
@@ -283,8 +272,7 @@ async def test_add_delete_restore_tools(ws, svc):
 def test_every_tool_has_a_schema_and_names_match():
     names = [t["function"]["name"] for t in TOOL_SPECS]
     assert names == ["search", "get_fact", "edit_fact", "get_values", "about", "set_value", "delete_fact", "add_fact", "restore_fact",
-                     "list_conflicts", "raise_conflict", "resolve_conflict", "get_summary", "facts_not_in_summary",
-                     "generate_summary", "summarise", "get_matrix", "place_matrix_rows", "answer_matrix_rows",
+                     "list_conflicts", "raise_conflict", "resolve_conflict", "summarise", "get_matrix", "place_matrix_rows", "answer_matrix_rows",
                      "exclude_matrix_rows", "chart", "calendar", "outline", "get_outline", "answer_outline", "edit_outline", "table",
                      "ask_customer", "get_overview", "change_overview", "get_bid"]
     json.dumps(TOOL_SPECS)

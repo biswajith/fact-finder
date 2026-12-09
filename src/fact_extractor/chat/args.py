@@ -16,8 +16,8 @@ from pydantic_core import PydanticCustomError
 from ..domain.categories import CATEGORIES, FLAGS
 from ..matrix import ANSWERS
 from .planprompts import MAX_STEP_IDS, MAX_STEPS
-from ..summaries import SECTIONS
 from ..summaries.arrange_ops import POSITIONS
+from ..summaries.card_results import MAX_PROMPT, MAX_TITLE
 from ..summaries.widgets import MAX_ABOUT, MAX_COLUMN, MAX_COLUMNS, MIN_COLUMNS, WIDGET_ID
 
 
@@ -40,7 +40,6 @@ CONFLICT_STATUSES = ("open", "resolved")
 FactId = Annotated[str, Field(description="a fact ID such as f_0123456789")]
 Category = Annotated[str, Field(json_schema_extra=choice(list(CATEGORIES)))]
 Flag = Annotated[str, Field(json_schema_extra=choice(FLAGS))]
-SectionKey = Annotated[str, Field(json_schema_extra=choice([s.key for s in SECTIONS]))]
 
 
 class Args(BaseModel):
@@ -83,10 +82,6 @@ class AboutArgs(Args):
 
 class ListConflictsArgs(Args):
     status: Annotated[str | None, Field(json_schema_extra=choice(CONFLICT_STATUSES))] = None
-
-
-class GetSummaryArgs(Args):
-    section: SectionKey | None = None
 
 
 class SummariseArgs(Args):
@@ -272,10 +267,6 @@ class ResolveConflictArgs(Args):
     text: Annotated[str | None, Field(description="a custom answer instead of an option")] = None
 
 
-class GenerateSummaryArgs(Args):
-    sections: list[SectionKey] | None = None
-
-
 # --- the compliance matrix -----------------------------------------------------------------------------
 
 RowIds = Annotated[list[str], Field(description="row IDs exactly as get_matrix gives them")]
@@ -378,9 +369,9 @@ class ProposeWidgetArgs(Args):
 
 # --- the Overview's layout (chat/tools_overview.py) ------------------------------------------------------------
 
-OVERVIEW_ACTIONS = ("add_widget", "add_from_library", "hide", "show", "move")
-_OVERVIEW_NEEDS = {"add_widget": ("description",), "add_from_library": ("widget_id",), "hide": ("card",), "show": ("card",),
-                   "move": ("card", "position")}  # what each action takes
+OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "add_outline", "add_widget", "add_from_library", "hide", "show", "move")
+_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "add_outline": (), "add_widget": ("description",),
+                   "add_from_library": ("widget_id",), "hide": ("card",), "show": ("card",), "move": ("card", "position")}  # what each action takes
 
 
 class GetOverviewArgs(Args):
@@ -399,9 +390,13 @@ class ChangeOverviewArgs(Args):
     """Each action takes its own arguments and no others; a missing or extra one is refused by name."""
 
     action: Annotated[str, Field(json_schema_extra=choice(OVERVIEW_ACTIONS), description=(
+        "add_card: a new card from a title and a prompt; rewrite_card: write a card again; add_outline: the Response outline card; "
         "add_widget: a new card from a description; add_from_library: a library widget as a card; hide, show: a card; "
         "move: a shown card"))]
-    card: Annotated[str | None, Field(description="the key of the card (a built-in's, or a widget's ID) as get_overview gives it; for hide, show and move")] = None
+    card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for rewrite_card, hide, show and move")] = None
+    title: Annotated[str | None, Field(description=f"for add_card: the card's title, 1 to {MAX_TITLE} characters")] = None
+    prompt: Annotated[str | None, Field(description=(
+        f"for add_card: what the card should answer, as a short instruction in the customer's words, 1 to {MAX_PROMPT} characters"))] = None
     description: Annotated[str | None, Field(description=(
         f"for add_widget: what the card should show, in the customer's words, 1 to {MAX_ABOUT} characters"))] = None
     widget_id: Annotated[str | None, Field(description="for add_from_library: the ID of a library widget as get_overview gives it (wg_ and ten hex digits)")] = None
@@ -410,7 +405,7 @@ class ChangeOverviewArgs(Args):
     relative_to: Annotated[str | None, Field(description="for move before or after: the key of another shown card")] = None
 
     def _given(self) -> dict[str, str | None]:
-        return {k: getattr(self, k) for k in ("card", "description", "widget_id", "position", "relative_to")}
+        return {k: getattr(self, k) for k in ("card", "title", "prompt", "description", "widget_id", "position", "relative_to")}
 
     def _own_arguments(self) -> None:
         """The arguments of the action are all there, and none of another action's is."""
@@ -421,12 +416,17 @@ class ChangeOverviewArgs(Args):
                 raise _refused(f"{name} is required for {self.action}")
         extra = [k for k, v in given.items() if v is not None and k not in (*needs, *(("relative_to",) if self.action == "move" else ()))]
         if extra:
-            raise _refused(f"{', '.join(extra)} {'is' if len(extra) == 1 else 'are'} not used by {self.action}: send {', '.join(needs)}"
+            sends = f"send {', '.join(needs)}" if needs else "it takes no arguments besides action"
+            raise _refused(f"{', '.join(extra)} {'is' if len(extra) == 1 else 'are'} not used by {self.action}: {sends}"
                            + (" (and relative_to for before or after)" if self.action == "move" else ""))
 
     def _values(self) -> None:
         if len((self.description or "").strip()) > MAX_ABOUT:
             raise _refused(f"description must be 1 to {MAX_ABOUT} characters")
+        if len(" ".join((self.title or "").split())) > MAX_TITLE:
+            raise _refused(f"title must be 1 to {MAX_TITLE} characters")
+        if len((self.prompt or "").strip()) > MAX_PROMPT:
+            raise _refused(f"prompt must be 1 to {MAX_PROMPT} characters")
         if self.action == "add_from_library" and not WIDGET_ID.match(self.widget_id or ""):
             raise _refused("widget_id must be a library widget ID as get_overview gives it (wg_ and ten hex digits)")
 

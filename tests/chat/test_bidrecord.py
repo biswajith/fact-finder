@@ -21,13 +21,12 @@ from fact_extractor.llm import Scripted  # noqa: E402
 from fact_extractor.matrix import MatrixService  # noqa: E402
 from fact_extractor.outline.stored import store_outline  # noqa: E402
 from fact_extractor.store import Layout  # noqa: E402
-from fact_extractor.summaries import SummaryService  # noqa: E402
 
 TODAY = date(2026, 12, 9)
 
 
 def record(ledger, **kw):
-    return bid_record(ledger, SummaryService(Scripted()), MatrixService(Scripted()), today=TODAY, **kw)
+    return bid_record(ledger, MatrixService(Scripted()), today=TODAY, **kw)
 
 
 @pytest.fixture(scope="module")
@@ -48,16 +47,16 @@ def test_durham_has_documents_facts_and_no_typed_due_team_or_customer(durham):
     assert got["due"] is None or got["due"]["source"] != "details"
 
 
-def test_durham_progress_has_summaries_made_and_most_stale_and_no_matrix_or_outline(durham):
+def test_durham_progress_has_no_card_written_and_no_matrix_or_outline(durham):
     p = record(durham)["progress"]
     assert p["matrix_drafted"] is False and p["latest_outline"] is None
-    assert p["summaries"]["not_made"] == [] and "Key dates" in p["summaries"]["stale"] and "Go/no-go gates" not in p["summaries"]["stale"]
+    assert p["cards"]["stale"] == [] and "Key dates" in p["cards"]["not_made"] and len(p["cards"]["not_made"]) == 8
     assert {k: p[k] for k in ("open_conflicts", "values_to_review")} == counts(durham.state())
 
 
 def test_today_is_the_given_date_or_the_local_one(durham):
     assert record(durham)["today"] == "2026-12-09"
-    now = bid_record(durham, SummaryService(Scripted()), MatrixService(Scripted()))
+    now = bid_record(durham, MatrixService(Scripted()))
     assert now["today"] == date.today().isoformat()
 
 
@@ -103,12 +102,12 @@ def test_a_bid_with_no_facts_is_documents_and_one_being_read_is_reading(tmp_path
     assert record(ledger)["status"] == "documents" and record(ledger, reading=True)["status"] == "reading"
 
 
-def test_progress_counts_conflicts_values_outline_and_summaries(tmp_path):
+def test_progress_counts_conflicts_values_outline_and_cards(tmp_path):
     ledger = Ledger(make_bid(tmp_path, [keyed("f_1", "proposal.due", "2027-03-03", "Due March 3 2027")]))
     store_outline(ledger.bid.paths, {"created": "2026-12-08T10:00:00+00:00", "parts": [{"key": "S1"}, {"key": "S2"}]})
     got = record(ledger)["progress"]
     assert got["latest_outline"] is not None and (got["latest_outline"]["created"], got["latest_outline"]["parts"]) == (
         "2026-12-08T10:00:00+00:00", 2)
     assert got["latest_outline"]["id"].startswith("o_")
-    assert got["summaries"]["stale"] == [] and "Key dates" in got["summaries"]["not_made"]
+    assert got["cards"]["stale"] == [] and "Key dates" in got["cards"]["not_made"]
     assert got["matrix_drafted"] is False

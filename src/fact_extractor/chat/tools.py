@@ -27,7 +27,7 @@ from .tools_ask import ASK_CUSTOMER, ask_customer_tool
 from .tools_matrix import answer_matrix_rows_tool, exclude_matrix_rows_tool, get_matrix_tool, place_matrix_rows_tool
 from .tools_plan import propose_plan_tool, update_plan_tool
 from .tools_read import (
-    about_tool, facts_not_in_summary_tool, get_bid_tool, get_fact_tool, get_summary_tool, get_values_tool, list_conflicts_tool, search_tool,
+    about_tool, get_bid_tool, get_fact_tool, get_values_tool, list_conflicts_tool, search_tool,
 )
 from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
@@ -36,7 +36,7 @@ from .tools_outline import answer_outline_tool, edit_outline_tool, get_outline_t
 from .tools_table import table_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
-    add_fact_tool, delete_fact_tool, edit_fact_tool, generate_summary_tool, raise_conflict_tool, resolve_conflict_tool,
+    add_fact_tool, delete_fact_tool, edit_fact_tool, raise_conflict_tool, resolve_conflict_tool,
     restore_fact_tool, set_value_tool,
 )
 
@@ -97,11 +97,6 @@ TOOLS: tuple[Tool, ...] = (
          label="Raised a conflict for you to choose"),
     tool("resolve_conflict", A.ResolveConflictArgs, resolve_conflict_tool, description=T.RESOLVE_CONFLICT, changes=_FACTS,
          label="Resolved conflict {conflict_id}"),
-    tool("get_summary", A.GetSummaryArgs, get_summary_tool, description=T.GET_SUMMARY, label="Read summary"),
-    tool("facts_not_in_summary", A.GetSummaryArgs, facts_not_in_summary_tool, description=T.FACTS_NOT_IN_SUMMARY,
-         label="Checked what the summary leaves out"),
-    tool("generate_summary", A.GenerateSummaryArgs, generate_summary_tool, description=T.GENERATE_SUMMARY, changes=("summaries",),
-         label="Started summary generation"),
     tool("summarise", A.SummariseArgs, summarise_tool, description=T.SUMMARISE, label="Wrote a summary"),
     tool("get_matrix", A.GetMatrixArgs, get_matrix_tool, description=T.GET_MATRIX, label="Read the compliance matrix"),
     tool("place_matrix_rows", A.PlaceMatrixRowsArgs, place_matrix_rows_tool, description=T.PLACE_MATRIX_ROWS, changes=_MATRIX,

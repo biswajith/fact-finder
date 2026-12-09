@@ -130,7 +130,7 @@ def _parsed(content: object) -> object:
 
 def _state(agent: Agent, request: str, events: _Events) -> TurnState:
     tlog = TurnLog(events, "widget")
-    ctx = Ctx(agent.ledger, agent.summaries, tlog=tlog, vectors=agent.vectors, exploring=True)
+    ctx = Ctx(agent.ledger, agent.holder, tlog=tlog, vectors=agent.vectors, exploring=True)
     return TurnState(agent, agent.store, tlog, ctx, request, [], "", cache_key(agent.ledger.bid.folder), {}, [], None)
 
 

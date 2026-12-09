@@ -54,7 +54,7 @@ async def table_tool(ctx: Ctx, a: TableArgs) -> Rec:
     if not facts:
         raise ToolError("no facts to tabulate: find the facts first with search")
     bid = ctx.ledger.bid
-    model = InTurnLog(ctx.summaries.model, ctx.tlog) if ctx.tlog else ctx.summaries.model
+    model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     try:
         out = await write_table(model, bid.paths, Ask(a.about, facts, units_by_no(bid), changes(state, facts)), columns=columns)
     except ValueError as e:

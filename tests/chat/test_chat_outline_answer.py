@@ -106,7 +106,7 @@ async def test_the_customers_own_words_are_passed_on(tmp_path, answering):
 
 async def test_the_customer_sees_the_progress_lines_while_the_answer_is_applied(tmp_path, answering):
     ledger, ctx, _ids = setup(tmp_path, "2026-12-06T10:00:00+00:00")
-    events = await run_chat(ledger, ctx.summaries, ScriptedChat([call("answer_outline", finding="F1", option="1")], ["Done."]))
+    events = await run_chat(ledger, ctx.holder, ScriptedChat([call("answer_outline", finding="F1", option="1")], ["Done."]))
     kinds = [e["type"] for e in events]
     assert kinds[:3] == ["progress", "progress", "tool"] and [e["text"] for e in events[:2]] == ["Applying the answer", "Checking the outline"]
     assert events[0]["name"] == "answer_outline" and events[2]["ok"] is True and events[2]["label"] == "Answered the outline's question"

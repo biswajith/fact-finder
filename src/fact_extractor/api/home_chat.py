@@ -8,9 +8,9 @@ from fastapi import APIRouter
 from fastapi.responses import StreamingResponse
 
 from ..bid.manifest import Bid, list_bids
+from ..chat.holder import ModelHolder
 from ..chat.home import MAX_CONTEXT, HomeAgent, HomeBid, HomeStore, home_chat
 from ..ledger import BadRequest, Conflict, Ledger, NotFound
-from ..summaries import SummaryService
 from .chat import sse
 from .deps import BID_ID, Config, Svc, being_read
 from .services import Services
@@ -47,7 +47,7 @@ def _agent(svc: Services, settings: Config) -> HomeAgent:
     def ledger_of(bid_id: str) -> Ledger:
         return svc.ledgers.of(_bid(svc, bid_id))
 
-    def summaries_of(_bid_id: str) -> SummaryService:
+    def holder_of(_bid_id: str) -> ModelHolder:
         return svc.summaries
 
     def reading(bid_id: str) -> bool:
@@ -57,7 +57,7 @@ def _agent(svc: Services, settings: Config) -> HomeAgent:
         return [HomeBid(str(r["bid_id"]), str(r["name"]), str(r["customer"]),
                         int(str(r["documents"])), int(str(r["facts"]))) for r in list_bids(svc.layout)]
 
-    return HomeAgent(HomeStore(svc.layout), svc.chat, ledger_of, summaries_of, reading, all_bids, svc.checker, settings, svc.vectors)
+    return HomeAgent(HomeStore(svc.layout), svc.chat, ledger_of, holder_of, reading, all_bids, svc.checker, settings, svc.vectors)
 
 
 @router.get("/api/chat")

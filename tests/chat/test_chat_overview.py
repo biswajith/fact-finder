@@ -52,6 +52,12 @@ async def turn(ledger, widgets, model, text="Change the Overview.", plan=None):
 # --- the tools in the lists -----------------------------------------------------------------------------------
 
 
+def test_the_summary_tools_are_gone_and_the_rest_keep_their_order():
+    names = [t.name for t in TOOLS]
+    assert not {"get_summary", "facts_not_in_summary", "generate_summary"} & set(names) and names[-1] == "get_bid"
+    assert names.index("resolve_conflict") + 1 == names.index("summarise")  # nothing after the removed tools moved
+
+
 def test_the_two_tools_come_last_so_the_cached_prefix_only_grows_at_the_end():
     assert [t.name for t in TOOLS][-4:] == ["ask_customer", "get_overview", "change_overview", "get_bid"]
     assert [s["function"]["name"] for s in TOOL_SPECS][-3:] == ["get_overview", "change_overview", "get_bid"]
@@ -66,23 +72,24 @@ def test_the_two_tools_come_last_so_the_cached_prefix_only_grows_at_the_end():
 async def test_get_overview_gives_each_card_and_the_library(ctx):
     wid = library_widget(ctx.ledger.bid.layout)
     got = await use(ctx, "get_overview")
-    by_key = {c["key"]: c for c in got["cards"]}
-    assert set(by_key) == set(L.CARDS) and by_key["scoring"]["origin"] == "built-in"  # the planner adds no card: it offers suggestions
-    assert by_key["gates"] == {"key": "gates", "title": by_key["gates"]["title"], "shown": True, "column": "left", "position": by_key["gates"]["position"],
-                               "always_shown": True, "origin": "built-in"}
+    by_key = {c["id"]: c for c in got["cards"]}
+    assert set(by_key) == set(L.CARDS) and by_key["scoring"]["kind"] == "system"  # the planner adds no card: it offers suggestions
+    assert by_key["gates"] == {"id": "gates", "title": by_key["gates"]["title"], "kind": "system", "state": "not written", "why_stale": [],
+                               "answer": "", "cited": [], "shown": True, "column": "left", "position": by_key["gates"]["position"],
+                               "always_shown": True}
     assert not by_key["scoring"]["always_shown"] and "Key dates" in got["note"]
     assert got["library"] == [{"widget_id": wid, "title": "Deadlines", "on_overview": False, "facts": 4}]
     await use(ctx, "change_overview", action="hide", card="scoring")
-    again = {c["key"]: c for c in (await use(ctx, "get_overview"))["cards"]}
+    again = {c["id"]: c for c in (await use(ctx, "get_overview"))["cards"]}
     assert again["scoring"]["shown"] is False and "column" not in again["scoring"]
 
 
-async def test_cards_say_where_they_came_from(ctx):
+async def test_cards_say_what_kind_they_are(ctx):
     wid = library_widget(ctx.ledger.bid.layout)
     await use(ctx, "change_overview", action="add_from_library", widget_id=wid)
     await use(ctx, "change_overview", action="add_widget", description="the deadlines")
     cards = (await use(ctx, "get_overview"))["cards"]
-    assert sorted(c["origin"] for c in cards if c["key"] not in L.CARDS) == ["library", "reader"]
+    assert sorted(c["kind"] for c in cards if c["id"] not in L.CARDS) == ["widget", "widget"]
     assert next(c for c in (await use(ctx, "get_overview"))["library"])["on_overview"] is True
 
 
@@ -187,7 +194,7 @@ async def test_adding_needs_the_widget_service(ledger):
 
 @pytest.mark.parametrize("args, message", [
     ({}, "action: required"),
-    ({"action": "delete", "card": "scoring"}, "action must be one of add_widget, add_from_library, hide, show, move"),
+    ({"action": "delete", "card": "scoring"}, "action must be one of add_card, rewrite_card, add_outline, add_widget, add_from_library, hide, show, move"),
     ({"action": "hide"}, "card is required for hide"),
     ({"action": "hide", "card": "scoring", "position": "first"}, "position is not used by hide: send card"),
     ({"action": "show", "card": "scoring", "description": "x"}, "description is not used by show"),
@@ -202,6 +209,14 @@ async def test_adding_needs_the_widget_service(ledger):
     ({"action": "move", "card": "scoring", "position": "before"}, "relative_to is required for position before"),
     ({"action": "move", "card": "scoring", "position": "last", "relative_to": "dates"}, "relative_to is only for position before or after"),
     ({"action": "hide", "card": "scoring", "colour": "red"}, "unknown argument colour"),
+    ({"action": "add_card"}, "title is required for add_card"),
+    ({"action": "add_card", "title": "Risks"}, "prompt is required for add_card"),
+    ({"action": "add_card", "title": "Risks", "prompt": "List the risks.", "card": "gates"}, "card is not used by add_card: send title, prompt"),
+    ({"action": "add_card", "title": "x" * 81, "prompt": "List the risks."}, "title must be 1 to 80 characters"),
+    ({"action": "add_card", "title": "Risks", "prompt": "x" * 4001}, "prompt must be 1 to 4000 characters"),
+    ({"action": "rewrite_card"}, "card is required for rewrite_card"),
+    ({"action": "rewrite_card", "card": "gates", "title": "x"}, "title is not used by rewrite_card: send card"),
+    ({"action": "add_outline", "card": "outline"}, "card is not used by add_outline: it takes no arguments besides action"),
 ])
 async def test_bad_arguments_are_refused_precisely(ctx, args, message):
     with pytest.raises(ToolError, match=message):
@@ -210,7 +225,8 @@ async def test_bad_arguments_are_refused_precisely(ctx, args, message):
 
 
 def test_the_arguments_parse_for_each_action():
-    for args in ({"action": "hide", "card": "scoring"}, {"action": "add_widget", "description": "the deadlines"},
+    for args in ({"action": "add_card", "title": "Risks", "prompt": "List the risks."}, {"action": "rewrite_card", "card": "gates"},
+                 {"action": "add_outline"}, {"action": "hide", "card": "scoring"}, {"action": "add_widget", "description": "the deadlines"},
                  {"action": "add_from_library", "widget_id": "wg_0123456789"},
                  {"action": "move", "card": "dates", "position": "after", "relative_to": "gates"}):
         assert parse(ChangeOverviewArgs, args).action == args["action"]

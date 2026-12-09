@@ -32,7 +32,7 @@ import shutil
 import statistics
 import tempfile
 import time
-from collections.abc import AsyncIterator, Callable, Sequence
+from collections.abc import AsyncIterator, Callable, Iterable, Sequence
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 
@@ -383,9 +383,26 @@ class Conversation:
             self.asked_before_change = before == 0
 
 
+class _RecordedCards:
+    """The card runner of a conversation: it records the cards the chat queues and writes none (a card is a headless turn of its own,
+    outlives the copy of the bid, and is not part of what the cases are scored on), as `_NoRebuild` does for the summaries."""
+
+    def __init__(self) -> None:
+        self.queued: dict[str, str] = {}
+
+    def status(self, bid: Bid, card_id: str) -> tuple[str, str] | None:
+        return ("queued", self.queued[card_id]) if card_id in self.queued else None
+
+    def queue(self, bid: Bid, card_ids: Iterable[str], reason: str) -> list[str]:
+        new = [i for i in dict.fromkeys(card_ids) if i not in self.queued]
+        self.queued.update({i: reason for i in new})
+        return new
+
+
 async def converse(case: Case, expect: Rec, ledger: Ledger, *, models: Models, settings: Settings) -> Result:
     """Play the case's conversation on the bid of `ledger` and score it. `models.chat` is `chat.chat`, or a stand-in for it."""
-    agent = Agent(ledger, models.summaries, models.model, models.planning, models.checker, settings, vectors=models.vectors)
+    agent = Agent(ledger, models.summaries, models.model, models.planning, models.checker, settings, vectors=models.vectors,
+                  cards=_RecordedCards())
     return await Conversation(case, expect, ledger, agent=agent, chat=models.chat).play()
 
 

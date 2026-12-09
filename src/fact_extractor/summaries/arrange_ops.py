@@ -1,4 +1,4 @@
-"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a widget, add one from the library.
+"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a widget, a card, the outline card, or a library widget.
 
 Each returns a record of what it did, `{what, card, title, widget_id, before: {col, at}, after: {col, at}}`, which the ledger
 keeps as an entry (`what` is hide, show, move, add or add_library; a hidden or absent card has `col` and `at` null).
@@ -19,6 +19,7 @@ from ..bid.manifest import Bid
 from ..domain.records import Rec, items, number, strs, sub, text
 from ..ledger import BadRequest, Conflict, NotFound
 from . import arrangement, card_results
+from .card_defs import OUTLINE_ID
 from . import layout as L
 from . import widgets as w
 from .sections import BY_KEY
@@ -169,14 +170,25 @@ def add_widget(bid: Bid, definition: Rec, *, by_reader: bool = True) -> Rec:
         return _record(bid, "add", card, before={"col": None, "at": None}, after=_where(_read(bid)[0], card))
 
 
-def add_card(bid: Bid, title: str, prompt: str, *, card_id: str, by_reader: bool = False) -> Rec:
-    """Add a card (a title and a prompt, `card_results.add_card` of kind suggested, keeping `card_id`) at the foot of the shorter column:
-    an accepted suggestion, so by default it does not lock the role. The caller queues writing it (reason accepted)."""
+def add_card(bid: Bid, title: str, prompt: str, *, card_id: str = "", kind: str = "suggested", by_reader: bool = False) -> Rec:
+    """Add a card (a title and a prompt, `card_results.add_card`) at the foot of the shorter column. `card_id` and the default kind are
+    an accepted suggestion, which does not lock the role; the chat's own card has no ID yet (one is made) and arranges by the reader.
+    The caller queues writing it."""
     with bid.lock:
-        card_results.add_card(bid, title, prompt, kind="suggested", card_id=card_id)
+        card = card_results.add_card(bid, title, prompt, kind=kind, card_id=card_id)
         columns, hidden = _read(bid)
         _commit(bid, columns, hidden, by_reader=by_reader)
-        return _record(bid, "add", card_id, before={"col": None, "at": None}, after=_where(_read(bid)[0], card_id))
+        return _record(bid, "add", card.id, before={"col": None, "at": None}, after=_where(_read(bid)[0], card.id))
+
+
+def add_outline(bid: Bid) -> Rec:
+    """Put the Response outline card (`card_results.add_outline`) at the foot of the shorter column. Undo takes it off again."""
+    with bid.lock:
+        card_results.add_outline(bid)
+        columns, hidden = _read(bid)
+        _commit(bid, columns, hidden)
+        return _record(bid, "add", OUTLINE_ID, before={"col": None, "at": None},
+                       after=_where(_read(bid)[0], OUTLINE_ID))
 
 
 def add_from_library(bid: Bid, widget_id: str) -> Rec:
@@ -209,7 +221,9 @@ def _unmoved(bid: Bid, record: Rec) -> Rec:
 def _taken_off(bid: Bid, record: Rec) -> Rec:
     card = text(record, "card")
     try:
-        if card_results.card_of(bid, card) is not None:
+        if card == OUTLINE_ID:
+            card_results.remove_outline(bid)
+        elif card_results.card_of(bid, card) is not None:
             card_results.delete_card(bid, card)
         else:
             w.remove(bid, card)
