@@ -28,7 +28,7 @@ export function SourceSnippet({ bid, factId }: { bid: string; factId: string }) 
   const f = useFact(bid, factId).data;
   const conflicts = useConflicts(bid).data;
   const labels = docLabels(useCurrentBid().documents);
-  const hrefFor = useFactHref();
+  const hrefFor = useFactHref(bid);
   if (!f || f.deleted) return null;
   const first = f.citations[0];
   const where = first ? [labelOf(labels, first.doc_no), pageText(first)].filter(Boolean).join(', ') : 'Source';

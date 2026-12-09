@@ -7,7 +7,7 @@ import md from '../chat/Markdown.module.css';
 import styles from './HomeChat.module.css';
 
 /** The name of a bid the list has; `gone` once the list is loaded and does not have it. */
-function useBidName(bid: string): { name: string; gone: boolean } {
+export function useBidName(bid: string): { name: string; gone: boolean } {
   const rows = useBids().data;
   const row = rows?.find((b) => b.bid_id === bid);
   return { name: row?.name ?? bid, gone: rows !== undefined && !row };

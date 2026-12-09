@@ -21,6 +21,19 @@ describe('splitHomeBlocks', () => {
   it('drops unknown and malformed markers and keeps the words around them', () => {
     expect(splitHomeBlocks('A [[chart:c_0123456789]] b [[source:nobid]] c [[open:two words]]')).toEqual([{ kind: 'text', text: 'A  b  c' }]);
   });
+  it('parses an output with its bid', () => {
+    const t = '[[chart:durham/c_0123456789]]\n[[calendar:a-1/k_abcdef0123]]\n[[table:a/t_0123456789]]\n[[summary:b/w_0123456789]]';
+    expect(splitHomeBlocks(t)).toEqual([
+      { kind: 'output', output: 'chart', bid: 'durham', id: 'c_0123456789' },
+      { kind: 'output', output: 'calendar', bid: 'a-1', id: 'k_abcdef0123' },
+      { kind: 'output', output: 'table', bid: 'a', id: 't_0123456789' },
+      { kind: 'output', output: 'summary', bid: 'b', id: 'w_0123456789' },
+    ]);
+  });
+  it('drops an output with an unknown kind, no bid, the wrong id letter or a malformed id', () => {
+    const t = 'A [[map:a/c_0123456789]] b [[chart:c_0123456789]] c [[chart:a/t_0123456789]] d [[table:a/t_01]] e [[summary:a/]] f [[chart:/c_0123456789]]';
+    expect(splitHomeBlocks(t)).toEqual([{ kind: 'text', text: 'A  b  c  d  e  f' }]);
+  });
   it('keeps a marker in a code fence as text', () => {
     const t = '```\n[[open:durham]]\n```';
     expect(splitHomeBlocks(t)).toEqual([{ kind: 'text', text: t }]);

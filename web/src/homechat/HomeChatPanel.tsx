@@ -34,12 +34,12 @@ function WorkLine({ steps, running }: { steps: HomeStep[]; running?: boolean }) 
   );
 }
 
-function Turn({ m, streaming }: { m: Pick<HomeMessage, 'role' | 'text' | 'tools'>; streaming?: boolean }) {
+function Turn({ m, streaming }: { m: Pick<HomeMessage, 'role' | 'text' | 'tools'> & { context?: string[] }; streaming?: boolean }) {
   if (m.role === 'user') return <div className={styles.user}>{m.text}</div>;
   return (
     <div className={styles.bot}>
       <WorkLine steps={(m.tools ?? []) as HomeStep[]} running={streaming} />
-      {m.text.trim() && <HomeMarkdown text={m.text} streaming={streaming} />}
+      {m.text.trim() && <HomeMarkdown text={m.text} bids={m.context ?? []} streaming={streaming} />}
     </div>
   );
 }
@@ -69,7 +69,7 @@ function Arriving({ pending, lead }: { pending: HomePending; lead: string | null
       <Turn m={{ role: 'user', text: pending.turn.user }} />
       <div className={styles.bot}>
         <WorkLine steps={pending.steps} running />
-        {pending.turn.text.trim() && <HomeMarkdown text={pending.turn.text} streaming />}
+        {pending.turn.text.trim() && <HomeMarkdown text={pending.turn.text} bids={pending.context} streaming />}
       </div>
       <Busy label={pending.steps.length ? 'Looking things up' : 'Thinking'} />
       {now && <Progress progress={now} />}

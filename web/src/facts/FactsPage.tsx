@@ -18,7 +18,7 @@ interface Props { bid: Bid; filters: FactFilters; set: (c: Record<string, string
 /** The filtered list with its filters, count and "Show more". */
 function FactsHome({ bid, filters, set, chatOpen }: Props) {
   const { list, items, replacedCount, more, showMore } = useFactsList(bid.bid_id, filters);
-  const hrefFor = useFactHref();
+  const hrefFor = useFactHref(bid.bid_id);
   const count = countFacts(items);
   return (
     <>
@@ -36,7 +36,7 @@ export function FactsPage() {
   const bid = useCurrentBid();
   const { params, filters, set } = useFactFilters();
   const { set: setDraft } = useChatDraft();
-  const hrefFor = useFactHref();
+  const hrefFor = useFactHref(bid.bid_id);
   const openId = params.get('fact') ?? '';
   const chatOpen = params.get('chat') === '1';
   return (

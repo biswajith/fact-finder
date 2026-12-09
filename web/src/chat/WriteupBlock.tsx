@@ -2,9 +2,9 @@
 // text: sections with their lead-ins, the picture or table under the section it explains, and what was checked.
 import { Link } from 'react-router';
 import { useWriteup } from '../api/chatQueries';
+import { useBid } from '../api/queries';
 import type { Writeup } from '../api/types';
 import { docLabels, labelOf } from '../lib/factsView';
-import { useCurrentBid } from '../shell/useCurrentBid';
 import { Chip } from '../ui/Chip';
 import { PictureCard, PictureImage, TableFigure } from '../ui/Exhibits';
 import { CiteChip } from './CiteChip';
@@ -78,10 +78,13 @@ function Foot({ bid, w, wide, pinnable }: { bid: string; w: Writeup; wide: boole
   );
 }
 
+/** The document labels of the bid, for "Req doc, page 4". */
+const useLabels = (bid: string) => docLabels(useBid(bid).data?.documents ?? []);
+
 /** The summary `writeupId` of the bid. */
 export function WriteupBlock({ bid, writeupId, wide = false, pinnable = false, inCard = false }: BlockProps) {
   const q = useWriteup(bid, writeupId);
-  const labels = docLabels(useCurrentBid().documents);
+  const labels = useLabels(bid);
   if (q.isPending) return <p className={styles.muted}>Loading the summary…</p>;
   if (!q.data) return <p className={styles.muted}>This summary is not available.</p>;
   const w = q.data;

@@ -1,16 +1,22 @@
-// Splits an answer of the Bids-page chat into text, source and open parts. The server keeps only the markers that name a bid the
+// Splits an answer of the Bids-page chat into text, source, open and output parts. The server keeps only the markers that name a bid the
 // workspace has (and, for a fact, a fact that bid has); the page still drops every marker it does not draw.
 //   `[[source:BID/FACT]]`  a fact of a bid, alone on its line      `[[open:BID]]`  a button that opens the bid
 //   `[BID/f_...]`          an inline cite, drawn as a chip inside the sentence (see `linkifyCites`)
-// Any other marker (the bid chat's timeline, summary, chart...) belongs to one bid's chat and is dropped.
+//   `[[chart:BID/ID]]`     also `calendar`, `table`, `summary`: an output a bid has stored, drawn as the bid chat draws it
+// Any other marker (the bid chat's timeline, outline...) belongs to one bid's chat and is dropped.
 
 export type HomeBlock =
   | { kind: 'text'; text: string }
   | { kind: 'source'; bid: string; factId: string }
-  | { kind: 'open'; bid: string };
+  | { kind: 'open'; bid: string }
+  | { kind: 'output'; output: OutputKind; bid: string; id: string };
+
+export type OutputKind = 'chart' | 'calendar' | 'table' | 'summary';
 
 const MARKER = /\[\[([a-z]+):([^[\]\n]*)\]\]/g;
 const SOURCE = /^([A-Za-z0-9_-]+)\/([fu]_[A-Za-z0-9]+)$/;
+// The ids are the ones the bid chat stores (`lib/chatBlocks.ts`).
+const OUTPUT_ID: Record<OutputKind, string> = { chart: 'c', calendar: 'k', table: 't', summary: 'w' };
 const OPEN = /^[A-Za-z0-9_-]+$/;
 const FENCE = /^\s*(```|~~~)/;
 
@@ -20,7 +26,13 @@ function blockOf(kind: string, value: string): HomeBlock | null {
     const m = SOURCE.exec(v);
     return m ? { kind: 'source', bid: m[1], factId: m[2] } : null;
   }
-  return kind === 'open' && OPEN.test(v) ? { kind: 'open', bid: v } : null;
+  if (kind === 'open') return OPEN.test(v) ? { kind: 'open', bid: v } : null;
+  if (kind in OUTPUT_ID) {
+    const output = kind as OutputKind;
+    const m = new RegExp(`^([A-Za-z0-9_-]+)/(${OUTPUT_ID[output]}_[0-9a-f]{10})$`).exec(v);
+    return m ? { kind: 'output', output, bid: m[1], id: m[2] } : null;
+  }
+  return null;
 }
 
 /** With `streaming`, a marker that has begun (`[[`) and not ended, or an inline cite that has begun (`[bid/f_`), is held back until it ends. */

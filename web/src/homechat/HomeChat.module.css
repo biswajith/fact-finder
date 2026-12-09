@@ -14,6 +14,8 @@
 .lede { margin: 0; color: var(--text-muted); font-size: var(--font-md); }
 .starters { display: flex; flex-direction: column; align-items: flex-start; gap: var(--space-1); margin-top: var(--space-2); }
 .sourceLine { margin: var(--space-1) 0; }
+.output { margin: var(--space-2) 0; }
+.from { margin: 0 0 var(--space-1); font-size: var(--font-sm); color: var(--text-muted); }
 .open { height: 30px; padding: 0 var(--space-3); border: 0; border-radius: var(--radius-sm); background: var(--accent); color: var(--surface); font: inherit; font-size: var(--font-md); font-weight: 600; cursor: pointer; }
 .open:hover { background: var(--accent-line); }
 .cite { position: relative; display: inline-block; }
