@@ -4,15 +4,20 @@ from __future__ import annotations
 
 import itertools
 import os
+import threading
 from pathlib import Path
+from typing import Any
 
 import pytest
+
+from fact_extractor.domain.types import Json
 
 from fact_extractor.store.fs import safe_join
 from fact_extractor.store.results import DOCUMENT_FILES, source_file_name
 from fact_extractor.store import (
     Layout,
     ResultKey,
+    ResultPaths,
     ResultStore,
     UnsafePath,
     append_jsonl,
@@ -232,3 +237,80 @@ def test_stored_units_rebuild_the_tagged_document_exactly_and_a_missing_folder_g
     loaded = load_tagged(saved.paths, "notes-1")
     assert loaded is not None and loaded.text == doc.text and loaded.anchors == doc.anchors
     assert load_tagged(Layout(tmp_path / "nope").result("x", "y"), "x") is None
+
+
+def test_two_saves_at_once_both_stay_in_the_index(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = _store(tmp_path)
+    real = ResultStore._entries
+    inside, go, first = threading.Event(), threading.Event(), threading.Lock()
+
+    def slow(self: ResultStore) -> list[dict[str, Json]]:
+        rows = real(self)
+        if first.acquire(blocking=False):  # only the first caller waits, after reading
+            inside.set()
+            go.wait(2)
+        return rows
+
+    monkeypatch.setattr(ResultStore, "_entries", slow)
+    key_a, key_b = ResultKey("a", "h1", "v"), ResultKey("b", "h2", "v")
+    a = threading.Thread(target=store.save, args=(key_a,), kwargs={"meta": {}, "documents": {}})
+    b = threading.Thread(target=store.save, args=(key_b,), kwargs={"meta": {}, "documents": {}})
+    a.start()
+    assert inside.wait(2)
+    b.start()
+    b.join(timeout=0.3)
+    go.set()
+    a.join()
+    b.join()
+    monkeypatch.setattr(ResultStore, "_entries", real)
+    assert store.find(key_a) is not None and store.find(key_b) is not None
+
+
+def test_a_failed_save_never_removes_another_result_of_the_document(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
+    store = _store(tmp_path)
+    real = ResultStore._write_files
+    gate, started = threading.Event(), threading.Event()
+    k1, k2 = ResultKey("rfp", "h1", "v1"), ResultKey("rfp", "h1", "v2")
+
+    def write(self: ResultStore, paths: ResultPaths, key: ResultKey, **kw: Any) -> None:
+        if key == k1:
+            started.set()
+            gate.wait(2)
+            raise OSError("disk full")
+        real(self, paths, key, **kw)
+
+    monkeypatch.setattr(ResultStore, "_write_files", write)
+    failed: list[BaseException] = []
+
+    def save_one() -> None:
+        try:
+            store.save(k1, meta={}, documents={})
+        except OSError as e:
+            failed.append(e)
+
+    a = threading.Thread(target=save_one)
+    a.start()
+    assert started.wait(2)
+    saved = store.save(k2, meta={}, documents={})
+    gate.set()
+    a.join()
+    assert len(failed) == 1
+    assert saved.paths.folder.is_dir() and store.find(k2) == saved
+
+
+def test_a_damaged_index_is_refused_not_overwritten(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    store.save(KEY, meta={}, documents={})
+    store.layout.index.write_text("{broken", encoding="utf-8")
+    with pytest.raises(ValueError, match="is damaged"):
+        store.save(ResultKey("other", "h", "v"), meta={}, documents={})
+    assert store.layout.index.read_text(encoding="utf-8") == "{broken"
+    with pytest.raises(ValueError, match="is damaged"):
+        store.find(KEY)
+
+
+def test_an_index_of_another_version_is_refused(tmp_path: Path) -> None:
+    store = _store(tmp_path)
+    write_json(store.layout.index, {"version": 2, "results": []})
+    with pytest.raises(ValueError, match="version 2"):
+        store.find(KEY)

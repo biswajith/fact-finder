@@ -2,10 +2,13 @@
 
 from __future__ import annotations
 
+import fcntl
 import json
 import os
 import re
 import tempfile
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 
 from ..domain.types import Json
@@ -64,6 +67,19 @@ def dumps(value: Json, *, indent: int | None = 2) -> str:
 
 def write_json(path: Path, value: Json, *, indent: int | None = 2) -> None:
     atomic_write(path, dumps(value, indent=indent))
+
+
+@contextmanager
+def locked(path: Path) -> Iterator[None]:
+    """Hold an exclusive lock on `path` (created with its folder when missing) for the block: between the threads of
+    this process and between processes (the server and a CLI run share a runs folder). POSIX `flock`."""
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with path.open("a") as f:
+        fcntl.flock(f.fileno(), fcntl.LOCK_EX)
+        try:
+            yield
+        finally:
+            fcntl.flock(f.fileno(), fcntl.LOCK_UN)
 
 
 def read_json(path: Path) -> Json:

@@ -9,6 +9,7 @@ result for a key is the one found.
 
 from __future__ import annotations
 
+import contextlib
 import hashlib
 import shutil
 import uuid
@@ -19,7 +20,7 @@ from pathlib import Path
 from typing import NewType
 
 from ..domain.types import Json
-from .fs import UnsafePath, atomic_write, check_name, read_json, read_json_or, write_json
+from .fs import UnsafePath, atomic_write, check_name, locked, read_json, write_json
 from .layout import Layout, ResultPaths
 
 ResultId = NewType("ResultId", str)
@@ -81,8 +82,19 @@ class ResultStore:
     # --- the index ----------------------------------------------------------------------
 
     def _entries(self) -> list[dict[str, Json]]:
-        data = read_json_or(self.layout.index, {})
-        rows = data.get("results") if isinstance(data, dict) else None
+        """The rows of the index; none when there is no index yet. A damaged index, or one of another version, raises
+        ValueError: a save over it would drop every row it holds."""
+        path = self.layout.index
+        try:
+            data = read_json(path)
+        except FileNotFoundError:
+            return []
+        except ValueError as e:
+            raise ValueError(f"the results index {path} is damaged ({e}); restore it from a backup or rebuild it") from None
+        version = data.get("version") if isinstance(data, dict) else None
+        if not isinstance(data, dict) or version != INDEX_VERSION:
+            raise ValueError(f"the results index {path} is version {version}; this app reads version {INDEX_VERSION}")
+        rows = data.get("results")
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 
     def _write_index(self, entries: list[dict[str, Json]]) -> None:
@@ -119,19 +131,23 @@ class ResultStore:
     def save(self, key: ResultKey, *, meta: Mapping[str, Json], documents: Mapping[str, Json],
              source: tuple[str, bytes] | None = None) -> StoredResult:
         """Write one result and index it. `documents` maps the names in DOCUMENT_FILES to their JSON; `source` is the
-        uploaded file's name and bytes. Nothing is left behind when a file cannot be written."""
+        uploaded file's name and bytes. Nothing is left behind when a file cannot be written. Two saves at once each keep
+        their row: the index is changed under a lock. A save that fails removes only its own folder."""
         unknown = [n for n in documents if n not in DOCUMENT_FILES]
         if unknown:
             raise ValueError(f"unknown result files {unknown}; known: {', '.join(DOCUMENT_FILES)}")
         result_id = ResultId(check_name(self._new_id()))
         created = self._now()
         paths = self.layout.result(key.doc_id, result_id)
-        doc_folder_existed = paths.folder.parent.exists()
+        paths.folder.mkdir(parents=True, exist_ok=False)  # a taken ID raises here, before anything of this save exists
         try:
             self._write_files(paths, key, meta=meta, documents=documents, source=source, created=created)
-            self._write_index([*self._entries(), self._row(key, result_id, created)])
+            with locked(self.layout.index_lock):
+                self._write_index([*self._entries(), self._row(key, result_id, created)])
         except BaseException:
-            shutil.rmtree(paths.folder if doc_folder_existed else paths.folder.parent, ignore_errors=True)
+            shutil.rmtree(paths.folder, ignore_errors=True)
+            with contextlib.suppress(OSError):
+                paths.folder.parent.rmdir()  # only when empty: another result of the document keeps it
             raise
         return StoredResult(key, result_id, paths, created)
 
@@ -140,7 +156,6 @@ class ResultStore:
 
     def _write_files(self, paths: ResultPaths, key: ResultKey, *, meta: Mapping[str, Json],
                      documents: Mapping[str, Json], source: tuple[str, bytes] | None, created: str) -> None:
-        paths.folder.mkdir(parents=True, exist_ok=False)
         for name, value in documents.items():
             write_json(paths.folder / f"{name}.json", value)
         source_file = ""

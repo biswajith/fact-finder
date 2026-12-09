@@ -15,6 +15,7 @@
                             vectors/<model>-<dims>.npz (the facts by meaning)
       _docs/
         index.json          result key -> result folder
+        index.lock          held while index.json is changed: two readings never drop each other's row
         <doc>/<result>/     meta.json, units.json, labels.json, facts.json, report.json, relations.json,
                             alignment.json, source.<ext>
       _pictures/
@@ -250,6 +251,11 @@ class Layout:
     @property
     def index(self) -> Path:
         return self.docs / "index.json"
+
+    @property
+    def index_lock(self) -> Path:
+        """Held while the results index is changed (`store.fs.locked`)."""
+        return self.docs / "index.lock"
 
     @property
     def library(self) -> Path:
