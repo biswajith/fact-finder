@@ -380,7 +380,9 @@ store the user's message ──> no bid in context ──> portfolio (list_bids,
 ──> clean the markers ──> store the answer ──> done
 ```
 
-The user's message is stored first, so a dropped connection loses nothing. A failure is an `error` event and kept in the reply; the
+The user's message is stored first, so a dropped connection loses nothing. In the combining call each bid's block starts with
+`RECORD` (the bid's own record from `chat/bidrecord.py`, compact, counted in the block's share of `TOTAL_CHARS`; DECISIONS 14.15),
+then its findings and tool results. A failure is an `error` event and kept in the reply; the
 stream still ends with `done`.
 
 **Prompts** (`chat/prompts/`, wording awaiting review, DECISIONS 14.18): `home-system.md` (the rules: answer only from the

@@ -161,3 +161,26 @@ def test_five_bids_fit_a_fixed_budget():
     assert len(text) <= TOTAL_CHARS + 5 * 200 and all(f"NARRATIVE PROPOSAL b{n}: Bid {n}" in text for n in range(5))
     one = blocks_text(found[:1])
     assert TOTAL_CHARS < len(one) + 1 and len(one) <= TOTAL_CHARS + 200
+
+
+async def test_each_bids_block_starts_with_its_own_record_and_the_reading_flag_is_that_bids(tmp_path):
+    model = ScriptedChat(*lookup("Alpha is due March 3 (f_a2)"), *lookup("Beta is due May 10 (f_b2)"), ["Done."])
+    h = two_bids(tmp_path, model)
+    h.reading_ids.add("beta")
+    await run(h, "When are the proposals due?", "alpha", "beta")
+    blocks = next(m["content"] for m in model.seen[6] if "NARRATIVE PROPOSAL alpha" in str(m["content"]))
+    alpha, beta = blocks.split("=== NARRATIVE PROPOSAL beta")
+    for block in (alpha, beta):
+        assert block.split("\n", 2)[1] == "RECORD" and block.index("RECORD") < block.index("FINDINGS")
+    assert '"due":{"value":"2027-03-03","source":"details"' in alpha and '"status":"ready"' in alpha and '"due":{"value":"2027-05-10"' not in alpha
+    assert '"due":{"value":"2027-05-10","source":"details"' in beta and '"status":"reading"' in beta
+    assert '"today":"' in alpha and '"file"' not in alpha and '"pages"' not in alpha
+
+
+def test_the_record_is_counted_in_the_budget_and_is_cut_to_a_third():
+    record = '{"documents":[' + ",".join(['{"no":1,"label":"' + "d" * 50 + '"}'] * 5000) + "]}"
+    found = [Found(f"b{n}", f"Bid {n}", [("search", '{"hits": ["' + "x" * 200_000 + '"]}')] * 3, "f" * 5000, record) for n in range(5)]
+    text = blocks_text(found)
+    assert len(text) <= TOTAL_CHARS + 5 * 200 and text.count("\nRECORD\n") == 5 and text.count("\nFINDINGS\n") == 5
+    assert len(blocks_text(found[:1])) <= TOTAL_CHARS + 200
+    assert len(blocks_text([Found("b", "Bid", [], "", "{}")])) < 200
