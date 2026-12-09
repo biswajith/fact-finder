@@ -37,7 +37,8 @@ PARTS
 When the document prescribes how the proposal is organised (volumes, tabs, sections, forms to include), write one line
 for each part the proposer must produce, in the buyer's order:
 PART | <volume, or -> | <the part's label as the buyer writes it> | <title> | <its limit in the buyer's words, or -> | <unit id that names the part>
-A form the proposer returns is a part only when the buyer lists it as part of the proposal. Write no PART line when
+A PART line has exactly 6 fields, separated by 5 `|`; the title and every other field contain no `|`, and the unit id is
+the last field. A form the proposer returns is a part only when the buyer lists it as part of the proposal. Write no PART line when
 the document does not prescribe the proposal's organisation.
 
 SCORED

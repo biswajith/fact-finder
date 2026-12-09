@@ -432,3 +432,49 @@ def test_the_page_and_the_chat_accept_the_same_answers():
     ann = MatrixDecisionIn.model_fields["answer"].annotation
     literal = next(a for a in get_args(ann) if a is not type(None))
     assert get_args(literal) == (*ANSWERS, "")
+
+
+# --- the reading step asks again when its lines are bad ---------------------------------------------------
+
+
+async def _blocks_asked(tmp_path, bad_first: bool, second_worse: bool = False):
+    """Draft with a BLOCKS answer whose first PART line has 7 fields (`|` in the title); what the second answer is
+    depends on the case. Returns the model, the stored document answer."""
+    bid, model = await read_bid(tmp_path)
+    good = model.completions
+    calls: list[str] = []
+
+    def answer(system: str, user: str) -> str:
+        ok = good(system, user)
+        if system != blocks.SYSTEM:
+            return ok
+        calls.append(user)
+        if not bad_first:
+            return ok
+        broken = ok.replace("Technical Approach", "Technical | Approach")
+        if len(calls) == 1:
+            return broken
+        return broken.replace("Pricing", "Pri | cing") if second_worse else ok
+
+    model.completions = answer
+    ledger = Ledger(bid)
+    await MatrixService(model).draft(ledger)
+    return calls, MatrixService.stored(bid)["docs"]["1"]
+
+
+async def test_a_bad_first_answer_is_asked_again_and_the_better_one_kept(tmp_path):
+    calls, got = await _blocks_asked(tmp_path, bad_first=True)
+    assert len(calls) == 2
+    assert "Technical | Approach" in calls[1] and "could not be used" in calls[1] and calls[1].startswith(calls[0])
+    assert got["problems"] == [] and [p["title"] for p in got["parts"]] == ["Technical Approach", "Pricing"]
+
+
+async def test_a_worse_second_answer_is_dropped(tmp_path):
+    calls, got = await _blocks_asked(tmp_path, bad_first=True, second_worse=True)
+    assert len(calls) == 2
+    assert len(got["problems"]) == 1 and "Technical | Approach" in got["raw"] and "Pri | cing" not in got["raw"]
+
+
+async def test_a_clean_first_answer_is_not_asked_again(tmp_path):
+    calls, got = await _blocks_asked(tmp_path, bad_first=False)
+    assert len(calls) == 1 and got["problems"] == []

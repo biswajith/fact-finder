@@ -42,6 +42,15 @@ def user_message(label: str, tagged_text: str, layout: str = "") -> str:
     return f"Document: {label}\n\n" + (f"{layout}\n\n" if layout else "") + tagged_text
 
 
+def again_message(question: str, earlier: str, problems: Sequence[str]) -> str:
+    """The second ask when the first answer had lines code could not use: the same question, the answer given, and the
+    lines to write again."""
+    bad = "\n".join(f"- {p}" for p in problems)
+    return (f"{question}\n\nYour earlier answer to this question:\n{earlier}\n\nThese lines of it could not be used:\n{bad}\n\n"
+            "Answer the question again in the same format. Write every line again, correcting those that could not be used: "
+            "each line has exactly the fields its format shows, and no field has a `|` inside it.")
+
+
 @dataclass(frozen=True)
 class Answer:
     blocks: list[Block]

@@ -1,6 +1,7 @@
 """The compliance matrix of one bid: the model's stored answers, the team's decisions over them, and the view.
 
-Three steps ask the model, only on request (`draft`): BLOCKS once for each buyer document, CROSSWALK once for the bid, PLACE
+Three steps ask the model, only on request (`draft`): BLOCKS once for each buyer document (once more when its answer has
+lines code could not use), CROSSWALK once for the bid, PLACE
 for the rows a block does not settle. A buyer's base document is asked BLOCKS when it is read (`roles`), and its answer is
 kept here for the result that reading made, so the draft finds it current. Each answer is kept in `answers/matrix.json` with what it was asked about, so
 it is never asked twice and a re-read document is known to need asking again. Everything else is code: the rows, and
@@ -256,8 +257,14 @@ class MatrixService:
         and then its units. The raw answer and its blocks and parts, or the error of the call."""
         units = [*tagged.anchors.values()]
         user = blocks_step.user_message(label, tagged.text, blocks_step.layout_lines(units))
+        anchors = {str(k): u for k, u in tagged.anchors.items()}
         raw, error = await self._ask(blocks_step.SYSTEM, user, purpose)
-        ans = None if error else blocks_step.parse(raw, {str(k): u for k, u in tagged.anchors.items()}, doc_no=doc_no, lineage=lineage)
+        ans = None if error else blocks_step.parse(raw, anchors, doc_no=doc_no, lineage=lineage)
+        if ans is not None and ans.problems:  # once more, with the bad lines shown; kept only when no worse
+            raw2, error2 = await self._ask(blocks_step.SYSTEM, blocks_step.again_message(user, raw, ans.problems), f"{purpose} again")
+            again = None if error2 else blocks_step.parse(raw2, anchors, doc_no=doc_no, lineage=lineage)
+            if again is not None and len(again.problems) <= len(ans.problems):
+                raw, ans = raw2, again
         return AskedBlocks(raw, error, ans)
 
     def _keep_blocks(self, bid: Bid, doc: BidDocument, asked: AskedBlocks, *, result: str) -> None:
