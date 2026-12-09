@@ -31,6 +31,27 @@ them. Only "what changed" is already code-built (the `changes` shape).
   when the bid has the facts for them, not fixed cards.
 - The layout rules stay: code decides what is kept, the reader arranges, nothing moves on its own after that.
 
+**How an AI card is made: the chat's architecture** (the owner, 2026-12-09):
+
+- A card is a **simple external prompt**: a short markdown file in words, such as "the scoring criteria with their
+  weights and how each is judged". No card-specific pipeline, rows format or fixed sections.
+- After the documents are read and injected (the contents page and the bid's state, as the chat gets them), the read
+  moves to a **card generation phase**. Each card is one run of the chat's agent: the planner breaks the prompt down,
+  the read tools look things up (`search`, `get_fact`, `get_values`, `list_conflicts`, ...), and the answer is built with
+  the chat's checked output tools (`table`, `chart`, `calendar`, write-up), so every figure is checked against the facts
+  it cites, as in the chat. The card is read only: write tools are refused, as in the Bids-page chat's lookups.
+- The **UI streams it live**: the card shows the planner's steps and progress lines while it works, then its results as
+  they arrive, using the chat's stream (`text`, `tool`, `progress`, `error`, `done`; docs/WEB_UI.md section 4) and the
+  progress lines the outline already sends (`Ctx.progress`, DECISIONS 9.42). A failure shows on the card and keeps the
+  last good result.
+- The same path serves a card the reader adds in words, a suggested card, and a card asked for in the chat: one prompt
+  file, one runner, one stream.
+- What this removes: the summary sections' own pipeline and prompts (`summaries/prompts/sections.md`, `rows-system.md`,
+  `dates-system.md`), and the widget write-up and table pipelines (DEFINE, REFINE and the per-widget prompts of 14.12)
+  once the cards run on the chat's agent.
+- Open: how many cards run at once after a read (cost and rate limits); whether a card is re-run when its facts change or
+  only marked out of date; how a run is stored so it is not re-run on every open.
+
 **Decisions this needs from the owner:**
 
 - It reverses DECISIONS 10.10 (summaries written after every read) and 14.12 (built-in prompts are the Java port's parity
