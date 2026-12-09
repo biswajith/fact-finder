@@ -70,7 +70,12 @@ export function ArrangementBar({ bid, arrangement, shown }: Props) {
         </div>
         {bar.roleLocked && <p className={styles.lock}>{bar.roleLocked}</p>}
       </section>
-      {bar.banner && <div className={styles.banner} role="status"><Spark size={14} /><span className={styles.grow}>{bar.banner}</span></div>}
+      {bar.banner && (
+        <div className={styles.banner} role="status">
+          <Spark size={14} /><span className={styles.grow}>{bar.banner}</span>
+          <Button variant="secondary" isDisabled={standard.isPending} onPress={() => standard.mutate(false)}>{bar.wayBack}</Button>
+        </div>
+      )}
       {!arrangement.standard && arrangement.suggestions.map((s) => (
         <Suggestion key={s.id} s={s} busy={answer.isPending} onAnswer={(accept) => answer.mutate({ id: s.id, accept })} />
       ))}

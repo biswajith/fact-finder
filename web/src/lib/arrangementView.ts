@@ -26,20 +26,26 @@ export interface Bar {
   standardLabel: string;
   /** What the reader is told once the Overview is theirs; empty before. */
   banner: string;
+  /** The one-click way back to the assistant's layout, on an Overview the reader arranged; empty otherwise. */
+  wayBack: string;
 }
+
+export const BACK_LABEL = 'Back to the assistant’s layout';
 
 const ARRANGED = 'You arranged this Overview. The assistant will only suggest changes now.';
 
 /** The bar's state from the view: planned or not, the standard Overview shown, or the Overview arranged by the reader. */
 export function barOf(a: OverviewArrangement | undefined): Bar {
-  if (!a?.planned) return { visible: false, byline: '', roleLocked: '', standardLabel: '', banner: '' };
+  if (!a?.planned) return { visible: false, byline: '', roleLocked: '', standardLabel: '', banner: '', wayBack: '' };
   const arranged = a.arranged_by_reader;
+  const own = arranged && !a.standard; // the reader's order is shown
   return {
     visible: true,
     byline: a.standard ? 'Showing the standard Overview. The assistant’s layout is kept.' : `Laid out for this bid by the assistant, for ${readerOf(a.role)}`,
-    roleLocked: a.standard ? 'The standard Overview has no order for a role.' : arranged ? 'You arranged this Overview, so its order is yours.' : '',
-    standardLabel: a.standard ? 'Back to the assistant’s layout' : 'Show the standard Overview',
-    banner: arranged && !a.standard ? ARRANGED : '',
+    roleLocked: a.standard ? 'The standard Overview has no order for a role.' : arranged ? `You arranged this Overview, so its order is yours. “${BACK_LABEL}” gives the role back; your own order is not kept.` : '',
+    standardLabel: a.standard ? BACK_LABEL : 'Show the standard Overview',
+    banner: own ? ARRANGED : '',
+    wayBack: own ? BACK_LABEL : '',
   };
 }
 

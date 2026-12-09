@@ -98,8 +98,8 @@ in the browser).
 For a bid whose Overview the assistant laid out (`GET /api/bids/{bid}/overview/arrangement` says `planned`), a bar above the cards shows what it did and lets the reader change it (`web/src/overview/ArrangementBar.tsx`, words in `lib/arrangementView.ts`; DECISIONS 10.11):
 - "Read as" a bid manager or a bid writer: reorders the cards, no model call (`PUT .../arrangement/role`); refused with 409 once the reader arranged by hand.
 - "Why these cards": the code-template line for each kept card, each card added and each card left off.
-- "Show the standard Overview" (and "the assistant's layout" to come back): `PUT .../arrangement/standard`.
-- After the reader arranges, a banner says so and the assistant only suggests: a card to show or a widget to add, each with Accept and Decline (`POST .../arrangement/suggestions/{id}`).
+- "Show the standard Overview" (and "Back to the assistant's layout" to come back): `PUT .../arrangement/standard`. Going back also clears the reader's arrangement, so "Read as" is free again; the reader's own order is not kept.
+- After the reader arranges (a move or hide by hand, or by the chat; not Done with nothing moved, and not accepting a suggestion), "Read as" is locked with a note that names the way back, and a banner says so with a one-click "Back to the assistant's layout". The assistant only suggests: a card to show or a widget to add, each with Accept and Decline (`POST .../arrangement/suggestions/{id}`).
 - A bid the assistant did not lay out has none of this and looks as before.
 
 ### Response outline

@@ -24,6 +24,8 @@ describe('the bar', () => {
   it('locks the role and tells the reader once they arranged it', () => {
     const b = barOf({ ...PLANNED, arranged_by_reader: true });
     expect(b.roleLocked).toMatch(/arranged/);
+    expect(b.roleLocked).toContain('Back to the assistant’s layout');
+    expect(b.wayBack).toBe('Back to the assistant’s layout');
     expect(b.banner).toBe('You arranged this Overview. The assistant will only suggest changes now.');
   });
   it('locks the role on the standard Overview and offers the way back, with no banner', () => {
@@ -31,6 +33,10 @@ describe('the bar', () => {
     expect(b.roleLocked).toMatch(/standard/);
     expect(b.standardLabel).toBe('Back to the assistant’s layout');
     expect(b.banner).toBe('');
+    expect(b.wayBack).toBe('');
+  });
+  it('offers no way back before the reader arranges', () => {
+    expect(barOf(PLANNED).wayBack).toBe('');
   });
 });
 

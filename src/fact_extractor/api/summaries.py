@@ -90,8 +90,10 @@ async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
     kept = [k for k in arrangement.locked(bid) if k in body.hidden]
     if kept:
         raise BadRequest(f"{', '.join(BY_KEY[k].title for k in kept)} must stay shown on an Overview the assistant laid out: show the standard Overview if you need it hidden")
+    now = overview_layout.read(bid.paths, card_ids(bid))
     saved = overview_layout.save(bid.paths, body.columns, body.hidden, widgets=card_ids(bid))
-    arrangement.mark_arranged(bid)  # only a bid the assistant laid out has a sidecar: the planner only suggests from here
+    if (saved["columns"], saved["hidden"]) != (now["columns"], now["hidden"]):  # Done with nothing moved arranges nothing (DECISIONS 10.11)
+        arrangement.mark_arranged(bid)  # only a bid the assistant laid out has a sidecar: the planner only suggests from here
     return OverviewLayoutView.model_validate(saved)
 
 

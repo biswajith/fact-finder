@@ -73,3 +73,6 @@ export function show(l: Layout, key: string): Layout {
 
 /** What the server is sent: only the columns and the hidden list. */
 export const toBody = (l: Layout): Layout => ({ columns: [[...l.columns[0]], [...l.columns[1]]], hidden: [...l.hidden] });
+
+/** Whether two layouts are the same columns in the same order and the same hidden cards. */
+export const sameLayout = (a: Layout, b: Layout): boolean => JSON.stringify(toBody(a)) === JSON.stringify(toBody(b));

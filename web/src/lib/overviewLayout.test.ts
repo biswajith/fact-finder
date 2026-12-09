@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, cardTitle, drawn, find, hide, moveBy, moveTo, show, toBody, type Layout } from './overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, drawn, find, hide, moveBy, moveTo, sameLayout, show, toBody, type Layout } from './overviewLayout';
 
 const L: Layout = { columns: [['dates', 'gates', 'buyer'], ['submission', 'scoring']], hidden: ['contract'] };
 
@@ -71,5 +71,14 @@ describe('hiding a card the assistant keeps shown', () => {
   it('leaves a locked card where it is and hides any other', () => {
     expect(hide(L, 'gates', ['gates', 'dates'])).toBe(L);
     expect(hide(L, 'buyer', ['gates', 'dates']).hidden).toEqual(['contract', 'buyer']);
+  });
+});
+
+describe('whether Done changed anything', () => {
+  it('is the same layout when nothing moved, and not when a card moved or hid', () => {
+    expect(sameLayout(DEFAULT_LAYOUT, { columns: [[...DEFAULT_LAYOUT.columns[0]], [...DEFAULT_LAYOUT.columns[1]]], hidden: [...DEFAULT_LAYOUT.hidden] })).toBe(true);
+    const key = DEFAULT_LAYOUT.columns[0][0];
+    expect(sameLayout(DEFAULT_LAYOUT, moveBy(DEFAULT_LAYOUT, key, 'down'))).toBe(false);
+    expect(sameLayout(DEFAULT_LAYOUT, hide(DEFAULT_LAYOUT, key))).toBe(false);
   });
 });

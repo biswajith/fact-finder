@@ -66,7 +66,7 @@ async def put_standard(ledger: LedgerDep, svc: Svc, body: ArrangementStandardIn)
 @router.post(PATH + "/arrangement/suggestions/{suggestion_id}")
 async def answer_suggestion(ledger: LedgerDep, svc: Svc, *, suggestion_id: str, body: SuggestionAnswerIn) -> ArrangementView:
     """Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`
-    entry from the page) or decline it (it is not made again). 404 when it is not among the current suggestions."""
+    entry from the page; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions."""
     _planned(ledger)
     found = next((s for s in arrangement.suggestions(ledger, svc.summaries.sections(ledger)) if text(s, "id") == suggestion_id), None)
     if found is None:
@@ -76,9 +76,9 @@ async def answer_suggestion(ledger: LedgerDep, svc: Svc, *, suggestion_id: str, 
         arrangement.decline(bid, suggestion_id)
         return view_of(ledger, svc)
     if text(found, "kind") == "show":
-        record = arrange_ops.show(bid, text(found, "key"))
+        record = arrange_ops.show(bid, text(found, "key"), by_reader=False)
     else:
-        record = arrange_ops.add_widget(bid, cards.definition(cards.CARDS[text(found, "key")]))
+        record = arrange_ops.add_widget(bid, cards.definition(cards.CARDS[text(found, "key")]), by_reader=False)
         if text(w.find(bid, text(record, "card")), "shape") in w.WRITTEN:
             svc.widgets.write(ledger, text(record, "card"))
     ledger.change_overview(record, source="ui")

@@ -34,9 +34,10 @@ def _read(bid: Bid) -> tuple[list[list[str]], list[str]]:
     return [strs({"c": c}, "c") for c in items(now, "columns")], strs(now, "hidden")
 
 
-def _commit(bid: Bid, columns: Sequence[Sequence[str]], hidden: Sequence[str]) -> None:
+def _commit(bid: Bid, columns: Sequence[Sequence[str]], hidden: Sequence[str], *, by_reader: bool = True) -> None:
     L.save(bid.paths, columns, hidden, widgets=w.card_ids(bid))
-    arrangement.mark_arranged(bid)
+    if by_reader:
+        arrangement.mark_arranged(bid)
 
 
 def _where(columns: Sequence[Sequence[str]], card: str) -> Rec:
@@ -96,7 +97,7 @@ def hide(bid: Bid, card: str) -> Rec:
         return _hidden(bid, card)
 
 
-def _shown(bid: Bid, card: str, *, at: Rec | None = None) -> Rec:
+def _shown(bid: Bid, card: str, *, at: Rec | None = None, by_reader: bool = True) -> Rec:
     columns, hidden = _read(bid)
     before = _where(columns, card)
     if before["col"] is None:
@@ -105,14 +106,16 @@ def _shown(bid: Bid, card: str, *, at: Rec | None = None) -> Rec:
             _put(columns, card, (number(at, "col"), number(at, "at")))
         else:
             _foot(columns, card)
-    _commit(bid, columns, [k for k in hidden if k != card])
+    _commit(bid, columns, [k for k in hidden if k != card], by_reader=by_reader)
     return _record(bid, "show", card, before=before, after=_where(_read(bid)[0], card))
 
 
-def show(bid: Bid, card: str) -> Rec:
+def show(bid: Bid, card: str, *, by_reader: bool = True) -> Rec:
+    """Show a card. `by_reader` False is the reader accepting the assistant's suggestion: that is not arranging by hand
+    (DECISIONS 10.11), so the role stays free."""
     with bid.lock:
         _known(bid, card)
-        return _shown(bid, card)
+        return _shown(bid, card, by_reader=by_reader)
 
 
 def _target(columns: list[list[str]], position: str, relative_to: str) -> tuple[int, int]:
@@ -152,14 +155,14 @@ def move(bid: Bid, card: str, position: str, *, relative_to: str = "") -> Rec:
 # --- adding ------------------------------------------------------------------------------------------------
 
 
-def add_widget(bid: Bid, definition: Rec) -> Rec:
+def add_widget(bid: Bid, definition: Rec, *, by_reader: bool = True) -> Rec:
     """Add a widget of this bid (a new definition, `widgets.definition`) as a card at the foot of the shorter column. The caller
-    queues writing it."""
+    queues writing it. `by_reader` False is an accepted suggestion (see `show`)."""
     with bid.lock:
         d = w.add_own(bid, definition)
         card = text(d, "id")
         columns, hidden = _read(bid)
-        _commit(bid, columns, hidden)
+        _commit(bid, columns, hidden, by_reader=by_reader)
         return _record(bid, "add", card, before={"col": None, "at": None}, after=_where(_read(bid)[0], card))
 
 

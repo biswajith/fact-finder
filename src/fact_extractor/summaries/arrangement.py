@@ -1,4 +1,4 @@
-"""How the assistant laid out a bid's Overview, kept beside the layout (`overview-plan.json`, DECISIONS 14.12).
+"""How the assistant laid out a bid's Overview, kept beside the layout (`overview-plan.json`, DECISIONS 10.11).
 
 The sidecar holds who planned it and when, the role it was read as, whether the reader moved or hid a card by hand
 (`arranged_by_reader`: from then on the planner only suggests), whether the standard Overview is shown (`standard`), the
@@ -140,14 +140,15 @@ def show_standard(bid: Bid) -> Rec | None:
 
 
 def back_to_planned(bid: Bid) -> Rec | None:
-    """The layout the assistant made, again."""
+    """The layout the assistant made, again, with the reader's own arrangement given up: the role is free again (DECISIONS
+    10.11). The reader's order is not kept."""
     with bid.lock:
         plan = read(bid)
         if plan is None:
             return None
         columns, hidden = agent_columns(plan)
         _saved(bid, columns, hidden)
-        planned = {**plan, "standard": False}
+        planned = {**plan, "standard": False, "arranged_by_reader": False}
         write(bid, planned)
         return planned
 

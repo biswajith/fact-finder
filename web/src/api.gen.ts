@@ -821,7 +821,7 @@ export interface paths {
         /**
          * Answer Suggestion
          * @description Accept a suggestion (the card is shown or added, a widget is written in the background, and the ledger keeps an `overview`
-         *     entry from the page) or decline it (it is not made again). 404 when it is not among the current suggestions.
+         *     entry from the page; this does not lock the role) or decline it (it is not made again). 404 when it is not among the current suggestions.
          */
         post: operations["answer_suggestion_api_bids__bid__overview_arrangement_suggestions__suggestion_id__post"];
         delete?: never;

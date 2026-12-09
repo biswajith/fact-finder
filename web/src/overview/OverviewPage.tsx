@@ -14,7 +14,7 @@ import { useStatus } from '../api/queries';
 import { VIEWS, parseFilters, viewLabel, type ViewName } from '../lib/factsView';
 import { openCount } from '../lib/conflictsView';
 import { addedByAssistant, isLocked, lockedKeys } from '../lib/arrangementView';
-import { DEFAULT_LAYOUT, cardTitle, drawn, hide, type Layout } from '../lib/overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, drawn, hide, sameLayout, type Layout } from '../lib/overviewLayout';
 import { needsWriting, tilesOf, type Tile } from '../lib/overviewView';
 import { widgetPreview } from '../lib/widgetsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -196,7 +196,7 @@ export function OverviewPage() {
       {editing
         ? <LayoutEditor initial={layout} locked={locked} title={(k) => cardTitle(k, titlesOf(sections, widgets))} lineOf={(k) => lineOf(k, sections, widgets)} counts={counts}
             saved={layoutQ.data?.saved === true}
-            onDone={(l) => { save.mutate(l); setEditing(false); }} onCancel={() => setEditing(false)}
+            onDone={(l) => { if (!sameLayout(l, layout)) save.mutate(l); setEditing(false); }} onCancel={() => setEditing(false)}
             onReset={() => { save.mutate(null); setEditing(false); }} />
         : <>
           <Head bid={bid.bid_id} view={view} sections={sections} onCustomize={() => setEditing(true)} onAdd={() => setDialog({ add: true })} layOut={layOut} />

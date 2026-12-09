@@ -121,8 +121,8 @@ async def test_the_role_reorders_the_cards_and_is_refused_once_arranged(c, plann
     after = (await c.get(f"{OV}/layout")).json()["columns"]
     assert after != before and sorted(k for col in after for k in col) == sorted(k for col in before for k in col)  # same cards, another order
     assert (await c.put(f"{OV}/arrangement/role", json={"role": "chef"})).status_code == 400
-    layout = (await c.get(f"{OV}/layout")).json()
-    assert (await c.put(f"{OV}/layout", json={"columns": layout["columns"], "hidden": layout["hidden"]})).status_code == 200
+    left, right = (await c.get(f"{OV}/layout")).json()["columns"]
+    assert (await c.put(f"{OV}/layout", json={"columns": [right, left], "hidden": []})).status_code == 200
     assert (await c.get(f"{OV}/arrangement")).json()["arranged_by_reader"] is True
     r = await c.put(f"{OV}/arrangement/role", json={"role": "bid_manager"})
     assert r.status_code == 409 and "arranged by hand" in r.json()["detail"]
@@ -154,7 +154,7 @@ async def test_accepting_a_suggestion_adds_the_card_and_the_ledger_keeps_it_as_t
     s = await make_suggestion(c, root, app, planned)
     assert s["kind"] == "add" and s["title"] == "What the buyer told us"
     r = await c.post(f"{OV}/arrangement/suggestions/{s['id']}", json={"accept": True})
-    assert r.status_code == 200 and r.json()["suggestions"] == [] and r.json()["arranged_by_reader"] is True
+    assert r.status_code == 200 and r.json()["suggestions"] == [] and r.json()["arranged_by_reader"] is False  # accepting does not lock the role
     ids = [i["id"] for i in (await c.get(f"{BID}/widgets")).json()["widgets"] if i["planned"] == "buyer_told"]
     assert len(ids) == 1 and ids[0] in [k for col in (await c.get(f"{OV}/layout")).json()["columns"] for k in col]
     entry = next(e for e in (await c.get(f"{BID}/changes")).json() if e.get("source") == "ui" and "overview" in json.dumps(e))
@@ -192,6 +192,25 @@ async def test_a_layout_put_marks_the_planned_bid_arranged(c, planned):
     left, right = layout["columns"]
     assert (await c.put(f"{OV}/layout", json={"columns": [right, left], "hidden": layout["hidden"]})).status_code == 200
     assert (await c.get(f"{OV}/arrangement")).json()["arranged_by_reader"] is True
+
+
+async def test_a_layout_put_identical_to_the_current_layout_arranges_nothing(c, planned):
+    layout = (await c.get(f"{OV}/layout")).json()
+    assert (await c.put(f"{OV}/layout", json={"columns": layout["columns"], "hidden": layout["hidden"]})).status_code == 200
+    assert (await c.get(f"{OV}/arrangement")).json()["arranged_by_reader"] is False
+    assert (await c.put(f"{OV}/arrangement/role", json={"role": "bid_writer"})).status_code == 200
+
+
+async def test_the_way_back_gives_the_role_back_after_the_reader_arranged(c, planned):
+    planned_layout = (await c.get(f"{OV}/layout")).json()
+    left, right = planned_layout["columns"]
+    await c.put(f"{OV}/layout", json={"columns": [right, left], "hidden": planned_layout["hidden"]})
+    assert (await c.put(f"{OV}/arrangement/role", json={"role": "bid_writer"})).status_code == 409
+    await c.put(f"{OV}/arrangement/standard", json={"standard": True})
+    back = (await c.put(f"{OV}/arrangement/standard", json={"standard": False})).json()
+    assert back["arranged_by_reader"] is False and back["standard"] is False
+    assert (await c.get(f"{OV}/layout")).json() == planned_layout  # the reader's order is not kept
+    assert (await c.put(f"{OV}/arrangement/role", json={"role": "bid_writer"})).status_code == 200
 
 
 async def test_reset_takes_the_arrangement_away(c, root, planned):

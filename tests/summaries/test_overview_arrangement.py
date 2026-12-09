@@ -60,6 +60,18 @@ async def test_the_standard_overview_and_the_way_back(tmp_path):
     assert A.locked(bid) == A.ALWAYS
 
 
+async def test_the_way_back_clears_the_readers_arrangement_and_frees_the_role(tmp_path):
+    ledger, plan = await planned(tmp_path, scoring={"rows": EMPTY})
+    bid = ledger.bid
+    planned_cols = cols(bid)
+    ops.move(bid, "dates", "last")  # the reader arranges: the role is locked
+    with pytest.raises(BadRequest, match="by hand"):
+        A.set_role(bid, "bid_writer")
+    back = A.back_to_planned(bid)  # one step from an arranged Overview that is not the standard one
+    assert back["arranged_by_reader"] is False and back["standard"] is False and cols(bid) == planned_cols
+    assert A.set_role(bid, "bid_writer")["role"] == "bid_writer"
+
+
 async def test_a_card_left_off_that_now_holds_something_is_suggested(tmp_path):
     ledger, plan = await planned(tmp_path, scoring={"rows": EMPTY})
     found = [s for s in A.suggestions(ledger, sections()) if s["kind"] == "show"]

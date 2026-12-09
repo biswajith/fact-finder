@@ -126,3 +126,11 @@ async def test_every_operation_marks_a_planned_overview_as_arranged(bid):
     assert marked() is False
     ops.show(bid, "gates")  # nothing to change, still the reader's act
     assert marked() is True
+
+
+async def test_an_accepted_suggestion_does_not_mark_the_overview_arranged(bid):
+    marked = lambda: read_json_or(bid.paths.overview_plan, None)["arranged_by_reader"]  # noqa: E731
+    ops.show(bid, "scoring", by_reader=False)
+    assert marked() is False
+    ops.add_widget(bid, W.definition(FIELDS, shape="writeup", made="test"), by_reader=False)
+    assert marked() is False

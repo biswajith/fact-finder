@@ -1,4 +1,4 @@
-"""What a built-in card holds, decided in code from its stored rows (the planned Overview, docs/DECISIONS.md 14.12).
+"""What a built-in card holds, decided in code from its stored rows (the planned Overview, docs/DECISIONS.md 10.11 and 10.12).
 
 A row is **stated** when it was checked against the facts it cites, **unverified** when it cites facts but failed that
 check, and **not stated** when it cites none. A card is **usable** unless it was written (it has its time, and no error) and

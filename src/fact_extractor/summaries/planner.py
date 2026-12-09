@@ -1,4 +1,4 @@
-"""The Overview the assistant lays out for a bid's first read (docs/DECISIONS.md 14.12, the planned Overview).
+"""The Overview the assistant lays out for a bid's first read (docs/DECISIONS.md 10.11, the planned Overview).
 
 In code, from what was read: each built-in card is kept or left off by its status (`status.py`; Gates, Submission and Key
 dates are always kept), a card is added for each kind of document read (`cards.py`), and the cards are put in the order of
