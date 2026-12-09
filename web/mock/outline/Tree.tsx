@@ -1,9 +1,10 @@
-import { useLayoutEffect, useMemo, useRef, type KeyboardEvent, type ReactNode } from 'react';
+import { useLayoutEffect, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
 import { Spark } from '../assistant/ai';
 import { useO, type View } from './ctx';
 import { Spin } from './Drafting';
 import { BEAT_NAME, fixingOf, type LiveState, isCrit, lastBeat, liveCountOf, madeLine, nowBeat, partPhase, plain, stepLine, type PartPhase } from './replay';
-import { cleanTitle, conflictsOfPart, index, page, partByKey, placeTitle, sectionNo, short, statusOf, type Part } from './data';
+import { cleanTitle, conflictsOfPart, index, page, partByKey, placeTitle, sectionNo, short, statusOf, type Part, type Sub } from './data';
+import { splitFor, useSplit } from './subs';
 import s from './outline.module.css';
 
 const made = new Date(page.created).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
@@ -18,7 +19,26 @@ function Row({ on, onClick, label, n, children }: { on: boolean; onClick: () => 
 
 const TAG: Record<PartPhase, string> = { waiting: 'waiting', placing: 'placing', placed: 'placed', writing: 'writing', ready: '' };
 
-function PartRow({ p, no, ph }: { p: Part; no: number; ph: PartPhase }) {
+/** The child rows of a split part: one button per sub-section ("3.1 Title", with its item count and a mark when the assistant made it up). */
+function SubRows({ p, subs }: { p: Part; subs: Sub[] }) {
+  const { goSub } = useO();
+  return (
+    <ul className={s.subNav} aria-label={`Sub-sections of ${cleanTitle(p.title)}`}>
+      {subs.map((x) => (
+        <li key={x.id}>
+          <button type="button" data-nav className={s.subRow} aria-label={`${x.no} ${x.title}, ${x.n} ${x.n === 1 ? 'item' : 'items'}${x.proposed ? ', proposed' : ''}`} onClick={() => goSub(p.key, x.i)}>
+            <span className={s.subNo}>{x.no}</span>
+            <span className={s.navTitle}>{x.title}{x.proposed && <span className={s.subMark} title="Proposed by the assistant: not a heading of the buyer's" aria-hidden><Spark size={10} /></span>}</span>
+            <span className={s.navN}>{x.n}</span>
+          </button>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+/** One part in the list. A split part has a caret; its sub-sections show while the part is open, or when the caret opens them. While finding, only the sub-sections that match show. */
+function PartRow({ p, no, ph, find, over, toggle }: { p: Part; no: number; ph: PartPhase; find?: string; over?: boolean; toggle: (key: string, now: boolean | undefined) => void }) {
   const { view, setView, mode, live, liveOn } = useO();
   const on = mode === 'brief' && view.t === 'part' && view.key === p.key;
   const warn = conflictsOfPart(p.key).length;
@@ -26,14 +46,23 @@ function PartRow({ p, no, ph }: { p: Part; no: number; ph: PartPhase }) {
   const n = liveOn ? liveCountOf(live, p.key) : p.items.length;
   const flash = liveOn ? live.flash[p.key] : 0;
   const fx = liveOn && live.mode === 'full' ? fixingOf(live, p.key) : undefined;
+  const split = useSplit(p);
+  const shown = find ? split?.subs.filter((x) => x.title.toLowerCase().includes(find)) ?? [] : (over ?? on) ? split?.subs ?? [] : [];
+  const expanded = !!find || (over ?? on);
   return (
     <li data-key={p.key} data-live={liveOn || undefined} data-ph={liveOn ? ph : undefined} data-fixing={fx ? '' : undefined}>
-      <Row on={on} onClick={() => setView({ t: 'part', key: p.key })} label={`${no ? `${no}. ` : ''}${title}, ${n} items${liveOn && TAG[ph] ? `, ${TAG[ph]}` : ''}${fx ? ', being fixed' : ''}${warn ? ', has an open conflict' : ''}${p.proposed ? ', proposed by the assistant' : ''}`}
-        n={<>{fx && <i className={s.fixDot} title={`Being fixed: ${plain(lastBeat(fx).text)}`} role="img" aria-label="being fixed" />}{warn > 0 && <i className={s.warnDot} title={`${warn} open conflict${warn > 1 ? 's' : ''}`} />}
-          {liveOn && ph === 'waiting' ? <em className={s.tag}>waiting</em> : <>{liveOn && ph === 'writing' && <Spin />}<span className={s.cnt} data-ph={ph}>{n}</span></>}</>}>
-        <span className={s.navNo}>{no || ''}</span>
-        <span className={s.navTitle}>{p.proposed && <span className={s.ai} title="Proposed by the assistant"><Spark size={11} /></span>}{title}</span>
-      </Row>
+      <div className={s.partLine}>
+        <Row on={on} onClick={() => { setView({ t: 'part', key: p.key }); toggle(p.key, undefined); }} label={`${no ? `${no}. ` : ''}${title}, ${n} items${split ? `, ${split.subs.length} sub-sections` : ''}${liveOn && TAG[ph] ? `, ${TAG[ph]}` : ''}${fx ? ', being fixed' : ''}${warn ? ', has an open conflict' : ''}${p.proposed ? ', proposed by the assistant' : ''}`}
+          n={<>{fx && <i className={s.fixDot} title={`Being fixed: ${plain(lastBeat(fx).text)}`} role="img" aria-label="being fixed" />}{warn > 0 && <i className={s.warnDot} title={`${warn} open conflict${warn > 1 ? 's' : ''}`} />}
+            {liveOn && ph === 'waiting' ? <em className={s.tag}>waiting</em> : <>{liveOn && ph === 'writing' && <Spin />}<span className={s.cnt} data-ph={ph}>{n}</span></>}</>}>
+          <span className={s.navNo}>{no || ''}</span>
+          <span className={s.navTitle}>{p.proposed && <span className={s.ai} title="Proposed by the assistant"><Spark size={11} /></span>}{title}</span>
+        </Row>
+        {split && !find
+          ? <button type="button" data-nav className={s.navCaret} data-open={expanded} aria-expanded={expanded} aria-label={`${expanded ? 'Hide' : 'Show'} the ${split.subs.length} sub-sections of ${title}`} onClick={() => toggle(p.key, !expanded)}><span aria-hidden>▸</span></button>
+          : <span className={s.navCaretGap} aria-hidden />}
+      </div>
+      {shown.length > 0 && <SubRows p={p} subs={shown} />}
       {flash ? <i key={flash} className={s.flashOv} aria-hidden /> : null}
     </li>
   );
@@ -48,6 +77,10 @@ function nowText(live: LiveState): string {
 export function Tree() {
   const { view, setView, mode, setMode, q, setQ, setLeftTab, goPlace, needsTotal, instructions, live, liveOn, has, replay } = useO();
   const nav = useRef<HTMLElement>(null);
+  // The caret of a split part: true or false once the user has chosen; until then the part is open when it is the one on the page.
+  const [over, setOver] = useState<Record<string, boolean | undefined>>({});
+  const toggle = (key: string, now: boolean | undefined) => setOver((o) => ({ ...o, [key]: now }));
+  const row = (p: Part, no: number, find?: string) => <PartRow key={p.key} p={p} no={no} ph={partPhase(live, p.key)} find={find} over={over[p.key]} toggle={toggle} />;
   const t = q.trim().toLowerCase();
   // While drafting, the parts are the rows that have arrived, in the order they were last sent.
   const rows = useMemo(() => (liveOn ? live.rows.map((r) => partByKey(r.key)).filter((p): p is Part => !!p) : page.parts), [liveOn, live.rows]);
@@ -72,10 +105,10 @@ export function Tree() {
   }, [order, liveOn, mode]);
   const found = useMemo(() => {
     if (!t || mode === 'all') return null;
-    const parts = rows.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t));
+    const parts = rows.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t) || splitFor(live, liveOn, p)?.subs.some((x) => x.title.toLowerCase().includes(t)));
     const items = Array.from(index.values()).filter((e) => has(e.item.label) && (e.item.label.toLowerCase() === t || (e.item.label.toLowerCase().startsWith(t) && /\d/.test(t)) || e.item.text.toLowerCase().includes(t)));
     return { parts, items };
-  }, [t, mode, rows, has]);
+  }, [t, mode, rows, has, live, liveOn]);
   const open = (label: string) => {
     const e = index.get(label)!;
     if (e.place === 'parts') goPlace(e.main, label);
@@ -116,7 +149,7 @@ export function Tree() {
         {found ? (
           <div className={s.results} aria-label="Search results" role="region">
             <div className={s.navHeading}>{found.parts.length} part{found.parts.length === 1 ? '' : 's'} · {found.items.length} item{found.items.length === 1 ? '' : 's'}</div>
-            <ul>{found.parts.map((p) => <PartRow key={p.key} p={p} no={numbers[p.key] ?? sectionNo(p.key)} ph={partPhase(live, p.key)} />)}</ul>
+            <ul>{found.parts.map((p) => row(p, numbers[p.key] ?? sectionNo(p.key), t))}</ul>
             <ul>
               {found.items.slice(0, 40).map((e) => (
                 <li key={e.item.label}><button type="button" data-nav className={s.resRow} onClick={() => open(e.item.label)} aria-label={`Open item ${e.item.label}`}>
@@ -153,9 +186,9 @@ export function Tree() {
               <li><Row on={on('instr')} onClick={() => setView({ t: 'instr' })} label={`Your instructions, ${nLive}`} n={nLive}><span className={s.navTitle}><b>Your instructions</b></span></Row></li>
             </ul>
             <div className={s.navHeading}>The response</div>
-            <ol className={s.parts}>{SECTIONS.map((p) => <PartRow key={p.key} p={p} no={numbers[p.key] ?? sectionNo(p.key)} ph={partPhase(live, p.key)} />)}</ol>
-            {FORMS.length > 0 && <><div className={s.navHeading}>Forms to return</div><ul className={s.parts}>{FORMS.map((p) => <PartRow key={p.key} p={p} no={0} ph={partPhase(live, p.key)} />)}</ul></>}
-            {ATTACH.length > 0 && <><div className={s.navHeading}>Attachments</div><ul className={s.parts}>{ATTACH.map((p) => <PartRow key={p.key} p={p} no={0} ph={partPhase(live, p.key)} />)}</ul></>}
+            <ol className={s.parts}>{SECTIONS.map((p) => row(p, numbers[p.key] ?? sectionNo(p.key)))}</ol>
+            {FORMS.length > 0 && <><div className={s.navHeading}>Forms to return</div><ul className={s.parts}>{FORMS.map((p) => row(p, 0))}</ul></>}
+            {ATTACH.length > 0 && <><div className={s.navHeading}>Attachments</div><ul className={s.parts}>{ATTACH.map((p) => row(p, 0))}</ul></>}
           </>
         )}
       </div>

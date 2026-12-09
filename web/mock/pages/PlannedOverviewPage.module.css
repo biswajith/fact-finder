@@ -34,8 +34,16 @@
 .hiddenBtn { border: 1px dashed var(--line-strong); background: transparent; font: 500 12.5px var(--font-ui); padding: 4px 10px; border-radius: 999px; cursor: pointer; color: var(--ink-2); }
 .hiddenBtn:hover { background: #f5f3ff; }
 
-.cols { display: grid; gap: 16px; align-items: start; }
-.col { display: flex; flex-direction: column; gap: 16px; min-width: 0; }
+.col { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.stackHead { display: flex; align-items: center; gap: 8px; font: 600 12.5px var(--font-ui); color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.04em; }
+.stackHead .btn { text-transform: none; letter-spacing: 0; }
+.fold { display: inline-flex; align-items: center; gap: 8px; border: 0; background: none; padding: 0; margin: 0; font: inherit; color: inherit; cursor: pointer; text-align: left; }
+.fold:focus-visible { outline: 2px solid var(--violet); outline-offset: 3px; border-radius: 4px; }
+.chev { display: inline-block; width: 12px; color: var(--ink-3); font-size: 12px; transition: transform 160ms; }
+.chev[data-open] { transform: rotate(90deg); }
+.closedMeta { font: 500 12.5px var(--font-ui); color: var(--ink-3); margin: -6px 0 0 20px; }
+.foldBody { display: flex; flex-direction: column; gap: 12px; animation: ai-fade 180ms ease-out; }
+.card:not([data-open]) { padding-bottom: 14px; gap: 8px; }
 .card { position: relative; background: var(--card); border: 1px solid var(--line); border-radius: var(--r-lg); padding: 18px 20px 14px; box-shadow: var(--sh-1); display: flex; flex-direction: column; gap: 12px; animation: ai-rise 320ms ease-out both; transition: box-shadow 160ms, border-color 160ms; }
 .card:hover, .card:focus-within { box-shadow: var(--sh-2); }
 .flash { animation: ai-flash 1.5s ease-out 1; }

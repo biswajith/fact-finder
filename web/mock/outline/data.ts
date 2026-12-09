@@ -126,3 +126,28 @@ export const MOCK_INSTRUCTIONS: Instruction[] = [
   { id: 'I1', words: 'Show the pass/fail points first in the Response Template', state: 'applied', reason: '', changed: 'Moved the two pass/fail points (G9, G10) to the top of the must-show list in S17.' },
   { id: 'I2', words: 'Merge the two staffing parts into one', state: 'not_applied', reason: 'there is no part that only covers staffing: S15 and S16 answer different items and have different jobs', changed: '' },
 ];
+
+/** One entry of a sub-section: an item the part answers, or one it only mentions (`also`). */
+export interface SubEntry { item: Item; also: boolean }
+/** A sub-section of a split part, numbered under the part ("3.1"), with the items it holds (criteria are never in one). */
+export interface Sub { i: number; id: string; no: string; title: string; proposed: boolean; entries: SubEntry[]; n: number }
+/** The shape of a split part: items for the whole part, one block per sub-section, and its own items that are in neither. */
+export interface Split { subs: Sub[]; whole: SubEntry[]; rest: Item[]; placed: Set<string> }
+
+/** A sub-section title for display: the buyer's own numbering ("7.1.") is dropped; the part number leads instead. */
+const subTitle = (t: string) => t.trim().replace(/^\d+(\.\d+)*\.?\s+/, '');
+
+/** The split of a part, or null when it is not split. `items` and `also` default to the part's own (the drafting replay passes what has arrived). */
+export function splitOf(p: Part, items: Item[] = p.items, also: Item[] = p.also): Split | null {
+  const sp = p.plan.split;
+  if (!sp.subsections.length) return null;
+  const by = new Map<string, SubEntry>();
+  for (const i of items) by.set(i.label, { item: i, also: false });
+  for (const a of also) if (!by.has(a.label)) by.set(a.label, { item: a, also: true });
+  const pick = (labels: string[]) => labels.map((l) => by.get(l)).filter((e): e is SubEntry => !!e && e.item.list !== 'criterion');
+  const prefix = String(sectionNo(p.key) || p.key);
+  const subs = sp.subsections.map((x, i) => { const entries = pick(x.labels); return { i, id: `sub-${p.key}-${i}`, no: `${prefix}.${i + 1}`, title: subTitle(x.title), proposed: x.proposed, entries, n: entries.length }; });
+  const whole = pick(sp.at_part_level);
+  const placed = new Set([...subs.flatMap((x) => x.entries), ...whole].map((e) => e.item.label));
+  return { subs, whole, rest: items.filter((i) => !placed.has(i.label) && i.list !== 'criterion'), placed };
+}

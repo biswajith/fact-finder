@@ -356,3 +356,38 @@ li[data-fixing] .navTitle { color: #8a5200; }
   .seg, .progBar i { transition: none; }
   .draftEntry[data-state='running'] .navRow, .shimmer { animation: none; }
 }
+
+/* sub-sections (mock): child rows in the left list, the line and the blocks on the part page, the summary list */
+.partLine { display: flex; align-items: flex-start; }
+.partLine > :first-child { flex: 1; min-width: 0; }
+.navCaret, .navCaretGap { flex: none; width: 18px; }
+.navCaret { margin-top: 5px; height: 22px; border: 0; background: none; border-radius: 6px; color: var(--ink-3); cursor: pointer; font-size: 12px; padding: 0; }
+.navCaret:hover { background: #efeee9; color: var(--ink); }
+.navCaret[data-open='true'] span { display: inline-block; transform: rotate(90deg); }
+.navScroll .subNav { margin: 0 0 4px 22px; padding: 0 0 0 8px; border-left: 2px solid #e4defc; }
+.subRow { width: 100%; display: flex; align-items: flex-start; gap: 6px; border: 0; background: none; text-align: left; font: 400 12.5px/1.35 var(--font-ui); color: var(--ink-2); padding: 5px 6px; border-radius: 7px; cursor: pointer; }
+.subRow:hover { background: #efeee9; color: var(--ink); }
+.subRow:focus-visible { outline: 2px solid var(--violet); outline-offset: -2px; }
+.subNo { flex: none; min-width: 26px; color: var(--ink-3); font-variant-numeric: tabular-nums; }
+.subMark { display: inline-flex; margin-left: 4px; color: var(--ai-ink); vertical-align: -1px; }
+
+.splitLine { margin: 14px 0 0; font-size: 14px; color: var(--ink-2); }
+.splitLine b { color: var(--ink); font-weight: 600; }
+.splitLine[data-none] { color: var(--ink-3); }
+.splitLine[data-none] b { color: var(--ink-3); font-weight: 600; }
+.subBlock { margin-top: 18px; padding-top: 4px; scroll-margin-top: 12px; border-radius: 8px; }
+.subBlock:first-of-type { margin-top: 6px; }
+.subBlock[data-flash='true'] { background: #fff4c2; animation: ai-fade 200ms; }
+.subHead { margin: 0 0 4px; font: 650 14.5px var(--font-ui); display: flex; align-items: baseline; gap: 8px; }
+.subHead .subNo { min-width: 0; color: var(--ai-ink); }
+.subHead .count { margin-left: 2px; }
+.subHead .proposed { margin-left: 2px; }
+
+.subSum { list-style: none; margin: 10px 0 0; padding: 0; display: flex; flex-direction: column; gap: 10px; }
+.subSum li { font-size: 13.5px; }
+.subSumHead { display: flex; gap: 10px; align-items: baseline; }
+.subSumHead > span { color: var(--ink-3); font-size: 12.5px; }
+.subSumList { list-style: none; margin: 4px 0 0 14px; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.subSumList li { display: flex; gap: 8px; align-items: baseline; font-size: 13px; }
+.subSumList li > span { color: var(--ink-3); font-size: 12px; }
+.subCell { font-size: 13px; color: var(--ink-2); min-width: 140px; }

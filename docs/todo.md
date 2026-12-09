@@ -184,6 +184,85 @@ from `svc.widgets` instead. Behaviour is the same. Do it as part of F6.
 - Result there: the RFP's 10 parts (items per part 40, 4, 4, 49, 30, 14, 11, 9, 6, 11). Gap there: no test covered the
   re-ask; add one here.
 
+## Open: outline page and Overview, from the mocks (M1 to M3)
+
+The owner liked these mocks (2026-12-09) and asked for them in the app. The mock is the reference for each item: run it
+with `node web/node_modules/.bin/vite --config web/mock/vite.config.ts` (port 5199), Durham. Front end only: the data
+each item needs already reaches the page. Build rules as for the F-items: one builder at a time, each item committed
+before the next, delete what an item makes obsolete, no e2e tests (parked). Done means `npm run build`, `npm run
+typecheck` and the unit tests (vitest) for every new pure helper, and a look at Durham on 8765.
+
+Order: M1, then M2 (M2's part tiles show M1's sub-section counts), then M3 after F6 to F8 (they replace the Overview's cards).
+
+### M1. Sub-sections on the outline page
+
+Problem: the outline makes sub-sections (DECISIONS 51: they are the only structure added inside the buyer's parts; on
+Durham's outline of 2026-12-08, 6 of 14 parts are split), but the page shows them only as a "Split into" block of label
+codes at the bottom of a part. The owner had never seen them.
+
+- **Left list** (`outline/Tree.tsx`): a split part shows its sub-sections as indented rows, numbered by part ("8.1
+  Implementation scope and delivery approach"), with an item count (no criteria) and a "proposed" mark. They show while
+  the part is open; a caret opens any part. Clicking one opens the part and scrolls to that group. The find box matches
+  sub-section titles.
+- **A part's page** (`outline/Brief.tsx`): under the header, "Split into N sub-sections" and the reason, or "Not split"
+  muted. Items grouped: "For the whole part" (at part level), one block per sub-section, then "Not in a sub-section" for
+  any item in neither, so nothing is lost. The bottom "Split into" block goes.
+- **All items** (`outline/AllItems.tsx`): a Sub-section column; the text filter matches it.
+- **Summary** (`outline/Summary.tsx`): a Sub-sections block, each split part with its groups and their counts.
+- **Chat outline block** (`chat/OutlineBlock.tsx`): each part's note gains "3 sub-sections".
+- During a run, a part's sub-sections show only once its plan has arrived (`written`).
+- Pure helper with unit tests: the sub-sections of a part as shown (numbering, counts, items per group, the leftovers).
+- DECISIONS: add to 51 that sub-sections are shown as the part's structure on the page.
+- Mock: `web/mock/outline/subs.ts`, `Tree.tsx`, `Brief.tsx`, `AllItems.tsx`, `Summary.tsx`.
+- **Owner to decide before building:**
+  1. Items the part only mentions (answered in another part) that the model put in a sub-section: the mock shows them
+     in the group, marked "answered at Part X", and counts them. Some groups get big (67 such items in the pricing
+     template part). Alternative: leave them out of the groups and the counts.
+  2. The buyer's own numbers in a sub-section title ("7.1. Implementation Pricing"): the mock drops them and numbers by
+     part ("9.1"). Alternative: keep the buyer's numbers when the title has them.
+
+### M2. A visual progress screen while the outline is made
+
+Problem: the run view (`outline/DraftingView.tsx`) is a wall of text: numbered steps with lines under them, a thin bar,
+and a list of checks.
+
+- **Step track**: Read, Find parts, Place items, Plan, Check, with a tick when done and a ring on the current one, plus one
+  short line under it. A change in words shows its 2 steps.
+- **Ring**: items placed out of all items, with the read counts beside it (requirements, gates, criteria, rules). Full runs only.
+- **Parts grid**: a tile per part in order, with an item count, a thin bar, a spinner while it's written, a tick when ready,
+  "3 sub-sections" once planned (M1). Clicking a tile opens the part. A change in words dims the parts it doesn't touch.
+- **Checks**: four lanes, Found, Fixing, Fixed and For you, with a card per check that moves between lanes. Clicking a card opens
+  its steps in one full-width panel under the lanes (not inside the lane), one step per line.
+- **When it ends**: a banner with parts, items, sub-sections, fixed and for you, and "Answer in Needs you" when there is
+  something to answer. Then the assistant's reply.
+- **Colours**: greys and one accent. The accent goes only on what moves or needs the user: the step track, the ring, the bars,
+  the part being written, the card opened, and "for you". No green, yellow or tinted lanes.
+- The live state already has what this needs (`lib/outlineLive.ts`, `lib/outlineProgress.ts`, `outline/Beats.tsx`).
+  Pure helpers with unit tests: which lane a check is in, the step track from the progress lines.
+- Replaces the text view. Its pieces that nothing else uses are deleted.
+- Mock: `web/mock/outline/VisualDrafting.tsx` and its CSS (the "Visual" side of the mock's switch).
+
+### M3. The Overview as one column of folding sections
+
+Problem: the Overview's cards sit in two columns. The owner wants them stacked, each folding open and shut.
+
+- One column in reading order (`summaries/arrangement.py` `reading_order`: across the two columns, row by row).
+- Each card's title is a button that opens and closes it. A closed card is one row: title, its tags ("Always shown",
+  "Added by the assistant"), and one short line. Several can be open at once. "Expand all / Collapse all" above.
+- A card the chat or "show again" points at opens by itself. Hide, move and "Ask about this card" stay.
+- Mock: `web/mock/pages/PlannedOverviewPage.tsx` and its CSS.
+- After F6 to F8: those replace the section cards with widgets drawn from the chat's answer, so this is built on them.
+  The closed card's short line comes from that answer, e.g. its first sentence.
+- **Owner to decide before building:**
+  1. What starts open: the first card (mock), the three "Always shown" ones, or all of them.
+  2. The stored layout is two columns, and the assistant's layout prompt and the Customize editor work in two columns.
+     Simple first: draw it as one column in reading order and leave storage, prompt and editor as they are. Later, if
+     wanted: one list everywhere.
+
+Not in this plan, raised in the same talk (2026-12-09), no decision yet: during an outline run the chat shows the run
+again (two status lines, then the whole outline). Proposed: one short line and a link to the outline page, and the
+chat does not open by itself when a run starts.
+
 ## Open: chat (C)
 
 What is still open after the chat tool work of 2026-12-04 and 2026-12-05 (on main: 1260856, 1476b40, f858bc5, dc8016a;

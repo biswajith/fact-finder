@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { daysTo, dayLabel } from '../assistant/bids';
 import { useO, type LeftTab } from './ctx';
 import { COUNTS, CRIT_TOTAL, ITEM_TOTAL, cleanTitle, page, sectionNo, type Place } from './data';
+import { splitFor } from './subs';
 import { liveCounts } from './replay';
 import s from './outline.module.css';
 
@@ -65,6 +66,32 @@ function Bar({ title, total, segs }: { title: string; total: number; segs: { pla
   );
 }
 
+/** The sub-sections the outline made: for each split part, its count and a link to each sub-section. While drafting, a part shows once its plan has arrived. */
+function SubSections() {
+  const { live, liveOn, goPlace, goSub } = useO();
+  const split = page.parts.map((p) => ({ p, sp: splitFor(live, liveOn, p) })).filter((x) => x.sp);
+  const total = split.reduce((n, x) => n + x.sp!.subs.length, 0);
+  return (
+    <section className={s.where} aria-label="Sub-sections">
+      <div className={s.barTitle}><b>Sub-sections</b><span>{total}</span></div>
+      <p className={s.muted}>{split.length ? `${split.length} ${liveOn ? 'parts planned so far are' : `of ${page.parts.length} parts are`} split. The buyer's parts stay as they are; sub-sections inside them are the only structure the assistant adds.` : 'No part is split yet: each part is planned first.'}</p>
+      <ul className={s.subSum}>
+        {split.map(({ p, sp }) => (
+          <li key={p.key}>
+            <div className={s.subSumHead}>
+              <button type="button" className={s.textLink} onClick={() => goPlace(p.key)}>{sectionNo(p.key) ? `${sectionNo(p.key)}. ` : ''}{cleanTitle(p.title)}</button>
+              <span>{sp!.subs.length} sub-sections</span>
+            </div>
+            <ul className={s.subSumList} aria-label={`Sub-sections of ${cleanTitle(p.title)}`}>
+              {sp!.subs.map((x) => <li key={x.id}><span>{x.no}</span><button type="button" className={s.textLink} onClick={() => goSub(p.key, x.i)}>{x.title}</button><span>{x.n} {x.n === 1 ? 'item' : 'items'}</span></li>)}
+            </ul>
+          </li>
+        ))}
+      </ul>
+    </section>
+  );
+}
+
 export function Summary() {
   const { liveOn } = useO();
   return (
@@ -76,6 +103,7 @@ export function Summary() {
         <Bar title="Items" total={ITEM_TOTAL} segs={SEGMENTS} />
         <Bar title="Criteria" total={CRIT_TOTAL} segs={liveOn ? [...CRIT, { place: 'notplaced', label: 'Not placed', tone: 'segF' }] : CRIT} />
       </section>
+      <SubSections />
     </div>
   );
 }

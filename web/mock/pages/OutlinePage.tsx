@@ -29,10 +29,12 @@ export function OutlinePage() {
   const [view, setView] = useState<View>(() => (first && partByKey(first) ? { t: 'part', key: first } : { t: 'needs' }));
   const [item, setItem] = useState<string | null>(null);
   const [flash, setFlash] = useState<string | null>(null);
+  const [subFlash, setSubFlash] = useState<{ id: string; n: number } | null>(null);
   const [leftTab, setLeftTab] = useState<LeftTab>('left');
   const [instructions, setInstructions] = useState<Instruction[]>(MOCK_INSTRUCTIONS);
   const [clear, setClear] = useState(false);
   const [composer, setComposer] = useState({ open: false, text: '', nonce: 0 });
+  const [visual, setVisual] = useState(true);
   const [w, setW] = useState('wide');
   const root = useRef<HTMLDivElement>(null);
 
@@ -70,10 +72,19 @@ export function OutlinePage() {
     return () => { window.clearTimeout(t); window.clearTimeout(off); };
   }, [flash, key]);
 
+  // A sub-section jump: the same scroll-and-flash as an item, to the sub-section's block on the part page.
+  const goSub = useCallback((k: string, i: number) => { showBrief({ t: 'part', key: k }); setSubFlash((f) => ({ id: `sub-${k}-${i}`, n: (f?.n ?? 0) + 1 })); }, [showBrief]);
+  useEffect(() => {
+    if (!subFlash) return;
+    const t = window.setTimeout(() => document.getElementById(subFlash.id)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 60);
+    const off = window.setTimeout(() => setSubFlash(null), 2400);
+    return () => { window.clearTimeout(t); window.clearTimeout(off); };
+  }, [subFlash]);
+
   const ctl: Ctl = {
     view, setView: (v) => showBrief(v), mode, setMode, q, setQ, item, openItem: setItem,
     goPlace: (k, label) => showBrief(k === 'whole' ? { t: 'whole' } : { t: 'part', key: k }, label),
-    flash,
+    flash, goSub, subFlash,
     askAbout: (label) => { assistant.askAbout('durham'); assistant.prefill(`Where is ${label} answered in the response outline, and what should the response say?`); },
     leftTab, setLeftTab,
     decided, decide: (l, v) => setDecided((d) => { const n = { ...d }; if (v) n[l] = v; else delete n[l]; return n; }),
@@ -84,6 +95,7 @@ export function OutlinePage() {
     withdraw: (id) => setInstructions((x) => x.map((i) => (i.id === id ? { ...i, state: 'withdrawn' } : i))),
     addInstruction: (words) => setInstructions((x) => [...x, { id: `I${x.length + 1}`, words, state: 'applied', reason: '', changed: 'Mock: the real app makes the outline again; nothing changes here.' }]),
     live, liveOn, has, questions,
+    visual, setVisual,
     replay: { start: startDrafting, partial: rp.partial, dismiss: () => { rp.dismiss(); if (view.t === 'drafting') setView({ t: 'needs' }); } },
     composer, openComposer: (text) => setComposer((c) => ({ open: true, text, nonce: c.nonce + 1 })), closeComposer: () => setComposer((c) => ({ ...c, open: false })),
   };

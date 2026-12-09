@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useAssistant } from '../assistant/AssistantContext';
 import { Cite, Pop, Spark } from '../assistant/ai';
 import { NOT_FOUND, WIDGETS, ALWAYS, isWidget, sectionOf, titleOf, visibleCards, type CardKey, type Overview, type Role } from '../assistant/overviewData';
@@ -60,7 +60,8 @@ function Body({ k }: { k: CardKey }) {
   );
 }
 
-function CardView({ k, o, pos, count, col }: { k: CardKey; o: Overview; pos: number; count: number; col: number }) {
+/** One card of the Overview as an accordion row: the header always shows; the body, the not-found line and the footer only while it is open. */
+function CardView({ k, o, pos, count, open, toggle }: { k: CardKey; o: Overview; pos: number; count: number; open: boolean; toggle: () => void }) {
   const { hideCard, moveCard, prefill, flash } = useAssistant();
   const title = titleOf(k);
   const always = ALWAYS.includes(k);
@@ -69,9 +70,13 @@ function CardView({ k, o, pos, count, col }: { k: CardKey; o: Overview; pos: num
   const s = sectionOf(k);
   const n = isWidget(k) ? WIDGET_FACTS[k] : s?.fact_count ?? 0;
   return (
-    <section className={`${styles.card} ${flash?.key === k ? styles.flash : ''}`} aria-labelledby={`p-${k}`} style={{ animationDelay: `${(pos % 6) * 70 + col * 40}ms` }}>
+    <section className={`${styles.card} ${flash?.key === k ? styles.flash : ''}`} aria-labelledby={`p-${k}`} data-open={open || undefined} style={{ animationDelay: `${(pos % 8) * 50}ms` }}>
       <header className={styles.cardHead}>
-        <h2 id={`p-${k}`} className={styles.h}>{title}</h2>
+        <h2 className={styles.h}>
+          <button type="button" id={`p-${k}`} className={styles.fold} aria-expanded={open} aria-controls={`b-${k}`} onClick={toggle}>
+            <span className={styles.chev} data-open={open || undefined} aria-hidden>▸</span>{title}
+          </button>
+        </h2>
         {added && <span className={styles.badge} title="Made or picked by the assistant for this bid"><Spark size={11} />Added by the assistant</span>}
         {always && <span className={styles.lockHint} title="Gates, Submission and Key dates can't be hidden: missing one costs the most"><svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" aria-hidden><rect x="3" y="7" width="10" height="7" rx="2" /><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2" /></svg>Always shown</span>}
         <span style={{ flex: 1 }} />
@@ -94,30 +99,31 @@ function CardView({ k, o, pos, count, col }: { k: CardKey; o: Overview; pos: num
           )}
         </span>
       </header>
-      <Body k={k} />
-      {nf && <p className={styles.nf}>Not found in what was read: {nf}.</p>}
-      <footer className={styles.foot}>
-        <span>From {n} facts</span><span className={styles.ok}>✓ Checked</span>
-        <span style={{ flex: 1 }} />
-        {s && <Link to={href(FACTS, { cats: s.codes.join(',') })}>Show the facts ({s.fact_count})</Link>}
-      </footer>
+      {!open && <span className={styles.closedMeta}>From {n} facts{nf ? ' · something not found' : ''}</span>}
+      {open && (
+        <div id={`b-${k}`} className={styles.foldBody}>
+          <Body k={k} />
+          {nf && <p className={styles.nf}>Not found in what was read: {nf}.</p>}
+          <footer className={styles.foot}>
+            <span>From {n} facts</span><span className={styles.ok}>✓ Checked</span>
+            <span style={{ flex: 1 }} />
+            {s && <Link to={href(FACTS, { cats: s.codes.join(',') })}>Show the facts ({s.fact_count})</Link>}
+          </footer>
+        </div>
+      )}
     </section>
   );
 }
 
 const PLAN_STEPS = ['Read 3 documents', 'Checked 7 must-knows', 'Picked 9 cards'];
 
-function Skeletons({ cols }: { cols: number }) {
+function Skeletons() {
   return (
-    <div className={styles.cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }} aria-hidden>
-      {Array.from({ length: cols }, (_, c) => (
-        <div key={c} className={styles.col}>
-          {[0, 1].map((i) => (
-            <div key={i} className={styles.skelCard}>
-              <div className={styles.skel} style={{ width: '40%', height: 16 }} />
-              {[90, 75, 82, 60].map((w, j) => <div key={j} className={styles.skel} style={{ width: `${w}%` }} />)}
-            </div>
-          ))}
+    <div className={styles.col} aria-hidden>
+      {[0, 1, 2, 3].map((i) => (
+        <div key={i} className={styles.skelCard}>
+          <div className={styles.skel} style={{ width: '40%', height: 16 }} />
+          {i === 0 && [90, 75, 82, 60].map((w, j) => <div key={j} className={styles.skel} style={{ width: `${w}%` }} />)}
         </div>
       ))}
     </div>
@@ -129,15 +135,12 @@ export function PlannedOverviewPage() {
   const cards = visibleCards(o);
   const hidden = o.standard ? [] : o.hidden;
 
-  const wrap = useRef<HTMLDivElement>(null);
-  const [cols, setCols] = useState(2);
-  useEffect(() => {
-    const el = wrap.current;
-    if (!el) return;
-    const ro = new ResizeObserver(() => setCols(el.clientWidth >= 760 ? 2 : 1));
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
+  // The cards stack in one column as an accordion; the first is open, any number can be open at once.
+  const [open, setOpen] = useState<Set<CardKey>>(() => new Set(cards.slice(0, 1)));
+  const toggle = (k: CardKey) => setOpen((x) => { const n = new Set(x); if (n.has(k)) n.delete(k); else n.add(k); return n; });
+  const allOpen = cards.length > 0 && cards.every((k) => open.has(k));
+  // A card the assistant or "show again" points at opens.
+  useEffect(() => { const k = flash?.key as CardKey | undefined; if (k && cards.includes(k)) setOpen((x) => (x.has(k) ? x : new Set(x).add(k))); }, [flash, cards]);
 
   const [step, setStep] = useState(planSeen ? PLAN_STEPS.length : 0);
   const planning = step < PLAN_STEPS.length;
@@ -148,8 +151,6 @@ export function PlannedOverviewPage() {
   }, [planning, step, setPlanSeen]);
   const replay = () => { setPlanSeen(false); setStep(0); };
 
-  const columns: CardKey[][] = Array.from({ length: cols }, () => []);
-  cards.forEach((k, i) => columns[i % cols].push(k));
   const bullets = bulletsFor(o.role);
 
   return (
@@ -224,17 +225,16 @@ export function PlannedOverviewPage() {
         </div>
       )}
 
-      <div ref={wrap}>
-        {planning ? <Skeletons cols={cols} /> : (
-          <div className={styles.cols} style={{ gridTemplateColumns: `repeat(${cols}, minmax(0, 1fr))` }}>
-            {columns.map((ks, c) => (
-              <div key={c} className={styles.col}>
-                {ks.map((k) => <CardView key={k} k={k} o={o} pos={cards.indexOf(k)} count={cards.length} col={c} />)}
-              </div>
-            ))}
+      {planning ? <Skeletons /> : (
+        <div className={styles.col}>
+          <div className={styles.stackHead}>
+            <span>{cards.length} sections</span>
+            <span style={{ flex: 1 }} />
+            <button type="button" className={styles.btn} onClick={() => setOpen(allOpen ? new Set() : new Set(cards))}>{allOpen ? 'Collapse all' : 'Expand all'}</button>
           </div>
-        )}
-      </div>
+          {cards.map((k, i) => <CardView key={k} k={k} o={o} pos={i} count={cards.length} open={open.has(k)} toggle={() => toggle(k)} />)}
+        </div>
+      )}
 
       <div className={styles.mock}>
         <span>Mock controls</span>

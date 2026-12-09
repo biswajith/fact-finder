@@ -6,6 +6,8 @@ import { useO, type LeftTab } from './ctx';
 import { Instructions } from './Compose';
 import { Needs } from './Needs';
 import { Drafting, Say, Spin } from './Drafting';
+import { VisualDrafting } from './VisualDrafting';
+import { useSplit } from './subs';
 import { fixedOn, fixingOf, itemsOf, lastBeat, noteOf, partPhase } from './replay';
 import { Summary } from './Summary';
 import { headlineOf } from './headlines';
@@ -120,17 +122,52 @@ function PointBlock({ part, pending }: { part: Part; pending?: boolean }) {
   );
 }
 
+/** One group of the items list: a heading and its items. A sub-section's block is what the left list scrolls to. */
+function ItemGroup({ id, no, title, proposed, entries }: { id: string; no?: string; title: string; proposed?: boolean; entries: { item: Item; also: boolean }[] }) {
+  const { subFlash } = useO();
+  return (
+    <section id={id} className={s.subBlock} aria-labelledby={`${id}-h`} data-flash={subFlash?.id === id}>
+      <h3 id={`${id}-h`} className={s.subHead}>{no && <span className={s.subNo}>{no}</span>}{title}{proposed && <Proposed title="Proposed sub-section: not a heading of the buyer's" />}<span className={s.count}>{entries.length}</span></h3>
+      <ul className={s.items}>
+        {entries.map((e) => (e.also
+          ? <li key={e.item.label} className={s.itemLi}><ItemBody item={e.item} extra={<span className={s.alsoAt}><span className={s.muted}>answered at</span> <PlaceLink k={e.item.main} label={e.item.label} /></span>} /></li>
+          : <ItemRow key={e.item.label} item={e.item} />))}
+      </ul>
+      {entries.length === 0 && <p className={s.muted}>No item of this part is listed in it.</p>}
+    </section>
+  );
+}
+
+/** The items a part answers. A split part has them in groups: for the whole part, one block per sub-section, and a last block for any item in neither. */
 function Items({ part, pending }: { part: Part; pending?: boolean }) {
   const [q, setQ] = useState('');
+  const sp = useSplit(part);
   const t = q.trim().toLowerCase();
-  const rows = part.items.filter((i) => !t || i.label.toLowerCase().includes(t) || i.text.toLowerCase().includes(t));
+  const hit = (i: Item) => !t || i.label.toLowerCase().includes(t) || i.text.toLowerCase().includes(t);
+  const rows = part.items.filter(hit);
+  const keep = (es: { item: Item; also: boolean }[]) => es.filter((e) => hit(e.item));
   return (
     <Section title="Items answered here" count={part.items.length} aside={part.items.length > 8 ? <input className={s.mini} type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Filter" aria-label="Filter the items answered here" /> : undefined}>
       {part.items.length === 0 && <p className={s.muted}>{pending ? 'Items appear here as the assistant places them.' : 'No item is answered in full here.'}</p>}
       {part.items.length > 0 && rows.length === 0 && <p className={s.muted}>No item matches.</p>}
-      <ul className={s.items}>{rows.map((i) => <ItemRow key={i.label} item={i} />)}</ul>
+      {sp ? (
+        <>
+          {keep(sp.whole).length > 0 && <ItemGroup id={`whole-${part.key}`} title="For the whole part" entries={keep(sp.whole)} />}
+          {sp.subs.filter((x) => !t || keep(x.entries).length > 0).map((x) => <ItemGroup key={x.id} id={x.id} no={x.no} title={x.title} proposed={x.proposed} entries={keep(x.entries)} />)}
+          {sp.rest.filter(hit).length > 0 && <ItemGroup id={`rest-${part.key}`} title="Not in a sub-section" entries={sp.rest.filter(hit).map((item) => ({ item, also: false }))} />}
+        </>
+      ) : <ul className={s.items}>{rows.map((i) => <ItemRow key={i.label} item={i} />)}</ul>}
     </Section>
   );
+}
+
+/** Under the part header: whether the part is split into sub-sections, and why. */
+function SplitLine({ part }: { part: Part }) {
+  const sp = part.plan.split;
+  const n = sp.subsections.length;
+  if (n === 0 && !sp.reason) return null;
+  if (n === 0) return <p className={s.splitLine} data-none><b>Not split.</b> <More text={sp.reason} n={150} /></p>;
+  return <p className={s.splitLine}><b>Split into {n} sub-section{n === 1 ? '' : 's'}.</b> <More text={sp.reason} n={150} /></p>;
 }
 
 function RiskRow({ text }: { text: string }) {
@@ -178,7 +215,8 @@ function PartBrief({ part, pending }: { part: Part; pending?: boolean }) {
   const { setView } = useO();
   const i = page.parts.findIndex((p) => p.key === part.key);
   const prev = page.parts[i - 1], next = page.parts[i + 1];
-  const sp = part.plan.split;
+  const split = useSplit(part);
+  const alsoLeft = split ? part.also.filter((a) => !split.placed.has(a.label)) : part.also;
   const cs = conflictsOfPart(part.key);
   const no = sectionNo(part.key);
   return (
@@ -201,31 +239,19 @@ function PartBrief({ part, pending }: { part: Part; pending?: boolean }) {
         {part.buyer_words && <blockquote className={s.quote}><span>The buyer's words</span><More text={part.buyer_words} n={150} /></blockquote>}
       </header>
 
+      <SplitLine part={part} />
       <PointBlock part={part} pending={pending} />
       <Items part={part} pending={pending} />
 
-      {part.also.length > 0 && (
-        <Section title="Also mentioned here" count={part.also.length}>
+      {alsoLeft.length > 0 && (
+        <Section title="Also mentioned here" count={alsoLeft.length}>
           <ul className={s.also}>
-            {part.also.map((a) => (
+            {alsoLeft.map((a) => (
               <li key={a.label}><ItemBody item={a} extra={<span className={s.alsoAt}><span className={s.muted}>answered at</span> <PlaceLink k={a.main} label={a.label} /></span>} /></li>
             ))}
           </ul>
         </Section>
       )}
-
-      {!pending && (sp.subsections.length > 0 || sp.at_part_level.length > 0) && (
-        <Section title="Split into" count={sp.subsections.length}>
-          <p className={s.muted}><b>{sp.decision === 'split' ? 'Split' : 'No split'}.</b> <More text={sp.reason} n={150} /></p>
-          {sp.subsections.length > 0 && (
-            <div className={s.subs}>
-              {sp.subsections.map((x) => <div key={x.title} className={s.sub}><div className={s.subTitle}>{x.title}{x.proposed && <Proposed title="Proposed subsection" />}</div><Chips labels={x.labels} /></div>)}
-            </div>
-          )}
-          {sp.at_part_level.length > 0 && <p className={s.meta}><b>Stays at part level</b> <LabelList labels={sp.at_part_level} /></p>}
-        </Section>
-      )}
-      {!pending && sp.subsections.length === 0 && sp.at_part_level.length === 0 && sp.reason && <p className={s.muted}><b>No split.</b> <More text={sp.reason} n={150} /></p>}
 
       {!pending && part.plan.risks.length > 0 && (
         <section className={s.risks} aria-label="Risks" role="note">
@@ -342,9 +368,15 @@ function LeftView() {
   );
 }
 
+/** The progress screen: the visual one or today's text one, by the switch in the mock bar. */
+function Progress() {
+  const { visual } = useO();
+  return visual ? <VisualDrafting /> : <Drafting />;
+}
+
 export function Centre() {
   const { view, live, liveOn, has } = useO();
-  if (view.t === 'drafting') return live.status === 'idle' ? <Needs /> : <Drafting />;
+  if (view.t === 'drafting') return live.status === 'idle' ? <Needs /> : <Progress />;
   if (view.t === 'needs') return <Needs />;
   if (view.t === 'summary') return <Summary />;
   if (view.t === 'instr') return <Instructions />;
@@ -355,7 +387,7 @@ export function Centre() {
   if (!p) return null;
   if (liveOn) {
     // While drafting: a part not sent yet is not here; a part still placing or being written shows what has arrived.
-    if (!live.rows.some((r) => r.key === p.key)) return <Drafting />;
+    if (!live.rows.some((r) => r.key === p.key)) return <Progress />;
     if (partPhase(live, p.key) !== 'ready') {
       const written = !!live.written[p.key];
       const part: Part = { ...p, items: itemsOf(live, p.key), also: [], criteria: p.criteria.filter((c) => has(c.label)), plan_faults: [],
