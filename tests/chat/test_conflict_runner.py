@@ -7,6 +7,10 @@ import json
 
 from chatkit import ScriptedChat, call, make_ledger, with_unit, UNIT
 from ledger_kit import cite, fact
+from test_chat_values import keyed
+
+from fact_extractor.bid import keys as K
+from fact_extractor.bid.conflicts import conflict_json
 
 from fact_extractor.chat import Agent
 from fact_extractor.chat import conflict_runs as cr
@@ -236,3 +240,35 @@ async def test_an_answer_taken_back_while_it_waits_is_cancelled_without_a_model_
     model.go.set()
     await runner.wait_idle()
     assert cr.read(ledger.bid, "run_w2").status == "cancelled" and len(model.chat_calls) == 1  # type: ignore[union-attr]
+
+
+def key_bid(tmp_path):  # type: ignore[no-untyped-def]
+    """A bid with the key conflict of two buyer values (40 and 60 for one key): the options carry `set_value` changes."""
+    facts = [keyed("f_u1", "portal.users", "40"), keyed("f_u2", "portal.users", "60", level=2)]
+    ledger = make_ledger(tmp_path, facts, [conflict_json(c) for c in K.key_conflicts(K.values(facts))])
+    return ledger, next(c for c in ledger.state().conflicts if c["origin"] == "key")
+
+
+async def test_words_that_contradict_the_pick_end_not_applied_before_any_model_call(tmp_path):
+    ledger, c = key_bid(tmp_path)
+    model = ScriptedChat(["APPLIED"])
+    runner = runner_for(ledger, model)
+    answer = answered(ledger, c, [0], "Actually 60 full users is right, use that number.", "run_x")
+    before = len(ledger.log())
+    assert runner.start(ledger.bid, c["id"], answer) == "run_x"
+    assert not runner.busy(ledger.bid)
+    rec = cr.read(ledger.bid, "run_x")
+    assert rec is not None and (rec.status, rec.reason, rec.cost, rec.steps, rec.entries, rec.error) == ("not_applied", "the words contradict the pick", 0.0, [], [], "")
+    assert rec.finished_at and model.chat_calls == [] and len(ledger.log()) == before  # the run wrote nothing and called nothing
+    assert in_force(ledger, answer.choice)  # the answer stands until the customer takes it back
+
+
+async def test_words_that_repeat_the_pick_or_add_a_note_still_run_the_agent(tmp_path):
+    for n, words in enumerate(["Use 40; the other 60 was a draft.", "Please tell the team."]):
+        ledger, c = key_bid(tmp_path / str(n))
+        model = ScriptedChat(["Nothing to change.\nAPPLIED"])
+        runner = runner_for(ledger, model)
+        runner.start(ledger.bid, c["id"], answered(ledger, c, [0], words, f"run_{n}"))
+        await runner.wait_idle()
+        rec = cr.read(ledger.bid, f"run_{n}")
+        assert rec is not None and rec.status == "applied" and len(model.chat_calls) == 1

@@ -19,6 +19,7 @@ from ..bid.manifest import Bid, stamp
 from ..domain.ledger import live_entries
 from ..domain.records import Rec, flag, recs, text
 from ..ledger import Ledger
+from ..ledger.contradict import REASON as CONTRADICTS, contradicts_pick
 from ..ledger.voices import sources
 from . import conflict_runs as cr
 from .agent import Agent
@@ -98,6 +99,12 @@ class ConflictRunner:
         """Queue the run of an answer (the run's ID is `answer.run_id`; the record is saved at once, `queued`) and start it when no
         other run of the bid is going. Returns the run's ID."""
         record = cr.RunRecord(answer.run_id, conflict_id, answer.choice, queued_at=stamp())
+        conflict = self.ledger_of(bid).state().conflict(conflict_id)
+        if conflict is not None and contradicts_pick(conflict, answer.picks, answer.own_words):  # no model call: the words decide it
+            record.status, record.reason, record.started_at, record.finished_at = cr.NOT_APPLIED, CONTRADICTS, stamp(), stamp()
+            cr.save(bid, record)
+            log.info("conflict-run bid=%s conflict=%s run=%s state=not_applied (%s)", bid.bid_id, conflict_id, answer.run_id, CONTRADICTS)
+            return answer.run_id
         cr.save(bid, record)
         st = self._state(bid)
         st.jobs.append(_Job(bid, answer, record))
