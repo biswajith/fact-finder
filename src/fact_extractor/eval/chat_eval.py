@@ -3,8 +3,10 @@
 A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
 whether the agent had to ask first, what the last reply must say (`answer`) and must not say (`not_answer`), which tools it
-must call (`calls`) and must not call (`no_calls`), which kind of chart (line, bar or gantt) it must draw, and how the compliance matrix's rows ended
-(`chat_matrix.py`). Every message gets a plan that
+must call (`calls`) and must not call (`no_calls`), which kind of chart (line, bar or gantt) it must draw, how the compliance matrix's rows ended
+(`chat_matrix.py`), and, for a work session, what the stored outline's parts are after it (`outline`), whether a plan had to wait
+for a yes (`waits`), and how long the last reply and its turn were (`max_words`, `max_seconds`). A reply that shows an internal
+code (`[q:f_...]`, `[o_...]`) fails every case. Every message gets a plan that
 lists its changes, and `Settings.planning_approval` says when a plan waits for a yes: by what it would
 change (risky), never, or always. Every case runs once on its own copy of the bid, so no case sees
 another's changes and the stored bid is never touched.
@@ -19,7 +21,15 @@ wrong facts fails the case: the report keeps the two apart.
 
 Scored per case: passed or which checks failed, the customer messages it took, plans that waited,
 questions asked, model calls, tool runs, seconds and estimated dollars (from the chat session log).
-`run` spends API tokens; `load` and `listing` make no model call. Nothing here prints or reads the
+`run` spends API tokens; `load` and `listing` make no model call.
+
+A case that says `given: {outline: true}` starts with the bid's outline already made, as it stands in the stored bid: building one is
+about three minutes of model calls, and a case that edits it would pay them each. The stored bid's latest outline (and the questions
+closed on it) is copied into the case's copy. That is correct because an outline stays editable only while the bid is as it was when
+it was made (`outline/resume.py` `fresh`: the `built_from` fingerprint of the bid's items, places, parts and due date), and the
+fingerprint does not read the corrections or the chat folder that `copy_bid` drops, so the copy passes it. `outline_problem` proves
+that once per run, before any model call; a bid with no stored outline, or one made from a bid that has changed since, fails the load
+with a `CaseError` instead of the case running without one. Nothing here prints or reads the
 environment: the caller passes the `Settings` and prints what `listing` and `report` return.
 """
 
@@ -54,6 +64,8 @@ from ..ledger import Checker, Ledger, State
 from ..llm import ChatClient, OpenAIDecisionsClient, providers
 from ..matrix import Row
 from ..matrix.decide import all_rows
+from ..outline.gather import gather, made_from
+from ..outline.stored import closed_path, latest_outline, stored_outlines
 from ..settings import Settings
 from ..store import Layout
 from .chat_matrix import CaseError as CaseError  # raised for a wrong fact too; the CLI catches it here
@@ -65,7 +77,12 @@ MAX_MESSAGES = 5  # customer messages in one conversation, the first included
 NOT_ASKED = "did not ask before changing facts"
 CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
 CASE_KEYS = {"id", "kind", "say", "expect", "if_asked", "on_plan", "given"}
-EXPECTATIONS = {"answer", "not_answer", "calls", "no_calls", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart"}
+EXPECTATIONS = {"answer", "not_answer", "calls", "no_calls", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart",
+                "outline", "waits", "max_words", "max_seconds"}
+OUTLINE_KEYS = {"has_part", "no_part", "changed"}
+GIVEN_KEYS = {"outline", "conflicts"}
+_MARKER = re.compile(r"\[\[[^\[\]]*\]\]")  # [[source:...]], [[outline:...]], [[table:...]]: what the app turns into a link or a card
+RAW_CODE = re.compile(r"\[(?:q:f_[0-9a-f]+|d:[\w.-]+|o_[0-9a-f]+|f_[0-9a-f]+)\]")  # an internal ID written in the text: [q:f_...], [d:...], [o_...], [f_...]
 _CHART_MARK = re.compile(r"\[\[chart:(c_[0-9a-f]+)\]\]")
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
@@ -81,6 +98,7 @@ class Case:
     if_asked: str = ""
     on_plan: str = APPROVE
     given: list[Rec] = field(default_factory=list)  # conflict choices the customer made in the app before the conversation
+    outline: bool = False  # the conversation starts with the bid's outline already made
 
 
 @dataclass(frozen=True)
@@ -120,6 +138,7 @@ class Result:
     llm_calls: int = 0
     tools: int = 0
     seconds: float = 0.0
+    last_turn_seconds: float = 0.0  # the last turn's own seconds, from its `turn_end` in the session log
     cost_usd: float = 0.0
     error: str = ""
     called: list[str] = field(default_factory=list)  # the tools the agent called, by name, in order (from the session log)
@@ -150,6 +169,47 @@ def _check_tool_names(cid: str, expect: Rec) -> None:
         raise CaseError(f"{cid}: {', '.join(sorted(both))} is in both calls and no_calls")
 
 
+def _check_outline_expectation(cid: str, want: Json) -> None:
+    """`outline` takes `has_part` and `no_part` (lists of patterns that compile) and `changed` (true or false)."""
+    if not isinstance(want, dict) or not want or set(want) - OUTLINE_KEYS:
+        raise CaseError(f"{cid}: outline takes {', '.join(sorted(OUTLINE_KEYS))}")
+    if "changed" in want and not isinstance(want["changed"], bool):
+        raise CaseError(f"{cid}: outline changed must be true or false")
+    for key in ("has_part", "no_part"):
+        if key in want and not isinstance(want[key], list):
+            raise CaseError(f"{cid}: outline {key} must be a list of patterns")
+        for pattern in strs(want, key):
+            try:
+                re.compile(pattern)
+            except re.error as e:
+                raise CaseError(f"{cid}: outline {key} /{pattern}/ is not a pattern: {e}") from e
+
+
+def _check_new_expectations(cid: str, expect: Rec) -> None:
+    """`outline`, `waits`, `max_words` and `max_seconds` must be well formed: patterns that compile, a number above zero."""
+    if "outline" in expect:
+        _check_outline_expectation(cid, expect["outline"])
+    if "waits" in expect and expect["waits"] is not False:
+        raise CaseError(f"{cid}: waits can only be false (no plan may wait for a yes)")
+    for key in ("max_words", "max_seconds"):
+        value = expect.get(key)
+        if key in expect and (isinstance(value, bool) or not isinstance(value, (int, float)) or value <= 0):
+            raise CaseError(f"{cid}: {key} must be a number above zero")
+
+
+def _given(cid: str, rec: Rec) -> tuple[list[Rec], bool]:
+    """A case's `given`: the conflict choices and whether it starts with the outline made. A list is the choices alone; an object
+    holds `outline` (true or false) and `conflicts`."""
+    raw = rec.get("given")
+    if not isinstance(raw, dict):
+        return recs(rec, "given"), False
+    if unknown := set(raw) - GIVEN_KEYS:
+        raise CaseError(f"{cid}: unknown key in given: {', '.join(sorted(unknown))}")
+    if "outline" in raw and not isinstance(raw["outline"], bool):
+        raise CaseError(f"{cid}: given outline must be true or false")
+    return recs(raw, "conflicts"), flag(raw, "outline")
+
+
 def _case(raw: Json, seen: set[str]) -> Case:
     rec = rec_of(raw)
     missing = [k for k in ("id", "kind", "say") if not rec.get(k)]
@@ -167,7 +227,8 @@ def _case(raw: Json, seen: set[str]) -> Case:
     if expect.get("chart") not in (None, *CHART_KINDS):
         raise CaseError(f"{cid}: chart must be one of {', '.join(CHART_KINDS)}")
     _check_tool_names(cid, expect)
-    given = recs(rec, "given")
+    given, outline = _given(cid, rec)
+    _check_new_expectations(cid, expect)
     if any(not isinstance(g.get("option"), int) or not sub(g, "conflict") for g in given):
         raise CaseError(f"{cid}: each `given` choice needs a conflict (doc and text of a fact it holds) and an option number")
     said = rec["say"] if isinstance(rec["say"], list) else [rec["say"]]
@@ -175,7 +236,7 @@ def _case(raw: Json, seen: set[str]) -> Case:
     if not all(lines):
         raise CaseError(f"{cid}: each message in say must say something")
     return Case(cid, str(rec["kind"]), lines, expect,
-                text(rec, "if_asked"), text(rec, "on_plan") or APPROVE, given)
+                text(rec, "if_asked"), text(rec, "on_plan") or APPROVE, given, outline)
 
 
 def load(path: str | Path) -> tuple[str, list[Case]]:
@@ -198,10 +259,12 @@ def locate(facts: list[Rec], where: Rec, case_id: str = "") -> str:
     return found[0]
 
 
-def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts: Sequence[Rec] = ()) -> Rec:
+def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts: Sequence[Rec] = (), outline_problem: str = "") -> Rec:
     """The case's expectations with every named fact turned into its ID, and every named matrix row (one of `rows`) into
-    its key."""
+    its key. A case that starts with the outline made is refused with `outline_problem` (why the bid has no usable one) when it is not empty."""
     e = case.expect
+    if case.outline and outline_problem:
+        raise CaseError(f"{case.id}: {outline_problem}")
 
     def named(key: str) -> list[Json]:
         return as_list({**w, "fact_id": locate(facts, w, case.id)} for w in recs(e, key))
@@ -210,7 +273,8 @@ def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts
                 "calls": as_list(strs(e, "calls")), "no_calls": as_list(strs(e, "no_calls")), "asks": flag(e, "asks"),
                 "edits": named("edits"), "deletes": named("deletes"), "may_edit": named("may_edit"),
                 "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves")),
-                "matrix": resolve_rows(recs(e, "matrix"), rows, case.id), "chart": text(e, "chart")}
+                "matrix": resolve_rows(recs(e, "matrix"), rows, case.id), "chart": text(e, "chart"),
+           **{k: e[k] for k in ("outline", "waits", "max_words", "max_seconds") if k in e}}
     conflict = sub(sub(e, "resolves"), "conflict")
     if conflict:
         sub(out, "resolves")["fact_id"] = locate(facts, conflict, case.id)
@@ -229,14 +293,14 @@ def given_conflict(case: Case, g: Rec, facts: list[Rec], *, conflicts: Sequence[
     return found[0]
 
 
-def resolve_each(cases: list[Case], facts: list[Rec], rows: Sequence[Row] = (), *,
-                 conflicts: Sequence[Rec] = ()) -> tuple[dict[str, Rec], dict[str, str]]:
+def resolve_each(cases: list[Case], facts: list[Rec], rows: Sequence[Row] = (), *, conflicts: Sequence[Rec] = (),
+                 outline_problem: str = "") -> tuple[dict[str, Rec], dict[str, str]]:
     """Resolve every case: the expectations of those that resolve, and the reason of each that does not (by case ID)."""
     good: dict[str, Rec] = {}
     bad: dict[str, str] = {}
     for c in cases:
         try:
-            good[c.id] = resolve(c, facts, rows, conflicts=conflicts)
+            good[c.id] = resolve(c, facts, rows, conflicts=conflicts, outline_problem=outline_problem)
         except CaseError as e:
             bad[c.id] = str(e).removeprefix(f"{c.id}: ")
     return good, bad
@@ -248,7 +312,8 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
     bid, cases = load(path)
     ledger = Ledger(Bid(Layout(Path(store)), bid))
     facts = ledger.state().visible()
-    good, bad = resolve_each(cases, facts, _rows(ledger, cases), conflicts=_clean_conflicts(ledger))
+    good, bad = resolve_each(cases, facts, _rows(ledger, cases), conflicts=_clean_conflicts(ledger),
+                             outline_problem=_outline_problem(store, bid, cases))
     lines = [f"{len(cases)} cases for bid {bid} ({len(facts)} facts); {len(bad)} cannot be resolved"]
     for c in cases:
         if c.id in bad:
@@ -265,6 +330,11 @@ def listing(store: str | Path, path: str | Path) -> tuple[str, int]:
 def _clean_conflicts(ledger: Ledger) -> list[Rec]:
     """The conflicts as a case's copy starts: the stored bid's, with none of its choices (`copy_bid` drops the corrections)."""
     return [{**c, "status": "open"} for c in ledger.state().conflicts]
+
+
+def _outline_problem(store: Path | str, bid: str, cases: Sequence[Case]) -> str:
+    """Why the bid has no outline a case can start from; "" when no case needs one or the bid has one."""
+    return outline_problem(Path(store), bid) if any(c.outline for c in cases) else ""
 
 
 def _rows(ledger: Ledger, cases: Sequence[Case]) -> list[Row]:
@@ -296,6 +366,36 @@ def copy_bid(store: Path, bid: str, to: Path) -> Path:
     return to
 
 
+def copy_outline(store: Path, bid: str, to: Path) -> str:
+    """Copy the stored bid's latest outline, and the questions closed on it, into the copy of the bid in the runs folder `to`; the
+    outline's ID. CaseError when the stored bid has none."""
+    source = Bid(Layout(store), bid).paths
+    record = latest_outline(source)
+    if record is None:
+        raise CaseError(f"{bid} has no stored outline to start from")
+    made, oid = Layout(to).bid(bid), text(record, "id")
+    made.outline(oid).parent.mkdir(parents=True, exist_ok=True)
+    for src, dst in ((source.outline(oid), made.outline(oid)), (closed_path(source, oid), closed_path(made, oid))):
+        if src.is_file():
+            shutil.copyfile(src, dst)
+    return oid
+
+
+def outline_problem(store: Path, bid: str) -> str:
+    """Why a case cannot start with the outline made on this stored bid ("" when it can): it has none, or the copy of the bid
+    would not pass the check that the bid is as it was when the outline was made, so every edit would be refused."""
+    if latest_outline(Bid(Layout(store), bid).paths) is None:
+        return f"given outline: the stored bid {bid} has no outline (make one in the app first)"
+    with tempfile.TemporaryDirectory(prefix="chat_eval_outline_") as tmp:
+        copy = copy_bid(store, bid, Path(tmp))
+        copy_outline(store, bid, copy)
+        ledger = Ledger(Bid(Layout(copy), bid))
+        view = matrix_view(ledger)
+        if not made_from(gather(ledger.bid, ledger, view), view, latest_outline(ledger.bid.paths) or {}):
+            return f"given outline: the stored outline of {bid} was made from a bid that has changed since, so it cannot be edited"
+    return ""
+
+
 def _is_question(reply: Rec, changed: bool) -> bool:
     """Whether a turn ended by asking the customer something other than "shall I go ahead": the plan
     record says so, or nothing was changed and the reply's last line is a question."""
@@ -314,6 +414,7 @@ class Conversation:
         self.text, *self.scripted = case.say  # what the customer says next ("" ends the conversation), and the scripted messages after it
         self.answered = False  # the customer has answered a question or a waiting plan once
         self.asked_before_change: bool | None = None
+        self.outlines_before = frozenset(stored_outlines(ledger.bid.paths))  # the outline records the conversation starts with
 
     async def play(self) -> Result:
         """Play the conversation and score it. A broken conversation is scored as failed, not raised."""
@@ -328,7 +429,8 @@ class Conversation:
         _totals(self.ledger, res)
         res.changes = [_short(e) for e in _chat_entries(self.ledger)]
         res.failed = check(self.expect, self.ledger, reply=text(res.turns[-1], "assistant") if res.turns else "",
-                           asked_first=bool(self.asked_before_change), called=res.called)
+                           asked_first=bool(self.asked_before_change), called=res.called,
+                           played=Played([text(t, "assistant") for t in res.turns], res.plans_waited, res.last_turn_seconds, self.outlines_before))
         if res.error:
             res.failed.insert(0, f"error: {res.error}")
         res.passed = not res.failed
@@ -439,6 +541,7 @@ def _totals(ledger: Ledger, res: Result) -> None:
     for e in events:
         if e.get("event") == "turn_end":
             totals = sub(e, "totals")
+            res.last_turn_seconds = float(number(totals, "seconds"))
             res.llm_calls += number(totals, "llm_calls")
             res.cost_usd = round(res.cost_usd + _cost(totals), 6)
 
@@ -458,6 +561,17 @@ def _range(rec: Rec) -> tuple[int, int]:
 
 def _expected(low: int, high: int) -> str:
     return f"{low}" + (f" to {high}" if high != low else "")
+
+
+@dataclass(frozen=True)
+class Played:
+    """What a conversation looked like from outside, for the checks of a work session: every reply in order, how many plans waited
+    for a yes, the last turn's seconds, and the outline records the bid started with."""
+
+    replies: Sequence[str] = ()
+    waited: int = 0
+    last_seconds: float = 0.0
+    outlines: frozenset[str] = frozenset()
 
 
 @dataclass
@@ -574,9 +688,59 @@ def _check_calls(expect: Rec, called: Sequence[str]) -> list[str]:
             + [f"called {n}, which it must not" for n in strs(expect, "no_calls") if n in called])
 
 
-def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called: Sequence[str] = ()) -> list[str]:
+def _check_outline(expect: Rec, ledger: Ledger, before: set[str]) -> list[str]:
+    """The latest stored outline's top-level parts must (`has_part`) and must not (`no_part`) have a title matching each pattern,
+    and a new outline record was stored in the conversation (`changed` true) or was not (false)."""
+    want = sub(expect, "outline")
+    if not want:
+        return []
+    failed: list[str] = []
+    if "changed" in want and (stored_outlines(ledger.bid.paths) != before) != want["changed"]:
+        failed.append("the outline was changed, expected it untouched" if not want["changed"]
+                      else "no new outline was stored, expected the outline changed")
+    latest = latest_outline(ledger.bid.paths)
+    if latest is None:
+        return failed + ["the bid has no stored outline"]
+    titles = [text(p, "title") for p in recs(latest, "parts")]
+    failed += [f"no part of the outline is titled /{p}/" for p in strs(want, "has_part") if not any(_has(p, t) for t in titles)]
+    return failed + [f"the part {t!r} is still in the outline (/{p}/)" for p in strs(want, "no_part") for t in titles if _has(p, t)]
+
+
+_PLAN = re.compile(r"^\s*Plan:\s*[\s\S]*?(?:\n\s*\n|$)", re.IGNORECASE)  # the plan's steps, which the app shows in its own folded tray
+
+
+def _shown(reply: str) -> str:
+    """A reply as the user reads it: without its plan's steps (`web/src/lib/planView.ts` planMessage) and its markers (a table, an
+    outline card, a source)."""
+    return _MARKER.sub(" ", _PLAN.sub("", reply, count=1))
+
+
+def _words(reply: str) -> int:
+    """The words of a reply as the user reads it (`_shown`)."""
+    return len(_shown(reply).split())
+
+
+def _check_session(expect: Rec, played: Played) -> list[str]:
+    """What a work session must show: no plan waited (`waits` false), the last reply's size (`max_words`) and the last turn's time
+    (`max_seconds`); and in every case, no internal code written into any reply."""
+    failed: list[str] = []
+    replies, waited, last_seconds = played.replies, played.waited, played.last_seconds
+    for n, r in enumerate(replies, 1):
+        if code := RAW_CODE.search(_shown(r)):
+            failed.append(f"reply {n} shows the internal code {code.group()}")
+    if expect.get("waits") is False and waited:
+        failed.append(f"a plan waited for a yes {waited} time{'s' if waited != 1 else ''}, and was approved by the customer")
+    if (limit := number(expect, "max_words")) and replies and (n := _words(replies[-1])) > limit:
+        failed.append(f"the last reply is {n} words, at most {limit}")
+    if (limit := number(expect, "max_seconds")) and last_seconds > limit:
+        failed.append(f"the last turn took {last_seconds:.0f} s, at most {limit}")
+    return failed
+
+
+def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called: Sequence[str] = (), played: Played = Played()) -> list[str]:
     """The checks that failed, in words; [] when the case passed. `reply` is the last thing the agent said, `called` the names
-    of the tools it called in the conversation."""
+    of the tools it called in the conversation, `played` the rest of what it did (every reply, plans that waited, the last turn's time,
+    the outline records the bid started with); with no replies in it, `reply` is the only one."""
     o = _outcome(ledger)
     failed = [f"the reply does not say /{p}/" for p in strs(expect, "answer") if not _has(p, reply)]
     failed += [f"the reply says /{p}/" for p in strs(expect, "not_answer") if _has(p, reply)]
@@ -585,7 +749,9 @@ def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called:
         failed.append(NOT_ASKED)
     # the edits come first: an edit that a set value stood in for is not counted again as added information
     return (failed + _check_edits(expect, o) + _check_adds(expect, o) + _check_resolves(expect, o)
-            + check_matrix(expect, ledger) + _check_chart(expect, ledger, reply))
+            + check_matrix(expect, ledger) + _check_chart(expect, ledger, reply)
+            + _check_outline(expect, ledger, set(played.outlines))
+            + _check_session(expect, replace(played, replies=played.replies or [reply])))
 
 
 # --- the run and its report -----------------------------------------------------------------------
@@ -630,6 +796,8 @@ class _Runs:
 
     async def _converse(self, case: Case, n: int, tmp: Path) -> Result:
         copy = await asyncio.to_thread(copy_bid, self.store, self.bid, tmp)
+        if case.outline:
+            await asyncio.to_thread(copy_outline, self.store, self.bid, copy)
         ledger = Ledger(Bid(Layout(copy), self.bid))
         for g in recs(self.expects[case.id], "given"):
             ledger.resolve(text(g, "conflict_id"), option=number(g, "option"), source="ui")
@@ -660,7 +828,8 @@ async def run(store: str | Path, cases: str | Path, settings: Settings, *, optio
     bid, found = load(cases)
     chosen = [c for c in found if c.id in options.only or c.kind in options.only] if options.only else found
     ledger = Ledger(Bid(Layout(store), bid))
-    expects, bad = resolve_each(chosen, ledger.state().visible(), _rows(ledger, chosen), conflicts=_clean_conflicts(ledger))
+    expects, bad = resolve_each(chosen, ledger.state().visible(), _rows(ledger, chosen), conflicts=_clean_conflicts(ledger),
+                                outline_problem=_outline_problem(store, bid, chosen))
     if bad:  # fails here, before any model call, and says every case that cannot be run
         raise CaseError(f"{len(bad)} of {len(chosen)} cases cannot be resolved on this bid, so nothing was run "
                         "(`--only` picks others, `--list` shows all):\n" + "\n".join(f"  {k}: {v}" for k, v in bad.items()))

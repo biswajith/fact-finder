@@ -21,7 +21,17 @@
 #   resolves:  {min, max}: conflicts resolved; `conflict` names one by a fact it holds
 #   chart:     line, bar or gantt: the last reply must carry a marker of a stored chart of that kind
 #   asks:      true: the agent must ask, raise a conflict or show a plan that waits before it changes any fact
-# Always checked: no fact is edited or deleted unless `edits`, `deletes` or `may_edit` names it, and
+#   outline:   what the bid's stored outline is after the conversation (top-level parts only, by their title):
+#                has_part: patterns; a part must match each      no_part: patterns; no part may match any
+#                changed:  true: a new outline record was stored in the conversation; false: none was
+#   waits:     false: no plan may have waited for a yes (the runner still approves it, so the case goes on, but it fails)
+#   max_words: the last reply has at most this many words (markers like [[outline:...]] and [[table:...]] are not counted)
+#   max_seconds: the last turn took at most this many seconds (the turn's own time in the session log)
+# given: {outline: true}  the conversation starts with the stored bid's latest outline already made (it is copied into the case's
+#   copy, so the case does not build one: about three minutes). A bid with no stored outline, or one made from a bid that has changed
+#   since, fails the load. Conflict choices go beside it as `conflicts: [...]` (a bare list is the same, without the outline; evals/chat/caldera.yaml).
+# Always checked: no reply shows an internal code written in the text ([q:f_...], [d:...], [o_...], [f_...]; the double-bracket
+#   markers [[source:...]] are links and fine), and no fact is edited or deleted unless `edits`, `deletes` or `may_edit` names it, and
 # nothing is added or resolved unless `adds` or `resolves` allows it.
 
 bid: durham

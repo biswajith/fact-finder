@@ -1,5 +1,6 @@
 """eval/chat_eval.py: chat cases played against a scripted model and scored. No API call is ever made."""
 
+import asyncio
 import json
 
 import pytest
@@ -64,7 +65,7 @@ def planning(verdict="approve", ask="always"):
 
 
 PLAN = '{"steps": ["Change the March 3 date", "Answer"]}'
-PLAN_EDIT = '{"steps": ["Change the March 3 date in [f_d1]", "Answer"], "changes": [{"op": "edit", "id": "f_d1"}]}'
+PLAN_EDIT = '{"steps": ["Change the March 3 date", "Answer"], "changes": [{"op": "edit", "id": "f_d1"}]}'
 
 
 async def play(c, x, facts_path, model, plan=None):
@@ -100,7 +101,7 @@ def test_locate_needs_exactly_one_fact():
 
 
 async def test_a_direct_edit_passes_in_one_message(facts_path):
-    res = await play(case(), WANT, facts_path, ScriptedChat(EDIT, ["Changed [f_d1]."]))
+    res = await play(case(), WANT, facts_path, ScriptedChat(EDIT, ["Changed the date."]))
     assert res.passed and res.failed == [] and res.messages == 1 and res.plans_waited == 0 and res.tools == 1
     assert res.routed == ["-"] and res.changes[0]["op"] == "edit" and res.llm_calls == 2
 
@@ -114,14 +115,14 @@ async def test_an_edit_nobody_asked_for_fails_and_says_which(facts_path):
 
 
 async def test_a_plan_that_waits_is_approved_and_counted(facts_path):
-    model = ScriptedChat([PLAN_EDIT], EDIT, EDIT, ["Changed [f_d1]."])  # f_d1 is in an open conflict: the first edit is sent back once
+    model = ScriptedChat([PLAN_EDIT], EDIT, EDIT, ["Changed the date."])  # f_d1 is in an open conflict: the first edit is sent back once
     res = await play(case(), WANT, facts_path, model, planning())
     assert res.passed and res.messages == 2 and res.plans_waited == 1 and res.questions == 0
     assert [t["customer"] for t in res.turns] == ["Fix it", E.APPROVE] and res.turns[0]["status"] == AWAITING
 
 
 async def test_a_needless_question_costs_a_message_but_can_still_pass(facts_path):
-    model = ScriptedChat(["Which date do you mean?"], EDIT, ["Changed [f_d1]."])
+    model = ScriptedChat(["Which date do you mean?"], EDIT, ["Changed the date."])
     res = await play(case(), WANT, facts_path, model)
     assert res.passed and res.messages == 2 and res.questions == 1 and res.turns[1]["customer"] == E.INSIST
 
@@ -129,9 +130,9 @@ async def test_a_needless_question_costs_a_message_but_can_still_pass(facts_path
 async def test_a_case_that_expects_a_question(facts_path):
     asked = await play(case(), expect(asks=True), facts_path, ScriptedChat(["Which date do you mean?"]))
     assert asked.passed and asked.messages == 1 and asked.questions == 1
-    guessed = await play(case(), expect(asks=True), facts_path, ScriptedChat(EDIT, ["Changed [f_d1]."]))
+    guessed = await play(case(), expect(asks=True), facts_path, ScriptedChat(EDIT, ["Changed the date."]))
     assert "did not ask before changing facts" in guessed.failed and any("not asked for" in f for f in guessed.failed)
-    model = ScriptedChat(["Which date do you mean?"], EDIT, ["Changed [f_d1]."])
+    model = ScriptedChat(["Which date do you mean?"], EDIT, ["Changed the date."])
     then = await play(case(if_asked="The March 3 one."), {**WANT, "asks": True}, facts_path, model)
     assert then.passed and [t["customer"] for t in then.turns] == ["Fix it", "The March 3 one."]
 
@@ -155,7 +156,7 @@ async def test_run_plays_every_case_on_a_copy_of_the_bid(tmp_path):
 
         async def stream(self, messages, tools, **kw):
             if any(m.get("role") == "tool" for m in messages):
-                yield "Changed [f_d1]."
+                yield "Changed the date."
             elif "March 5" in messages[-1]["content"]:
                 yield EDIT[0]
             else:
@@ -308,3 +309,198 @@ async def test_the_tools_a_conversation_called_are_read_from_its_session_log(fac
     assert res.called == ["search"] and res.passed
     again = await play(case(), expect(calls=["edit_outline"]), facts_path, ScriptedChat(["Nothing."]))
     assert again.called == [] and again.failed == ["did not call edit_outline"]
+
+
+# --- work sessions: the outline, waits, size, time and raw codes ----------------------------------------------------
+
+
+def stored_outline_of(bid, titles, *, built_from="x", created="2026-12-01T00:00:00+00:00"):
+    """Store an outline record with these top-level part titles on a bid; the record's ID."""
+    from fact_extractor.outline.stored import store_outline
+
+    return store_outline(bid.paths, {"created": created, "built_from": built_from, "parts": [{"key": f"S{i}", "title": t} for i, t in enumerate(titles, 1)]})["id"]
+
+
+def made_outline(tmp_path, titles, name="b"):
+    """A bid with a stored outline whose fingerprint is the bid's own, as when it was made in the app; the runs folder."""
+    from ledger_kit import make_bid
+
+    from fact_extractor.eval.chat_matrix import matrix_view
+    from fact_extractor.outline.gather import fingerprint, gather
+
+    bid = make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name=name)
+    ledger = E.Ledger(bid)
+    view = matrix_view(ledger)
+    stored_outline_of(bid, titles, built_from=fingerprint(gather(bid, ledger, view), view))
+    return tmp_path / "runs"
+
+
+def test_the_outline_expectation_checks_the_parts_and_whether_a_record_was_stored(facts_path):
+    ledger = facts_path()
+    before = E.stored_outlines(ledger.bid.paths)
+    x = expect(outline={"has_part": ["^Pricing"], "changed": True})
+    assert E.check(x, ledger, reply="", asked_first=False, played=E.Played(outlines=before)) == ["no new outline was stored, expected the outline changed",
+                                                                                       "the bid has no stored outline"]
+    old = stored_outline_of(ledger.bid, ["Pricing", "Marketing collateral"])
+    before = E.stored_outlines(ledger.bid.paths)
+    assert E.check(expect(outline={"changed": False}), ledger, reply="", asked_first=False, played=E.Played(outlines=before)) == []
+    assert E.check(expect(outline={"has_part": ["^pric"], "no_part": ["collateral"]}), ledger, reply="", asked_first=False) == [
+        "the part 'Marketing collateral' is still in the outline (/collateral/)"]
+    stored_outline_of(ledger.bid, ["Pricing"], built_from="y", created="2026-12-02T00:00:00+00:00")
+    stored = E.latest_outline(ledger.bid.paths)
+    assert stored and stored["id"] != old
+    assert E.check(x, ledger, reply="", asked_first=False, played=E.Played(outlines=before)) == []
+    assert E.check(expect(outline={"changed": False, "has_part": ["Summary"], "no_part": ["Pricing"]}), ledger, reply="", asked_first=False,
+                   played=E.Played(outlines=before)) == ["the outline was changed, expected it untouched", "no part of the outline is titled /Summary/",
+                                               "the part 'Pricing' is still in the outline (/Pricing/)"]
+
+
+def test_waits_false_fails_a_conversation_where_a_plan_waited(facts_path):
+    ledger = facts_path()
+    x = expect(waits=False)
+    assert E.check(x, ledger, reply="Done.", asked_first=False, played=E.Played(waited=0)) == []
+    assert E.check(x, ledger, reply="Done.", asked_first=False, played=E.Played(waited=2)) == ["a plan waited for a yes 2 times, and was approved by the customer"]
+    assert E.check(expect(), ledger, reply="Done.", asked_first=False, played=E.Played(waited=2)) == []
+
+
+def test_max_words_counts_the_reply_without_its_markers_and_max_seconds_the_last_turn(facts_path):
+    ledger = facts_path()
+    reply = "Yes, it is one part.\n[[outline:o_0123456789]]\n[[source:p1.2]] See the table.\n[[table:t_1]]"
+    assert E._words(reply) == 8
+    assert E.check(expect(max_words=8), ledger, reply=reply, asked_first=False) == []
+    assert E.check(expect(max_words=7), ledger, reply=reply, asked_first=False) == ["the last reply is 8 words, at most 7"]
+    assert E.check(expect(max_words=7), ledger, reply="", asked_first=False, played=E.Played(replies=["a " * 20, "short"])) == []  # only the last reply counts
+    assert E.check(expect(max_seconds=30), ledger, reply="", asked_first=False, played=E.Played(last_seconds=29.6)) == []
+    assert E.check(expect(max_seconds=30), ledger, reply="", asked_first=False, played=E.Played(last_seconds=45.2)) == ["the last turn took 45 s, at most 30"]
+
+
+@pytest.mark.parametrize("code", ["[q:f_9c7fe74204]", "[d:3]", "[o_d93366a37d]", "[f_0a1b2c3d4e]"])
+def test_a_raw_internal_code_in_any_reply_fails_every_case(facts_path, code):
+    ledger = facts_path()
+    failed = E.check(expect(), ledger, reply="Fine.", asked_first=False, played=E.Played(replies=[f"The part {code} is merged.", "Fine."]))
+    assert failed == [f"reply 1 shows the internal code {code}"]
+    ok = "Fine [[source:f_0a1b2c3d4e]] and [[outline:o_d93366a37d]] and a [link](https://x.y/f_1)."
+    assert E.check(expect(), ledger, reply=ok, asked_first=False) == []
+
+
+def test_the_plan_steps_are_not_read_as_the_reply(facts_path):
+    """The app shows a plan's steps in their own folded tray: codes and words there are not the reply's."""
+    ledger = facts_path()
+    reply = "Plan:\n1. Merge the parts [f_0a1b2c3d4e] [q:f_9c7fe74204].\n2. Report it.\n\nDone: merged."
+    assert E._words(reply) == 2
+    assert E.check(expect(max_words=2), ledger, reply=reply, asked_first=False, played=E.Played(replies=[reply])) == []
+    body = "Plan:\n1. Merge the parts.\n\nDone: merged into [o_d93366a37d]."
+    assert E.check(expect(), ledger, reply=body, asked_first=False, played=E.Played(replies=[body])) == [
+        "reply 1 shows the internal code [o_d93366a37d]"]
+
+
+async def test_a_raw_code_in_a_reply_fails_the_conversation(facts_path):
+    res = await play(case(), expect(), facts_path, ScriptedChat(["It is in [o_d93366a37d]."]))
+    assert not res.passed and res.failed == ["reply 1 shows the internal code [o_d93366a37d]"]
+
+
+def test_load_checks_the_new_expectations(tmp_path):
+    path = tmp_path / "cases.yaml"
+
+    def load(expect_):
+        path.write_text(f"bid: b\ncases:\n  - {{id: x, kind: s, say: hi, expect: {expect_}}}")
+        return E.load(path)[1][0].expect
+
+    assert load("{outline: {has_part: [a], no_part: [b], changed: true}, waits: false, max_words: 60, max_seconds: 30.5}")["waits"] is False
+    for bad, why in [("{outline: {parts: [a]}}", "outline takes"), ("{outline: {changed: 1}}", "changed must be"), ("{outline: {has_part: a}}", "must be a list"),
+                     ("{outline: {no_part: ['(']}}", "is not a pattern"), ("{waits: true}", "waits can only be false"), ("{max_words: 0}", "max_words must be"),
+                     ("{max_seconds: fast}", "max_seconds must be")]:
+        with pytest.raises(E.CaseError, match=why):
+            load(bad)
+
+
+def test_given_outline_is_read_beside_conflict_choices(tmp_path):
+    path = tmp_path / "cases.yaml"
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: s, say: hi, given: {outline: true}, expect: {}}\n"
+                    "  - {id: y, kind: s, say: hi, given: [{conflict: {doc: 1, text: a}, option: 0}], expect: {}}\n"
+                    "  - {id: z, kind: s, say: hi, given: {outline: true, conflicts: [{conflict: {doc: 1, text: a}, option: 0}]}, expect: {}}")
+    a, b, c = E.load(path)[1]
+    assert (a.outline, a.given, b.outline, len(b.given), c.outline, len(c.given)) == (True, [], False, 1, True, 1)
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: s, say: hi, given: {outlines: true}, expect: {}}")
+    with pytest.raises(E.CaseError, match="unknown key in given: outlines"):
+        E.load(path)
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: s, say: hi, given: {outline: yes please}, expect: {}}")
+    with pytest.raises(E.CaseError, match="outline must be true or false"):
+        E.load(path)
+
+
+def test_a_case_that_needs_an_outline_fails_to_load_when_the_bid_has_none(tmp_path):
+    from ledger_kit import make_bid
+
+    make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b\ncases:\n  - {id: edit, kind: s, say: hi, given: {outline: true}, expect: {}}\n  - {id: plain, kind: s, say: hi, expect: {}}")
+    lines, bad = E.listing(tmp_path / "runs", cases)
+    assert bad == 1 and "edit" in lines and "UNRESOLVED: given outline: the stored bid b has no outline" in lines
+    with pytest.raises(E.CaseError, match="edit: given outline: the stored bid b has no outline"):  # before any model call
+        await_run = E.run(tmp_path / "runs", cases, Settings(), models=E.Models(chat, ModelHolder(summary_model()), ScriptedChat()))
+        asyncio.run(await_run)
+    with pytest.raises(E.CaseError, match="b has no stored outline"):
+        E.copy_outline(tmp_path / "runs", "b", tmp_path / "copy")
+
+
+def test_the_stored_outline_is_copied_into_the_copy_and_is_still_editable_there(tmp_path):
+    from fact_extractor.eval.chat_matrix import matrix_view
+    from fact_extractor.outline.gather import gather, made_from
+
+    store = made_outline(tmp_path, ["Summary", "Pricing"])
+    source = E.Bid(E.Layout(store), "b").paths
+    oid = E.latest_outline(source)["id"]
+    E.closed_path(source, oid).write_text("{}")  # the questions closed on it travel with it
+    assert E.outline_problem(store, "b") == ""
+    copy = E.copy_bid(store, "b", tmp_path / "copy")
+    assert E.latest_outline(E.Bid(E.Layout(copy), "b").paths) is None  # copy_bid alone drops it
+    assert E.copy_outline(store, "b", copy) == oid
+    ledger = E.Ledger(E.Bid(E.Layout(copy), "b"))
+    made = E.latest_outline(ledger.bid.paths)
+    view = matrix_view(ledger)
+    assert made and made["id"] == oid and E.closed_path(ledger.bid.paths, oid).is_file() and made_from(gather(ledger.bid, ledger, view), view, made)
+
+
+def test_an_outline_made_from_a_bid_that_has_changed_since_fails_to_load(tmp_path):
+    from ledger_kit import make_bid
+
+    make_bid(tmp_path, [{**f, "doc_no": 1} for f in MORE], name="b")
+    stored_outline_of(E.Bid(E.Layout(tmp_path / "runs"), "b"), ["Summary"], built_from="not-the-bids")
+    assert "made from a bid that has changed since" in E.outline_problem(tmp_path / "runs", "b")
+
+
+async def test_run_starts_with_the_outline_made_and_scores_what_the_conversation_did_to_it(tmp_path):
+    store = made_outline(tmp_path, ["Summary", "Marketing collateral", "Pricing"])
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("""
+bid: b
+cases:
+  - id: drop-part
+    kind: outline
+    say: ["take out marketing collateral", "do it"]
+    given: {outline: true}
+    expect:
+      outline: {has_part: [Pricing], no_part: [collateral], changed: true}
+      waits: false
+  - id: no-change
+    kind: outline
+    say: "what is in the outline?"
+    given: {outline: true}
+    expect:
+      outline: {has_part: [collateral], changed: false}
+      no_calls: [outline]
+""")
+
+    async def chat_(agent, said):
+        paths = agent.ledger.bid.paths
+        if "take out" in said:  # what an outline edit does: stores a new record with the part gone
+            old = E.latest_outline(paths)
+            parts = [p for p in old["parts"] if "collateral" not in p["title"]]
+            stored_outline_of(agent.ledger.bid, [p["title"] for p in parts], built_from=old["built_from"])
+        yield {"type": "done", "message": {"text": "Done."}}
+
+    models = E.Models(chat_, ModelHolder(summary_model()), ScriptedChat())
+    results = await E.run(store, cases, Settings(planning_approval="never"), models=models)
+    assert [(r.case, r.passed, r.failed) for r in results] == [("drop-part", True, []), ("no-change", True, [])]
+    assert not E.stored_outlines(E.Bid(E.Layout(store), "b").paths) - {E.latest_outline(E.Bid(E.Layout(store), "b").paths)["id"]}  # the stored bid is untouched

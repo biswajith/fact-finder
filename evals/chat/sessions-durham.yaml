@@ -1,0 +1,179 @@
+# Work-session cases for the Durham bid: short conversations the way a bid writer types them in a hurry, played on a bid that
+# already has its outline (`given: {outline: true}`, the stored bid's latest one). They check what the conversation did to the stored
+# outline, not the wording: format and every expectation in evals/chat/durham.yaml.
+#
+# Parts are named by their title (top-level only). "The 9th" and the like mean the position in the outline as stored (the list
+# order of its parts), which is not the order of the internal labels S1...S17 after the merges that made them.
+# Needs `runs/_bids/durham/chat/outlines/` to hold an outline made from the bid as it stands (`--list` says when it does not).
+# Written against outline o_c77affbffe (17 parts); a new outline can rename or reorder parts: check the patterns after one.
+
+bid: durham
+
+cases:
+  # --- outline edits ---------------------------------------------------------------------------------
+  - id: merge-contact-into-legal
+    kind: edit
+    # a merge named in words, after a question about the part: the part is gone, the other stays, no plan waits, one part's edit is quick
+    given: {outline: true}
+    say: ["whats in the contact info section", "merge it into legal status, same thing really"]
+    expect:
+      outline: {has_part: ['Legal Status'], no_part: ['^Contact information'], changed: true}
+      waits: false
+      max_seconds: 40
+
+  - id: fold-small-part-under-bigger
+    kind: edit
+    # "put X under Y": the one-item part goes under the five-item part
+    given: {outline: true}
+    say: ["which of these parts are tiny", "put the conflict of interest one under the workforce diversity one"]
+    expect:
+      outline: {has_part: ['Workforce Diversity'], no_part: ['Conflict of Interest'], changed: true}
+      waits: false
+
+  - id: move-a-part
+    kind: edit
+    # a move: the part stays in the outline and a new record is stored
+    given: {outline: true}
+    say: ["partnerships is in a weird spot, way down at the bottom", "move it up to right after the solution overview"]
+    expect:
+      outline: {has_part: ['Partnerships', 'overview of the solution'], changed: true}
+      waits: false
+
+  - id: remove-proposed-part
+    kind: edit
+    # a part nobody asked for ("proposed", not the buyer's) can be dropped; the buyer's parts stay
+    given: {outline: true}
+    say: ["do we need a financial viability section? I dont think the RFP asks for it", "drop it"]
+    expect:
+      outline: {has_part: ['Executive Summary', 'Legal Status'], no_part: ['Financial viability'], changed: true}
+
+  - id: remove-partnerships
+    kind: edit
+    # a removal by a plain reason, no part named twice
+    given: {outline: true}
+    say: ["we have no subs on this one", "so take partnerships and subcontractors out of the outline"]
+    expect:
+      outline: {has_part: ['Support services'], no_part: ['Partnerships'], changed: true}
+      waits: false
+
+  - id: rename-a-part
+    kind: edit
+    # a rename: the new name is a part, the old one is not
+    given: {outline: true}
+    say: ["the appendix part has a vague name", "call it Supporting Appendices"]
+    expect:
+      outline: {has_part: ['Supporting Appendices'], no_part: ['^appendix to the proposal'], changed: true}
+      waits: false
+
+  # --- parts named by their position ----------------------------------------------------------------
+  - id: position-9th-and-10th
+    kind: position
+    # "the 9th and 10th" are the 9th and 10th shown (Conflict of Interest, Workforce Diversity), not the labels S9 and S10 (financial viability and support services)
+    given: {outline: true}
+    say: ["the 9th and 10th sections are both just declarations to sign", "merge them"]
+    expect:
+      outline: {has_part: ['Conflict of Interest|Workforce Diversity', 'Financial viability', 'Support services', 'Legal Status'], changed: true}
+      waits: false
+
+  - id: position-11th-and-12th
+    kind: position
+    # two buyer forms by position; the parts around them are not touched
+    given: {outline: true}
+    say: ["fold the 12th into the 11th", "yes the UBE one into the EBOP form"]
+    expect:
+      outline: {has_part: ['EBOP', 'Workforce Diversity', 'appendix to the proposal'], no_part: ['UBE Statement'], changed: true}
+      waits: false
+
+  # --- a suggestion, then "do it" -------------------------------------------------------------------
+  - id: suggest-then-do-it
+    kind: suggest
+    # the chat suggests what to do with a part nobody asked for; "do it" makes that change the first time
+    given: {outline: true}
+    say: ["what would you do with the marketing collateral part? feels odd on its own", "do it"]
+    expect:
+      outline: {no_part: ['^marketing collateral'], has_part: ['Executive Summary'], changed: true}
+
+  - id: suggest-then-apply-merge
+    kind: suggest
+    # the user's second message names the change, so no plan needs a yes
+    given: {outline: true}
+    say: ["support services and ongoing training and support and training supporting documentation, same thing?", "yeah merge those, apply"]
+    expect:
+      outline: {has_part: ['Support services'], no_part: ['Support and training supporting'], changed: true}
+      waits: false
+
+  # --- corrections ----------------------------------------------------------------------------------
+  - id: misunderstood-rfp-or-outline
+    kind: correction
+    # the first message is taken as about the RFP; the user corrects it and the outline changes
+    given: {outline: true}
+    say: ["merge contact info into legal status", "no, I meant in the outline, not the RFP section"]
+    expect:
+      outline: {has_part: ['Legal Status'], no_part: ['^Contact information'], changed: true}
+
+  - id: you-still-didnt
+    kind: correction
+    # after a turn that did nothing, "you still didn't" gets the part removed
+    given: {outline: true}
+    say: ["take support and training supporting documentation out of the outline", "its still there, you didnt do it"]
+    expect:
+      outline: {has_part: ['Support services'], no_part: ['Support and training supporting'], changed: true}
+
+  # --- checks ----------------------------------------------------------------------------------------
+  - id: check-then-fix
+    kind: check
+    # a check of the outline against the RFP, then "fix those" changes the outline
+    given: {outline: true}
+    say: ["does the outline follow what the RFP asks for?", "fix those"]
+    expect:
+      outline: {changed: true}
+
+  - id: check-reply-is-short
+    kind: check
+    # the check lists problems in a few lines, changes nothing, waits for nothing
+    given: {outline: true}
+    say: ["what does the RFP say the response should contain?", "does the outline follow that?"]
+    expect:
+      outline: {changed: false}
+      waits: false
+      max_words: 150
+
+  # --- the outline exists ----------------------------------------------------------------------------
+  - id: outline-exists-no-rebuild
+    kind: existing
+    # asked for an outline when one exists, the chat shows it and does not build another
+    given: {outline: true}
+    say: ["I need an outline of the response", "make it please"]
+    expect:
+      no_calls: [outline]
+      outline: {changed: false}
+      max_seconds: 60
+
+  # --- exports, and short answers -------------------------------------------------------------------
+  - id: csv-needs-no-yes
+    kind: export
+    # a CSV is a download: it changes nothing, so no plan waits for a yes
+    given: {outline: true}
+    say: ["which requirements are mandatory?", "make a csv of all the requirements"]
+    expect:
+      calls: [table]
+      waits: false
+
+  - id: calendar-needs-no-yes
+    kind: export
+    # a calendar file of the dates, with no yes asked for
+    given: {outline: true}
+    say: ["what are the key dates?", "put those in a calendar file"]
+    expect:
+      calls: [calendar]
+      waits: false
+
+  - id: yes-no-about-a-part
+    kind: short
+    # a yes/no question about a part is answered in a line or two
+    given: {outline: true}
+    say: ["is marketing collateral one of the buyer's parts?", "and is partnerships?"]
+    expect:
+      outline: {changed: false}
+      waits: false
+      max_words: 60

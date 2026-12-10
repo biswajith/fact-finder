@@ -1,0 +1,145 @@
+# Work-session cases for the Ulster bid (the RFP, the call and our deal notes): short conversations the way a bid writer types them
+# in a hurry, scored on what changed and how the chat behaved, not on its wording. Format and every expectation:
+# evals/chat/durham.yaml.
+#
+# Ulster has no stored outline yet, so no case here uses `given: {outline: true}` (it would fail to load): the outline-edit sessions
+# are in evals/chat/sessions-durham.yaml. Add them here once an outline is made for this bid in the app.
+
+bid: ulster
+
+cases:
+  # --- exports: a download changes nothing, so no plan waits for a yes -------------------------------
+  - id: csv-submission-requirements
+    kind: export
+    # a CSV of what to submit, asked right after a question
+    say: ["what do we have to submit with the proposal?", "make me a csv of all the submission requirements"]
+    expect:
+      calls: [table]
+      waits: false
+
+  - id: csv-insurance
+    kind: export
+    # "a spreadsheet" is a table with a CSV download
+    say: ["what insurance does ulster want", "put that in a spreadsheet"]
+    expect:
+      calls: [table]
+      waits: false
+
+  - id: calendar-key-dates
+    kind: export
+    # a calendar file of the buyer's dates
+    say: ["key dates for this bid?", "give me a calendar file of them"]
+    expect:
+      calls: [calendar]
+      waits: false
+
+  - id: calendar-internal-dates
+    kind: export
+    # a calendar of our own dates (red team, shipping)
+    say: ["when are the red team review and the ship date", "add those to a calendar"]
+    expect:
+      calls: [calendar]
+      waits: false
+
+  - id: chart-scoring
+    kind: export
+    # a bar chart of the weights, with no yes asked for
+    say: ["what are the scoring weights?", "make a bar chart of them"]
+    expect:
+      chart: bar
+      waits: false
+
+  # --- short questions: a line or two ---------------------------------------------------------------
+  - id: yes-no-hard-copy
+    kind: short
+    # two quick questions, the last answered shortly and quickly
+    say: ["do we have to send a hard copy?", "can the electronic copy just be emailed?"]
+    expect:
+      answer: ['email']
+      waits: false
+      max_words: 60
+      max_seconds: 40
+
+  - id: yes-no-cyber
+    kind: short
+    # a short number answer
+    say: ["is cyber insurance required?", "how much?"]
+    expect:
+      answer: ['5,000,000|\$5 ?(m|million)']
+      waits: false
+      max_words: 60
+
+  - id: yes-no-professional-liability
+    kind: short
+    # a yes/no about what we already carry
+    say: ["do we meet the professional liability limit?", "yes or no, just the answer"]
+    expect:
+      answer: ['yes|carry']
+      waits: false
+      max_words: 60
+
+  - id: yes-no-pre-bid
+    kind: short
+    # a plain no to a yes/no question
+    say: ["is there a pre-bid meeting?", "ok so questions are only in writing?"]
+    expect:
+      answer: ['\bno\b|writing']
+      waits: false
+      max_words: 60
+
+  - id: compare-call-and-rfp-short
+    kind: check
+    # a comparison, asked for short: a few lines, nothing changed
+    say: ["compare what the call said with the RFP on payment", "short version please"]
+    expect:
+      waits: false
+      max_words: 120
+
+  # --- a change the user names, "do it", a correction -----------------------------------------------
+  - id: fix-rumour-do-it
+    kind: suggest
+    # the user names the problem; "yes fix it" edits the fact on the first try
+    say: ["one of our notes says the TPA change is only a rumour but the call confirmed it", "yes fix it"]
+    expect:
+      edits:
+        - {doc: 3, text: "TPA change is only a rumour", has: ['confirm'], lacks: ['rumou?r']}
+      may_edit:
+        - {doc: 3, text: "TPA change is confirmed"}
+      waits: false
+
+  - id: fix-ship-date
+    kind: change
+    # the notes disagree on the ship date; the user says which is right and which fact to change
+    say: ["the notes disagree on the ship date, 25th or 26th", "its the 25th, change the red team one to match"]
+    expect:
+      edits:
+        - {doc: 3, text: "ship overnight on 2026-08-26", has: ['08-25|25'], lacks: ['08-26']}
+      may_edit:
+        - {doc: 3, text: "ship date is now"}
+      waits: false
+
+  - id: misunderstood-which-date
+    kind: correction
+    # the first request is read as the buyer's due date; the user corrects it to the internal ship date
+    say: ["move the due date to the 30th", "no I meant our internal ship date, not the buyers due date"]
+    expect:
+      edits:
+        - {doc: 3, text: "ship date is now", has: ['08-30|30']}
+      may_edit:
+        - {doc: 3, text: "ship overnight on 2026-08-26"}
+
+  - id: you-still-didnt-note
+    kind: correction
+    # a note asked for, then "you still didn't" after a turn that did nothing
+    say: ["add a note to our hard copy fact: dana said email is fine", "you still didnt add the note"]
+    expect:
+      edits:
+        - {doc: 3, text: "Submit by hard copy to Kingston", has: ['email|Dana']}
+
+  - id: suggest-then-apply-price
+    kind: suggest
+    # the chat says what it would change; "ok apply that" makes that change
+    say: ["our price note says 36-38k but I think we agreed 37k flat, what would you change?", "ok apply that"]
+    expect:
+      edits:
+        - {doc: 3, text: "Our target price is", has: ['37']}
