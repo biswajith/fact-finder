@@ -184,6 +184,84 @@ Answered 2026-12-10:
 - Before the stage 2 re-run: about 15 blind work-session cases, written by an agent that has not seen this session or the
   fixes, run once. 2 and 3 still open.
 
+## 8. Stage 3 in detail (written 2026-12-10, waiting for approval)
+
+### 8.1 What the runs showed
+
+Baseline (before stage 2, one run): Durham work sessions 5/18, Ulster 10/15. Blind cases after stage 2 (one run): Durham 7/10,
+Ulster 4/6. What stage 2 cannot fix, seen on both sets:
+
+- An outline request becomes an edit of the buyer's text: four times ("merge contact info into legal status", "call it
+  Supporting Appendices", "drop the Financial viability part" edited four RFP requirements). The planner had looked up facts;
+  the outline was not in front of it.
+- A correction stacks a new change on the wrong one: "Sorry, I meant the 3rd one" merged part 3 into the part the chat had
+  just renamed by mistake, instead of putting the name back.
+- Named changes wait for a yes because the planner writes an `assumed` line even when the customer said exactly what to do.
+  An outline edit lists no fact changes, so `assumed` is the only reason it waits.
+- Downloads skip the wait by a word match on the plan's steps (stage 2, a stop-gap).
+
+### 8.2 The changes
+
+1. **What is on screen (code).** A note built by code, added to every turn's messages after the bid state, when the
+   conversation has shown an outline: its ID, its parts numbered as on screen, and what the last turn changed (from the
+   code-built "what changed", 9.31). No model call. Same for the last table, calendar or chart the conversation produced (ID and
+   title only).
+2. **The message kind (prompt + code).** `propose_plan` gets a required field `kind`: question, do, correction, check, file.
+   The planner already reads the message; this is one field more, no new call. Code uses it:
+   - do / correction with nothing assumed: waits only for the reasons in 3 below, so a named outline edit runs at once
+     (owner decision 1);
+   - file, with no listed changes: never waits. Replaces the word match of stage 2, which is deleted;
+   - question: as today (the fast path, 9.26);
+   - check: as today for now; its short shape is stage 4.
+3. **Buyer text always waits (code).** `why_ask` adds "it changes the buyer's own text" for any edit or delete of a fact from
+   a buyer document, one fact included (owner decision). Records of what someone said keep waiting as today. More than one
+   fact or matrix row no longer waits by itself when the kind is do and nothing is assumed.
+4. **Corrections undo first (prompt).** The note in 1 lists the last turn's changes; the rules say a correction puts those
+   back before doing what was meant.
+
+Not in stage 3: "put X under Y" leaving an empty part (an outline editor matter, noted for later); reply length (stage 4).
+
+### 8.3 The exact wording to approve
+
+New prompt file `prompts/plan-on-screen.md` (the note of 1; code fills the braces):
+
+> On screen in this conversation: the outline {outline_id}. Its parts, numbered as the customer sees them:
+> {parts}
+> When the customer names a part by its number ("part 4", "section 4", "the 4th one") or its title, they mean this outline, not
+> a section of the buyer's documents: change it with edit_outline and leave the buyer's facts as they are.
+> {last_turn}
+
+with `{last_turn}`, only when the last turn changed something:
+
+> Your last turn changed: {changes}. If the customer says that was wrong or not what they meant, put it back first, then do
+> what they meant.
+
+New field of `propose_plan` (in `chat/args.py`):
+
+> kind: what the customer's latest message is. question: asks for information. do: tells you to make a change, in words that
+> say what and where. correction: says your last turn got it wrong or did not do what they asked. check: asks whether
+> something is right or complete. file: asks for a table, calendar, chart or file to download.
+
+One sentence added to `prompts/plan-rules.md`:
+
+> When the customer's words say what to change and where, plan exactly that and leave assumed empty; never read an
+> instruction as a request for an explanation.
+
+Code-side reason text (not a prompt): "it changes the buyer's own text".
+
+### 8.4 How it is measured
+
+One run each, said to be noisy; a flip is looked at, not re-run:
+
+- the 33 work-session cases and the 16 blind cases (about $0.80);
+- the old chat eval, before and after on the same day (`durham.yaml`). Today 14 of its 48 cases cannot run: the Durham bid
+  in `runs` holds only the RFP now (no call or notes documents), and no store has Caldera. So the old-eval check covers 34
+  cases. Restoring Durham's other documents would bring back the 14 (owner's call);
+- the bar: no do/correction case needs a second message to get its change; no old-eval case that passed before fails
+  after without a reason that is not stage 3.
+
+Build order: 3 (code only) first, then 1, then 2 and 4 together, one builder at a time, each committed before the next.
+
 ## Details (for the builder)
 
 - Evidence: `runs/_bids/durham/chat/s_cab25a508376.jsonl`; outlines in `runs/_bids/durham/chat/outlines/`. The editor's
