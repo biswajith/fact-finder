@@ -184,7 +184,7 @@ Answered 2026-12-10:
 - Before the stage 2 re-run: about 15 blind work-session cases, written by an agent that has not seen this session or the
   fixes, run once. 2 and 3 still open.
 
-## 8. Stage 3 in detail (written 2026-12-10, waiting for approval)
+## 8. Stage 3 in detail (written and approved 2026-12-10; built b97e13a)
 
 ### 8.1 What the runs showed
 
@@ -271,6 +271,33 @@ the last stage. Stage 3's set, fixed before its results, 12 cases at about $0.15
   misunderstood-rfp-or-outline, csv-needs-no-yes;
 - blind Durham: bd-drop-proposed, bd-rename-then-correct, bd-merge-by-position (passed before: must still pass);
 - Ulster: fix-ship-date, csv-insurance (work sessions), bu-correct-before-delete (blind).
+
+### 8.5 Stage 3 result and stage 3b (2026-12-10)
+
+The 12 targeted cases, one run: 7/12 (the same 12 passed 1/12 before stage 2: the Durham work sessions in the baseline, the
+others after stage 2). What failed, from the logs:
+
+- A question first, then a command ("move it up", "call it X"): the command is judged as revising the waiting plan, and a
+  revised plan always waits again, whatever `why_ask` says.
+- A question that changes nothing waits when the planner guessed what was meant.
+- The note of 8.2 item 1 needs the conversation to have shown the outline. When the bid has one but this chat has not shown
+  it, "drop the Financial viability part" deleted four RFP requirements (the buyer-text wait held; the scripted user said yes).
+- A named change to one of our own notes still waits (records always waited).
+
+Owner answers, 2026-12-10 (stage 3b):
+
+1. A revised plan waits only when a new plan would (`why_ask`). Code only.
+2. A plan of kind question that lists no changes does not wait for an assumption: it answers and says its guess in the reply
+   ("Taking this to mean ...").
+3. When the bid has an outline the conversation has not shown, a second note (approved wording, verbatim):
+   > The bid has an outline, {outline_id}, not shown in this conversation yet. Its parts:
+   > {parts}
+   > When the customer names a part by number or title that is in this list, they most likely mean this outline: check it
+   > with get_outline before changing any of the buyer's facts.
+4. A named change (kind do or correction, nothing assumed) to one record of what someone said runs without a yes; more than
+   one record, or any with an assumption, still waits. Buyer text still always waits.
+
+Measured on the same 12 cases, one run, about $0.15.
 
 ## Details (for the builder)
 
