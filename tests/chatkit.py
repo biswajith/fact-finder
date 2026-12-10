@@ -5,9 +5,8 @@ from __future__ import annotations
 import json
 from datetime import datetime, timedelta, timezone
 from collections.abc import AsyncIterator, Sequence
-from pathlib import Path
 
-from ledger_kit import MORE, cite_all, make_bid
+from ledger_kit import cite_all
 
 from fact_extractor.chat import Agent, Planning, chat
 from fact_extractor.chat.ctx import Ctx
@@ -57,12 +56,6 @@ def call(name: str, cid: str = "call_1", **args: object) -> ToolCall:
 
 def types(events: list[Rec]) -> list[str]:
     return [str(e["type"]) for e in events]
-
-
-def make_ledger(tmp_path: Path, facts: list[Rec] | None = None, conflicts: list[Rec] | None = None,
-                documents: list[Rec] | None = None) -> Ledger:
-    """The ledger of a bid whose build is `facts` (MORE when not given)."""
-    return Ledger(make_bid(tmp_path, MORE if facts is None else facts, conflicts, documents=documents))
 
 
 UNIT = "d1:p1.1"

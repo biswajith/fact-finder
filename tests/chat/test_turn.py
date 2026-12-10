@@ -1,7 +1,8 @@
 """The turn as a state machine: one test for each transition of `turn.TRANSITIONS`, by the trace of stages a turn went through."""
 
 import pytest
-from chatkit import JSON_PLAN, NO_COMPOSE, ScriptedChat, call, make_ledger, planning, summaries
+from chatkit import JSON_PLAN, NO_COMPOSE, ScriptedChat, call, planning, summaries
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import Agent

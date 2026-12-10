@@ -4,7 +4,8 @@ from the ledger, so it matches the Changes page, and it is never sent to the mod
 import json
 
 import pytest
-from chatkit import UNIT, ScriptedChat, ctx_of, with_unit, call, events_of, make_ledger, planning, run_chat, summaries
+from chatkit import UNIT, ScriptedChat, ctx_of, with_unit, call, events_of, planning, run_chat, summaries
+from ledger_kit import make_ledger
 from test_chat_plan import records_ws
 
 from fact_extractor.chat import ChatStore

@@ -4,10 +4,11 @@ import json
 
 import pytest
 from chatkit import (
-    JSON_PLAN, SHOWN, FakeDecisions, StubJudge, ScriptedChat, call, ctx_of, decisions_client, events_of, make_ledger, planning, run_chat, summaries,
+    JSON_PLAN, SHOWN, FakeDecisions, StubJudge, ScriptedChat, call, ctx_of, decisions_client, events_of, planning, run_chat, summaries,
     types,
     verdict,
 )
+from ledger_kit import make_ledger
 
 from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
 from fact_extractor.chat import plan as P
@@ -828,7 +829,8 @@ async def test_with_a_compose_step_an_answer_after_the_send_back_is_cut_and_the_
 
 
 def test_a_text_plan_logs_the_change_it_leaves_out(tmp_path):
-    from chatkit import ctx_of, make_ledger, summaries
+    from chatkit import ctx_of, summaries
+    from ledger_kit import make_ledger
 
     from fact_extractor.chat.log import TurnLog
     from fact_extractor.chat.tools_plan import plan_changes

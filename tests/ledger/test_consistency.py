@@ -1,7 +1,8 @@
 """Added facts are checked against existing ones (consistency.py). No API call is ever made."""
 
 import pytest
-from chatkit import NO_COMPOSE, UNIT, with_unit, ScriptedChat, call, events_of, make_ledger, summaries, types
+from chatkit import NO_COMPOSE, UNIT, with_unit, ScriptedChat, call, events_of, summaries, types
+from ledger_kit import make_ledger
 
 from fact_extractor.chat import Agent, chat
 from fact_extractor.chat.search import related_facts

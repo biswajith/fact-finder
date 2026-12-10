@@ -3,7 +3,8 @@ the model what it left behind (DECISIONS 8.3). No model is called."""
 
 
 import pytest
-from chatkit import ctx_of, make_ledger, summaries, use
+from chatkit import ctx_of, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.bid import keys as K

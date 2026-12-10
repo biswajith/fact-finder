@@ -4,7 +4,8 @@ embedder is a stand-in that puts words of one meaning on one axis; no model is c
 import re
 
 import pytest
-from chatkit import ctx_of, make_ledger, summaries, use
+from chatkit import ctx_of, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat.search import Query, load_corpus, ranked

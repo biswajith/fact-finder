@@ -4,7 +4,8 @@ scripted; no model is called."""
 
 import json
 
-from chatkit import ScriptedChat, call, events_of, make_ledger, planning, run_chat, summaries
+from chatkit import ScriptedChat, call, events_of, planning, run_chat, summaries
+from ledger_kit import make_ledger
 
 from fact_extractor.chat.ctx import Proposal
 from fact_extractor.chat.fastpath import answers_now, read_in_full

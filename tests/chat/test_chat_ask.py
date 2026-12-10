@@ -4,7 +4,8 @@ Every check has its own error; code writes every label; an Ambiguous refusal alw
 import json
 
 import pytest
-from chatkit import JSON_PLAN, NO_COMPOSE, ScriptedChat, call, ctx_of, events_of, make_ledger, planning, run_chat, summaries, use
+from chatkit import JSON_PLAN, NO_COMPOSE, ScriptedChat, call, ctx_of, events_of, planning, run_chat, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import Agent, ChatStore, chat

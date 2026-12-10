@@ -1,7 +1,8 @@
 """The chat's chart tool and the [[chart:ID]] line (DECISIONS 9.37). No model is called."""
 
 import pytest
-from chatkit import ScriptedChat, call, ctx_of, make_ledger, run_chat, summaries, use
+from chatkit import ScriptedChat, call, ctx_of, run_chat, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat.blocks import clean_blocks

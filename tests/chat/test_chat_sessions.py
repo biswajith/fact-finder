@@ -3,7 +3,8 @@
 import json
 
 import pytest
-from chatkit import ScriptedChat, make_ledger, run_chat, summaries
+from chatkit import ScriptedChat, run_chat, summaries
+from ledger_kit import make_ledger
 
 from fact_extractor.chat import ChatStore
 from fact_extractor.ledger import NotFound

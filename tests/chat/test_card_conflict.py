@@ -7,7 +7,8 @@ import sys
 from pathlib import Path
 
 from cardkit import CardChat, agent_of, runner_over
-from chatkit import call, make_ledger
+from chatkit import call
+from ledger_kit import make_ledger
 from ledger_kit import MORE
 
 from fact_extractor.chat.conflict_runner import ConflictRunner, choice_of

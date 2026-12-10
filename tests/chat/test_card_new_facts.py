@@ -5,7 +5,7 @@ import asyncio
 from dataclasses import replace
 
 from cardkit import CardChat, agent_of
-from chatkit import make_ledger
+from ledger_kit import make_ledger
 from ledger_kit import MORE
 
 from fact_extractor.chat import card_new_facts as nf

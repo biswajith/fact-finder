@@ -1,7 +1,7 @@
 """Storing a built outline under an ID worked out from it. No model is called."""
 
 import pytest
-from chatkit import make_ledger
+from ledger_kit import make_ledger
 
 from fact_extractor.outline.stored import (ID, close_question, closed_path, closed_questions, latest_outline, outline_id, store_outline,
                                            stored_outline, stored_outlines)

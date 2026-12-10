@@ -2,7 +2,8 @@
 plan that says nothing was found. Plain data, no model."""
 
 import pytest
-from chatkit import ctx_of, make_ledger, summaries, use
+from chatkit import ctx_of, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import FACTS
 
 from fact_extractor.chat import contents as CT

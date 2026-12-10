@@ -1,6 +1,6 @@
 """The [[outline:ID]] line of an answer is kept only for an outline the bid has stored. No model is called."""
 
-from chatkit import make_ledger
+from ledger_kit import make_ledger
 
 from fact_extractor.chat.blocks import clean_blocks
 from fact_extractor.outline.stored import store_outline

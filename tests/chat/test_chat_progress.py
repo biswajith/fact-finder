@@ -3,7 +3,8 @@
 import asyncio
 
 import pytest
-from chatkit import ScriptedChat, call, make_ledger, run_chat, summaries, types
+from chatkit import ScriptedChat, call, run_chat, summaries, types
+from ledger_kit import make_ledger
 
 from fact_extractor.chat.args import Args
 from fact_extractor.chat.errors import ToolError

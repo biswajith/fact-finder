@@ -1,7 +1,8 @@
 """The question's parts (chat/breakdown.py, DECISIONS 9.25): a new question is broken into what its answer is made of, and
 the parts are searched before the planner's first lookup. The chat model is scripted; no model is called."""
 
-from chatkit import JSON_PLAN, ScriptedChat, make_ledger, planning, run_chat, summaries
+from chatkit import JSON_PLAN, ScriptedChat, planning, run_chat, summaries
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import ChatStore

@@ -2,7 +2,8 @@
 
 import json
 
-from chatkit import make_ledger, use
+from chatkit import use
+from ledger_kit import make_ledger
 from chatkit import ctx_of
 from ledger_kit import cite, fact
 

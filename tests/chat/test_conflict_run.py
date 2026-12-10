@@ -6,7 +6,8 @@ import sys
 from pathlib import Path
 
 import pytest
-from chatkit import NO_COMPOSE, ScriptedChat, call, ctx_of, make_ledger, summaries, use
+from chatkit import NO_COMPOSE, ScriptedChat, call, ctx_of, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.bid.conflicts import conflict_json

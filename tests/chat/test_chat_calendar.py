@@ -2,7 +2,8 @@
 
 import pytest
 from apikit import client, create_app, make_services, settings_for
-from chatkit import ctx_of, make_ledger, summaries, use
+from chatkit import ctx_of, summaries, use
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat.args import CalendarArgs

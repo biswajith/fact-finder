@@ -4,7 +4,8 @@ import asyncio
 import json
 
 import pytest
-from chatkit import NO_COMPOSE, ScriptedChat, call, make_ledger
+from chatkit import NO_COMPOSE, ScriptedChat, call
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import Agent, ChatStore

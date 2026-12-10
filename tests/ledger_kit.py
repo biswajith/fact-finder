@@ -54,5 +54,7 @@ def make_bid(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = N
     return bid
 
 
-def make_ledger(tmp_path: Path, facts: list[dict], conflicts: list[dict] | None = None, checker: Checker | None = None) -> Ledger:
-    return Ledger(make_bid(tmp_path, facts, conflicts), checker)
+def make_ledger(tmp_path: Path, facts: list[dict] | None = None, conflicts: list[dict] | None = None, *,
+                documents: list[dict] | None = None, checker: Checker | None = None) -> Ledger:
+    """The ledger of a bid whose build is `facts` (MORE when not given)."""
+    return Ledger(make_bid(tmp_path, MORE if facts is None else facts, conflicts, documents=documents), checker)

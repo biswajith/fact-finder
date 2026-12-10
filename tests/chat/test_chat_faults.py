@@ -8,7 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outline"))
 
-from chatkit import ScriptedChat, call, events_of, make_ledger, planning, run_chat, summaries  # noqa: E402
+from chatkit import ScriptedChat, call, events_of, planning, run_chat, summaries  # noqa: E402
+from ledger_kit import make_ledger  # noqa: E402
 from test_chat_outline_edit import WORDS, stored_plain  # noqa: E402
 from test_chat_plan import records_ws  # noqa: E402
 

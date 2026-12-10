@@ -5,7 +5,8 @@ model is scripted."""
 import asyncio
 import json
 
-from chatkit import ScriptedChat, call, make_ledger, with_unit, UNIT
+from chatkit import ScriptedChat, call, with_unit, UNIT
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 from test_chat_values import keyed
 

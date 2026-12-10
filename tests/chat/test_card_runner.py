@@ -6,7 +6,7 @@ import logging
 
 import pytest
 from cardkit import ANSWER, CardChat, agent_of, runner_over
-from chatkit import make_ledger
+from ledger_kit import make_ledger
 from ledger_kit import MORE
 
 from fact_extractor.chat.card_runner import CardRunner, log_to_stderr

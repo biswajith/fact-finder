@@ -2,7 +2,8 @@
 what the fact that replaced it needs looked up, and that search runs before the planner goes on. The chat model is scripted;
 no model is called."""
 
-from chatkit import JSON_PLAN, ScriptedChat, call, make_ledger, planning, run_chat, summaries
+from chatkit import JSON_PLAN, ScriptedChat, call, planning, run_chat, summaries
+from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import ChatStore

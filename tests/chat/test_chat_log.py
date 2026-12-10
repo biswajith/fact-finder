@@ -1,7 +1,8 @@
 """The events of a chat turn and their costs. No model is called."""
 
 import pytest
-from chatkit import JSON_PLAN, FakeDecisions, ScriptedChat, call, decisions_client, make_ledger, run_chat, summaries, verdict
+from chatkit import JSON_PLAN, FakeDecisions, ScriptedChat, call, decisions_client, run_chat, summaries, verdict
+from ledger_kit import make_ledger
 
 from fact_extractor.chat import AWAITING, ChatStore, Judge, Planning
 from fact_extractor.llm import ChatUsage

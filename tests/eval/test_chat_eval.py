@@ -6,7 +6,7 @@ import json
 import pytest
 from chatkit import NO_COMPOSE, ScriptedChat, call, summary_model
 from ledger_kit import MORE
-from chatkit import make_ledger
+from ledger_kit import make_ledger
 
 from fact_extractor.eval import chat_eval as E
 from fact_extractor.chat import AWAITING, Planning, chat
