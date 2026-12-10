@@ -1,3 +1,5 @@
+Archived 2026-12-10: built 2026-12-08; the current description is in DECISIONS 9.50, 10.11, 10.12, 14.15 to 14.18 and docs/WEB_UI.md.
+
 # Chat on the Bids page, and an Overview the agent lays out: plan
 
 > **Built 2026-12-08** (commits 3a4205c backend, 2312913 frontend; DECISIONS 9.50, 10.11, 10.12, 14.15 to 14.18). Where the build differs from this plan: the Bids-page chat is **read only in every case** (the "one bid may change facts" option was not taken); there is **no owner or scope** (no users); the briefing is **built by code** from stored data, and the "What matters today" bullets are **not built**; the card statuses are the narrow "usable" rule of 10.12, and the "Not found in what was read" lines, the must-know checklist and the closed stated field are **not built**; the chat's name for a bid is "narrative proposal". Wording of the new prompts awaits review.

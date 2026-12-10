@@ -16,7 +16,7 @@ import styles from './WidgetsPage.module.css';
 
 type Open = { kind: 'add' } | { kind: 'edit'; id: string } | { kind: 'save'; id: string } | null;
 
-/** The Overview, every card a widget (docs/overview-widgets-proposal.md). */
+/** The Overview, every card a widget (docs/archive/overview-widgets-proposal.md). */
 export function WidgetsPage() {
   const w = useWidgets();
   const { query, go } = useRoute();

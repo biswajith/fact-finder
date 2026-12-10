@@ -457,7 +457,6 @@ Docs:
 
 - [P7.3] `docs/AGENTS.md` says `FACT_EXTRACTOR_MODEL` is for "everything but the Decisions questions"; add the embedding
   call on chat search. (check: RULES is there now)
-- [P7.9] `docs/deepeval-plan.md`: the header says the matrix branch has not merged (plan item 40 archives it).
 - [P7.10] `docs/compliance-matrix-proposal.md` says the v3 code is "set aside in `git stash`" and has the "code built so far"
   table of v3: mark it as design history; the stash drop is an owner command in plan item 40.
 - [P7.13] `examples/multi-doc/KEY.md` links `docs/multi-document-design.html`, which is in `docs/archive/` now.

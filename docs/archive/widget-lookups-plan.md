@@ -1,3 +1,5 @@
+Archived 2026-12-10: replaced by the Overview cards (F8); the current description is DECISIONS 10.13 to 10.16.
+
 > Replaced by F8 (Overview cards, 2026-12-09): see DECISIONS 10.13 to 10.16. The text below is the old design.
 
 # Plan: make a widget the way the chat answers

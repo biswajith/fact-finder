@@ -1,3 +1,5 @@
+Archived 2026-12-10: a snapshot from 2026-12-04, before the Overview cards were replaced; the current description is README.md, docs/WEB_UI.md and docs/CHAT.md.
+
 # Presentation notes: fact-extractor
 
 Notes for walking a leader through the app. Each part: how it works in plain words, then the questions you'll likely

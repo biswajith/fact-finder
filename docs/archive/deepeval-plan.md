@@ -1,3 +1,5 @@
+Archived 2026-12-10: not adopted; DeepEval was removed (DECISIONS 12.13), evaluation uses the unit label set (docs/unit-labels.md).
+
 # Plan: run every eval under DeepEval
 
 Written 2026-12-01, reviewed against the code the same day. Not started. Built against `main` (10da633), not

@@ -1,4 +1,4 @@
-/** Overview widgets (docs/overview-widgets-proposal.md), as the mock plays them. A definition says what a widget is; an
+/** Overview widgets (docs/archive/overview-widgets-proposal.md), as the mock plays them. A definition says what a widget is; an
  *  instance is what the model wrote for one bid. Nothing here calls a model: the content is written out below, and a widget
  *  described by the reader is filled from the facts its scope selects. */
 import { allFacts, factById, sections, type Fact, type SummaryRow } from '../durham';

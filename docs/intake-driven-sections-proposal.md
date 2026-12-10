@@ -270,4 +270,4 @@ prompt fixtures change with it.
 - The chat reads sections in `chat/tools_read.py`.
 - Document types: `playbooks/*.md` (`codes:` line); COMPETITOR and ACTION are only in `deal-notes.md`.
 - Changes page for addenda: DECISIONS 14.8, `docs/archive/document-changes-plan.md`.
-- Widgets: `docs/overview-widgets-proposal.md`, DECISIONS 14.12.
+- Widgets: `docs/archive/overview-widgets-proposal.md`, DECISIONS 14.12.
