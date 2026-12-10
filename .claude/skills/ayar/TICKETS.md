@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:325-326` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:341-342` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -206,7 +206,7 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 1. Read `status`, `error` and `result` per document in `bid.json`.
 2. **`failed`.** The `error` is the cause, as it was raised
-   (`src/fact_extractor/bid/process.py:315-316` `status="failed"`). One failed document does not stop the others (D 7.26).
+   (`src/fact_extractor/bid/process.py:331-332` `status="failed"`). One failed document does not stop the others (D 7.26).
    - "interrupted: the server stopped while this document was being read; read it again": the server stopped or
      restarted mid-read (a `--reload` restart on a code change counts), and the next start released the document
      (`src/fact_extractor/bid/manifest.py:264` `INTERRUPTED = `). The app recovered as built. The cause is the stop:
@@ -217,7 +217,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    - Any other message, such as a Python error: **APP: bug.** Owner: by the message (`read`, `extract`, `bid`).
    - A model call that fails does **not** fail the document. A rate limit, an API error or a timeout marks that call
      `failed` in `report.json` and its units get one vote fewer (D 2.13). Look in `failed_calls` and the call's `log`.
-3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:322` `status="extracting"`),
+3. **`extracting`.** Written when a read starts (`src/fact_extractor/bid/process.py:338` `status="extracting"`),
    replaced when it ends, and released at the next server start. So `extracting` on disk means one of three things.
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.

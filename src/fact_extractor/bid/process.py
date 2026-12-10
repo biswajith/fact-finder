@@ -35,7 +35,7 @@ from .manifest import Bid, BidDocument, Manifest
 from .roles import PurposeReader, Roles
 from .order import authority, issue_order
 from .steps import Listener, StepEvent
-from .stored import Stored, stored_of
+from .stored import Stored, stored_of, used_elsewhere
 
 @dataclass(frozen=True)
 class Options:
@@ -143,18 +143,32 @@ def known_keys(bid: Bid, no: int) -> dict[str, str]:
     return out
 
 
+def earlier_files(bid: Bid, m: Manifest, doc: BidDocument) -> Rec:
+    """The documents RELATE reads `doc` against now, each with the SHA-256 of its file: an answer made against other files
+    (another bid's documents of the same names) is stale."""
+    shas = {x.doc_id: x.sha256 for x in m.documents}
+    return {e.doc.doc_id: shas.get(e.doc.doc_id, "") for e in earlier_documents(bid, m, doc)}
+
+
+def _stale(rel: Rec, want: Rec) -> bool:
+    files = rel.get("against_sha256")
+    if isinstance(files, dict):
+        return files != want
+    have = rel.get("against")  # stored before the files were kept: compared by document ID, as then
+    return not isinstance(have, list) or set(strs({"v": have}, "v")) != set(want)
+
+
 def needs_relate(bid: Bid, m: Manifest | None = None) -> list[int]:
-    """The numbers of the extracted documents whose stored RELATE answers were made against other documents than the
-    documents now before them in the bid, of any type (a document was added that sorts before them)."""
+    """The numbers of the extracted documents whose stored RELATE answers were made against other documents, or other
+    files of the same names, than the documents now before them in the bid, of any type (a document was added that sorts
+    before them)."""
     m = m or bid.manifest()
     out = []
     for d in m.documents:
         s = stored_of(bid.layout, d)
         if s is None or "RELATE" not in playbooks.load(d.playbook).calls:
             continue
-        have = s.relations().get("against")
-        want = [e.doc.doc_id for e in earlier_documents(bid, m, d)]
-        if not isinstance(have, list) or set(strs({"v": have}, "v")) != set(want):
+        if _stale(s.relations(), earlier_files(bid, m, d)):
             out.append(d.no)
     return out
 
@@ -218,7 +232,9 @@ class Reader:
         buyer = {e.no for e in m.documents if authority(e) == "buyer"}
         settled = relate.settle_held(held, [e for e in earlier if e.no in buyer])
         job = relate.Relating(tagged, d.no, pb, earlier, refs, settled, only, stored)
-        return await relate.relate(job, self.client, config_for(pb, self.opts))
+        out = await relate.relate(job, self.client, config_for(pb, self.opts))
+        out["against_sha256"] = earlier_files(self.bid, m, d)
+        return out
 
     def _previous(self, d: BidDocument, pb: playbooks.Playbook) -> Stored | None:
         """The stored result of the version a reissued RFP replaces; None for any other document, or when that version
@@ -354,6 +370,26 @@ class Reader:
         self._say(no, "save", "done")
         return saved
 
+    def _keep_related(self, d: BidDocument, found: Stored, *, facts: list[Rec], report: Rec, rel: Rec) -> None:
+        """Store what RELATE answered again. A result another bid also names is left as it is: this bid gets its own copy
+        with the new answers (a new result, which its manifest then names), so one bid's documents never change another's."""
+        meta = read_json_or(found.paths.meta, {})
+        head: Rec = meta if isinstance(meta, dict) else {}
+        if not used_elsewhere(self.bid, d):
+            write_json(found.paths.facts, as_list(facts))
+            write_json(found.paths.report, report)
+            write_json(found.paths.relations, rel)
+            write_json(found.paths.meta, {**head, "facts": len(facts)})
+            return
+        documents: dict[str, Json] = {"units": as_list(found.unit_rows()), "labels": as_list(found.labels()),
+                                      "facts": as_list(facts), "report": report, "relations": rel}
+        if found.alignment():
+            documents["alignment"] = found.alignment()
+        key = ResultKey(d.doc_id, d.sha256, text(head, "version"))
+        saved = self.store.save(key, meta={**head, "facts": len(facts), "copied_from": d.result}, documents=documents,
+                                source=(d.file_name, self.bid.data(d)))
+        self._mark(d.no, result=saved.result_id)
+
     async def relate_again(self, no: int, *, only_incomplete: bool = False) -> None:
         """Run RELATE again for an extracted document and rewrite its `relations.json`, its Q facts for held references and
         the report's `relate_calls`. The labels, statements and checks are kept. With `only_incomplete`, only the units the
@@ -375,11 +411,7 @@ class Reader:
         calls = rel.pop("calls")
         report["relate_calls"] = [*items(report, "relate_calls"), *(calls if isinstance(calls, list) else [])] if only_incomplete else calls
         facts = _with_held_q(rel, tagged, facts, report=report, pb=pb)
-        write_json(found.paths.facts, as_list(facts))
-        write_json(found.paths.report, report)
-        write_json(found.paths.relations, rel)
-        meta = read_json_or(found.paths.meta, {})
-        write_json(found.paths.meta, {**(meta if isinstance(meta, dict) else {}), "facts": len(facts)})
+        self._keep_related(d, found, facts=facts, report=report, rel=rel)
         self._say(no, "relate", "done", detail=f"{len(only or [])} units asked again" if only_incomplete
                   else f"{len(items(rel, 'units'))} units, {len(items(rel, 'incomplete'))} left out")
 
@@ -475,5 +507,5 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     return facts
 
 
-__all__ = ["Options", "Reader", "config_for", "earlier_documents", "holds_section_refs", "incomplete_relations", "known_keys", "needs_relate",
+__all__ = ["Options", "Reader", "config_for", "earlier_documents", "earlier_files", "holds_section_refs", "incomplete_relations", "known_keys", "needs_relate",
            "read_voices", "settle", "suggest_speakers"]

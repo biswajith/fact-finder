@@ -65,3 +65,18 @@ def units_by_no(bid: Bid) -> Callable[[int], Sequence[Unit]]:
             seen[no] = list(tagged.anchors.values()) if tagged is not None else []
         return seen[no]
     return get
+
+
+def used_elsewhere(bid: Bid, doc: BidDocument) -> bool:
+    """Whether another bid names the stored result of `doc`: a reading is reused by every bid that holds the same file, so a
+    change to it must not be written in place."""
+    for other in bid.layout.bid_ids():
+        if other == bid.bid_id:
+            continue
+        try:
+            docs = Bid(bid.layout, other).manifest().documents
+        except (OSError, ValueError):
+            continue
+        if any(o.doc_id == doc.doc_id and o.result == doc.result for o in docs):
+            return True
+    return False

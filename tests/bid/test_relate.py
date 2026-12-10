@@ -265,6 +265,61 @@ async def test_a_document_added_before_an_extracted_addendum_makes_its_relations
     assert stored_of(bid.layout, bid.document(rfp_no)).relations()["against"] == ["CONTRACT"] and process.needs_relate(bid) == []
 
 
+async def shared_bid(tmp_path):
+    """Bid A read in full (RFP + ADD1); its folder is the runs folder the other bids share."""
+    a = new_bid(tmp_path, "Alpha", "deal-a")
+    rfp = put(a, RFP_PDF, "RFP.pdf", issue_date="2026-07-01")
+    add = put(a, ADD_PDF, "ADD1.pdf", playbook="change-addendum", issue_number=1, issue_date="2026-08-01")
+    client = ScriptedClient(handler)
+    await read(a, rfp.no, client)
+    await read(a, add.no, client)
+    return a, add.no
+
+
+async def test_a_second_bid_that_relates_a_shared_reading_again_gets_its_own_copy(tmp_path):
+    a, a_add = await shared_bid(tmp_path)
+    mine = a.document(a_add).result
+    units_a = stored_of(a.layout, a.document(a_add)).unit_rows()
+    b = new_bid(tmp_path, "Beta", "deal-b")
+    put(b, pdf("Payment is due in 30 days.", "The vendor must insure.", step=60), "CONTRACT.pdf", issue_date="2026-06-01")
+    put(b, RFP_PDF, "RFP.pdf", issue_date="2026-07-01")
+    put(b, ADD_PDF, "ADD1.pdf", playbook="change-addendum", issue_number=1, issue_date="2026-08-01")
+    _, failed = await reader(b, ScriptedClient(handler)).run(None)
+    assert failed == []
+    untouched = stored_of(a.layout, a.document(a_add))
+    assert a.document(a_add).result == mine and untouched.relations()["against"] == ["RFP"]
+    assert process.needs_relate(a) == []
+    copy = stored_of(b.layout, b.document(3))
+    assert b.document(3).result != mine and copy.relations()["against"] == ["CONTRACT", "RFP"]
+    assert json.loads(copy.paths.meta.read_text())["copied_from"] == mine
+    assert copy.unit_rows() == units_a and process.needs_relate(b) == []
+
+
+async def test_an_earlier_document_of_the_same_name_but_other_content_is_related_again(tmp_path):
+    a, a_add = await shared_bid(tmp_path)
+    mine = a.document(a_add).result
+    other = pdf("The vendor must hold insurance.", "Proposals are due July 1, 2026.", step=60)
+    g = new_bid(tmp_path, "Gamma", "deal-g")
+    rfp = put(g, other, "RFP.pdf", issue_date="2026-07-01")
+    put(g, ADD_PDF, "ADD1.pdf", playbook="change-addendum", issue_number=1, issue_date="2026-08-01")
+    _, failed = await reader(g, ScriptedClient(handler)).run(None)
+    assert failed == []
+    assert stored_of(g.layout, g.document(2)).relations()["against_sha256"] == {"RFP": rfp.sha256}
+    insurance = next(f for f in build(g) if f["text"] == "The vendor must hold insurance.")
+    assert "replaced" not in insurance["flags"]
+    assert a.document(a_add).result == mine and process.needs_relate(a) == []
+
+
+async def test_an_answer_stored_before_files_were_kept_is_compared_by_id(tmp_path):
+    bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
+    for no in (rfp_no, add_no):
+        path = stored_of(bid.layout, bid.document(no)).paths.relations
+        rel = json.loads(path.read_text())
+        rel.pop("against_sha256", None)
+        path.write_text(json.dumps(rel))
+    assert process.needs_relate(bid) == []
+
+
 async def test_rejecting_a_relation_makes_the_fact_current_again_and_undo_restores_it(tmp_path):
     bid, client, saved, steps, rfp_no, add_no = await make_bid(tmp_path)
     build(bid)
