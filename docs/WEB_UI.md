@@ -207,7 +207,7 @@ the page holds no wording of its own:
 
 All under `/api`. Every body and response is a Pydantic model in `api/wire.py`; a refusal is `{"detail": "..."}` (`wire.Refusal`, declared once for every route as `4XX`) with its status
 (`api/errors.py`: a ledger error carries its own status, a refusal of what was sent is 400, a damaged stored file or a server fault is 500, a path that leaves the runs folder is 404). A bid ID is
-checked before it makes a path (`api/deps.py`).
+checked before it makes a path (`api/deps.py`). The server answers only requests made to this machine: a Host other than 127.0.0.1, localhost or [::1], or an Origin that is not the server's own host and port, gets 403 before any route (`api/local_only.py`, D 15.14).
 
 | Method and path | Does |
 | --- | --- |

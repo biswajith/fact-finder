@@ -90,7 +90,7 @@ def make_services(root: Path, *, chat: ChatClient | None = None, planning: Plann
 
 
 def client(app) -> httpx.AsyncClient:  # type: ignore[no-untyped-def]
-    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test")
+    return httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://127.0.0.1")
 
 
 def bid_with_pdf(tmp_path: Path, facts: list[dict] | None = None, name: str = "b1") -> Bid:  # type: ignore[type-arg]

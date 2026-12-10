@@ -260,6 +260,7 @@ Ask for its exact words; refusals are not logged (G6). A 500 "something went wro
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:107-108` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:75-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:65-66` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
+| "this server answers only requests made to this machine ..." or "a page from another site may not use this server" (403) | `src/fact_extractor/api/local_only.py:14-15` `NOT_LOCAL` | **BY DESIGN** (D 15.14): open the app at 127.0.0.1 or localhost; a proxy or another host name is refused |
 
 What the readiness gate wants (`src/fact_extractor/bid/intake.py:324-338` `def ready`):
 

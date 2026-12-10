@@ -92,7 +92,7 @@ def main() -> int:
         chat = ScriptedChat()  # its turns are written in `edit_and_chat`, once the facts it names are known
         app = create_app(settings_for(runs), make_services(runs, chat=chat, models=ScriptedModels(), renderer=MupdfRenderer(),
                                                            planning=planning("risky")))
-        with TestClient(app) as c:
+        with TestClient(app, base_url="http://127.0.0.1") as c:
             def get(path: str, **params: object) -> object:
                 r = c.get(path, params=params)
                 r.raise_for_status()

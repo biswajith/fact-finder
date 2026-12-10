@@ -774,6 +774,7 @@ about to change before you change it: a decision here holds until a later edit t
 12. **Keep the names and signatures of `fact_extractor.api`, `.llm` and `.models`.** The harness `unit_facts` skill imports them; a test pins them.
 
 13. **CI runs every check that calls no model** (2026-12-09). On each push to main and each pull request: ruff (the default rule set), strict mypy, the Python tests with an empty key, and the web's typecheck, lint, depcheck, unit tests and build, on Node 26 (`web/.nvmrc`). Playwright is not in CI while the e2e specs are parked. Why: mypy was broken on main for a day (733b5ea) with nothing to say so.
+14. **The server answers only this machine's pages.** A request whose Host is not 127.0.0.1, localhost or [::1], or whose Origin is not the server's own host and port (exact match, scheme ignored), is refused with 403 before any route. No CORS headers are sent. Why: the server binds to this machine, but any page the user visits could still post to it, and a page that rebinds its name to 127.0.0.1 could read it. (2026-12-09)
 
 ---
 

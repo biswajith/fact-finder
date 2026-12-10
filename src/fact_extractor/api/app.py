@@ -7,6 +7,7 @@ from fastapi import APIRouter, FastAPI
 from ..settings import Settings
 from . import (arrangement, bids, briefing, cards, changes, chat, conflicts, dev, documents, errors, exhibits, facts, home_chat, jobs, matrix, outlines, overview, pages,
                 relations, static, values)
+from .local_only import LocalOnly
 from .services import Services
 from .wire import Refusal
 
@@ -21,6 +22,7 @@ def create_app(settings: Settings, services: Services) -> FastAPI:
     """Build the app over `services` (the real ones, or scripted ones in a test)."""
     app = FastAPI(title="fact-extractor", docs_url=None, redoc_url=None,
                   responses={"4XX": {"model": Refusal, "description": "Refused: the reason is in `detail`"}})
+    app.add_middleware(LocalOnly)
     app.state.settings = settings
     app.state.services = services
     errors.install(app)
