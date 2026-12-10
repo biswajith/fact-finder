@@ -35,6 +35,7 @@ import load  # noqa: E402  (tests/fixtures/golden/load.py)
 from conftest import ScriptedClient, sample_pages, task_name, who_answer  # noqa: E402
 
 from fact_extractor import playbooks  # noqa: E402
+from fact_extractor.chat.prompt import COMPOSE_SHAPE_CHANGE  # noqa: E402
 from fact_extractor.read import source_units  # noqa: E402
 from fact_extractor.bid import group as bid_group  # noqa: E402
 from fact_extractor.bid import pairs as bid_pairs  # noqa: E402
@@ -1088,6 +1089,14 @@ def as_chatted_now(stored: dict) -> dict:
     text = text.replace("is a step that raises a conflict. The last step",
                         "is a step that raises a conflict. When the customer's words say what to change and where, plan exactly that "
                         "and leave assumed empty; never read an instruction as a request for an explanation. The last step")
+    # the outline-edit reply and the open-conflict sentence (docs/chat-fix-plan.md 9.2)
+    text = text.replace("and the questions it could not settle.",
+                        "and the questions it could not settle. After edit_outline or answer_outline, put the marker on a line of its "
+                        "own and say in one or two sentences what changed; do not repeat the counts, the packaging block or the open "
+                        "questions unless this change altered them.")
+    text = text.replace("The shape of a table answer (",
+                        "Mention an open conflict only when it bears on what the customer asked, or this turn raised or settled it.\\n"
+                        "The shape of a table answer (")
     # the stored plan no longer has a mode, and a search with no embedder says it was by words only
     text = text.replace('"mode": "heavy", ', "")
     note = 'This run has no labelled text, so only facts were searched.\\"}'
@@ -1231,6 +1240,9 @@ def without_message_kind(data):
             data["arguments"] = json.dumps({k: v for k, v in json.loads(data["arguments"]).items() if k != "kind"})
         if data.get("kind") == "do":
             data.pop("kind")
+        note = " " + COMPOSE_SHAPE_CHANGE  # stage 4: the compose call of a plan of kind do carries a note on the reply's shape
+        if data.get("role") == "user" and isinstance(data.get("content"), str) and data["content"].endswith(note):
+            data["content"] = data["content"][: -len(note)]
         if "op" in data and "id" in data and data.get("buyer") is True:
             data.pop("buyer")
         for value in data.values():

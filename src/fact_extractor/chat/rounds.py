@@ -21,7 +21,7 @@ from .ctx import Ctx
 from .guards import unmade
 from .plan import Step, change_ids
 from .planprompts import NOT_MADE, NOT_MADE_NOTE
-from .prompt import COMPOSE_INSTRUCTION, WRAP_UP
+from .prompt import COMPOSE_INSTRUCTION, WRAP_UP, compose_note
 from .state import TurnState
 from .toolrun import run_with_progress
 from .tools import BY_NAME, ToolRun, UPDATE_PLAN_TOOL, offered_specs
@@ -58,7 +58,8 @@ async def _compose(s: TurnState, number: int) -> AsyncIterator[str]:
     ends the stream (the caller runs the round again)."""
     effort = s.effort
     assert effort is not None
-    ask = [*s.messages, user_msg(COMPOSE_INSTRUCTION)]
+    note = compose_note(s.route.kind if s.route else None)
+    ask = [*s.messages, user_msg(COMPOSE_INSTRUCTION + (" " + note if note else ""))]
     plan = CallPlan("compose", number, s.cache_key, effort=effort, extra={"compose": True, "effort": effort})
     try:
         async for item in stream_logged(s.agent.model, ask, [], tlog=s.tlog, plan=plan):

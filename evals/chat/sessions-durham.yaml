@@ -127,6 +127,7 @@ cases:
     say: ["does the outline follow what the RFP asks for?", "fix those"]
     expect:
       outline: {changed: true}
+      max_words: 150
 
   - id: check-reply-is-short
     kind: check

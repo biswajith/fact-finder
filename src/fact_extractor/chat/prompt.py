@@ -14,7 +14,7 @@ from collections import Counter
 from ..domain.categories import CATEGORIES, FLAGS
 from ..domain.records import text
 from ..ledger import State
-from ..text.templates import fill, load
+from ..text.templates import fill, load, load_sections
 
 _pkg = "fact_extractor.chat"
 
@@ -25,6 +25,17 @@ SYSTEM_PROMPT = load(_pkg, "prompts/system.md", slots=("categories", "flags"))
 ANSWER_FORM = load(_pkg, "prompts/answer-form.md")
 
 COMPOSE_INSTRUCTION = load(_pkg, "prompts/compose.md") + " " + ANSWER_FORM
+
+# Said after COMPOSE_INSTRUCTION for a turn whose plan has a kind that shapes the reply (`compose_note`; DECISIONS 9.56).
+_SHAPES = load_sections(_pkg, "prompts/compose-shape.md", names=("CHANGE", "CHECK"))
+COMPOSE_SHAPE_CHANGE = _SHAPES["CHANGE"]
+COMPOSE_SHAPE_CHECK = _SHAPES["CHECK"]
+
+
+def compose_note(kind: str | None) -> str:
+    """The note on the shape of the reply for a plan of this kind: do and correction, or check. Nothing for question, file or no kind."""
+    return {"do": COMPOSE_SHAPE_CHANGE, "correction": COMPOSE_SHAPE_CHANGE, "check": COMPOSE_SHAPE_CHECK}.get(kind or "", "")
+
 
 WRAP_UP = load(_pkg, "prompts/wrap-up.md")
 
