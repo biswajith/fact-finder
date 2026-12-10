@@ -35,7 +35,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -49,7 +48,8 @@
       "buyer.organization",
       "",
       "buyer.organization"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_aec41fd5ff",
@@ -87,7 +87,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -101,7 +100,8 @@
       "solicitation.number",
       "solicitation.number",
       "solicitation.number"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fa9327572d",
@@ -139,7 +139,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -153,7 +152,8 @@
       "proposal.due",
       "proposal.due",
       "proposal.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_db7ca2e370",
@@ -191,7 +191,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -201,7 +200,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bbd359a8b5",
@@ -239,7 +239,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -249,7 +248,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_298e956131",
@@ -289,7 +289,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -299,7 +298,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2c4f1e11ff",
@@ -339,7 +339,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -349,7 +348,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_397096b20b",
@@ -387,7 +387,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -397,7 +396,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_62cb397108",
@@ -435,7 +435,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -445,7 +444,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0c4d7bb425",
@@ -483,7 +483,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -493,7 +492,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a3999015bc",
@@ -531,7 +531,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -541,7 +540,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f9d479bc85",
@@ -579,7 +579,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -589,7 +588,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_80883c58db",
@@ -655,7 +655,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -665,7 +664,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_debb73ff1b",
@@ -703,7 +703,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -713,7 +712,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2f0c14f2f9",
@@ -751,7 +751,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -761,7 +760,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6d5a09283d",
@@ -799,7 +799,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -809,7 +808,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b6318d5f86",
@@ -847,7 +847,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -857,7 +856,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_54fddc0a6e",
@@ -895,7 +895,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -905,7 +904,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b4a6b07d5a",
@@ -943,7 +943,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -953,7 +952,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0194a68ceb",
@@ -991,7 +991,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1001,7 +1000,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6a48a22877",
@@ -1039,7 +1039,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1049,7 +1048,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6b5167f065",
@@ -1087,7 +1087,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1097,7 +1096,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_83b47824f5",
@@ -1135,7 +1135,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1145,7 +1144,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ed2b1d49a4",
@@ -1183,7 +1183,6 @@
       "X"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1193,7 +1192,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5c770e5f98",
@@ -1233,7 +1233,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1243,7 +1242,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3a0ac06205",
@@ -1281,7 +1281,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1291,7 +1290,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4a96bebf2c",
@@ -1331,7 +1331,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1341,7 +1340,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c84c3888cd",
@@ -1381,7 +1381,6 @@
       "="
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1391,7 +1390,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5291e9dc63",
@@ -1443,7 +1443,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1453,7 +1452,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_75ac0f9cad",
@@ -1491,7 +1491,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -1503,7 +1502,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4eff890a54",
@@ -1543,7 +1543,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1553,7 +1552,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4d3ffdd158",
@@ -1591,7 +1591,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1605,7 +1604,8 @@
       "durham-population.2020-census",
       "",
       "city.population"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4874778f49",
@@ -1643,7 +1643,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1653,7 +1652,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e0a14d5159",
@@ -1691,7 +1691,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1701,7 +1700,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_47388aae4a",
@@ -1739,7 +1739,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1749,7 +1748,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c3ec948d17",
@@ -1787,7 +1787,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1797,7 +1796,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9fa97f45fe",
@@ -1835,7 +1835,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1845,7 +1844,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c9bcf57636",
@@ -1883,7 +1883,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1893,7 +1892,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4dc3bca943",
@@ -1931,7 +1931,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1941,7 +1940,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1a5dda8b7c",
@@ -1979,7 +1979,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -1989,7 +1988,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9de664f264",
@@ -2027,7 +2027,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2037,7 +2036,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fa2f0b0147",
@@ -2089,7 +2089,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2099,7 +2098,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1ca72d924b",
@@ -2137,7 +2137,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2147,7 +2146,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_addcb2b40d",
@@ -2185,7 +2185,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2195,7 +2194,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_73512a8aa3",
@@ -2233,7 +2233,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2243,7 +2242,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2fe52a38ec",
@@ -2281,7 +2281,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2291,7 +2290,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2ecea12dca",
@@ -2329,7 +2329,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2339,7 +2338,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f173bde1ce",
@@ -2377,7 +2377,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2387,7 +2386,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fad03203a3",
@@ -2425,7 +2425,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2435,7 +2434,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2222002b20",
@@ -2473,7 +2473,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2483,7 +2482,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_46e4625820",
@@ -2521,7 +2521,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2531,7 +2530,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6b0ff66961",
@@ -2569,7 +2569,6 @@
       "B"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2579,7 +2578,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9052a2e88e",
@@ -2617,7 +2617,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2627,7 +2626,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8fddc70352",
@@ -2665,7 +2665,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2675,7 +2674,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6d6aa3a09e",
@@ -2713,7 +2713,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2723,7 +2722,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fabb2d3c7e",
@@ -2761,7 +2761,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2771,7 +2770,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_93c8eb7603",
@@ -2809,7 +2809,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2819,7 +2818,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_eca792cced",
@@ -2857,7 +2857,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2867,7 +2866,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a88d23a13d",
@@ -2905,7 +2905,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2915,7 +2914,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_48da10ccd8",
@@ -2953,7 +2953,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -2963,7 +2962,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4fbc4c06b3",
@@ -3001,7 +3001,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -3013,7 +3012,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_19a7aaa445",
@@ -3065,7 +3065,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3075,7 +3074,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_03a1102f11",
@@ -3127,7 +3127,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3137,7 +3136,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7943e4cd69",
@@ -3175,7 +3175,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3189,7 +3188,8 @@
       "record-to-report.users",
       "",
       "record-to-report.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3fd5dea92c",
@@ -3227,7 +3227,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3241,7 +3240,8 @@
       "procure-to-pay.users",
       "",
       "procure-to-pay.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4223eb113c",
@@ -3279,7 +3279,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3293,7 +3292,8 @@
       "acquire-to-dispose.users",
       "",
       "acquire-to-dispose.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b8cf9fb069",
@@ -3331,7 +3331,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3345,7 +3344,8 @@
       "hr-core.users",
       "",
       "hr-core.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_72d8dcd9ac",
@@ -3383,7 +3383,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3397,7 +3396,8 @@
       "hr-talent-management.users",
       "",
       "hr-talent-management.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f60aed10f6",
@@ -3435,7 +3435,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3449,7 +3448,8 @@
       "hr-workforce-management.users",
       "",
       "hr-workforce-management.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d2d235c1a0",
@@ -3487,7 +3487,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3501,7 +3500,8 @@
       "plan-to-perform-module.users",
       "",
       "record-to-report-module.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_00301ff043",
@@ -3539,7 +3539,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3553,7 +3552,8 @@
       "meter-to-cash-module.users",
       "",
       "procure-to-pay-module.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7a144794e2",
@@ -3591,7 +3591,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3601,7 +3600,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1d27228d84",
@@ -3639,7 +3639,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3653,7 +3652,8 @@
       "full-time-employees.count",
       "full-time-employees.count",
       "full-time-employees.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_34c8424df0",
@@ -3691,7 +3691,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3705,7 +3704,8 @@
       "part-time-employees.count",
       "part-time-employees.count",
       "part-time-employees.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a874d1fe70",
@@ -3743,7 +3743,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3757,7 +3756,8 @@
       "seasonal-employees.count",
       "seasonal-employees.count",
       "seasonal-employees.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_310b74ddf6",
@@ -3795,7 +3795,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3809,7 +3808,8 @@
       "total-employees.count",
       "employee.total",
       "total-employees.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2085220473",
@@ -3847,7 +3847,6 @@
       "D"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3857,7 +3856,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a316367fdf",
@@ -3895,7 +3895,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3905,7 +3904,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4bffa5f44f",
@@ -3943,7 +3943,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -3957,7 +3956,8 @@
       "questions.due",
       "questions.due",
       "questions.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_816716ee8a",
@@ -3995,7 +3995,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4009,7 +4008,8 @@
       "proposal.due",
       "proposal.due",
       "proposal.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_214e617f88",
@@ -4047,7 +4047,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4061,7 +4060,8 @@
       "shortlist.notice-date",
       "shortlist.notice-date",
       "shortlist.notice-date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_15507d567c",
@@ -4099,7 +4099,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4113,7 +4112,8 @@
       "presentations.date",
       "presentations.date",
       "presentations.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_24ee732d76",
@@ -4151,7 +4151,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4165,7 +4164,8 @@
       "final-partner-recommendation.date",
       "final-partner-recommendation.date",
       "award.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_96e28c6819",
@@ -4203,7 +4203,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4217,7 +4216,8 @@
       "award.date",
       "award.date",
       "award.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_67086c2a14",
@@ -4255,7 +4255,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4265,7 +4264,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d72c744a26",
@@ -4317,7 +4317,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4327,7 +4326,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9664090f0a",
@@ -4367,7 +4367,6 @@
       "X"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4377,7 +4376,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0c30327288",
@@ -4418,7 +4418,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4428,7 +4427,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f5e4fce07b",
@@ -4468,7 +4468,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4478,7 +4477,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_05ea7df30f",
@@ -4532,7 +4532,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4542,7 +4541,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c28a055717",
@@ -4580,7 +4580,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4590,7 +4589,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c9297af2ce",
@@ -4630,7 +4630,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4640,7 +4639,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5fe36fb55c",
@@ -4680,7 +4680,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4690,7 +4689,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5deffc85fe",
@@ -4730,7 +4730,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4740,7 +4739,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cb2f03f43f",
@@ -4780,7 +4780,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4790,7 +4789,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d22c13f426",
@@ -4831,7 +4831,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4841,7 +4840,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_957d1302f4",
@@ -4881,7 +4881,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4891,7 +4890,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4dfbe2a153",
@@ -4929,7 +4929,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4939,7 +4938,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2fb19c6050",
@@ -4979,7 +4979,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -4989,7 +4988,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e9e3f0f2b8",
@@ -5029,7 +5029,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5039,7 +5038,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ab44150a1c",
@@ -5079,7 +5079,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5089,7 +5088,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_25afc2d271",
@@ -5157,7 +5157,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5167,7 +5166,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5693a772fa",
@@ -5207,7 +5207,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5217,7 +5216,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c8a00a00c1",
@@ -5257,7 +5257,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5267,7 +5266,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_93025cde07",
@@ -5321,7 +5321,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5331,7 +5330,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d0881a1e03",
@@ -5414,7 +5414,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5424,7 +5423,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9dd3cba070",
@@ -5465,7 +5465,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5475,7 +5474,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c0811e2f46",
@@ -5572,7 +5572,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5582,7 +5581,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1439a3d8da",
@@ -5623,7 +5623,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5633,7 +5632,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e55bbe158f",
@@ -5674,7 +5674,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5684,7 +5683,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4135d400a8",
@@ -5724,7 +5724,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5734,7 +5733,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f5ed608cb9",
@@ -5774,7 +5774,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5784,7 +5783,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_07bc4930d7",
@@ -5824,7 +5824,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5834,7 +5833,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_55743bf92b",
@@ -5872,7 +5872,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5882,7 +5881,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c7b4725710",
@@ -5920,7 +5920,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5930,7 +5929,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_70f601ebcf",
@@ -5970,7 +5970,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -5980,7 +5979,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_88544a00c6",
@@ -6021,7 +6021,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6031,7 +6030,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_223538f04b",
@@ -6072,7 +6072,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6086,7 +6085,8 @@
       "general-liability-insurance.limit",
       "general-liability-insurance.limit",
       "general-liability-insurance.limit"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0401545930",
@@ -6127,7 +6127,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6137,7 +6136,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ad4c2dfb8f",
@@ -6178,7 +6178,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6192,7 +6191,8 @@
       "",
       "automobile-liability.limit",
       "automobile-liability.limit"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_47faf969c0",
@@ -6233,7 +6233,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6243,7 +6242,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_752e61cf2a",
@@ -6283,7 +6283,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6293,7 +6292,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0e359f552b",
@@ -6347,7 +6347,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6357,7 +6356,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2e31bd4794",
@@ -6399,7 +6399,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6413,7 +6412,8 @@
       "",
       "umbrella-liability.aggregate-limit",
       "umbrella-liability.aggregate-limit"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d6686119e6",
@@ -6453,7 +6453,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6463,7 +6462,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ad54a502dd",
@@ -6504,7 +6504,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6518,7 +6517,8 @@
       "",
       "employers-liability.limit",
       "employers-liability.limit"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c84c542b2e",
@@ -6559,7 +6559,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6569,7 +6568,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9cb6df17a7",
@@ -6623,7 +6623,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6633,7 +6632,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1bf671a78b",
@@ -6674,7 +6674,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6688,7 +6687,8 @@
       "",
       "certificate-of-insurance.notice-period",
       "certificate-of-insurance.notice-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ac7d86d858",
@@ -6743,7 +6743,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6757,7 +6756,8 @@
       "contractor.notice-period",
       "contractor.notice-period",
       "contractor.notice-deadline"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8d12ca3fe3",
@@ -6798,7 +6798,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6808,7 +6807,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b4ae1ad950",
@@ -6860,7 +6860,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6870,7 +6869,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e1b3883af0",
@@ -6911,7 +6911,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6921,7 +6920,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a7d6bfa5e5",
@@ -6961,7 +6961,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -6971,7 +6970,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9e0a5e099c",
@@ -7009,7 +7009,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7019,7 +7018,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fd0c630980",
@@ -7057,7 +7057,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -7070,7 +7069,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_311bb4f074",
@@ -7108,7 +7108,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7122,7 +7121,8 @@
       "buyer.contact",
       "buyer.contact",
       "buyer.contact"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_94b697ee61",
@@ -7160,7 +7160,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7170,7 +7169,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_07def574ff",
@@ -7210,7 +7210,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7220,7 +7219,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_581c4c575b",
@@ -7286,7 +7286,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7300,7 +7299,8 @@
       "contract.value-threshold",
       "",
       "contract.value-threshold"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1516899cf9",
@@ -7340,7 +7340,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7350,7 +7349,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cebd372ca9",
@@ -7402,7 +7402,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7416,7 +7415,8 @@
       "ada-coordinator.deadline",
       "ada-accommodation.notice-deadline",
       "accessibility-assistance.request-deadline"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4527f07443",
@@ -7470,7 +7470,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7480,7 +7479,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fb4aba1e8e",
@@ -7520,7 +7520,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7530,7 +7529,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_05a78834cf",
@@ -7584,7 +7584,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7594,7 +7593,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_03956368ca",
@@ -7634,7 +7634,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7644,7 +7643,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5ed1f7486b",
@@ -7684,7 +7684,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7694,7 +7693,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_29f37b0dfe",
@@ -7735,7 +7735,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7745,7 +7744,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ebc17508d9",
@@ -7786,7 +7786,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7800,7 +7799,8 @@
       "livable-wage.rate",
       "livable-wage.rate",
       "livable-wage.rate"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7aba9ed549",
@@ -7841,7 +7841,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7851,7 +7850,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b599ebc2b8",
@@ -7919,7 +7919,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7929,7 +7928,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a9490bdd06",
@@ -7969,7 +7969,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -7979,7 +7978,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_dadd546ff3",
@@ -8019,7 +8019,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8033,7 +8032,8 @@
       "questions.response-time",
       "answers.issued",
       "questions.response-deadline"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6f2651c1d9",
@@ -8071,7 +8071,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8085,7 +8084,8 @@
       "questions.due",
       "questions.due",
       "questions.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ca0e19546b",
@@ -8125,7 +8125,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8139,7 +8138,8 @@
       "proposal.due",
       "proposal.due",
       "proposal.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1c6d01d9b3",
@@ -8179,7 +8179,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8189,7 +8188,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_81a4023023",
@@ -8227,7 +8227,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8237,7 +8236,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7109273f6e",
@@ -8275,7 +8275,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8285,7 +8284,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e5ef2ca1af",
@@ -8323,7 +8323,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8333,7 +8332,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7a1d0204b4",
@@ -8371,7 +8371,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -8384,7 +8383,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5727042881",
@@ -8422,7 +8422,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8432,7 +8431,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5a6c503ec8",
@@ -8470,7 +8470,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8480,7 +8479,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cb377a43ae",
@@ -8518,7 +8518,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8528,7 +8527,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_de407a3b26",
@@ -8566,7 +8566,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -8578,7 +8577,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7a291cd3b8",
@@ -8616,7 +8616,6 @@
       "S"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8626,7 +8625,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_48cf16991b",
@@ -8666,7 +8666,6 @@
       "G"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8676,7 +8675,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0985665bb2",
@@ -8716,7 +8716,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8726,7 +8725,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_88dd4507f9",
@@ -8766,7 +8766,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8776,7 +8775,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_030e017305",
@@ -8818,7 +8818,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8828,7 +8827,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_13c86bba84",
@@ -8868,7 +8868,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8878,7 +8877,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b2c74b4d7b",
@@ -8916,7 +8916,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8926,7 +8925,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_92fc8494e5",
@@ -8966,7 +8966,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -8976,7 +8975,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_13706b7d71",
@@ -9016,7 +9016,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9026,7 +9025,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b5395e5a21",
@@ -9066,7 +9066,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9076,7 +9075,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_27c405735f",
@@ -9114,7 +9114,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9124,7 +9123,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6989243b7e",
@@ -9165,7 +9165,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -9177,7 +9176,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c5e04b9275",
@@ -9229,7 +9229,6 @@
       "D"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9239,7 +9238,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_11cf07195c",
@@ -9307,7 +9307,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9317,7 +9316,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_061d26859a",
@@ -9355,7 +9355,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9365,7 +9364,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_15dadd25eb",
@@ -9405,7 +9405,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9415,7 +9414,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_595a05b410",
@@ -9453,7 +9453,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9463,7 +9462,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f3c73a0fcf",
@@ -9503,7 +9503,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9513,7 +9512,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d689d021bd",
@@ -9551,7 +9551,6 @@
       "S"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9561,7 +9560,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_51f6c9ba95",
@@ -9599,7 +9599,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9609,7 +9608,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_89edd5fe11",
@@ -9647,7 +9647,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9657,7 +9656,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cd70ddafdd",
@@ -9695,7 +9695,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9705,7 +9704,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_32c3f7f2ac",
@@ -9743,7 +9743,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9753,7 +9752,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9b9b9b879d",
@@ -9791,7 +9791,6 @@
       "S"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9801,7 +9800,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7ce0c3c60f",
@@ -9839,7 +9839,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9849,7 +9848,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_121725e816",
@@ -9901,7 +9901,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9911,7 +9910,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e04ed8513a",
@@ -9951,7 +9951,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -9961,7 +9960,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5451f5214b",
@@ -10001,7 +10001,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10011,7 +10010,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8fb2d53eac",
@@ -10051,7 +10051,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10061,7 +10060,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c039ed57e0",
@@ -10099,7 +10099,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10109,7 +10108,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b9e19553d1",
@@ -10149,7 +10149,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10159,7 +10158,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_27ef30fb9a",
@@ -10197,7 +10197,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -10209,7 +10208,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_136053243b",
@@ -10247,7 +10247,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -10259,7 +10258,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3834708573",
@@ -10299,7 +10299,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10309,7 +10308,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8be1c78be7",
@@ -10349,7 +10349,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10359,7 +10358,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c0142ad3f6",
@@ -10399,7 +10399,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10409,7 +10408,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3f474e3a80",
@@ -10449,7 +10449,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10459,7 +10458,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8049a8feb5",
@@ -10499,7 +10499,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10509,7 +10508,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_efc5ce2bb3",
@@ -10547,7 +10547,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10557,7 +10556,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b1e2b9f33b",
@@ -10595,7 +10595,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10605,7 +10604,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_72ff60c95f",
@@ -10643,7 +10643,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10653,7 +10652,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_00f1bb5436",
@@ -10691,7 +10691,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10701,7 +10700,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a0d4c5b859",
@@ -10739,7 +10739,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10749,7 +10748,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_57e35c48b4",
@@ -10787,7 +10787,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10797,7 +10796,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_36b38c91a6",
@@ -10835,7 +10835,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10845,7 +10844,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e7bd611a9e",
@@ -10883,7 +10883,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10893,7 +10892,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_af28387c9a",
@@ -10931,7 +10931,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10941,7 +10940,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fa32fca003",
@@ -10979,7 +10979,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -10989,7 +10988,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_30434119e7",
@@ -11027,7 +11027,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11037,7 +11036,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_05b912c9b4",
@@ -11075,7 +11075,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11085,7 +11084,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e4e2b0057f",
@@ -11139,7 +11139,6 @@
       "X"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -11151,7 +11150,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ef7005ef02",
@@ -11191,7 +11191,6 @@
       "X"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11201,7 +11200,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d6a3608bc1",
@@ -11241,7 +11241,6 @@
       "X"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11251,7 +11250,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ad6c714b69",
@@ -11289,7 +11289,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11299,7 +11298,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8a75f1da95",
@@ -11337,7 +11337,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11347,7 +11346,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d5e5ddfa1f",
@@ -11385,7 +11385,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11395,7 +11394,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_18c28476e2",
@@ -11435,7 +11435,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11449,7 +11448,8 @@
       "presentations.date",
       "presentations.date",
       "presentations.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ba02021708",
@@ -11487,7 +11487,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11497,7 +11496,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_511d3001aa",
@@ -11535,7 +11535,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11545,7 +11544,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_45bf3fa2d7",
@@ -11583,7 +11583,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11593,7 +11592,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0c319b6357",
@@ -11631,7 +11631,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11641,7 +11640,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4fe6bb7014",
@@ -11693,7 +11693,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -11705,7 +11704,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e3de0abd23",
@@ -11743,7 +11743,6 @@
       "-"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11753,7 +11752,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4aaad774e8",
@@ -11791,7 +11791,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11801,7 +11800,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a5e91ac639",
@@ -11839,7 +11839,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11849,7 +11848,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_333ebf1e05",
@@ -11887,7 +11887,6 @@
       "-"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11897,7 +11896,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_68dfc9cc68",
@@ -11935,7 +11935,6 @@
       "-"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11945,7 +11944,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ec894552f9",
@@ -11983,7 +11983,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -11993,7 +11992,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8a89159edb",
@@ -12031,7 +12031,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12041,7 +12040,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_57e8dcfbeb",
@@ -12079,7 +12079,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12089,7 +12088,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_95e9f79902",
@@ -12127,7 +12127,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12137,7 +12136,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e726c88bd8",
@@ -12175,7 +12175,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12185,7 +12184,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ea100c755b",
@@ -12223,7 +12223,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12233,7 +12232,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ff850fa880",
@@ -12271,7 +12271,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12281,7 +12280,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0553cc8c39",
@@ -12319,7 +12319,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12329,7 +12328,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bd5e5eb566",
@@ -12367,7 +12367,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12377,7 +12376,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_34407ae3ee",
@@ -12415,7 +12415,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12425,7 +12424,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e6ebf0a7ce",
@@ -12463,7 +12463,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12473,7 +12472,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0b217b6180",
@@ -12511,7 +12511,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12521,7 +12520,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_474bff8d17",
@@ -12559,7 +12559,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12569,7 +12568,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_aadf87465d",
@@ -12607,7 +12607,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12617,7 +12616,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_87a078053f",
@@ -12655,7 +12655,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12665,7 +12664,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c03eef7f0f",
@@ -12703,7 +12703,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12713,7 +12712,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8551ecea3a",
@@ -12751,7 +12751,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12761,7 +12760,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1ed50048ed",
@@ -12799,7 +12799,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12809,7 +12808,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bfe6657e87",
@@ -12847,7 +12847,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12857,7 +12856,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4efa6d457b",
@@ -12895,7 +12895,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12905,7 +12904,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3eeeb0f052",
@@ -12943,7 +12943,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -12953,7 +12952,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2e4e3fe02c",
@@ -12993,7 +12993,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13003,7 +13002,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bdfe312d94",
@@ -13044,7 +13044,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13054,7 +13053,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f855a68741",
@@ -13094,7 +13094,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13104,7 +13103,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f2653676ca",
@@ -13145,7 +13145,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13155,7 +13154,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_33f1e2a011",
@@ -13193,7 +13193,6 @@
       "-"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13203,7 +13202,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_01677e8786",
@@ -13241,7 +13241,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13251,7 +13250,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8f469127d0",
@@ -13289,7 +13289,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13299,7 +13298,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_696e2ed7c7",
@@ -13337,7 +13337,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13347,7 +13346,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_94b920654a",
@@ -13385,7 +13385,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13395,7 +13394,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0d1403ad0c",
@@ -13433,7 +13433,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13443,7 +13442,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_24b7c19a62",
@@ -13481,7 +13481,6 @@
       "E"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13491,7 +13490,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_60374f0ba2",
@@ -13529,7 +13529,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13539,7 +13538,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4b753dfac5",
@@ -13577,7 +13577,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13587,7 +13586,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c6eba4d539",
@@ -13625,7 +13625,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13635,7 +13634,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c0f046f071",
@@ -13673,7 +13673,6 @@
       "E"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13683,7 +13682,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_218fcd97bc",
@@ -13723,7 +13723,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13733,7 +13732,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_224050df9f",
@@ -13771,7 +13771,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13781,7 +13780,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d92c24be7f",
@@ -13821,7 +13821,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13831,7 +13830,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_58e10a80e2",
@@ -13871,7 +13871,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13881,7 +13880,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1c9b2bb519",
@@ -13921,7 +13921,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13931,7 +13930,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a9ea3081c1",
@@ -13969,7 +13969,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -13979,7 +13978,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_dbe055d091",
@@ -14017,7 +14017,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14027,7 +14026,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8230f7ba06",
@@ -14065,7 +14065,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14075,7 +14074,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_233f484044",
@@ -14113,7 +14113,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14123,7 +14122,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_040b6be100",
@@ -14161,7 +14161,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14171,7 +14170,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f3c7bf012e",
@@ -14209,7 +14209,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14219,7 +14218,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b666eb6e1a",
@@ -14259,7 +14259,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14269,7 +14268,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c6ad796ae9",
@@ -14307,7 +14307,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14317,7 +14316,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d27e8e9504",
@@ -14355,7 +14355,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14365,7 +14364,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_597982bd68",
@@ -14403,7 +14403,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14413,7 +14412,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_27ee82d9f5",
@@ -14451,7 +14451,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14461,7 +14460,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b10fe91d3f",
@@ -14499,7 +14499,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14509,7 +14508,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7bc092258b",
@@ -14547,7 +14547,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14557,7 +14556,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8a09f46a0c",
@@ -14595,7 +14595,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14605,7 +14604,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a4a6b1184f",
@@ -14643,7 +14643,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14653,7 +14652,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a490dae5b5",
@@ -14693,7 +14693,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14703,7 +14702,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_966d6c4664",
@@ -14741,7 +14741,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14751,7 +14750,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_54b5074bca",
@@ -14789,7 +14789,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14799,7 +14798,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6cf252f716",
@@ -14837,7 +14837,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14847,7 +14846,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2442bdae66",
@@ -14885,7 +14885,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14895,7 +14894,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4ac8400ac5",
@@ -14933,7 +14933,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14943,7 +14942,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6cc17c0ff8",
@@ -14983,7 +14983,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -14993,7 +14992,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7e88d51f2f",
@@ -15033,7 +15033,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15043,7 +15042,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0095285711",
@@ -15125,7 +15125,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [
@@ -15137,7 +15136,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0ce5cf99da",
@@ -15177,7 +15177,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15187,7 +15186,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_65e4453f27",
@@ -15225,7 +15225,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15235,7 +15234,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_83ad98ec99",
@@ -15275,7 +15275,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15285,7 +15284,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4d311a6357",
@@ -15325,7 +15325,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15335,7 +15334,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5b53ac3110",
@@ -15375,7 +15375,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15385,7 +15384,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c4985c4d42",
@@ -15423,7 +15423,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15433,7 +15432,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f1abf0ed1e",
@@ -15473,7 +15473,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15483,7 +15482,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ef79d26aaa",
@@ -15535,7 +15535,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15545,7 +15544,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9e7d269a78",
@@ -15583,7 +15583,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15593,7 +15592,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_47937e8199",
@@ -15633,7 +15633,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15643,7 +15642,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d64b05dfc0",
@@ -15681,7 +15681,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15691,7 +15690,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6b47d951fb",
@@ -15731,7 +15731,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15741,7 +15740,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_11735ad963",
@@ -15779,7 +15779,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15789,7 +15788,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8ad5955677",
@@ -15829,7 +15829,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15839,7 +15838,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ac1056fd42",
@@ -15877,7 +15877,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15887,7 +15886,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4678d0dcf3",
@@ -15925,7 +15925,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15935,7 +15934,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_02f41f01dc",
@@ -15973,7 +15973,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -15983,7 +15982,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_382beda405",
@@ -16021,7 +16021,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16031,7 +16030,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_328759667f",
@@ -16071,7 +16071,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16081,7 +16080,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d3f1a412e0",
@@ -16119,7 +16119,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16129,7 +16128,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b0696efeef",
@@ -16167,7 +16167,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16177,7 +16176,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_dddb499d6d",
@@ -16215,7 +16215,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16225,7 +16224,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e04eb00657",
@@ -16263,7 +16263,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16273,7 +16272,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_98765bd01f",
@@ -16311,7 +16311,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16321,7 +16320,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_54cf4b9b03",
@@ -16361,7 +16361,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16371,7 +16370,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b17a6efed4",
@@ -16409,7 +16409,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16419,7 +16418,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f811005660",
@@ -16457,7 +16457,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16467,7 +16466,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_33dcb0babd",
@@ -16505,7 +16505,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16515,7 +16514,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e3b3d9bd92",
@@ -16553,7 +16553,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16563,7 +16562,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_04a681566b",
@@ -16601,7 +16601,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16611,7 +16610,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_58a7743806",
@@ -16649,7 +16649,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16659,7 +16658,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_79cbbad7ba",
@@ -16697,7 +16697,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16707,7 +16706,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7b425b7a3c",
@@ -16745,7 +16745,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16755,7 +16754,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5a1a3235cc",
@@ -16793,7 +16793,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16803,7 +16802,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_87eb103f32",
@@ -16841,7 +16841,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16851,7 +16850,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1eaaa7b766",
@@ -16889,7 +16889,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16899,7 +16898,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c19ae38723",
@@ -16937,7 +16937,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16947,7 +16946,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_1471988b57",
@@ -16985,7 +16985,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -16995,7 +16994,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5613844a13",
@@ -17033,7 +17033,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17043,7 +17042,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4a60552cf6",
@@ -17081,7 +17081,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17091,7 +17090,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_66dca6f58d",
@@ -17129,7 +17129,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17139,7 +17138,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_039fee3b35",
@@ -17177,7 +17177,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17187,7 +17186,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2197ff18f6",
@@ -17225,7 +17225,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17235,7 +17234,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d9d12183a7",
@@ -17287,7 +17287,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17297,7 +17296,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_57a63f0227",
@@ -17447,7 +17447,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17457,7 +17456,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bbf8ec56b1",
@@ -17509,7 +17509,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17519,7 +17518,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4cf37c6e50",
@@ -17585,7 +17585,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17595,7 +17594,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7e6c1f6ce9",
@@ -17635,7 +17635,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17645,7 +17644,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_edd363b90a",
@@ -17683,7 +17683,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17693,7 +17692,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0eaef7e299",
@@ -17731,7 +17731,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17741,7 +17740,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5a3d4056ae",
@@ -17781,7 +17781,6 @@
       "="
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17791,7 +17790,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_96252ef2fe",
@@ -17831,7 +17831,6 @@
       "="
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17841,7 +17840,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_35797a92cd",
@@ -17882,7 +17882,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17892,7 +17891,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_fb8ab68edf",
@@ -17933,7 +17933,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17947,7 +17946,8 @@
       "proposal.validity-period",
       "proposal.validity-period",
       "proposal.validity-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9d48747426",
@@ -17985,7 +17985,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -17995,7 +17994,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e94c6cffb1",
@@ -18035,7 +18035,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18045,7 +18044,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e52f5e3d7a",
@@ -18111,7 +18111,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18121,7 +18120,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a86daf3ef7",
@@ -18215,7 +18215,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18225,7 +18224,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_92b37c0d3e",
@@ -18263,7 +18263,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18273,7 +18272,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bf7957b8dc",
@@ -18313,7 +18313,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18323,7 +18322,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a9245b6295",
@@ -18363,7 +18363,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18377,7 +18376,8 @@
       "contract.term",
       "contract.term",
       "contract.term"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a07201ed5b",
@@ -18417,7 +18417,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "rfp",
     "problems": [],
     "conflicts": [],
@@ -18431,7 +18430,8 @@
       "termination.notice-period",
       "termination.notice-period",
       "termination.notice-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b8893a5f8f",
@@ -18465,7 +18465,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK,XREF",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18474,7 +18473,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK,XREF"
   },
   {
     "fact_id": "f_739526e4c0",
@@ -18522,7 +18522,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18531,7 +18530,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK"
   },
   {
     "fact_id": "f_413a720531",
@@ -18593,7 +18593,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK,XREF",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18602,7 +18601,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK,XREF"
   },
   {
     "fact_id": "f_04512038ab",
@@ -18678,7 +18678,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK,XREF",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18687,7 +18686,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK,XREF"
   },
   {
     "fact_id": "f_b1329eabb7",
@@ -18721,7 +18721,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18730,7 +18729,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK"
   },
   {
     "fact_id": "f_3087129800",
@@ -18764,7 +18764,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18773,7 +18772,8 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK"
   },
   {
     "fact_id": "f_21e2a044a1",
@@ -18807,7 +18807,6 @@
     "status": "valid",
     "votes": [],
     "agreement": "",
-    "source_call": "CHECK",
     "problems": [],
     "conflicts": [],
     "group_id": "",
@@ -18816,6 +18815,7 @@
     "level": 1,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "CHECK"
   }
 ]

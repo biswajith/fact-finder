@@ -38,6 +38,9 @@ async def test_the_round_is_label_times_votes_then_state_then_check_and_xref():
     assert (sent["CHECK"].max_output_tokens, sent["XREF"].max_output_tokens) == (8000, 12000)
     assert "mode" not in res.report and "by_layer" not in res.report and "layers" not in res.report
     assert all(r.schema is None for r in client.requests)
+    assert len({(r.system, r.document, r.cache_key) for r in client.requests}) == 1  # one cached prefix for the whole round
+    assert client.requests[0].cache_key is not None and client.requests[0].cache_key.startswith("fx-")
+    assert {r.task.split("\n", 1)[0] for r in client.requests} == {"TASK LABEL", "TASK STATE", "TASK CHECK", "TASK XREF"}
 
 
 async def test_a_playbook_and_the_settings_decide_which_calls_run(doc):

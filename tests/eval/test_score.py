@@ -30,17 +30,15 @@ def test_read_lines_reads_alternate_codes_and_ignores_the_flags_column(tmp_path)
     assert (gold[1].category, gold[1].ids) == ("Q", ["p1.3", "p3.2"]) and len(gold) == 2
 
 
-def test_the_stored_durham_run_scores_the_same_with_origin_as_with_source_call():
-    """Recall by source ID reads only `category`, `also` and `citations`, so the rename `source_call` -> `origin`
-    changes nothing: the Durham run of the golden fixtures scores 0.971 (0.866 under the same code) either way."""
+def test_the_stored_durham_run_scores_0_971_by_source_id():
+    """Recall by source ID reads only `category`, `also` and `citations`: the Durham run of the golden fixtures scores 0.971
+    (0.866 under the same code)."""
     import json
     from pathlib import Path
 
     here = Path(__file__).resolve().parents[1]
-    run = here / "fixtures/golden/runs/RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1/run_2026_11_24_2ceda9"
+    run = here / "fixtures/golden/runs/_docs/RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1/run_2026_11_24_2ceda9"
     gold = score_mod.read_lines(str(here.parent / "poc/durham/gold/gold_draft.txt"))
     facts = json.loads((run / "facts.json").read_text(encoding="utf-8"))
-    renamed = [{**{k: v for k, v in f.items() if k != "source_call"}, "origin": f["source_call"]} for f in facts]
     got = score(gold, facts)
     assert (got["gold"], got["recall"], got["recall_same_code"], got["units_used"]) == (238, 0.971, 0.866, 415)
-    assert score(gold, renamed) == got

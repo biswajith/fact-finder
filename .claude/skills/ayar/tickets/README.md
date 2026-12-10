@@ -20,7 +20,7 @@ When Ayar fails a ticket, fix the principle in the skill, not the one ticket.
 
 ## Where the copy comes from
 
-`lib.sh` always converts the committed fixture in `tests/fixtures/golden/` and builds the bid with no key. It never
+`lib.sh` always copies the committed fixture in `tests/fixtures/golden/` and builds the bid with no key. It never
 copies from `runs/`: the Durham bid there is a working copy that changes, and the tickets need one that does not.
 Copies go to `$AYAR_SCRATCH/<ticket>` (default `${TMPDIR:-/tmp}/ayar/<ticket>`).
 

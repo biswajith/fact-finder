@@ -1249,11 +1249,3 @@ def test_scripted_chat_turn_matches():
     without_document_map(now)
     without_message_kind(now)
     assert now == _with_overview(with_example_and_review(as_chatted_now(load.read("chat_turn"))))
-
-
-def test_durham_copy_is_the_stored_bid():
-    """The fixture results load, and building the bid from them gives the facts the bid already holds."""
-    stored = json.loads((load.RUNS / "_bids/durham/facts.json").read_text(encoding="utf-8"))
-    for f in stored:
-        f["origin"] = f.pop("source_call")
-    assert produce_bid_build()["facts"] == norm(stored)

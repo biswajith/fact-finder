@@ -190,7 +190,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | G6 | Refusals (4xx) are not logged on the server | T8 |
 | G7 | A scanned page is caught late or never: upload accepts any PDF with pages | T1, T7 |
 | G8 | No history of card writes: only the latest `finished_at` and `error` (the card's log keeps its last turn) | T9 |
-| G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) is converted from an older layout (`version: converted/...`), its RFP upload is not in it, and none of its cards was ever written (`state cards` gives `not written` for all eight). (The test tickets in `tickets/` put the PDF back, and K12 writes a fresh Key dates card) | all tests |
+| G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) was converted once from an older layout and is stored in the current one (`version: converted/...`), its RFP upload is not in it, and none of its cards was ever written (`state cards` gives `not written` for all eight). (The test tickets in `tickets/` put the PDF back, and K12 writes a fresh Key dates card) | all tests |
 
 ## 9. The handoff
 

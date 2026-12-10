@@ -1,0 +1,13 @@
+{
+  "deal_id": "durham",
+  "run_id": "run_2026_11_24_c09b92",
+  "facts": 57,
+  "pages": 3,
+  "playbook": "call-transcript@1",
+  "source_name": "durham-call-2024-07-24.txt",
+  "source_file": "source.txt",
+  "doc_id": "durham-call-2024-07-24",
+  "sha256": "1c3441fc2f7fe8f23f64d5d72223abba53e95b6c2b93958f876dccc918f5d7be",
+  "version": "converted/call-transcript@1",
+  "created": "2026-11-24T01:47:48+00:00"
+}

@@ -3,7 +3,7 @@
 #     source "$(dirname "$0")/../lib.sh"
 #     fresh_copy K01            # sets S (the scratch folder), RUNS (S/runs) and B (the bid's folder)
 #
-# Where the copy comes from: always the committed test fixture (tests/fixtures/golden), converted and built with no
+# Where the copy comes from: always the committed test fixture (tests/fixtures/golden), copied and built with no
 # model call. Never the repository's runs/: its Durham bid is a working copy that changes, and the tickets need a fixed one.
 # Where it goes: $AYAR_SCRATCH/<name>, default ${TMPDIR:-/tmp}/ayar/<name>.
 set -euo pipefail

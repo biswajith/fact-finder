@@ -1,0 +1,13 @@
+{
+  "deal_id": "durham",
+  "run_id": "run_2026_11_24_2ceda9",
+  "facts": 365,
+  "pages": 23,
+  "playbook": "rfp@1",
+  "source_name": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf",
+  "source_file": "source.pdf",
+  "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+  "sha256": "47abf33f82f0eff777d401e450c30dc808793e10c9f69df3d3273268db17f41c",
+  "version": "converted/rfp@1",
+  "created": "2026-11-24T01:23:08+00:00"
+}

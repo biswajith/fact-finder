@@ -49,7 +49,7 @@ src/fact_extractor/api/static/
 web/node_modules/
 web/dist/
 
-# --- rewrite golden fixtures: stored runs and outputs are the point, so they are committed ---
+# --- the Durham test bid and the golden recordings: stored runs and outputs are the point, so they are committed ---
 !/tests/fixtures/golden/
 !/tests/fixtures/golden/**
 __pycache__/

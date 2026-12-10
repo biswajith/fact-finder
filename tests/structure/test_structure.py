@@ -225,7 +225,7 @@ def test_list_items_and_marker_led_sentences_of_one_scheme_form_one_list():
 
 
 def durham_units():
-    (path,) = GOLDEN.glob("RFP24_*/*/units.json")
+    (path,) = GOLDEN.glob("_docs/RFP24_*/*/units.json")
     tagged = tagged_from_rows(json.loads(path.read_text(encoding="utf-8")), "durham")
     return list(tagged.anchors.values()) if tagged is not None else []
 

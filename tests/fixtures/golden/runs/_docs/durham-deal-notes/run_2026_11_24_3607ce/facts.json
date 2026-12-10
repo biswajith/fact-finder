@@ -30,7 +30,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -44,7 +43,8 @@
       "buyer.organization",
       "buyer.organization",
       "buyer.organization"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9c9736eb87",
@@ -77,7 +77,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -91,7 +90,8 @@
       "solicitation.number",
       "solicitation.number",
       "solicitation.number"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a268fcc013",
@@ -124,7 +124,6 @@
       "E"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -134,7 +133,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_71314dc8fd",
@@ -167,7 +167,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -181,7 +180,8 @@
       "opportunity.amount",
       "budget.amount",
       "implementation.value"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cc707d93a4",
@@ -214,7 +214,6 @@
       "COMPETITOR"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -224,7 +223,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8636357da9",
@@ -259,7 +259,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -269,7 +268,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7a4930ee48",
@@ -302,7 +302,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -316,7 +315,8 @@
       "reference-or-teaming-decision.due",
       "next-step.due",
       "reference-or-teaming.decision-due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b53256dcd5",
@@ -349,7 +349,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -359,7 +358,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3a23612984",
@@ -392,7 +392,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -402,7 +401,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_65b2392478",
@@ -435,7 +435,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -449,7 +448,8 @@
       "employee.count",
       "",
       "total-employees.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_44cbdd7221",
@@ -482,7 +482,6 @@
       "DECIDER"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -492,7 +491,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_d54fd2fe06",
@@ -525,7 +525,6 @@
       "DECIDER"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -535,7 +534,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8cd88ce30a",
@@ -568,7 +568,6 @@
       "DECIDER"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -578,7 +577,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_572ce87f30",
@@ -613,7 +613,6 @@
       "DECIDER"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -623,7 +622,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f955903203",
@@ -656,7 +656,6 @@
       "DECIDER"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -666,7 +665,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2c1aaf8ed6",
@@ -699,7 +699,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -709,7 +708,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_61df5ea363",
@@ -742,7 +742,6 @@
       "PRIORITY"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -752,7 +751,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_47197b92dc",
@@ -785,7 +785,6 @@
       "PRIORITY"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -799,7 +798,8 @@
       "",
       "payroll.go-live.date",
       "payroll.go-live.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f2908fd868",
@@ -832,7 +832,6 @@
       "PRIORITY"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -842,7 +841,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_90cf786230",
@@ -875,7 +875,6 @@
       "COMPETITOR"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -885,7 +884,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4156ea8ad5",
@@ -920,7 +920,6 @@
       "COMPETITOR"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -930,7 +929,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5022cdcd60",
@@ -963,7 +963,6 @@
       "-"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -977,7 +976,8 @@
       "",
       "budget.amount",
       "implementation.value"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_eaba339954",
@@ -1010,7 +1010,6 @@
       "ACTION"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1024,7 +1023,8 @@
       "proposal.validity-period",
       "proposal.validity-period",
       ""
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_b044194a3e",
@@ -1059,7 +1059,6 @@
       "ACTION"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1073,7 +1072,8 @@
       "termination.notice-period",
       "termination.notice-period",
       "termination.notice-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2bdda47582",
@@ -1106,7 +1106,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1116,7 +1115,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_2297f2bec5",
@@ -1151,7 +1151,6 @@
       "B"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1161,7 +1160,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8fe1cc9178",
@@ -1196,7 +1196,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1206,7 +1205,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4005ad3dda",
@@ -1239,7 +1239,6 @@
       "D"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1249,7 +1248,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a05b9a4177",
@@ -1282,7 +1282,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1296,7 +1295,8 @@
       "proposal.due",
       "proposal.due",
       "proposal.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_6af3a21476",
@@ -1331,7 +1331,6 @@
       "R"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1341,7 +1340,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_919456e8b7",
@@ -1374,7 +1374,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1384,7 +1383,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9040bcba50",
@@ -1426,7 +1426,6 @@
       "-"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1436,7 +1435,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_58a1fb6aa2",
@@ -1469,7 +1469,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1479,7 +1478,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_5a095df90d",
@@ -1512,7 +1512,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1522,7 +1521,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a97ec2be6c",
@@ -1555,7 +1555,6 @@
       "D"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1565,7 +1564,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_251d70a18b",
@@ -1598,7 +1598,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1608,7 +1607,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_e042936fc3",
@@ -1643,7 +1643,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1653,7 +1652,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_93c28aea12",
@@ -1686,7 +1686,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1700,7 +1699,8 @@
       "proposal.due",
       "proposal.due",
       "proposal.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_ca80ee2717",
@@ -1733,7 +1733,6 @@
       "E"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1747,7 +1746,8 @@
       "shortlist.notice-date",
       "shortlist.notice-date",
       ""
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cf76672882",
@@ -1780,7 +1780,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1794,7 +1793,8 @@
       "meeting.date",
       "briefing-call.date",
       "briefing-call.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_0bb953965b",
@@ -1829,7 +1829,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1843,7 +1842,8 @@
       "presentations.date",
       "presentations.date",
       "presentations.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_348e346a3a",
@@ -1876,7 +1876,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1890,7 +1889,8 @@
       "meeting.date",
       "briefing-call.date",
       ""
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_10c0bfe9cb",
@@ -1923,7 +1923,6 @@
       "?"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1937,7 +1936,8 @@
       "presentation.duration",
       "presentations.date",
       "presentation.duration"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_7a851b62a1",
@@ -1970,7 +1970,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -1984,7 +1983,8 @@
       "refined-pricing.due",
       "refined-pricing.due",
       "refined-pricing.due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_bd63d6113a",
@@ -2017,7 +2017,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2031,7 +2030,8 @@
       "proposal.validity-period",
       "proposal.validity-period",
       "proposal.validity-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_56178940ad",
@@ -2064,7 +2064,6 @@
       "PRIORITY"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2078,7 +2077,8 @@
       "payroll.go-live.date",
       "payroll.go-live.date",
       "payroll.go-live.date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_c44d8851cb",
@@ -2111,7 +2111,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2125,7 +2124,8 @@
       "meter-to-cash-module.accounts",
       "meter-to-cash-module.accounts",
       "meter-to-cash-module.accounts"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_f89f4caf17",
@@ -2160,7 +2160,6 @@
       "R"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2174,7 +2173,8 @@
       "meter-to-cash-module.users",
       "meter-to-cash-module.users",
       "meter-to-cash-module.users"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_37a38eb52e",
@@ -2207,7 +2207,6 @@
       "B"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2221,7 +2220,8 @@
       "financial-history.migration-period",
       "financial-history.migration-period",
       "financial-history.migration-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_9754edad98",
@@ -2254,7 +2254,6 @@
       "S"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2264,7 +2263,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_8bd3d6a9d2",
@@ -2299,7 +2299,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2313,7 +2312,8 @@
       "termination.notice-period",
       "termination.notice-period",
       "termination.notice-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_25707206fe",
@@ -2346,7 +2346,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2360,7 +2359,8 @@
       "contract.term",
       "contract.term",
       "contract.term"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_cf0af5168f",
@@ -2395,7 +2395,6 @@
       "C"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2409,7 +2408,8 @@
       "cyber-insurance.limit",
       "cyber-insurance.limit",
       "cyber-insurance.limit"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4cb664691a",
@@ -2444,7 +2444,6 @@
       "R"
     ],
     "agreement": "1/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2454,7 +2453,8 @@
     "level": 4,
     "key": "",
     "value": "",
-    "key_votes": []
+    "key_votes": [],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_4dd8e9f177",
@@ -2487,7 +2487,6 @@
       "D"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2501,7 +2500,8 @@
       "references.call-date",
       "references.call-date",
       "references.call-date"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_3eea54224d",
@@ -2534,7 +2534,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2548,7 +2547,8 @@
       "oracle-municipal-projects.count",
       "oracle-municipal-projects.count",
       "oracle-municipal-projects.count"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_105ff4fa3c",
@@ -2581,7 +2581,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2595,7 +2594,8 @@
       "",
       "reference-decision.due",
       "reference-or-teaming.decision-due"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_458d6f388a",
@@ -2628,7 +2628,6 @@
       "C"
     ],
     "agreement": "2/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2642,7 +2641,8 @@
       "proposal.validity-period",
       "meter-to-cash-module.users",
       "proposal.validity-period"
-    ]
+    ],
+    "origin": "LABEL"
   },
   {
     "fact_id": "f_a6947105fe",
@@ -2675,7 +2675,6 @@
       "ACTION"
     ],
     "agreement": "3/3",
-    "source_call": "LABEL",
     "playbook": "deal-notes",
     "problems": [],
     "conflicts": [],
@@ -2689,6 +2688,7 @@
       "",
       "presentation.date",
       "presentations.date"
-    ]
+    ],
+    "origin": "LABEL"
   }
 ]

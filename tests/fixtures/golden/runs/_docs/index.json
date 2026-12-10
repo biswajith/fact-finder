@@ -1,0 +1,26 @@
+{
+  "version": 1,
+  "results": [
+    {
+      "doc_id": "durham-call-2024-07-24",
+      "sha256": "1c3441fc2f7fe8f23f64d5d72223abba53e95b6c2b93958f876dccc918f5d7be",
+      "version": "converted/call-transcript@1",
+      "result_id": "run_2026_11_24_c09b92",
+      "created": "2026-11-24T01:47:48+00:00"
+    },
+    {
+      "doc_id": "durham-deal-notes",
+      "sha256": "171bb0607f9a82a19e8c8dec7b675161fbf73aa84f7834008bcc77927677057c",
+      "version": "converted/deal-notes@1",
+      "result_id": "run_2026_11_24_3607ce",
+      "created": "2026-11-24T01:49:09+00:00"
+    },
+    {
+      "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
+      "sha256": "47abf33f82f0eff777d401e450c30dc808793e10c9f69df3d3273268db17f41c",
+      "version": "converted/rfp@1",
+      "result_id": "run_2026_11_24_2ceda9",
+      "created": "2026-11-24T01:23:08+00:00"
+    }
+  ]
+}

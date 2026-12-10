@@ -1,5 +1,5 @@
-"""llm/: the client layer, tested with fakes only. The wire body of the extraction client is pinned by the golden suite
-(tests/golden); here are the retry policy, the cost table, the call log, the other clients and the `Scripted` fake."""
+"""llm/: the client layer, tested with fakes only. The wire body of the extraction client is pinned here
+(`test_the_extraction_client_sends_exactly_this_body`); here are the retry policy, the cost table, the call log, the other clients and the `Scripted` fake."""
 
 from __future__ import annotations
 
@@ -7,7 +7,6 @@ import asyncio
 import base64
 import dataclasses
 import inspect
-import json
 import sys
 from collections.abc import AsyncIterator, Callable
 from types import SimpleNamespace
@@ -45,19 +44,6 @@ from fact_extractor.llm.cost import CHAT, DECISIONS
 from fact_extractor.llm.embed import OpenAIEmbedder
 from fact_extractor.llm.openai_client import effort_param
 from fact_extractor.llm.picture import OpenAIPicture, PictureCall, data_url
-
-
-def _golden(kind: str) -> dict[str, dict[str, object]]:
-    """A golden fixture (the loader sits beside the fixtures and is not a package)."""
-    import importlib.util
-    from pathlib import Path
-
-    path = Path(__file__).resolve().parents[1] / "fixtures" / "golden" / "load.py"
-    spec = importlib.util.spec_from_file_location("golden_load", path)
-    assert spec is not None and spec.loader is not None
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module.read(kind)  # type: ignore[no-any-return]
 
 
 REQ = Request("SYSTEM", "DOCUMENT", "TASK LABEL3\nids", "low", 100, "k")
@@ -252,6 +238,17 @@ async def test_the_client_streams_text_and_reads_usage_and_truncation() -> None:
     assert seen["prompt_cache_key"] == "k" and seen["stream"] is True and seen["reasoning_effort"] == "low"
 
 
+async def test_the_extraction_client_sends_exactly_this_body() -> None:
+    seen: dict[str, object] = {}
+    client = OpenAIClient("m", api_key="not-a-key")
+    client.client = _fake_sdk([], seen)  # type: ignore[assignment]
+    await client.complete(Request("SYSTEM", "DOCUMENT", "TASK X", "low", 123, "key-1"), lambda _t: None)
+    assert seen == {"model": "m", "messages": [{"role": "system", "content": "SYSTEM"}, {"role": "user", "content": "DOCUMENT"},
+                                                {"role": "user", "content": "TASK X"}],
+                    "max_completion_tokens": 123, "prompt_cache_key": "key-1", "reasoning_effort": "low", "stream": True,
+                    "stream_options": {"include_usage": True}}
+
+
 async def test_a_request_with_a_schema_asks_for_strict_json_and_one_without_sends_no_format() -> None:
     seen: dict[str, object] = {}
     client = OpenAIClient("m", api_key="not-a-key")
@@ -431,7 +428,7 @@ class _Recorder:
         return DecisionResponse(model="gpt-6-luna", answers=answers, usage=DUsage(input_tokens=10))
 
 
-async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer() -> None:
+async def test_choice_sends_the_inputs_and_one_choice_question_and_reads_the_answer() -> None:
     from fact_extractor.chat import planprompts as P
     rec = _Recorder(pick="approve")
     client = OpenAIDecisionsClient("gpt-6-luna", invoker=rec)
@@ -439,10 +436,8 @@ async def test_choice_sends_the_request_the_old_judge_sent_and_reads_the_answer(
     got = await client.choice(inputs, P.FEEDBACK_INSTRUCTIONS, P.FEEDBACK_CHOICES)
     assert (got.choice, got.confidence) == ("approve", 0.9)
     assert got.probabilities["approve"] == 0.9 and got.call.input_tokens == 10 and got.call.response is not None
-    # the judge's setting names the compliance matrix's tools since the recording
-    recorded = json.dumps(_golden("prompts")["FEEDBACK"]["requests"]).replace(
-        "read or rebuild summaries.", "read or rebuild summaries, read the compliance matrix and place, answer or exclude its rows.")
-    assert [r for r in rec.requests] == json.loads(recorded)
+    assert rec.requests == [{"input": inputs, "questions": {"q": {"type": "Choice", "instructions": P.FEEDBACK_INSTRUCTIONS,
+                                                                  "choices": sorted(P.FEEDBACK_CHOICES)}}}]
 
 
 async def test_choice_refuses_an_answer_that_is_not_one_of_the_choices() -> None:

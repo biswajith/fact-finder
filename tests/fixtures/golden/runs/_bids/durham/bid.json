@@ -11,7 +11,7 @@
     {
       "no": 1,
       "doc_id": "durham-call-2024-07-24",
-      "file": "files/1_durham-call-2024-07-24.txt",
+      "file": "1_durham-call-2024-07-24.txt",
       "file_name": "durham-call-2024-07-24.txt",
       "sha256": "1c3441fc2f7fe8f23f64d5d72223abba53e95b6c2b93958f876dccc918f5d7be",
       "pages": 0,
@@ -198,7 +198,6 @@
         "p3.19": "Sam Whitfield",
         "p3.20": "Renee Caldwell"
       },
-      "run": "durham-call-2024-07-24/run_2026_11_24_c09b92",
       "status": "extracted",
       "error": "",
       "speakers_model": {
@@ -244,12 +243,13 @@
           "acts_for": "buyer",
           "reason": "Identifies herself as from Budget and Management Services"
         }
-      }
+      },
+      "result": "run_2026_11_24_c09b92"
     },
     {
       "no": 2,
       "doc_id": "durham-deal-notes",
-      "file": "files/2_durham-deal-notes.md",
+      "file": "2_durham-deal-notes.md",
       "file_name": "durham-deal-notes.md",
       "sha256": "171bb0607f9a82a19e8c8dec7b675161fbf73aa84f7834008bcc77927677057c",
       "pages": 0,
@@ -268,14 +268,14 @@
       "speakers": [],
       "speakers_confirmed": false,
       "voices": null,
-      "run": "durham-deal-notes/run_2026_11_24_3607ce",
       "status": "extracted",
-      "error": ""
+      "error": "",
+      "result": "run_2026_11_24_3607ce"
     },
     {
       "no": 3,
       "doc_id": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1",
-      "file": "files/3_RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1.pdf",
+      "file": "3_RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1.pdf",
       "file_name": "RFP24 0031 for Oracle ERP Implementation Partner - Addendum 1.pdf",
       "sha256": "47abf33f82f0eff777d401e450c30dc808793e10c9f69df3d3273268db17f41c",
       "pages": 23,
@@ -294,9 +294,9 @@
       "speakers": [],
       "speakers_confirmed": false,
       "voices": null,
-      "run": "RFP24_0031_for_Oracle_ERP_Implementation_Partner_-_Addendum_1/run_2026_11_24_2ceda9",
       "status": "extracted",
-      "error": ""
+      "error": "",
+      "result": "run_2026_11_24_2ceda9"
     }
   ]
 }
