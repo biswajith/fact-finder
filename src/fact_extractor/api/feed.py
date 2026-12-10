@@ -19,7 +19,7 @@ def document_rows(ledger: Ledger) -> list[Rec]:
     """One row for each document that has something to show (a team correction it was weighed against counts), worded like
     a ledger row but never undone as a whole."""
     return [{"id": f"{DOC_PREFIX}{e['doc_no']}", "op": "document", "source": "document", "at": e["at"], "fact_id": None,
-             "undone": False, "fields": e} for e in ledger.document_changes() if any(e[k] for k in _SHOWN)]
+             "undone": False, "undoable": False, "fields": e} for e in ledger.document_changes() if any(e[k] for k in _SHOWN)]
 
 
 def _day(iso: str) -> str:
@@ -43,7 +43,7 @@ def due_rows(ledger: Ledger) -> list[Rec]:
         words = f"The date was typed on {_day(sides['typed_at'])}, after {uploaded}: the typed date applies."
         source, action = "ui", "Use the document's date"
     return [{"id": DUE_ID, "op": "due", "at": max(sides["typed_at"], sides["uploaded_at"]), "fact_id": None, "undone": False,
-             "description": words, "source": source, "fields": {"label": sides["label"], "title": title, "action": action}}]
+             "undoable": False, "description": words, "source": source, "fields": {"label": sides["label"], "title": title, "action": action}}]
 
 
 def reading_of(svc: Services, bid: Bid) -> ReadingView | None:

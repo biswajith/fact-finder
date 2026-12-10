@@ -9,13 +9,15 @@ from fastapi import APIRouter
 from ..bid import details
 from ..bid.build import build
 from ..bid.manifest import Bid, create_bid, delete_bid, list_bids
+from ..domain.categories import CATEGORIES
 from ..domain.records import Rec, recs
 from ..ledger import BadRequest, Conflict
+from ..store import SOURCE_SUFFIXES
 from .deps import BidDep, Config, Svc
 from .feed import moved_count, reading_of
 from .services import Services
 from .views import bid_view
-from .wire import BidIn, BidPatch, BidSummary, BidView, Ok, ReadingView, StatusView
+from .wire import BidIn, BidPatch, BidSummary, BidView, CategoryLabel, LabelsView, Ok, ReadingView, StatusView
 
 router = APIRouter()
 
@@ -24,6 +26,14 @@ router = APIRouter()
 async def status(settings: Config) -> StatusView:
     """The model's name and whether a key is set. The key itself never leaves the server."""
     return StatusView(model=settings.model, has_key=settings.has_api_key, runs_folder=str(settings.runs_dir))
+
+
+@router.get("/api/labels")
+async def labels() -> LabelsView:
+    """The words and lists the pages show that the server owns: each fact category's name, in order, and the file types
+    an upload may have."""
+    return LabelsView(categories=[CategoryLabel(code=c, name=name[:1].upper() + name[1:]) for c, name in CATEGORIES.items()],
+                      accepted=[*SOURCE_SUFFIXES])
 
 
 def _moved_line(svc: Services, bid: Bid) -> str:

@@ -146,6 +146,7 @@ async def test_the_due_date_row_says_who_won_and_the_other_date_comes_back_both_
         [row] = await _due_row(c, base)
         assert row["fields"]["title"].startswith("Due date: document 2027-03-03 (uploaded 2026-12-02) \u2192 typed 2027-04-01")
         assert row["fields"]["action"] == "Use the document's date"
+        assert row["undoable"] is False  # it has its own action, not Undo
         assert (await c.post(f"{base}/changes/due:/undo")).status_code == 200  # and back to the document's
         [row] = await _due_row(c, base)
         assert row["fields"]["action"] == "Keep the typed date" and k.bid.manifest().due == "2027-04-01"

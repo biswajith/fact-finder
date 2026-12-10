@@ -31,7 +31,7 @@ def document_view(d: BidDocument) -> DocumentView:
 def bid_view(bid: Bid) -> BidView:
     m = bid.manifest()
     pbs = [{"name": pb.name, "description": pb.description, "role": pb.role, "spoken": pb.spoken, "level": pb.level,
-            "visibility": pb.visibility, "calls": list(pb.calls), "votes": pb.votes} for pb in playbooks.all()]
+            "visibility": pb.visibility, "calls": list(pb.calls), "votes": pb.votes, "label": pb.label} for pb in playbooks.all()]
     head = {k: v for k, v in m.to_json().items() if k != "documents"}
     team = [{"name": str(t.get("name", "")), "role": str(t.get("role", ""))} for t in m.team]
     return BidView.model_validate({

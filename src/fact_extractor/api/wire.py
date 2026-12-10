@@ -190,6 +190,16 @@ class StatusView(Wire):
     runs_folder: str
 
 
+class CategoryLabel(Wire):
+    code: str
+    name: str
+
+
+class LabelsView(Wire):
+    categories: list[CategoryLabel]  # in the order the server lists them
+    accepted: list[str]  # file suffixes an upload may have, lower case, with the dot
+
+
 class ReadingView(Wire):
     """How far a running reading is: documents finished of the documents it reads."""
 
@@ -280,6 +290,7 @@ class PlaybookView(Wire):
     visibility: str
     calls: list[str]
     votes: int
+    label: str = ""  # the document type's name, as the pages show it
 
 
 class BidView(Open):
@@ -942,6 +953,7 @@ class ChangeView(Open):
     fact_id: str | None = None
     fields: Blob = {}
     undone: bool = False
+    undoable: bool = False  # Undo is offered (the ledger would take it): a live entry; never a document's row or the due row
     fact_text: str | None = None
 
 

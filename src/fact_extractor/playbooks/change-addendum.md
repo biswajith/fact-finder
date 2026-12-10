@@ -1,6 +1,7 @@
 ---
 name: change-addendum
 description: An addendum from the buyer that changes an earlier buyer document: replaced, removed or added text, new dates, new terms.
+label: Change addendum
 reads: an addendum to an RFP
 authority: buyer
 role: change

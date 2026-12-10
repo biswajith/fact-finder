@@ -10,7 +10,9 @@ from apikit import client
 from apikit_bids import NOTES, make_app, upload, wait_job
 
 from fact_extractor.bid.jobs import Outcome
+from fact_extractor.domain.categories import CATEGORIES
 from fact_extractor.settings import Settings
+from fact_extractor.store import SOURCE_SUFFIXES
 
 
 @pytest.fixture
@@ -52,6 +54,16 @@ async def test_status_without_a_key(c, root):
     assert set(r.json()) == {"model", "has_key", "runs_folder"}
 
 
+async def test_labels_name_every_category_and_accepted_file_type(c):
+    r = await c.get("/api/labels")
+    assert r.status_code == 200
+    body = r.json()
+    assert [x["code"] for x in body["categories"]] == list(CATEGORIES)
+    names = {x["code"]: x["name"] for x in body["categories"]}
+    assert names["DECIDER"] == "Decider or influencer" and names["B"] == "Buyer information"
+    assert body["accepted"] == list(SOURCE_SUFFIXES)
+
+
 # --- list, create, read, patch ---------------------------------------------------------------
 
 
@@ -64,6 +76,7 @@ async def test_create_list_get_and_patch(c, root):
     made = (await c.post("/api/bids", json={"name": "Ulster County", "deal_id": "d1"})).json()
     assert made["bid_id"] == "ulster-county" and made["deal_id"] == "d1" and made["order"] == [] and made["run"] == ""
     assert {"name", "description", "role", "spoken"} <= set(made["playbooks"][0]) and "rfp" in [p["name"] for p in made["playbooks"]]
+    assert {p["name"]: p["label"] for p in made["playbooks"]}["qa-addendum"] == "Q&A addendum"
     assert (await c.post("/api/bids", json={"name": " "})).status_code == 400
     assert (await c.post("/api/bids", json={})).status_code == 400  # no name at all
     assert (await c.post("/api/bids", json={"name": "x", "colour": "red"})).status_code == 400  # a field the API does not know

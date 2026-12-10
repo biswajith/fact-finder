@@ -212,6 +212,7 @@ checked before it makes a path (`api/deps.py`). The server answers only requests
 | Method and path | Does |
 | --- | --- |
 | `GET /status` | The model's name, whether a key is set, the runs folder |
+| `GET /labels` | The words the server owns: each fact category's name in order (`categories`: `code`, `name`) and the file suffixes an upload may have (`accepted`) |
 | `GET /bids`, `POST /bids` | List the bids (each with `open_conflicts`, `state`: documents, reading or ready, its reading progress, a code-built `status_line` and `pinned`); create one (name, deal_id, customer, due) |
 | `GET/PATCH/DELETE /bids/{bid}` | Read; change name, customer, due, team, precedence (a change to the precedence rebuilds the facts), `pinned` (kept on the bid, shown on the home and the Bids list); delete (refused while a job runs) |
 | `POST /bids/{bid}/documents?name=` | Upload (the raw file is the body; type read from `name`; 413 over 100 MB) |
@@ -237,7 +238,7 @@ checked before it makes a path (`api/deps.py`). The server answers only requests
 | `POST /bids/{bid}/conflicts/{id}/answer`, `/reopen` | `answer`: one or several options (`options`, checked for clashes first: 409 with the pairs and reasons) and/or own words; "Ask the buyer" stands alone and keeps the conflict open. Reopen. A conflict carries `question`, `sources` (document, page, quote, who said it), `clashes`, `exclusive`, `asked`, `picks`, `run` (the run of the answer in force, while it is going or after) and `cards` (the Overview cards re-run for the answer: id, title, state) |
 | `GET /bids/{bid}/conflicts/{id}/runs/{run_id}` | One run's record: status, steps, entries written, closing line and reason, cost, error, times. `answer` starts a run for own words or a pick with changes of its own (its record comes back as `run`); `reopen` ends one still going |
 | `GET /bids/{bid}/values`, `PUT /bids/{bid}/values/{key}` | The current values; set one (`value`, `kind` correction, update or decision, `reason`, `new`) |
-| `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed; undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
+| `GET /bids/{bid}/changes`, `POST .../changes/{id}/undo` | The feed (Undo is offered where a row says `undoable`: a live entry, never a document's row or the due row); undo one change. An `overview` entry is undone on the current layout; a move that no longer applies is refused with 409 |
 | `POST /bids/{bid}/relations/{rid}/reject`, `/groups/{gid}/ungroup` | Say a relation or a group is wrong |
 | `GET /bids/{bid}/timeline?fact_ids=` | 1 to 12 facts as dated rows in time order |
 | `GET /bids/{bid}/overview?view=` | The tile counts and the counts by category for one view |

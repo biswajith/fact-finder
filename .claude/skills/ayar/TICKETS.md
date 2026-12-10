@@ -50,7 +50,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
 2. **Category** ("why is this a buyer fact?", "this is a requirement, not a scoring rule"). Read `votes` and `agreement`.
    - `2/3` or `1/3`: a split vote. With no majority the code that comes first in the playbook's precedence wins
      (`src/fact_extractor/extract/label.py:4-5` `With no majority`; the order is
-     `src/fact_extractor/playbooks/rfp.md:8` `precedence: [X, G, D, S, E, C, R, B]`), because a missed fact costs more
+     `src/fact_extractor/playbooks/rfp.md:9` `precedence: [X, G, D, S, E, C, R, B]`), because a missed fact costs more
      than an extra one (D 2.5). `=` and `-` are not codes, so one code vote against them wins. The mark is the app saying "check this" (D 2.6): **BY DESIGN** (E3). The user can
      delete or recode the fact.
    - `3/3` and wrong: **APP: playbook quality.** Owner: `extract`. Same rule for the fix as T1.2.

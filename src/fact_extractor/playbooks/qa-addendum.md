@@ -1,6 +1,7 @@
 ---
 name: qa-addendum
 description: A question-and-answer addendum from the buyer: bidders' questions with the buyer's answers.
+label: Q&A addendum
 reads: a question-and-answer addendum to an RFP
 authority: buyer
 role: change

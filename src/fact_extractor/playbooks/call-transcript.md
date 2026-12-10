@@ -1,6 +1,7 @@
 ---
 name: call-transcript
 description: Recording or notes of a live call between buyer and bidder; speaker turns, timestamps, conversational wording.
+label: Call transcript
 reads: a call transcript
 authority: speaker
 role: context

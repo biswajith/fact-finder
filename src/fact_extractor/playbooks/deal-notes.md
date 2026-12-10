@@ -1,6 +1,7 @@
 ---
 name: deal-notes
 description: Our own notes on a deal, such as CRM fields and capture notes: intelligence, guesses and to-dos, in note form.
+label: Deal notes
 reads: our own deal notes
 authority: notes
 role: context

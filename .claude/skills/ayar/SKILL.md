@@ -65,7 +65,7 @@ These come before any step.
    an empty key, `bid run` on a bid with nothing waiting only rebuilds from what is stored
    (`src/fact_extractor/cli.py:325-327` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
-   (`src/fact_extractor/playbooks/deal-notes.md:14` `visibility: internal`). A handoff that leaves the team quotes only
+   (`src/fact_extractor/playbooks/deal-notes.md:15` `visibility: internal`). A handoff that leaves the team quotes only
    external citations, or says that it leaves internal ones out (D 4.4).
 
 ## 3. Intake

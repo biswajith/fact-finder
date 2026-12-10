@@ -1,6 +1,7 @@
 ---
 name: reissued-rfp
 description: A full RFP issued again after an earlier issue; read the same way as the first issue.
+label: Reissued RFP
 authority: buyer
 role: base
 codes: [B, C, G, X, D, S, E, R]

@@ -26,12 +26,13 @@ async def test_corrections_and_undo(c):
     await c.patch(f"{BID}/facts/f_b1", json={"text": "one"})
     [entry] = (await c.get(f"{BID}/changes")).json()
     assert entry["undone"] is False and entry["fact_text"] == "one" and entry["fact_id"] == "f_b1"
+    assert entry["undoable"] is True
     assert (entry["op"], entry["source"], entry["fields"]) == ("edit", "ui", {"text": "one"})
     assert entry["id"].startswith("c_") and entry["at"] and entry["reason"] == ""
     assert (await c.post(f"{BID}/changes/{entry['id']}/undo")).json() == {"ok": True}
     assert (await c.post(f"{BID}/changes/{entry['id']}/undo")).status_code == 409
     [entry] = (await c.get(f"{BID}/changes")).json()
-    assert entry["undone"] is True and entry["fact_text"] == "Buyer is the County"
+    assert entry["undone"] is True and entry["undoable"] is False and entry["fact_text"] == "Buyer is the County"
     assert await fact_text(c, "f_b1") == "Buyer is the County"
     assert (await c.get(f"{BID}/facts/f_b1")).json()["edited"] is False
 
@@ -123,6 +124,11 @@ async def test_the_feed_has_the_ledger_rows_and_one_row_for_a_document_that_chan
     assert doc["fields"]["label"] == "Addendum 1" and doc["fields"]["doc_id"] == "Addendum doc"
     assert doc["fields"]["values"] == [{"key": "proposal.due", "name": "Proposal due", "before": "2026-11-20", "after": "2026-12-04",
                                         "fact_id": "f_new"}]
+
+
+async def test_a_documents_row_cannot_be_undone_and_says_so(d):
+    [doc] = [e for e in (await d.get(f"{BID}/changes")).json() if e["op"] == "document"]
+    assert doc["undoable"] is False
 
 
 async def test_what_a_document_changed_cannot_be_undone(d):

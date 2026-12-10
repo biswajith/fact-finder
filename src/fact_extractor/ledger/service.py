@@ -516,7 +516,7 @@ class Ledger:
 
     def _row(self, e: Rec, state: State, undo: Rec | None) -> Rec:
         f = state.get(text(e, "fact_id")) if e.get("fact_id") else None
-        row: Rec = {**e, "undone": undo is not None, "fact_text": f["text"] if f else None}
+        row: Rec = {**e, "undone": undo is not None, "undoable": undo is None, "fact_text": f["text"] if f else None}
         if f is not None:
             row["fact_page"] = _first_page(f)
         if undo is not None:

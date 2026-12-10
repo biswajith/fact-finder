@@ -1,6 +1,7 @@
 ---
 name: fill-in-template
 description: A form or spreadsheet from the buyer that the bidder fills in and returns, such as a price sheet or a response matrix.
+label: Fill-in template
 reads: a fill-in form from the buyer
 authority: buyer
 role: base

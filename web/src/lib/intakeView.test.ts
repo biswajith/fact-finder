@@ -6,9 +6,9 @@ import {
 } from './intakeView';
 
 const PLAYBOOKS = [
-  { name: 'rfp', description: '', role: 'base', spoken: false, level: '1', visibility: 'external', calls: [], votes: 3 },
-  { name: 'change-addendum', description: '', role: 'change', spoken: false, level: '1', visibility: 'external', calls: [], votes: 3 },
-  { name: 'call-transcript', description: '', role: 'context', spoken: true, level: 'by speaker', visibility: 'internal', calls: [], votes: 3 },
+  { name: 'rfp', label: 'RFP', description: '', role: 'base', spoken: false, level: '1', visibility: 'external', calls: [], votes: 3 },
+  { name: 'change-addendum', label: 'Change addendum', description: '', role: 'change', spoken: false, level: '1', visibility: 'external', calls: [], votes: 3 },
+  { name: 'call-transcript', label: 'Call transcript', description: '', role: 'context', spoken: true, level: 'by speaker', visibility: 'internal', calls: [], votes: 3 },
 ];
 const doc = (no: number, over: Record<string, unknown> = {}) => ({
   no, doc_id: `d${no}`, label: `D${no}`, file_name: `d${no}.pdf`, playbook: 'rfp', issue_number: null, issue_date: null, previous: null, confirmed: false,

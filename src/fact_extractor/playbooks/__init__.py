@@ -30,7 +30,7 @@ VISIBILITIES = ("external", "internal")
 
 _KEYS = {
     "name", "description", "reads", "version", "authority", "role", "codes", "flags", "precedence",
-    "calls", "relations", "votes", "level", "visibility",
+    "calls", "relations", "votes", "level", "visibility", "label",
 }
 _LISTS = {"codes", "flags", "precedence", "calls", "relations"}
 _INTS = {"version", "votes"}
@@ -56,6 +56,7 @@ class Playbook:
     visibility: str
     body: str
     reads: str = ""
+    label: str = ""  # the name the pages show for this kind of document
 
     @property
     def key(self) -> str:
@@ -194,7 +195,7 @@ def parse(text: str, where: str = "playbook") -> Playbook:
         precedence=h.lists.get("precedence", codes), calls=h.lists["calls"], relations=h.lists.get("relations", ()),
         votes=h.ints.get("votes", 3), level=h.text.get("level", "1"),
         visibility=h.text.get("visibility", "external"), body=body,
-        reads=h.text.get("reads", ""),
+        reads=h.text.get("reads", ""), label=h.text.get("label", "") or h.text["name"],
     )
 
 

@@ -11,6 +11,12 @@ FAST = Config(backoff_base=0, warmup_timeout=1)
 RFP = playbooks.load("rfp")
 
 
+def test_every_playbook_has_a_label():
+    labels = [pb.label for pb in playbooks.all()]
+    assert all(labels) and len(set(labels)) == len(labels) == 7
+    assert playbooks.load("rfp").label == "RFP"
+
+
 def test_every_playbook_loads():
     assert playbooks.names() == sorted([
         "rfp", "reissued-rfp", "change-addendum", "qa-addendum", "fill-in-template", "call-transcript", "deal-notes",

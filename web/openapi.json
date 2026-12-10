@@ -936,6 +936,25 @@
         "title": "CardsView",
         "type": "object"
       },
+      "CategoryLabel": {
+        "additionalProperties": false,
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "code",
+          "name"
+        ],
+        "title": "CategoryLabel",
+        "type": "object"
+      },
       "ChangeView": {
         "additionalProperties": true,
         "properties": {
@@ -989,6 +1008,11 @@
             "default": "",
             "title": "Source",
             "type": "string"
+          },
+          "undoable": {
+            "default": false,
+            "title": "Undoable",
+            "type": "boolean"
           },
           "undone": {
             "default": false,
@@ -3010,6 +3034,31 @@
         "title": "JobView",
         "type": "object"
       },
+      "LabelsView": {
+        "additionalProperties": false,
+        "properties": {
+          "accepted": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Accepted",
+            "type": "array"
+          },
+          "categories": {
+            "items": {
+              "$ref": "#/components/schemas/CategoryLabel"
+            },
+            "title": "Categories",
+            "type": "array"
+          }
+        },
+        "required": [
+          "categories",
+          "accepted"
+        ],
+        "title": "LabelsView",
+        "type": "object"
+      },
       "LineView": {
         "additionalProperties": false,
         "properties": {
@@ -4944,6 +4993,11 @@
           },
           "description": {
             "title": "Description",
+            "type": "string"
+          },
+          "label": {
+            "default": "",
+            "title": "Label",
             "type": "string"
           },
           "level": {
@@ -10366,6 +10420,35 @@
           }
         },
         "summary": "Job Route"
+      }
+    },
+    "/api/labels": {
+      "get": {
+        "description": "The words and lists the pages show that the server owns: each fact category's name, in order, and the file types\nan upload may have.",
+        "operationId": "labels_api_labels_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LabelsView"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Labels"
       }
     },
     "/api/status": {

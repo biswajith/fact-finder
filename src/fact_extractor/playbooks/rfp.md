@@ -1,6 +1,7 @@
 ---
 name: rfp
 description: A request for proposals from the buyer: the full document, issued once.
+label: RFP
 authority: buyer
 role: base
 codes: [B, C, G, X, D, S, E, R]

@@ -1225,6 +1225,27 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/labels": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Labels
+         * @description The words and lists the pages show that the server owns: each fact category's name, in order, and the file types
+         *     an upload may have.
+         */
+        get: operations["labels_api_labels_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/status": {
         parameters: {
             query?: never;
@@ -1634,6 +1655,13 @@ export interface components {
             /** Cards */
             cards: components["schemas"]["CardView"][];
         };
+        /** CategoryLabel */
+        CategoryLabel: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+        };
         /** ChangeView */
         ChangeView: {
             /**
@@ -1666,6 +1694,11 @@ export interface components {
              * @default
              */
             source: string;
+            /**
+             * Undoable
+             * @default false
+             */
+            undoable: boolean;
             /**
              * Undone
              * @default false
@@ -2570,6 +2603,13 @@ export interface components {
             /** Steps */
             steps: components["schemas"]["StepView"][];
         };
+        /** LabelsView */
+        LabelsView: {
+            /** Accepted */
+            accepted: string[];
+            /** Categories */
+            categories: components["schemas"]["CategoryLabel"][];
+        };
         /** LineView */
         LineView: {
             /** Id */
@@ -3305,6 +3345,11 @@ export interface components {
             calls: string[];
             /** Description */
             description: string;
+            /**
+             * Label
+             * @default
+             */
+            label: string;
             /** Level */
             level: string;
             /** Name */
@@ -6446,6 +6491,35 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JobView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    labels_api_labels_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LabelsView"];
                 };
             };
             /** @description Refused: the reason is in `detail` */
