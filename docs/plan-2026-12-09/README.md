@@ -82,6 +82,18 @@ Owed to the owner:
 - Keep `Wire.sparse`, or send declared fields with their defaults?
 - No model was called for any step: nothing here has been tried on a live run.
 
+## Still to do (2026-12-10)
+
+The "Done" column in the build order marks each finished step: 44 done, 27 left.
+
+- Stage 4, 16 steps (none started): 4.1 to 4.15 can go ahead; 4.16 waits for the owner (D4).
+- Stage 5, 4 steps (docs): after stage 4, because 5.1 counts the tests and 5.3 follows all code steps.
+- After the owner answers, 7 steps (6.1 to 6.7): each waits on a decision (D2, D3, D16, D21, D22) or on the other
+  session's files.
+- Owed to the owner: the list just above (prompt wording, Part G unmeasured, `u_` facts in cards, the Matrix page
+  refusal, `home-chat.spec.ts`, `Wire.sparse`, no live run).
+- Never checked by hand: the real app on 8765 with stages 0 to 3 in it.
+
 ## Where an item is
 
 | Item | Part | Item | Part |
@@ -150,109 +162,109 @@ Steps run top to bottom. "Needs" lists steps that must be in first. A step marke
 
 ### Stage 0: a green base (so every later step is checked)
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 0.1 | 9 mypy clean | E | | S |
-| 0.2 | E-36a ruff findings, unused imports, small dead Python (covers the import lines of B-36 and C-36) | E | 0.1 | S |
-| 0.3 | 27 CI, ruff config, Node pinned | E | 0.2 | M |
-| 0.4 | H1 tests do not see the developer's `FACT_EXTRACTOR_*` or provider keys | F | | S |
-| 0.5 | 28 web typecheck covers mock and e2e | D | | S |
-| 0.6 | 37 raw prompt snapshots dropped (88 entries) | F | | S |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 0.1 | 9 mypy clean | E | | S | yes |
+| 0.2 | E-36a ruff findings, unused imports, small dead Python (covers the import lines of B-36 and C-36) | E | 0.1 | S | yes |
+| 0.3 | 27 CI, ruff config, Node pinned | E | 0.2 | M | yes |
+| 0.4 | H1 tests do not see the developer's `FACT_EXTRACTOR_*` or provider keys | F | | S | yes |
+| 0.5 | 28 web typecheck covers mock and e2e | D | | S | yes |
+| 0.6 | 37 raw prompt snapshots dropped (88 entries) | F | | S | yes |
 
 ### Stage 1: bugs
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 1.1 | 3 matrix file under the bid lock; no draft while reading | A | | S |
-| 1.2 | 2 results index lock; cleanup removes only its own folder | A | | S |
-| 1.3 | 4 one append per operation; a cut line no longer swallows the next | A | 1.2 | S |
-| 1.4 | 10 damaged change-log lines named in the developer report | A | 1.3 | S |
-| 1.5 | B-36 `HeadlessResult.written`/`totals`, `card_state.STATES` (imports already gone in 0.2) | B | 0.2 | S |
-| 1.6 | 1 running out of rounds is an error; the fake model honours "tools off" | B | 1.5 | S |
-| 1.7 | 7 the unmade check and the report count only this turn's writes | B | 1.4 | S |
-| 1.8 | 12 `set_value` without `kind` is refused | B | | S |
-| 1.9 | 13 `get_values` refuses an unknown key | B | | S |
-| 1.10 | 26-Also b: model clients take their model from the caller | E | | M |
-| 1.11 | 21e one OpenAI usage reader, one SDK-error mapping | E | 1.10 | M |
-| 1.12 | 6 pictures retried (with its rate-limit test) | E | 1.11 | S |
-| 1.13 | H6 the conflict-choice test waits for the right run | F | | S |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 1.1 | 3 matrix file under the bid lock; no draft while reading | A | | S | yes |
+| 1.2 | 2 results index lock; cleanup removes only its own folder | A | | S | yes |
+| 1.3 | 4 one append per operation; a cut line no longer swallows the next | A | 1.2 | S | yes |
+| 1.4 | 10 damaged change-log lines named in the developer report | A | 1.3 | S | yes |
+| 1.5 | B-36 `HeadlessResult.written`/`totals`, `card_state.STATES` (imports already gone in 0.2) | B | 0.2 | S | yes |
+| 1.6 | 1 running out of rounds is an error; the fake model honours "tools off" | B | 1.5 | S | yes |
+| 1.7 | 7 the unmade check and the report count only this turn's writes | B | 1.4 | S | yes |
+| 1.8 | 12 `set_value` without `kind` is refused | B | | S | yes |
+| 1.9 | 13 `get_values` refuses an unknown key | B | | S | yes |
+| 1.10 | 26-Also b: model clients take their model from the caller | E | | M | yes |
+| 1.11 | 21e one OpenAI usage reader, one SDK-error mapping | E | 1.10 | M | yes |
+| 1.12 | 6 pictures retried (with its rate-limit test) | E | 1.11 | S | yes |
+| 1.13 | H6 the conflict-choice test waits for the right run | F | | S | yes |
 
 ### Stage 2: API contract and server structure
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 2.1 | 15 refusals declared once as 4XX; no 422 in the schema | C | | S |
-| 2.2 | 16 `Refused` (400) vs damaged file or fault (500) | C | 2.1, 1.4 | M |
-| 2.3 | 5 Host and Origin checked (403) | C | 2.1 | M |
-| 2.4 | 21b one outline stale check | C | | S |
-| 2.5 | 21c one JSON-object parser in `domain` | C | | S |
-| 2.6 | 19 due switch and clash check out of the routes | C | 2.2 | M |
-| 2.7 | 18 server: `undoable`, playbook labels, `GET /labels` | C | 2.6 | M |
-| 2.8 | 14 phase 1: declare the fields the pages read | C | 2.7 | M |
-| 2.9 | 14 phase 2: typed rows for report, timeline, sessions | C | 2.8 | M |
-| 2.10 | 33 remove the split-layers trial. OWNER | F | 0.1 | M |
-| 2.11 | 33 remove the JSON-output trial. OWNER | F | 2.10 | M |
-| 2.12 | 17 one `read_bid` for the web job, the CLI and the rebuild script | C | 2.11 if approved, 1.10 | M |
-| 2.13 | 20 the ledger tells the card runner after each write | C | 2.6, 1.3, 1.4, 1.7 | M |
-| 2.14 | 24 first step: Bids list, briefing and Undo off the event loop; old jobs pruned | A | 2.6, 2.13 | S |
-| 2.15 | 8a a reading another bid uses is copied, not rewritten; RELATE compares file hashes | A | 1.2 | M |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 2.1 | 15 refusals declared once as 4XX; no 422 in the schema | C | | S | yes |
+| 2.2 | 16 `Refused` (400) vs damaged file or fault (500) | C | 2.1, 1.4 | M | yes |
+| 2.3 | 5 Host and Origin checked (403) | C | 2.1 | M | yes |
+| 2.4 | 21b one outline stale check | C | | S | yes |
+| 2.5 | 21c one JSON-object parser in `domain` | C | | S | yes |
+| 2.6 | 19 due switch and clash check out of the routes | C | 2.2 | M | yes |
+| 2.7 | 18 server: `undoable`, playbook labels, `GET /labels` | C | 2.6 | M | yes |
+| 2.8 | 14 phase 1: declare the fields the pages read | C | 2.7 | M | yes |
+| 2.9 | 14 phase 2: typed rows for report, timeline, sessions | C | 2.8 | M | yes |
+| 2.10 | 33 remove the split-layers trial. OWNER | F | 0.1 | M | yes |
+| 2.11 | 33 remove the JSON-output trial. OWNER | F | 2.10 | M | yes |
+| 2.12 | 17 one `read_bid` for the web job, the CLI and the rebuild script | C | 2.11 if approved, 1.10 | M | yes |
+| 2.13 | 20 the ledger tells the card runner after each write | C | 2.6, 1.3, 1.4, 1.7 | M | yes |
+| 2.14 | 24 first step: Bids list, briefing and Undo off the event loop; old jobs pruned | A | 2.6, 2.13 | S | yes |
+| 2.15 | 8a a reading another bid uses is copied, not rewritten; RELATE compares file hashes | A | 1.2 | M | yes |
 
 ### Stage 3: web
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 3.1 | 39 e2e: delete the screenshots spec, merge overlaps, scope locators | D | 0.5 | M |
-| 3.2 | D-36a dead components and helpers | D | 0.5 | S |
-| 3.3 | 21d one `openStream()` | D | | S |
-| 3.4 | 23 a chat turn reloads only what its `changed` events name | D | 3.3 | S |
-| 3.5 | 42 hook tests (needs the `happy-dom` answer). OWNER | D | 3.4 | M |
-| 3.6 | Accessibility: focus restored after the drawer and popovers | D | 3.5 | S |
-| 3.7 | 14 web: read the declared fields without casts | D | 2.9, 3.4 | M |
-| 3.8 | 18 web: labels, types and undo from the server | D | 2.7, 3.7, 3.5 | M |
-| 3.9 | D-36b unexport names used only in their own file | D | 3.8 | S |
-| 3.10 | Route-level `lazy()` (optional) | D | | S |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 3.1 | 39 e2e: delete the screenshots spec, merge overlaps, scope locators | D | 0.5 | M | yes |
+| 3.2 | D-36a dead components and helpers | D | 0.5 | S | yes |
+| 3.3 | 21d one `openStream()` | D | | S | yes |
+| 3.4 | 23 a chat turn reloads only what its `changed` events name | D | 3.3 | S | yes |
+| 3.5 | 42 hook tests (needs the `happy-dom` answer). OWNER | D | 3.4 | M | yes |
+| 3.6 | Accessibility: focus restored after the drawer and popovers | D | 3.5 | S | yes |
+| 3.7 | 14 web: read the declared fields without casts | D | 2.9, 3.4 | M | yes |
+| 3.8 | 18 web: labels, types and undo from the server | D | 2.7, 3.7, 3.5 | M | yes |
+| 3.9 | D-36b unexport names used only in their own file | D | 3.8 | S | yes |
+| 3.10 | Route-level `lazy()` (optional) | D | | S | yes |
 
 ### Stage 4: drops, structure, tests
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 4.1 | H2, H5 two low-value tests dropped | F | | S |
-| 4.2 | H3 + H4 architecture rules scan once and report all breaches in one test | F | | S |
-| 4.3 | H7 kits live with their folder; matrix and team kits | F | | M |
-| 4.4 | H8 one `make_ledger` | F | 4.3 | S |
-| 4.5 | H9 API tests check the route; ledger rules tested once | F | 4.3 | S |
-| 4.6 | 26-Also a: standard keys to `domain/keys.py` | E | 2.11 if approved | S |
-| 4.7 | 32 no test-bid names in code; check over every prompt and source file | E | | S |
-| 4.8 | 35 dead widget library removed | E | | S |
-| 4.9 | 34 `eval matrix`, `eval outline`; broken trial scripts removed | E | 4.7 | M |
-| 4.10 | 22 record and internal playbooks from the header | B | 1.7, 2.7 | S |
-| 4.11 | 21a one builder for the chat prefix | B | 1.5, 1.7 | S |
-| 4.12 | 38 steps 2 to 5: wire body, judge request, IDs pinned without the recording; Durham fixture in the current layout | F | 4.3 | M |
-| 4.13 | 25 first step: the stored fact's shape written down and checked | F | 4.12 | S |
-| 4.14 | 43 coverage gaps (fingerprint, Word pictures, in-turn log, CLI) | E | 1.11 | M |
-| 4.15 | 43 `eval cards` then `eval home`, built and tested offline | B | 1.6, 4.9 | M |
-| 4.16 | 11 tool descriptions name only offered tools. OWNER (mechanism and wording) | B | 0.6 | M |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 4.1 | H2, H5 two low-value tests dropped | F | | S | |
+| 4.2 | H3 + H4 architecture rules scan once and report all breaches in one test | F | | S | |
+| 4.3 | H7 kits live with their folder; matrix and team kits | F | | M | |
+| 4.4 | H8 one `make_ledger` | F | 4.3 | S | |
+| 4.5 | H9 API tests check the route; ledger rules tested once | F | 4.3 | S | |
+| 4.6 | 26-Also a: standard keys to `domain/keys.py` | E | 2.11 if approved | S | |
+| 4.7 | 32 no test-bid names in code; check over every prompt and source file | E | | S | |
+| 4.8 | 35 dead widget library removed | E | | S | |
+| 4.9 | 34 `eval matrix`, `eval outline`; broken trial scripts removed | E | 4.7 | M | |
+| 4.10 | 22 record and internal playbooks from the header | B | 1.7, 2.7 | S | |
+| 4.11 | 21a one builder for the chat prefix | B | 1.5, 1.7 | S | |
+| 4.12 | 38 steps 2 to 5: wire body, judge request, IDs pinned without the recording; Durham fixture in the current layout | F | 4.3 | M | |
+| 4.13 | 25 first step: the stored fact's shape written down and checked | F | 4.12 | S | |
+| 4.14 | 43 coverage gaps (fingerprint, Word pictures, in-turn log, CLI) | E | 1.11 | M | |
+| 4.15 | 43 `eval cards` then `eval home`, built and tested offline | B | 1.6, 4.9 | M | |
+| 4.16 | 11 tool descriptions name only offered tools. OWNER (mechanism and wording) | B | 0.6 | M | |
 
 ### Stage 5: docs
 
-| Step | Item | Part | Needs | Size |
-| --- | --- | --- | --- | --- |
-| 5.1 | 30 README, `.env.example`, AGENTS, CHAT, DECISIONS, layout docstring | E | 4.8, and count tests last | S |
-| 5.2 | 31 Ayar learns outlines; `jq` listed | E | 5.1 | M |
-| 5.3 | 29 one to-do list | E | all code steps | M |
-| 5.4 | 40 finished docs archived | E | 5.3 | S |
+| Step | Item | Part | Needs | Size | Done |
+| --- | --- | --- | --- | --- | --- |
+| 5.1 | 30 README, `.env.example`, AGENTS, CHAT, DECISIONS, layout docstring | E | 4.8, and count tests last | S | |
+| 5.2 | 31 Ayar learns outlines; `jq` listed | E | 5.1 | M | |
+| 5.3 | 29 one to-do list | E | all code steps | M | |
+| 5.4 | 40 finished docs archived | E | 5.3 | S | |
 
 ### After the owner answers
 
-| Step | Item | Part |
-| --- | --- | --- |
-| 6.1 | E-36b old-format readers, `eval bid`, `cli.load_env` | E |
-| 6.2 | 38 steps 1, 6, 7: retire the old recordings, fresh snapshots | F |
-| 6.3 | 8b readings belong to the bid that read them | A |
-| 6.4 | 14 phase 3: stop sending undeclared fields | C |
-| 6.5 | 26 cli split (optional) | E |
-| 6.6 | 25 later phases: typed load and dump adopted boundary by boundary | F |
-| 6.7 | H7's `tests/support` package (needs `web/e2e/server.py` free) | F |
+| Step | Item | Part | Done |
+| --- | --- | --- | --- |
+| 6.1 | E-36b old-format readers, `eval bid`, `cli.load_env` | E | |
+| 6.2 | 38 steps 1, 6, 7: retire the old recordings, fresh snapshots | F | |
+| 6.3 | 8b readings belong to the bid that read them | A | |
+| 6.4 | 14 phase 3: stop sending undeclared fields | C | |
+| 6.5 | 26 cli split (optional) | E | |
+| 6.6 | 25 later phases: typed load and dump adopted boundary by boundary | F | |
+| 6.7 | H7's `tests/support` package (needs `web/e2e/server.py` free) | F | |
 
 ### What fits in one day
 
