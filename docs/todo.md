@@ -342,9 +342,11 @@ and a list of checks.
 ### M3. The Overview as one column of folding sections
 
 Done 2026-12-09 with the simple choices: one column in reading order, storage and Customize unchanged, the first card
-open, Expand all / Collapse all; a closed card shows its answer's first sentence. Not done: "Ask about this card" and
-move buttons (the real card has neither); `?card=<id>` opens and scrolls to a card, but nothing in the chat or "show
-again" sets it yet. `web/e2e/pages.spec.ts` (first test: "nothing folded") still expects the unfolded Overview.
+open, Expand all / Collapse all; a closed card shows its answer's first sentence. Then added: "Ask about this card" (chat
+opens with a draft naming the card), Move up / down in the card menu, and `?card=<id>` set by the chat's change link,
+Show again and Add card (the card opens and flashes). Move saves through the layout PUT like Customize and Hide: none of
+the three is in the change log or undoable (only the chat's layout changes are). `web/e2e/overview-chat.spec.ts` expects
+the change link without `?card=`. `web/e2e/pages.spec.ts` (first test: "nothing folded") still expects the unfolded Overview.
 
 Problem: the Overview's cards sit in two columns. The owner wants them stacked, each folding open and shut.
 

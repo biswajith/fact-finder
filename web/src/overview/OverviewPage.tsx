@@ -2,6 +2,8 @@ import { ActionButton, DialogContainer, Item, Picker, Text } from '@adobe/react-
 import Add from '@spectrum-icons/workflow/Add';
 import ViewGrid from '@spectrum-icons/workflow/ViewGrid';
 import { useState } from 'react';
+import { useChatDraft } from '../chat/ChatStreamContext';
+import { withChatOpen } from '../lib/outlinePageView';
 import { Link, useSearchParams } from 'react-router';
 import { Spark } from '../home/Spark';
 import type { Card, OverviewArrangement } from '../api/types';
@@ -13,7 +15,7 @@ import { useStatus } from '../api/queries';
 import { VIEWS, parseFilters, viewLabel, type ViewName } from '../lib/factsView';
 import { openCount } from '../lib/conflictsView';
 import { lockedKeys } from '../lib/arrangementView';
-import { DEFAULT_LAYOUT, cardTitle, hide, sameLayout, type Layout } from '../lib/overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, hide, moveInReading, sameLayout, type Layout } from '../lib/overviewLayout';
 import { cardLine, unwritten } from '../lib/cardsView';
 import { tilesOf, type Tile } from '../lib/overviewView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -72,6 +74,18 @@ const titlesOf = (cards: Card[]) => new Map(cards.map((c): [string, string] => [
 /** The card dialog the page has open: a new card (`add`), one being edited, or none. */
 type Open = { add: true } | { edit: Card } | null;
 
+/** What the page does for a card: point the address at it (it opens, scrolls and flashes), and ask the chat about it. */
+function useCardActions(titles: Map<string, string>) {
+  const [, setParams] = useSearchParams();
+  const draft = useChatDraft();
+  const pointAt = (id: string) => setParams((p) => { const n = new URLSearchParams(p); n.set('card', id); return n; });
+  const ask = (c: Card) => {
+    draft.ask(`About the "${titles.get(c.id) ?? c.title}" card: `);
+    setParams((p) => (p.get('chat') === '1' ? p : withChatOpen(p.toString())));
+  };
+  return { pointAt, ask };
+}
+
 /** What the cards are drawn from: the cards, and the counts for one view of the facts. */
 function useOverviewData(bid: string, view: ViewName) {
   const cards = useCards(bid);
@@ -85,10 +99,10 @@ function useOverviewData(bid: string, view: ViewName) {
 }
 
 /** The card dialog the page has open. */
-function CardDialogs({ bid, open, close }: { bid: string; open: Open; close: () => void }) {
+function CardDialogs({ bid, open, close, onAdded }: { bid: string; open: Open; close: () => void; onAdded: (id: string) => void }) {
   return (
     <DialogContainer onDismiss={close}>
-      {open && <CardDialog bid={bid} card={'add' in open ? null : open.edit} close={close} />}
+      {open && <CardDialog bid={bid} card={'add' in open ? null : open.edit} close={close} onAdded={onAdded} />}
     </DialogContainer>
   );
 }
@@ -130,6 +144,7 @@ export function OverviewPage() {
   const layoutQ = useOverviewLayout(bid.bid_id);
   const layout = layoutQ.data ?? DEFAULT_LAYOUT;
   const save = useSaveLayout(bid.bid_id);
+  const { pointAt, ask } = useCardActions(titlesOf(cards));
   const { arrangement, layOut, layOutError } = useArrangementOf(bid.bid_id, cards.length > 0, noKey);
   const locked = lockedKeys(arrangement);
   const counts = <Counts tiles={tiles} />;
@@ -144,7 +159,7 @@ export function OverviewPage() {
       {editing
         ? <LayoutEditor initial={layout} locked={locked} title={(k) => cardTitle(k, titlesOf(cards))} lineOf={(k) => { const c = cards.find((x) => x.id === k); return c ? cardLine(c) : ''; }} counts={counts}
             saved={layoutQ.data?.saved === true}
-            onDone={(l) => { if (!sameLayout(l, layout)) save.mutate(l); setEditing(false); }} onCancel={() => setEditing(false)}
+            onDone={(l) => { if (!sameLayout(l, layout)) save.mutate(l); setEditing(false); const back = layout.hidden.find((k) => !l.hidden.includes(k)); if (back) pointAt(back); }} onCancel={() => setEditing(false)}
             onReset={() => { save.mutate(null); setEditing(false); }} />
         : <>
           <Head view={view} onCustomize={() => setEditing(true)} onAdd={() => setDialog({ add: true })} layOut={layOut} />
@@ -153,9 +168,10 @@ export function OverviewPage() {
           {counts}
           <WriteAll count={toWrite} busy={writeAll.isPending} noKey={noKey} onWrite={() => writeAll.mutate()} />
           <CardStack bid={bid.bid_id} layout={layout} cards={cards} live={live} arrangement={arrangement} noKey={noKey}
-            onHide={(k) => save.mutate(hide(layout, k))} onEdit={(c) => setDialog({ edit: c })} />
+            onHide={(k) => save.mutate(hide(layout, k))} onEdit={(c) => setDialog({ edit: c })} onAsk={ask}
+            onMove={(k, dir) => save.mutate(moveInReading(layout, k, dir, shownKeys(layout, cards)))} />
         </>}
-      <CardDialogs bid={bid.bid_id} open={dialog} close={() => setDialog(null)} />
+      <CardDialogs bid={bid.bid_id} open={dialog} close={() => setDialog(null)} onAdded={pointAt} />
     </div>
   );
 }

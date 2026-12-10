@@ -37,7 +37,7 @@ export function useWriteAll(bid: string) {
 }
 
 /** A change to a card's definition: the card is written again by the server, so the list, the layout and the arrangement are read again. */
-function useCardChange<In>(bid: string, send: (input: In) => Promise<unknown>) {
+function useCardChange<In, Out>(bid: string, send: (input: In) => Promise<Out>) {
   const qc = useQueryClient();
   return useMutation({ mutationFn: send, onSuccess: () => changed(qc, bid, ['cards', 'overview']) });
 }

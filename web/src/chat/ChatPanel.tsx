@@ -24,7 +24,16 @@ interface Props { bid: string; onClose: () => void }
 const NONE_OF_THESE = 'None of these. I meant ';
 
 function Composer({ bid, disabled, sending, box, none, onSend }: { bid: string; disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
-  const { text: input, set: setInput } = useChatDraft();
+  const { text: input, set: setInput, asked } = useChatDraft();
+  useEffect(() => {
+    if (!asked) return;
+    const frame = requestAnimationFrame(() => { // once the box holds the text: the cursor goes after it
+      const el = box.current?.getInputElement();
+      el?.focus();
+      el?.setSelectionRange(el.value.length, el.value.length);
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [asked, box]);
   useEffect(() => {
     if (!none) return;
     setInput(NONE_OF_THESE);

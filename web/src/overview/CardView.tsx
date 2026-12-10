@@ -19,8 +19,15 @@ import { AddedBadge, CheckedText, LockHint, OverviewCard, footLink, hideAction, 
 
 interface Props {
   bid: string; card: Card; live?: LiveRun; open: boolean; onToggle: () => void; onHide: () => void; onEdit: () => void;
+  onAsk: () => void; onMove: (dir: 'up' | 'down') => void; first: boolean; last: boolean; flash?: boolean;
   byAssistant?: boolean; locked?: boolean; noKey?: boolean;
 }
+
+/** The card's menu entries for Move up and Move down: off at the first and the last card of the column. */
+const moveActions = (title: string, onMove: Props['onMove'], first: boolean, last: boolean): MenuAction[] => [
+  { key: 'up', label: 'Move up', name: `Move ${title} up`, run: () => onMove('up'), disabled: first },
+  { key: 'down', label: 'Move down', name: `Move ${title} down`, run: () => onMove('down'), disabled: last },
+];
 
 /** What a card being written shows so far: the tools it ran, its words as they arrive, and what a running tool is doing now. */
 function Writing({ bid, run }: { bid: string; run: LiveRun | undefined }) {
@@ -98,10 +105,10 @@ const mirrorFoot = (card: Card) => {
 type Shell = Omit<Props, 'live' | 'noKey' | 'onEdit'>;
 
 /** The outline card: the chat's outline block in the shell; it can be hidden, never written. */
-function MirrorCard({ bid, card, open, onToggle, onHide, byAssistant = false, locked = false }: Shell) {
+function MirrorCard({ bid, card, open, onToggle, onHide, onAsk, onMove, first, last, flash, byAssistant = false, locked = false }: Shell) {
   const stale = card.outline?.state === 'stale';
   return (
-    <OverviewCard id={card.id} title={card.title} open={open} onToggle={onToggle} line={closedLine(card)} actions={[hideAction(onHide, locked)]} meta={mirrorFoot(card)}
+    <OverviewCard id={card.id} title={card.title} open={open} onToggle={onToggle} line={closedLine(card)} flash={flash} onAsk={onAsk} actions={[...moveActions(card.title, onMove, first, last), hideAction(onHide, locked)]} meta={mirrorFoot(card)}
       status={<>{byAssistant && <AddedBadge />}{locked && <LockHint />}{stale && <Chip tone="warn" title="The facts changed after this outline was made">Out of date</Chip>}</>}
       link={<Link className={footLink} to={`/bids/${bid}/outline`}>Open the outline</Link>}>
       <Mirror bid={bid} card={card} />
@@ -123,14 +130,14 @@ function Status({ bid, card, byAssistant, locked }: { bid: string; card: Card; b
 }
 
 export function CardView(props: Props) {
-  const { bid, card, live, onHide, onEdit, byAssistant = false, locked = false, noKey = false } = props;
+  const { bid, card, live, onHide, onEdit, onMove, first, last, byAssistant = false, locked = false, noKey = false } = props;
   const write = useWriteCard(bid);
   if (card.kind === 'mirror') return <MirrorCard {...props} />;
   const busy = card.state === 'queued' || card.state === 'running';
   const run = () => write.mutate(card.id);
-  const actions: MenuAction[] = [{ key: 'edit', label: 'Edit', run: onEdit }, { key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, hideAction(onHide, locked)];
+  const actions: MenuAction[] = [{ key: 'edit', label: 'Edit', run: onEdit }, { key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, ...moveActions(card.title, onMove, first, last), hideAction(onHide, locked)];
   return (
-    <OverviewCard id={card.id} title={card.title} open={props.open} onToggle={props.onToggle} line={closedLine(card)} actions={actions} meta={<Foot card={card} />}
+    <OverviewCard id={card.id} title={card.title} open={props.open} onToggle={props.onToggle} line={closedLine(card)} flash={props.flash} onAsk={props.onAsk} actions={actions} meta={<Foot card={card} />}
       status={<Status bid={bid} card={card} byAssistant={byAssistant} locked={locked} />}>
       <Body bid={bid} card={card} live={live} write={run} noKey={noKey} />
       {write.isError && <InlineError title="The card could not be written" error={write.error} />}

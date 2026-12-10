@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, cardTitle, find, hide, moveBy, moveTo, readingOrder, sameLayout, show, toBody, type Layout } from './overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, find, hide, moveBy, moveInReading, moveTo, readingOrder, sameLayout, show, toBody, type Layout } from './overviewLayout';
 
 const L: Layout = { columns: [['dates', 'gates', 'buyer'], ['submission', 'scoring']], hidden: ['contract'] };
 
@@ -85,5 +85,37 @@ describe('whether Done changed anything', () => {
     const key = DEFAULT_LAYOUT.columns[0][0];
     expect(sameLayout(DEFAULT_LAYOUT, moveBy(DEFAULT_LAYOUT, key, 'down'))).toBe(false);
     expect(sameLayout(DEFAULT_LAYOUT, hide(DEFAULT_LAYOUT, key))).toBe(false);
+  });
+});
+
+describe('moving a card in the reading order', () => {
+  // reads: dates, submission, gates, scoring, buyer
+  it('swaps a card with the one before it, across the columns', () => {
+    expect(readingOrder(moveInReading(L, 'submission', 'up'))).toEqual(['submission', 'dates', 'gates', 'scoring', 'buyer']);
+    expect(moveInReading(L, 'submission', 'up').columns).toEqual([['submission', 'gates', 'buyer'], ['dates', 'scoring']]);
+  });
+  it('swaps a card with the one after it', () => {
+    expect(readingOrder(moveInReading(L, 'gates', 'down'))).toEqual(['dates', 'submission', 'scoring', 'gates', 'buyer']);
+  });
+  it('moves down into the foot of the longer column', () => {
+    expect(readingOrder(moveInReading(L, 'scoring', 'down'))).toEqual(['dates', 'submission', 'gates', 'buyer', 'scoring']);
+  });
+  it('changes nothing for the first card up, the last card down, or a card that is not shown', () => {
+    expect(moveInReading(L, 'dates', 'up')).toBe(L);
+    expect(moveInReading(L, 'buyer', 'down')).toBe(L);
+    expect(moveInReading(L, 'contract', 'up')).toBe(L);
+  });
+  it('keeps the hidden cards where they were', () => {
+    const m = moveInReading(L, 'gates', 'up');
+    expect(m.hidden).toEqual(['contract']);
+    expect(m.columns[0].length + m.columns[1].length).toBe(5);
+  });
+  it('moves among the drawn cards when some of the layout is not drawn', () => {
+    expect(readingOrder(moveInReading(L, 'gates', 'down', ['dates', 'gates', 'buyer']))).toEqual(['dates', 'submission', 'buyer', 'scoring', 'gates']);
+  });
+  it('does not change the layout it was given', () => {
+    const before = JSON.stringify(L);
+    moveInReading(L, 'gates', 'down');
+    expect(JSON.stringify(L)).toBe(before);
   });
 });

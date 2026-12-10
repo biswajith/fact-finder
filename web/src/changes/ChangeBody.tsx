@@ -164,13 +164,15 @@ function Document({ c }: { c: Change }) {
   );
 }
 
-/** A change of the Overview's layout: the server's words (which card, hidden, shown, moved or added) and a link to the page. */
-function OverviewChange({ d }: { d: ChangeDetails }) {
+/** A change of the Overview's layout: the server's words (which card, hidden, shown, moved or added) and a link to the page, which
+ *  opens the card the change is about (a card hidden is not there to open). */
+function OverviewChange({ c, d }: { c: Change; d: ChangeDetails }) {
   const bid = useCurrentBid().bid_id;
+  const card = c.fields.what === 'hide' ? '' : String(c.fields.card ?? '');
   return (
     <p className={styles.diff}>
       {d.description}{d.description && ' '}
-      <Link to={`/bids/${bid}/overview`} className={styles.link}>Open the Overview</Link>
+      <Link to={`/bids/${bid}/overview${card ? `?card=${encodeURIComponent(card)}` : ''}`} className={styles.link}>Open the Overview</Link>
     </p>
   );
 }
@@ -180,7 +182,7 @@ type Body = (c: Change, d: ChangeDetails) => ReactNode;
 /** What each kind of change shows; any other shows its description, when it has one. */
 const BODIES: Record<string, Body> = {
   document: (c) => <Document c={c} />,
-  overview: (_, d) => <OverviewChange d={d} />,
+  overview: (c, d) => <OverviewChange c={c} d={d} />,
   edit: (c, d) => <>{Object.entries(c.fields).map(([k, after]) => <Field key={k} field={k} before={d.before[k]} after={after} />)}</>,
   add: (c, d) => <Added c={c} page={d.page} />,
   delete: (c) => <p className={`${styles.diff} ${styles.removed}`}>{c.fact_text}</p>,

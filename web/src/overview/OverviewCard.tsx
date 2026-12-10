@@ -7,7 +7,7 @@ import { LOCKED_REASON } from '../lib/arrangementView';
 import { Spark } from '../home/Spark';
 import styles from './OverviewCard.module.css';
 
-export interface MenuAction { key: string; label: string; run: () => void; disabled?: boolean }
+export interface MenuAction { key: string; label: string; name?: string; run: () => void; disabled?: boolean } // `name`: the accessible name when it says more than the label
 
 interface Props {
   id: string;
@@ -16,16 +16,18 @@ interface Props {
   onToggle: () => void;
   line: string; // what a closed card says: the first sentence of its answer, or its state
   status?: ReactNode; // a chip: Out of date, Writing
+  flash?: boolean; // the card the address points at: a calm outline for a moment
+  onAsk: () => void; // opens the chat with a message about this card
   actions: MenuAction[];
   meta: ReactNode; // the footer's left: "From 24 facts · ✓ Checked"
   link?: ReactNode; // the footer's right: the card's one link
   children: ReactNode;
 }
 
-export function OverviewCard({ id, title, open, onToggle, line, status, actions, meta, link, children }: Props) {
+export function OverviewCard({ id, title, open, onToggle, line, status, flash, onAsk, actions, meta, link, children }: Props) {
   const run = new Map(actions.map((a) => [a.key, a.run]));
   return (
-    <section id={`card-${id}`} className={styles.card} aria-labelledby={`fold-${id}`} data-open={open || undefined}>
+    <section id={`card-${id}`} className={styles.card} aria-labelledby={`fold-${id}`} data-open={open || undefined} data-flash={flash || undefined}>
       <header className={styles.head}>
         <h2 className={styles.title}>
           <button type="button" id={`fold-${id}`} className={styles.fold} aria-expanded={open} aria-controls={`body-${id}`} onClick={onToggle}>
@@ -34,9 +36,10 @@ export function OverviewCard({ id, title, open, onToggle, line, status, actions,
         </h2>
         {status}
         <span className={styles.spacer} />
+        <button type="button" className={styles.ask} aria-label={`Ask about this card: ${title}`} onClick={onAsk}><Spark size={12} />Ask about this card</button>
         <ActionMenu isQuiet aria-label={`Actions for ${title}`} align="end" disabledKeys={actions.filter((a) => a.disabled).map((a) => a.key)}
           onAction={(k) => run.get(String(k))?.()}>
-          {actions.map((a) => <Item key={a.key}>{a.label}</Item>)}
+          {actions.map((a) => <Item key={a.key} aria-label={a.name}>{a.label}</Item>)}
         </ActionMenu>
       </header>
       {open ? (

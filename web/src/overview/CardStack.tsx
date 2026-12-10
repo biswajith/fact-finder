@@ -36,17 +36,30 @@ function useOpen(keys: string[]) {
   }, [focus, inList, open.has(focus)]); // eslint-disable-line react-hooks/exhaustive-deps -- once the card has opened
   const toggle = (k: string) => setChosen(() => { const n = new Set(open); if (n.has(k)) n.delete(k); else n.add(k); return n; });
   const allOpen = keys.length > 0 && keys.every((k) => open.has(k));
-  return { open, toggle, allOpen, setAll: (on: boolean) => setChosen(on ? new Set(keys) : new Set()) };
+  return { open, toggle, allOpen, flash: inList ? focus : '', setAll: (on: boolean) => setChosen(on ? new Set(keys) : new Set()) };
+}
+
+/** After a card moves, it is scrolled into view where it now is (open or closed as it was). */
+function useScrollMoved(keys: string[]) {
+  const [moved, setMoved] = useState('');
+  const order = keys.join('\n');
+  useEffect(() => {
+    if (!moved) return;
+    document.getElementById(`card-${moved}`)?.scrollIntoView?.({ block: 'nearest' });
+    setMoved('');
+  }, [moved, order]);
+  return setMoved;
 }
 
 interface Props {
   bid: string; layout: Layout; cards: Card[]; live: LiveRuns; arrangement: OverviewArrangement | undefined; noKey: boolean;
-  onHide: (key: string) => void; onEdit: (card: Card) => void;
+  onHide: (key: string) => void; onEdit: (card: Card) => void; onAsk: (card: Card) => void; onMove: (key: string, dir: 'up' | 'down') => void;
 }
 
-export function CardStack({ bid, layout, cards, live, arrangement, noKey, onHide, onEdit }: Props) {
+export function CardStack({ bid, layout, cards, live, arrangement, noKey, onHide, onEdit, onAsk, onMove }: Props) {
   const keys = shownKeys(layout, cards);
-  const { open, toggle, allOpen, setAll } = useOpen(keys);
+  const { open, toggle, allOpen, flash, setAll } = useOpen(keys);
+  const scrollTo = useScrollMoved(keys);
   if (keys.length === 0) return <p className={page.empty}>Every card is hidden. Bring one back with Customize.</p>;
   return (
     <div className={styles.stack}>
@@ -54,11 +67,12 @@ export function CardStack({ bid, layout, cards, live, arrangement, noKey, onHide
         <span>{keys.length} {keys.length === 1 ? 'card' : 'cards'}</span>
         <ActionButton isQuiet onPress={() => setAll(!allOpen)}>{allOpen ? 'Collapse all' : 'Expand all'}</ActionButton>
       </div>
-      {keys.map((key) => {
+      {keys.map((key, i) => {
         const c = cards.find((x) => x.id === key);
         if (!c) return null;
         return <CardView key={key} bid={bid} card={c} live={live[key]} open={open.has(key)} onToggle={() => toggle(key)} noKey={noKey}
-          onHide={() => onHide(key)} onEdit={() => onEdit(c)} byAssistant={byAssistantIn(arrangement, key)} locked={isLocked(arrangement, key)} />;
+          onHide={() => onHide(key)} onEdit={() => onEdit(c)} onAsk={() => onAsk(c)} flash={flash === key}
+          onMove={(dir) => { scrollTo(key); onMove(key, dir); }} first={i === 0} last={i === keys.length - 1} byAssistant={byAssistantIn(arrangement, key)} locked={isLocked(arrangement, key)} />;
       })}
     </div>
   );

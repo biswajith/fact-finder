@@ -9,17 +9,17 @@ import { dialogShape, formProblem, newBody, patchBody, startForm } from '../lib/
 import { InlineError } from '../ui/InlineError';
 import styles from './CardDialog.module.css';
 
-interface Props { bid: string; card: Card | null; close: () => void }
+interface Props { bid: string; card: Card | null; close: () => void; onAdded: (id: string) => void }
 
 /** The dialog's four requests, each closing the dialog when it succeeds, and whether one is going and what failed. */
-function useDialogRequests(bid: string, close: () => void) {
+function useDialogRequests(bid: string, close: () => void, onAdded: (id: string) => void) {
   const add = useAddCard(bid);
   const edit = useEditCard(bid);
   const reset = useResetCard(bid);
   const remove = useDeleteCard(bid);
   const done = { onSuccess: close };
   return {
-    add: (body: Parameters<typeof add.mutate>[0]) => add.mutate(body, done),
+    add: (body: Parameters<typeof add.mutate>[0]) => add.mutate(body, { onSuccess: (c) => { onAdded(c.id); close(); } }),
     edit: (id: string, body: Parameters<typeof edit.mutate>[0]['body']) => edit.mutate({ id, body }, done),
     reset: (id: string) => reset.mutate(id, done),
     remove: (id: string) => remove.mutate(id, done),
@@ -41,10 +41,10 @@ function ResetButton({ busy, onReset }: { busy: boolean; onReset: () => void }) 
   );
 }
 
-export function CardDialog({ bid, card, close }: Props) {
+export function CardDialog({ bid, card, close, onAdded }: Props) {
   const shape = dialogShape(card);
   const [form, setForm] = useState(startForm(card));
-  const req = useDialogRequests(bid, close);
+  const req = useDialogRequests(bid, close, onAdded);
   const patch = card ? patchBody(card, form) : null;
   const problem = formProblem(shape, form, card ? patch !== null : true);
   const save = () => {
