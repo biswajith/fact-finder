@@ -3,6 +3,7 @@
 from kit import FAST, LABELS, RFP, run, scripted  # noqa: F401
 
 from fact_extractor import playbooks
+from fact_extractor.domain.keys import clean_key
 from fact_extractor.extract import label
 
 
@@ -34,7 +35,7 @@ def test_label_line_gives_a_key_and_value():
     text = "p1.1|D||Proposal.Due = 2024-06-10 14:00 ET\np1.2|R|mandatory|\np1.3|C||termination notice period=30 days\np1.4|B||buyer.contact=\nEND|4"
     assert label.parse_keys(text, ids) == {"p1.1": ("proposal.due", "2024-06-10 14:00 ET")}  # no dot, or no value: no key
     assert label.parse_labels(text, ids, RFP)["p1.1"] == (("D",), ())  # the label is read as before
-    assert label.clean_key("Warehouse Module.Full users") == "warehouse-module.full-users"
+    assert clean_key("Warehouse Module.Full users") == "warehouse-module.full-users"
 
 
 def test_vote_without_majority_keeps_the_unit_under_the_first_code_in_the_precedence():

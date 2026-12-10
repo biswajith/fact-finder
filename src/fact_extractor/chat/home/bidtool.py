@@ -10,7 +10,7 @@ from pydantic import ValidationError
 from ...domain.records import Rec, strs
 from ..bidrecord import Due, bid_due, counts
 from ...domain.types import Json
-from ...extract.label import STANDARD_KEYS
+from ...domain.keys import STANDARD_KEYS
 from ...llm import ToolSpec
 from ...text.templates import fill, load_sections
 from .args import ListBidsArgs

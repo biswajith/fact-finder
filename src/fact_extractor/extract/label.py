@@ -10,28 +10,16 @@ fullest spelling any pass wrote.
 
 from __future__ import annotations
 
-import re
 from collections import Counter
 from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
 
+from ..domain.keys import STANDARD_KEYS, clean_key
 from ..domain.names import mention_key
 from ..playbooks import Playbook
 from ..text.templates import fill, load, load_sections
 
 CONTINUES, NOTHING, NO_ANSWER = "=", "-", "?"
-
-# Keys every bid has. A value stated under one of these in the RFP, a call and the team's notes is found
-# again by the key alone, with no step that matches documents to each other.
-STANDARD_KEYS = (
-    "solicitation.number", "proposal.due", "questions.due", "answers.issued", "intent-to-bid.due",
-    "pre-proposal-meeting.date", "shortlist.notice-date", "presentations.date", "award.date",
-    "contract.start", "contract.term", "contract.renewal-term", "go-live.date", "proposal.validity-period",
-    "proposal.page-limit", "proposal.copies", "budget.amount", "payment.terms", "termination.notice-period",
-    "warranty.period", "retainage.rate", "liquidated-damages.amount", "performance-bond.amount",
-    "bid-bond.amount", "general-liability-insurance.limit", "professional-liability-insurance.limit",
-    "cyber-insurance.limit", "price.weight", "buyer.contact",
-)
 
 Label = tuple[tuple[str, ...], tuple[str, ...]]  # (codes or one of = -, flags)
 KeyValue = tuple[str, str]
@@ -93,15 +81,6 @@ def parse_labels(text: str, ids: Sequence[str], pb: Playbook) -> dict[str, Label
         if label is not None:
             out[uid] = label
     return out
-
-
-_KEY_PART = re.compile(r"[^a-z0-9]+")
-
-
-def clean_key(text: str) -> str:
-    """A key as stored: `thing.attribute`, lowercase words joined by hyphens. "" when it is not one."""
-    parts = [_KEY_PART.sub("-", p.lower()).strip("-") for p in text.strip().strip("`").split(".")]
-    return ".".join(parts) if len(parts) >= 2 and all(parts) else ""
 
 
 def _tail(line: str, at: int) -> tuple[str, list[str]]:

@@ -27,7 +27,7 @@ from ..domain.categories import CATEGORIES
 from ..domain.ledger import live_entries, undone_ids
 from ..domain.records import Rec, as_list, items, rec_list, strs, sub, text
 from ..domain.types import Json
-from ..extract.label import clean_key
+from ..domain.keys import clean_key
 from ..store import append_jsonl, read_json_or, read_jsonl, scan_jsonl
 from . import entries
 from .cite import BidCiter

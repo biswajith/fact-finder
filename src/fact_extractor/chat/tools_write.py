@@ -10,7 +10,7 @@ from pydantic import BaseModel
 from ..bid.keys import figures
 from ..domain.records import Rec, as_list, rec_of, strs, sub, text
 from ..domain.types import Json
-from ..extract.label import clean_key
+from ..domain.keys import clean_key
 from ..ledger import State
 from ..text import stems
 from . import points

@@ -6,7 +6,7 @@ from typing import Annotated
 
 from pydantic import Field, ValidationInfo, field_validator
 
-from ...extract.label import STANDARD_KEYS
+from ...domain.keys import STANDARD_KEYS
 from ..args import Args
 
 MAX_NAMES = 10
