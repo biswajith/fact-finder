@@ -6,6 +6,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 
 from .. import playbooks
+from ..domain.errors import Refused
 from ..domain.records import Rec, items, recs, text
 from ..domain.types import Json
 from . import intake
@@ -17,7 +18,7 @@ def check_due(value: str | None) -> str | None:
     if value in (None, ""):
         return None
     if not valid_date(str(value)):
-        raise ValueError("the due date must be YYYY-MM-DD")
+        raise Refused("the due date must be YYYY-MM-DD")
     return str(value)
 
 
@@ -28,7 +29,7 @@ def clean_team(raw: list[Rec]) -> list[Rec]:
     for t in raw:
         name, role = text(t, "name").strip(), text(t, "role").strip()
         if not isinstance(t.get("name"), str):
-            raise ValueError("every team member needs a name")
+            raise Refused("every team member needs a name")
         if name and name.casefold() not in seen:
             seen.add(name.casefold())
             team.append({"name": name, "role": role})
@@ -39,7 +40,7 @@ def _precedence(m: Manifest, order: list[str] | None) -> bool:
     """Set the precedence order; True when it changed (the facts are derived again)."""
     known = {d.doc_id for d in m.documents}
     if order is not None and (len(set(order)) != len(order) or not set(order) <= known):
-        raise ValueError("precedence must list each document of the bid once, by its ID")
+        raise Refused("precedence must list each document of the bid once, by its ID")
     changed = order != m.precedence
     m.precedence = order
     return changed
@@ -47,11 +48,11 @@ def _precedence(m: Manifest, order: list[str] | None) -> bool:
 
 def _check(fields: Mapping[str, Json]) -> None:
     if "name" in fields and not str(fields["name"] or "").strip():
-        raise ValueError("name must not be empty")
+        raise Refused("name must not be empty")
     if "customer" in fields and not isinstance(fields["customer"], str):
-        raise ValueError("customer must be text")
+        raise Refused("customer must be text")
     if "pinned" in fields and not isinstance(fields["pinned"], bool):
-        raise ValueError("pinned must be true or false")
+        raise Refused("pinned must be true or false")
 
 
 def _set_due(m: Manifest, due: str | None) -> None:

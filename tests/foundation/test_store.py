@@ -15,6 +15,7 @@ from fact_extractor.domain.types import Json
 from fact_extractor.store.fs import safe_join
 from fact_extractor.store.results import DOCUMENT_FILES, source_file_name
 from fact_extractor.store import (
+    DamagedFile,
     Layout,
     ResultKey,
     ResultPaths,
@@ -330,15 +331,42 @@ def test_a_damaged_index_is_refused_not_overwritten(tmp_path: Path) -> None:
     store = _store(tmp_path)
     store.save(KEY, meta={}, documents={})
     store.layout.index.write_text("{broken", encoding="utf-8")
-    with pytest.raises(ValueError, match="is damaged"):
+    with pytest.raises(DamagedFile, match="is damaged"):
         store.save(ResultKey("other", "h", "v"), meta={}, documents={})
     assert store.layout.index.read_text(encoding="utf-8") == "{broken"
-    with pytest.raises(ValueError, match="is damaged"):
+    with pytest.raises(DamagedFile, match="is damaged") as caught:
         store.find(KEY)
+    assert caught.value.path == store.layout.index
 
 
 def test_an_index_of_another_version_is_refused(tmp_path: Path) -> None:
     store = _store(tmp_path)
     write_json(store.layout.index, {"version": 2, "results": []})
-    with pytest.raises(ValueError, match="version 2"):
+    with pytest.raises(DamagedFile, match="version 2"):
         store.find(KEY)
+
+
+def test_a_damaged_json_file_names_itself(tmp_path: Path) -> None:
+    p = tmp_path / "x.json"
+    p.write_text("{", encoding="utf-8")
+    with pytest.raises(DamagedFile, match="x.json is damaged") as caught:
+        read_json(p)
+    assert caught.value.path == p
+    p.write_bytes(b"\xff\xfe")
+    with pytest.raises(DamagedFile, match="x.json is damaged"):
+        read_json(p)
+
+
+def test_read_json_or_still_gives_the_default_for_a_damaged_file(tmp_path: Path) -> None:
+    p = tmp_path / "x.json"
+    p.write_text("{", encoding="utf-8")
+    assert read_json_or(p, {"d": 1}) == {"d": 1}
+    assert read_json_or(tmp_path / "missing.json", {"d": 2}) == {"d": 2}
+
+
+def test_a_damaged_line_of_a_strict_log_names_the_file_and_the_line(tmp_path: Path) -> None:
+    p = tmp_path / "corrections.jsonl"
+    p.write_text('{"n": 1}\nnot json\n{"n": 3}\n', encoding="utf-8")
+    with pytest.raises(DamagedFile, match="corrections.jsonl is damaged: line 2 is not JSON"):
+        read_jsonl(p)
+    assert read_jsonl(p, strict=False) == [{"n": 1}, {"n": 3}]

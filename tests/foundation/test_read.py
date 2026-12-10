@@ -230,3 +230,16 @@ def test_each_sheet_of_a_workbook_is_one_page_labelled_with_its_name() -> None:
     units = read_files.source_units(buf.getvalue(), "t.xlsx")
     assert [(u.text, u.page, u.page_label) for u in units] == [
         ("Year: 2027 | Fee: 36000", 1, "Pricing"), ("Clause: Term | Text: Three years", 2, "Terms")]
+
+
+def test_a_library_error_while_checking_an_upload_is_the_refusal_not_its_own_words(monkeypatch: pytest.MonkeyPatch) -> None:
+    from fact_extractor.domain.errors import Refused
+    from fact_extractor.read import check
+
+    def boom(_data: bytes) -> None:
+        raise ValueError("library words")
+
+    monkeypatch.setattr(check, "_check_xlsx", boom)
+    with pytest.raises(Refused) as caught:
+        check.check_upload("a.xlsx", b"x")
+    assert str(caught.value) == check.UNREADABLE

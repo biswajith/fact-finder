@@ -1,28 +1,47 @@
 """How a refusal reaches the client: a JSON body `{"detail": ...}` (`wire.Refusal`, declared once as `4XX` in `create_app`) and the
-status the error carries."""
+status the error carries. A refusal written for the person (`Refused`, a ledger error, a model that is not available) keeps its
+words; a damaged stored file is a 500 that names the file; any other ValueError is the server's own fault: a 500 with a fixed
+sentence, the error in the log."""
 
 from __future__ import annotations
+
+import logging
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
+from ..domain.errors import Refused
 from ..ledger import LedgerError
 from ..llm import ModelUnavailable
-from ..store import UnsafePath
+from ..store import DamagedFile, UnsafePath
+
+log = logging.getLogger(__name__)
+SERVER_FAULT = "something went wrong on the server; the details are in its log"
 
 
 async def _ledger_error(_: Request, e: Exception) -> JSONResponse:
-    return JSONResponse({"detail": str(e)}, status_code=e.status if isinstance(e, LedgerError) else 400)
+    return JSONResponse({"detail": str(e)}, status_code=e.status if isinstance(e, LedgerError) else 500)
 
 
 async def _unsafe_path(_: Request, e: Exception) -> JSONResponse:
     return JSONResponse({"detail": "not found"}, status_code=404)
 
 
-async def _bad_value(_: Request, e: Exception) -> JSONResponse:
-    """A refusal whose message is for the user: a ValueError from the bid code, or a model that is not available."""
+async def _refused(_: Request, e: Exception) -> JSONResponse:
+    """What was sent cannot be accepted (`Refused`), or no model is available: 400 with the message."""
     return JSONResponse({"detail": str(e)}, status_code=400)
+
+
+async def _damaged(request: Request, e: Exception) -> JSONResponse:
+    name = e.path.name if isinstance(e, DamagedFile) else "a file"
+    log.error("%s %s: %s", request.method, request.url.path, e, exc_info=e)
+    return JSONResponse({"detail": f"a stored file could not be read ({name}); the details are in the server log"}, status_code=500)
+
+
+async def _server_fault(request: Request, e: Exception) -> JSONResponse:
+    log.error("%s %s failed", request.method, request.url.path, exc_info=e)
+    return JSONResponse({"detail": SERVER_FAULT}, status_code=500)
 
 
 async def _invalid(_: Request, e: Exception) -> JSONResponse:
@@ -34,7 +53,9 @@ async def _invalid(_: Request, e: Exception) -> JSONResponse:
 
 def install(app: FastAPI) -> None:
     app.add_exception_handler(LedgerError, _ledger_error)
-    app.add_exception_handler(ValueError, _bad_value)
+    app.add_exception_handler(Refused, _refused)
+    app.add_exception_handler(ModelUnavailable, _refused)
     app.add_exception_handler(UnsafePath, _unsafe_path)
-    app.add_exception_handler(ModelUnavailable, _bad_value)
+    app.add_exception_handler(DamagedFile, _damaged)
+    app.add_exception_handler(ValueError, _server_fault)
     app.add_exception_handler(RequestValidationError, _invalid)

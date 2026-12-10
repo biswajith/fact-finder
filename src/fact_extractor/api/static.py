@@ -6,7 +6,7 @@ from __future__ import annotations
 from fastapi import APIRouter
 from fastapi.responses import FileResponse, HTMLResponse, Response
 
-from ..ledger import NotFound
+from ..ledger import BadRequest, NotFound
 from .deps import Svc
 
 router = APIRouter()
@@ -23,6 +23,8 @@ IMMUTABLE = {"Cache-Control": "public, max-age=31536000, immutable"}
 async def frontend(path: str, svc: Svc) -> Response:
     if path == "api" or path.startswith("api/"):
         raise NotFound("not found")
+    if "\x00" in path:
+        raise BadRequest("a path cannot hold a NUL character")
     index = svc.static / "index.html"
     if not index.is_file():
         return HTMLResponse(NOT_BUILT)

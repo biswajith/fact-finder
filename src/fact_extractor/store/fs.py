@@ -18,6 +18,16 @@ class UnsafePath(ValueError):
     """A name or path that would leave the folder it belongs in. The API layer answers it with a 404."""
 
 
+class DamagedFile(ValueError):
+    """A stored JSON or JSON-lines file that cannot be read. The API answers 500 naming the file; `read_json_or` still
+    treats it as missing."""
+
+    def __init__(self, path: Path, why: str) -> None:
+        super().__init__(f"{path.name} is damaged: {why}")
+        self.path = path
+        self.why = why
+
+
 _SAFE_NAME = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]*$")
 _UNSAFE_CHARS = re.compile(r"[^A-Za-z0-9._-]")
 
@@ -83,8 +93,11 @@ def locked(path: Path) -> Iterator[None]:
 
 
 def read_json(path: Path) -> Json:
-    """The JSON in the file. A missing file raises FileNotFoundError, a damaged one ValueError."""
-    value: Json = json.loads(path.read_text(encoding="utf-8"))
+    """The JSON in the file. A missing file raises FileNotFoundError, a damaged one DamagedFile."""
+    try:
+        value: Json = json.loads(path.read_text(encoding="utf-8"))
+    except ValueError as e:  # JSONDecodeError, UnicodeDecodeError
+        raise DamagedFile(path, str(e)) from e
     return value
 
 
@@ -140,9 +153,9 @@ def scan_jsonl(path: Path) -> tuple[list[Json], list[int]]:
 
 def read_jsonl(path: Path, *, strict: bool = True) -> list[Json]:
     """The lines of a JSON-lines file; none for a missing file. A last line that is cut short (the process died
-    while appending) is dropped; a damaged line anywhere else raises ValueError naming its number, unless `strict` is
+    while appending) is dropped; a damaged line anywhere else raises DamagedFile naming its number, unless `strict` is
     off: then every damaged line is skipped (the correction log must stay readable, whatever happened to a line)."""
     values, damaged = scan_jsonl(path)
     if strict and damaged:
-        raise ValueError(f"{path.name}: line {damaged[0]} is not JSON")
+        raise DamagedFile(path, f"line {damaged[0]} is not JSON") from None
     return values

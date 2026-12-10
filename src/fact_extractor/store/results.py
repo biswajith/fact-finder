@@ -20,7 +20,7 @@ from pathlib import Path
 from typing import NewType
 
 from ..domain.types import Json
-from .fs import UnsafePath, atomic_write, check_name, locked, read_json, write_json
+from .fs import DamagedFile, UnsafePath, atomic_write, check_name, locked, read_json, write_json
 from .layout import Layout, ResultPaths
 
 ResultId = NewType("ResultId", str)
@@ -83,17 +83,17 @@ class ResultStore:
 
     def _entries(self) -> list[dict[str, Json]]:
         """The rows of the index; none when there is no index yet. A damaged index, or one of another version, raises
-        ValueError: a save over it would drop every row it holds."""
+        DamagedFile: a save over it would drop every row it holds."""
         path = self.layout.index
         try:
             data = read_json(path)
         except FileNotFoundError:
             return []
-        except ValueError as e:
-            raise ValueError(f"the results index {path} is damaged ({e}); restore it from a backup or rebuild it") from None
+        except DamagedFile as e:
+            raise DamagedFile(path, f"{e.why}; restore it from a backup or rebuild it") from None
         version = data.get("version") if isinstance(data, dict) else None
         if not isinstance(data, dict) or version != INDEX_VERSION:
-            raise ValueError(f"the results index {path} is version {version}; this app reads version {INDEX_VERSION}")
+            raise DamagedFile(path, f"it is version {version}; this app reads version {INDEX_VERSION}")
         rows = data.get("results")
         return [r for r in rows if isinstance(r, dict)] if isinstance(rows, list) else []
 

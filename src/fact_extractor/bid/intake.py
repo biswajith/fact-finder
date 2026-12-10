@@ -8,6 +8,7 @@ from collections.abc import Mapping
 from pathlib import Path
 
 from .. import playbooks
+from ..domain.errors import Refused
 from ..domain.records import Rec, rec_list, sub, text
 from ..domain.types import Json
 from ..extract import classify
@@ -39,7 +40,7 @@ def add_document(bid: Bid, data: bytes, file_name: str) -> BidDocument:
     with bid.lock:
         m = bid.manifest()
         if any(d.sha256 == sha for d in m.documents):
-            raise ValueError("this file is already in the bid")
+            raise Refused("this file is already in the bid")
         no = max((d.no for d in m.documents), default=0) + 1
         base = Path(file_name).name
         stored = f"{no}_{safe_name(base)}"
@@ -62,7 +63,7 @@ def remove_document(bid: Bid, no: int) -> None:
         m = bid.manifest()
         d = m.find(no)
         if d.done:
-            raise ValueError("an extracted document cannot be removed")
+            raise Refused("an extracted document cannot be removed")
         m.documents.remove(d)
         bid.save(m)
         bid.paths.file(d.file).unlink(missing_ok=True)
@@ -191,9 +192,9 @@ def _check_playbook(fields: Mapping[str, Json], d: BidDocument) -> None:
     new = fields.get("playbook")
     if "playbook" in fields and new != d.playbook:
         if new not in playbooks.names():
-            raise ValueError(f"no playbook named {new!r}")
+            raise Refused(f"no playbook named {new!r}")
         if d.done:
-            raise ValueError("an extracted document cannot change its type")
+            raise Refused("an extracted document cannot change its type")
 
 
 def _check_doc_id(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> None:
@@ -201,11 +202,11 @@ def _check_doc_id(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> No
         return
     new = str(fields["doc_id"]).strip()
     if not new:
-        raise ValueError("the document ID cannot be empty")
+        raise Refused("the document ID cannot be empty")
     if d.done:
-        raise ValueError("an extracted document cannot change its ID")
+        raise Refused("an extracted document cannot change its ID")
     if any(o.doc_id == new for o in m.documents if o.no != d.no):
-        raise ValueError(f"another document of the bid has the ID {new!r}")
+        raise Refused(f"another document of the bid has the ID {new!r}")
 
 
 def _label_plan(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> str:
@@ -215,7 +216,7 @@ def _label_plan(fields: Mapping[str, Json], m: Manifest, d: BidDocument) -> str:
         return "" if labels.is_default(d, m.documents) else d.label
     new = labels.clean(fields["label"])
     if any(o.label == new for o in m.documents if o.no != d.no):
-        raise ValueError(f"another document of the bid has the label {new!r}")
+        raise Refused(f"another document of the bid has the label {new!r}")
     return new
 
 
@@ -225,7 +226,7 @@ def _checked_number(value: Json) -> int | None:
     if isinstance(value, str) and value.strip().isdigit():
         return int(value)
     if isinstance(value, bool) or not isinstance(value, int):
-        raise ValueError("the issue number must be a whole number")
+        raise Refused("the issue number must be a whole number")
     return value
 
 
@@ -233,7 +234,7 @@ def _checked_date(value: Json) -> str | None:
     if value in (None, ""):
         return None
     if not (isinstance(value, str) and valid_date(value)):
-        raise ValueError("the issue date must be YYYY-MM-DD")
+        raise Refused("the issue date must be YYYY-MM-DD")
     return value
 
 
@@ -241,7 +242,7 @@ def _checked_previous(value: Json, m: Manifest, d: BidDocument) -> str | None:
     if value is None:
         return None
     if not any(o.doc_id == value and o.no != d.no for o in m.documents):
-        raise ValueError("the previous version must be another document of the bid")
+        raise Refused("the previous version must be another document of the bid")
     return str(value)
 
 
@@ -250,13 +251,13 @@ def _set_speakers(fields: Mapping[str, Json], d: BidDocument) -> None:
     for given in rec_list(given_all):
         s = next((s for s in d.speakers if given.get("id") == s.id or given.get("name") == s.name), None)
         if s is None:
-            raise ValueError(f"no speaker {given.get('id') or given.get('name')!r} in this document")
+            raise Refused(f"no speaker {given.get('id') or given.get('name')!r} in this document")
         if given.get("side") not in SIDES:
-            raise ValueError(f"a side is one of {', '.join(SIDES)}")
+            raise Refused(f"a side is one of {', '.join(SIDES)}")
         s.side = text(given, "side")
         if "acts_for" in given:
             if given["acts_for"] not in ("buyer", "ours", ""):
-                raise ValueError("acts_for is buyer, ours or empty")
+                raise Refused("acts_for is buyer, ours or empty")
             s.acts_for = text(given, "acts_for")
 
 
@@ -274,7 +275,7 @@ class _Edit:
         date = _checked_date(fields["issue_date"]) if "issue_date" in fields else d.issue_date
         previous = _checked_previous(fields["previous"], m, d) if "previous" in fields else d.previous
         if ("speakers" in fields or "speakers_confirmed" in fields) and d.done:
-            raise ValueError("the speakers of an extracted document cannot change")
+            raise Refused("the speakers of an extracted document cannot change")
         plan = _label_plan(fields, m, d)
         _apply(fields, d, number=number, date=date, previous=previous)
         d.label = plan or labels.default_label(d, m.documents)
@@ -292,7 +293,7 @@ def update_document(bid: Bid, no: int, **fields: Json) -> BidDocument:
     {id or name, side}), speakers_confirmed. Raises ValueError for a value that is not allowed."""
     unknown = set(fields) - set(SETTABLE)
     if unknown:
-        raise ValueError(f"cannot set {', '.join(sorted(unknown))}")
+        raise Refused(f"cannot set {', '.join(sorted(unknown))}")
     return bid.change(no, _Edit(bid, fields))
 
 

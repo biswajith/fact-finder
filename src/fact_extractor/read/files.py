@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from pathlib import Path
 
+from ..domain.errors import Refused
 from ..domain.units import Document, SourceUnit
 from ..text import first_words
 from .cut import cut_pages
@@ -15,7 +16,7 @@ from .source import number_units
 MAX_UNITS = 20_000  # a document with more units than this is refused before it is sent anywhere
 
 
-class DocumentTooLarge(ValueError):
+class DocumentTooLarge(Refused):
     """A file that cuts into more units than MAX_UNITS."""
 
 

@@ -12,6 +12,8 @@ from datetime import datetime
 from pathlib import Path
 from typing import TYPE_CHECKING
 
+from ..domain.errors import Refused
+
 if TYPE_CHECKING:
     from .manifest import BidDocument
 
@@ -77,9 +79,9 @@ def clean(value: object) -> str:
     """A label the user typed: one line, trimmed. Raises ValueError when it is empty or too long."""
     label = " ".join(str(value).split())
     if not label:
-        raise ValueError("the label cannot be empty")
+        raise Refused("the label cannot be empty")
     if len(label) > MAX_LABEL:
-        raise ValueError(f"the label is at most {MAX_LABEL} characters")
+        raise Refused(f"the label is at most {MAX_LABEL} characters")
     return label
 
 

@@ -236,8 +236,8 @@ A reading is a job in the server's memory. The manifest holds only each document
      the runs folder, start a server on the copy (safety rule 2) and read `bid.json` again.
    - **"I can't delete it" / "can't change its type".** While `extracting`, the document counts as done
      (`src/fact_extractor/bid/manifest.py:110-112` `def done`), so removing it is refused with "an extracted document
-     cannot be removed" (`src/fact_extractor/bid/intake.py:64-65` `if d.done`) and retyping with "an extracted document
-     cannot change its type" (`src/fact_extractor/bid/intake.py:195-196` `if d.done`). For a stuck document this is
+     cannot be removed" (`src/fact_extractor/bid/intake.py:65-66` `if d.done`) and retyping with "an extracted document
+     cannot change its type" (`src/fact_extractor/bid/intake.py:196-197` `if d.done`). For a stuck document this is
      part of the same bug: **APP (known, G2).** It ends when the document is released.
 4. **`uploaded` or `confirmed`, and it never started:** the start was refused. Go to T8.
 5. **The job failed but every document says `extracted`:** the job's own error is "no document was extracted: ..." or
@@ -245,29 +245,29 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 ## T8 "My upload was refused" (or "it won't let me extract")
 
-Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:22-24` `def _bad_value`).
-Ask for its exact words; refusals are not logged (G6). `bid show` prints what each waiting document still needs.
+Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:31-33` `def _refused`).
+Ask for its exact words; refusals are not logged (G6). A 500 "something went wrong on the server" or "a stored file could not be read (bid.json)" is **APP**: read the server log, it holds the error and the file. `bid show` prints what each waiting document still needs.
 
 | Message | Where | Verdict |
 | --- | --- | --- |
 | "this file type is not supported" | `src/fact_extractor/api/documents.py:50` `SOURCE_SUFFIXES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
 | "the file is larger than 100 MB" (413) | `src/fact_extractor/api/documents.py:21-23` `MAX_UPLOAD` | **BY DESIGN** |
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
-| "this file is already in the bid" | `src/fact_extractor/bid/intake.py:41-42` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
-| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:65-66` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
+| "this file is already in the bid" | `src/fact_extractor/bid/intake.py:42-43` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
+| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:66-67` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:94-99` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
 | "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:101-102` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
 | "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:107-108` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:75-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
-| "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:64-65` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
+| "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:65-66` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 
-What the readiness gate wants (`src/fact_extractor/bid/intake.py:323-337` `def ready`):
+What the readiness gate wants (`src/fact_extractor/bid/intake.py:324-338` `def ready`):
 
 - every document: its type confirmed ("type not confirmed");
 - an addendum, a call or notes: an issue date; a change addendum also an issue number;
 - a call: the speakers read ("speakers not read yet": this needs the model, so a key. **NOT APP: deployment** when
   `has_key` is false), then confirmed ("speakers not confirmed"), and every speaker on a side ("a speaker has no side")
-  (`src/fact_extractor/bid/intake.py:312-320` `def _missing_speakers`). A wrong side creates false conflicts, so a
+  (`src/fact_extractor/bid/intake.py:313-321` `def _missing_speakers`). A wrong side creates false conflicts, so a
   person confirms before any token is spent (D 7.23);
 - a reissued RFP: its previous version chosen.
 

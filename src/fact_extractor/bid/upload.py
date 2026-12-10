@@ -7,6 +7,7 @@ from __future__ import annotations
 import asyncio
 
 from .. import playbooks
+from ..domain.errors import Refused
 from ..domain.records import Rec
 from ..extract import classify
 from ..llm import LLMClient
@@ -56,7 +57,7 @@ async def lines(bid: Bid, no: int, limit: int) -> tuple[list[Rec], int]:
     """The lines of a call in order, each with who speaks it ("" for a line no one speaks), and how many there are."""
     d = bid.document(no)
     if not playbooks.load(d.playbook).spoken:
-        raise ValueError("only a call transcript has lines with speakers")
+        raise Refused("only a call transcript has lines with speakers")
     tagged = tag(await asyncio.to_thread(read_bytes, bid.data(d), d.file_name, d.doc_id))
     voices = d.voices or {}
     units = list(tagged.anchors.values())
