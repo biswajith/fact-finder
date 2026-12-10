@@ -77,7 +77,7 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
     c = ledger.state().conflict(conflict_id)
     run_id = runs.new_run_id() if c is not None and wants_run(c, body.options, body.text) else None
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id)
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     svc.cards.queue_after_conflict(bid, conflict_id)  # the cards its own changes made stale, at once
     if run_id is not None:
         svc.conflict_runs.start(bid, conflict_id, Answer(body.options, body.text, choice_of(ledger, run_id), run_id))
@@ -88,7 +88,7 @@ async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, 
 async def reopen(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str) -> ConflictView:
     c = ledger.reopen(conflict_id, source="ui")
     await svc.conflict_runs.cancel(bid, conflict_id)
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     svc.cards.queue_after_conflict(bid, conflict_id)  # the cards the answer's changes made stale go back
     return conflict_view(svc, ledger, c)
 

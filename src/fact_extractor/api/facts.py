@@ -106,7 +106,7 @@ def _with_check(fact: Rec, check: Rec) -> CheckedFactView:
 async def add_fact(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: FactIn) -> CheckedFactView:
     f = ledger.add(body.model_dump(exclude_none=True), source="ui")
     check = await check_fact(ledger, svc.checker, f, source="ui")
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return _with_check(f, check)
 
 
@@ -116,19 +116,19 @@ async def patch_fact(bid: BidDep, ledger: LedgerDep, svc: Svc, *, fact_id: str, 
     reason = str(fields.pop("reason", None) or "")
     f = ledger.edit_fact(fact_id, fields, reason, source="ui")
     check = await check_fact(ledger, svc.checker, f, source="ui", kind="edited") if "text" in fields else {}
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return _with_check(f, check)
 
 
 @router.delete("/api/bids/{bid}/facts/{fact_id}")
 async def delete_fact(bid: BidDep, ledger: LedgerDep, svc: Svc, *, fact_id: str, body: ReasonIn | None = None) -> Ok:
     ledger.delete(fact_id, (body.reason if body else None) or "", source="ui")
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return Ok()
 
 
 @router.post("/api/bids/{bid}/facts/{fact_id}/restore")
 async def restore_fact(bid: BidDep, ledger: LedgerDep, svc: Svc, *, fact_id: str) -> FactView:
     f = ledger.restore(fact_id, source="ui")
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return fact_view(f)

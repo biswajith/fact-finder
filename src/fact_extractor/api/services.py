@@ -148,6 +148,11 @@ class Services:
                                                                  on_written=self.cards.queue_after_conflict))
         self.holder.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
 
+    def changed(self, ledger: Ledger) -> None:
+        """A route wrote to the ledger: tell the card runner, so the cards that went stale are written again. Called on the event
+        loop, after the write (after the await when the write ran in a worker thread)."""
+        self.holder.notify_change(ledger)
+
     def card_agent(self, ledger: Ledger) -> Agent:
         """The services a card's turn works with: the chat's own."""
         return Agent(ledger, self.holder, self.chat, self.planning, self.checker, self.settings, vectors=self.vectors,

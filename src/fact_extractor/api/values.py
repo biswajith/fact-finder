@@ -40,7 +40,7 @@ async def set_value(bid: BidDep, ledger: LedgerDep, svc: Svc, *, key: str, body:
     """Change the current value of a key: one change, which the Changes page can undo. The facts that state the key are not
     touched. `new` allows a key no fact carries yet."""
     got = ledger.set_value(key, body.value, body.kind, reason=body.reason, source="ui", new=body.new)
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     if not got:
         raise NotFound(f"no value has the key {key}")
     return value_view(ledger, ledger.state(), got)

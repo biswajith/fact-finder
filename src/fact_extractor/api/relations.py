@@ -33,7 +33,7 @@ async def reject_relation(bid: BidDep, ledger: LedgerDep, svc: Svc, *, rid: str,
     """The relation is skipped when the bid's facts are derived, so the fact it replaced is current again."""
     ids = _in_relation(ledger, rid)
     await asyncio.to_thread(ledger.reject_relation, rid, "ui", (body.reason if body else None) or "")
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return RelationDone(relation_id=rid, facts=_facts(ledger, ids or _in_relation(ledger, rid)))
 
 
@@ -41,5 +41,5 @@ async def reject_relation(bid: BidDep, ledger: LedgerDep, svc: Svc, *, rid: str,
 async def ungroup(bid: BidDep, ledger: LedgerDep, svc: Svc, *, gid: str, body: ReasonIn | None = None) -> RelationDone:
     ids = _in_group(ledger, gid)
     await asyncio.to_thread(ledger.ungroup, gid, "ui", (body.reason if body else None) or "")
-    svc.holder.notify_change(ledger)
+    svc.changed(ledger)
     return RelationDone(group_id=gid, facts=_facts(ledger, ids or _in_group(ledger, gid)))
