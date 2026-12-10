@@ -27,7 +27,7 @@ import chatkit  # noqa: E402
 import harbor  # noqa: E402  (tests/fixtures/harbor/harbor.py: a second, made-up bid: an RFP, Addendum No. 1 and a buyer call)
 import load  # noqa: E402  (tests/fixtures/golden/load.py: the Durham bid in the layout the API reads)
 import uvicorn  # noqa: E402
-from fastapi import FastAPI  # noqa: E402
+from fastapi import FastAPI, HTTPException  # noqa: E402
 from fastapi.responses import StreamingResponse  # noqa: E402
 from apikit import ScriptedModels, create_app, make_services, settings_for  # noqa: E402
 from ledger_kit import cite_all  # noqa: E402
@@ -216,6 +216,7 @@ def scripted_chat(runs: Path) -> ChatByMessage:
     dates = ["award.date", "briefing-call.date", "final-partner-recommendation.date", "meeting.date", "payroll.go-live.date", "presentation.date",
              "presentations.date"]  # the keys of Durham that end in .date: set_value on any of them is refused as Ambiguous for "the date"
     picked = ask.value_option(ledger.state(), ledger.state().value("payroll.go-live.date"))["label"]  # the label of the button the test clicks
+    harbor_due = harbor.fact_id(harbor.RFP, "p1.4")  # the made-up Harbor bid's proposals-due fact, for the Bids-page chat
     plan = chatkit.call("propose_plan", "b", steps=[f"Change [{number}] to state the RFP number in full", "Answer"], changes=[{"op": "edit", "id": number}],
                         findings=f"[{number}] gives the number in short form.", assumed="You meant the RFP's own solicitation fact.")
     return ChatByMessage({
@@ -318,6 +319,31 @@ def scripted_chat(runs: Path) -> ChatByMessage:
             [chatkit.call("set_value", "v", key="presentation.duration", value="20 minutes", kind="update", reason="The customer asked for it")],
             ["I could not tell which duration you mean, so I changed nothing."],
         ],
+        # The Bids-page chat (chat/home): it reads the same scripted model. No bid in context, it calls list_bids and answers; with bids, it looks in
+        # each (one propose_plan carrying its findings ends the lookups) and one more answer combines them. A cite names its bid.
+        "Which narrative proposals do we have?": [[chatkit.call("list_bids", "l", keys=["proposal.due"])],
+                                                  ["You have two narrative proposals: Durham and Harbor."]],
+        "When are proposals due at Durham?": [
+            [chatkit.call("propose_plan", "p", steps=["Answer"], changes=[], findings=f"[{due}] gives the date.")],
+            [f"Durham's proposals are due 2024-06-10 at 2 pm ET.\n[[source:durham/{due}]]"],
+        ],
+        "Compare the proposal dates": [
+            [chatkit.call("propose_plan", "p", steps=["Answer"], changes=[], findings=f"[{due}] gives Durham's date.")],
+            [chatkit.call("propose_plan", "p", steps=["Answer"], changes=[], findings=f"[{harbor_due}] gives Harbor's date.")],
+            [f"Durham is due 2024-06-10, Harbor 2027-03-19.\n[[source:durham/{due}]]\n[[source:{harbor.BID}/{harbor_due}]]"],
+        ],
+        # A change asked for in the Bids-page chat: the lookups refuse it, and the answer points into the bid.
+        "Change the solicitation number of Durham": [
+            [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked")],
+            [chatkit.call("propose_plan", "p", steps=["Answer"], changes=[], findings="Nothing was changed.")],
+            ["I cannot change anything here. Open Durham to change this.\n[[open:durham]]"],
+        ],
+        # The bid's own chat changes its Overview (overview-chat.spec.ts): hiding a card is a ledger entry the Changes page shows with Undo.
+        "Hide the Scoring card": [
+            [chatkit.call("propose_plan", "p", steps=["Hide the Scoring card", "Answer"], changes=[], findings="The customer wants Scoring off the Overview.")],
+            [chatkit.call("change_overview", "o", action="hide", card="scoring"), chatkit.call("update_plan", "u", done=[1])],
+            ["The Scoring card is hidden."],
+        ],
         "Yes, go ahead.": [  # what the plan card's "Yes, proceed" sends
             [chatkit.call("edit_fact", "e", fact_id=number, text="The solicitation number is RFP 24-0031.", reason="The customer asked for it in full"),
              chatkit.call("update_plan", "v", done=[1, 2])],
@@ -374,7 +400,19 @@ def _instruction(iid: str, words: str, state: str, **kw: object) -> dict[str, ob
             "guidance": [], "withdrawn_at": "", **kw}
 
 
-def page_outline_record() -> dict[str, object]:
+# What the check of the draft stored (`repair`), as the outline tool writes it: the findings (an `asked` one is shown as a question), what
+# each change did, the items moved and the parts before and after. "fixed": R2 moved to the pricing form; "both": that, and a question left for the team.
+REPAIRS: dict[str, dict[str, object]] = {
+    "none": {"after": {"parts": []}, "findings": [], "changes": []},
+    "fixed": {"after": {"parts": []}, "moved_items": 1, "parts_before": 3, "parts_after": 3,
+              "findings": [{"id": "F1", "what": "R2 asks for prices but is answered in S1", "state": "fixed", "parts": ["S1", "S2"]}],
+              "changes": [{"finding": "F1", "did": "Moved R2 to S2"}]},
+}
+REPAIRS["both"] = {**REPAIRS["fixed"], "findings": [*REPAIRS["fixed"]["findings"],  # type: ignore[misc]
+                   {"id": "F2", "what": "The case studies could be their own part or part of the technical approach", "state": "asked", "parts": ["S3"]}]}
+
+
+def page_outline_record(repair: str = "none") -> dict[str, object]:
     """A full outline of the made-up Harbor bid, in the shape the outline tool stores (version 2): two volumes and a part of no volume,
     plans, an item answered in one part and mentioned in another, a pass/fail condition with its requirement twin, items for the
     whole response, for sending and left out, an open and an answered question, the customer's instructions in each state, and the
@@ -424,71 +462,28 @@ def page_outline_record() -> dict[str, object]:
                                       reason="the outline has no pricing annex now"),
                          _instruction("I3", "drop the case studies part", "withdrawn", withdrawn_at="2027-03-03T11:00:00+00:00"),
                          _instruction("I4", "put the case studies last", "applied", did=["Moved S3 (Case studies) to the end"])],
-        "repair": {"after": {"parts": []}, "findings": [], "changes": []}, "resume": {"structure_source": "buyer"},
+        "repair": REPAIRS[repair], "resume": {"structure_source": "buyer"},
         "faults": [], "calls": {}, "markdown": "# Response outline\n\n1. 1 Technical approach\n2. Form B Pricing\n3. Case studies\n",
     }
 
 
-def outline_bid(runs: Path, services: Services, made: str) -> dict[str, str]:
+def outline_bid(runs: Path, services: Services, made: str, repair: str = "none") -> dict[str, str]:
     """Makes the bid `outlined` anew (a copy of Harbor, built) and, unless `made` is "none", stores the full outline in it: "fresh"
     with the fingerprint of the bid as it is, so it is not stale; "stale" with another, as if the bid changed after it was made."""
     bid = harbor_copy(runs, OUTLINE_BID, "Outlined")
     build(bid)
     if made == "none":
         return {"bid": OUTLINE_BID, "id": ""}
-    return store_page_outline(bid, services, made)
+    return store_page_outline(bid, services, made, repair)
 
 
-def store_page_outline(bid: Bid, services: Services, made: str = "fresh") -> dict[str, str]:
-    """Stores the full outline in the bid `outlined` as it is, "fresh" (not stale) or "stale"."""
+def store_page_outline(bid: Bid, services: Services, made: str = "fresh", repair: str = "none") -> dict[str, str]:
+    """Stores the full outline in the bid `outlined` as it is, "fresh" (not stale) or "stale", with the record of the check's `repair`."""
     ledger = services.ledgers.of(bid)
     view = MatrixService(services.holder.model).view(ledger)
     built_from = fingerprint(gather(bid, ledger, view), view) if made == "fresh" else "made before the bid changed"
-    stored = store_outline(bid.paths, {**page_outline_record(), "built_from": built_from})
+    stored = store_outline(bid.paths, {**page_outline_record(repair), "built_from": built_from})
     return {"bid": OUTLINE_BID, "id": str(stored["id"])}
-
-
-_BUILD_PARTS = [{"key": "S1", "title": "1 Technical approach", "group": "Volume 1 Technical", "added": False, "purpose": "Shows how the berths and gates are run"},
-                {"key": "S2", "title": "Form B Pricing", "group": "Volume 2 Commercial", "added": False, "purpose": "Prices every line of the service"},
-                {"key": "S3", "title": "Case studies", "group": "", "added": True, "purpose": ""}]
-
-
-def _placed(label: str, words: str, main: str = "", *, where: str = "part", lst: str = "requirement", also: list[str] | None = None) -> dict[str, object]:
-    return {"label": label, "text": words, "list": lst, "main": main, "also": also or [], "where": where}
-
-
-# What the outline tool says on its way up to the check's fix, in the shape it says it: a string is a progress line (a step's head or a
-# plain line), a dict a build event (the outline-build contract). The events: the counts, the buyer's parts (one of them, Form C, has no part of its title), the response's parts (Case studies added),
-# the items placed in two batches (R2 in the technical part), and a finding, open.
-HELD_BUILD: list[str | dict[str, object]] = [
-    "Step 1 of 6: Reading what the buyer asks for",
-    {"kind": "read", "counts": {"requirements": 198, "gates": 10, "criteria": 32, "rules": 34}},
-    "Step 2 of 6: Finding the parts of the response",
-    {"kind": "prescribed", "titles": ["1 Technical approach", "Form B Pricing", "Form C Declarations"]},
-    {"kind": "parts", "parts": _BUILD_PARTS},
-    "Step 3 of 6: Placing each requirement in a part",
-    {"kind": "items", "items": [_placed("R1", "Offer a three-year initial term with two one-year renewal options", "S1"),
-                                _placed("R2", "Price the gate fees for each gate", "S1"),
-                                _placed("R3", "Give two case studies from other ports", "S3")]},
-    {"kind": "items", "items": [_placed("R7", "Write in plain English", where="whole"),
-                                _placed("R9", "The Authority may cancel the tender", where="left_out"),
-                                _placed("R11", "Hold insurance of 5 million", where="not_placed")]},
-    "Placed 6 items; 1 left out, 1 not placed",
-    "Step 4 of 6: Checking and rebalancing",
-    {"kind": "finding", "id": "F1", "text": "R2 asks for prices but is answered in 1 Technical approach", "state": "open", "did": []},
-]
-
-# After the fix: R2 moves to the pricing form (mentioned in the technical part), the finding is fixed, and the pricing form is written.
-HELD_FIX: list[str | dict[str, object]] = [
-    {"kind": "items", "items": [_placed("R2", "Price the gate fees for each gate", "S2", also=["S1"])]},
-    {"kind": "finding", "id": "F1", "text": "R2 asks for prices but is answered in 1 Technical approach", "state": "fixed",
-     "did": ["Moved R2 to Form B Pricing; 1 Technical approach still mentions it"]},
-    "Step 5 of 6: Writing what goes in each part",
-    {"kind": "written", "part": "S2", "plan": {"what_it_is": "The prices", "must_show": [{"text": "A fee for each gate", "labels": ["R2"]}],
-                                               "risks": ["A gate left unpriced"],
-                                               "split": {"decision": "no split", "reason": "one table", "at_part_level": [], "subsections": []}}},
-    "Written: Form B Pricing (1 of 3)",
-]
 
 
 def add_test_routes(app: FastAPI, runs: Path, services: Services) -> None:
@@ -504,6 +499,15 @@ def add_test_routes(app: FastAPI, runs: Path, services: Services) -> None:
         store.append_events(sid, chatkit.timed_session(sid))
         return {"session_id": sid}
 
+    @app.post("/api/test/read-bid")
+    async def make_read_bid(bid: str, name: str) -> dict[str, str]:
+        """Makes the bid `bid` anew: Harbor's three documents, read and built, not laid out by the assistant (overview-agent.spec.ts,
+        overview-chat.spec.ts, which then lay it out with `POST /api/bids/{bid}/overview/arrange`). The bid ID must be one the tests own."""
+        if bid in (harbor.BID, "durham", TEAM_BID, OUTLINE_BID):
+            raise HTTPException(400, f"{bid} is another test's bid")
+        build(harbor_copy(runs, bid, name))
+        return {"bid": bid}
+
     @app.post("/api/test/team-bid")
     async def make_team_bid() -> dict[str, str]:
         """Makes the bid `tidewater` anew, a value of it under review against Addendum 1 (team-corrections.spec.ts)."""
@@ -516,25 +520,25 @@ def add_test_routes(app: FastAPI, runs: Path, services: Services) -> None:
         return {"id": str(store_outline(Bid(Layout(runs), "durham").paths, outline_record())["id"])}
 
     @app.post("/api/test/outline-page")
-    async def make_outline_page(made: Literal["fresh", "stale", "none"] = "fresh") -> dict[str, str]:
-        """Makes the bid `outlined` anew with the full outline stored `fresh` (not stale), `stale`, or `none` (outline-page.spec.ts)."""
-        return outline_bid(runs, services, made)
+    async def make_outline_page(made: Literal["fresh", "stale", "none"] = "fresh", repair: Literal["none", "fixed", "both"] = "none") -> dict[str, str]:
+        """Makes the bid `outlined` anew with the full outline stored `fresh` (not stale), `stale`, or `none`, its check having `repair`ed
+        nothing, one finding or a fixed and an asked one (outline-page.spec.ts, outline-live.spec.ts)."""
+        return outline_bid(runs, services, made, repair)
 
     @app.post("/api/test/outline-page/store")
-    async def store_outline_page() -> dict[str, str]:
-        """Stores the full outline (fresh) in the bid `outlined` as it is, as the outline tool would at the end of its run, so a test
-        that held the chat's turn open sees the page switch to it when the turn ends."""
-        return store_page_outline(Bid(Layout(runs), OUTLINE_BID), services)
+    async def store_outline_page(repair: Literal["none", "fixed", "both"] = "none") -> dict[str, str]:
+        """Stores the full outline (fresh) in the bid `outlined` as it is, with the record of what its check repaired, as the outline tool
+        would at the end of its run, so a test that held the chat's turn open sees the page switch to it when the turn ends."""
+        return store_page_outline(Bid(Layout(runs), OUTLINE_BID), services, repair=repair)
 
-    held = {"fix": asyncio.Event(), "tool": asyncio.Event(), "done": asyncio.Event()}
+    held = {"tool": asyncio.Event(), "done": asyncio.Event()}
 
     @app.post("/api/test/held-chat")
-    async def held_chat(tool: str = "outline", script: Literal["lines", "build"] = "lines") -> StreamingResponse:
-        """A chat reply that stops after the progress lines of the tool `tool` (the outline tool unless named) until `/api/test/held-chat/release/tool`, sends the tool's own
-        event and waits again for `/api/test/held-chat/release/done`, then sends the answer and done. A test sends the page's chat message
-        here to see a progress line while the tool runs and the turn still going once it has ended. `script` "lines" says two plain
-        lines; "build" says a plan, then the outline's numbered steps with its build events up to the check's open finding, waits for
-        `/api/test/held-chat/release/fix`, then sends the fix and the first part written."""
+    async def held_chat(tool: str = "outline") -> StreamingResponse:
+        """A chat reply that says two progress lines of the tool `tool` (the outline tool unless named) and stops until
+        `/api/test/held-chat/release/tool`, sends the tool's own event and waits again for `/api/test/held-chat/release/done`, then
+        sends the answer and done. A test sends the page's chat message here to see a progress line while the tool runs and the
+        turn still going once it has ended."""
         for e in held.values():
             e.clear()
 
@@ -542,20 +546,8 @@ def add_test_routes(app: FastAPI, runs: Path, services: Services) -> None:
             def sse(e: dict[str, object]) -> str:
                 return f"data: {json.dumps(e)}\n\n"
 
-            def said(line: str | dict[str, object]) -> str:
-                if isinstance(line, str):
-                    return sse({"type": "progress", "name": tool, "text": line})
-                return sse({"type": "outline_build", "name": tool, "event": line})
-            if script == "build":
-                yield sse({"type": "plan", "status": "running", "steps": [{"step": "Make the outline of the whole response", "done": False}]})
-                for line in HELD_BUILD:
-                    yield said(line)
-                await held["fix"].wait()
-                for line in HELD_FIX:
-                    yield said(line)
-            else:
-                yield sse({"type": "progress", "name": tool, "text": "listing 142 items"})
-                yield sse({"type": "progress", "name": tool, "text": "placing 142 items"})
+            yield sse({"type": "progress", "name": tool, "text": "listing 142 items"})
+            yield sse({"type": "progress", "name": tool, "text": "placing 142 items"})
             await held["tool"].wait()
             yield sse({"type": "tool", "name": tool, "label": "Made the outline", "ok": True})
             await held["done"].wait()

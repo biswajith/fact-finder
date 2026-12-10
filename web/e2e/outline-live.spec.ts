@@ -13,8 +13,11 @@ const BID = 'outlined';
 const PAGE = `/bids/${BID}/outline`;
 const AT = '2027-03-03T12:00:00Z';
 
-async function makeOutline(request: APIRequestContext, made: 'fresh' | 'none'): Promise<void> {
-  const res = await request.post(`/api/test/outline-page?made=${made}`);
+type Repair = 'none' | 'fixed' | 'both';
+
+/** Makes the bid with its outline `made`, the stored record of the check's repair being `repair`. */
+async function makeOutline(request: APIRequestContext, made: 'fresh' | 'none', repair: Repair = 'none'): Promise<void> {
+  const res = await request.post(`/api/test/outline-page?made=${made}&repair=${repair}`);
   expect(res.ok(), `making the bid ${BID} with a ${made} outline`).toBeTruthy();
   await resetChat(request, BID);
 }
@@ -82,17 +85,8 @@ const done = (text: string): Json => ({ type: 'done', message: { id: 'm_a1', rol
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Outline' });
 const pane = (page: Page) => page.getByRole('region', { name: 'Content' });
 
-/** The stored outline's page with the record of the check's findings, as the outline tool stores them as it ends. */
-async function withRepair(page: Page, findings: Json[]): Promise<void> {
-  await page.route(`**/api/bids/${BID}/outline`, async (route) => {
-    const res = await route.fetch();
-    const body = (await res.json()) as Json;
-    return route.fulfill({ response: res, json: { ...body, repair: { findings, moved_items: 1, parts_before: 3, parts_after: 3 } } });
-  });
-}
-
-const FIXED = { id: 'F1', text: 'R2 asks for prices but is answered in 1 Technical approach', state: 'fixed', did: ['Moved R2 to Form B Pricing'], parts: ['S1', 'S2'] };
-const ASKED = { id: 'F2', text: 'The case studies could be their own part or part of the technical approach', state: 'question', did: [], parts: ['S3'] };
+// The words of the asked finding the server stores in the repair `both` (`REPAIRS` in server.py).
+const ASKED_TEXT = 'The case studies could be their own part or part of the technical approach';
 
 test('Make the outline fills the page in as it is drafted: parts wait, are placed and written, a ready one opens while the rest goes on', async ({ page, request }) => {
   await makeOutline(request, 'none');
@@ -155,7 +149,6 @@ test('a fix is told as it happens: found, fixing, fixed, with its words, the par
   await makeOutline(request, 'none');
   const run = await held();
   await holdChat(page, run);
-  await withRepair(page, [FIXED]);
   await page.goto(PAGE);
   await page.getByRole('button', { name: 'Make the outline' }).click();
 
@@ -198,15 +191,14 @@ test('a fix is told as it happens: found, fixing, fixed, with its words, the par
   await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' })).toBeVisible();
   await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Fixed' })).toContainText('Moved R2 to Form B Pricing');
 
-  expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy();
+  expect((await request.post('/api/test/outline-page/store?repair=fixed')).ok()).toBeTruthy();
   run.send(done('The outline is ready.'));
   run.end();
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
 });
 
 test('after the run, What I fixed lists what was wrong and done and what is left for you, and each part the fix named has its note', async ({ page, request }) => {
-  await makeOutline(request, 'fresh');
-  await withRepair(page, [FIXED, ASKED]);
+  await makeOutline(request, 'fresh', 'both');
   await page.goto(`${PAGE}?view=summary`);
 
   await expect(nav(page).getByRole('button', { name: 'What I fixed, 1 fixed, 1 for you' })).toBeVisible();
@@ -236,8 +228,8 @@ test('a finding that asks lands in Needs you with its own words, and the check l
 
   run.send(step(3, STEPS[2]));
   run.send(build({ kind: 'parts', parts: PARTS }));
-  run.send(build(finding('open', [], ['S3'], 'F2', ASKED.text)));
-  run.send(build(finding('question', [], ['S3'], 'F2', ASKED.text)));
+  run.send(build(finding('open', [], ['S3'], 'F2', ASKED_TEXT)));
+  run.send(build(finding('question', [], ['S3'], 'F2', ASKED_TEXT)));
 
   const line = pane(page).getByRole('region', { name: 'Checks' }).getByRole('listitem');
   await expect(line.getByText('Not sure — asking you')).toBeVisible();
@@ -245,7 +237,7 @@ test('a finding that asks lands in Needs you with its own words, and the check l
   await line.getByRole('button', { name: 'Answer in Needs you' }).click();
   await expect(page).toHaveURL(/view=needs/);
   const asked = pane(page).getByRole('region', { name: 'Asked while drafting' });
-  await expect(asked).toContainText(ASKED.text);
+  await expect(asked).toContainText(ASKED_TEXT);
   await expect(pane(page).getByText('1 to look at.')).toBeVisible();
 
   expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy();
@@ -304,14 +296,14 @@ test('a change in words keeps the parts it does not touch readable while the par
   await expect(page).toHaveURL(/view=drafting/);
   await expect(pane(page).getByRole('region', { name: 'Changing the outline' }).getByRole('status', { name: 'Now' })).toHaveText('listing 142 items');
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 1 item' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' })).toBeVisible();
 
   run.send(build({ kind: 'items', items: [placed('R3', 'Give two case studies', 'S1')] }));
   await expect(nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*placing/ })).toBeVisible();
   await expect(nav(page).getByRole('button', { name: /Case studies.*placing/ })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: 'Form B Pricing, 1 item' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' })).toBeVisible();
 
-  await nav(page).getByRole('button', { name: 'Form B Pricing, 1 item' }).click();
+  await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   const pricing = pane(page).getByRole('article', { name: 'S2: Form B Pricing' });
   await expect(pricing).toContainText('The prices');
   await expect(pricing.getByRole('status', { name: 'Part state' })).toHaveCount(0);

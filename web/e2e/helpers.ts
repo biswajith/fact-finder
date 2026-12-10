@@ -62,3 +62,38 @@ export async function cardAction(page: Page, title: string, action: string): Pro
   await page.getByRole('region', { name: title }).getByRole('button', { name: `Actions for ${title}` }).click();
   await page.getByRole('menuitem', { name: action }).click();
 }
+
+/** Clears the Bids-page chat, so a test of it starts as if no one had chatted. */
+export async function resetHomeChat(request: APIRequestContext): Promise<void> {
+  expect((await request.delete('/api/chat')).ok(), 'clearing the Bids-page chat').toBeTruthy();
+}
+
+/** Makes the bid `bid` anew as a copy of the small made-up Harbor bid, read and built, with no Overview laid out by the assistant. */
+export async function makeReadBid(request: APIRequestContext, bid: string, name: string): Promise<void> {
+  await removeBid(request, bid);
+  const res = await request.post(`/api/test/read-bid?bid=${bid}&name=${encodeURIComponent(name)}`);
+  expect(res.ok(), `making the read bid ${bid}`).toBeTruthy();
+}
+
+/** Has the assistant lay out the Overview of `bid` (the real endpoint, as the first read does; no model is called in the tests). */
+export async function layOut(request: APIRequestContext, bid: string): Promise<void> {
+  const res = await request.post(`/api/bids/${bid}/overview/arrange`);
+  expect(res.ok(), `laying out the Overview of ${bid}`).toBeTruthy();
+}
+
+/** Makes a bid with no documents, which the list shows as "Documents" (not read yet); `patch` sets its pin or due date. */
+export async function makeBid(request: APIRequestContext, name: string, patch: { pinned?: boolean; due?: string } = {}): Promise<string> {
+  const slug = name.toLowerCase().replaceAll(' ', '-');
+  await removeBid(request, slug);
+  const made = await request.post('/api/bids', { data: { name } });
+  expect(made.ok(), `making the bid ${name}`).toBeTruthy();
+  if (Object.keys(patch).length) expect((await request.patch(`/api/bids/${slug}`, { data: patch })).ok(), `setting ${name}`).toBeTruthy();
+  return slug;
+}
+
+/** The date `days` from today as the bid's due date is written (YYYY-MM-DD). */
+export function inDays(days: number): string {
+  const d = new Date();
+  d.setDate(d.getDate() + days);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
