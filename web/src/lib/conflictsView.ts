@@ -17,7 +17,7 @@ export const ORIGINS: { key: string; label: string }[] = [
 export const originLabel = (origin: string): string => ORIGINS.find((o) => o.key === origin)?.label ?? origin;
 
 export type StatusFilter = 'open' | 'resolved' | 'all';
-export interface ConflictFilters { origin: string; status: StatusFilter }
+interface ConflictFilters { origin: string; status: StatusFilter }
 
 /** Open is anything not yet resolved. */
 export const isOpen = (c: Pick<Conflict, 'status'>): boolean => c.status !== 'resolved';
@@ -82,13 +82,13 @@ export function wouldClash(c: Pick<Conflict, 'clashes' | 'options' | 'exclusive'
 }
 
 /** The clashes among the picks made; nothing is recorded while there is one. */
-export const pickClashes = (c: Pick<Conflict, 'clashes'>, picks: number[]): Clash[] => c.clashes.filter((x) => picks.includes(x.a) && picks.includes(x.b));
+const pickClashes = (c: Pick<Conflict, 'clashes'>, picks: number[]): Clash[] => c.clashes.filter((x) => picks.includes(x.a) && picks.includes(x.b));
 
-export function clashSentence(c: Pick<Conflict, 'clashes' | 'options'>, picks: number[]): string {
+function clashSentence(c: Pick<Conflict, 'clashes' | 'options'>, picks: number[]): string {
   return pickClashes(c, picks).map((x) => `${c.options[x.a]?.label ?? ''} and ${c.options[x.b]?.label ?? ''}: ${x.reason}`).join(' ');
 }
 
-export interface AnswerState {
+interface AnswerState {
   /** Answer can be pressed: something is picked or written, and the picks do not clash. */
   canAnswer: boolean;
   /** The picks clash: the card says why, records nothing, and offers to talk it through in the chat. */

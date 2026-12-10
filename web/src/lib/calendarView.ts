@@ -2,7 +2,7 @@
 
 export interface GridEvent { date: string }
 
-export interface GridDay<E extends GridEvent> {
+interface GridDay<E extends GridEvent> {
   /** `YYYY-MM-DD`. */
   date: string;
   day: number;
@@ -11,7 +11,7 @@ export interface GridDay<E extends GridEvent> {
   events: E[];
 }
 
-export interface MonthGrid<E extends GridEvent> {
+interface MonthGrid<E extends GridEvent> {
   /** `YYYY-MM`. */
   key: string;
   year: number;

@@ -3,9 +3,9 @@
 // events (outlineBuild.ts), not as lines.
 
 /** Lines that arrived together: before any head, or under one step. */
-export interface LineGroup { lines: string[] }
+interface LineGroup { lines: string[] }
 
-export interface OutlineStep extends LineGroup { k: number; n: number; name: string }
+interface OutlineStep extends LineGroup { k: number; n: number; name: string }
 
 export interface OutlineProgress {
   /** Lines before the first head: all of them when the run says no heads (a change or an answer). */

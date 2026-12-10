@@ -9,11 +9,11 @@ export interface BuildCounts { requirements: number; gates: number; criteria: nu
 export interface BuildPart { key: string; title: string; group: string; added: boolean; purpose: string }
 
 /** Where an item sits outside the parts, or "part" for an item a part answers in full (`main`). */
-export type BuildWhere = 'part' | 'whole' | 'left_out' | 'no_response' | 'sending' | 'not_criteria' | 'not_placed';
+type BuildWhere = 'part' | 'whole' | 'left_out' | 'no_response' | 'sending' | 'not_criteria' | 'not_placed';
 
 export interface BuildItem { label: string; text: string; list: 'requirement' | 'gate' | 'criterion'; main: string; also: string[]; where: BuildWhere }
 
-export type FindingState = 'open' | 'fixed' | 'question' | 'left' | 'not_settled';
+type FindingState = 'open' | 'fixed' | 'question' | 'left' | 'not_settled';
 
 /** Where a finding is in its telling: found (what is wrong), fixing (what is being done), fixed, or not settled by me (asking you, or
  *  could not settle). */
@@ -77,7 +77,7 @@ function withItems(d: OutlineDraft, incoming: BuildItem[]): OutlineDraft {
 }
 
 /** The stage a finding's state and what was done so far put it in. */
-export function stageOf(state: FindingState, did: string[]): Stage {
+function stageOf(state: FindingState, did: string[]): Stage {
   if (state === 'fixed') return 'fixed';
   if (state === 'question' || state === 'left') return 'asking';
   if (state === 'not_settled') return 'unsettled';

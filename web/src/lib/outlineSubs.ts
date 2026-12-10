@@ -3,7 +3,7 @@
 import type { OutlineItem, OutlinePlan } from '../api/types';
 
 /** The part as far as sub-sections need it: its items, the items it only mentions, and its plan (null until the plan has arrived). */
-export interface SubPart { key: string; items: OutlineItem[]; also: OutlineItem[]; plan: OutlinePlan | null }
+interface SubPart { key: string; items: OutlineItem[]; also: OutlineItem[]; plan: OutlinePlan | null }
 
 /** One entry of a group: an item the part answers, or one it only mentions (`also`; it is answered at `item.main`). */
 export interface SubEntry { item: OutlineItem; also: boolean }

@@ -3,7 +3,7 @@ import type { EarlierValue, Value } from '../api/types';
 import { isOpen } from './conflictsView';
 import { dayText } from './dates';
 
-export type ShowFilter = 'all' | 'other' | 'conflict' | 'review';
+type ShowFilter = 'all' | 'other' | 'conflict' | 'review';
 export const SHOWS: { key: ShowFilter; label: string }[] = [
   { key: 'all', label: 'All values' },
   { key: 'other', label: 'With other stated values' },

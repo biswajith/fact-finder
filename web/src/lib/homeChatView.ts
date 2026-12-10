@@ -11,7 +11,7 @@ export interface PickBid { bid_id: string; name: string; customer: string; state
 /** A tool step of the home chat: the bid chat's, with the bid the lookup was made in. */
 export type HomeStep = ToolStep & { bid?: string };
 
-export const sameContext = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x) => b.includes(x));
+const sameContext = (a: readonly string[], b: readonly string[]): boolean => a.length === b.length && a.every((x) => b.includes(x));
 
 /** "Durham", "Durham and Caldera", "Durham, Caldera and Hale". */
 export function namesOf(names: string[]): string {
@@ -66,8 +66,8 @@ export const refusalMessage = (bid: PickBid, context: readonly string[]): string
   return why === 'Still being read' ? `${bid.name} is still being read` : why === 'Already in the chat' ? null : why;
 };
 
-export type PickGroup = 'Pinned' | 'Recent' | 'All';
-export interface PickRow { group: PickGroup; bid: PickBid }
+type PickGroup = 'Pinned' | 'Recent' | 'All';
+interface PickRow { group: PickGroup; bid: PickBid }
 
 const RECENT = 3;
 const byName = (a: PickBid, b: PickBid) => a.name.localeCompare(b.name);

@@ -2,7 +2,7 @@
 import type { Citation, Fact, RelationEndView } from '../api/types';
 import { isReplaced } from './factsView';
 
-export interface RelationEnd { factId: string; docId: string; unit: string }
+interface RelationEnd { factId: string; docId: string; unit: string }
 export interface Relation { id: string; kind: string; from: RelationEnd; to: RelationEnd }
 
 const end = (e: RelationEndView): RelationEnd => ({ factId: e.fact_id, docId: e.doc_id, unit: e.unit });
@@ -42,7 +42,7 @@ export function relationLines(f: Fact): RelationLine[] {
   return out;
 }
 
-export type ReplacedState = { kind: 'by'; id: string } | { kind: 'removed' } | { kind: 'plain' } | null;
+type ReplacedState = { kind: 'by'; id: string } | { kind: 'removed' } | { kind: 'plain' } | null;
 
 /** How to say a fact is no longer current: replaced by a fact, removed by a later document, or just replaced; null when it is current. */
 export function replacedState(f: Fact): ReplacedState {

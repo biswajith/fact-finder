@@ -80,12 +80,12 @@ export const unwritten = (cards: Pick<Card, 'id' | 'state' | 'kind'>[]): string[
 
 /** What the card dialog shows and offers for one kind of card. A system card keeps its title and runs on the bid's own wording of its
  *  prompt (it can go back to the app's); a card the reader added, or the chat or an accepted suggestion made, is theirs to rename and delete. */
-export interface DialogShape {
+interface DialogShape {
   heading: string; saveLabel: string; titleEditable: boolean; canReset: boolean; canDelete: boolean;
 }
 
 /** The card the dialog edits: null for a new card. The outline card has no dialog (it has no prompt). */
-export type EditedCard = Pick<Card, 'kind' | 'edited'> | null;
+type EditedCard = Pick<Card, 'kind' | 'edited'> | null;
 
 export function dialogShape(card: EditedCard): DialogShape {
   if (card === null) return { heading: 'Add a card', saveLabel: 'Add card', titleEditable: true, canReset: false, canDelete: false };
@@ -94,7 +94,7 @@ export function dialogShape(card: EditedCard): DialogShape {
 }
 
 
-export interface CardForm { title: string; prompt: string }
+interface CardForm { title: string; prompt: string }
 
 /** What the dialog starts with: the card's title and prompt, or nothing for a new card. */
 export const startForm = (c: Pick<Card, 'title' | 'prompt'> | null): CardForm => ({ title: c?.title ?? '', prompt: c?.prompt ?? '' });

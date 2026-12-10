@@ -7,7 +7,7 @@ import {
 import { FileBadge } from './FileBadge';
 import styles from './DocumentsStep.module.css';
 
-export type TableItem = { id: string; kind: 'doc'; doc: BidDocument } | { id: string; kind: 'upload'; upload: Upload };
+type TableItem = { id: string; kind: 'doc'; doc: BidDocument } | { id: string; kind: 'upload'; upload: Upload };
 
 export const itemsOf = (docs: BidDocument[], uploads: Upload[]): TableItem[] => [
   ...uploads.map((upload): TableItem => ({ id: upload.key, kind: 'upload', upload })),

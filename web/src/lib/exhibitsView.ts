@@ -3,8 +3,8 @@ import type { Citation } from '../api/types';
 
 export const FOLD_ROWS = 12; // a whole table with more rows than this starts folded
 
-export interface PictureRef { docNo: number; picture: string; lines: string[] }
-export interface TableRef { docNo: number; row: string; rows: string[] }
+interface PictureRef { docNo: number; picture: string; lines: string[] }
+interface TableRef { docNo: number; row: string; rows: string[] }
 
 /** The pictures the citations were read from, once each, with the reading lines they cite. */
 export function picturesOf(citations: Citation[]): PictureRef[] {

@@ -34,7 +34,7 @@ export const valueText = (v: number, unit: string): string => `${full.format(v)}
 const DAY = 86_400_000;
 const dayOf = (iso: string): number => Date.parse(`${iso}T00:00:00Z`) / DAY;
 
-export interface GanttRow extends ChartTask { from: number; to: number; milestone: boolean }
+interface GanttRow extends ChartTask { from: number; to: number; milestone: boolean }
 
 /** Each task's place on the time line, 0 to 1, and its ticks (at most `maxTicks`): the first day of each month the line
  * crosses, or each Monday when it crosses fewer than two months. `today` (an ISO date) is placed on the line, or null when it

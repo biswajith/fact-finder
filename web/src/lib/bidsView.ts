@@ -4,7 +4,7 @@ import type { Bid, BidSummary } from '../api/types';
 /** Whether a bid has been read at least once: the same test everywhere (the server leaves `run` empty until then). */
 export const isBuilt = (b: Pick<Bid, 'run'>): boolean => b.run !== '';
 
-export type BidState = BidSummary['state'];
+type BidState = BidSummary['state'];
 export const STATES: { key: BidState; label: string }[] = [{ key: 'documents', label: 'Documents' }, { key: 'reading', label: 'Reading' }, { key: 'ready', label: 'Ready' }];
 export const stateLabel = (s: BidState): string => STATES.find((x) => x.key === s)?.label ?? s;
 
@@ -28,7 +28,7 @@ export function dueBucket(b: Pick<BidSummary, 'due'>, today: Date = new Date()):
   return d === null ? 'No date' : d < 0 ? 'Overdue' : d <= 7 ? 'This week' : d <= 30 ? 'This month' : 'Later';
 }
 
-export type DueTone = 'late' | 'soon' | 'plain' | 'muted';
+type DueTone = 'late' | 'soon' | 'plain' | 'muted';
 
 /** "in 12 days", "Due today", "3 days overdue", or "No due date". */
 export function dueText(due: string | null, today: Date = new Date()): { text: string; tone: DueTone } {

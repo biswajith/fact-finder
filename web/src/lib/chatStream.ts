@@ -3,7 +3,7 @@ import type { ChatEvent, ChatMessage, Planning, ToolStep } from './chatEvents';
 import { applyBuild, emptyDraft, knownBuildEvent, type OutlineDraft } from './outlineBuild';
 
 /** A line a running tool said about its work. */
-export interface ProgressLine { name: string; text: string; done: boolean }
+interface ProgressLine { name: string; text: string; done: boolean }
 
 export interface Pending {
   /** What the customer sent, shown until the stored history has it. */

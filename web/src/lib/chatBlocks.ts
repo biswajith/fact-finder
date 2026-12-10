@@ -22,11 +22,11 @@ const TABLE = /^\[\[table:(t_[0-9a-f]{10})\]\]$/;
 const CALENDAR = /^\[\[calendar:(k_[0-9a-f]{10})\]\]$/;
 const OUTLINE = /^\[\[outline:(o_[0-9a-f]{10})\]\]$/;
 const MORE = /^\[\[more:([^[\]\n]*)\]\]$/;
-export const MAX_TIMELINE_IDS = 12;
+const MAX_TIMELINE_IDS = 12;
 const FENCE = /^\s*(```|~~~)/;
 
 /** A button label (DECISIONS 9.43): 2 to 6 words, at most 40 characters, starting with Show, only letters, digits, spaces, hyphens and apostrophes. */
-export function isMoreLabel(label: string): boolean {
+function isMoreLabel(label: string): boolean {
   const words = label.split(' ');
   return label.length <= 40 && words.length >= 2 && words.length <= 6 && words[0] === 'Show' && /^[A-Za-z0-9' -]+$/.test(label) && words.every(Boolean);
 }

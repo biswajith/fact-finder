@@ -54,7 +54,7 @@ function Checks({ w }: { w: Writeup }) {
 }
 
 /** The write-up as plain text, for the clipboard. */
-export const writeupText = (w: Writeup): string => [w.title, ...w.sections.flatMap((s) => ['', s.heading, s.text])].join('\n');
+const writeupText = (w: Writeup): string => [w.title, ...w.sections.flatMap((s) => ['', s.heading, s.text])].join('\n');
 
 interface BlockProps {
   bid: string; writeupId: string;

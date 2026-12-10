@@ -5,7 +5,7 @@
 //   `[[chart:BID/ID]]`     also `calendar`, `table`, `summary`: an output a bid has stored, drawn as the bid chat draws it
 // Any other marker (the bid chat's timeline, outline...) belongs to one bid's chat and is dropped.
 
-export type HomeBlock =
+type HomeBlock =
   | { kind: 'text'; text: string }
   | { kind: 'source'; bid: string; factId: string }
   | { kind: 'open'; bid: string }

@@ -6,7 +6,7 @@ import styles from './CalendarGrid.module.css';
 const WEEKDAYS = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December'];
 
-export interface CalendarGridEvent extends GridEvent { name: string; estimated?: boolean }
+interface CalendarGridEvent extends GridEvent { name: string; estimated?: boolean }
 
 /** The events (those with a valid `YYYY-MM-DD` date) as month tables; `cite` renders what follows an event's title, such as a citation chip. */
 export function CalendarGrid<E extends CalendarGridEvent>({ events, cite }: { events: E[]; cite?: (e: E) => ReactNode }) {

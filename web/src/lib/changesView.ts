@@ -1,6 +1,6 @@
 import type { Change } from '../api/types';
 
-export interface DiffPart { text: string; kind: 'same' | 'del' | 'ins' }
+interface DiffPart { text: string; kind: 'same' | 'del' | 'ins' }
 
 /** Word-level difference between two texts: what stayed, what was removed, what was added, in reading order.
  * Whitespace stays attached to the word before it, so joining every part's text rebuilds either side. */
@@ -105,12 +105,12 @@ export function detailsOf(c: Change): ChangeDetails {
   };
 }
 
-export interface DocValue { key: string; name: string; before: string; after: string; fact_id: string }
-export interface DocKept { key: string; name: string; value: string; fact_id: string }
-export interface DocReplaced { fact_id: string; text: string; by_fact_id: string; by_text: string }
-export interface DocRaised { id: string; title: string; said: string[] }
+interface DocValue { key: string; name: string; before: string; after: string; fact_id: string }
+interface DocKept { key: string; name: string; value: string; fact_id: string }
+interface DocReplaced { fact_id: string; text: string; by_fact_id: string; by_text: string }
+interface DocRaised { id: string; title: string; said: string[] }
 /** A team correction the document was weighed against: its conflict, the key or the edited fact, both values, and where it stands. */
-export interface DocCorrection { conflict_id: string; title: string; key: string; fact_id: string; ours: string; theirs: string; status: string }
+interface DocCorrection { conflict_id: string; title: string; key: string; fact_id: string; ours: string; theirs: string; status: string }
 export interface DocChange {
   label: string; values: DocValue[]; kept: DocKept[]; replaced: DocReplaced[]; removed: { fact_id: string; text: string }[];
   stale: number; added: number; settled: { id: string; title: string }[]; raised: DocRaised[]; corrections: DocCorrection[];

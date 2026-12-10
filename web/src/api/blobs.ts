@@ -6,7 +6,7 @@ import type { CardCost } from './types';
 type S = components['schemas'];
 
 /** A calendar the chat made: its events (an estimated one is counted from the time its fact gives after another event), already in date order, and the dates the server left out and why. */
-export interface CalendarEvent { name: string; date: string; label: string; time: string; fact_id: string; text: string; page: string; estimated: boolean; after: string; offset: string }
+interface CalendarEvent { name: string; date: string; label: string; time: string; fact_id: string; text: string; page: string; estimated: boolean; after: string; offset: string }
 export interface Calendar { id: string; title: string; created: string; events: CalendarEvent[]; dropped: string[] }
 
 type Blob = { [key: string]: unknown };
@@ -28,7 +28,7 @@ export function eventOf(v: unknown): LogEvent | null {
 export const eventsOf = (d: S['SessionDetail']): LogEvent[] => d.events.flatMap((e) => eventOf(e) ?? []);
 
 /** What the build of one document counted (the report's `report` object). */
-export interface DocReport { pages: number; facts: number; votes: number; seconds: { total: number }; facts_votes_agreed: number; facts_votes_split: number }
+interface DocReport { pages: number; facts: number; votes: number; seconds: { total: number }; facts_votes_agreed: number; facts_votes_split: number }
 
 export function reportOf(v: unknown): DocReport {
   const b = blob(v);
@@ -41,7 +41,7 @@ export function reportOf(v: unknown): DocReport {
 export type ReportDoc = Omit<S['DevDocumentRow'], 'report'> & { report: DocReport };
 
 /** What the build counted over the whole bid: each document's playbook and facts, and the totals. */
-export interface BuildReport { documents: { doc_no: number; doc_id: string; playbook: string; facts: number }[]; facts: number; pages: number }
+interface BuildReport { documents: { doc_no: number; doc_id: string; playbook: string; facts: number }[]; facts: number; pages: number }
 
 export function buildOf(v: unknown): BuildReport | null {
   if (v === null || typeof v !== 'object' || Array.isArray(v)) return null;

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
-  instructionState, itemLine, madeLine, partTop, mustShowLine, navSections, needsOf, partRowName, pointText, partNumbers, statusOf,
+  instructionState, itemLine, madeLine, partTop, navSections, needsOf, partRowName, pointText, partNumbers, statusOf,
   summaryBars, onView, viewFromParams, withChatOpen, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
@@ -69,14 +69,6 @@ describe('itemLine', () => {
     expect(text(gate)).toBe('G1 (pass/fail, same as R5): Keep a help desk');
     expect(text(itemLine(item({ label: 'G2', list: 'gate' })))).toBe('G2 (pass/fail): Keep a help desk');
     expect(text(itemLine(item({ same_as: 'G3' })))).toBe('R1 (same as G3): Keep a help desk');
-  });
-});
-
-describe('mustShowLine', () => {
-  it('adds the labels a point is for, each a piece of its own', () => {
-    expect(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] })).toEqual(['The hours (', { label: 'R1' }, ', ', { label: 'R2' }, ')']);
-    expect(text(mustShowLine({ text: 'The hours', labels: ['R1', 'R2'] }))).toBe('The hours (R1, R2)');
-    expect(mustShowLine({ text: 'The hours', labels: [] })).toEqual(['The hours']);
   });
 });
 

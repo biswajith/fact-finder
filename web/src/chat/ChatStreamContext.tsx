@@ -19,7 +19,7 @@ export function ChatStreamProvider({ bid, children }: { bid: string; children: R
 
 /** The message typed in the box and not sent yet. It is kept by the bid frame, so it survives a change of page, the chat closing
  *  and the chat being docked by the Facts page instead of the frame. */
-export interface ChatDraft { text: string; set: (text: string) => void }
+interface ChatDraft { text: string; set: (text: string) => void }
 
 const ChatDraftContext = createContext<ChatDraft | null>(null);
 

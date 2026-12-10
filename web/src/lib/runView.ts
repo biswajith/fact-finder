@@ -2,7 +2,7 @@
 // along it is. The server reports events; the screen needs the latest state of each step, in the order they happen.
 import type { Job, JobStep } from '../api/types';
 
-export type TaskStatus = 'waiting' | 'running' | 'done' | 'failed';
+type TaskStatus = 'waiting' | 'running' | 'done' | 'failed';
 export interface Task { key: string; docNo: number; step: string; label: string; status: TaskStatus; detail: string }
 
 const DOC_STEPS: [string, string][] = [
@@ -23,7 +23,7 @@ function latest(steps: JobStep[]): Map<string, JobStep> {
 }
 
 /** The documents the job reports on, in the order they first appear. */
-export function docNosOf(steps: JobStep[]): number[] {
+function docNosOf(steps: JobStep[]): number[] {
   return [...new Set(steps.filter((s) => s.doc_no > 0).map((s) => s.doc_no))];
 }
 
@@ -36,7 +36,7 @@ function tasksFor(docNo: number, list: [string, string][], seen: Map<string, Job
   });
 }
 
-export interface RunView { docs: { no: number; tasks: Task[] }[]; bid: Task[]; done: number; total: number; percent: number; current: Task | null }
+interface RunView { docs: { no: number; tasks: Task[] }[]; bid: Task[]; done: number; total: number; percent: number; current: Task | null }
 
 export function runViewOf(job: Pick<Job, 'steps'>): RunView {
   const seen = latest(job.steps);
@@ -54,7 +54,7 @@ export function factsOf(job: Pick<Job, 'steps'>, docNo: number): number | null {
   return Number.isNaN(n) ? null : n;
 }
 
-export type DocState = 'waiting' | 'running' | 'done' | 'failed';
+type DocState = 'waiting' | 'running' | 'done' | 'failed';
 export function docState(tasks: Task[]): DocState {
   if (tasks.some((t) => t.status === 'failed')) return 'failed';
   if (tasks.length > 0 && tasks.every((t) => t.status === 'done')) return 'done';

@@ -110,7 +110,7 @@ export function turnsOf(events: LogEvent[]): TurnRow[] {
 }
 
 /** What a whole session took, from its turns. */
-export interface SessionTotals {
+interface SessionTotals {
   turns: number; answered: number; seconds: number; cost_usd: number | null;
   input_tokens: number; cached_tokens: number; output_tokens: number; failed: number;
 }
@@ -176,7 +176,7 @@ const STAGE_COLOURS: Record<string, string> = {
 export const stageColour = (group: string): string => STAGE_COLOURS[group] ?? 'var(--spectrum-global-color-gray-600)';
 
 /** A stage shorter than this share of the bar is named in the legend only. */
-export const TINY = 0.06;
+const TINY = 0.06;
 
 export const percent = (share: number | null): string => (share === null ? '-' : `${Math.round(share * 100)}%`);
 

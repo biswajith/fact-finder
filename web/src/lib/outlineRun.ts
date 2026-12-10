@@ -7,14 +7,14 @@ import { runFacts } from './outlineLive';
 import type { OutlineProgress } from './outlineProgress';
 import { subCounts } from './outlineSubs';
 
-export type StepState = 'done' | 'current' | 'ahead';
-export interface TrackStep { name: string; state: StepState; /** One short line, on the current step only. */ line: string }
+type StepState = 'done' | 'current' | 'ahead';
+interface TrackStep { name: string; state: StepState; /** One short line, on the current step only. */ line: string }
 export interface Track { full: boolean; steps: TrackStep[] }
 
 /** The steps of a full make, in the order the tool does them (the tool checks before it writes the plans). */
-export const FULL_STEPS = ['Read', 'Find parts', 'Place items', 'Check', 'Plan'];
+const FULL_STEPS = ['Read', 'Find parts', 'Place items', 'Check', 'Plan'];
 /** The two steps of a change in words. */
-export const CHANGE_STEPS = ['Place again', 'Plan'];
+const CHANGE_STEPS = ['Place again', 'Plan'];
 
 const FULL_AT: Record<string, number> = { read: 0, find: 1, place: 2, check: 3, write: 4, finish: 4 };
 

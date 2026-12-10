@@ -1,5 +1,5 @@
 // The chat drawer's width: set by dragging its left edge, kept per browser.
-export const CHAT_WIDTH_KEY = 'rfp-facts-chat-width';
+const CHAT_WIDTH_KEY = 'rfp-facts-chat-width';
 export const CHAT_WIDTH_DEFAULT = 420;
 export const CHAT_WIDTH_MIN = 340;
 export const CHAT_WIDTH_MAX = 960;

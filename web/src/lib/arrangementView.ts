@@ -7,7 +7,7 @@ const ROLE_NAMES: Record<string, string> = { bid_manager: 'Bid manager', bid_wri
 export const roleName = (role: string): string => ROLE_NAMES[role] ?? (role ? role[0].toUpperCase() + role.slice(1).replaceAll('_', ' ') : '');
 
 /** The reader as a sentence says it: "a bid manager". */
-export const readerOf = (role: string): string => `a ${roleName(role).toLowerCase()}`;
+const readerOf = (role: string): string => `a ${roleName(role).toLowerCase()}`;
 
 /** What the order of the cards puts first for a role, as the Why popover says it. */
 const ORDER_LINE: Record<string, string> = {
@@ -30,7 +30,7 @@ export interface Bar {
   wayBack: string;
 }
 
-export const BACK_LABEL = 'Back to the assistant’s layout';
+const BACK_LABEL = 'Back to the assistant’s layout';
 
 const ARRANGED = 'You arranged this Overview. The assistant will only suggest changes now.';
 
@@ -49,7 +49,7 @@ export function barOf(a: OverviewArrangement | undefined): Bar {
   };
 }
 
-export interface WhyRow { key: string; title: string; kind: string; text: string }
+interface WhyRow { key: string; title: string; kind: string; text: string }
 export interface WhyList {
   /** One row per card, kept first, then added, then the library's, then the ones left off. */
   rows: WhyRow[];

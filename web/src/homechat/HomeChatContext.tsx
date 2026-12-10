@@ -6,7 +6,7 @@ import { HomeChatPanel } from './HomeChatPanel';
 import { useHomeChatStream, type HomeChatStream } from './useHomeChatStream';
 
 /** What a page may do with the Bids-page chat. */
-export interface HomeChatApi {
+interface HomeChatApi {
   /** The bids the chat is about (at most 5, none being read). */
   context: string[];
   /** Add a bid to the chat; refused (with the reason shown in the bar) while it is being read, or when five are in already. */
@@ -19,7 +19,7 @@ export interface HomeChatApi {
 }
 
 /** What the chat's own parts also need: the unsent message, the stream, the bids to pick from, and why the last add was refused. */
-export interface HomeChatState extends HomeChatApi {
+interface HomeChatState extends HomeChatApi {
   draft: string;
   setDraft: (text: string) => void;
   /** Send the message about the bids now in the chat. */

@@ -32,9 +32,6 @@ export function dueLine(due: OutlineDue): string {
 /** A line as the page draws it: words, and item labels, which the page draws as links to their facts. */
 export type Piece = string | { label: string };
 
-/** "R1, R2" as pieces. */
-const labelList = (labels: string[]): Piece[] => labels.flatMap((label, i) => (i ? [', ', { label }] : [{ label }]));
-
 /** "R1: <text>"; a pass/fail condition says so and names its requirement twin, which is not listed again:
  * "G1 (pass/fail, same as R5): <text>". */
 export function itemLine(x: Pick<OutlineItem, 'label' | 'list' | 'text'> & { same_as?: string }): Piece[] {
@@ -42,9 +39,6 @@ export function itemLine(x: Pick<OutlineItem, 'label' | 'list' | 'text'> & { sam
   const between = notes.length ? [' (', ...notes.flatMap((n, i) => (i ? [', ', ...n] : n)), ')'] : [];
   return [{ label: x.label }, ...between, `: ${x.text}`];
 }
-
-/** A line of a must-show point with the items it is for: "The hours (R1, R2)". */
-export const mustShowLine = (m: { text: string; labels: string[] }): Piece[] => (m.labels.length ? [`${m.text} (`, ...labelList(m.labels), ')'] : [m.text]);
 
 /** Every label on the page with its facts, from every item the outline lists (an item without facts is left out). */
 export function factIdsByLabel(o: OutlinePage): Map<string, string[]> {
@@ -245,7 +239,7 @@ export function viewOfPlace(key: string, o: Pick<OutlineData, 'parts' | 'groups'
 
 // ---- the nav ----
 
-export interface NavSection { heading: string; parts: OutlinePagePart[] }
+interface NavSection { heading: string; parts: OutlinePagePart[] }
 
 /** The parts the nav lists: every part in the outline's own order, under one heading. A response is read in order, so parts are
  *  not split by the buyer's group or by kind (a part's group is named on its brief). */
@@ -292,7 +286,7 @@ export interface RowFilter { types: OutlineItem['list'][]; statuses: Status[]; o
 export const NO_FILTER: RowFilter = { types: [], statuses: [], onlyConflict: false, q: '' };
 
 /** The labels in their natural order: R2 before R10, requirements before pass/fail before criteria by letter. */
-export const naturalOrder = (a: string, b: string): number => a[0].localeCompare(b[0]) || parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
+const naturalOrder = (a: string, b: string): number => a[0].localeCompare(b[0]) || parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 
 /** The rows of All items: every item, kept by the filter (type, status, with a conflict, the words in its label, text, reason or sub-section), in label order. */
 export function allRows(index: Map<string, Entry>, conflictLabels: Set<string>, f: RowFilter, subOf: Map<string, string> = new Map()): Entry[] {

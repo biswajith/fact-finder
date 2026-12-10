@@ -1,6 +1,6 @@
 // Turns `[f_...]` and `[u_...]` references in assistant text into link segments.
 
-export type TextSegment = { kind: 'text'; text: string } | { kind: 'fact'; factId: string };
+type TextSegment = { kind: 'text'; text: string } | { kind: 'fact'; factId: string };
 
 // `[f_x]` (any length) or a bare id of 8+ characters that is not part of a longer word or path.
 const TOKEN = /\[([fu]_[A-Za-z0-9]+)\]|(?<!\]\()(?<![\w[/:.-])([fu]_[A-Za-z0-9]{8,})(?![\w\]-])/g;

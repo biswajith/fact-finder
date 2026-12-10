@@ -3,8 +3,8 @@
 import type { Bid, BidDocument, Playbook } from '../api/types';
 
 export type StepKey = 'details' | 'documents' | 'speakers' | 'review' | 'run';
-export const STEP_ORDER: StepKey[] = ['details', 'documents', 'speakers', 'review', 'run'];
-export const STEP_TITLE: Record<StepKey, string> = {
+const STEP_ORDER: StepKey[] = ['details', 'documents', 'speakers', 'review', 'run'];
+const STEP_TITLE: Record<StepKey, string> = {
   details: 'Bid details', documents: 'Documents', speakers: 'Call speakers', review: 'Review and start', run: 'Extraction',
 };
 
@@ -140,7 +140,7 @@ const callsOpen = (bid: Bid): BidDocument[] => confirmedDocs(bid).filter((d) => 
 export const detailsOk = (i: Pick<WizardInput, 'name' | 'customer'>): boolean => i.name.trim() !== '' && i.customer.trim() !== '';
 const working = (i: WizardInput): number => i.uploads.filter((u) => u.state === 'working').length;
 
-export function documentsOk(i: WizardInput): boolean {
+function documentsOk(i: WizardInput): boolean {
   const confirmed = confirmedDocs(i.bid);
   return confirmed.length > 0 && working(i) === 0 && confirmed.every((d) => gapsOf(d).length === 0);
 }

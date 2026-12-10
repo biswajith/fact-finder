@@ -2,9 +2,9 @@
 // state (the bid, its documents) is not here; it is the queries'.
 import type { StepKey } from './intakeView';
 
-export interface Wizard { step: StepKey; votes: number; jobId: string | null }
+interface Wizard { step: StepKey; votes: number; jobId: string | null }
 
-export type WizardAction =
+type WizardAction =
   | { type: 'go'; step: StepKey }
   | { type: 'votes'; votes: number }
   | { type: 'started'; jobId: string }

@@ -17,7 +17,7 @@ export const useTimeline = (bid: string, factIds: string[]) =>
   });
 
 /** How the bid's Overview is laid out; a bid with no layout of its own gets the default (`saved` is false). */
-export type OverviewLayout = Layout & { saved: boolean };
+type OverviewLayout = Layout & { saved: boolean };
 
 export const useOverviewLayout = (bid: string) =>
   useQuery({ queryKey: keys.overviewLayout(bid), queryFn: () => getJson<OverviewLayout>(`/bids/${bid}/overview/layout`) });

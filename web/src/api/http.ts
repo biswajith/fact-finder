@@ -7,7 +7,7 @@ export class ApiError extends Error {
   }
 }
 
-export async function messageOf(res: Response): Promise<string> {
+async function messageOf(res: Response): Promise<string> {
   try {
     const body: unknown = await res.json();
     if (body && typeof body === 'object' && 'detail' in body && typeof body.detail === 'string') return body.detail;

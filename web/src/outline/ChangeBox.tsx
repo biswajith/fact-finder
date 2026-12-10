@@ -28,7 +28,7 @@ export function useOutlineChat(): OutlineChat {
   return { say, openDock, pending, error, sending, noKey };
 }
 
-export const NO_KEY = 'No API key is set on the server, so the assistant cannot change the outline.';
+const NO_KEY = 'No API key is set on the server, so the assistant cannot change the outline.';
 
 /** The box to change the outline in words. `blocked` is why the outline cannot be changed now ("" when it can); `why` is said
  * under the box (empty when the page says it elsewhere). `initial` is what the box starts with. */

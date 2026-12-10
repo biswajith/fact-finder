@@ -1,7 +1,7 @@
 // The compliance matrix page's pure helpers: how rows are grouped, how a place and its status read.
 import type { MatrixPlace, MatrixRow, MatrixView } from '../api/types';
 
-export type GroupBy = 'part' | 'block';
+type GroupBy = 'part' | 'block';
 export const GROUPS: { key: GroupBy; label: string }[] = [
   { key: 'part', label: 'By proposal section' },
   { key: 'block', label: 'By RFP section' },

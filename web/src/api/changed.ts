@@ -7,7 +7,7 @@ import type { ChatEvent } from '../lib/chatEvents';
 export type Kind = 'facts' | 'conflicts' | 'values' | 'changes' | 'overview' | 'matrix' | 'cards' | 'outline';
 
 /** A change to a fact, a conflict, a value or the matrix can show in all of these (a card goes out of date). */
-export const EVERYTHING: readonly Kind[] = ['facts', 'conflicts', 'values', 'changes', 'overview', 'matrix', 'cards'];
+const EVERYTHING: readonly Kind[] = ['facts', 'conflicts', 'values', 'changes', 'overview', 'matrix', 'cards'];
 
 /** What each kind a chat tool names in its `changed` event (chat/tools.py: _FACTS, _OUTLINES, _MATRIX, _OVERVIEW) shows in. */
 const SHOWN_IN: Record<string, readonly Kind[]> = {
