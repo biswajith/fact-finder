@@ -1,4 +1,4 @@
-"""The card runner: writes the Overview's cards, one headless chat turn each (docs/plan-f-items.md, F8).
+"""The card runner: writes the Overview's cards, one headless chat turn each (docs/archive/plan-f-items.md, F8).
 
 `queue(bid, card_ids, reason)` is the one way a card gets written: after a read, added, accepted, asked, facts or documents changed,
 prompt edited, by hand. A run is one `HeadlessTurn` with the card's prompt (or the bid's own wording of a system card) as the

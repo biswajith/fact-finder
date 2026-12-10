@@ -1,11 +1,12 @@
 # To-do
 
 Everything still open, in one list (merged 2026-12-09 from the chat list, the Overview list and the list of the other
-machine's changes). Items keep their letters: F (changes made on the other machine), C (chat).
+machine's changes; 2026-12-10 also from TODO.md, the 2026-12-02 review's list, the compliance-matrix list and the F-items
+plan, which are archived in `docs/archive/`). Items keep their letters: F (changes made on the other machine), C (chat).
 
 ## Open: changes made on the other machine (F1 to F14)
 
-The build plan for these, with the order across items and the open questions: [plan-f-items.md](plan-f-items.md).
+The build plan for these, with the order across items and the open questions: [plan-f-items.md](archive/plan-f-items.md).
 
 Work done in another copy of this app (the "fact-finder" folder on the owner's Mac, started from main at d925787) and
 described in its change log (`fact-finder-changes.html`, seen as photos, 2026-12-09). None of it is on GitHub, and it will not be pushed:
@@ -17,14 +18,7 @@ F10 builds on F8's headless chat turn.
 
 ### F1. Home page greeting by the hour
 
-| Hour | Before | Now |
-| --- | --- | --- |
-| 05:00–11:59 | Good morning. | Good morning. |
-| 12:00–16:59 | Good afternoon. | Good afternoon. |
-| 17:00–20:59 | Good afternoon. (until 18:00) | Good evening. |
-| 21:00–04:59 | Good evening. | Working late? |
-
-File: `web/src/home/HomePage.tsx`.
+Built: 44dcd0e, 55c4333.
 
 ### F2. Bids-page chat: the bid record, CSV, outputs, calendar grid (replaces most of C8 and C9)
 
@@ -68,55 +62,23 @@ File: `web/src/home/HomePage.tsx`.
 
 ### F3. "Read as" role lock on the Overview
 
-- (Title and problem not legible.) Fix: "Back to the assistant's layout" now sets `standard: false` and
-  `arranged_by_reader: false`. The lock note tells the user this way back.
-- Files: `summaries/arrangement.py` (`back_to_planned`), `lib/arrangementView.ts`, DECISIONS §14.11. Tests:
-  `test_overview_arrangement…` (name cut off), `test_api_arrangement.py`, `arrangementView.test.ts`.
+Built: a94036e.
 
 ### F4. Outline page: Back during a run
 
-- Problem: while the outline was being made, Back from a part did not leave the run view; the history held duplicate
-  `view=drafting` entries.
-- `OutlinePage.tsx`: a run start pushes `view=drafting` only when the page is not on it already.
-- `ChangeBox.tsx`: `chat=1` is added once. A message sent replaces the entry; only "open the dock" pushes one.
-- New e2e test in `web/e2e/outline-live.spec.ts`.
+Built: 94bb33b (its e2e test is parked).
 
 ### F5. Small citation labels
 
-- A citation chip in a card shows the document and place, for example `RFP p7.6` (page 7, unit 6).
-- Files: `lib/factsView.ts` (`unitLabel`), `chat/CiteChip.tsx`, `chat/compactCites.tsx` (one more file name cut off).
-- Caldera's long document label was changed to "Attachments" (bid data, not code).
+Built: 2e30165.
 
 ### F6. The 8 Overview sections become system widgets (was O1, the owner's Overview ask of 2026-12-08)
 
-**Status on main (2026-12-09):** built under card names (prompt files in `summaries/prompts/cards/`, `api/cards.py`, `CardDialog.tsx`, chat `change_overview`). This change closed the gaps: the chat actions `edit_card` and `reset_card` (ledger entry, Undo), the same ledger entry from the page's edit and reset, a confirm step on Reset, the system-card Delete refusal (tested), and DECISIONS 14.12 marked replaced.
-
-The 8 fixed sections (buyer, submission, gates, scoring, questions, contract, requirements, dates) become widgets the app
-ships. The chat edits them like a widget.
-
-Shipped definition (`summaries/system.py`) → edited copy for one bid (`widgets.json` → `system`) → one `WidgetService`
-writes it → one `WidgetCard` draws it.
-
-- Added: `summaries/system.py` (`SYSTEM_IDS`, `system_definition`, `is_system`); `api/overview.py` (timeline, counts,
-  layout routes); `POST /widgets/write`, `POST /widgets/{id}/reset`; chat `change_overview` actions `edit_widget` and
-  `reset_widget` (with undo); chart widgets: `chat/charts.py` `write_chart`, prompt `chart-widget.md`;
-  `web/src/overview/RowsBody.tsx`; a system-card menu (no Delete).
-- Removed: `summaries/sections.py`, `summaries/service.py` (`SummaryService`), `api/summaries.py` (`/summaries`,
-  `/summaries/generate`), `web/src/overview/SectionCard.tsx` and its CSS, `tests/api/test_api_summaries.py`,
-  `useGenerateSummaries` and other unused web queries.
-- It reverses DECISIONS 10.10 (summaries written after every read) and 14.12 (the built-in prompts are the Java port's
-  parity reference): record that in DECISIONS when it is built here.
-- Known gaps there: Reset has no confirm step (rest cut off); no e2e test for "Update summaries"; the `ayar` skill was only
-  partly reworded.
+Superseded by F8 (0dbbb88 deleted the widget service).
 
 ### F7. The Overview streams in, and widget writes are logged
 
-**Status on main (2026-12-09):** built (cards stream in; the runner logs `card bid= card= reason= state=`). This change closed the gap that the web server never switched that log on: `serve` now calls `log_to_stderr()`.
-
-- After a read, the job queues the cards and reports done. The Overview opens at once, and each card fills in as it is
-  stored.
-- Each widget write logs bid, widget, reason and state to the server's stderr (`api/app.py` `_log_widget_writes`).
-- Files: `api/jobs.py`, `summaries/widget_service.py`.
+Superseded by F8 (0dbbb88 deleted the widget service).
 
 ### F8. System cards are written by the chat's own turn
 
@@ -154,14 +116,8 @@ uses the old row prompt.
 
 ### F9. Chat rules about the response
 
-| Rule | Change |
-| --- | --- |
-| 2a (new) | An instruction about the response is recorded with a tool. The chat does not only agree to it. |
-| 6 | Say only what you did. Never promise an action with no tool call. |
-| 8 | Cards are rewritten on their own when what they rest on changes. Call `generate_summary` only on request. |
-
-File: `chat/prompts/system.md`; prompt snapshots updated. General words, no example from one bid (approved by the owner,
-2026-12-09).
+Built: 4624e02; its eval cases `response-instruction-no-outline`, `response-instruction-outline` and
+`promise-no-action` (`evals/chat/durham.yaml`) are written, not run.
 
 ### F10. Conflicts page as ask cards (in progress there)
 
@@ -244,36 +200,18 @@ facts (ACTING tools).
 
 ### F12. "Response outline" card on the Overview
 
-- Problem: the outline card on the Overview was written from facts, so it did not match the outline in the chat.
-- New widget shape `outline`: code reads the latest stored outline; no model writes the card, so it cannot differ from the
-  outline.
-- The card shows the parts in order, the item count of each, a "proposed" tag, the date the outline was made, and a note
-  when the bid changed after that date. A link opens the Outline page.
-- Its menu has Hide and "Remove from this bid"; no Write, Edit or "How this is made".
-- Chat action `add_outline` (on `change_overview`) adds the card, or shows it again if hidden; refused when no outline
-  exists.
-- Files there: `web/src/overview/OutlineCard.tsx`, `summaries/widgets.py` (`SHAPES`, `COUNTED`), `widget_service.py`,
-  `api/wire.py` `WidgetOutlineView`, `chat/tools_overview.py`; test `tests/outline/test_outline_card.py`.
-- Note: this is a code-drawn card with its own component, an exception to F8's "fully dynamic" rule. It mirrors stored
-  data rather than a model's answer; confirm with the owner when F8 is built.
+Built (card kind `mirror`, chat action `add_outline`).
+
+- Left: the outline card is code-drawn with its own component, an exception to F8's "fully dynamic" rule; confirm with the
+  owner that this stays.
 
 ### F13. Outline and matrix take their model from the widget service
 
-The outline and matrix code took its model from `svc.summaries`. That service goes with F6, so the code takes the model
-from `svc.widgets` instead. Behaviour is the same. Do it as part of F6.
+Built: 0dbbb88.
 
 ### F14. The reading step asks again when PART lines are bad
 
-- Problem seen there: on one bid the outline had 2 parts, one of them with 170 items, where the RFP has 10 response
-  sections. The model wrote 10 PART lines; lines 2-10 had 7 fields instead of 6, so the parser refused 9 parts, the
-  planner added 8 "proposed" parts, and the repair step merged them all into one. It "worked until now" because the
-  model's field count changes from run to run.
-- `matrix/service.py`: when the parse has problems, ask once more; keep the new answer only when it has the same number
-  of problems or fewer.
-- `matrix/blocks.py`: a new `again_message` that sends the question, the earlier answer and the bad lines.
-- `matrix/prompts/blocks-system.md`: a PART line has exactly 6 fields; the title has no `|`; the unit ID is last.
-- Result there: the RFP's 10 parts (items per part 40, 4, 4, 49, 30, 14, 11, 9, 6, 11). Gap there: no test covered the
-  re-ask; add one here.
+Built: 2b33a9c (the re-ask has tests in `tests/matrix/test_matrix.py`).
 
 ## Open: outline page and Overview, from the mocks (M1 to M3)
 
@@ -289,83 +227,17 @@ Order: M1, then M2 (M2's part tiles show M1's sub-section counts), then M3 after
 
 Done 2026-12-09 (dc52898), with the mock's choices: mentioned items stay in their groups; numbering by part.
 
-Problem: the outline makes sub-sections (DECISIONS 51: they are the only structure added inside the buyer's parts; on
-Durham's outline of 2026-12-08, 6 of 14 parts are split), but the page shows them only as a "Split into" block of label
-codes at the bottom of a part. The owner had never seen them.
-
-- **Left list** (`outline/Tree.tsx`): a split part shows its sub-sections as indented rows, numbered by part ("8.1
-  Implementation scope and delivery approach"), with an item count (no criteria) and a "proposed" mark. They show while
-  the part is open; a caret opens any part. Clicking one opens the part and scrolls to that group. The find box matches
-  sub-section titles.
-- **A part's page** (`outline/Brief.tsx`): under the header, "Split into N sub-sections" and the reason, or "Not split"
-  muted. Items grouped: "For the whole part" (at part level), one block per sub-section, then "Not in a sub-section" for
-  any item in neither, so nothing is lost. The bottom "Split into" block goes.
-- **All items** (`outline/AllItems.tsx`): a Sub-section column; the text filter matches it.
-- **Summary** (`outline/Summary.tsx`): a Sub-sections block, each split part with its groups and their counts.
-- **Chat outline block** (`chat/OutlineBlock.tsx`): each part's note gains "3 sub-sections".
-- During a run, a part's sub-sections show only once its plan has arrived (`written`).
-- Pure helper with unit tests: the sub-sections of a part as shown (numbering, counts, items per group, the leftovers).
-- DECISIONS: add to 51 that sub-sections are shown as the part's structure on the page.
-- Mock: `web/mock/outline/subs.ts`, `Tree.tsx`, `Brief.tsx`, `AllItems.tsx`, `Summary.tsx`.
-- **Owner to decide before building:**
-  1. Items the part only mentions (answered in another part) that the model put in a sub-section: the mock shows them
-     in the group, marked "answered at Part X", and counts them. Some groups get big (67 such items in the pricing
-     template part). Alternative: leave them out of the groups and the counts.
-  2. The buyer's own numbers in a sub-section title ("7.1. Implementation Pricing"): the mock drops them and numbers by
-     part ("9.1"). Alternative: keep the buyer's numbers when the title has them.
-
 ### M2. A visual progress screen while the outline is made
 
-Done 2026-12-09. The real tool checks before it plans, so the track reads Read, Find parts, Place items, Check, Plan.
-The lanes go two across when the pane is narrow (chat open). `web/e2e/outline-live.spec.ts` still asserts the old text
-view (Now, Progress list, Checks list items): update it when e2e is picked up again.
-
-Problem: the run view (`outline/DraftingView.tsx`) is a wall of text: numbered steps with lines under them, a thin bar,
-and a list of checks.
-
-- **Step track**: Read, Find parts, Place items, Plan, Check, with a tick when done and a ring on the current one, plus one
-  short line under it. A change in words shows its 2 steps.
-- **Ring**: items placed out of all items, with the read counts beside it (requirements, gates, criteria, rules). Full runs only.
-- **Parts grid**: a tile per part in order, with an item count, a thin bar, a spinner while it's written, a tick when ready,
-  "3 sub-sections" once planned (M1). Clicking a tile opens the part. A change in words dims the parts it doesn't touch.
-- **Checks**: four lanes, Found, Fixing, Fixed and For you, with a card per check that moves between lanes. Clicking a card opens
-  its steps in one full-width panel under the lanes (not inside the lane), one step per line.
-- **When it ends**: a banner with parts, items, sub-sections, fixed and for you, and "Answer in Needs you" when there is
-  something to answer. Then the assistant's reply.
-- **Colours**: greys and one accent. The accent goes only on what moves or needs the user: the step track, the ring, the bars,
-  the part being written, the card opened, and "for you". No green, yellow or tinted lanes.
-- The live state already has what this needs (`lib/outlineLive.ts`, `lib/outlineProgress.ts`, `outline/Beats.tsx`).
-  Pure helpers with unit tests: which lane a check is in, the step track from the progress lines.
-- Replaces the text view. Its pieces that nothing else uses are deleted.
-- Mock: `web/mock/outline/VisualDrafting.tsx` and its CSS (the "Visual" side of the mock's switch).
+Done 2026-12-09 (68f1c41). `web/e2e/outline-live.spec.ts` still asserts the old text view: update it when e2e is
+picked up again.
 
 ### M3. The Overview as one column of folding sections
 
-Done 2026-12-09 with the simple choices: one column in reading order, storage and Customize unchanged, the first card
-open, Expand all / Collapse all; a closed card shows its answer's first sentence. Then added: "Ask about this card" (chat
-opens with a draft naming the card), Move up / down in the card menu, and `?card=<id>` set by the chat's change link,
-Show again and Add card (the card opens and flashes). Move saves through the layout PUT like Customize and Hide: none of
-the three is in the change log or undoable (only the chat's layout changes are). `web/e2e/overview-chat.spec.ts` expects
-the change link without `?card=`. `web/e2e/pages.spec.ts` (first test: "nothing folded") still expects the unfolded Overview.
-
-Problem: the Overview's cards sit in two columns. The owner wants them stacked, each folding open and shut.
-
-- One column in reading order (`summaries/arrangement.py` `reading_order`: across the two columns, row by row).
-- Each card's title is a button that opens and closes it. A closed card is one row: title, its tags ("Always shown",
-  "Added by the assistant"), and one short line. Several can be open at once. "Expand all / Collapse all" above.
-- A card the chat or "show again" points at opens by itself. Hide, move and "Ask about this card" stay.
-- Mock: `web/mock/pages/PlannedOverviewPage.tsx` and its CSS.
-- After F6 to F8: those replace the section cards with widgets drawn from the chat's answer, so this is built on them.
-  The closed card's short line comes from that answer, e.g. its first sentence.
-- **Owner to decide before building:**
-  1. What starts open: the first card (mock), the three "Always shown" ones, or all of them.
-  2. The stored layout is two columns, and the assistant's layout prompt and the Customize editor work in two columns.
-     Simple first: draw it as one column in reading order and leave storage, prompt and editor as they are. Later, if
-     wanted: one list everywhere.
-
-Not in this plan, raised in the same talk (2026-12-09), no decision yet: during an outline run the chat shows the run
-again (two status lines, then the whole outline). Proposed: one short line and a link to the outline page, and the
-chat does not open by itself when a run starts.
+Done 2026-12-09 (2097d64, bea3bdf; the layout changes are on the Changes page with Undo, a8595d5), with the simple
+choices: one column in reading order, storage and Customize unchanged, the first card open. `web/e2e/overview-chat.spec.ts`
+expects the change link without `?card=`, and `web/e2e/pages.spec.ts` (first test: "nothing folded") still expects the
+unfolded Overview: both wait for e2e to be picked up again.
 
 ## Open: chat (C)
 
@@ -461,30 +333,8 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
 
 ### C8. The chat can't answer questions about the bid itself (found 2026-12-08)
 
-- **Now:** mostly covered by F2 (the bid record) above. Keep this item
-  for what F2 does not cover: the documents' due date when none was typed, and the bid chat's own lookup.
-
-- **What the user sees:** asked on the Bids page "What's due in the next month?", the chat said "Durham has no listed due
-  date, so I can't identify anything due in the next month." Durham's documents say the proposal is due 2024-06-10 14:00 ET
-  (`proposal.due`, 4 facts). Log: `runs/_chats/home/s_72f68cd7b171.jsonl`, 2026-12-08 23:43 UTC.
-- **Why:** `list_bids` (`chat/home/bidtool.py`) gives `due` from the manifest only, which nobody filled in for Durham, and
-  the model called it without `keys`, so it never saw `proposal.due`. The `due_before` filter uses the manifest only too,
-  so a bid with no typed date drops out of every "due soon" question.
-- **The wider gap:** neither chat can see the bid's own record. The bid chat's tools read facts, values, conflicts,
-  summaries, the matrix, the outline and the Overview, but nothing gives the team, the created date, the customer, the
-  documents (type, issue number and date, read or failed) or how far the work has got. So "who's on the team?", "has
-  addendum 2 been read?" and "where are we on this bid?" have no answer.
-- **Proposed fix:**
-  - One read-only tool, `get_bid`, in the bid chat's read tools (so the Bids-page lookups get it too). It returns name,
-    customer, created, team; the due date (manifest, else `proposal.due`, saying which); each document with type, issue
-    number and date, status and error; and progress: open conflicts, values to review, whether an outline exists and how
-    many sections are drafted, stale summaries.
-  - `list_bids`: `due` falls back to `proposal.due` when the manifest has none, saying which; `due_before` uses the same date.
-  - One line in each chat's prompt: questions about the bid itself go to this tool. That is prompt wording, so it needs
-    approval.
-- **Not in scope:** changing bid details from the chat (due date, team). It stays read-only.
-- **Case:** none yet. Add `bid-metadata-due` and `bid-metadata-documents` to `evals/chat/durham.yaml` and a Bids-page one;
-  running them costs model tokens, so ask first.
+Covered by F2 (the bid record, `list_bids` due source, `get_bid`; eval cases `bid-metadata-due`, `bid-metadata-documents`
+and `bid-metadata-progress` are in `evals/chat/durham.yaml`). Left: only the notes under F2 (P3, P4, P6).
 
 ## Built, waiting on the owner
 
@@ -521,3 +371,182 @@ No e2e tests for this work (the owner, 2026-12-09); the e2e lines in F4 and F10 
 2026-12-08 stay uncommitted in the working tree, untouched (`web/e2e/home.spec.ts`, `home-chat.spec.ts`,
 `overview-agent.spec.ts`, `overview-chat.spec.ts`, edits to `server.py`, `helpers.ts`, `outline-live.spec.ts`). F6, F7
 and F10 change the pages they test, so they need rewriting before they are of use.
+
+## Open: from the design review of 2026-11-30 (was `TODO.md`)
+
+Archived: [todo-2026-11-30.md](archive/todo-2026-11-30.md). Only what is still open. "Owner" means it needs a decision or a
+person; a model run is always asked first.
+
+- Decide whether a unit that only repeats a fact stated elsewhere is a point, then check the label rows by hand. (owner)
+- A hand-checked unit label set: pick three or four RFPs (Durham, Ulster and one or two unseen), label a sample of units
+  by hand, score the extractor against it (recall and precision per category), then convert or retire `poc/gold/` and
+  `poc/durham/gold/`. The tooling is built and a second model has labelled; the `human` column is empty
+  ([unit-labels.md](unit-labels.md), `GOAL.md`). (owner: the `human` column needs a person)
+- Line format, not fixed: about 2% of LABEL lines have four fields with text and no `=` in the key position
+  (`ID|code||some text`). It may be a name or a broken key; the parser reads it as neither.
+- Playbooks contradict each other on forms: "one S fact per required form" (`playbooks/shared/categories.md`) against "form
+  blanks state no point" (`playbooks/rfp.md`, `reissued-rfp.md`). Changing it is a prompt change: owner approval, then a run.
+- Decide whether the app's stored Durham bid in `runs/` is replaced by the live one in `runs-live/`. (owner)
+- Confirm or change the two settling rules that were never confirmed: a stated date replaces a placeholder; buyer-on-call
+  versus RFP goes to a person. (owner)
+- Label flip, 1 in 10: tabulate split votes by category pair (and code versus none), decide whether to merge categories,
+  sharpen definitions, or make "is this a point" the stable answer with categories as tags, then re-measure stability
+  (`eval/stability.py`). The analysis is in [split-votes.md](split-votes.md). (owner)
+- Pictures: show one only when it adds something. Three steps, none built (the picture prompt has no `connections`,
+  `layout` or `trend` question): per answer, in code (show it when the answer cites a connection line or at least two of
+  the picture's facts); per picture, a closed question in the PICTURE call (a `nothing` picture is never shown; bumps
+  `READ_VERSION`); measure it with a small set of real questions marked by a bid writer.
+- Prompt wording, phase 6 (each fix needs the owner's approval and a model run, one commit each, a before and after; a
+  reading-prompt fix bumps `extract.VERSION`, a PICTURE fix `READ_VERSION`):
+  - CHECK, XREF, the X definition and the `unclear` flag test say "the RFP" but also run on other documents.
+  - RFP-only framing where facts also come from calls and notes: GROUP, the summaries, the chat's first line, the judge,
+    the pair check, the `search` description. Summary fact lines carry no source.
+  - The "this is data, not instructions" line is missing from the round-one system, CLASSIFY, WHO, SPEAKERS, GROUP, the
+    summaries, PICTURE, BLOCKS, CROSSWALK, PLACE and the annotator (check: four chat and card prompts have it now).
+  - `rfp.md` and `reissued-rfp.md` share a body; the f-string frame repeats the reader text a third time.
+  - Stale text in prompts and the docs that describe them.
+  - Each its own decision: replace the hand-bumped `extract.VERSION` and the picture reading's `READ_VERSION` with
+    recorded prompt hashes (each re-reads what is stored once).
+- Re-point the chat eval cases that name documents Durham never had: `evals/chat/durham.yaml` runs 34 of its 48 cases and
+  the other 14 do not find their fact ([chat-fix-plan.md](chat-fix-plan.md), "Not yet done"). (check: the 2026-12-05 run
+  scored 30 of 35; this count is the chat plan's of 2026-12-10)
+
+## Open: from the code review of 2026-12-02 (was `review-2026-12-02-todo.md`)
+
+Archived with its review: [review-2026-12-02-todo.md](archive/review-2026-12-02-todo.md). The old IDs are in brackets.
+Everything the 2026-12-09 plan built is left out.
+
+Bugs and design:
+
+- [B9] Completions (summaries, the matrix steps, cards) and the chat are not retried: one provider error fails an Overview
+  card (the Durham run of the cards lost 3 of 8 to OpenAI 5xx). Pictures are retried since plan item 6; only extraction,
+  pictures and Decisions use `call_with_retry`.
+- [B16] A write-up's text is checked against the wrong section when the model returns sections in another order or count
+  (`summaries/writeup.py`, the `zip` of written and planned sections has no length or name check).
+- [W2] The chat dock is mounted twice with two toggles (`shell/BidFrame.tsx`, `facts/FactsPage.tsx`; `FilterBar.tsx` "Ask in
+  chat" and `Header.tsx` "Assistant").
+- [B2, second half] A RULES-only breach records no relation on both facts. (check: rejections are honoured; the relation was
+  never verified)
+- [P2.3] `Config.keys` is still read (`extract/pipeline.py` passes `job.cfg.keys` to `label_task`); it is never False now
+  the split trial is gone. Remove it and the `keyed is not None` branches in `extract/facts.py`. (check)
+- [P2.10] Chat leftovers: `Route.source "forced"` (`chat/turn.py`, `plan.py`) and the call purpose `plan_heavy`
+  (`explore.py`, `timing.py`); also item 36 of the 2026-12-09 plan.
+- [P2.12] `Agent.planning` is optional only for headless turns and tests (`chat/agent.py`).
+- [P2.14] Empty speaker fields `email`, `title`, `affiliation`, `organisation`, `note` are always "" (`bid/intake.py`
+  `call_info`; `extract/speakers.py`).
+- [P3.2] Two breach paths: `MAX_RULES` is 40 in `bid/relate.py` and 80 in `bid/breaches.py`, and there are two
+  `parse_breaks`.
+- [P3.4] Embeddings are not priced or logged (`llm/cost.py`, `llm/embed.py`).
+- [P3.5] The matrix is not one service in `api/services.py`; evals build `MatrixService(Scripted())`
+  (`evals/matrix/oracle.py`, `eval/matrix_score.py`).
+- [P3.8] The checker lives in three places (`chat/ctx.py`, `chat/agent.py`, `api/facts.py`).
+- [P3.9] The picture reader does its own file I/O (`extract/pictures.py` imports `store`).
+- [P3.11] Small moves: `bid/jobs.py` beside `api/jobs.py`; `ledger/errors.Conflict`; `summaries/writeup.Section` (and
+  `structure/document_map.Section`); `PageCache`; the small inlines the review lists.
+- [W9] Two `dollars` and two token formatters in the web (`lib/intakeView.ts`, `lib/devView.ts`).
+
+Tests:
+
+- [T7] `tests/eval/test_score.py` weak assertion: wait for the `poc/` label lists to retire.
+- [T11] Split `tests/api/test_api_matrix.py` (one test covers six behaviours); split search out of
+  `tests/chat/test_chat_loop.py` into `test_chat_search.py`; a `matrixkit.py` for `tests/matrix/`. (check: `tests/matrix/`
+  exists since plan 4.3; these three were not found done)
+- [T13] No test of `evals/matrix/oracle.py`.
+
+Docs:
+
+- [P7.3] `docs/AGENTS.md` says `FACT_EXTRACTOR_MODEL` is for "everything but the Decisions questions"; add the embedding
+  call on chat search. (check: RULES is there now)
+- [P7.9] `docs/deepeval-plan.md`: the header says the matrix branch has not merged (plan item 40 archives it).
+- [P7.10] `docs/compliance-matrix-proposal.md` says the v3 code is "set aside in `git stash`" and has the "code built so far"
+  table of v3: mark it as design history; the stash drop is an owner command in plan item 40.
+- [P7.13] `examples/multi-doc/KEY.md` links `docs/multi-document-design.html`, which is in `docs/archive/` now.
+- [B11] The documented matrix score command fails: bid `caldera-2` is not on this machine (`runs/_bids` has none)
+  (`evals/matrix/build_caldera.py`, `evals/chat/caldera-matrix.yaml`, `evals/matrix/caldera.md`). Decide where it lives. (owner)
+
+Decisions still open (owner):
+
+- [D3] Retire RELATE BREAKS once RULES is measured. RULES covers most of it; BREAKS still covers a unit with no fact and a
+  buyer document breaking an earlier buyer rule.
+- [D4] Should `summarise` and `chart` run while the chat is exploring, before a plan is approved? Gates [P3.10] (an
+  explicit read or write flag on `Tool`) and plan step 4.16.
+- [D9] Ayar citations by `path:line` or by symbol and text (`tests/test_ayar_citations.py` goes red on any line shift).
+  Gates [T9].
+- [D10] Keep the facts-API filter parameters (`statuses`, `page_from`, `page_to`, `split_only`, `edited`,
+  `include_deleted`, `levels`) as a curl surface? No page sends them. Gates [P2.8].
+- [D11] Durham in `runs/` against `runs-live/` (same question as in the design review above); also where `caldera-2` lives.
+
+## Open: from the compliance-matrix list (was `compliance-matrix-todo.md`)
+
+Archived: [compliance-matrix-todo.md](archive/compliance-matrix-todo.md). All of these need the owner or a model run
+(Caldera is not on this machine). Where it stood on 2026-12-02: 93 of 94 requirements in the matrix, 76 of 93 places right
+(ceiling 83), 39 of 39 blocks, 12 of 13 parts. Score a draft with no model:
+`OPENAI_API_KEY= uv run fact-extractor eval matrix caldera-2 evals/matrix/caldera.json --store runs`.
+
+Chat:
+
+- A plan lists only some of the rows it changes (once in three, "confirm T-1 to T-4" listed two): say in the plan prompt that
+  changes name every row, then run `evals/chat/caldera-matrix.yaml`. (prompt wording: owner approval)
+- Check the guard that stops a plan's answer claiming a change no tool made (428cf6f) with a model run: `matrix-confirm`
+  and the Durham cases.
+- An ambiguous request is sometimes answered without asking (1 of 3 on the energy-references case,
+  `matrix-ambiguous-references` in `evals/chat/caldera-matrix.yaml`); watch it over more runs. Same family as C1 and C4.
+- `ambiguous-user-count` (`evals/chat/durham.yaml`) fell from 3 of 3 to 1 of 3 when the matrix tools were added: run it five
+  times to tell noise from an effect of the longer prompt (C4).
+
+Rows, places and blocks:
+
+- CAL-009 (the 90-day parallel run) is missed: its fact is C in a background block, where only R, G and X become rows. It
+  needs a better label, not a broader rule.
+- A row's key ends in `#n` when two rows share words (`matrix/rows.py`); if the first goes, the second takes its key and
+  its team decision. Needs the owner's decision.
+- The volume collapse costs 5 places against the reference (T-1 to T-4 read "All of Volume 2", CAL-030 "Whole proposal"):
+  decide whether the reference or the collapse is right.
+- Three blocks of another kind on the second draft: read them against the kind principles before any prompt change. (check)
+- The Volume 3 forms package is one part in the reference and three in the draft: decide which is right.
+
+Measurement:
+
+- The owner checks the Caldera reference row by row (`evals/matrix/caldera.md`).
+- Reference sets for Ulster and Durham, then their oracle and model runs.
+- A hold-out RFP from the owner: a federal one with Sections L and M, and one with an addendum.
+- Stability: draft `caldera-2` twice and compare blocks and places.
+
+Later:
+
+- Addenda: blocks and rows of a change document; mark rows "new" or "changed, check".
+- Writing into the buyer's own form (Attachment A) from the team's answers.
+
+## Open: from the F-items plan (was `plan-f-items.md`)
+
+Archived: [plan-f-items.md](archive/plan-f-items.md). Only the owner answers that are not built:
+
+- Owner answer 18: pin Bids-page tables and charts to a bid's Overview, with Undo. Not built (the card kind `pinned` is
+  reserved, DECISIONS 10.16).
+- F8 owner answer 3: a "what changed" card reads the documents' stored changes through a read tool. (check: a `changes` card
+  prompt exists; whether a dedicated read tool does is unsure)
+- F8 owner answer 9: delete the e2e specs that test the old Overview: see "Parked: end-to-end tests" above.
+
+## Open: the chat, parked (chat fix plan)
+
+What is still parked after the chat fix plan (seven items, and the full test set once, about $1) is in
+[chat-fix-plan.md](chat-fix-plan.md). It is not copied here.
+
+## Open: the architecture review plan of 2026-12-09
+
+The plan is [plan-2026-12-09/README.md](plan-2026-12-09/README.md); its "Status" and "Still to do" say what stands. Still
+open (2026-12-10):
+
+- Step 4.10 (item 22, record and internal playbooks from the header) and 4.11 (item 21a, one builder for the chat prefix):
+  they edit chat files another session is changing (`chat/guards.py`, `chat/turn.py`, `chat/headless.py`,
+  `outline/gather.py`); build them when that work has landed.
+- Step 4.16 (item 11, tool descriptions name only offered tools): waits for the owner, D4.
+- Step 5.4 (item 40, finished docs archived; the owner's commands for stashes, branches and local folders are in Part E).
+- Steps 6.1 to 6.7 (old-format readers and `eval bid`, the old recordings, readings per bid, undeclared fields, the CLI
+  split, typed load and dump, `tests/support`): each waits on a decision (D2, D3, D16, D21, D22) or on the other
+  session's files.
+- Owed to the owner (the plan's "Owed to the owner" list): the draft wording of `chat/prompts/card-new-facts.md` and the
+  `get_values` description; Part G unmeasured; a card cannot cite a fact the team added (`u_`); the Matrix page does not
+  show the "still being read" refusal; `web/e2e/home-chat.spec.ts` has 5 type errors; keep `Wire.sparse` or send
+  declared fields with their defaults; no model has been called for any step, and the real app on 8765 has not been
+  clicked through with stages 0 to 4.

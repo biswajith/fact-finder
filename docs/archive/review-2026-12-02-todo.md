@@ -1,7 +1,9 @@
+Archived 2026-12-10: the open items are in docs/todo.md.
+
 # To-do: the code review of 2026-12-02
 
 From [review-2026-12-02.md](review-2026-12-02.md): ten Fable reviewers read the working tree slice by slice, including its
-uncommitted edits. This list turns their findings into work. [TODO.md](../TODO.md) still holds the open items from the
+uncommitted edits. This list turns their findings into work. [TODO.md](todo-2026-11-30.md) still holds the open items from the
 2026-11-30 review; the one that overlaps is D1 below.
 
 **Status, 2026-12-02 (evening).** Every item that needed no decision from you is applied in the working tree (not committed).

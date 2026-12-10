@@ -1,4 +1,4 @@
-"""The Overview's cards (docs/plan-f-items.md, F6-F8): list them with where each answer stands, add one (a title and a prompt), change
+"""The Overview's cards (docs/archive/plan-f-items.md, F6-F8): list them with where each answer stands, add one (a title and a prompt), change
 a card's prompt, delete an added card, write one or all by hand, and watch the cards being written (a stream).
 
 A card is a prompt the card runner (`chat/card_runner.py`) writes with a headless chat turn. Nothing here calls a model: routes that

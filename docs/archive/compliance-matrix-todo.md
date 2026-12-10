@@ -1,3 +1,5 @@
+Archived 2026-12-10: the open items are in docs/todo.md.
+
 # Compliance matrix: to-do
 
 What is left after the second model draft of `caldera-2` and the chat tools (2026-12-02). The scores, the runs and the

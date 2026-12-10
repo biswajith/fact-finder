@@ -1,6 +1,6 @@
 """A turn with no person in it: the chat's own machine (`turn.Turn`) run for a caller that sets everything and reads the result.
 
-The Overview's cards (docs/plan-f-items.md, F6-F8) and the conflict cards' agent (F10) are written by a turn. What differs from
+The Overview's cards (docs/archive/plan-f-items.md, F6-F8) and the conflict cards' agent (F10) are written by a turn. What differs from
 the chat:
 
 - the caller sets the system prompt, the message (the card's prompt) and the `Ctx` (so F10 can give it a write tag and a `guard`);

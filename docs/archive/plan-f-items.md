@@ -1,3 +1,5 @@
+Archived 2026-12-10: the open items are in docs/todo.md.
+
 # Plan: the F items of docs/todo.md (2026-12-09)
 
 Written by five planning agents that read the code (nothing built, no model called), then checked against each other.
