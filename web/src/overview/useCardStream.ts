@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { streamCards } from '../api/cardQueries';
-import { changed } from '../api/changed';
+import { changed, kindsOf } from '../api/changed';
 import { keys } from '../api/queries';
 import { applyCardEvent, type LiveRuns } from '../lib/cardsView';
 
@@ -17,7 +17,10 @@ export function useCardStream(bid: string, busy: boolean): LiveRuns {
     streamCards(bid, (e) => {
       setRuns((r) => applyCardEvent(r, e));
       if (e.type === 'card') void qc.invalidateQueries({ queryKey: keys.cards(bid) });
-      else if (e.event.type === 'changed') void changed(qc, bid);
+      else {
+        const kinds = kindsOf(e.event);
+        if (kinds.length) void changed(qc, bid, kinds);
+      }
     }, ac.signal).catch(() => undefined).finally(() => {
       if (ac.signal.aborted) return;
       setRuns({});

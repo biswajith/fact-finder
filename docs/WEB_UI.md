@@ -283,7 +283,7 @@ pair check, RULES (our plans against the buyer's rules, `bid/breaches.py`), the 
 | `text` | `delta` | A piece of the reply |
 | `tool` | `name`, `label`, `ok` | A tool ran. `ok` false is a failure the model reads and can correct |
 | `plan` | `status`, `steps`, `findings`, `changes`, `assumed`, `question`, `ask_reason`, `feedback`, `source`, `note` | The plan record, and where it stands (`chat/plan.py:Route.record`). `awaiting_approval` is a plan that waits for a yes |
-| `changed` | `what`: the kinds the tool changed: `facts`, `conflicts` and `summaries` (the cards that rest on them are now out of date) for a fact or conflict change, `outlines`, `matrix`, and `overview`, `widgets`, `changes` for a change to the Overview | The page must reload these |
+| `changed` | `what`: the kinds the tool changed: `facts`, `conflicts` and `summaries` (the cards that rest on them are now out of date) for a fact or conflict change, `outlines`, `matrix`, and `overview`, `widgets`, `changes` for a change to the Overview | The page reloads what those kinds show (`api/changed.ts` `kindsOf`): a fact or conflict change every page, an outline change the outline, a matrix change the matrix and the change log; a `changed` with no or an unknown `what` reloads everything. The end of a turn reloads the chat and the outlines, and everything when the turn failed |
 | `conflict` | `conflict_id` | The agent raised a conflict for the customer to choose |
 | `error` | `message` | Something failed; the stream still ends with `done` |
 | `done` | `message` | The stored reply (text, tools, conflict IDs, the plan record, and `report`: what the chat changed this turn and what its plan left unmade, DECISIONS 9.31) |

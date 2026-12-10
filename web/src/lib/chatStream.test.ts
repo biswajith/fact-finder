@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { appendTurn, applyEvent, changesData, currentLine, startPending, type Pending } from './chatStream';
+import { appendTurn, applyEvent, currentLine, startPending, type Pending } from './chatStream';
 import type { ChatEvent, ChatMessage } from './chatEvents';
 
 const run = (events: ChatEvent[]): Pending => events.reduce(applyEvent, startPending('hello'));
@@ -49,12 +49,6 @@ describe('applyEvent', () => {
     expect(stored.error).toBe('');
     const other = applyEvent(failed, { type: 'done', message: { id: 'm', role: 'assistant', at: '', text: 'Something else' } });
     expect(other.error).toBe('The model is busy');
-  });
-
-  it('knows which events changed data', () => {
-    expect(changesData({ type: 'changed' })).toBe(true);
-    expect(changesData({ type: 'conflict', conflict_id: 'c' })).toBe(true);
-    expect(changesData({ type: 'text', delta: 'x' })).toBe(false);
   });
 });
 

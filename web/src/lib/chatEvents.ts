@@ -57,7 +57,7 @@ export type ChatEvent =
   | { type: 'progress'; name: string; text: string }
   /** A step of the outline being built (lib/outlineBuild.ts); `event.kind` picks its shape, an unknown kind is ignored. */
   | { type: 'outline_build'; name: string; event: { kind: string } }
-  | { type: 'changed' }
+  | { type: 'changed'; what?: string[] }
   | { type: 'conflict'; conflict_id: string }
   | ({ type: 'plan' } & Planning)
   | { type: 'error'; message: string }

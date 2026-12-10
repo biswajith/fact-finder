@@ -57,9 +57,6 @@ export function applyEvent(p: Pending, e: ChatEvent): Pending {
   }
 }
 
-/** Whether an event means something changed on the server that the pages may show. */
-export const changesData = (e: ChatEvent): boolean => e.type === 'changed' || e.type === 'conflict';
-
 /** The history with the turn that just ended added, so the panel never shows the answer twice (once as the stored message, once as the
  *  one on its way). The stored copy replaces it when the history is fetched again. A stream that ended without a final message keeps
  *  what arrived. */
