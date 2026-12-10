@@ -6,11 +6,22 @@ import json
 
 import pytest
 from conftest import ScriptedClient, task_name
-from kit import FAST, RFP, STATEMENTS, ids_of, run
-from test_split import CODES, KEYS, NAMES, joined_line
+from kit import FAST, LABELS, RFP, STATEMENTS, ids_of, run
 
 from fact_extractor.extract import VERSION, Config, label_json, version_for
 from fact_extractor.extract import label as label_mod
+
+KEYS = {"p1.3": ("proposal.due", "2027-03-03"), "p2.1": ("support.users", "900 users"), "p1.1": ("x.y", "no"),
+        "p2.t1r1": ("never.kept", "continues"), "p3.1": ("also.dropped", "nothing")}
+NAMES = {"p1.2": "Acme; Jane Roe", "p2.2": "Zed Ltd", "p2.t1r1": "Acme Support", "p3.1": "Ghost"}
+CODES = dict(LABELS, **{"p3.1": "-"})  # p3.1 states no point; p2.t1r1 continues
+
+
+def joined_line(i: str) -> str:
+    key, value = KEYS.get(i, ("", ""))
+    code, _, flags = CODES.get(i, "-").partition("|")
+    return f"{i}|{code}|{flags}|{key + '=' + value if key else ''}|{NAMES.get(i, '')}"
+
 
 ARRAY = dataclasses.replace(FAST, output="json", json_shape="array")
 OBJECT = dataclasses.replace(FAST, output="json", json_shape="object")
@@ -32,7 +43,7 @@ def answer(ids: list[str], shape: str, *, skip: tuple[str, ...] = (), repeat: tu
 
 
 def model(shape: str, *, short_once: bool = False, cut_once: bool = False) -> ScriptedClient:
-    """The same facts as the line model of test_split, answered as JSON when the request has a schema."""
+    """The same facts as the line model of the default, answered as JSON when the request has a schema."""
     sent = {"label": 0}
 
     def handler(req):
@@ -57,11 +68,6 @@ def model(shape: str, *, short_once: bool = False, cut_once: bool = False) -> Sc
 def test_the_stored_version_names_the_mode_and_the_default_is_unchanged():
     assert version_for(Config()) == VERSION == "x-9"
     assert version_for(ARRAY) == "x-9+json-array" and version_for(OBJECT) == "x-9+json-object"
-
-
-def test_json_with_split_layers_is_refused():
-    with pytest.raises(ValueError, match="joined layers only"):
-        Config(output="json", layers="split")
 
 
 def test_the_task_reuses_the_rules_and_changes_only_the_answer_format():
@@ -188,13 +194,9 @@ def test_the_cli_and_the_options_set_the_output():
     assert cli._extract_config(p.parse_args(base)).output == "lines"
     cfg = cli._extract_config(p.parse_args([*base, "--output", "json", "--json-shape", "object"]))
     assert (cfg.output, cfg.json_shape) == ("json", "object")
-    with pytest.raises(SystemExit, match="joined layers only"):
-        cli._extract_config(p.parse_args([*base, "--output", "json", "--layers", "split"]))
     pb = RFP
     assert process.config_for(pb, process.Options(output="json", json_shape="object")).json_shape == "object"
     assert process.config_for(pb, process.Options()).output == "lines"
-    with pytest.raises(ValueError):
-        process.Options(output="json", layers="split")
 
 
 async def test_the_scripted_client_records_the_schema_it_was_asked_for(doc):

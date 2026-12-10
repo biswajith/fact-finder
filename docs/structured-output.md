@@ -243,7 +243,7 @@ JSON names more: 1.3 to 1.4 times the names in Durham, 1.4 to 1.5 times in Ulste
 the two JSON shapes agree with each other (0.476 to 0.588) about as lines agree with lines. In Durham the agreement with the line runs is near
 the noise (0.44 to 0.49 against 0.53). In Ulster it is far below it (0.21 to 0.29 against 0.49). Ten units where the array names and neither line run does:
 the names are the buyer or a generic word the rule says to leave out (`City`, `County`, `Proposer`, `responder`, `services`, `report`,
-`references`), plus a few real names (`Oracle`, `UBE`). So the JSON mode reads the mention rule more loosely, as split mode did (docs/split-layers.md 3.4), and
+`references`), plus a few real names (`Oracle`, `UBE`). So the JSON mode reads the mention rule more loosely, as split mode did (docs/archive/split-layers.md 3.4), and
 it is not the shifted lines of 3.1 (those lose names in 13 to 49 lines).
 
 ### 3.6 Recall, and the unit labels

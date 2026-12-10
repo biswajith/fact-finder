@@ -28,12 +28,10 @@ from ..llm import CallLog, LLMClient
 from ..playbooks import Playbook
 from . import facts as _facts
 from . import xref
-from ..llm import cost
-from .calls import CallRecord, CallResult, CallSpec, Cover, Executor
+from .calls import CallResult, CallSpec, Cover, Executor
 from .check import CHECK_TASK, CheckLine, parse_check
 from .config import Config
-from .label import (KEY_LAYER, LABEL_LAYER, MENTIONS_LAYER, NO_ANSWER, NOTHING, KeyValue, Label, Names, Voted, answered, key_task,
-                    label_task, mentions_task, parse_keys, parse_labels, parse_mentions, vote)
+from .label import NO_ANSWER, NOTHING, KeyValue, Label, Names, Voted, label_task, parse_keys, parse_labels, parse_mentions, vote
 from .label import covered as label_covered
 from .label_json import (Shape, covered_json, label_schema, label_task_json, parse_keys_json, parse_labels_json,
                          parse_mentions_json)
@@ -62,7 +60,6 @@ from .state import Parsed, parse_statements, state_task
 #      units do not change. Example flag: a worked example is its own fact, flagged `example`. Keys name the most
 #      specific thing.
 VERSION = "x-9"
-SPLIT_VERSION = VERSION + "+split"  # the version a result made with Config.layers == "split" is stored under
 JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 
 
@@ -130,11 +127,8 @@ def chunks(doc: Tagged, size: int) -> list[list[str]]:
 
 
 def version_for(cfg: Config) -> str:
-    """The extraction version a result made with these settings is stored under: the joined result's is `VERSION`
-    itself, a split one's has the mode in it, so the two are never taken for each other."""
-    if cfg.output == "json":
-        return JSON_VERSION + cfg.json_shape
-    return SPLIT_VERSION if cfg.layers == "split" else VERSION
+    """The extraction version a result made with these settings is stored under."""
+    return JSON_VERSION + cfg.json_shape if cfg.output == "json" else VERSION
 
 
 @dataclass
@@ -142,11 +136,10 @@ class _Plan:
     """The calls of the round, in the order they are sent, and how many of each kind."""
 
     specs: list[CallSpec]
-    layer_parts: list[tuple[str, int, list[str]]]  # (layer, vote number, unit IDs) of each LABEL, KEY and MENTIONS call
+    layer_parts: list[tuple[str, int, list[str]]]  # (layer, vote number, unit IDs) of each LABEL call
     state_parts: list[list[str]]
     check: bool
     xref: bool
-    split: bool = False
 
 
 @dataclass(frozen=True)
@@ -167,14 +160,8 @@ def _layers(pb: Playbook, job: Job) -> list[_Layer]:
         return [_Layer("LABEL", cfg.votes, lambda ids: label_task_json(ids, pb, shape, keys=cfg.keys, known=job.known_keys),
                        lambda text, units: covered_json(text, units, pb, shape=shape),
                        lambda ids: label_schema(ids, pb, shape, keys=cfg.keys))]
-    if cfg.layers != "split":  # one call answers the label, the key and the names
-        return [_Layer("LABEL", cfg.votes, lambda ids: label_task(ids, pb, keys=cfg.keys, known=job.known_keys),
-                       lambda text, units: label_covered(text, units, pb))]
-    out = [_Layer("LABEL", cfg.votes, lambda ids: label_task(ids, pb, keys=False), lambda text, units: label_covered(text, units, pb))]
-    if cfg.keys:
-        out.append(_Layer("KEY", cfg.key_votes, lambda ids: key_task(ids, pb, known=job.known_keys), answered))
-        out.append(_Layer("MENTIONS", cfg.mention_votes, mentions_task, answered))
-    return out
+    return [_Layer("LABEL", cfg.votes, lambda ids: label_task(ids, pb, keys=cfg.keys, known=job.known_keys),
+                   lambda text, units: label_covered(text, units, pb))]
 
 
 def _layer_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> tuple[list[CallSpec], list[tuple[str, int, list[str]]]]:
@@ -234,7 +221,7 @@ def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
         specs.append(CallSpec("CHECK", "check", CHECK_TASK, cfg.check_max_output_tokens, effort="medium"))
     if cross:
         specs.append(CallSpec("XREF", "xref", xref.TASK, cfg.xref_max_output_tokens, effort="medium"))
-    return _Plan(specs, wanted, state_parts, check, cross, cfg.layers == "split" and cfg.keys)
+    return _Plan(specs, wanted, state_parts, check, cross)
 
 
 # --- the answers ----------------------------------------------------------------------------
@@ -264,28 +251,21 @@ def _cross_references(doc: Tagged, text: str, asked: bool) -> xref.Result:
 
 def _read_layers(plan: _Plan, results: Sequence[CallResult], *, pb: Playbook, job: Job) -> tuple[
         list[dict[str, Label]], list[dict[str, KeyValue]], list[dict[str, Names]]]:
-    """The label, key and name answers of each pass. A joined LABEL answer holds all three; split, each layer's own."""
+    """The label, key and name answers of each pass: one LABEL answer holds all three."""
     cfg = job.cfg
-    keys_n, names_n = (cfg.key_votes, cfg.mention_votes) if plan.split else (cfg.votes, cfg.votes)
     passes: list[dict[str, Label]] = [{} for _ in range(cfg.votes)]
-    key_passes: list[dict[str, KeyValue]] = [{} for _ in range(keys_n)]
-    mention_passes: list[dict[str, Names]] = [{} for _ in range(names_n)]
-    for (layer, vote_no, ids), result in zip(plan.layer_parts, results):
-        if layer == "LABEL" and cfg.output == "json":
+    key_passes: list[dict[str, KeyValue]] = [{} for _ in range(cfg.votes)]
+    mention_passes: list[dict[str, Names]] = [{} for _ in range(cfg.votes)]
+    for (_layer, vote_no, ids), result in zip(plan.layer_parts, results):
+        if cfg.output == "json":
             shape: Shape = cfg.json_shape
             passes[vote_no - 1].update(parse_labels_json(result.text, ids, pb, shape=shape))
             key_passes[vote_no - 1].update(parse_keys_json(result.text, ids, shape=shape))
             mention_passes[vote_no - 1].update(parse_mentions_json(result.text, ids, shape=shape))
             continue
-        if layer == "LABEL":
-            passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
-        if layer == "KEY":
-            key_passes[vote_no - 1].update(parse_keys(result.text, ids, at=1))
-        if layer == "MENTIONS":
-            mention_passes[vote_no - 1].update(parse_mentions(result.text, ids, at=1))
-        if layer == "LABEL" and not plan.split:
-            key_passes[vote_no - 1].update(parse_keys(result.text, ids))
-            mention_passes[vote_no - 1].update(parse_mentions(result.text, ids))
+        passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
+        key_passes[vote_no - 1].update(parse_keys(result.text, ids))
+        mention_passes[vote_no - 1].update(parse_mentions(result.text, ids))
     return passes, key_passes, mention_passes
 
 
@@ -355,42 +335,14 @@ def _report(doc: Tagged, pb: Playbook, job: Job, *, run_id: str, facts: Sequence
 
 
 def _layers_report(job: Job) -> dict[str, Json]:
-    """Which mode ran, for a split run: each layer's prompt version and its number of votes. A joined run (the default)
-    adds nothing to its report, which stays as it was before the mode existed: no `mode` means joined."""
+    """Which mode ran, for a JSON run. A default run adds nothing to its report."""
     cfg = job.cfg
-    if cfg.output == "json":
-        return {"output": "json", "json_shape": cfg.json_shape}
-    if cfg.layers != "split":
-        return {}
-    layers: dict[str, Json] = {"label": LABEL_LAYER}
-    if cfg.keys:
-        layers.update({"key": KEY_LAYER, "mentions": MENTIONS_LAYER})
-    return {"mode": "split", "layers": layers, "key_votes": cfg.key_votes, "mention_votes": cfg.mention_votes}
+    return {"output": "json", "json_shape": cfg.json_shape} if cfg.output == "json" else {}
 
 
-def _by_layer(calls: Sequence[CallRecord], model: str) -> dict[str, Json]:
-    """Calls, tokens, estimated dollars and call seconds of each kind of LABEL call (label, key, mentions)."""
-    out: dict[str, Json] = {}
-    for kind in dict.fromkeys(c.kind for c in calls if c.kind in ("label", "key", "mentions")):
-        mine = [c for c in calls if c.kind == kind]
-        dollars = [cost(c.usage, model) for c in mine]
-        writes = sum(c.usage.cache_write_tokens for c in mine)
-        out[kind] = {
-            "calls": len(mine), "input_tokens": sum(c.usage.input_tokens for c in mine),
-            "cached_tokens": sum(c.usage.cached_tokens for c in mine), "output_tokens": sum(c.usage.output_tokens for c in mine),
-            "cost": None if any(d is None for d in dollars) else round(sum(d or 0.0 for d in dollars), 6),
-            "model_seconds": round(sum(c.model_seconds for c in mine), 2),
-            "incomplete": [c.name for c in mine if c.status == "incomplete"],
-            "failed": [c.name for c in mine if c.status == "failed"],
-            **({"cache_write_tokens": writes} if writes else {}),
-        }
-    return out
-
-
-def _call_report(ex: Executor, results: Sequence[CallResult], seconds: float, *, model: str, split: bool) -> dict[str, Json]:
+def _call_report(ex: Executor, results: Sequence[CallResult], seconds: float) -> dict[str, Json]:
     calls = ex.records
     return {
-        **({"by_layer": _by_layer(calls, model)} if split else {}),
         "seconds": {"total": round(seconds, 2)},
         "cache_hit_calls_2_to_n": _cache_hit(results),
         "output_tokens": sum(c.usage.output_tokens for c in calls),
@@ -440,7 +392,7 @@ async def extract(doc: Tagged, pb: Playbook, client: LLMClient, *, job: Job) -> 
     facts = [r.to_json() for r in records]
     _facts.mark_conflicts(facts)
     report = _report(doc, pb, job, run_id=run_id, facts=facts, voted=voted, groups=groups)
-    report.update(_call_report(ex, results, time.monotonic() - t0, model=job.model, split=job.cfg.layers == "split"))
+    report.update(_call_report(ex, results, time.monotonic() - t0))
     report["statements_refused"] = [*refused]
     report["xref"] = answers.xres.report()
     report["xref_conflicts"] = len(answers.xres.problems)

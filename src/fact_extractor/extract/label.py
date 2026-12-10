@@ -38,54 +38,32 @@ KeyValue = tuple[str, str]
 Names = tuple[str, ...]
 
 
-# The version of each layer's prompt when LABEL runs split (Config.layers == "split"). Change one when its task text
-# changes; the stored report names them (pipeline._report).
-LABEL_LAYER, KEY_LAYER, MENTIONS_LAYER = "label-1", "key-1", "mentions-1"
-
-
 _PACKAGE = "fact_extractor.extract"
 _TASK = load(_PACKAGE, "prompts/label-task.md",
              slots=("count", "ids", "tail", "continues", "nothing", "flags", "rules"))
-_LAYER_TASK = load(_PACKAGE, "prompts/layer-task.md", slots=("name", "count", "ids", "line", "rules"))
-_KEYS = load_sections(_PACKAGE, "prompts/label-keys.md", names=("NONE", "NONE_ALONE", "RULES"),
+_KEYS = load_sections(_PACKAGE, "prompts/label-keys.md", names=("NONE", "RULES"),
                       slots={"NONE": ("continues", "nothing"), "RULES": ("none", "noun", "keys")})
 _USED_KEYS = load(_PACKAGE, "prompts/label-used-keys.md", slots=("known",))
-_MENTIONS = load_sections(_PACKAGE, "prompts/label-mentions.md", names=("LAST", "LAST_ALONE", "RULES"),
+_MENTIONS = load_sections(_PACKAGE, "prompts/label-mentions.md", names=("LAST", "RULES"),
                           slots={"LAST": ("continues", "nothing"), "RULES": ("last",)})
 
 
-def key_rules(pb: Playbook, known: Mapping[str, str] | None = None, *, alone: bool = False) -> str:
+def key_rules(pb: Playbook, known: Mapping[str, str] | None = None) -> str:
     """`known`: the keys the bid's other documents already use, each with a value it was given, so this
-    document names the same value the same way. `alone`: the unit's label is not shown (the KEY layer)."""
-    none = _KEYS["NONE_ALONE"] if alone else fill(_KEYS["NONE"], continues=CONTINUES, nothing=NOTHING)
+    document names the same value the same way."""
+    none = fill(_KEYS["NONE"], continues=CONTINUES, nothing=NOTHING)
     used = "\n" + fill(_USED_KEYS, known="; ".join(f"{k}={v}" for k, v in known.items())) if known else ""
     return fill(_KEYS["RULES"], none=none, noun=pb.noun, keys=", ".join(STANDARD_KEYS)) + used
 
 
-def mention_rules(*, alone: bool = False) -> str:
-    """`alone`: the unit's label is not shown (the MENTIONS layer)."""
-    last = _MENTIONS["LAST_ALONE"] if alone else fill(_MENTIONS["LAST"], continues=CONTINUES, nothing=NOTHING)
-    return fill(_MENTIONS["RULES"], last=last)
+def mention_rules() -> str:
+    return fill(_MENTIONS["RULES"], last=fill(_MENTIONS["LAST"], continues=CONTINUES, nothing=NOTHING))
 
 
 def label_task(ids: Sequence[str], pb: Playbook, *, keys: bool = True, known: Mapping[str, str] | None = None) -> str:
     rules = key_rules(pb, known) + "\n" + mention_rules() + "\n" if keys else ""
     return fill(_TASK, count=str(len(ids)), ids=", ".join(ids), tail="|key=value|mentions" if keys else "",
                 continues=CONTINUES, nothing=NOTHING, flags=", ".join(pb.flags), rules=rules)
-
-
-def _layer_task(name: str, ids: Sequence[str], *, line: str, rules: str) -> str:
-    return fill(_LAYER_TASK, name=name, count=str(len(ids)), ids=", ".join(ids), line=line, rules=rules)
-
-
-def key_task(ids: Sequence[str], pb: Playbook, *, known: Mapping[str, str] | None = None) -> str:
-    """The KEY layer: `ID|key=value` for each unit, with no label (split mode)."""
-    return _layer_task("KEY", ids, line="ID|key=value", rules=key_rules(pb, known, alone=True))
-
-
-def mentions_task(ids: Sequence[str]) -> str:
-    """The MENTIONS layer: `ID|mentions` for each unit, with no label (split mode)."""
-    return _layer_task("MENTIONS", ids, line="ID|mentions", rules=mention_rules(alone=True))
 
 
 # --- parsing ------------------------------------------------------------------------------
@@ -140,13 +118,12 @@ def _key_value(field_text: str) -> KeyValue | None:
     return (key, value) if sep and key and value else None
 
 
-def parse_keys(text: str, ids: Sequence[str], *, at: int = 3) -> dict[str, KeyValue]:
-    """(key, value) for the units an answer gave one: the fourth field of a LABEL line (the second of a KEY line),
-    `key=value`, or the first later field that holds one."""
+def parse_keys(text: str, ids: Sequence[str]) -> dict[str, KeyValue]:
+    """(key, value) for the units an answer gave one: the fourth field of a LABEL line, `key=value`, or the first later field that holds one."""
     want = set(ids)
     out: dict[str, KeyValue] = {}
     for line in text.splitlines():
-        uid, rest = _tail(line, at)
+        uid, rest = _tail(line, 3)
         found = next((kv for kv in map(_key_value, rest) if kv), None) if uid in want else None
         if found:
             out[uid] = found
@@ -166,13 +143,13 @@ def _names_of(fields: Iterable[str]) -> Names:
     return tuple(out)
 
 
-def parse_mentions(text: str, ids: Sequence[str], *, at: int = 4) -> dict[str, Names]:
-    """The names an answer gave each unit, separated by ;: the fifth field of a LABEL line (the second of a MENTIONS
-    line) and any field after it, since an extra `|` moves the names one field on. A field that is a `key=value` is not names."""
+def parse_mentions(text: str, ids: Sequence[str]) -> dict[str, Names]:
+    """The names an answer gave each unit, separated by ;: the fifth field of a LABEL line and any field
+    after it, since an extra `|` moves the names one field on. A field that is a `key=value` is not names."""
     want = set(ids)
     out: dict[str, Names] = {}
     for line in text.splitlines():
-        uid, rest = _tail(line, at)
+        uid, rest = _tail(line, 4)
         names = _names_of(f for f in rest if not _key_value(f)) if uid in want else ()
         if names:
             out[uid] = names
@@ -182,12 +159,6 @@ def parse_mentions(text: str, ids: Sequence[str], *, at: int = 4) -> dict[str, N
 def covered(text: str, ids: Sequence[str], pb: Playbook) -> int:
     """How many of the units a LABEL answer has a usable line for."""
     return len(parse_labels(text, ids, pb))
-
-
-def answered(text: str, ids: Sequence[str]) -> int:
-    """How many of the units a KEY or MENTIONS answer has a line for (an empty field is an answer)."""
-    want = set(ids)
-    return len({ln.split("|")[0].strip().strip("[]") for ln in text.splitlines() if "|" in ln} & want)
 
 
 # --- votes --------------------------------------------------------------------------------

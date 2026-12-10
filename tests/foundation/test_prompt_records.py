@@ -26,8 +26,6 @@ def test_a_prompt_hash_is_twelve_hex_of_its_parts_in_order() -> None:
 def test_an_extraction_records_each_kind_of_call_it_makes() -> None:
     joined = prompt_hashes(RFP, Job("d"))
     assert set(joined) == {"system", "label", "state", "check", "xref"}
-    split = prompt_hashes(RFP, Job("d", Config(layers="split")))
-    assert set(split) == {"system", "label", "key", "mentions", "state", "check", "xref"} and split["label"] != joined["label"]
     as_json = prompt_hashes(RFP, Job("d", Config(output="json")))
     assert as_json["label"] not in (joined["label"], prompt_hashes(RFP, Job("d", Config(output="json", json_shape="object")))["label"])
     call = prompt_hashes(playbooks.load("call-transcript"), Job("d"))

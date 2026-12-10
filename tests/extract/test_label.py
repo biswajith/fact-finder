@@ -118,5 +118,4 @@ def test_names_and_a_key_are_read_when_the_line_has_a_field_too_many():
     assert label.parse_mentions(text, ids) == {"p1.1": ("Purchasing Office", "Jane Roe"), "p1.2": ("Jane Roe",),
                                                "p1.4": ("Finance Office", "Jane Roe")}
     assert label.parse_keys(text, ids) == {"p1.2": ("proposal.due", "2024-06-10"), "p1.3": ("contract.start", "2027-01-01")}
-    assert label.parse_mentions("p1.1|Jane Roe||Finance Office", ids, at=1) == {"p1.1": ("Jane Roe", "Finance Office")}
     assert set(label.parse_labels(text, ids, RFP)) == set(ids)  # the labels are read as before

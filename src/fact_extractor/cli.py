@@ -119,12 +119,8 @@ def _pictures(args: argparse.Namespace, settings: Settings) -> PictureReader:
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
-    try:
-        cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
-                     layers=args.layers, key_votes=int(args.key_votes or args.votes), mention_votes=int(args.mention_votes or args.votes),
-                     output=args.output, json_shape=args.json_shape)
-    except ValueError as e:
-        raise SystemExit(f"error: {e}") from None
+    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
+                 output=args.output, json_shape=args.json_shape)
     return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
 
@@ -176,7 +172,7 @@ def _provider_arg(p: argparse.ArgumentParser) -> None:
 
 def _output_args(p: argparse.ArgumentParser, *, default: str | None) -> None:
     p.add_argument("--output", choices=("lines", "json"), default=default,
-                   help="lines (default): the LABEL answer is pipe-delimited lines; json: schema-constrained JSON (joined layers only)")
+                   help="lines (default): the LABEL answer is pipe-delimited lines; json: schema-constrained JSON")
     p.add_argument("--json-shape", choices=("array", "object"), default=None if default is None else "array",
                    help="json only: array (one entry per unit) or object (one required property per unit ID)")
 
@@ -188,11 +184,7 @@ def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
     _provider_arg(p)
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
-    p.add_argument("--layers", choices=("joined", "split"), default="joined",
-                   help="joined (default): one LABEL call gives the label, key and names; split: calls of their own for each")
     _output_args(p, default="lines")
-    p.add_argument("--key-votes", type=int, default=None, help="split only: KEY passes per unit (default: --votes)")
-    p.add_argument("--mention-votes", type=int, default=None, help="split only: MENTIONS passes per unit (default: --votes)")
     p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
     p.add_argument("--refresh", action="store_true", help="extract again even when this file already has a stored result")
     p.add_argument("--no-statements", action="store_true", help="show every fact in the document's own words")
@@ -334,11 +326,8 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     ledger = Ledger(bid)
     if not settings.has_api_key and not waiting:
         return _settle_bid(bid, ledger, say)
-    try:
-        opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
-                               model=args.model or settings.model, on_step=say)
-    except ValueError as e:
-        return _fail(str(e))
+    opts = process.Options(votes=args.votes, output=args.output, json_shape=args.json_shape,
+                           model=args.model or settings.model, on_step=say)
     decisions = OpenAIDecisionsClient(settings.decisions_model) if settings.has_openai_key else None
     try:
         n, failed = asyncio.run(read_bid(bid, ledger, ProviderModels(settings), opts=opts, decisions=decisions))
@@ -385,7 +374,6 @@ def _bid_show_args(p: argparse.ArgumentParser) -> None:
 def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("bid")
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
-    p.add_argument("--layers", choices=("joined", "split"), default=None, help="split: the key and the names in calls of their own (default: joined)")
     _output_args(p, default=None)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
     _provider_arg(p)

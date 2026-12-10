@@ -22,7 +22,7 @@ The work was done on the `rewrite` branch (commits `3e7ebc4` to `c85781a`) and i
 | 3. Remove goldset and DeepEval | Done. `CORE_DEFINITIONS` and `CORE_FLAG_TESTS` kept: the prompts use them | `GOAL.md`, DECISIONS 12.13 |
 | 4. Keyed values | Done: same-key pairs are no longer sent to the model. Settling rules still unconfirmed | `docs/archive/keyed-values-vs-pairs.md` |
 | 5. Label flip | Analysis done; no prompt changed. Mostly "is it a point", not which category. Decision is yours | `docs/split-votes.md` |
-| 6. Separate layers | Trial built, off by default. It lost: about 1.9 times the cost, no gain. Not adopted | `docs/split-layers.md` |
+| 6. Separate layers | Trial removed 2026-12-09 (DECISIONS 8.9). It lost: about 1.9 times the cost, no gain | `docs/archive/split-layers.md` |
 | 7. Structured output | Trial built for LABEL, off by default. No parser deleted: no fewer dropped units, more tokens, looser names | `docs/structured-output.md` |
 | 8. Stray files | Done: placeholder deleted; `docs/deal-graph-proposal.html` archived (2026-12-05); the jpg is not on `main` | below |
 
@@ -33,7 +33,7 @@ Open after the run:
 - [x] Line format: 5 to 9% of LABEL lines carry an extra `|` field, and a name in it was lost. Verified on the stored answers and fixed in `c75feee` (`extract/label.py`). Stored bids keep their old names until they are extracted again.
 - [ ] Line format, not fixed: about 2% of LABEL lines have four fields with text and no `=` in the key position (`ID|code||some text`). It may be a name or a broken key; the parser reads it as neither.
 - [ ] Playbooks contradict each other on forms: "one S fact per required form" against "form blanks state no point".
-- [ ] Decide whether to remove the two trial modes that lost (`--layers split`, `--output json`).
+- [ ] Decide whether to remove the two trial modes that lost (`--layers split` removed 2026-12-09; `--output json` open).
 - [ ] Decide whether the app's stored Durham bid in `runs/` is replaced by the live one in `runs-live/`.
 
 ## 1. Run the rewrite against a live model
@@ -114,16 +114,7 @@ Needs item 1. Item 2 tells whether a change helped.
 
 ## 6. Version labels, keys and mentions separately
 
-Trialled (052ded3, `--layers split`, off by default): about 1.9 times the cost, no gain. Not adopted (`docs/split-layers.md`).
-
-**Why:** LABEL carries the code, flags, key and mentions in one voted line. Each
-addition bumped the version and orphaned every stored run.
-
-- [ ] Give each layer its own version in the result key (`store/results.py`, `version_of`).
-- [ ] Split the LABEL call into layers that run in the same parallel round on the cached document.
-- [ ] Measure the cost and the key quality against the single call.
-
-This departs from the earlier decision to put the key in the LABEL vote: decide first.
+Trialled and removed (DECISIONS 8.9).
 
 ## 7. Try structured output in place of the line format
 
@@ -185,5 +176,5 @@ first):
 - [ ] `rfp.md` and `reissued-rfp.md` share a body; the f-string frame repeats the reader text a third time.
 - [ ] No code reads a playbook's `sections`; two playbooks name sections that do not exist.
 - [ ] Stale text in prompts and the docs that describe them (the plan's finding 8).
-- [ ] Each its own decision: replace the hand-bumped `extract.VERSION`, the split-mode layer versions and the picture
+- [ ] Each its own decision: replace the hand-bumped `extract.VERSION`, the picture
       reading's `READ_VERSION` with the recorded prompt hashes (each re-reads what is stored once).

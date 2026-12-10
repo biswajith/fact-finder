@@ -65,16 +65,12 @@ def _reading(out: dict[str, str]) -> None:
         out[f"label/{pb.name}.keys"] = label.label_task(IDS, pb)
         out[f"label/{pb.name}.known"] = label.label_task(IDS, pb, known=KNOWN)
         out[f"label/{pb.name}.nokeys"] = label.label_task(IDS, pb, keys=False)
-        out[f"label/{pb.name}.key-layer"] = label.key_task(IDS, pb, known=KNOWN)
         for shape in ("array", "object"):
             out[f"label/{pb.name}.json-{shape}"] = label_json.label_task_json(IDS, pb, shape, known=KNOWN)
             out[f"label/{pb.name}.json-{shape}.nokeys"] = label_json.label_task_json(IDS, pb, shape, keys=False)
             out[f"label/{pb.name}.json-{shape}.schema"] = _json(label_json.label_schema(IDS, pb, shape))
         out[f"state/{pb.name}"] = state.state_task(IDS, pb)
-    out["label/mentions-layer"] = label.mentions_task(IDS)
-    out["label/key-rules.alone"] = label.key_rules(playbooks.load("rfp"), alone=True)
     out["label/mention-rules"] = label.mention_rules()
-    out["label/mention-rules.alone"] = label.mention_rules(alone=True)
     out["check/task"] = CHECK_TASK
     out["xref/task"] = xref.TASK
 
@@ -313,7 +309,7 @@ def _hashes(out: dict[str, str]) -> None:
 
     rows: dict[str, object] = {}
     for pb in playbooks.all():
-        for mode, cfg in (("joined", Config()), ("split", Config(layers="split")), ("json", Config(output="json"))):
+        for mode, cfg in (("joined", Config()), ("json", Config(output="json"))):
             rows[f"extract.{pb.name}.{mode}"] = prompt_hashes(pb, Job("d", cfg))
         rows[f"relate.{pb.name}"] = relate.relate_prompt(pb.relations or relate.ALL_KINDS)
         rows[f"annotate.{pb.name}"] = annotate.annotate_prompt(pb)

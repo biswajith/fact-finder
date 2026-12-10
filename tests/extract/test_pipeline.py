@@ -36,6 +36,8 @@ async def test_the_round_is_label_times_votes_then_state_then_check_and_xref():
     assert sent["CHECK"].effort == "medium" and sent["XREF"].effort == "medium" and sent["LABEL"].effort == "low"
     assert (sent["LABEL"].max_output_tokens, sent["STATE"].max_output_tokens) == (4000, 6000)
     assert (sent["CHECK"].max_output_tokens, sent["XREF"].max_output_tokens) == (8000, 12000)
+    assert "mode" not in res.report and "by_layer" not in res.report and "layers" not in res.report
+    assert all(r.schema is None for r in client.requests)
 
 
 async def test_a_playbook_and_the_settings_decide_which_calls_run(doc):
