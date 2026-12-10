@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import asyncio
 from collections import Counter
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 
 from ..domain.records import Rec, as_list, items, rec_of, recs, strs, sub, text
@@ -429,13 +430,14 @@ def revalidate_questions(draft: Draft) -> None:
 
 
 async def repair_turns(asker: Asker, draft: Draft, *, step: str = "4b-repair", purpose: str = P_REPAIR,
-                       saying: str = "Fixing what the check found") -> int:
+                       saying: str = "Fixing what the check found", first: Sequence[str] = (), turns_left: int = REPAIR_TURNS) -> int:
     """The turns of the agent: it sees the findings and the results of its last turn, and answers with calls. Returns the turns used.
     The step, the purpose of the calls and the progress line are the run's own; the application of an answer (`answer.py`) gives its own.
+    `first`: what its first turn is told as the results of its last (code-built, for a second go); `turns_left`: the most turns it takes.
     Each change applied is said and shown as it is made (`building.show_fix`), and each finding as its state changes."""
-    last: list[str] = []
+    last: list[str] = list(first)
     turns = 0
-    for turn in range(1, REPAIR_TURNS + 1):
+    for turn in range(1, turns_left + 1):
         show_findings(asker, draft)
         if not open_findings(draft):
             break

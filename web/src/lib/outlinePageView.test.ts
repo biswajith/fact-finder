@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineGroup, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart } from '../api/types';
 import {
   MAKE_MESSAGE, NO_FILTER, addsToTitle, allRows, changeMessage, cleanTitle, conflictLabels, coverage, dueLine, factIdsByLabel, findIn, headlineOf, indexItems,
-  instructionState, itemLine, madeLine, partTop, navSections, needsOf, partRowName, pointText, partNumbers, statusOf,
+  instructionState, itemLine, madeLine, partTop, navSections, needsOf, partRowName, pointText, partNumbers, numberedTitle, statusOf,
   summaryBars, onView, viewFromParams, withChatOpen, viewOfEntry, viewOfPlace, viewParams, withdrawMessage, type OutlineData,
 } from './outlinePageView';
 
@@ -110,6 +110,14 @@ describe('cleanTitle and partNumbers', () => {
   it('drops a trailing dot or colon, and numbers every part in order', () => {
     expect(cleanTitle(' 3. Pricing: ')).toBe('3. Pricing');
     expect(partNumbers([{ key: 'S1' }, { key: 'S2' }, { key: 'S3' }])).toEqual({ S1: 1, S2: 2, S3: 3 });
+  });
+});
+
+describe('numberedTitle', () => {
+  it('puts the part\'s place in the list before its clean title, whatever its key says, as the card and the nav both number', () => {
+    const parts = [{ key: 'S1', title: 'Cover letter' }, { key: 'S3', title: 'Financial viability.' }, { key: 'S2', title: 'Pricing:' }];
+    const numbers = partNumbers(parts);
+    expect(parts.map((p) => numberedTitle(numbers[p.key] ?? 0, p.title))).toEqual(['1. Cover letter', '2. Financial viability', '3. Pricing']);
   });
 });
 

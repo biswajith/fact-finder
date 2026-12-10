@@ -647,6 +647,25 @@ async def test_a_read_that_rests_on_a_guess_waits_for_the_customer_to_confirm_it
     assert plain[-1]["message"]["planning"]["status"] != AWAITING  # no guess, nothing changed: answered at once
 
 
+@pytest.mark.parametrize("step", ["Create a downloadable CSV table with one row per requirement", "Make a calendar file of the due dates", "Draw a chart of the dates",
+                                  "Export the outline as a file to download"])
+def test_a_plan_that_only_makes_a_file_never_waits_but_one_that_lists_a_change_does(step):
+    guess = "I take all the requirements to mean every requirement fact"
+    assert P.why_ask("risky", [], guess, steps=["Find the facts", step]) == ""
+    assert P.why_ask("risky", [Change("edit", "f_rfp")], guess, steps=[step]) == "it rests on a guess about what was meant"
+    assert P.why_ask("risky", [Change("edit", "f_rfp"), Change("delete", "f_x")], "", steps=[step]) == "it changes 2 facts"
+    assert P.why_ask("always", [], guess, steps=[step]) == "every plan waits"  # the setting still wins
+    assert P.why_ask("risky", [], guess, steps=["Find the facts", "Answer with a summary"]) == "it rests on a guess about what was meant"  # a read still confirms its guess
+
+
+async def test_a_file_plan_with_a_guess_and_no_listed_change_runs_without_a_yes(ws, svc):
+    propose = call("propose_plan", "p1", steps=["Find the requirement facts [f_r1]", "Create a downloadable CSV table of them"], changes=[],
+                   assumed="All the requirements means every requirement fact.")
+    events = await run(ws, svc, Tools([propose], ["Here is the file."]), listed("risky"), "Make a csv of all the requirements")
+    planning = events[-1]["message"]["planning"]
+    assert planning.get("status") != AWAITING and not planning.get("ask_reason") and planning["assumed"]
+
+
 async def test_a_change_that_rests_on_a_guess_waits_and_says_what_was_assumed(tmp_path, svc):
     assert P.why_ask("risky", [Change("edit", "f_rfp")], "the RFP date is meant") == "it rests on a guess about what was meant"
     assert P.why_ask("risky", [], "the RFP date is meant") == "it rests on a guess about what was meant"  # confirm even a read

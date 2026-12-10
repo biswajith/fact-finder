@@ -1,7 +1,7 @@
 # Making the chat handle simple requests
 
-Written 2026-12-09, after a 24-message session on Durham (outline, Overview card, calendar, CSV). Not started. Nothing
-here is built; every prompt change in it needs the owner's approval and a model run the owner agrees to.
+Written 2026-12-09, after a 24-message session on Durham (outline, Overview card, calendar, CSV). Stages 1 and 2 built (2026-12-10). Every
+prompt change in it needs the owner's approval and a model run the owner agrees to.
 
 ## 1. What the user saw
 
@@ -173,6 +173,16 @@ Stop after any stage that meets the bar.
 3. The Java port copies this app's behaviour. Stages 3 and 4 change it; the port's recorded answers need refreshing after
    each. Accept that, or keep the port's copy frozen until all stages land?
 4. Model runs: about 30 conversations × 2 bids per run, plus the 34-case eval for stages 3 and 4. Approve per stage.
+
+Answered 2026-12-10:
+
+- 1: yes. A change the user's own words name runs without a yes; anything not asked for, or more than asked, still waits.
+  Built in stage 3.
+- New: any edit or delete of a buyer-document fact (the RFP's own text) always waits for a yes, even one fact. The baseline
+  showed outline requests ("merge contact info into legal status") turned into edits of RFP requirements. Built in stage 3.
+- Stage 2 landed all six pieces, the word-matched "download never waits" rule and the outline editor's second try included.
+- Before the stage 2 re-run: about 15 blind work-session cases, written by an agent that has not seen this session or the
+  fixes, run once. 2 and 3 still open.
 
 ## Details (for the builder)
 

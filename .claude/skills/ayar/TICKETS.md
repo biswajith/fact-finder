@@ -158,7 +158,7 @@ facts that line cites (D 10.9).
      `feedback` has `verdict: approve`: the user said yes. **NOT APP: user approval.** Quote the plan text they were shown.
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
      a record (a call or notes fact), more than one fact, a conflict resolve, or a change that rests on a guess
-     (`src/fact_extractor/chat/plan.py:64-68` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
+     (`src/fact_extractor/chat/plan.py:75-79` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
      **BY DESIGN** (E19). `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
    - The change (an `edit`, `delete` or `resolve`) is **not** in the plan's `changes`, yet a `tool` event shows it ran
      with `ok: true`. The guard refuses a change the plan does not list

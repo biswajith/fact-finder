@@ -7,8 +7,8 @@ the rest. While the plan runs, a change it did not list is refused.
 
 Whether the agent stops for a yes is decided from the list of changes, by `Planning.why_ask`: "never" shows the plan and carries
 it out, "always" stops on every plan, and "risky" (the default) stops only when the plan would change a record of what someone
-said (a fact from a call or our notes), change more than one fact, resolve a conflict, or rest on a guess about what was meant.
-When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
+said (a fact from a call or our notes), change more than one fact, resolve a conflict, or rest on a guess about what was meant (not when it lists no changes and only
+makes a file to download). When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
 feedback on the plan, and the judge (`judge.py`) sorts it into approve (carry the plan out), revise (write the plan again with
 the changes and ask again), cancel (do nothing) or new_request (forget the plan and handle the message as new). Without a clear
 yes nothing runs.
@@ -62,11 +62,23 @@ def change_ids(changes: Sequence[Change]) -> set[str]:
     return {c.id for c in changes}
 
 
-def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
+# The output a plan step names when it makes a file the customer downloads: a table (CSV), a calendar (ics), a chart, or the outline as a file.
+# A step is free text, so this is read from its words; a plan that lists no changes cannot change anything else while it runs (9.18).
+FILE_STEP = re.compile(r"\b(?:csv|ics|calendar|spreadsheet|xlsx|download(?:able)?|export(?:s|ed)?|chart|outline file|markdown file)\b", re.IGNORECASE)
+
+
+def makes_file(steps: Sequence[str]) -> bool:
+    """Whether a step of the plan makes a file for the customer to download (`FILE_STEP`)."""
+    return any(FILE_STEP.search(s) for s in steps)
+
+
+def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, steps: Sequence[str] = ()) -> str:
     """Why a plan with these listed changes waits for the customer under `ask`; "" when it does not. "risky" waits for a change
     to a record of what someone said, for more than one fact or matrix row changed, for a conflict resolved, and for any plan that rests
     on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did
-    not mean, and they should confirm the reading first. Any other plan that changes nothing does not wait."""
+    not mean, and they should confirm the reading first. A plan that lists no changes and whose steps make a file to download (a
+    table, a calendar, a chart, the outline file: `makes_file`) never waits, even with an assumption: a file changes no record, and the
+    customer can ask again (DECISIONS 9.19, 2026-12-10). Any other plan that changes nothing does not wait."""
     if ask == "always":
         return "every plan waits"
     if ask != "risky":
@@ -82,7 +94,7 @@ def why_ask(ask: str, changes: Sequence[Change], assumed: str = "") -> str:
     rows = len({c.id for c in changes if c.op == "matrix"})
     if rows > 1:
         reasons.append(f"it changes {rows} matrix rows")
-    if assumed.strip():
+    if assumed.strip() and (changes or not makes_file(steps)):
         reasons.append("it rests on a guess about what was meant")
     return "; ".join(reasons)
 
@@ -166,9 +178,9 @@ class Planning:
         if self.ask not in ASKS:
             raise ValueError(f"unknown ask setting {self.ask!r}; settings: {', '.join(ASKS)}")
 
-    def why_ask(self, changes: Sequence[Change], assumed: str = "") -> str:
-        """Why a plan that lists these changes waits for a yes; "" when it is carried out at once."""
-        return why_ask(self.ask, changes, assumed)
+    def why_ask(self, changes: Sequence[Change], assumed: str = "", *, steps: Sequence[str] = ()) -> str:
+        """Why a plan that lists these changes (its steps are `steps`) waits for a yes; "" when it is carried out at once."""
+        return why_ask(self.ask, changes, assumed, steps=steps)
 
 
 def pending_plan(messages: Sequence[Rec]) -> Route | None:

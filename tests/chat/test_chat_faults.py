@@ -13,7 +13,7 @@ from test_chat_outline_edit import WORDS, stored_plain  # noqa: E402
 from test_chat_plan import records_ws  # noqa: E402
 
 from fact_extractor.chat import ChatStore  # noqa: E402
-from fact_extractor.chat.faults import KINDS, RAW_CODE, faults_of, shown  # noqa: E402
+from fact_extractor.chat.faults import KINDS, RAW_CODE, faults_of, shown, without_raw_codes  # noqa: E402
 from fact_extractor.outline import Edited  # noqa: E402
 
 
@@ -48,11 +48,11 @@ def test_the_kinds_are_the_ones_the_rules_write():
 
 
 def test_an_edit_not_applied_with_no_refusal_is_flagged_and_one_with_a_refusal_or_applied_is_not():
-    not_applied = {"instruction": "I2", "state": "not applied", "refused": [], "why_not": "no tool can remove S2"}
+    not_applied = {"instruction": "I2", "state": "not applied", "refused": [], "why_not": "no tool can remove S2", "unbacked": True}
     [f] = of(edits=[not_applied])
     assert f["kind"] == "unbacked_refusal" and f["instruction"] == "I2" and "no tool can remove S2" in f["detail"]
-    assert of(edits=[{**not_applied, "refused": ["a part the buyer prescribes cannot be removed"]}]) == []
-    assert of(edits=[{**not_applied, "state": "applied"}]) == []
+    assert of(edits=[{**not_applied, "refused": ["a part the buyer prescribes cannot be removed"], "unbacked": False}]) == []
+    assert of(edits=[{**not_applied, "state": "applied", "unbacked": False}]) == []
     assert of(edits=None) == []
 
 
@@ -60,6 +60,14 @@ def test_an_edit_not_applied_with_no_refusal_is_flagged_and_one_with_a_refusal_o
 def test_an_internal_code_in_the_reply_is_flagged(code):
     [f] = of(reply=f"The outline {code} says so.")
     assert f["kind"] == "raw_code" and f["code"] == code and RAW_CODE.search(code)
+
+
+def test_the_codes_are_taken_out_by_code_and_a_quoted_fact_becomes_a_link():
+    assert without_raw_codes("The outline [o_d93366a37d] holds it, see [q:f_9c7fe74204] and [k_0123456789] [d:1.2-3].") == "The outline holds it, see [f_9c7fe74204] and."
+    assert without_raw_codes("Conflict [d:0123456789] .\n  - item  [o_0123456789] two") == "Conflict.\n  - item two"
+    keep = "Here [[outline:o_d93366a37d]] and [[source:d1:p1.1]] as [f_c19ae3a1b2]  spaced  as typed ."
+    assert without_raw_codes(keep) == keep  # markers, links and a line with no code are left as they are
+    assert not RAW_CODE.search(without_raw_codes("[q:f_aa11] [d:x] [o_00] [k_00]"))
 
 
 def test_a_code_in_the_plan_steps_or_a_marker_is_not_in_the_reply_the_customer_reads():
@@ -127,12 +135,13 @@ async def test_a_turn_that_went_well_logs_no_fault(ws, svc):
     assert faults_in(ws) == []
 
 
-async def test_a_reply_with_a_raw_code_logs_a_fault_before_the_turn_ends(ws, svc):
-    await run_chat(ws, svc, ScriptedChat(["Outline [o_0123456789] says March 3."]), "When are bids due?")
-    log = events_of(ws)
-    [f] = faults_in(ws)
-    assert f["kind"] == "raw_code" and f["code"] == "[o_0123456789]" and f["turn_id"] == log[0]["turn_id"] and f["session_id"] == log[0]["session_id"]
-    assert [e["event"] for e in log][-2:] == ["fault", "turn_end"]
+async def test_a_reply_with_a_raw_code_is_stored_and_shown_without_it_so_no_fault_is_logged(ws, svc):
+    events = await run_chat(ws, svc, ScriptedChat(["Outline [o_0123456789] says March 3 [q:f_9c7fe74204]. See [d:0123456789] ."]), "When are bids due?")
+    shown_text = events[-1]["message"]["text"]
+    assert shown_text == "Outline says March 3 [f_9c7fe74204]. See."
+    assert [m["text"] for m in ChatStore(ws.bid).messages() if m["role"] == "assistant"] == [shown_text]
+    assert [e["text"] for e in events_of(ws) if e["event"] == "assistant_message"] == [shown_text]
+    assert faults_in(ws) == []
 
 
 async def test_the_second_message_that_says_still_flags_the_turn_before(ws, svc):
@@ -165,7 +174,8 @@ class Stub:
 
     async def edit_outline(self, _client, _ledger, _view, *, record, words, watch=None, closed=None):
         return Edited(None, {"instruction": "I1", "words": words, "state": "not applied", "did": [], "refused": self.refused,
-                             "why_not": "no tool can remove S2", "also_changed": [], "changed": False})
+                             "why_not": "no tool can remove S2", "also_changed": [], "changed": False,
+                             **({} if self.refused else {"unbacked": True, "untried": ["merge_parts", "move_part"]})})
 
 
 class NoMatrix:

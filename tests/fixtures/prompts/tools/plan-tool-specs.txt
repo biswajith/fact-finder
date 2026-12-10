@@ -893,6 +893,10 @@
      "about": {
       "type": "string",
       "description": "what the outline covers, in the customer's words, 1 to 80 characters; leave it out for the whole response"
+     },
+     "new": {
+      "type": "boolean",
+      "description": "true only when the customer asked for a new outline in place of the existing one, or the existing one is out of date (get_outline says stale); otherwise leave it out: when the bid already has an up-to-date outline of the same coverage, outline is refused and get_outline reads it"
      }
     },
     "required": []

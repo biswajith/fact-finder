@@ -6,6 +6,7 @@ import { Link } from 'react-router';
 import { outlineFileUrl, useOutline } from '../api/chatQueries';
 import { useLatestOutline } from '../api/outlineQueries';
 import { subCounts } from '../lib/outlineSubs';
+import { numberedTitle, partNumbers } from '../lib/outlinePageView';
 import { conflictLine, conflictLink, countsLine, partNotes } from '../lib/outlineView';
 import { useOutlineAnswering } from './outlineAnswering';
 import { OutlineQuestions } from './OutlineQuestions';
@@ -21,6 +22,7 @@ export function OutlineBlock({ bid, outlineId }: { bid: string; outlineId: strin
   if (!q.data) return <p className={styles.muted}>This outline is not available.</p>;
   const o = q.data;
   // The sub-sections are in the plans of the outline page: the card shows them when the latest outline is this one.
+  const numbers = partNumbers(o.parts); // the order the outline page numbers by, so "13" is the same part on both
   const subs = latest.data?.id === o.id ? subCounts(latest.data.parts) : {};
   return (
     <figure className={styles.outline} aria-label="Response outline">
@@ -29,7 +31,7 @@ export function OutlineBlock({ bid, outlineId }: { bid: string; outlineId: strin
       <ol className={styles.parts} aria-label="Parts">
         {o.parts.map((p) => (
           <li key={p.key} className={styles.part}>
-            <span className={styles.partTitle}>{p.title}</span> <span className={styles.notes}>({partNotes(p, subs[p.key]).join(' · ')})</span>
+            <span className={styles.partTitle}>{numberedTitle(numbers[p.key] ?? 0, p.title)}</span> <span className={styles.notes}>({partNotes(p, subs[p.key]).join(' · ')})</span>
           </li>
         ))}
       </ol>

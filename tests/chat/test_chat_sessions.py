@@ -64,13 +64,14 @@ async def test_each_session_is_a_file_with_its_session_line_first(ledger, svc):
 
 async def test_the_listing_counts_each_session_s_faults_by_kind(ledger, svc):
     store = ChatStore(ledger.bid)
-    await run_chat(ledger, svc, ScriptedChat(["Outline [o_0123456789] says so."]), "When?")
-    await run_chat(ledger, svc, ScriptedChat(["Outline [o_9876543210] says so."]), "And?")
+    await run_chat(ledger, svc, ScriptedChat(["Fine."]), "When?")
+    await run_chat(ledger, svc, ScriptedChat(["Fine."]), "You still did not say when")
+    await run_chat(ledger, svc, ScriptedChat(["Fine."]), "Again, when is it due?")
     first = store.session()
     store.clear()
     await run_chat(ledger, svc, ScriptedChat(["Fine."]), "Anything?")
     second = store.session()
-    assert {s["session_id"]: s["faults"] for s in store.sessions()} == {first: {"raw_code": 2}, second: {}}
+    assert {s["session_id"]: s["faults"] for s in store.sessions()} == {first: {"user_repeats": 2}, second: {}}
 
 
 def test_bad_session_ids_are_not_found(ledger):

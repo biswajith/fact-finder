@@ -33,9 +33,9 @@ test('a reply with an outline line shows the stored outline: its parts in order,
   await expect(outline.getByText('The response to the Durham payroll RFP')).toBeVisible();
   const parts = outline.getByRole('list', { name: 'Parts' }).getByRole('listitem');
   await expect(parts).toHaveText([
-    'Cover letter (3 items)',
-    'Pricing schedule (attachment · returned as pricing.xlsx · 2 items)',
-    'Social value plan (proposed · 3 items)',
+    '1. Cover letter (3 items)',
+    '2. Pricing schedule (attachment · returned as pricing.xlsx · 2 items)',
+    '3. Social value plan (proposed · 3 items)',
   ]);
   await expect(outline.getByText('12 items · 3 left out · 1 not placed')).toBeVisible();
   const questions = outline.getByRole('region', { name: 'Open questions' });
@@ -197,7 +197,7 @@ test('an open question shows what was found, the buyer\'s words and why it is op
   await question.getByRole('button', { name: 'Inside the cover letter' }).click();
 
   const answered = chat.getByRole('figure', { name: 'Response outline' }).filter({ has: page.getByRole('region', { name: 'Answered questions' }) });
-  await expect(answered.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['Cover letter (6 items)']);
+  await expect(answered.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['1. Cover letter (6 items)']);
   await expect(answered.getByRole('region', { name: 'Answered questions' }).getByRole('listitem')).toHaveText(`${QUESTION} Inside the cover letter`);
   expect(sent).toEqual([{ message: 'Inside the cover letter', outline_choice: { outline_id: OUTLINE_ID, finding: 'social-value-part', option: '2' } }]);
 });
@@ -255,7 +255,7 @@ test('an outline made before questions carried their changes still shows its par
   await page.getByRole('button', { name: 'Ask in chat' }).click();
 
   const outline = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Response outline' });
-  await expect(outline.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['Cover letter (3 items)', 'Pricing schedule (attachment · returned as pricing.xlsx · 2 items)', 'Social value plan (proposed · 3 items)']);
+  await expect(outline.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['1. Cover letter (3 items)', '2. Pricing schedule (attachment · returned as pricing.xlsx · 2 items)', '3. Social value plan (proposed · 3 items)']);
   const questions = outline.getByRole('region', { name: 'Open questions' });
   await expect(questions.getByRole('listitem')).toHaveText('Should the social value plan be its own part? (Its own part / Inside the cover letter)');
   await expect(questions.getByRole('button')).toHaveCount(0);

@@ -11,6 +11,7 @@ from fact_extractor.domain.records import Rec, text
 from fact_extractor.llm.scripted import Scripted
 from fact_extractor.outline import (Answer, OutlineError, answer_question, check_edit, edit_outline, editable, make_outline,
                                     Watch, withdraw_instruction)
+from fact_extractor.outline.edits import CHANGED
 from fact_extractor.outline.planning import GUIDANCE_HEAD
 from fact_extractor.outline.texts import PLAN, REPAIR
 
@@ -21,6 +22,7 @@ DID = [f'Moved 1 item(s) (R3) from S1 (3 Technical) to S3 (Form P Price form) (t
        "Merged S2 into S1 (3 Technical); 1 item(s) now placed at S1"]
 GUIDE = "in the management part, lead with the monthly report"
 GUIDE_S2 = [[{"tool": "set_guidance", "part": "S2"}, {"tool": "done"}]]
+UNBACKED = {"unbacked": True, "untried": [*CHANGED]}  # an edit that ended not applied with no tool refusing it, and tried no tool
 ON_A_CALL = "A requirement the buyer said on a call"  # the text of a fact from a call (level 2) of the richer bid
 
 
@@ -102,7 +104,34 @@ async def test_an_instruction_the_agent_cannot_carry_out_stores_nothing_and_says
     _, _, _, got, model = await edited(tmp_path, "split the technical part in two", [[{"tool": "no_change", "reason": why}]])
     assert got.record is None and asked_of(model, PLAN) == []
     assert got.edited == {"instruction": "I1", "words": "split the technical part in two", "state": "not applied", "did": [], "refused": [],
-                          "why_not": why, "also_changed": [], "changed": False}
+                          "why_not": why, "also_changed": [], "changed": False, **UNBACKED}
+
+
+async def test_an_instruction_ended_with_no_refusal_is_sent_back_once_with_the_tools_it_did_not_try(tmp_path):
+    claim = "no tool can fold a part the buyer prescribes into another"
+    _, _, _, got, model = await edited(tmp_path, WORDS, [[{"tool": "no_change", "reason": claim}], *MOVE_AND_MERGE])
+    asked = asked_of(model, REPAIR)
+    assert len(asked) == 3  # the first go, then the second go's two turns
+    told = asked[1].split("RESULTS OF YOUR LAST TURN\n")[1].split("\n\nSETTLED")[0]
+    assert told == ("No tool refused instruction I1: the reason you gave (" + claim + ") is your own, not a refusal by a tool. "
+                    f"Tools you have not tried for it: {', '.join(CHANGED)}. Try the one that fits now and end with done. Call no_change again only "
+                    "if a tool has refused it, and then give the refusal you got as the reason.")
+    assert "No tool refused" not in asked[0] and "No tool refused" not in asked[2]
+    assert got.edited["state"] == "applied" and got.edited["did"] == DID and "unbacked" not in got.edited and got.record is not None
+
+
+async def test_a_second_go_that_does_nothing_leaves_the_claim_marked_unbacked(tmp_path):
+    claim = "no tool can fold a part the buyer prescribes into another"
+    _, _, _, got, model = await edited(tmp_path, WORDS, [[{"tool": "no_change", "reason": claim}]])
+    assert len(asked_of(model, REPAIR)) == 2 and got.record is None
+    assert got.edited["state"] == "not applied" and got.edited["why_not"] == claim and got.edited["unbacked"] is True
+
+
+async def test_a_second_go_that_a_tool_refuses_is_a_backed_refusal_and_not_marked(tmp_path):
+    same = {"tool": "merge_parts", "keep": "S1", "drop": "S1"}
+    why = "merge_parts refused: keep and drop are the same part"
+    _, _, _, got, _ = await edited(tmp_path, WORDS, [[{"tool": "no_change", "reason": "cannot"}], [same], [{"tool": "no_change", "reason": why}]])
+    assert got.edited["state"] == "not applied" and got.edited["why_not"] == why and got.edited["refused"] and "unbacked" not in got.edited
 
 
 async def test_an_instruction_left_open_or_not_settled_is_refused_with_the_last_refusals(tmp_path):
@@ -146,7 +175,7 @@ async def test_a_partly_done_instruction_keeps_its_change_and_says_what_was_not_
     (instr,) = new["instructions"]
     assert (instr["state"], instr["reason"], instr["did"]) == ("not applied", why, DID[:1])
     assert got.edited == {"instruction": "I1", "words": WORDS, "state": "not applied", "did": DID[:1], "refused": [], "why_not": why,
-                          "also_changed": [], "changed": True}
+                          "also_changed": [], "changed": True, "unbacked": True, "untried": [t for t in CHANGED if t != "move_items"]}
 
 
 async def test_guidance_set_before_the_agent_stops_is_kept_and_followed(tmp_path):

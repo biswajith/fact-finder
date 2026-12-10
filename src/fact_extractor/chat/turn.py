@@ -42,7 +42,7 @@ from .calendars import stored_calendars
 from .charts import stored_charts
 from .contents import contents_text, maps_of, places_of, purposes_of
 from .ctx import Ctx
-from .faults import of_turn, stored_ids
+from .faults import of_turn, stored_ids, without_raw_codes
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
@@ -308,7 +308,7 @@ class Turn:
             self.goto(S.RUN)
         else:
             take(s, proposed)
-            route.ask_reason = planning.why_ask(route.changes, route.assumed)
+            route.ask_reason = planning.why_ask(route.changes, route.assumed, steps=[x.step for x in route.steps])
             if route.ask_reason:  # what the plan would change means the customer says yes first
                 self.goto(S.ASK)
             else:
@@ -423,7 +423,7 @@ class Turn:
         return by, text(s.ctx.asked, "ask_id")
 
     async def _finish(self) -> AsyncIterator[Rec]:
-        """Clean the answer, store it, close the log, and end the stream."""
+        """Clean the answer (blocks, internal codes), store it, close the log, and end the stream."""
         s = self.s
         if s.error:
             yield {"type": "error", "message": s.error}
@@ -434,6 +434,7 @@ class Turn:
                                   writeups=stored_writeups(s.agent.ledger.bid.paths), charts=stored_charts(s.agent.ledger.bid.paths),
                                   calendars=stored_calendars(s.agent.ledger.bid.paths), outlines=stored_outlines(s.agent.ledger.bid.paths),
                                   tables=stored_tables(s.agent.ledger.bid.paths))
+        answer = without_raw_codes(answer)  # the customer is never shown an internal ID; the stored message is the cleaned text
         reply: Rec = {**message("assistant", answer or (s.error or ""), tools=s.steps, conflict_ids=s.ctx.conflict_ids), **s.ids}
         if s.route is not None:
             reply["planning"] = s.route.record()

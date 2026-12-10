@@ -253,8 +253,23 @@ async def test_making_the_outline_again_passes_the_latest_outlines_instructions_
     assert making.given == [[]]  # no outline yet
     given = [instruction(), instruction("I2", GUIDE, state="withdrawn", withdrawn_at="2026-12-07T11:00:00+00:00")]
     store_outline(ledger.bid.paths, {**{k: v for k, v in made.items() if k != "id"}, "created": "2099-01-01T00:00:00+00:00", "instructions": given})
-    await use(ctx, "outline")
+    await use(ctx, "outline", new=True)
     assert making.given[1] == given  # every one, the withdrawn one too: the history is kept
+
+
+async def test_an_edit_no_tool_refused_tells_the_model_so_and_lists_the_tools_it_did_not_try(tmp_path, monkeypatch):
+    ledger, _old = await stored_plain(tmp_path)
+
+    async def stub(_client, _ledger, _view, *, record, words, watch=None, closed=None):
+        return Edited(None, {"instruction": "I1", "words": words, "state": "not applied", "did": [], "refused": [], "why_not": "no tool can do it",
+                             "also_changed": [], "changed": False, "unbacked": True, "untried": ["merge_parts", "move_part"]})
+
+    monkeypatch.setattr("fact_extractor.chat.tools_outline.edit_outline", stub)
+    ctx, _ = chat_ctx(ledger)
+    got = await use(ctx, "edit_outline", words=WORDS)
+    assert got["changed"] is False and got["said"].startswith("Nothing in the outline was changed, so no new outline was stored. No tool refused it: ")
+    assert "do not tell the customer it cannot be done" in got["said"] and "did not try for this instruction: merge_parts, move_part." in got["said"]
+    assert got["edited"]["unbacked"] is True
 
 
 # ---- whole turns: the real outline package under a scripted model
@@ -321,7 +336,7 @@ async def test_making_the_outline_again_applies_the_instructions_again_and_says_
     gone = instruction("I2", "mention R9 in the technical part", did=["Also mentioned 1 item(s) (R9) at S1 (3 Technical)"])
     store_outline(ledger.bid.paths, {**{k: v for k, v in edited.items() if k != "id"}, "created": "2099-01-01T00:00:00+00:00",
                                      "instructions": [*edited["instructions"], gone]})
-    chat = ScriptedChat([call("outline", "o1")], ["Made again: I1 still holds; I2 was not applied."])
+    chat = ScriptedChat([call("outline", "o1", new=True)], ["Made again: I1 still holds; I2 was not applied."])
     events = await run_chat(ledger, ModelHolder(made_again(repair=again)), chat, "make the outline again")
     assert [(e["name"], e["ok"]) for e in events if e["type"] == "tool"] == [("outline", True)]
     told = tool_result(chat, "o1")

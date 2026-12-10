@@ -394,9 +394,9 @@ def test_the_plan_steps_are_not_read_as_the_reply(facts_path):
         "reply 1 shows the internal code [o_d93366a37d]"]
 
 
-async def test_a_raw_code_in_a_reply_fails_the_conversation(facts_path):
+async def test_a_raw_code_in_a_reply_is_taken_out_before_the_conversation_is_checked(facts_path):
     res = await play(case(), expect(), facts_path, ScriptedChat(["It is in [o_d93366a37d]."]))
-    assert not res.passed and res.failed == ["reply 1 shows the internal code [o_d93366a37d]"]
+    assert res.passed and res.failed == []  # the chat strips it (faults.without_raw_codes); the check above still fails one that gets past
 
 
 def test_load_checks_the_new_expectations(tmp_path):

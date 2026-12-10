@@ -54,9 +54,9 @@ async def test_an_outline_is_made_stored_and_told_with_its_marker_and_counts(tmp
                          "faults", "marker"]
     assert got["marker"] == f"[[outline:{oid}]]" and oid.startswith("o_") and stored_outlines(ledger.bid.paths) == {oid}
     none = {"proposed": False, "returned_as": [], "items": 0, "mentioned": 0, "criteria": 0}
-    assert got["parts"] == [{"key": "S1", "title": "3 Technical", "kind": "section", **none, "items": 8, "criteria": 2},  # R2 is answered as its twin G1
-                            {"key": "S2", "title": "4 Management", "kind": "section", **none},
-                            {"key": "S3", "title": "Form P Price form", "kind": "section", **none}]
+    assert got["parts"] == [{"number": 1, "key": "S1", "title": "3 Technical", "kind": "section", **none, "items": 8, "criteria": 2},  # R2 is answered as its twin G1
+                            {"number": 2, "key": "S2", "title": "4 Management", "kind": "section", **none},
+                            {"number": 3, "key": "S3", "title": "Form P Price form", "kind": "section", **none}]
     assert (got["left_out"], got["sending"], got["not_placed"], got["questions"], got["answers"], got["instructions"], got["conflicts"],
             got["faults"]) == (1, 0, 0, [], [], [], [], 3)  # three cites the made-up bid has no lines for
     record = stored_outline(ledger.bid.paths, oid)
@@ -68,6 +68,25 @@ async def test_an_outline_says_what_it_covers_when_asked(tmp_path):
     ledger, ctx = setup(tmp_path)
     got = await use(ctx, "outline", about="the technical volume")
     assert stored_outline(ledger.bid.paths, got["outline_id"])["about"] == "the technical volume"
+
+
+async def test_an_up_to_date_outline_of_the_same_coverage_is_read_not_made_again_unless_new_is_true(tmp_path):
+    ledger, ctx, first = await made(tmp_path)
+    oid = first["outline_id"]
+    with pytest.raises(ToolError, match=f"^the bid already has an up-to-date outline of the whole response: {oid}, with 3 parts. Read it with get_outline"):
+        await use(ctx, "outline")
+    assert stored_outlines(ledger.bid.paths) == {oid}
+    other = await use(ctx, "outline", about="the technical volume")  # another coverage is a new outline
+    assert other["outline_id"] != oid
+    again = await use(ctx, "outline", new=True)  # a deliberate rebuild still works (the made-up bid gives the same outline, so the same ID)
+    assert again["outline_id"] == oid and again["parts"] == first["parts"]
+
+
+async def test_a_stale_outline_is_made_again_without_new(tmp_path):
+    ledger, ctx, first = await made(tmp_path)
+    ledger.delete("f_r2")  # the bid changed since the outline was made
+    again = await use(ctx, "outline")
+    assert again["outline_id"] != first["outline_id"]
 
 
 async def test_the_customer_sees_each_step_while_the_outline_is_made(tmp_path):
@@ -112,7 +131,7 @@ async def test_the_outline_as_it_is_built_streams_in_order_with_the_lines_and_is
 @pytest.mark.parametrize(("args", "why"), [
     ({"about": ""}, "about: String should have at least 1 character"),
     ({"about": "x" * 81}, "about: String should have at most 80 characters"),
-    ({"scope": "all"}, "unknown argument scope; the arguments are: about"),
+    ({"scope": "all"}, "unknown argument scope; the arguments are: about, new"),
 ])
 async def test_outline_refuses_bad_arguments_and_says_what_to_send(tmp_path, args, why):
     ledger, ctx = setup(tmp_path)
@@ -213,7 +232,7 @@ async def test_get_outline_with_a_part_gives_that_part_in_full(tmp_path):
 
 async def test_get_outline_with_an_unknown_part_lists_the_parts(tmp_path):
     _, ctx, got = await made(tmp_path)
-    with pytest.raises(ToolError, match=f"^no part S9 in outline {got['outline_id']}; the parts are: S1, S2, S3$"):
+    with pytest.raises(ToolError, match=f"^no part S9 in outline {got['outline_id']}; the parts are \\(number. key title\\): 1. S1 3 Technical; 2. S2 4 Management; 3. S3 Form P Price form$"):
         await use(ctx, "get_outline", part="S9")
 
 
@@ -249,7 +268,7 @@ def test_the_summary_tells_each_open_question_in_full_the_answers_and_the_open_c
     links = [{"conflict_id": "d:0123456789", "title": "Two page limits", "internal": False, "labels": ["R1"], "parts": ["S1"]}]
     assert _summary(record, closed, links) == {
         "outline_id": "o_0123456789", "left_out": 1, "sending": 2, "not_placed": 1, "faults": 1, "marker": "[[outline:o_0123456789]]",
-        "parts": [{"key": "S1", "title": "Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 2, "mentioned": 1, "criteria": 1}],
+        "parts": [{"number": 1, "key": "S1", "title": "Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 2, "mentioned": 1, "criteria": 1}],
         "questions": [{"finding": "M1-a1b2c3", "question": QUESTION["question"], "found": QUESTION["found"],
                        "buyer_words": ["Explain how the service is run each month.", "Complete Form P with a price for every line."],
                        "why_open": QUESTION["why_open"],

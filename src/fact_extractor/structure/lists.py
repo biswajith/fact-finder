@@ -54,12 +54,16 @@ def scheme_of(marker: str, previous: str) -> str:
     core = marker.strip("().)")
     if not core.isalpha():
         return marker  # a bullet or a dash: each its own scheme
+    return _letter_scheme(marker, core, previous)
+
+
+def _letter_scheme(marker: str, core: str, previous: str) -> str:
+    """The scheme of a marker in letters: `a.`, `A.`, or roman `i.`, `I.`, each with its brackets and stop."""
     paren = "(" if marker.startswith("(") else ""
     tail = marker[-1]
     upper = core.isupper()
-    roman = _ROMAN.match(core.lower()) is not None
     letters = f"{paren}{'A' if upper else 'a'}{tail}"
-    if roman and (len(core) > 1 or previous != letters):
+    if _ROMAN.match(core.lower()) and (len(core) > 1 or previous != letters):
         return f"{paren}{'I' if upper else 'i'}{tail}"
     return letters
 

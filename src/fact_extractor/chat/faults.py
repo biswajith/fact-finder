@@ -5,7 +5,8 @@ that prove it. It never changes what the chat does or shows; the Developer page 
 not a verdict: a rule may flag a turn that was fine, and the detail says why it fired so a person can tell.
 
     unbacked_refusal  an outline edit ended "not applied" and no tool refused anything for that instruction (`instruction`, `reason`)
-    raw_code          the reply the customer reads shows an internal ID as plain text (`code`)
+    raw_code          the reply the customer reads shows an internal ID as plain text (`code`); the turn's end takes these out
+                      (`without_raw_codes`), so the flag fires only when one got past it
     user_repeats      the customer's message says the turn before did not do it, or repeats an earlier message
                       (`previous_turn_id` is the turn it points at, `why` the phrase or the earlier words)
     change_not_made   the plan listed changes, or a change tool ran and worked, and nothing was written: no entry of this turn in
@@ -58,7 +59,12 @@ REPLY_CALLS = ("loop", "final", "compose")  # the purposes of the model calls th
 
 _MARKER = re.compile(r"\[\[[^\[\]]*\]\]")  # [[source:...]], [[outline:...]], [[table:...]]: what the app turns into a link or a card
 _PLAN = re.compile(r"^\s*Plan:\s*[\s\S]*?(?:\n\s*\n|$)", re.IGNORECASE)  # the plan's steps, which the app shows in its own folded tray
-RAW_CODE = re.compile(r"\[(?:q:f_[0-9a-f]+|d:[\w.-]+|o_[0-9a-f]+)\]")  # an internal ID shown as plain text: [q:f_...], [d:...], [o_...]; the app links [f_...] (web/src/lib/factTokens.ts)
+# An internal ID shown as plain text in single brackets: [q:f_...] (a conflict as the plan steps name it), [d:...] (a conflict), [o_...] (an
+# outline), [k_...] (a calendar). Not a `[[outline:o_...]]` marker, which the app draws, and not [f_...], which it links (web/src/lib/factTokens.ts).
+RAW_CODE = re.compile(r"(?<!\[)\[(?:q:f_[0-9a-f]+|d:[\w.-]+|o_[0-9a-f]+|k_[0-9a-f]+)\](?!\])")
+_QUOTED_FACT = re.compile(r"(?<!\[)\[q:(f_[0-9a-f]+)\](?!\])")  # [q:f_...] names a fact the app can link: it becomes [f_...]
+_SPACE_BEFORE_MARK = re.compile(r"[ \t]+(?=[.,;:!?])")
+_RUN_OF_SPACES = re.compile(r"(?<=\S)[ \t]{2,}")
 _REPEAT = re.compile("|".join(REPEAT_PHRASES))
 _WORD = re.compile(r"[a-z0-9']+")
 CHANGE_TOOLS = frozenset(n for n, t in BY_NAME.items() if t.changes and n not in PLANNING_TOOLS)  # the tools that change something
@@ -68,6 +74,20 @@ def shown(reply: str) -> str:
     """A reply as the user reads it: without its plan's steps (`web/src/lib/planView.ts` planMessage) and its markers (a table, an
     outline card, a source)."""
     return _MARKER.sub(" ", _PLAN.sub("", reply, count=1))
+
+
+def without_raw_codes(reply: str) -> str:
+    """The reply with its internal codes taken out (`RAW_CODE`): [q:f_x] becomes [f_x], which the app links; any other code is removed,
+    and the line it was on loses the double space or the space before a full stop it left. A line with no code is not touched."""
+    if not RAW_CODE.search(reply):
+        return reply
+    lines = []
+    for line in reply.split("\n"):
+        if RAW_CODE.search(line):
+            line = RAW_CODE.sub("", _QUOTED_FACT.sub(r"[\1]", line))
+            line = _RUN_OF_SPACES.sub(" ", _SPACE_BEFORE_MARK.sub("", line)).rstrip()
+        lines.append(line)
+    return "\n".join(lines)
 
 
 def stored_ids(paths: BidPaths) -> set[str]:
@@ -91,7 +111,7 @@ def _unbacked(edits: Sequence[Rec]) -> list[Rec]:
     """An edit that ended "not applied" with no refusal behind it: the reason came from the editing model alone."""
     return [_fault("unbacked_refusal", f"An outline edit was not applied and no tool refused it. The reason given: {text(e, 'why_not') or '(none)'}",
                    instruction=text(e, "instruction"), reason=text(e, "why_not"))
-            for e in edits if e.get("state") == "not applied" and not e.get("refused")]
+            for e in edits if e.get("unbacked") is True]
 
 
 def _raw(reply: str) -> list[Rec]:

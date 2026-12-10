@@ -88,6 +88,9 @@ export function partNumbers(parts: { key: string }[]): Record<string, number> {
   return out;
 }
 
+/** A part's title as the chat's card and the nav list it: its number (`partNumbers`), a dot and the clean title ("13. Financial viability"). */
+export const numberedTitle = (no: number, title: string): string => `${no}. ${cleanTitle(title)}`;
+
 /** Where an item sits, in one word. */
 export type Place = 'parts' | 'whole' | 'group' | 'sending' | 'left' | 'none' | 'notplaced' | 'c-parts' | 'c-whole' | 'c-not';
 

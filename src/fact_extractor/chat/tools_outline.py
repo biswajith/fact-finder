@@ -29,6 +29,9 @@ LEFT_AS_IT_IS = "Your answer leaves the outline as it is, so no new outline was 
 NOTHING_CHANGED = "Nothing in the outline was changed, so no new outline was stored."
 WITHDRAWN = "Instruction {id} is withdrawn: it will not be applied when the outline is made again."
 STAYS = "What it changed stays in this outline until the outline is made again or you say how it should be instead."
+UNBACKED = ("No tool refused it: the reason in why_not is the outline editor's own claim, not a rule of the tools, so do not tell the customer it "
+            "cannot be done or that the buyer must be asked. The edit tools it did not try for this instruction: {tools}. Say plainly that nothing "
+            "stopped it and offer the customer one of them (or edit_outline again, naming the part or parts by number and title).")
 SHOWN = ("id", "words", "source", "state", "reason", "guidance")  # what the model is told of each instruction
 
 
@@ -47,11 +50,12 @@ def conflicts_of(ledger: Ledger, record: Rec) -> list[Rec]:
 
 
 def _summary(record: Rec, closed: Mapping[str, Rec], links: Sequence[Rec]) -> Rec:
-    """What the tools tell the model of an outline: its parts in order with their counts, what was left out or is for sending, the
+    """What the tools tell the model of an outline: its parts in order, each with its number (its place in the list, 1 first, as the
+    customer sees it on the card and the page; "section 13" is the part with number 13) and its key (what the tools take), with their counts, what was left out or is for sending, the
     open questions, the answers, the customer's instructions, the open conflicts that hold an item of it."""
-    parts: list[Json] = [{"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
+    parts: list[Json] = [{"number": n, "key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
                           "returned_as": as_list(strs(p, "returned_as")), "items": len(items(p, "items")), "mentioned": len(items(p, "also")),
-                          "criteria": len(items(p, "criteria"))} for p in recs(record, "parts")]
+                          "criteria": len(items(p, "criteria"))} for n, p in enumerate(recs(record, "parts"), start=1)]
     counts = counts_of(record)
     return {"outline_id": text(record, "id"), "parts": parts, "left_out": counts["left_out"], "sending": counts["sending"],
             "not_placed": counts["not_placed"], "questions": as_list(shown_question(q) for q in open_questions(record, closed)), "answers": as_list(answers_of(record, closed)),
@@ -66,15 +70,21 @@ def _told(ledger: Ledger, record: Rec) -> Rec:
 
 async def outline_tool(ctx: Ctx, a: OutlineArgs) -> Rec:
     """Make the outline, store it, and tell the model its ID, its parts, what was left out, the open questions, the customer's
-    instructions (those of the bid's latest outline, applied again, each with whether it was) and the marker."""
+    instructions (those of the bid's latest outline, applied again, each with whether it was) and the marker. Refused (ToolError) when
+    the bid's latest outline covers the same thing and is not stale, unless `new` is true: it is read, not made again."""
     if ctx.other_calls > 1:  # the calls of the round other than ask_customer, this one included
         raise ToolError(_alone("outline"))
     view = MatrixService(ctx.holder.model).view(ctx.ledger)
     model = InTurnLog(ctx.holder.model, ctx.tlog) if ctx.tlog else ctx.holder.model
     latest = latest_outline(ctx.ledger.bid.paths)
+    about = a.about or WHOLE_RESPONSE
+    if latest is not None and not a.new and text(latest, "about") == about and not changed_since(ctx.ledger, view, latest):
+        raise ToolError(f"the bid already has an up-to-date outline of {about}: {text(latest, 'id')}, with {len(recs(latest, 'parts'))} parts. "
+                        "Read it with get_outline and tell the customer what it holds. Call outline again only with new: true, when the customer "
+                        "asked for a new outline in place of it (or get_outline says it is stale)")
     given = recs(latest, "instructions") if latest is not None else []
     try:
-        record = await make_outline(model, ctx.ledger, view, about=a.about or WHOLE_RESPONSE, watch=_watch(ctx), instructions=given)
+        record = await make_outline(model, ctx.ledger, view, about=about, watch=_watch(ctx), instructions=given)
     except OutlineError as e:
         raise ToolError(str(e)) from e
     return _told(ctx.ledger, store_outline(ctx.ledger.bid.paths, record))
@@ -126,8 +136,8 @@ def _part(record: Rec, key: str, links: Sequence[Rec]) -> Rec:
     (a pass/fail condition's twin) and the open conflicts it is in."""
     part = next((p for p in recs(record, "parts") if text(p, "key") == key), None)
     if part is None:
-        keys = [text(p, "key") for p in recs(record, "parts")]
-        raise ToolError(f"no part {key} in outline {text(record, 'id')}; the parts are: {', '.join(keys)}")
+        shown = [f"{n}. {text(p, 'key')} {text(p, 'title')}" for n, p in enumerate(recs(record, "parts"), start=1)]
+        raise ToolError(f"no part {key} in outline {text(record, 'id')}; the parts are (number. key title): {'; '.join(shown)}")
     placed = set(strs(part, "items") + strs(part, "also") + strs(part, "criteria"))
     held: list[Json] = [{"label": text(i, "label"), "list": text(i, "list"), "text": text(i, "text"), "fact_ids": as_list(strs(i, "fact_ids")),
                          "same_as": text(i, "same_as"), "conflicts": [text(c, "conflict_id") for c in links if text(i, "label") in strs(c, "labels")]}
@@ -184,11 +194,12 @@ async def edit_outline_tool(ctx: Ctx, a: EditOutlineArgs) -> Rec:
     except OutlineError as e:
         raise ToolError(str(e)) from e
     ctx.outline_edits.append(got.edited)
+    unbacked = [UNBACKED.format(tools=", ".join(strs(got.edited, "untried")) or "none")] if got.edited.get("unbacked") is True else []
     if got.record is None:
-        return {**_told(ctx.ledger, record), "edited": got.edited, "changed": False, "said": NOTHING_CHANGED}
+        return {**_told(ctx.ledger, record), "edited": got.edited, "changed": False, "said": " ".join([NOTHING_CHANGED, *unbacked])}
     told = {**_told(ctx.ledger, store_outline(paths, got.record)), "edited": got.edited}
     if a.withdraw is None:
-        return told
+        return {**told, "said": " ".join(unbacked)} if unbacked else told
     return {**told, "said": " ".join([WITHDRAWN.format(id=a.withdraw), *([STAYS] if strs(got.edited, "stays") else [])])}
 
 

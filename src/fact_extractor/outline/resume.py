@@ -106,9 +106,15 @@ async def words_turns(run: Run, d: Draft, finding: str, *, step: str, purpose: s
     on an answered finding is refused, `edits.ask_customer`)."""
     refused = len(d.refusals)
     turns = await repair_turns(run.asker, d, step=step, purpose=purpose, saying=saying)
+    return words_end(d, finding, refused=refused, what=what), turns
+
+
+def words_end(d: Draft, finding: str, *, refused: int, what: str) -> str:
+    """How the finding of the customer's words ended ("fixed" or "left"); OutlineError as `words_turns` says. `refused`: where the
+    refusals of these turns start in `d.refusals`."""
     state = text(d.findings[finding], "state")
     if state in SETTLED:
-        return state, turns
+        return state
     if state == "asked":
         q = next((q for q in d.questions if q.get("finding") == finding), {})
         raise OutlineError(ASKED.format(question=f'it asked: "{text(q, "question")}"'))

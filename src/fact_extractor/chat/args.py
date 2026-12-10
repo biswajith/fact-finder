@@ -151,6 +151,8 @@ OUTLINE_ID = r"^o_[0-9a-f]{10}$"
 
 class OutlineArgs(Args):
     about: Annotated[str | None, Field(description=f"what the outline covers, in the customer's words, {OUTLINE_ABOUT[0]} to {OUTLINE_ABOUT[1]} characters; leave it out for the whole response", min_length=OUTLINE_ABOUT[0], max_length=OUTLINE_ABOUT[1])] = None
+    new: Annotated[bool, Field(description="true only when the customer asked for a new outline in place of the existing one, or the existing one is out of date (get_outline says stale); "
+                                           "otherwise leave it out: when the bid already has an up-to-date outline of the same coverage, outline is refused and get_outline reads it")] = False
 
 
 ANSWER_WORDS = (1, 500)  # the fewest and most characters of the customer's own answer to an outline question
