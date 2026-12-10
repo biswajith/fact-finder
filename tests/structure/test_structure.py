@@ -212,6 +212,13 @@ def test_roman_marker_led_sentences_count_in_sequence():
     assert len(s.lists[0].items) == 3
 
 
+def test_capital_roman_and_double_letter_markers_count_in_sequence():
+    s = only_section([msent("p1.1", "(I) one"), msent("p1.2", "(II) two"), msent("p1.3", "(III) three")])
+    assert len(s.lists[0].items) == 3
+    s = only_section([msent("p1.1", "(z) one"), msent("p1.2", "(aa) two"), msent("p1.3", "(ab) three")])
+    assert len(s.lists[0].items) == 3
+
+
 def test_list_items_and_marker_led_sentences_of_one_scheme_form_one_list():
     s = only_section([item("p1.1", "(a) one"), msent("p1.2", "(b) two"), item("p1.3", "(c) three")])
     assert [i.id for i in s.lists[0].items] == ["p1.1", "p1.2", "p1.3"] and len(s.lists) == 1

@@ -56,12 +56,11 @@ def scheme_of(marker: str, previous: str) -> str:
         return marker  # a bullet or a dash: each its own scheme
     paren = "(" if marker.startswith("(") else ""
     tail = marker[-1]
-    if core.isupper():
-        return f"{paren}A{tail}"
-    roman = _ROMAN.match(core) is not None
-    letters = f"{paren}a{tail}"
+    upper = core.isupper()
+    roman = _ROMAN.match(core.lower()) is not None
+    letters = f"{paren}{'A' if upper else 'a'}{tail}"
     if roman and (len(core) > 1 or previous != letters):
-        return f"{paren}i{tail}"
+        return f"{paren}{'I' if upper else 'i'}{tail}"
     return letters
 
 
@@ -69,14 +68,17 @@ _ROMAN_VALUE = {"i": 1, "v": 5, "x": 10}
 
 
 def _number(marker: str, scheme: str) -> int:
-    """Where a marker counts to: `3.` is 3, `(c)` is 3, `iv.` is 4."""
-    core = marker.strip("().)")
+    """Where a marker counts to: `3.` is 3, `(c)` is 3, `iv.` and `IV.` are 4, `(aa)` is 27."""
+    core = marker.strip("().)").lower()
     if core.isdigit():
         return int(core)
-    if "i" in scheme:
+    if "i" in scheme.lower():
         values = [_ROMAN_VALUE[c] for c in core]
         return sum(-v if i + 1 < len(values) and v < values[i + 1] else v for i, v in enumerate(values))
-    return ord(core.lower()) - 96
+    count = 0
+    for c in core:  # letters count on past z as aa, ab, ...
+        count = count * 26 + ord(c) - 96
+    return count
 
 
 def _counting_marker(u: Unit) -> str:
