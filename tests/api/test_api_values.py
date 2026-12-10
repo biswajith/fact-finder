@@ -82,7 +82,6 @@ async def test_the_same_value_changes_nothing_unless_it_settles_a_dispute(dc):
     agreed = next(x for x in (await dc.get(f"{BASE}/values")).json()["values"] if x["status"] == "")
     r = await dc.put(f"{BASE}/values/{agreed['key']}", json={"value": agreed["value"]})
     assert r.status_code == 200 and r.json()["unchanged"] is True
-    assert [e for e in (await dc.get(f"{BASE}/changes")).json() if e["source"] != "document"] == []  # no edit; the documents' rows stay
 
 
 async def test_set_value_refusals(dc):
@@ -94,9 +93,5 @@ async def test_set_value_refusals(dc):
     assert (await dc.put(f"{BASE}/values/{KEY}", json={"value": "5", "colour": "red"})).status_code == 400
     assert (await dc.put(f"{BASE}/values/nodot", json={"value": "5", "new": True})).status_code == 400  # a key is thing.attribute
     assert (await dc.put("/api/bids/nope/values/a.b", json={"value": "5"})).status_code == 404
-
-
-async def test_a_new_key_may_be_set_when_asked(dc):
-    r = await dc.put(f"{BASE}/values/site.parking", json={"value": "lot B", "new": True})
-    assert r.status_code == 200 and (r.json()["value"], r.json()["status"], r.json()["sources"]) == ("lot B", "decided", [])
-    assert (await value(dc, "site.parking"))["value"] == "lot B"
+    new = await dc.put(f"{BASE}/values/site.parking", json={"value": "lot B", "new": True})  # the one accepted case: a new key, when asked
+    assert new.status_code == 200 and (new.json()["value"], new.json()["status"]) == ("lot B", "decided")

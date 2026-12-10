@@ -139,7 +139,12 @@ def test_a_disputed_key_offers_use_the_documents_and_its_retire_names_no_one_doc
         ("Use the documents", "The documents give more than one value: 2027-01-22 or 2027-01-08. Their own conflict stays open "
                               "to choose between them."),
         ("Keep ours", "2027-01-02"), ("Ask the buyer", "")]
+    [add] = [d for d in k.ledger.document_changes() if d["doc_id"] == "ADD"]  # the addendum replaces nothing: its only news is the correction
+    assert (add["values"], add["replaced"], add["removed"], add["raised"], add["kept"], add["settled"]) == ([], [], [], [], [], [])
+    assert [(x["conflict_id"], x["key"], x["ours"], x["theirs"], x["status"]) for x in add["corrections"]] == [
+        (c["id"], "award.date", "2027-01-02", "2027-01-22", "asked")]
     k.ledger.resolve(c["id"], option=0)
+    assert [x["status"] for x in k.ledger.document_changes()[1]["corrections"]] == ["applied"]
     [retire] = k.entry("retire")
     assert retire["fields"] == {"key": "award.date", "doc_id": "ADD", "label": "the documents"}
     v = k.ledger.state().value("award.date")
