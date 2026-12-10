@@ -19,6 +19,54 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
+## Status: parked on 2026-12-09
+
+The owner parked the plan after stage 2. Nothing below "Not done" is in progress; pick it up from the build order.
+
+Done and pushed (29 commits, `5d2721a` to `879177a`; 4,707 tests green, CI passing):
+
+- Stage 0: all of it (0.1 to 0.6).
+- Stage 1: all of it (1.1 to 1.13).
+- Stage 2: 2.1 to 2.9, 2.12, 2.15. Steps 2.8 and 2.9 are one commit.
+
+Not done:
+
+- 2.10, 2.11 (remove the trial modes): the owner has not answered D1.
+- 2.13 (change notice), 2.14 (routes off the event loop, which needs 2.13): the owner has not chosen D11. The main
+  session recommends option B (one helper plus a scan test) over the hook, because the hook adds triggers that can
+  cost card rewrites.
+- Stages 3, 4, 5 and the "After the owner answers" steps: not started.
+
+What differs from the plan as written, for whoever resumes:
+
+- 2.12 landed before 2.10/2.11, so `read_bid` passes the trial options through `process.Options`. Its signature is
+  `read_bid(bid, ledger, models, *, opts, decisions)` (the function-shape rule limits parameters), and its test is in
+  `tests/bid/test_reading.py`.
+- 2.8 added `Wire.sparse` in `api/wire.py`: a declared field that the stored record lacks is left out of the response,
+  so the JSON did not change. The plain alternative (always send the default, e.g. `relations: []`) changes the JSON;
+  decide it with 14 phase 3 (D-new below).
+- 0.5 also committed two mock data files that an ignore rule had hidden (`web/mock/data/durham/facts.json`,
+  `report.json`).
+- 1.9 left `coerce_numbers_to_str` in place, as its section says.
+- The web sections for the outline (Part D) were written before the M1 and M2 outline commits (`dc52898`, `68f1c41`):
+  re-check their quoted code.
+
+Owed to the owner:
+
+- Prompt wording: the `get_values` description could say an unknown key refuses the call (1.9); item 11 as before.
+- The Matrix page does not show the "still being read" refusal a draft now gets (1.1).
+- The other session's untracked `web/e2e/home-chat.spec.ts` has 5 type errors; CI's typecheck fails once it is
+  committed unless its `chips` helper takes `Page | Locator`.
+- D-new: keep `Wire.sparse`, or send declared fields with their defaults?
+
+Parked idea (owner, 2026-12-09): **which cards a new fact should update**. Today a card is written again only when a
+fact it cites changed, so the notice is already selective for edits; a newly added fact makes no card stale, and a
+newly read document makes every card stale. The idea: after new facts are added, one decision call (batched per quiet
+period) names the cards to write again. To settle before building: the plain version (a "N new facts since this card
+was written" note with a manual refresh, no model call); a wrong "no" leaves a card silently out of date, so pair the
+call with that note; it is new behaviour for the Java port and needs a DECISIONS entry, an eval on more than one bid
+and the owner's go-ahead for model runs. This lives in the card runner, not in step 2.13.
+
 ## Where an item is
 
 | Item | Part | Item | Part |
