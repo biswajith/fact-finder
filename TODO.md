@@ -23,7 +23,7 @@ The work was done on the `rewrite` branch (commits `3e7ebc4` to `c85781a`) and i
 | 4. Keyed values | Done: same-key pairs are no longer sent to the model. Settling rules still unconfirmed | `docs/archive/keyed-values-vs-pairs.md` |
 | 5. Label flip | Analysis done; no prompt changed. Mostly "is it a point", not which category. Decision is yours | `docs/split-votes.md` |
 | 6. Separate layers | Trial removed 2026-12-09 (DECISIONS 8.9). It lost: about 1.9 times the cost, no gain | `docs/archive/split-layers.md` |
-| 7. Structured output | Trial built for LABEL, off by default. No parser deleted: no fewer dropped units, more tokens, looser names | `docs/structured-output.md` |
+| 7. Structured output | Trial removed 2026-12-09 (DECISIONS 8.10). No fewer dropped units, more tokens, looser names | `docs/archive/structured-output.md` |
 | 8. Stray files | Done: placeholder deleted; `docs/deal-graph-proposal.html` archived (2026-12-05); the jpg is not on `main` | below |
 
 Open after the run:
@@ -33,7 +33,7 @@ Open after the run:
 - [x] Line format: 5 to 9% of LABEL lines carry an extra `|` field, and a name in it was lost. Verified on the stored answers and fixed in `c75feee` (`extract/label.py`). Stored bids keep their old names until they are extracted again.
 - [ ] Line format, not fixed: about 2% of LABEL lines have four fields with text and no `=` in the key position (`ID|code||some text`). It may be a name or a broken key; the parser reads it as neither.
 - [ ] Playbooks contradict each other on forms: "one S fact per required form" against "form blanks state no point".
-- [ ] Decide whether to remove the two trial modes that lost (`--layers split` removed 2026-12-09; `--output json` open).
+- [x] Decide whether to remove the two trial modes that lost (`--layers split`, `--output json`): removed 2026-12-09.
 - [ ] Decide whether the app's stored Durham bid in `runs/` is replaced by the live one in `runs-live/`.
 
 ## 1. Run the rewrite against a live model
@@ -118,22 +118,7 @@ Trialled and removed (DECISIONS 8.9).
 
 ## 7. Try structured output in place of the line format
 
-Trialled for LABEL (cd7150c, `--output json`, off by default): no fewer dropped units, more tokens. No parser deleted (`docs/structured-output.md`).
-
-**Why:** a schema with enums removes most parsing, END counting and re-asking.
-Extraction output is about 50k tokens, so the line format saves little money.
-
-- [ ] Trial LABEL with a schema on Durham; count dropped units against the line format.
-- [ ] If it holds, delete in `extract/label.py`: `parse_labels`, `parse_keys`, `parse_mentions`, `_names_of`, `covered`.
-- [ ] Delete in `extract/state.py`: `stated_ids`, `covered`, `parse_statements`.
-- [ ] Delete in `extract/check.py`: `_looks_like_ids`, `split_fields`, `parse_ids_and_note`, `parse_check`.
-- [ ] Delete in `extract/xref.py`: `parse`, `_ref_of`, `Parsed`. Keep the verification rules.
-- [ ] Delete in `extract/calls.py`: `has_end` and the END-line branches in `_what` and `_finish`.
-- [ ] Delete the re-ask path (`_short`, `CallSpec.cover`) only if the schema requires one entry per unit.
-- [ ] Delete the `" | "` to `" ; "` replace in `read/tag.py` `model_text`. Keep `escape` in `read/split.py`.
-- [ ] Check the other line parsers (speakers, classify, summaries, group) for the same change.
-
-Needs item 1. Untested: long structured arrays may drop units more often.
+Trialled and removed (DECISIONS 8.10).
 
 ## 8. Stray files
 

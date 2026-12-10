@@ -8,8 +8,8 @@ document that is not yet read, `speakers` and `classify`.
 from __future__ import annotations
 
 from .calls import CallRecord, CallResult, CallSpec, Executor
-from .config import Config, JsonShape, Output
-from .pipeline import VERSION, Carry, Job, Result, chunk_ids, chunks, extract, version_for
+from .config import Config
+from .pipeline import VERSION, Carry, Job, Result, chunk_ids, chunks, extract
 
-__all__ = ["CallRecord", "CallResult", "CallSpec", "Carry", "Config", "Executor", "Job", "JsonShape", "Output", "Result", "VERSION",
-           "chunk_ids", "chunks", "extract", "version_for"]
+__all__ = ["CallRecord", "CallResult", "CallSpec", "Carry", "Config", "Executor", "Job", "Result", "VERSION",
+           "chunk_ids", "chunks", "extract"]

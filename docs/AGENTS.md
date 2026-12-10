@@ -42,8 +42,6 @@ the round depends on another call's answer. CLASSIFY and WHO are small calls mad
 | CLASSIFY (on upload) | The document's type, issue number and date | Closed line | A proposal the person confirms (`extract/classify.py`) |
 | WHO (calls only) | Who speaks each line of a transcript | One line per line, batches of 80 | Speakers and sides the person confirms (`extract/speakers.py`) |
 
-One trial is off by default: a JSON answer for LABEL (`--output json`; `extract/label_json.py`, `prompts/label-json-parts.md`). It is a command-line switch, not a setting; see docs/structured-output.md.
-
 A missing unit in an answer is asked again (`CallSpec.cover`). The playbook of the document's type (`playbooks/*.md`) supplies
 the codes and rules. The words sent to the model are markdown files: `playbooks/*.md` and `playbooks/shared/` (the frame, the category definitions and the flag tests), and the task texts in `extract/prompts/` (DECISIONS 15.8). The result is stored under `_docs/` keyed by file hash, pipeline version and playbook, and is never
 regenerated.

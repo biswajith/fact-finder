@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import asyncio
 import base64
+import dataclasses
 import inspect
 import json
 import sys
@@ -249,6 +250,18 @@ async def test_the_client_streams_text_and_reads_usage_and_truncation() -> None:
     assert (r.text, r.truncated, pieces) == ("abcd", True, ["ab", "cd"])
     assert (r.usage.input_tokens, r.usage.cached_tokens, r.usage.output_tokens) == (100, 60, 7)
     assert seen["prompt_cache_key"] == "k" and seen["stream"] is True and seen["reasoning_effort"] == "low"
+
+
+async def test_a_request_with_a_schema_asks_for_strict_json_and_one_without_sends_no_format() -> None:
+    seen: dict[str, object] = {}
+    client = OpenAIClient("m", api_key="not-a-key")
+    client.client = _fake_sdk([_chunk("{}")], seen)  # type: ignore[assignment]
+    schema: dict[str, object] = {"type": "object", "properties": {}, "required": [], "additionalProperties": False}
+    await client.complete(dataclasses.replace(REQ, schema=schema), lambda _t: None)
+    assert seen["response_format"] == {"type": "json_schema", "json_schema": {"name": "answer", "schema": schema, "strict": True}}
+    seen.clear()
+    await client.complete(REQ, lambda _t: None)
+    assert "response_format" not in seen
 
 
 async def test_the_client_maps_sdk_errors_to_ours() -> None:

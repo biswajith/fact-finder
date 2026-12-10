@@ -119,8 +119,7 @@ def _pictures(args: argparse.Namespace, settings: Settings) -> PictureReader:
 
 
 def _extract_config(args: argparse.Namespace) -> Config:
-    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref,
-                 output=args.output, json_shape=args.json_shape)
+    cfg = Config(votes=int(args.votes), statements=not args.no_statements, check=not args.no_check, xref=not args.no_xref)
     return dataclasses.replace(cfg, max_parallel=int(args.parallel)) if args.parallel else cfg
 
 
@@ -137,21 +136,21 @@ def run_extract(args: argparse.Namespace, settings: Settings) -> int:
     """Read one file as a bid of one document, store the result, and build the bid's fact list; or show the stored result."""
     from .bid import process
     from .eval.stability import diff
-    from .extract import version_for
+    from .extract import VERSION
     from .store import Layout, ResultKey, ResultStore, version_of
 
     root = _store(args, settings)
     bid, d = _one_document_bid(args, root)
     store = ResultStore(Layout(root))
     previous = store.latest(d.doc_id, d.sha256)
-    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(version_for(_extract_config(args)), load_playbook(d.playbook).key)))
+    found = store.find(ResultKey(d.doc_id, d.sha256, version_of(VERSION, load_playbook(d.playbook).key)))
     if found is not None and not args.refresh:
         facts, report = rec_list(store.document(found, "facts")), store.document(found, "report")
         _write_out(str(args.out), facts, report if isinstance(report, dict) else {}, report_path=args.report)
         print(f"stored result {found.paths.folder} from {found.created}: {len(facts)} facts. No model call. "
               "Use --refresh to extract again.", file=sys.stderr)
         return 0
-    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model,  # the report prices each layer's calls at it
+    opts = process.Options(cfg=_extract_config(args), model=args.model or settings.model,  # the call log prices the calls at it
                            pictures=_pictures(args, settings))
     saved = asyncio.run(process.Reader(bid, providers.reader(settings, args.model), store, opts=opts).extract(d.no, fresh=True))
     facts, report = rec_list(store.document(saved, "facts")), store.document(saved, "report")
@@ -170,13 +169,6 @@ def _provider_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("--provider", choices=PROVIDERS, default=None, help="who serves the model calls (default $FACT_EXTRACTOR_PROVIDER or openai)")
 
 
-def _output_args(p: argparse.ArgumentParser, *, default: str | None) -> None:
-    p.add_argument("--output", choices=("lines", "json"), default=default,
-                   help="lines (default): the LABEL answer is pipe-delimited lines; json: schema-constrained JSON")
-    p.add_argument("--json-shape", choices=("array", "object"), default=None if default is None else "array",
-                   help="json only: array (one entry per unit) or object (one required property per unit ID)")
-
-
 def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("file")
     p.add_argument("--doc-id", default=None, help="defaults to the file name")
@@ -184,7 +176,6 @@ def _extract_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
     _provider_arg(p)
     p.add_argument("--votes", type=int, default=3, help="labelling passes per unit; the majority wins")
-    _output_args(p, default="lines")
     p.add_argument("--store", default=None, help="folder results are kept in and looked up from (default: runs)")
     p.add_argument("--refresh", action="store_true", help="extract again even when this file already has a stored result")
     p.add_argument("--no-statements", action="store_true", help="show every fact in the document's own words")
@@ -326,8 +317,7 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     ledger = Ledger(bid)
     if not settings.has_api_key and not waiting:
         return _settle_bid(bid, ledger, say)
-    opts = process.Options(votes=args.votes, output=args.output, json_shape=args.json_shape,
-                           model=args.model or settings.model, on_step=say)
+    opts = process.Options(votes=args.votes, model=args.model or settings.model, on_step=say)
     decisions = OpenAIDecisionsClient(settings.decisions_model) if settings.has_openai_key else None
     try:
         n, failed = asyncio.run(read_bid(bid, ledger, ProviderModels(settings), opts=opts, decisions=decisions))
@@ -374,7 +364,6 @@ def _bid_show_args(p: argparse.ArgumentParser) -> None:
 def _bid_run_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("bid")
     p.add_argument("--votes", type=int, default=None, help="labelling passes per unit (default: the playbook's)")
-    _output_args(p, default=None)
     p.add_argument("--model", default=None, help="defaults to $FACT_EXTRACTOR_MODEL or the provider's model")
     _provider_arg(p)
     _store_arg(p)

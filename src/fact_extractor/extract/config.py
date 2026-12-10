@@ -3,11 +3,6 @@
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Literal
-
-Output = Literal["lines", "json"]
-JsonShape = Literal["array", "object"]
-
 
 @dataclass(frozen=True)
 class Config:
@@ -23,8 +18,6 @@ class Config:
     rate_limit_retries: int = 5
     backoff_base: float = 1.0
     keys: bool = True  # LABEL also gives a unit that states a value its key and value
-    output: Output = "lines"  # "json": the LABEL answer is schema-constrained JSON, not lines (docs/structured-output.md)
-    json_shape: JsonShape = "array"  # json only: one entry per unit in an array, or one required property per unit ID
     statements: bool = True
     check: bool = True
     xref: bool = True  # the cross-reference call; its facts are checked in code

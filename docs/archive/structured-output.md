@@ -1,3 +1,5 @@
+Archived 2026-12-09: the trial was removed (DECISIONS 8.10); this is the record of the measurement.
+
 # Structured output: the LABEL call as schema-constrained JSON (2026-11-30)
 
 A mode that exists, is off by default, and was measured once on the two test RFPs. Nothing here says it should be adopted.

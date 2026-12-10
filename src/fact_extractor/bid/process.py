@@ -19,8 +19,7 @@ from .. import playbooks
 from ..domain.records import Rec, as_list, items, strs, sub, text
 from ..domain.types import Json
 from ..domain.units import Document, Tagged
-from ..extract import JsonShape, Output, version_for
-from ..extract import Config, Job, Result, speakers
+from ..extract import VERSION, Config, Job, Result, speakers
 from ..extract import extract as extract_facts
 from ..extract import facts as _facts
 from ..extract.pictures import PictureReader, PictureReport
@@ -43,8 +42,6 @@ class Options:
 
     votes: int | None = None
     cfg: Config | None = None
-    output: Output | None = None  # "json": the LABEL answer is schema-constrained JSON (docs/structured-output.md)
-    json_shape: JsonShape | None = None
     on_step: Listener | None = None
     log: CallLog | None = None
     pictures: PictureReader | None = None  # reads each picture unit (DECISIONS 1.15); None (tests) leaves them unread
@@ -57,8 +54,7 @@ def config_for(pb: playbooks.Playbook, opts: Options) -> Config:
     """The extraction settings of one document: the caller's (or the defaults) with the votes the caller asked for, else
     the playbook's."""
     base = opts.cfg or Config(votes=pb.votes)
-    return dataclasses.replace(base, votes=opts.votes or (opts.cfg.votes if opts.cfg else pb.votes),
-                               output=opts.output or base.output, json_shape=opts.json_shape or base.json_shape)
+    return dataclasses.replace(base, votes=opts.votes or (opts.cfg.votes if opts.cfg else pb.votes))
 
 
 # --- the voices and sides of a call ---------------------------------------------------------
@@ -302,7 +298,7 @@ class Reader:
             meta["prompts"] = dict(result.prompts)
         if result.carried_prompts:
             meta["carried_prompts"] = {k: [*v] for k, v in result.carried_prompts.items()}
-        key = ResultKey(d.doc_id, d.sha256, version_of(version_for(config_for(pb, self.opts)), pb.key))
+        key = ResultKey(d.doc_id, d.sha256, version_of(VERSION, pb.key))
         return self.store.save(key, meta=meta, documents=documents, source=(d.file_name, self.bid.data(d)))
 
     async def extract(self, no: int, *, fresh: bool = False) -> StoredResult:
@@ -315,7 +311,7 @@ class Reader:
         if missing:
             raise ValueError(f"document {no} is not ready: {', '.join(missing)}")
         try:
-            key = ResultKey(d.doc_id, d.sha256, version_of(version_for(config_for(pb, self.opts)), pb.key))
+            key = ResultKey(d.doc_id, d.sha256, version_of(VERSION, pb.key))
             found = None if fresh else self.store.find(key)
             if found is None:
                 found = await self._fresh(d, pb)

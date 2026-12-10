@@ -10,7 +10,7 @@ from fact_extractor.bid import breaches, group, pairs, relate
 from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.domain.ids import prompt_hash
 from fact_extractor.eval import annotate
-from fact_extractor.extract import Config, Job, classify, pictures, speakers, xref
+from fact_extractor.extract import Job, classify, pictures, speakers, xref
 from fact_extractor.extract.pipeline import prompt_hashes
 from fact_extractor.summaries import table, writeup
 
@@ -26,8 +26,6 @@ def test_a_prompt_hash_is_twelve_hex_of_its_parts_in_order() -> None:
 def test_an_extraction_records_each_kind_of_call_it_makes() -> None:
     joined = prompt_hashes(RFP, Job("d"))
     assert set(joined) == {"system", "label", "state", "check", "xref"}
-    as_json = prompt_hashes(RFP, Job("d", Config(output="json")))
-    assert as_json["label"] not in (joined["label"], prompt_hashes(RFP, Job("d", Config(output="json", json_shape="object")))["label"])
     call = prompt_hashes(playbooks.load("call-transcript"), Job("d"))
     assert set(call) == {"system", "label", "state"} and call["system"] != joined["system"]
     assert prompt_hashes(RFP, Job("d", known_keys={"other.key": "1"})) == joined  # the bid's own keys do not count

@@ -29,11 +29,6 @@ _NO_LIMIT = 1e9  # the retry policy's own timeout: the executor times only the s
 Cover = Callable[[str, Sequence[str]], int]  # how many of the units an answer covers
 
 
-def ends(spec: CallSpec, text: str) -> bool:
-    """Whether the answer ends as the task asked: with an END line, or, for a JSON answer, with nothing more to write."""
-    return spec.schema is not None or has_end(text)
-
-
 def has_end(text: str) -> bool:
     """The END line every label and statement task asks for as its last line."""
     return any(ln.strip().upper().startswith("END|") for ln in text.splitlines())
@@ -51,7 +46,6 @@ class CallSpec:
     effort: str = "low"
     cover: Cover | None = None  # None: any answer is complete
     system: str | None = None  # a call about something other than the document: its own system prompt, no document
-    schema: dict[str, object] | None = None  # the answer is JSON that follows this schema: it has no END line
 
 
 @dataclass
@@ -164,7 +158,7 @@ class Executor:
         return spec.cover is not None and sent.covered < len(spec.units) and not sent.response.truncated
 
     def _what(self, spec: CallSpec, sent: _Sent) -> str:
-        end = "" if ends(spec, sent.response.text) else ", no END line"
+        end = "" if has_end(sent.response.text) else ", no END line"
         return f"answered {sent.covered} of {len(spec.units)} units{end}"
 
     def _finish(self, spec: CallSpec, rec: CallRecord, sent: _Sent) -> str:
@@ -173,7 +167,7 @@ class Executor:
             if sent.covered < len(spec.units):
                 rec.status = "incomplete"
                 rec.log.append(f"still incomplete after one retry; kept the answer covering {sent.covered} of {len(spec.units)} units")
-            elif not ends(spec, response.text):
+            elif not has_end(response.text):
                 rec.log.append("every unit answered, but no END line")
         if response.truncated:
             rec.status = "partial"
@@ -190,7 +184,7 @@ class Executor:
     def _request(self, spec: CallSpec) -> Request:
         if spec.system is not None:  # a call about the facts, not the document: nothing to cache, nothing to attach
             return Request(spec.system, "", spec.task, spec.effort, spec.max_tokens)
-        return Request(self.system, self.document, spec.task, spec.effort, spec.max_tokens, self.cache_key, spec.schema)
+        return Request(self.system, self.document, spec.task, spec.effort, spec.max_tokens, self.cache_key)
 
     async def _send(self, spec: CallSpec, rec: CallRecord, started: asyncio.Event | None) -> _Sent:
         request = self._request(spec)

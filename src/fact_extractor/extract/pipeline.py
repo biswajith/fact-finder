@@ -13,7 +13,6 @@ shown again, not regenerated.
 from __future__ import annotations
 
 import hashlib
-import json
 import time
 import uuid
 from collections import Counter
@@ -28,13 +27,11 @@ from ..llm import CallLog, LLMClient
 from ..playbooks import Playbook
 from . import facts as _facts
 from . import xref
-from .calls import CallResult, CallSpec, Cover, Executor
+from .calls import CallResult, CallSpec, Executor
 from .check import CHECK_TASK, CheckLine, parse_check
 from .config import Config
 from .label import NO_ANSWER, NOTHING, KeyValue, Label, Names, Voted, label_task, parse_keys, parse_labels, parse_mentions, vote
 from .label import covered as label_covered
-from .label_json import (Shape, covered_json, label_schema, label_task_json, parse_keys_json, parse_labels_json,
-                         parse_mentions_json)
 from .state import covered as state_covered
 from .state import Parsed, parse_statements, state_task
 
@@ -60,7 +57,6 @@ from .state import Parsed, parse_statements, state_task
 #      units do not change. Example flag: a worked example is its own fact, flagged `example`. Keys name the most
 #      specific thing.
 VERSION = "x-9"
-JSON_VERSION = VERSION + "+json-"  # and one made with Config.output == "json", followed by the schema shape
 
 
 @dataclass(frozen=True)
@@ -126,53 +122,29 @@ def chunks(doc: Tagged, size: int) -> list[list[str]]:
     return chunk_ids(doc.anchors, list(doc.anchors), size)
 
 
-def version_for(cfg: Config) -> str:
-    """The extraction version a result made with these settings is stored under."""
-    return JSON_VERSION + cfg.json_shape if cfg.output == "json" else VERSION
-
-
 @dataclass
 class _Plan:
     """The calls of the round, in the order they are sent, and how many of each kind."""
 
     specs: list[CallSpec]
-    layer_parts: list[tuple[str, int, list[str]]]  # (layer, vote number, unit IDs) of each LABEL call
+    label_parts: list[tuple[int, list[str]]]  # (vote number, unit IDs) of each LABEL call
     state_parts: list[list[str]]
     check: bool
     xref: bool
 
 
-@dataclass(frozen=True)
-class _Layer:
-    """One kind of call over the units: its name, how many times it is asked, its task and its coverage check."""
-
-    name: str  # LABEL, KEY, MENTIONS: the purpose and the task's first line
-    votes: int
-    task: Callable[[Sequence[str]], str]
-    cover: Cover
-    schema: Callable[[Sequence[str]], dict[str, object]] | None = None  # JSON output: the schema of a call over these units
+def _label_task(pb: Playbook, job: Job) -> Callable[[Sequence[str]], str]:
+    return lambda ids: label_task(ids, pb, keys=job.cfg.keys, known=job.known_keys)
 
 
-def _layers(pb: Playbook, job: Job) -> list[_Layer]:
-    cfg = job.cfg
-    if cfg.output == "json":  # one call answers the label, the key and the names, as JSON
-        shape = cfg.json_shape
-        return [_Layer("LABEL", cfg.votes, lambda ids: label_task_json(ids, pb, shape, keys=cfg.keys, known=job.known_keys),
-                       lambda text, units: covered_json(text, units, pb, shape=shape),
-                       lambda ids: label_schema(ids, pb, shape, keys=cfg.keys))]
-    return [_Layer("LABEL", cfg.votes, lambda ids: label_task(ids, pb, keys=cfg.keys, known=job.known_keys),
-                   lambda text, units: label_covered(text, units, pb))]
-
-
-def _layer_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> tuple[list[CallSpec], list[tuple[str, int, list[str]]]]:
-    cfg = job.cfg
+def _label_specs(parts: Sequence[Sequence[str]], pb: Playbook, job: Job) -> tuple[list[CallSpec], list[tuple[int, list[str]]]]:
+    cfg, task = job.cfg, _label_task(pb, job)
     specs, wanted = [], []
-    for layer in _layers(pb, job):
-        for vote_no in range(1, layer.votes + 1):
-            for k, ids in enumerate(parts, start=1):
-                specs.append(CallSpec(f"{layer.name}{k}#{vote_no}", layer.name.lower(), layer.task(ids), cfg.label_max_output_tokens,
-                                      tuple(ids), cover=layer.cover, schema=layer.schema(ids) if layer.schema else None))
-                wanted.append((layer.name, vote_no, list(ids)))
+    for vote_no in range(1, cfg.votes + 1):
+        for k, ids in enumerate(parts, start=1):
+            specs.append(CallSpec(f"LABEL{k}#{vote_no}", "label", task(ids), cfg.label_max_output_tokens, tuple(ids),
+                                  cover=lambda text, units: label_covered(text, units, pb)))
+            wanted.append((vote_no, list(ids)))
     return specs, wanted
 
 
@@ -194,9 +166,7 @@ def prompt_hashes(pb: Playbook, job: Job) -> dict[str, str]:
     cfg = job.cfg
     stand_in = Job(job.deal_id, cfg, known_keys=STAND_IN_KEYS)
     out = {"system": prompt_hash(pb.system())}
-    for layer in _layers(pb, stand_in):
-        schema = layer.schema(STAND_IN_IDS) if layer.schema else None
-        out[layer.name.lower()] = prompt_hash(layer.task(STAND_IN_IDS), *([json.dumps(schema)] if schema else []))
+    out["label"] = prompt_hash(_label_task(pb, stand_in)(STAND_IN_IDS))
     if cfg.statements and "STATE" in pb.calls:
         out["state"] = prompt_hash(state_task(STAND_IN_IDS, pb))
     if cfg.check and "CHECK" in pb.calls:
@@ -213,7 +183,7 @@ def _plan(doc: Tagged, pb: Playbook, job: Job) -> _Plan:
     label_parts = chunk_ids(doc.anchors, ids, cfg.units_per_label_call)
     asks_state = cfg.statements and "STATE" in pb.calls
     state_parts = chunk_ids(doc.anchors, ids, cfg.units_per_state_call) if asks_state else []
-    specs, wanted = _layer_specs(label_parts, pb, job)
+    specs, wanted = _label_specs(label_parts, pb, job)
     specs += _state_specs(state_parts, pb, job)
     check = cfg.check and "CHECK" in pb.calls
     cross = cfg.xref and "XREF" in pb.calls
@@ -249,20 +219,14 @@ def _cross_references(doc: Tagged, text: str, asked: bool) -> xref.Result:
         return xref.Result(status="error", error=f"{type(e).__name__}: {e}")
 
 
-def _read_layers(plan: _Plan, results: Sequence[CallResult], *, pb: Playbook, job: Job) -> tuple[
+def _read_labels(plan: _Plan, results: Sequence[CallResult], *, pb: Playbook, job: Job) -> tuple[
         list[dict[str, Label]], list[dict[str, KeyValue]], list[dict[str, Names]]]:
-    """The label, key and name answers of each pass: one LABEL answer holds all three."""
-    cfg = job.cfg
-    passes: list[dict[str, Label]] = [{} for _ in range(cfg.votes)]
-    key_passes: list[dict[str, KeyValue]] = [{} for _ in range(cfg.votes)]
-    mention_passes: list[dict[str, Names]] = [{} for _ in range(cfg.votes)]
-    for (_layer, vote_no, ids), result in zip(plan.layer_parts, results):
-        if cfg.output == "json":
-            shape: Shape = cfg.json_shape
-            passes[vote_no - 1].update(parse_labels_json(result.text, ids, pb, shape=shape))
-            key_passes[vote_no - 1].update(parse_keys_json(result.text, ids, shape=shape))
-            mention_passes[vote_no - 1].update(parse_mentions_json(result.text, ids, shape=shape))
-            continue
+    """The label, key and names of each pass: one LABEL line holds all three."""
+    n = job.cfg.votes
+    passes: list[dict[str, Label]] = [{} for _ in range(n)]
+    key_passes: list[dict[str, KeyValue]] = [{} for _ in range(n)]
+    mention_passes: list[dict[str, Names]] = [{} for _ in range(n)]
+    for (vote_no, ids), result in zip(plan.label_parts, results):
         passes[vote_no - 1].update(parse_labels(result.text, ids, pb))
         key_passes[vote_no - 1].update(parse_keys(result.text, ids))
         mention_passes[vote_no - 1].update(parse_mentions(result.text, ids))
@@ -270,8 +234,8 @@ def _read_layers(plan: _Plan, results: Sequence[CallResult], *, pb: Playbook, jo
 
 
 def _answers(plan: _Plan, results: Sequence[CallResult], doc: Tagged, *, pb: Playbook, job: Job) -> _Answers:
-    n_label, n_state = len(plan.layer_parts), len(plan.state_parts)
-    passes, key_passes, mention_passes = _read_layers(plan, results[:n_label], pb=pb, job=job)
+    n_label, n_state = len(plan.label_parts), len(plan.state_parts)
+    passes, key_passes, mention_passes = _read_labels(plan, results[:n_label], pb=pb, job=job)
     statements: dict[str, str] = {}
     named: dict[str, tuple[str, ...]] = {}
     for ids, result in zip(plan.state_parts, results[n_label:n_label + n_state]):
@@ -321,7 +285,6 @@ def _report(doc: Tagged, pb: Playbook, job: Job, *, run_id: str, facts: Sequence
         "by_category": _counts(str(f["category"]) for f in facts),
         "by_status": _counts(str(f["status"]) for f in facts),
         "votes": job.cfg.votes,
-        **_layers_report(job),
         "units_coded": sum(v.label in pb.codes for v in voted.values()),
         "units_continuing": sum(len(g.ids) - 1 for g in groups),
         "units_without_a_point": sum(v.label in (NOTHING, NO_ANSWER) for v in voted.values()),
@@ -332,12 +295,6 @@ def _report(doc: Tagged, pb: Playbook, job: Job, *, run_id: str, facts: Sequence
         "facts_in_rfp_words": sum(f["text_from"] == "rfp" for f in labelled),
         "playbook": pb.key,
     }
-
-
-def _layers_report(job: Job) -> dict[str, Json]:
-    """Which mode ran, for a JSON run. A default run adds nothing to its report."""
-    cfg = job.cfg
-    return {"output": "json", "json_shape": cfg.json_shape} if cfg.output == "json" else {}
 
 
 def _call_report(ex: Executor, results: Sequence[CallResult], seconds: float) -> dict[str, Json]:

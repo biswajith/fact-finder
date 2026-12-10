@@ -93,8 +93,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval label-review TSV --out SHEET [--result ...] [--show-extractor]` and `eval label-merge TSV SHEET` | Writes the rows a person must decide, and puts the filled sheet back | no |
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
 
-Not in the table: `extract` and `bid run` also take the trial switches `--output {lines,json}` and `--json-shape` (the trial
-lost and is off by default: docs/structured-output.md), and the `eval label-*` commands take `--playbook` and `--doc-id`. `--help` on each command is
+Not in the table: the `eval label-*` commands take `--playbook` and `--doc-id`. `--help` on each command is
 complete. The compliance matrix has no command: it is drafted from the web app.
 
 `uv run python scripts/rebuild_bid.py` makes the Durham and Ulster bids again from `examples/multi-doc` (it spends tokens).
@@ -200,7 +199,7 @@ the key unset.
 | [docs/unit-labels.md](docs/unit-labels.md) | The unit label set: sampling, annotating, reviewing, scoring |
 | [docs/live-run-2026-11-30.md](docs/live-run-2026-11-30.md) | The first live run after the rewrite: recall, cost, time, stability |
 | [docs/compliance-matrix-proposal.md](docs/compliance-matrix-proposal.md) | The compliance matrix: design, reference set, model runs |
-| [docs/split-votes.md](docs/split-votes.md), [structured-output.md](docs/structured-output.md) | Trials and analyses from the design review |
+| [docs/split-votes.md](docs/split-votes.md) | Analysis from the design review |
 | [docs/archive/](docs/archive/) | Plans that were built or dropped, and docs about the code before the rewrite; each says where the current description is |
 | [docs/mocks/pictures/](docs/mocks/pictures/) | The approved mocks of pictures and tables in the app |
 | [examples/multi-doc/KEY.md](examples/multi-doc/KEY.md) | The made-up call and notes for Ulster and Durham, and what they plant |

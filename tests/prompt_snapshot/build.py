@@ -26,7 +26,7 @@ from fact_extractor.chat.history import cache_key
 from fact_extractor.chat.judge import Judge
 from fact_extractor.domain.units import Document, Tagged, Unit
 from fact_extractor.eval import annotate
-from fact_extractor.extract import classify, label, label_json, pictures, speakers, state, xref
+from fact_extractor.extract import classify, label, pictures, speakers, state, xref
 from fact_extractor.extract.check import CHECK_TASK
 from fact_extractor.llm import Request, Scripted
 from fact_extractor.matrix import blocks as m_blocks
@@ -65,10 +65,6 @@ def _reading(out: dict[str, str]) -> None:
         out[f"label/{pb.name}.keys"] = label.label_task(IDS, pb)
         out[f"label/{pb.name}.known"] = label.label_task(IDS, pb, known=KNOWN)
         out[f"label/{pb.name}.nokeys"] = label.label_task(IDS, pb, keys=False)
-        for shape in ("array", "object"):
-            out[f"label/{pb.name}.json-{shape}"] = label_json.label_task_json(IDS, pb, shape, known=KNOWN)
-            out[f"label/{pb.name}.json-{shape}.nokeys"] = label_json.label_task_json(IDS, pb, shape, keys=False)
-            out[f"label/{pb.name}.json-{shape}.schema"] = _json(label_json.label_schema(IDS, pb, shape))
         out[f"state/{pb.name}"] = state.state_task(IDS, pb)
     out["label/mention-rules"] = label.mention_rules()
     out["check/task"] = CHECK_TASK
@@ -309,8 +305,7 @@ def _hashes(out: dict[str, str]) -> None:
 
     rows: dict[str, object] = {}
     for pb in playbooks.all():
-        for mode, cfg in (("joined", Config()), ("json", Config(output="json"))):
-            rows[f"extract.{pb.name}.{mode}"] = prompt_hashes(pb, Job("d", cfg))
+        rows[f"extract.{pb.name}"] = prompt_hashes(pb, Job("d", Config()))
         rows[f"relate.{pb.name}"] = relate.relate_prompt(pb.relations or relate.ALL_KINDS)
         rows[f"annotate.{pb.name}"] = annotate.annotate_prompt(pb)
     rows.update({
