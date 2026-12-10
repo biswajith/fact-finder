@@ -1,6 +1,7 @@
 """The bid routes: status, list, create, read, change and delete a bid; the customer, due date, team and precedence; and that
 a bid ID that is not one is refused before it makes a path. Offline: the models are scripted."""
 
+import asyncio
 import json
 import threading
 from dataclasses import replace
@@ -8,6 +9,7 @@ from dataclasses import replace
 import pytest
 from apikit import client
 from apikit_bids import NOTES, make_app, upload, wait_job
+from briefkit import read_bid
 
 from fact_extractor.bid.jobs import Outcome
 from fact_extractor.domain.categories import CATEGORIES
@@ -257,3 +259,28 @@ async def test_a_bid_id_of_the_longest_length_is_still_a_bid(c):
     assert (await c.get(f"/api/bids/{name}")).status_code == 200
     assert (await c.get(f"/api/bids/{name}x")).status_code == 404  # one more than the check allows
 
+
+
+async def test_the_bids_list_does_not_hold_up_other_requests_while_a_bid_is_locked(root):
+    bid = read_bid(root, conflict=True)
+    held, release, state = threading.Event(), threading.Event(), {"released": False}
+
+    def hold_the_lock():
+        with bid.lock:
+            held.set()
+            release.wait(1.0)
+            state["released"] = True
+
+    thread = threading.Thread(target=hold_the_lock)
+    thread.start()
+    async with client(make_app(root)) as c:
+        await asyncio.to_thread(held.wait, 2)
+        listing = asyncio.create_task(c.get("/api/bids"))
+        await asyncio.sleep(0)
+        r = await c.get("/api/status")
+        answered_while_held = not state["released"]
+        release.set()
+        done = await listing
+    thread.join(2)
+    assert r.status_code == 200 and answered_while_held  # status answered while the lock was still held
+    assert done.status_code == 200 and done.json()[0]["open_conflicts"] == 1

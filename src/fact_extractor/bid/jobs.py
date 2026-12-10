@@ -17,6 +17,9 @@ from ..domain.types import Json
 from .steps import Listener, StepEvent
 
 
+KEEP_FINISHED = 3600.0  # seconds a finished job is still answered (the page asks every second until it ends)
+
+
 class JobFailed(Exception):
     """Work that ends without a result for a reason the user should read as it is written."""
 
@@ -54,15 +57,23 @@ Work = Callable[[Listener], Outcome]  # takes the step listener
 class Jobs:
     """The jobs of every bid, and the thread that runs each bid's queue."""
 
-    def __init__(self) -> None:
+    def __init__(self, *, keep: float = KEEP_FINISHED) -> None:
         self._jobs: dict[str, Job] = {}
         self._queues: dict[str, queue.Queue[tuple[Job, Work]]] = {}
         self._lock = threading.Lock()
+        self._keep = keep
+
+    def _forget_old(self) -> None:
+        """Drop the jobs that ended more than `keep` seconds ago; called under the lock. A running job is never dropped."""
+        cut = time.monotonic() - self._keep
+        for job_id in [j.id for j in self._jobs.values() if j.ended is not None and j.ended < cut]:
+            del self._jobs[job_id]
 
     def submit(self, bid_id: str, work: Work) -> str:
         """Queue `work` behind the running jobs of the bid; returns the job's ID."""
         job = Job(secrets.token_hex(8), bid_id)
         with self._lock:
+            self._forget_old()
             self._jobs[job.id] = job
             waiting = bid_id in self._queues
             q = self._queues.setdefault(bid_id, queue.Queue())

@@ -3,6 +3,8 @@ already worded; and undo of the edits."""
 
 from __future__ import annotations
 
+import asyncio
+
 from fastapi import APIRouter
 
 from ..chat.bidrecord import switch_due
@@ -29,11 +31,12 @@ async def list_changes(bid: BidDep, ledger: LedgerDep) -> list[ChangeView]:
 @router.post("/api/bids/{bid}/changes/{change_id}/undo")
 async def undo(bid: BidDep, ledger: LedgerDep, svc: Svc, *, change_id: str) -> Ok:
     if change_id == DUE_ID:
-        switch_due(ledger)
+        await asyncio.to_thread(switch_due, ledger)
         svc.changed(ledger)
         return Ok()
     if change_id.startswith(DOC_PREFIX):
         raise BadRequest("what a document changed cannot be undone as a whole; reject a link on the fact instead")
-    ledger.undo(change_id, source="ui", on_overview=lambda record: arrange_ops.undo(bid, record))  # a stale move: Conflict, 409
+    # a stale move: Conflict, 409. The thread does the file work; the notice below stays on the loop (the card runner needs it)
+    await asyncio.to_thread(ledger.undo, change_id, source="ui", on_overview=lambda record: arrange_ops.undo(bid, record))
     svc.changed(ledger)
     return Ok()

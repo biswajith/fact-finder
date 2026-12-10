@@ -66,9 +66,14 @@ def summary_of(svc: Services, row: Rec) -> BidSummary:
                                       "status_line": _status_line(svc, bid, row, reading=reading, conflicts=conflicts)})
 
 
+def summaries(svc: Services) -> list[BidSummary]:
+    """Every bid's line on the Bids list. Reads every ledger, each under its bid's lock: run it off the event loop."""
+    return [summary_of(svc, row) for row in list_bids(svc.layout)]
+
+
 @router.get("/api/bids")
 async def list_all(svc: Svc) -> list[BidSummary]:
-    return [summary_of(svc, row) for row in list_bids(svc.layout)]
+    return await asyncio.to_thread(summaries, svc)
 
 
 @router.post("/api/bids")

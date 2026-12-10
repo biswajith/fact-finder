@@ -6,6 +6,7 @@ bids due within two weeks and bids being read now. A line says where it leads: t
 
 from __future__ import annotations
 
+import asyncio
 from datetime import date, datetime, timedelta, timezone
 
 from fastapi import APIRouter, Query
@@ -106,4 +107,4 @@ async def briefing_route(svc: Svc, since: str | None = Query(default=None)) -> l
     start = now - timedelta(days=DAYS) if since is None else parse_time(since)
     if start is None:
         raise BadRequest("since must be a date and time, for example 2026-12-01T09:00:00Z")
-    return briefing(svc, start, now)
+    return await asyncio.to_thread(briefing, svc, start, now)

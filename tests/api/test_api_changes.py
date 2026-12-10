@@ -1,7 +1,11 @@
 """The changes feed (what the team and the chat changed on top of the built bid) and undo."""
 
+import threading
+
 import pytest
 from apikit import client
+
+from fact_extractor.ledger import Ledger
 
 BID = "/api/bids/b1"
 
@@ -75,6 +79,23 @@ async def test_undo_errors(c):
     assert r.status_code == 404 and r.json() == {"detail": "no correction c_nope"}
     assert (await c.post(f"{BID}/changes/undo/undo")).status_code == 404
     assert (await c.get(f"{BID}/changes")).json() == []
+
+
+async def test_an_undo_runs_off_the_loop_and_the_card_runner_is_told_on_the_loop(c, app, monkeypatch):
+    ran_on_loop, told = [], []
+    undo = Ledger.undo
+
+    def watched(self, *args, **kw):
+        ran_on_loop.append(threading.current_thread() is threading.main_thread())
+        return undo(self, *args, **kw)
+
+    await c.patch(f"{BID}/facts/f_b1", json={"text": "one"})
+    cid = (await c.get(f"{BID}/changes")).json()[0]["id"]
+    monkeypatch.setattr(Ledger, "undo", watched)
+    monkeypatch.setattr(app.state.services.cards, "notify_change", lambda bid: told.append((bid.bid_id, threading.current_thread() is threading.main_thread())))
+    assert (await c.post(f"{BID}/changes/{cid}/undo")).json() == {"ok": True}
+    assert ran_on_loop == [False]  # the write ran in a worker thread
+    assert told == [("b1", True)]  # and the card runner was told once, on the loop, after it
 
 
 async def test_undo_takes_no_body_and_a_get_is_no_undo(c):

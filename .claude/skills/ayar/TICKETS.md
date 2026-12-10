@@ -222,7 +222,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
      Wait. A first step "queue waiting" means an earlier job of the bid is running; jobs run one at a time
-     (`src/fact_extractor/bid/jobs.py:70-71` `an earlier job of this bid is running`; D 7.26): **BY DESIGN** (E27).
+     (`src/fact_extractor/bid/jobs.py:81-82` `an earlier job of this bid is running`; D 7.26): **BY DESIGN** (E27).
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message

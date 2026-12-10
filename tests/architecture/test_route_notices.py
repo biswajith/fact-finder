@@ -47,13 +47,13 @@ def _is_route(fn: ast.FunctionDef | ast.AsyncFunctionDef) -> bool:
 
 
 def _mentions(fn: ast.FunctionDef | ast.AsyncFunctionDef, methods: set[str]) -> list[str]:
-    """The writers the function names: `ledger.<writer>(...)`, `ledger.<writer>` handed to a thread, or a helper called."""
+    """The writers the function names: `ledger.<writer>(...)`, `ledger.<writer>` handed to a thread, or a helper called or handed to a thread."""
     found = []
     for n in ast.walk(fn):
         if isinstance(n, ast.Attribute) and n.attr in methods and isinstance(n.value, ast.Name) and n.value.id == "ledger":
             found.append(n.attr)
-        elif isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id in HELPERS:
-            found.append(n.func.id)
+        elif isinstance(n, ast.Name) and n.id in HELPERS:  # called, or handed to `asyncio.to_thread`
+            found.append(n.id)
     return found
 
 
