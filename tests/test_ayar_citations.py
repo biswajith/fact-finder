@@ -4,7 +4,7 @@ A pointer that has drifted misleads, so every one is checked here:
 
 - a code citation is written `` `path:line` `text` `` (or `path:first-last`): `text` must be on those lines of `path`;
 - `D 7.3` must be entry 3 of section 7 of `docs/DECISIONS.md`;
-- every expected behaviour (E1 to E30) names a source, and every tree and test ticket the skill's router names exists.
+- every expected behaviour (E1 to E39) names a source, and every tree and test ticket the skill's router names exists.
 
 When a citation fails, read the code again before fixing the number: the behaviour may have changed with it.
 """
@@ -80,7 +80,7 @@ def test_a_decision_cited_exists(name: str) -> None:
 
 def test_every_expected_behaviour_names_a_source() -> None:
     rows = {m[1]: m[0] for m in re.finditer(r"^\| (E\d+) \|.*$", _read("EXPECTED.md"), re.M)}
-    assert list(rows) == [f"E{n}" for n in range(1, 33)]
+    assert list(rows) == [f"E{n}" for n in range(1, 40)]
     for key, row in rows.items():
         assert DECISION.search(row) or CITATION.search(row), f"{key} has no DECISIONS entry and no code citation"
 
@@ -93,7 +93,7 @@ def test_every_expected_behaviour_a_tree_names_exists() -> None:
 
 def test_the_router_and_the_trees_agree() -> None:
     trees = re.findall(r"^## (T\d+) ", _read("TICKETS.md"), re.M)
-    assert trees == [f"T{n}" for n in range(1, 12)]
+    assert trees == [f"T{n}" for n in range(1, 13)]
     assert set(re.findall(r"\| (T\d+) \|", _read("SKILL.md"))) == set(trees)
 
 

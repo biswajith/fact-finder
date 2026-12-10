@@ -175,6 +175,77 @@ Facts the team added are asked about, once the bid is quiet, in `cards/_new_fact
 [ -f "$B/cards/_new_facts.jsonl" ] && jq -c '{at, facts, cards, queued, error}' "$B/cards/_new_facts.jsonl"
 ```
 
+## The outline: `chat/outlines/<id>.json`
+
+An outline is made by the chat's `outline` tool (a bid manager's "make the outline of the response") and kept as one record per
+outline, `o_<ten hex digits>.json`, beside the chat's tables, charts and calendars. The ID comes from the record's own
+content (`src/fact_extractor/outline/stored.py:61` `def latest_outline` picks the bid's latest: the latest `created`, then the longer
+`answered_from` chain). A change in words, an answer to a question or a withdrawal stores a new outline and leaves the old one;
+`o_<id>.closed.json` holds the questions answered with no change (no new outline is stored for those). A bid that was never given an
+outline has no `chat/outlines/` folder, and the commands print nothing. What each field means is in `docs/outline-how-it-works.md`
+section 8.1.
+
+```bash
+OL=$B/chat/outlines
+ls "$OL" 2>/dev/null || echo "no outline was made"
+ls "$OL"/o_??????????.json >/dev/null 2>&1 && jq -c '{id, created, version, about, answered_from, parts: (.parts | length), questions: (.questions | length), instructions: (.instructions | length)}' "$OL"/o_??????????.json
+O=$(ls "$OL"/o_??????????.json 2>/dev/null | head -1 || true)     # put the outline's own file here: the latest is the one with the latest `created`
+[ -n "$O" ] && jq -r -s 'max_by(.created) | .id' "$OL"/o_??????????.json                                                       # the bid's latest outline
+[ -n "$O" ] && jq '{id, version, created, model, about, built_from, answered_from, due, prescribed: {answer: .prescribed.answer, parts: .prescribed.parts, problems: .prescribed.problems}, totals}' "$O"
+[ -n "$O" ] && jq -c '.parts[] | {key, title, buyer_title, kind, proposed, from, group, items: (.items | length), also: (.also | length), returned_as, guidance, split: .plan.split.decision, subsections: (.plan.split.subsections | length), plan_faults}' "$O"
+LABEL=R12
+[ -n "$O" ] && jq -c --arg l "$LABEL" '.items[] | select(.label == $l) | {label, list, text: .text[:100], heading, main, places, where, status, reason, same_as, fact_ids}' "$O"
+[ -n "$O" ] && jq -c --arg l "$LABEL" '{before: .repair.before.placements[$l], after: .repair.after.placements[$l]}' "$O"      # where the first draft put it, and where the check left it
+[ -n "$O" ] && jq -c '.items[] | select(.where | IN("left_out", "no_response", "sending", "not_criteria", "not_placed")) | {label, where, status, reason, text: .text[:80]}' "$O"
+[ -n "$O" ] && jq -c '.repair | {turns, parts_before, parts_after, places_added, places_removed, items_moved}' "$O"
+[ -n "$O" ] && jq -c '.repair.findings[] | {id, check, state, parts, labels, what: .what[:110]}' "$O"
+[ -n "$O" ] && jq -c '.repair.changes[] | {turn, tool, finding, did: .did[:110], reason: .reason[:90]}' "$O"
+[ -n "$O" ] && jq -c '.repair.refusals[] | {turn, tool: .call.tool, finding: .call.finding, message: .message[:140]}' "$O"
+[ -n "$O" ] && jq -c '.repair.review_dropped[]? | {part, why: .why[:120]}' "$O"
+[ -n "$O" ] && jq -c '.instructions[] | {id, source, words, at, state, reason, did, guidance, withdrawn_at}' "$O"
+[ -n "$O" ] && jq -c '.questions[] | {finding, question, options: [.options[] | {key, text, change}]}' "$O"
+[ -n "$O" ] && jq -c '.answers[] | {finding, option, answer, state, changed}' "$O"
+CLOSED=${O%.json}.closed.json
+[ -n "$O" ] && { [ -f "$CLOSED" ] && jq . "$CLOSED" || echo "no question was closed with no change"; }
+[ -n "$O" ] && jq -c '{faults: [.faults[] | {step, fault: .fault[:120]}], calls}' "$O"
+[ -n "$O" ] && jq -r '.markdown' "$O" | head -40
+true
+```
+
+- `where` says what became of an item: `in_parts` (a part answers it), `group`, `whole`, `left_out` (conduct rules), `sending`
+  (packaging and sending), `no_response` (it asks nothing), `not_criteria` (an evaluation statement that scores nothing),
+  `not_placed`. `main` is the one part that answers an item in full; `places` holds it and the parts that only mention it.
+- `repair.findings[].check` is K1 to K6 (code), M1 to M4 (model) or I (the customer's instruction); `state` is open, fixed,
+  asked, left or not settled. Each change has the `finding` it was made for, so the whole story of an item is: its
+  `repair.before` placement, the `changes` and `refusals` that name it, then its `repair.after` placement.
+- `markdown` is the text the customer downloads as `outline.md` (the open conflicts are added to it when it is served).
+  An instruction's `guidance` names the part, group or "whole" its words guide; the part's `guidance` lists the instruction IDs.
+- A part's `plan` may be null or hold `plan_faults`: the plan step asked twice and what is still wrong stays there. The
+  record also keeps the faults of every other step in `faults` (`step`, `fault`; "first pass: ..." is what was wrong the first
+  time and was then put right) and the number of calls by step in `calls`.
+- `built_from` is a fingerprint of the bid's items, their places, the buyer's parts and the due date. **Whether the outline is out of
+  date is not on disk**: it is worked out when it is read (`src/fact_extractor/outline/gather.py:259` `def changed_since`). Ask a
+  running server, below.
+
+The same from a running server, which also tells whether the outline is out of date and whether it can be changed in words:
+
+```bash server
+curl -s "$API/api/bids/$BID/outline" | jq '{id, created, stale, editable, answerable}'     # 404: no outline was made
+curl -s "$API/api/bids/$BID/chat/outlines/OUTLINE_ID" | jq '{id, latest, answerable, parts: (.parts | length)}'
+curl -s "$API/api/bids/$BID/chat/outlines/OUTLINE_ID/outline.md" | head -20
+```
+
+An outline is made and changed only as a step of a chat turn, so what the customer said and what the tool answered are in the
+chat's log (`outline`, `get_outline`, `answer_outline`, `edit_outline`), with the faults code flagged for the turn:
+
+```bash
+SESSION=$(jq -r '.session_id' "$B/chat/current.json" 2>/dev/null || true)
+C=$B/chat/$SESSION.jsonl
+[ -f "$C" ] && jq -c 'select(.event == "tool" and (.name | IN("outline", "get_outline", "answer_outline", "edit_outline"))) | {at, turn_id, name, ok, args, summary: (.summary | tostring | .[:200])}' "$C"
+[ -f "$C" ] && jq -c 'select(.event == "fault" and .kind == "unbacked_refusal")' "$C"
+true
+```
+
 ## The chat: `chat/<session>.jsonl`, `chat/current.json`
 
 One file per conversation. Lines with `"event": "message"` are the conversation; the others are the turn log.

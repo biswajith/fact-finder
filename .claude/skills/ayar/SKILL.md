@@ -1,6 +1,6 @@
 ---
 name: ayar
-description: Ayar, the diagnostic guide for fact-extractor support tickets. Load when someone writes "Ayar, ..." or brings a ticket from a bid manager or bid writer - a fact is missing or wrong, a wrong date or value on the Overview, a conflict that makes no sense or was missed, the chat changed something or keeps asking for approval, it cost too much, a reading is stuck or failed, an upload was refused or a document won't extract, a summary is out of date or "Not verified", two runs differ, a bid or page image has disappeared. Walks the evidence on disk to a verdict (APP, NOT APP, BY DESIGN, UNCLEAR) and a handoff for the ticket.
+description: Ayar, the diagnostic guide for fact-extractor support tickets. Load when someone writes "Ayar, ..." or brings a ticket from a bid manager or bid writer - a fact is missing or wrong, a wrong date or value on the Overview, a conflict that makes no sense or was missed, the chat changed something or keeps asking for approval, it cost too much, a reading is stuck or failed, an upload was refused or a document won't extract, a summary is out of date or "Not verified", the response outline is wrong or an instruction was not applied, two runs differ, a bid or page image has disappeared. Walks the evidence on disk to a verdict (APP, NOT APP, BY DESIGN, UNCLEAR) and a handoff for the ticket.
 ---
 
 # Ayar
@@ -12,8 +12,8 @@ Files in this folder. Read each one only when you need it.
 
 | File | Read it when |
 | --- | --- |
-| `TICKETS.md` | you know the ticket class: one decision tree per class, T1 to T11 |
-| `EXPECTED.md` | before you say "by design": E1 to E32, each with its source |
+| `TICKETS.md` | you know the ticket class: one decision tree per class, T1 to T12 |
+| `EXPECTED.md` | before you say "by design": E1 to E39, each with its source |
 | `EVIDENCE.md` | you need the command that reads an artifact |
 | `HANDOFF.md` | you have a verdict: the handoff template |
 | `env.sh`, `state.py` | helpers for the commands (EVIDENCE.md explains them) |
@@ -51,6 +51,7 @@ These come before any step.
    - `bid speakers`: with speakers not confirmed it rewrites the manifest and, with a key, calls the model
      (`src/fact_extractor/cli.py:256-260` `if not doc.speakers_confirmed`). Read the speakers from `bid.json` instead;
    - `eval chat` without `--list`, `eval label-annotate`;
+   - making or changing an outline (the chat's `outline`, `edit_outline`, `answer_outline`: about 45 model calls to make one);
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`
@@ -132,6 +133,7 @@ Each artifact and what it settles. The commands are in `EVIDENCE.md`. The layout
 | Bid answers | `_bids/<bid>/answers/groups.json`, `pairs.json` | GROUP's raw answers; the pair check's probabilities and `skipped` |
 | Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` |
 | Cards | `_bids/<bid>/widgets.json`, `written.<card>`; `cards/<card>.jsonl` | per card: `answer`, `cited`, `unchecked`, `hash`, `inputs`, `reason`, `finished_at`, `error`, `cost`; the card's own log of its turn; cards a bid added are under `cards` (title, prompt) |
+| Outline | `_bids/<bid>/chat/outlines/<id>.json`, `<id>.closed.json` | the parts, every item's main place and places, what the check and repair changed or refused (`repair`), the customer's questions, answers and instructions, `faults`, `calls`, `built_from` (the fingerprint that says it is out of date) |
 | Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `fault` (what code flagged in the turn, EVIDENCE.md), `turn_end`, each with `session_id`, `turn_id`, `seq` |
 | Effective state | `state.py`, or the GET routes | the build with the ledger replayed: is a card stale, the current value of a key, every open conflict |
 | Jobs | memory only: `GET /api/jobs/{job}` | the steps of a reading. Lost when the server stops |
@@ -151,6 +153,7 @@ Pick the tree by what the user says. Then open `TICKETS.md` at that tree.
 | a reading is stuck, "still extracting", failed, interrupted | T7 |
 | an upload was refused, "it won't let me extract", not ready | T8 |
 | a card is out of date, "not verified", a card error | T9 |
+| the response outline: a part missing or in the wrong place, an item under the wrong part or nowhere, "out of date", my instruction was not applied, the repair changed something, the outline will not build | T12 |
 | two runs gave different facts | T10 |
 | a bid disappeared, a page image is blank | T11 |
 
@@ -191,6 +194,7 @@ When a tree ends UNCLEAR, one of these is usually why. Name it in the handoff.
 | G7 | A scanned page is caught late or never: upload accepts any PDF with pages | T1, T7 |
 | G8 | No history of card writes: only the latest `finished_at` and `error` (the card's log keeps its last turn) | T9 |
 | G9 | The Durham test bid (the committed fixture in `tests/fixtures/golden/`) was converted once from an older layout and is stored in the current one (`version: converted/...`), its RFP upload is not in it, and none of its cards was ever written (`state cards` gives `not written` for all eight). (The test tickets in `tickets/` put the PDF back, and K12 writes a fresh Key dates card) | all tests |
+| G10 | Whether an outline is out of date is not stored: it is worked out when the outline is read, from the bid as it is now. Offline there is only `built_from`, a fingerprint, with nothing to compare it to. An unbacked "not applied" (no tool refused the instruction) is flagged in the chat log and the tool's result, not in the record | T12 |
 
 ## 9. The handoff
 

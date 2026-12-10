@@ -288,10 +288,9 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    (`src/fact_extractor/chat/card_runner.py:217-220` `def queue_after_read`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`finished_at` is the
      time of that failed run), and there is no history of writes (G8).
-   - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:
-     up to 5 backoffs for a rate limit, one retry for an error
-     (`src/fact_extractor/llm/retry.py:48-52` `rate limited too many times`). The waits and the provider's request ID
-     are not logged (G4). The user writes the card again later.
+   - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The chat client does
+     not retry (`src/fact_extractor/llm/retry.py:1-2` `the chat, the completions`): a card runs on it, so one provider
+     error fails the card. The waits and the provider's request ID are not logged (G4). The user writes the card again later.
    - "OPENAI_API_KEY is not set": **NOT APP: deployment.**
    - Anything else: **APP.** Owner: `chat` (the card runner).
 3. **Stale, no `error`, not queued or running.** No write ran. Find the change that made it stale: a ledger entry with `at`
@@ -345,3 +344,147 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    - The file is there and is a PDF: 404 "no page N" means the fact cites a page the PDF does not have: **APP.** Owner: `api`.
    - **The Durham test bid has this:** `bid.json` names the RFP's PDF, which is not in the fixture's `files/` (G9). The same
      PDF is at the repository root.
+
+## T12 "The outline is wrong"
+
+The response outline is the writing plan the chat's `outline` tool makes from the bid: the parts of the response in order, the
+requirements, pass/fail conditions and evaluation statements placed in them, what was left out and why, and the customer's
+instructions. It is a stored record, `chat/outlines/<id>.json` (EVIDENCE.md, "The outline"; how it works:
+`docs/outline-how-it-works.md`). The tickets look like this: "a part is missing", "R12 is under the wrong part", "R40 is
+nowhere", "the outline is out of date", "my instruction was not applied", "it changed something I did not ask for", "the
+outline will not build".
+
+The outline's steps are model judgements, each checked strictly by code, and none has votes to read. They have been run on a
+model only a few times and never measured (E30 applies in spirit): never defend a model's placement as by design. A wrong
+placement that the buyer's own words support is **NOT APP: the document**; one they do not support is **APP**.
+
+Changes made after the first draft are all in `repair`: an answer, a change in words or a withdrawal adds its changes and
+refusals to the same lists, `repair.before` stays the first draft and `repair.after` is the outline as it stands.
+
+1. **Which outline?** List the bid's outlines and take the latest (EVIDENCE.md). The latest is the one with the latest `created`
+   (`src/fact_extractor/outline/stored.py:61` `def latest_outline`). An answer, a change in words or a withdrawal stores a new
+   outline and leaves the old one.
+   - The user looked at an older outline (a card in an earlier chat message, an old ID): compare its `created` with the latest's.
+     The chat says "outline X was replaced by Y". **BY DESIGN** (E35). Look at the latest.
+   - No `chat/outlines/` folder: no outline was made, or `DELETE /api/bids/{bid}/outline` removed them all
+     (`src/fact_extractor/outline/stored.py:93` `def clear_outlines`; not logged, G6). **NOT APP: user action**, **UNCLEAR** on who.
+     If the chat log has a failed `outline` call, go to step 8.
+   - Is it out of date? The record keeps `built_from`, a fingerprint of the bid's items, their places, the buyer's parts and the due
+     date (`src/fact_extractor/outline/gather.py:244` `def fingerprint`). Nothing on disk says whether it still matches: ask a
+     running server (`GET /api/bids/{bid}/outline`, `stale`; `src/fact_extractor/api/outlines.py:99` `stale = changed_since`).
+     With no server it is **UNCLEAR** (gap G10), unless the ledger or `bid.json` shows a change after `created`.
+2. **An item is missing, or "a requirement is nowhere".** The outline's items are the matrix's rows plus the buyer's current facts of
+   category R, S, E, G and X that no row holds (`src/fact_extractor/outline/lists.py:3-4` `that no row holds`). Find the item by its
+   label or its words (EVIDENCE.md) and read `where` and `status`.
+   - No such item: the fact is not on the lists. A fact that is deleted (ledger `op: delete`), replaced, flagged `example`, or from a
+     call or deal notes (level 2 or later) is never an item (`src/fact_extractor/outline/lists.py:29` `def current_facts`), and a row the
+     team excluded in the matrix is not one either: **BY DESIGN** when it is so (E39), **NOT APP: user action** for a deletion. If the
+     fact itself is missing, go to **T1**. If its document was added after the outline was made, it is step 1 (out of date).
+   - `where` is `left_out`, `sending`, `no_response` or `not_criteria`, with a `reason`: the item was placed outside the parts and the
+     reason is the model's. Nothing disappears silently: the page and the download list it under its own heading. Read the reason and the
+     buyer's words. A conduct rule left out, or a rule about how to package and send: **NOT APP: the document**, and the customer can
+     ask for the item to be put in a part (step 6). An item that asks the writer to produce or prove something but sits in `left_out` or
+     `sending`: **APP: placing quality**. Owner: `outline`.
+   - `where` is `not_placed`: the model gave no answer for it, even when asked again (`faults` names the step): **APP**. Owner: `outline`.
+3. **An item or a part is in the wrong place** ("R12 is under the wrong part", "it is mentioned in five parts"). `main` is the one part
+   that answers an item in full, `places` the parts that also mention it. A mention elsewhere is allowed when the buyer's words say
+   the item is also answered or confirmed there, or the part is a form that records it.
+   - Read `repair.before` and `repair.after` for the label, then the `changes` and `refusals` that name it (EVIDENCE.md). No change
+     names it, so the first draft put it there: the placing step's answer.
+   - A change moved it: read the finding's `what`, the change's `reason` and its `buyer_words`. K1 to K6 are code checks and M1 to M4 the
+     model's review (step 10).
+   - The change belongs to a finding of check I (an instruction's ID, I1, I2, ...): the customer asked for it (step 6). **NOT APP: user
+     action.** Quote the instruction's words and `at`.
+   - The buyer's words behind the placement are ambiguous or contradict each other (read the unit): **NOT APP: the document**. They are
+     clear and the placement disagrees: **APP: placing or repair quality**. Owner: `outline`. A quote is checked only to exist in the
+     buyer's documents, not to justify the move.
+   - A broken outline: a `main` that is not one of the item's `places`, an item at "whole" and also in a part, a part key twice. The code
+     checks stop the run on these (`src/fact_extractor/outline/draft.py:45` `EDIT_TOOLS` lists the tools they guard): **APP: code**.
+   - The compliance matrix puts the item elsewhere (`answers/matrix.json`, the item's `heading`): the outline takes the matrix as a hint
+     only, so a difference is not a fault by itself.
+4. **A part is missing or extra.** Read the parts (`key`, `title`, `buyer_title`, `proposed`, `from`, `kind`).
+   - The part is there under another title: a buyer's part renamed in words keeps the buyer's own title as `buyer_title`, and the writer
+     sees `title`. Find the instruction in `instructions`: **NOT APP: user action** (E36).
+   - A heading of the buyer's documents is never a proposed part: when the buyer prescribes an outline, it is the outline, and only
+     sub-sections are added inside its parts (`src/fact_extractor/outline/shaping.py:334` `def check_structure`). A buyer's heading that is
+     "missing" is a sub-section of the part it sits in, or a file the part is returned as: read the part's `plan.split` and `returned_as`.
+     **BY DESIGN** (E36).
+   - The buyer prescribes a part and the outline lacks it: read `prescribed.found` (the P labels the reading found, with the buyer's
+     words) against the parts' `from`. In `found` but in no part's `from`, `returned_as` or `not_parts`: the structure check should have
+     refused it: **APP: code**. Not in `found`: the reading did not see it: go to **T1** for its unit. The model finds the parts only
+     when the reading has none (`prescribed.answer`).
+   - A proposed part nobody asked for (`proposed: true`, `from: []`): the model added it for items that fit no buyer's part. Read the
+     findings K1 (it sits between the buyer's parts), K2 (nothing is placed in it), K5 and K6 (it draws on sections the buyer's parts
+     cover). One that is still there after the repair, with its finding "left" or "not settled": **APP: repair**; quote the reason.
+   - A part was merged, removed or moved: `repair.changes` with `tool` `merge_parts`, `remove_part`, `move_part`, `set_returned_as`:
+     read it as in step 3.
+   - Two outlines of one bid have different parts: the first draft varies between runs (outline-how-it-works, section 7, fault 5, not
+     planned to fix because the repair stage is meant to absorb it). By itself it is not a fault. **APP (known weak area)** only when the
+     later one is worse in a way the buyer's text settles. Say it was not measured.
+5. **A part's plan is wrong or incomplete** ("it does not say what to write", "the sub-sections lost an item"). Read the part's `plan`
+   (`must_show`, `items`, `split`) and `plan_faults`. A plan is asked twice and what is still wrong is kept in `plan_faults` (for
+   example "lost in split": `src/fact_extractor/outline/planning.py:100` `lost in split`). `plan_faults` set: **APP: plan quality**,
+   with the fault text as the evidence. A plan that is null: no answer, **APP** or **NOT APP: provider**; `faults` and `calls` for the
+   step say which. A clean plan the user dislikes is not a fault: the customer can say how it should read ("in the executive summary,
+   lead with the go-live date"; step 6).
+6. **"My instruction was not applied", "it came back", "I withdrew it but it is still there".** Read `instructions` (`state`, `reason`,
+   `did`, `guidance`, `withdrawn_at`) and the chat's `tool` events for `edit_outline` and `answer_outline`. Every instruction ever given is
+   kept, withdrawn ones included.
+   - `applied`: its change is in `repair.changes` and in `did`. If the user does not see it, check which outline they look at (step 1). A
+     newer instruction may have undone it: at the moment of an edit nothing stops that, and only the order on a remake protects the older
+     one (outline-how-it-works, section 8.3, "Open points"). Say it is a known open point. **UNCLEAR** about intent. Owner: `outline`.
+   - `not applied`, with a `reason`: look for the tool refusal behind it in `repair.refusals` (`call.finding` is the instruction's ID).
+     - A tool refused it (a buyer's part cannot be removed, the title exists, the item is not at that place, a quote is not in the buyer's
+       documents): **NOT APP: the request** cannot be carried out as worded, and the reason says what to ask instead. Splitting a part,
+       removing a buyer's part and an exact undo cannot be done yet: **BY DESIGN** (E37).
+     - No refusal, and the chat log has a `fault` event `unbacked_refusal` (`src/fact_extractor/chat/faults.py:7` `unbacked_refusal`), or
+       the `edit_outline` result says `unbacked`: the agent gave up with no tool refusing it. The app sent it back once with the tools it
+       had not tried and flagged what stayed (`src/fact_extractor/outline/edit.py:163` `def unbacked`). **APP: edit agent**, a model
+       judgement with no check behind it. The customer can say it again more exactly. Owner: `outline`. The flag is in the chat log and
+       the tool's result only: the record shows an ordinary "not applied".
+   - `withdrawn`: it is not applied again and its guidance stops, but what it changed stays in this outline until the outline is made
+     again or the customer says how it should be instead (`src/fact_extractor/outline/instructions.py:41-43` `What it changed stays`):
+     **BY DESIGN** (E34).
+   - After a remake an instruction is `not applied` with "the outline asks you about it: ..." or "it could not be applied again: ...": the
+     outline's own repair ran first, then each instruction was handed back, oldest first. None is dropped without a word. The customer
+     can withdraw it or say what they want now: **BY DESIGN** (E37).
+   - An instruction is missing from the latest outline but is in an older one: the latest was not made from that older one
+     (`answered_from`), or the outlines were deleted. **NOT APP: user action** for a delete.
+7. **"My answer or my change did nothing" / "the chat said nothing changed".** An answer or an edit that changes nothing stores no new outline and
+   keeps no instruction: the chat says so (`src/fact_extractor/outline/stored.py:83` `def close_question`). **BY DESIGN** (E33). A closed
+   question is in `o_<id>.closed.json` and listed among the answers; a second answer gets "was already answered"
+   (`src/fact_extractor/outline/answer.py:107` `was already answered`). An answer whose change was refused ("the change of option 1 could not be
+   applied"): nothing is stored. **BY DESIGN** when the bid changed in between (E35), **APP: repair** when it did not.
+8. **"The outline will not build" / an error from the chat.** Read the chat's `tool` events for `outline` (`ok: false`; `summary` is the
+   error) and the turn's `turn_end`.
+   - "the bid already has an up-to-date outline of ...": the chat refuses to make it again unless the customer asked for a new one
+     (`src/fact_extractor/chat/tools_outline.py:82` `the bid already has an up-to-date`): **BY DESIGN** (E38). The customer says "make it
+     again": the chat calls it with `new: true`.
+   - "Nothing can be changed while you plan": making an outline is a change and runs only as a step of the plan the customer sees. The
+     chat should have put it in the plan: **APP: chat**. Go to **T5** for the turn.
+   - "the outline could not be made: ..." (`src/fact_extractor/outline/run.py:97` `the outline could not be made`): the structure answer
+     failed its checks twice; nothing was stored. The problems after it say which. **APP: structure step.** A provider error or an empty
+     answer is **NOT APP: provider**; the outline's calls run on the chat client and are not retried (T9).
+   - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:356` `counts do not add up`): **APP: code**.
+   - "an internal fact is in a prompt" (`src/fact_extractor/outline/asking.py:81` `an internal fact is in a prompt`): code found a fact from a
+     call or deal notes about to reach a model and stopped the run, as designed (D 9.46). That is why it will not build: **APP**, a fact of
+     our own got into what the outline reads. Name the fact from the message. For an edit in words, the same guard refuses words that quote
+     such a fact ("say it again without the quote"): **BY DESIGN**.
+   - "OPENAI_API_KEY is not set": **NOT APP: deployment.**
+   - The chat said it made the outline and no `outline` call is in the log: **APP: chat**. Go to **T5**.
+9. **"The outline is out of date" after a new document or a change.** The fingerprint covers the items, their places, the buyer's parts and
+   the due date. A new document that changes any of them, an edited or deleted fact, a matrix decision or the due date set by the team makes
+   the outline stale; a change that touches none of them does not. The outline does not rewrite itself: the page says it is out of date, an
+   answer or a change in words is refused, and making it again applies the customer's instructions again (D 9.46, D 9.49). **BY DESIGN**
+   (E35). If the server says `stale` right after a fresh outline and the user changed nothing, **APP: outline** (the fingerprint moved:
+   compare the items and the due date with `built_from`). If a new outline was made and the page shows the old one, it is step 1.
+10. **"The repair changed something I did not ask for."** Every change has its finding and reason in `repair.changes`, every refused call in
+    `repair.refusals`, and the text of the outline lists them under "What was checked and changed" (`markdown`). K1 to K6 are code checks:
+    a proposed part between the buyer's parts, a proposed part with nothing in it, an item sitting only in parts other than the buyer's words
+    name, something to send back that has no part, two proposed parts that draw on the same buyer sections (K5), and a proposed part whose items all come from sections a buyer's part already covers (K6). M1 to M4
+    are the model's review: two parts that are the same thing, a part that is the form another part is answered in, an item missing a place,
+    an item that does not belong. A change its finding and the buyer's words support: **BY DESIGN** (E36). A change they do not support:
+    **APP: repair**. A finding that ends "left" or "not settled" with a reason, or a question "asked", is the app saying the documents do not
+    settle it: not a fault.
+
+A fix to the placing, the structure or the repair is a general rule with no wording from the test documents (D 0.4, D 0.5): say so in the handoff.
