@@ -5,6 +5,7 @@ import { Link } from 'react-router';
 import { factsLink } from '../lib/factsView';
 import { conflictLink } from '../lib/outlineView';
 import { conflictText, typeName, whereLine, type Entry } from '../lib/outlinePageView';
+import { useRestoreFocus } from '../ui/useRestoreFocus';
 import { PlaceLink } from './Chips';
 import { useO } from './ctx';
 import styles from './outline.module.css';
@@ -54,6 +55,7 @@ function Detail({ e }: { e: Entry }) {
 export function Drawer() {
   const { item, openItem, index } = useO();
   const box = useRef<HTMLElement>(null);
+  useRestoreFocus(item !== null);
   useEffect(() => {
     if (!item) return;
     const key = (e: KeyboardEvent) => { if (e.key === 'Escape') openItem(null); };
