@@ -22,7 +22,7 @@ from ..domain.types import Json
 from ..store import read_json_or, write_json
 from ..store.layout import BidPaths
 from ..summaries.check import readable, sources_of
-from ..text import clip, missing_values
+from ..text import clip, missing_values, spans
 from .args import CHART_KINDS, ChartArgs, ChartPointArgs, ChartTaskArgs
 from .errors import ToolError
 from .offsets import OFFSET_NEEDED, TIME_AFTER, cannot_count, later, number_text, offset_text, whole
@@ -78,6 +78,13 @@ def _point(c: _Check, p: ChartPointArgs, seen: set[tuple[str, str]]) -> None:
     c.keep({"label": p.label, "value": p.value, "series": series, "fact_ids": [*p.fact_ids]})
 
 
+def _stated_dates(c: _Check, t: ChartTaskArgs) -> str:
+    """The dates of a task that a fact must hold: both, except for a "week of" span, which states its first day only (its
+    last, the Friday, is counted by code)."""
+    week = any(s.week and (s.start, s.end) == (t.start, t.end) for text_ in c.texts(t.fact_ids) for s in spans(text_))
+    return t.start or "" if week else f"{t.start} {t.end or ''}"
+
+
 def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
     """A task the facts give dates for: drawn, or why not."""
     if not t.start:
@@ -87,7 +94,7 @@ def _dated(c: _Check, t: ChartTaskArgs) -> tuple[Rec | None, str]:
         return None, "a date is not written YYYY-MM-DD"
     if end is not None and end < start:
         return None, "it ends before it starts"
-    why = c.why(f"{t.start} {t.end or ''}", t.fact_ids)
+    why = c.why(_stated_dates(c, t), t.fact_ids)
     if why:
         if any(TIME_AFTER.search(s) for s in c.texts(t.fact_ids)):
             why = ("its facts give it as a time after another task, not a date: give after (that task's name), offset and "

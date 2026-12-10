@@ -1509,6 +1509,11 @@ export interface components {
             /** Date */
             date: string;
             /**
+             * End
+             * @default
+             */
+            end: string;
+            /**
              * Estimated
              * @default false
              */
@@ -3878,6 +3883,11 @@ export interface components {
             date: string;
             /** Doc No */
             doc_no: number;
+            /**
+             * End
+             * @default
+             */
+            end: string;
             /** Fact Id */
             fact_id: string;
             /** Internal */

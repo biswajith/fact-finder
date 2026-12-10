@@ -5,6 +5,21 @@ const ev = (date: string, name = date) => ({ date, name });
 const inMonthDates = (g: ReturnType<typeof monthGrids>[number]) => g.weeks.flat().filter((d) => d.inMonth).map((d) => d.date);
 
 describe('monthGrids', () => {
+  it('shows an event over several days on each of them, across a month boundary', () => {
+    const grids = monthGrids([{ date: '2026-03-30', end: '2026-04-02', name: 'Interviews' }, ev('2026-04-20')]);
+    expect(grids.map((g) => g.key)).toEqual(['2026-03', '2026-04']);
+    const on = (g: (typeof grids)[number]) => g.weeks.flat().filter((d) => d.inMonth && d.events.some((e) => e.name === 'Interviews')).map((d) => d.date);
+    expect(on(grids[0])).toEqual(['2026-03-30', '2026-03-31']);
+    expect(on(grids[1])).toEqual(['2026-04-01', '2026-04-02']);
+  });
+
+  it('shows an event whose end is missing, empty, invalid or before its date on its own day only', () => {
+    for (const end of [undefined, '', 'soon', '2026-03-01']) {
+      const [g] = monthGrids([{ date: '2026-03-10', end, name: 'E' }]);
+      expect(g.weeks.flat().flatMap((d) => d.events)).toHaveLength(1);
+    }
+  });
+
   it('has no grid for no events', () => expect(monthGrids([])).toEqual([]));
 
   it('leaves out undated and invalid events', () => {

@@ -524,6 +524,7 @@ class ChartView(Wire):
 class CalendarEventView(Wire):
     name: str
     date: str  # YYYY-MM-DD
+    end: str = ""  # the last day of a span of days; empty for one day; calendars stored before this have none
     label: str  # "Thu 24 Jun 2027"
     time: str  # "14:00", as the fact states it; empty for an all-day event
     fact_id: str
@@ -1088,6 +1089,7 @@ class ChangeView(Open):
 class TimelineRowView(Wire):
     fact_id: str
     date: str
+    end: str = ""  # the last day of a span, YYYY-MM-DD; empty for a single day
     label: str
     time: str
     text: str

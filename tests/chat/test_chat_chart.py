@@ -14,6 +14,8 @@ FACTS = [
     fact("f_u1", "S", "The service has 1,200 users in 2025", [cite("p1.1", 1, "1,200 users in 2025.")]),
     fact("f_u2", "S", "Users grow to 2.5k in 2026", [cite("p1.2", 1, "Around 2.5k users in 2026.")]),
     fact("f_p1", "D", "Discovery runs from 2026-01-05 to 2026-02-27", [cite("p2.1", 2, "Discovery: 5 January to 27 February 2026.")]),
+    fact("f_r1", "D", "Oral presentations are March 9–13, 2026", [cite("p3.1", 3, "Orals: March 9-13, 2026.")]),
+    fact("f_r2", "D", "Interviews are the week of Wednesday March 11, 2026", [cite("p3.2", 3, "Interviews: week of March 11, 2026.")]),
     fact("f_p2", "D", "Go-live is 1 June 2026", [cite("p2.2", 2, "Go-live: 1 June 2026.")]),
 ]
 
@@ -187,3 +189,21 @@ async def test_a_task_with_no_date_and_a_task_with_a_bad_date_get_their_own_reas
         f"Nothing: {no_start}",
         "Written out June 10, 2024: a date is not written YYYY-MM-DD",
         "Written end 2024-06-10 to June 10, 2024: a date is not written YYYY-MM-DD"]
+
+
+async def test_a_task_over_a_span_a_fact_states_is_kept_and_a_day_inside_it_is_not(tmp_path):
+    ledger = make_ledger(tmp_path, FACTS)
+    got = await use(ctx_of(ledger, summaries()), "chart", kind="gantt", title="Plan", tasks=[
+        {"task": "Orals", "start": "2026-03-09", "end": "2026-03-13", "fact_ids": ["f_r1"]},
+        {"task": "Interviews", "start": "2026-03-11", "end": "2026-03-13", "fact_ids": ["f_r2"]},
+        {"task": "Interviews long", "start": "2026-03-11", "end": "2026-03-17", "fact_ids": ["f_r2"]},
+        {"task": "Mid-week", "start": "2026-03-11", "fact_ids": ["f_r1"]},
+        {"task": "Orals to the 12th", "start": "2026-03-09", "end": "2026-03-12", "fact_ids": ["f_r1"]},
+    ])
+    stored = stored_chart(ledger.bid.paths, got["chart_id"])
+    assert [(t["task"], t["start"], t["end"]) for t in stored["tasks"]] == [
+        ("Orals", "2026-03-09", "2026-03-13"), ("Interviews", "2026-03-11", "2026-03-13")]
+    assert got["dropped"] == [
+        "Interviews long 2026-03-11 to 2026-03-17: 2026-03-17 is not in the facts it cites",
+        "Mid-week 2026-03-11: 2026-03-11 is not in the facts it cites",
+        "Orals to the 12th 2026-03-09 to 2026-03-12: 2026-03-12 is not in the facts it cites"]

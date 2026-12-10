@@ -244,7 +244,7 @@ def test_timeline_rows_come_from_the_stored_text_in_time_order():
     assert (a["date"], a["label"], a["time"], a["replaced"]) == ("2027-06-24", "Thu 24 Jun 2027", "14:00", True)
     assert (b["doc_no"], b["internal"], a["doc_no"], a["internal"]) == (2, True, 0, False)
     assert (u["date"], u["label"], u["time"]) == ("", "", "")
-    assert set(b) == {"fact_id", "date", "label", "time", "text", "stated_label", "page", "replaced", "doc_no",
+    assert set(b) == {"fact_id", "date", "end", "label", "time", "text", "stated_label", "page", "replaced", "doc_no",
                       "internal"}
     assert b["stated_label"] == ""  # no value_now: the row's date is the fact's own
 
@@ -273,9 +273,28 @@ def test_timeline_of_nothing_and_of_an_uncited_fact():
 
 
 def test_when_reads_the_first_date_and_a_time_only_for_a_single_date():
-    assert listing.when("Due 2027-03-05 at 14:00") == ("2027-03-05", "Fri 5 Mar 2027", "14:00")
-    assert listing.when("Between 2027-03-05 and 2027-03-09 at 14:00")[2] == ""
-    assert listing.when("no date here") == ("", "", "")
+    assert listing.when("Due 2027-03-05 at 14:00") == ("2027-03-05", "", "Fri 5 Mar 2027", "14:00")
+    assert listing.when("Between 2027-03-05 and 2027-03-09 at 14:00") == ("2027-03-05", "2027-03-09", "Fri 5 – Tue 9 Mar 2027", "")
+    assert listing.when("no date here") == ("", "", "", "")
+
+
+@pytest.mark.parametrize(("text", "end", "label"), [
+    ("Orals March 9–13, 2026", "2026-03-13", "Mon 9 – Fri 13 Mar 2026"),
+    ("Interviews 30 March – 3 April 2026", "2026-04-03", "Mon 30 Mar – Fri 3 Apr 2026"),
+    ("Holiday December 28 – January 3, 2027", "2027-01-03", "Mon 28 Dec 2026 – Sun 3 Jan 2027"),
+    ("Orals the week of March 9, 2026", "2026-03-13", "Week of Mon 9 Mar 2026"),
+    ("Orals the week of Wednesday March 11, 2026", "2026-03-13", "Week of Wed 11 Mar 2026"),
+    ("Orals w/c March 14, 2026", "2026-03-20", "Week of Sat 14 Mar 2026"),
+    ("Orals w/c March 13, 2026", "2026-03-13", "Week of Fri 13 Mar 2026"),
+])
+def test_a_span_is_dated_by_its_first_day_and_labelled_as_a_span(text, end, label):
+    (row,) = listing.timeline(normalize([fact("D", text, fact_id="f_s")]))
+    assert (row["end"], row["label"], row["time"]) == (end, label, "")
+
+
+def test_a_span_row_sorts_by_its_first_day_and_a_single_day_has_no_end():
+    rows = listing.timeline(normalize([fact("D", "Due 2026-03-11", fact_id="f_a"), fact("D", "Orals March 9–13, 2026", fact_id="f_b")]))
+    assert [(r["fact_id"], r["end"]) for r in rows] == [("f_b", "2026-03-13"), ("f_a", "")]
 
 
 # --- the CSV ----------------------------------------------------------------------------------------------------

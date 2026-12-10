@@ -49,3 +49,21 @@ test('the Download calendar link downloads an .ics file with the events the list
   expect(ics).toMatch(/^DTSTART:20240524T140000\r?$/m); // Questions due, shown as Fri 24 May 2024, 14:00
   expect(ics).not.toContain('VALARM');
 });
+
+test('an event over several days is listed with its span and shown on every day of it in the month grid, across a month end', async ({ page, request }) => {
+  await resetChat(request, 'durham');
+  // The calendar the server stored, plus one event over 30 May to 3 June 2024: what the server sends for a fact that names a span of days.
+  await page.route(/\/api\/bids\/durham\/chat\/calendars\/k_[0-9a-f]{10}$/, async (route) => {
+    const res = await route.fetch();
+    const calendar = await res.json();
+    calendar.events.push({ name: 'Interviews', date: '2024-05-30', end: '2024-06-03', label: 'Thu 30 May – Mon 3 Jun 2024', time: '', fact_id: calendar.events[0].fact_id, text: 'Interviews 30 May to 3 June 2024.', page: '1' });
+    await route.fulfill({ response: res, json: calendar });
+  });
+  const chat = await askChat(page, ASK);
+
+  const calendar = chat.getByRole('figure', { name: 'Calendar: Procurement dates' });
+  await expect(calendar.getByRole('listitem').filter({ hasText: 'Interviews' })).toHaveText(/^Thu 30 May – Mon 3 Jun 2024\s*Interviews/);
+  await calendar.getByRole('radio', { name: 'Month' }).click();
+  await expect(calendar.getByRole('table', { name: 'May 2024' }).getByRole('cell', { name: /Interviews/ })).toHaveText([/^30\s*Interviews/, /^31\s*Interviews/]);
+  await expect(calendar.getByRole('table', { name: 'June 2024' }).getByRole('cell', { name: /Interviews/ })).toHaveText([/^1\s*Interviews/, /^2\s*Interviews/, /^3\s*Interviews/]);
+});

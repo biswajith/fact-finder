@@ -2,7 +2,7 @@
 
 An event without a time is an all-day event. One with a time is a floating local time (no zone, no `Z`): documents rarely
 state a zone, and a zone we guessed would be a wrong hour. It has no end, as a deadline is a moment and no length is stated
-(DECISIONS 9.45). No reminders.
+(DECISIONS 9.45). An event over a span of days is all-day from its first to its last day. No reminders.
 """
 
 from __future__ import annotations
@@ -47,6 +47,7 @@ def _stamp(created: str) -> str:
 
 def _event(calendar_id: str, stamp: str, e: Rec) -> list[str]:
     day = date.fromisoformat(text(e, "date"))
+    last = date.fromisoformat(text(e, "end") or text(e, "date"))
     time = text(e, "time")
     fact_id = text(e, "fact_id")
     estimated = bool(e.get("estimated"))
@@ -58,7 +59,7 @@ def _event(calendar_id: str, stamp: str, e: Rec) -> list[str]:
     if time:
         lines.append(f"DTSTART:{day:%Y%m%d}T{time.replace(':', '')}00")
     else:
-        lines += [f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{day + timedelta(days=1):%Y%m%d}"]
+        lines += [f"DTSTART;VALUE=DATE:{day:%Y%m%d}", f"DTEND;VALUE=DATE:{last + timedelta(days=1):%Y%m%d}"]
     return [*lines, "END:VEVENT"]
 
 

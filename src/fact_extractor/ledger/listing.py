@@ -10,10 +10,11 @@ import io
 import re
 from collections.abc import Sequence
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import date
 
 from ..domain.categories import CATEGORIES
 from ..domain.records import Rec, items, number, page_labels, recs, strs, sub, text
+from ..text import Span, spans
 from ..text import when as _when
 from .records import doc_places, document_order
 
@@ -154,34 +155,57 @@ def with_computed(r: Rec) -> Rec:
 # --- timeline -----------------------------------------------------------------------------------
 
 
-def when(sentence: str) -> tuple[str, str, str]:
-    """The first calendar date a text names as (YYYY-MM-DD, "Thu 24 Jun 2027", time "14:00"); all empty when it names none.
-    A time is given only when the text names a single date."""
-    day, time = _when(sentence)
-    if not day:
-        return "", "", ""
-    d = datetime.strptime(day, "%Y-%m-%d")
-    return day, f"{d:%a} {d.day} {d:%b %Y}", time
+def _short(d: date) -> str:
+    return f"{d:%a} {d.day} {d:%b %Y}"
+
+
+def label(start: str, end: str = "", week: bool = False) -> str:
+    """How a day or span of days reads: "Thu 24 Jun 2027", "Mon 9 – Fri 13 Mar 2026", "Mon 30 Mar – Fri 3 Apr 2026",
+    "Mon 28 Dec 2026 – Sun 3 Jan 2027", "Week of Mon 9 Mar 2026"."""
+    first = date.fromisoformat(start)
+    if week:
+        return f"Week of {_short(first)}"
+    if not end:
+        return _short(first)
+    last = date.fromisoformat(end)
+    if first.year != last.year:
+        return f"{_short(first)} – {_short(last)}"
+    if first.month != last.month:
+        return f"{first:%a} {first.day} {first:%b} – {last:%a} {last.day} {last:%b %Y}"
+    return f"{first:%a} {first.day} – {last:%a} {last.day} {last:%b %Y}"
+
+
+def span_label(s: Span) -> str:
+    return label(s.start, s.end, s.week)
+
+
+def when(sentence: str) -> tuple[str, str, str, str]:
+    """The first day or span of days a text names as (YYYY-MM-DD, its last day or "", "Thu 24 Jun 2027", time "14:00"); all
+    empty when it names none. A time is given only when the text names a single date."""
+    found = spans(sentence)
+    if not found:
+        return "", "", "", ""
+    return found[0].start, found[0].end, span_label(found[0]), _when(sentence)[1]
 
 
 def timeline(records: Sequence[Rec]) -> list[Rec]:
-    """The chosen facts as timeline rows, dated ones in time order, then the undated ones in the order given. A date and time
-    are read from the fact's stored text, never supplied by the caller. A fact whose keyed value the bid team has changed
+    """The chosen facts as timeline rows, dated ones in time order, then the undated ones in the order given. A date, the last day of a span
+    ("" when none) and a time are read from the fact's stored text, never supplied by the caller. A fact whose keyed value the bid team has changed
     (`value_now`) is dated by the current value when that names a date: `stated_label` is then the date its own text states
     ("" if none, and when the row's date is the fact's own). The text stays the fact's own."""
     rows: list[Rec] = []
     for r in records:
-        day, label, time = when(text(r, "text"))
+        day, end, name, time = when(text(r, "text"))
         stated = ""
         now = sub(r, "value_now")
         if now:
-            d, lab, t = when(text(now, "value"))
+            d, e, lab, t = when(text(now, "value"))
             if d:
-                stated = label
-                day, label, time = d, lab, t
+                stated = name
+                day, end, name, time = d, e, lab, t
         cites = recs(r, "citations")
         rows.append({
-            "fact_id": text(r, "fact_id"), "date": day, "label": label, "time": time, "text": text(r, "text"),
+            "fact_id": text(r, "fact_id"), "date": day, "end": end, "label": name, "time": time, "text": text(r, "text"),
             "stated_label": stated,
             "page": page_labels(r), "replaced": "replaced" in items(r, "flags"),
             "doc_no": number(r, "doc_no") or (number(cites[0], "doc_no") if cites else 0),
@@ -229,5 +253,5 @@ def to_csv(records: Sequence[Rec]) -> bytes:
 
 
 __all__ = ["BID_COLUMNS", "CSV_COLUMNS", "Filters", "Item", "affects_bid", "csv_row", "external_view", "filtered",
-           "in_view", "is_post_award", "is_split", "keeps", "make_items", "page_labels", "timeline", "to_csv",
+           "in_view", "is_post_award", "is_split", "keeps", "label", "make_items", "page_labels", "span_label", "timeline", "to_csv",
            "when", "with_computed"]

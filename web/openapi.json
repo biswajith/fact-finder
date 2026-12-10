@@ -553,6 +553,11 @@
             "title": "Date",
             "type": "string"
           },
+          "end": {
+            "default": "",
+            "title": "End",
+            "type": "string"
+          },
           "estimated": {
             "default": false,
             "title": "Estimated",
@@ -6424,6 +6429,11 @@
           "doc_no": {
             "title": "Doc No",
             "type": "integer"
+          },
+          "end": {
+            "default": "",
+            "title": "End",
+            "type": "string"
           },
           "fact_id": {
             "title": "Fact Id",
