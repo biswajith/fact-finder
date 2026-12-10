@@ -224,6 +224,8 @@ def _state(values: list[dict[str, str]]) -> SimpleNamespace:
 def _chat(out: dict[str, str]) -> None:
     out["chat/system-prompt"] = prompt.system_prompt()
     out["chat/cache-key"] = cache_key(FIXED_FOLDER)
+    out["chat/compose.change"] = prompt.COMPOSE_INSTRUCTION + " " + prompt.compose_note("do")
+    out["chat/compose.check"] = prompt.COMPOSE_INSTRUCTION + " " + prompt.compose_note("check")
     out["chat/state.plain"] = prompt.state_message(_state([]))
     out["chat/state.values"] = prompt.state_message(_state([{"status": "needs_review"}, {"status": "none"}]))
     for mod, area in ((prompt, "chat"), (planprompts, "plan"), (tooltext, "tooltext")):

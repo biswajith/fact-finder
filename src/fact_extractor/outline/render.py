@@ -223,6 +223,7 @@ def _part_head(wr: _Writer, p: Rec) -> list[str]:
     scored = ", ".join(wr.label(x.label) for x in r.part_criteria.get(k, [])) or "none"
     whole = ' Also scored across the whole response: see "Scored across the whole response".' if r.whole_criteria else ""
     return ["", f"### {k} {p.get('title')} ({p.get('kind')}{', proposed' if p.get('proposed') else ''})",
+            *([f"The buyer's title: {text(p, 'buyer_title')}."] if text(p, "buyer_title") else []),
             f"Limit: {p.get('limit') or 'none'}. Scored under: {scored}.{whole}",
             *([f"What it is for: {text(p, 'purpose')}."] if text(p, "purpose") else []),
             "Comes from: " + ("; ".join(wr.cite(c) for c in labels_of(p.get("cite"))) or "nothing cited") + ".",

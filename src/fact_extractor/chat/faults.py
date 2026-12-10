@@ -21,7 +21,7 @@ import re
 from collections.abc import Sequence
 from typing import TYPE_CHECKING
 
-from ..domain.records import Rec, number, recs, text
+from ..domain.records import Rec, flag, number, recs, text
 from ..domain.types import Json
 from ..outline.stored import stored_outlines
 from ..store.layout import BidPaths
@@ -146,16 +146,40 @@ def _not_made(events: Sequence[Rec], listed: Sequence[str], wrote: bool) -> list
     return []
 
 
+def _reply_calls(events: Sequence[Rec]) -> list[tuple[int, int, bool, bool]]:
+    """The model calls that write the reply and asked for no tool, in order: (seq, characters, a model answered, the stream was cut)."""
+    return [(number(e, "seq"), number(e, "text_chars"), bool(text(e, "model")), flag(e, "cut"))
+            for e in events if e.get("event") == "llm_call" and text(e, "purpose") in REPLY_CALLS and not recs(e, "tool_calls")]
+
+
+def _replaced(seq: int, calls: Sequence[tuple[int, int, bool, bool]]) -> bool:
+    """A later call of the turn wrote the reply: the customer got an answer, so a short or cut call before it is no fault."""
+    return any(later > seq and chars > EMPTY_CHARS for later, chars, _, _ in calls)
+
+
+def call_states(events: Sequence[Rec]) -> dict[int, str]:
+    """The `seq` of each model call that no model answered, with what it was: "failed" (an error, or no answer and nothing to explain it),
+    or "replaced" (a loop draft that was cut at its first words, or a few characters, and a later call wrote the reply). One rule, shared
+    by the empty-reply flag and the Developer page; calls a model answered are not listed."""
+    calls = _reply_calls(events)
+    out: dict[int, str] = {}
+    for e in events:
+        if e.get("event") != "llm_call" or text(e, "model"):
+            continue
+        seq = number(e, "seq")
+        short = (text(e, "purpose") in REPLY_CALLS and not recs(e, "tool_calls") and number(e, "text_chars") <= EMPTY_CHARS
+                 and _replaced(seq, calls))
+        out[seq] = "replaced" if not text(e, "error") and (flag(e, "cut") or short) else "failed"
+    return out
+
+
 def _empty(events: Sequence[Rec]) -> list[Rec]:
     """Model calls that write the reply and gave no answer (no `model`) or a few characters, with no tool asked for, when no later call of
     the turn wrote the reply. A loop draft cut short and replaced by the compose call is not a fault: the customer got an answer."""
-    calls = [(number(e, "seq"), number(e, "text_chars"), bool(text(e, "model")))
-             for e in events if e.get("event") == "llm_call" and text(e, "purpose") in REPLY_CALLS and not recs(e, "tool_calls")]
-    seqs = [seq for seq, chars, answered in calls if chars <= EMPTY_CHARS and (not answered or chars == 0)]
+    calls = _reply_calls(events)
+    seqs = [seq for seq, chars, answered, cut in calls if chars <= EMPTY_CHARS and (not answered or chars == 0) and not cut and not _replaced(seq, calls)]
     if not seqs:
         return []
-    if any(seq > seqs[-1] and chars > EMPTY_CHARS for seq, chars, _ in calls):
-        return []  # a later call wrote the reply: the customer got an answer
     return [_fault("empty_reply", f"{len(seqs)} reply-writing model call{'s' if len(seqs) != 1 else ''} gave nothing back, "
                    "and no later call wrote the reply", seqs=[*seqs])]
 

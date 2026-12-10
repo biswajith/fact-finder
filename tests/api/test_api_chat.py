@@ -292,6 +292,18 @@ async def test_the_timing_of_a_session_and_of_its_turns(root):
                                   {"seq": 7, "label": "Writing the answer"}]
 
 
+async def test_the_events_of_a_session_say_which_unanswered_calls_failed_and_which_were_replaced(root):
+    app, _ = app_with(root)
+    store = ChatStore(Bid(Layout(root), "b1"))
+    sid = store.session()
+    call = {"event": "llm_call", "session_id": sid, "turn_id": "t1", "purpose": "loop", "tool_calls": []}
+    store.append_events(sid, [{**call, "seq": 1, "text_chars": 3, "cut": True}, {**call, "seq": 2, "text_chars": 0, "error": "TimeoutError: x"},
+                              {**call, "seq": 3, "text_chars": 40, "model": "m"}, {"event": "tool", "session_id": sid, "turn_id": "t1", "seq": 4}])
+    async with client(app) as c:
+        events = (await c.get(f"{BID}/chat/sessions/{sid}")).json()["events"]
+    assert [e.get("call_state") for e in events] == ["replaced", "failed", None, None]
+
+
 async def test_the_timing_of_all_the_sessions_of_a_bid_is_combined(root):
     app, _ = app_with(root)
     async with client(app) as c:

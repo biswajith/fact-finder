@@ -133,3 +133,31 @@ def test_group_rows_hold_label_share_and_dollars_and_leave_out_an_unused_group()
     assert list(rows)[:2] == ["breakdown", "explore: lookups"] and "judge" in rows
     small = {r["group"] for r in T.group_rows(T.of_events([llm("t", "breakdown", 1.0, 0), end("t", 1.0)]))}
     assert "breakdown" in small and "judge" not in small
+
+
+# The first outline build of the real session s_cab25a508376 (190.3 s): the `outline` tool (181.8 s) made 47 model calls inside it, many at once.
+OUTLINE = [
+    llm("t", "breakdown", 2.3, 0.0), llm("t", "plan_explore", 1.9, 0.0, "propose_plan"), llm("t", "loop", 0.9, 0.0, "outline"),
+    llm("t", "outline_find", 22.0, 0.01), llm("t", "outline_plan", 140.0, 0.1), llm("t", "outline_plan", 123.9, 0.1), llm("t", "outline_review", 109.9, 0.05),
+    tool("t", "outline", 181.8),
+    llm("t", "loop", 0.9, 0.0, "update_plan"), llm("t", "loop", 0.7, 0.0, text_chars=3), llm("t", "compose", 1.3, 0.0),
+    end("t", 190.3),
+]
+
+
+def test_calls_made_inside_a_tool_are_shown_but_not_counted_in_the_turns_time():
+    t = T.of_events(OUTLINE)
+    assert round(t.accounted(), 1) == 189.8  # the turn's own calls and the tool: not the 395.8 s of calls the tool made at the same time
+    assert round(t.spend["outline_plan"].seconds, 1) == 263.9 and t.spend["outline_plan"].calls == 2
+    rows = {r["group"]: r for r in T.group_rows(t)}
+    assert rows["outline_plan"]["parallel"] is True and rows["outline_plan"]["share"] is None and rows["outline_plan"]["about"] == T.INSIDE_TOOL
+    assert rows["tools"]["parallel"] is False and round(rows["tools"]["share"], 2) == 0.96
+    assert sum(r["share"] for r in rows.values() if not r["parallel"]) <= 1.0001  # the shares fill the turn at most once
+    assert "in tool" in T.report(t)
+
+
+def test_the_first_words_are_timed_from_the_turns_start_and_do_not_add_up_the_calls_inside_a_tool():
+    # before compose: 2.3 + 1.9 + 0.9 + the tool's 181.8 + 0.9 + 0.7 = 188.5 s, not 188.5 + 395.8
+    assert round(T.first_words_at(OUTLINE + [], "t") or -1, 1) == -1  # compose has no first_token_seconds: no time
+    log = [{**e, "first_token_seconds": 1.0} if e.get("purpose") == "compose" else e for e in OUTLINE]
+    assert round(T.first_words_at(log, "t") or 0, 1) == 189.5

@@ -16,6 +16,7 @@ from fact_extractor.chat import planprompts as PP
 from fact_extractor.chat.explore import EXPLORE_ROUNDS
 from fact_extractor.chat.guards import is_record, made_ids, open_conflict, unmade
 from fact_extractor.chat.plan import VERDICTS, Change, Step
+from fact_extractor.chat.prompt import COMPOSE_INSTRUCTION, COMPOSE_SHAPE_CHANGE, COMPOSE_SHAPE_CHECK
 from fact_extractor.chat.rounds import PLAN_ROUNDS
 from fact_extractor.chat.tools import PLAN_TOOL_SPECS, TOOL_SPECS
 from fact_extractor.llm import ModelUnavailable, OpenAIDecisionsClient
@@ -842,3 +843,36 @@ def test_a_text_plan_logs_the_change_it_leaves_out(tmp_path):
     assert plan_changes(ctx, [{"op": "edit", "id": "f_nope"}], strict=False) == []
     [dropped] = [e for e in events_of(ws) if e.get("event") == "plan_change_dropped"]
     assert dropped["change"] == {"op": "edit", "id": "f_nope"} and dropped["error"]
+
+
+# --- the note on the shape of the reply, by the plan's kind (DECISIONS 9.56, stage 4) ----------------------------------
+
+
+def _read_plan(kind):
+    return call("propose_plan", "p1", kind=kind, steps=["Read [f_open]", "Answer"], changes=[])
+
+
+async def _compose_text(tmp_path, svc, kind):
+    rws = records_ws(tmp_path)
+    plan = [_read_plan(kind)] if kind else []
+    model = Tools(*([plan] if plan else []), [call("get_fact", "g1", fact_id="f_open")], ["draft"], ["Composed."])
+    await run_chat(rws, svc, model, DUE, listed("risky") if kind else None, settings=Settings(compose_effort="low"))
+    compose = [c for c in model.chat_calls if c.effort == "low"]
+    assert len(compose) == 1
+    return model.seen[model.chat_calls.index(compose[0])][-1]["content"]
+
+
+@pytest.mark.parametrize("kind", ["do", "correction"])
+async def test_the_compose_call_of_a_do_or_correction_gets_the_change_note(tmp_path, svc, kind):
+    said = await _compose_text(tmp_path, svc, kind)
+    assert said.startswith(COMPOSE_INSTRUCTION) and said.endswith(" " + COMPOSE_SHAPE_CHANGE)
+
+
+async def test_the_compose_call_of_a_check_gets_the_check_note(tmp_path, svc):
+    said = await _compose_text(tmp_path, svc, "check")
+    assert said.startswith(COMPOSE_INSTRUCTION) and said.endswith(" " + COMPOSE_SHAPE_CHECK)
+
+
+@pytest.mark.parametrize("kind", ["question", "file", None])
+async def test_the_compose_call_of_a_question_a_file_or_no_kind_gets_no_note(tmp_path, svc, kind):
+    assert await _compose_text(tmp_path, svc, kind) == COMPOSE_INSTRUCTION

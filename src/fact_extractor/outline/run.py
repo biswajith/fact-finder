@@ -371,7 +371,8 @@ def part_record(run: Run, p: Rec) -> Rec:
     g = _group(run, k)
     pl = run.plans.get(k, {})
     files = run.returned.get(k, [])
-    return {"key": k, "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True, "limit": text(p, "limit"),
+    return {"key": k, "title": text(p, "title"), **({"buyer_title": text(p, "buyer_title")} if p.get("buyer_title") else {}),
+            "kind": text(p, "kind"), "proposed": p.get("proposed") is True, "limit": text(p, "limit"),
             "from": as_list(labels_of(p.get("from"))), "group": text(g, "key") if g else "", "buyer_words": text(p, "buyer_words"),
             "purpose": text(p, "purpose"), "tables": as_list(run.part_tables.get(k, [])),
             "returned_as": [text(f, "name") for f in files], "returned_purpose": [text(f, "purpose") for f in files],

@@ -228,3 +228,14 @@ def test_a_remade_guidance_instruction_the_agent_leaves_is_not_applied_with_the_
     assert "REFUSED: done: instruction I1 guided the plan of S3 on the earlier outline" in repair_asks(model)[2]
     (i1,) = d.instructions
     assert (i1["state"], i1["reason"], i1["guidance"]) == ("not applied", why, []) and guidance_by_part(d) == {}
+
+
+def test_a_remake_applies_a_rename_again_and_keeps_the_buyers_title():
+    d = shifted([given("I1", "call the Pricing part Our price")])
+    refresh(d)
+    again = {"calls": [call("rename_part", "I1", part="S2", title="Our price"), call("done", "I1")]}
+    a, model = asker(by_prompt(repair=[{"calls": []}, again]))
+    run(repair_outline(a, d))
+    p = d.part("S2")
+    assert (p["title"], p["buyer_title"]) == ("Our price", "Pricing") and d.instructions[0]["state"] == "applied"
+    assert d.instructions[0]["did"] == ["Renamed S2 from 'Pricing' to 'Our price' (the buyer's title: 'Pricing')"]

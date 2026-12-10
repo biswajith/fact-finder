@@ -45,7 +45,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, model holder, chat model, Pla
 | `tooltext.py` | Each tool's description (measured wording): the constants load the entries of `prompts/tools.md` |
 | `guards.py` | The rules that refuse a tool call before or while it runs |
 | `search.py`, `points.py` | The ranked search over units and facts, and the "whole point" each hit comes with |
-| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 23 and 2a), the state message, the compose and wrap-up prompts; the planning and judge prompts. Their words are the markdown files in `prompts/` (`system.md`, `answer-form.md`, `compose.md`, `wrap-up.md`, `plan-*.md`, `feedback*.md`); `breakdown.py` and `winners.py` load `breakdown-*.md` and `winners-*.md` the same way |
+| `prompt.py`, `planprompts.py` | The system prompt (rules 1 to 23 and 2a), the state message, the compose and wrap-up prompts; the planning and judge prompts. Their words are the markdown files in `prompts/` (`system.md`, `answer-form.md`, `compose.md`, `compose-shape.md`, `wrap-up.md`, `plan-*.md`, `feedback*.md`); `breakdown.py` and `winners.py` load `breakdown-*.md` and `winners-*.md` the same way |
 | `history.py` | What is sent of the earlier conversation, and the prompt-cache key |
 | `blocks.py` | Cleaning the `[[source:]]`, `[[timeline:]]`, `[[summary:]]`, `[[chart:]]`, `[[calendar:]]`, `[[outline:]]` and `[[table:]]` marker lines of a reply |
 | `check.py` | The consistency check of an added or edited fact, ranked with the chat's own search |
@@ -203,7 +203,7 @@ and each result goes back as a tool message. A long tool may say what it is doin
 - **No reasoning in the loop:** the model rejects tools together with a reasoning effort.
 - **Compose:** after any tool round, the model's reply is not written out: its stream is closed at the first text piece
   (`rounds._cuts`), and a compose call with no tools and reasoning on (`FACT_EXTRACTOR_CHAT_COMPOSE_EFFORT`, default `low`;
-  `off` skips it) writes the reply from the same messages plus `COMPOSE_INSTRUCTION`. If the compose call fails or writes
+  `off` skips it) writes the reply from the same messages plus `COMPOSE_INSTRUCTION`. When the plan's `kind` is do or correction, or check, the call also gets a note on the shape of the reply (`prompts/compose-shape.md`, `prompt.compose_note`; DECISIONS 9.56): what changed in one sentence and only what is new, or only the problems found with their fact IDs. Question, file and no kind get no note; the fast path composes through the same call. If the compose call fails or writes
   nothing, the round is run again and its reply is shown. Not cut: a reply that starts with a tool call, and a plan's answer
   that may be sent back for listed changes not made (that answer goes into the conversation). A cut call logs no tokens.
 - **After a change:** a tool that changed something emits `changed` (what the page must reload) and marks dependent summary

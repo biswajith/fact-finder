@@ -14,7 +14,7 @@ from test_chat_outline_edit import WORDS, stored_plain  # noqa: E402
 from test_chat_plan import records_ws  # noqa: E402
 
 from fact_extractor.chat import ChatStore  # noqa: E402
-from fact_extractor.chat.faults import KINDS, RAW_CODE, faults_of, shown, without_raw_codes  # noqa: E402
+from fact_extractor.chat.faults import KINDS, RAW_CODE, call_states, faults_of, shown, without_raw_codes  # noqa: E402
 from fact_extractor.outline import Edited  # noqa: E402
 
 
@@ -30,9 +30,9 @@ def edit(cid="e1", fid="f_d1", text="Bids due March 20"):
     return call("edit_fact", cid, fact_id=fid, text=text, values_removed=True, reason="moved")
 
 
-def llm(seq, chars, *, model="m", tools=(), purpose="loop"):
+def llm(seq, chars, *, model="m", tools=(), purpose="loop", **more):
     return {"event": "llm_call", "seq": seq, "purpose": purpose, "text_chars": chars, "tool_calls": [{"name": n} for n in tools],
-            **({"model": model} if model else {})}
+            **({"model": model} if model else {}), **more}
 
 
 def tool(name, ok=True):
@@ -118,6 +118,18 @@ def test_a_reply_call_with_no_answer_is_empty_only_when_no_later_call_wrote_the_
     assert of(events=[llm(2, 0, purpose="breakdown")]) == []  # not a call that writes the reply
     assert of(events=[llm(2, 0, tools=["search"])]) == []  # it asked for a tool
     assert of(events=[llm(2, 2)]) == []  # a short reply of a model that answered ("OK") is a reply
+
+
+def test_a_cut_draft_is_not_an_empty_reply_and_the_page_is_told_which_calls_failed_and_which_were_replaced():
+    # session s_cab25a508376, call 61: round 3 of the loop, 3 characters, no model: the stream was cut at its first piece, compose wrote the reply
+    cut = llm(61, 3, model=None, cut=True)
+    assert of(events=[cut]) == []  # cut on purpose: nothing came back empty
+    assert of(events=[llm(2, 3, model=None, cut=True), llm(3, 0, model=None)])[0]["seqs"] == [3]  # the call after it, which gave nothing, is
+    events = [cut, llm(62, 560, purpose="compose"), llm(63, 0, model=None, error="TimeoutError: x"), llm(64, 2, model=None),
+              llm(65, 1, model=None, purpose="breakdown"), llm(66, 0, model=None, purpose="compose")]
+    assert call_states(events) == {61: "replaced", 63: "failed", 64: "failed", 65: "failed", 66: "failed"}
+    assert call_states(events[:2] + [llm(64, 2, model=None)]) == {61: "replaced", 64: "failed"}  # nothing later wrote the reply
+    assert call_states([llm(2, 3, model=None), llm(3, 560, purpose="compose")]) == {2: "replaced"}  # an older log with no `cut`: the same rule as the flag
 
 
 # ---- whole turns

@@ -35,13 +35,14 @@ TOOL_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {  # tool -> (
     "set_returned_as": (("file_part", "parts", "name", "why", "items_to"), ()),
     "add_part": (("title", "kind", "after"), ()),
     "remove_part": (("part",), ("items_to",)),
+    "rename_part": (("part", "title"), ()),
     "ask_customer": (("question", "found", "buyer_words", "why_open", "options"), ()),
     "set_guidance": (("part",), ()),
     "done": ((), ()),
     "no_change": ((), ()),
     "read_section": (("heading",), ()),
 }
-EDIT_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part")
+EDIT_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part", "rename_part")
 ACTS_ON = ("keep", "drop", "part", "after", "file_part", "parts", "items_to", "from", "to", "labels")  # the fields that name a part or item
 WORDS_TOOLS = ("move_items", "remove_place")  # buyer_words is needed, but a missing one gets its own refusal message
 MIN_QUOTE = 12
@@ -182,6 +183,10 @@ class Draft:
     def name(self, k: object) -> str:
         p = self.part(k)
         return f"{k} ({p.get('title')})" if p else str(k)
+
+    def buyer_name(self, p: Rec) -> str:
+        """A part's title in the buyer's words: the title the buyer's part had before the writer renamed it, else its title."""
+        return text(p, "buyer_title") or text(p, "title")
 
     def returned_files(self) -> list[Rec]:
         return rec_list(self.returned_as)

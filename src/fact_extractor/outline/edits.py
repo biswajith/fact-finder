@@ -353,6 +353,24 @@ def check_add_part(draft: Draft, a: Rec) -> str:
     return after
 
 
+def rename_part(draft: Draft, a: Rec) -> str:
+    """A part gets the title the writer wants. A buyer's part keeps the buyer's title as `buyer_title`, set on its first rename and never
+    overwritten; the buyer's wording is read from there (`Draft.buyer_name`)."""
+    t = "rename_part"
+    p = need_part(draft, t, a, field="part")
+    need_text(t, a, "title")
+    title = " ".join(text(a, "title").split())
+    if title == text(p, "title"):
+        raise Refuse(f"{t}: {draft.name(text(p, 'key'))} already has the title {title!r}; nothing was changed")
+    if title.lower() in (text(q, "title").strip().lower() for q in draft.parts if q is not p):
+        raise Refuse(f"{t}: a part titled {title!r} already exists. Use another title, or settle the finding another way")
+    old = text(p, "title")
+    if not p.get("proposed") and not p.get("buyer_title"):
+        p["buyer_title"] = old
+    p["title"] = title
+    return f"Renamed {text(p, 'key')} from {old!r} to {title!r}" + (f" (the buyer's title: {text(p, 'buyer_title')!r})" if p.get("buyer_title") else "")
+
+
 def remove_part(draft: Draft, a: Rec) -> str:
     t = "remove_part"
     p = need_part(draft, t, a, field="part")
@@ -819,6 +837,6 @@ def read_section(draft: Draft, a: Rec) -> str:
 
 TOOLS: dict[str, Tool] = {
     "merge_parts": merge_parts, "move_part": move_part, "move_items": move_items, "add_place": add_place, "remove_place": remove_place,
-    "set_returned_as": set_returned_as, "add_part": add_part, "remove_part": remove_part, "ask_customer": ask_customer,
+    "set_returned_as": set_returned_as, "add_part": add_part, "remove_part": remove_part, "rename_part": rename_part, "ask_customer": ask_customer,
     "set_guidance": set_guidance, "done": done, "no_change": no_change, "read_section": read_section,
 }

@@ -16,7 +16,7 @@ from fact_extractor.outline.instructions import WHAT_EDIT, instruction_finding
 from fact_extractor.outline.repair import message
 
 GOOD = "Pricing is set out in Section 4"
-ALL_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part",
+ALL_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part", "rename_part",
              "ask_customer", "set_guidance", "done", "no_change", "read_section")
 
 
@@ -439,7 +439,7 @@ def opt(change, text="Choosing this changes the outline"):
 T = "ask_customer"
 OPTIONS = f'{T}: options must be 2 to 4 objects {{"text": ..., "change": a tool call or null}}; got '
 SOURCES = " of a buyer document, one heading, or the buyer's words shown for one part"
-EDIT = "merge_parts, move_part, move_items, add_place, remove_place, set_returned_as, add_part, remove_part"
+EDIT = "merge_parts, move_part, move_items, add_place, remove_place, set_returned_as, add_part, remove_part, rename_part"
 
 
 @pytest.mark.parametrize("over, message", [
@@ -737,3 +737,40 @@ def test_no_change_is_allowed_when_the_customer_answered_or_is_asked_about_a_fin
     e.findings["M1-x"] = {"id": "M1-x", "check": "M1", "parts": ["S5", "S6"], "labels": [], "evidence": "", "what": "same", "state": "asked"}
     e.questions.append({"finding": "M1-x", "options": []})
     assert applied(e, call("no_change", finding_of(e, "K5"))).startswith("Left K5")
+
+
+# ---- rename_part (owner decision 2026-12-10: a buyer's part may be renamed, the buyer's title is kept)
+def test_renaming_a_buyers_part_works_and_keeps_the_buyers_title_set_once():
+    d = refreshed()
+    k = ids(d)["K1"]
+    assert applied(d, call("rename_part", k, part="S1", title=" Our technical  approach ")) == (
+        "Renamed S1 from 'Technical response' to 'Our technical approach' (the buyer's title: 'Technical response')")
+    assert (d.part("S1")["title"], d.part("S1")["buyer_title"]) == ("Our technical approach", "Technical response")
+    applied(d, call("rename_part", k, part="S1", title="Approach"))
+    assert (d.part("S1")["title"], d.part("S1")["buyer_title"]) == ("Approach", "Technical response")  # the first buyer title stays
+    assert d.buyer_name(d.part("S1")) == "Technical response" and d.buyer_name(d.part("S3")) == "Pricing"
+    assert d.changes[-1]["tool"] == "rename_part" and d.keys() == ["S1", "S2", "S3", "S4"]
+
+
+def test_renaming_a_proposed_part_keeps_no_buyer_title_and_the_refusals():
+    d = refreshed()
+    k = ids(d)["K1"]
+    applied(d, call("rename_part", k, part="S2", title="Added value"))
+    assert d.part("S2")["title"] == "Added value" and "buyer_title" not in d.part("S2")
+    assert refused(d, call("rename_part", k, part="S9", title="x")) == "rename_part: part 'S9' is not a part. Parts now: S1, S2, S3, S4"
+    assert refused(d, call("rename_part", k, part="S1", title=" ")) == "rename_part: title must be a non-empty text"
+    assert refused(d, call("rename_part", k, part="S1", title="pricing")) == (
+        "rename_part: a part titled 'pricing' already exists. Use another title, or settle the finding another way")
+    assert refused(d, call("rename_part", k, part="S1", title="Technical response")) == (
+        "rename_part: S1 (Technical response) already has the title 'Technical response'; nothing was changed")
+
+
+def test_the_buyers_wording_is_read_from_the_buyer_title_after_a_rename():
+    from fact_extractor.outline.findings import has_parts_named
+
+    d = refreshed()
+    form = next(p for p in d.parts if p["kind"] == "form")
+    form["title"] = "Attachment B pricing sheet"
+    assert has_parts_named(d, {"what": "Attachment B is not a part", "reason": ""})
+    applied(d, call("rename_part", ids(d)["K1"], part=form["key"], title="Our price sheet"))
+    assert has_parts_named(d, {"what": "Attachment B is not a part", "reason": ""})  # the buyer's title still answers to the buyer's name

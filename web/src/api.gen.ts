@@ -3913,6 +3913,8 @@ export interface components {
             group: string;
             /** Label */
             label: string;
+            /** Parallel */
+            parallel: boolean;
             /** Seconds */
             seconds: number;
             /** Share */

@@ -23,11 +23,20 @@ const clip = (s: string, n: number): string => (s.length > n ? `${s.slice(0, n -
 const toolNames = (e: LogEvent): string[] =>
   Array.isArray(e.tool_calls) ? [...new Set(e.tool_calls.map((c) => String((c as { name?: unknown }).name ?? '')).filter(Boolean))] : [];
 
+/** What became of a model call no model answered: "failed", or "replaced" (a draft that a later call replaced). The server decides
+ * (`call_state`, from chat/faults.py: one rule for the page and the empty-reply flag); '' for a call a model answered. */
+export function callState(e: LogEvent): '' | 'failed' | 'replaced' {
+  if (e.event !== 'llm_call' || e.model) return '';
+  return e.call_state === 'replaced' ? 'replaced' : 'failed';
+}
+
 /** A model call in a line: its plain name (`label`, the server's: chat/timing.py), the tools it asked for, how many messages it
- * was sent; marked failed when no model answered (no `model`). Until the server's name is here, the call's purpose stands in. */
+ * was sent; marked failed when it errored or nothing explains it, or "draft, replaced by a later call". Until the server's name is
+ * here, the call's purpose stands in. */
 function callLine(e: LogEvent, label: string | undefined): string {
   const tools = toolNames(e);
-  const asked = !e.model ? 'failed (no answer)' : tools.length ? `asked for ${tools.join(', ')}` : 'no tool asked';
+  const state = callState(e);
+  const asked = state === 'failed' ? 'failed (no answer)' : state === 'replaced' ? 'draft, replaced by a later call' : tools.length ? `asked for ${tools.join(', ')}` : 'no tool asked';
   return `${label ?? String(e.purpose)}: ${asked} · ${String(e.messages)} messages sent`;
 }
 
@@ -72,8 +81,8 @@ const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ?
 
 function addCall(t: TurnRow, e: LogEvent): void {
   t.llm_calls += 1;
-  if (!e.model) { // the call failed: no model answered, so no tokens and nothing to pay (it is why a turn does not finish)
-    t.failed_llm += 1;
+  if (!e.model) { // no model answered: no tokens and nothing to pay. A real failure is why a turn does not finish; a replaced draft is not one
+    if (callState(e) === 'failed') t.failed_llm += 1;
     return;
   }
   t.input_tokens += n(e.input_tokens);
@@ -155,14 +164,14 @@ export function stepCost(e: LogEvent): string {
   const secs = typeof e.seconds === 'number' ? secondsWords(e.seconds) : '';
   if (e.event === 'tool') return secs;
   if (e.event !== 'llm_call') return '';
-  if (!e.model) return [secs, 'no answer'].filter(Boolean).join(' · ');
+  if (!e.model) return [secs, callState(e) === 'replaced' ? 'replaced' : 'no answer'].filter(Boolean).join(' · ');
   const input = n(e.input_tokens);
   return [secs, `${tokensShort(input)} in (${cachedShare(n(e.cached_tokens), input)} cached)`, `${tokensShort(n(e.output_tokens))} out`,
     dollars(typeof e.cost_usd === 'number' ? e.cost_usd : null)].filter(Boolean).join(' · ');
 }
 
 /** A step that went wrong: a tool that failed, a model call no model answered, or a fault the chat flagged. */
-export const stepFailed = (e: LogEvent): boolean => (e.event === 'tool' && e.ok === false) || (e.event === 'llm_call' && !e.model) || e.event === 'fault';
+export const stepFailed = (e: LogEvent): boolean => (e.event === 'tool' && e.ok === false) || callState(e) === 'failed' || e.event === 'fault';
 
 /** What went wrong in a turn, in words: "1 model call failed, 1 tool failed"; "" when nothing did. */
 export function failureWords(t: Pick<TurnRow, 'failed_llm' | 'failed_tools'>): string {
@@ -204,9 +213,10 @@ export const percent = (share: number | null): string => (share === null ? '-' :
 /** One stage of a turn in the bar: its width is its share of the stages' seconds, so the bar always fills. */
 export interface Piece { group: string; label: string; seconds: number; width: number; colour: string; tiny: boolean }
 
-/** The stages that took time, in the server's order, with the width each gets. */
+/** The stages that took time, in the server's order, with the width each gets. Calls made inside a tool (`parallel`) are not stages of
+ * the turn's own time: they ran at the same time and are inside the tool's seconds, so they get no piece (`parallelWords` names them). */
 export function barPieces(groups: TimingGroup[]): Piece[] {
-  const used = groups.filter((g) => g.seconds > 0);
+  const used = groups.filter((g) => g.seconds > 0 && !g.parallel);
   const whole = used.reduce((t, g) => t + g.seconds, 0);
   return used.map((g) => ({ group: g.group, label: g.label, seconds: g.seconds, width: g.seconds / whole, colour: stageColour(g.group), tiny: g.seconds / whole < TINY }));
 }
@@ -214,13 +224,22 @@ export function barPieces(groups: TimingGroup[]): Piece[] {
 /** What the bar says to a screen reader: every stage with its seconds, the small ones too. */
 export const barLabel = (pieces: Piece[]): string => `Time by stage: ${pieces.map((p) => `${p.label} ${secondsWords(p.seconds)}`).join(', ')}`;
 
-/** The stages that took time, longest first. */
-export const biggestFirst = (groups: TimingGroup[]): TimingGroup[] => groups.filter((g) => g.seconds > 0).sort((a, b) => b.seconds - a.seconds);
+/** The stages that took time, longest first; the calls made inside tools (added up, so they look long) come after them. */
+export const biggestFirst = (groups: TimingGroup[]): TimingGroup[] => {
+  const used = groups.filter((g) => g.seconds > 0).sort((a, b) => b.seconds - a.seconds);
+  return [...used.filter((g) => !g.parallel), ...used.filter((g) => g.parallel)];
+};
+
+/** "Calls in parallel inside tools, seconds added up: Placing parts 99 s, ..."; "" when no call ran inside a tool. */
+export function parallelWords(groups: TimingGroup[]): string {
+  const inside = groups.filter((g) => g.seconds > 0 && g.parallel);
+  return inside.length ? `Calls in parallel inside tools, seconds added up: ${inside.map((g) => `${g.label} ${secondsWords(g.seconds)}`).join(', ')}.` : '';
+}
 
 /** "Most of the time: Splitting the question, 5.2 s (37%). The first words showed at 11.9 s."; "" when nothing took time. */
 export function mostWords(groups: TimingGroup[], firstWordsAt: number | null): string {
   const top = biggestFirst(groups)[0];
-  if (!top) return '';
+  if (!top || top.parallel) return '';
   const first = firstWordsAt === null ? '' : ` The first words showed at ${secondsWords(firstWordsAt)}.`;
   return `Most of the time: ${top.label}, ${secondsWords(top.seconds)} (${percent(top.share)}).${first}`;
 }

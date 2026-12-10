@@ -119,7 +119,7 @@ def has_parts_named(draft: Draft, a: Rec) -> bool:
     """Whether every "Attachment X" the entry names (in its "what" and its "reason") is a form, attachment or table part whose title
     starts with "Attachment X". A workbook of two forms is covered when each form is a part. Nothing fuzzier than that."""
     named = {m.group(1) for field in ("what", "reason") for m in ATTACHMENT_NAME.finditer(text(a, field))}
-    titles = [text(p, "title") for p in draft.parts if p.get("kind") in FILE_KINDS]
+    titles = [draft.buyer_name(p) for p in draft.parts if p.get("kind") in FILE_KINDS]
     return bool(named) and all(any(re.match(rf"attachment\s+{re.escape(n)}\b", t, re.I) for t in titles) for n in named)
 
 

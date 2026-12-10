@@ -59,6 +59,10 @@ ORDER = tuple(GROUPS)
 ROUNDED = ("explore: lookups", "explore: propose", "loop: tools")  # groups whose steps say which round they were
 WRITEUP = {"writeup_plan": "writeup plan", "writeup_write": "writeup write", "widget_table": "table write"}
 PLAN_TOOLS = ("propose_plan", "update_plan")
+# The calls the turn makes itself, one after another. Any other call (the outline's, in dozens at once) is made inside a tool, often in
+# parallel: its seconds are already inside that tool's, so they are shown (calls, seconds, dollars) but never counted twice in the turn's time.
+TURN_CALLS = ("breakdown", "winners", "plan_explore", "plan_heavy", "loop", "final", "compose", "home_compose", "home_portfolio")
+INSIDE_TOOL = "calls made inside a tool, often at the same time: their seconds add up to more than the tool's, and are in its time"
 REASON_CHARS = 70
 FROM_LOOKUPS = "answered from the lookups"
 
@@ -100,7 +104,13 @@ class Timing:
             self.refused[reason] = self.refused.get(reason, 0) + n
 
     def accounted(self) -> float:
-        return sum(s.seconds for g, s in self.spend.items() if g != ORDER[-1])
+        """The turn's seconds that a call or tool accounts for: not the last group, and not the calls made inside a tool (`in_tool`)."""
+        return sum(s.seconds for g, s in self.spend.items() if g != ORDER[-1] and not in_tool(g))
+
+
+def in_tool(group: str) -> bool:
+    """Whether a group is calls made inside a tool: any group that is not one of the shown stages (they are named by their purpose)."""
+    return group not in ORDER
 
 
 def _names(e: Rec) -> list[str]:
@@ -174,7 +184,7 @@ def _before_compose(e: Rec) -> float:
     kind = text(e, "event")
     if kind == "feedback" and e.get("call"):
         return _num(sub(e, "call"), "seconds")
-    if kind == "tool" or (kind == "llm_call" and text(e, "purpose") not in WRITEUP):
+    if kind == "tool" or (kind == "llm_call" and text(e, "purpose") in TURN_CALLS):
         return _num(e, "seconds")
     return 0.0
 
@@ -223,9 +233,10 @@ def group_rows(t: Timing) -> list[Rec]:
         s = t.spend[group]
         if not s.calls and not s.seconds and not s.usd:
             continue
-        label, about = GROUPS.get(group, (group, ""))
+        label, about = GROUPS.get(group, (group, INSIDE_TOOL))
+        parallel = in_tool(group)
         rows.append({"group": group, "label": label, "about": about, "calls": s.calls, "seconds": round(s.seconds, 3),
-                     "share": s.seconds / whole if whole else None, "usd": round(s.usd, 8)})
+                     "share": s.seconds / whole if whole and not parallel else None, "usd": round(s.usd, 8), "parallel": parallel})
     return rows
 
 
@@ -247,7 +258,8 @@ def _rows(t: Timing) -> list[str]:
     for group in [*(g for g in ORDER if g in t.spend), *others]:
         s = t.spend[group]
         calls = str(s.calls) if s.calls else "-"
-        rows.append(f"{group:24}{calls:>6}{s.seconds:>9.1f}{_share(s.seconds, t.wall):>8}{s.usd:>10.4f}{_share(s.usd, usd):>11}")
+        share = "in tool" if in_tool(group) else _share(s.seconds, t.wall)
+        rows.append(f"{group:24}{calls:>6}{s.seconds:>9.1f}{share:>8}{s.usd:>10.4f}{_share(s.usd, usd):>11}")
     return rows
 
 
@@ -258,7 +270,7 @@ def report(t: Timing) -> str:
     usd = sum(s.usd for s in t.spend.values())
     lines = ["WHERE THE TIME WENT",
              f"  {t.conversations} conversations, {t.turns} turns, {t.wall:.0f} s of turns, ${usd:.4f} in model calls "
-             "(shares are of the turns' seconds; calls run in parallel can add up to more)",
+             "(shares are of the turns' seconds; calls made inside a tool run in parallel and are in its time)",
              *(f"  {row}" for row in _rows(t)),
              f"  answered from the lookups: {t.from_lookups} of {t.turns} turns",
              f"  drafts (a loop round that ended in text): {t.drafts}; tick-only rounds: {t.tick_only}",

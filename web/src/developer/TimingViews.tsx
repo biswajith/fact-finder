@@ -1,5 +1,5 @@
 import type { ChatTiming, TurnTiming } from '../api/types';
-import { barLabel, barPieces, biggestFirst, dollars, mostWords, percent, secondsWords, stageColour, worthKnowing } from '../lib/devView';
+import { barLabel, barPieces, biggestFirst, dollars, mostWords, parallelWords, percent, secondsWords, stageColour, worthKnowing } from '../lib/devView';
 import styles from './TimingViews.module.css';
 
 const Swatch = ({ colour }: { colour: string }) => <svg className={styles.swatch} viewBox="0 0 10 10" aria-hidden><rect width={10} height={10} rx={2} fill={colour} /></svg>;
@@ -22,6 +22,7 @@ export function StageBar({ timing }: { timing: TurnTiming }) {
           <li key={p.group}><Swatch colour={p.colour} />{p.label} {secondsWords(p.seconds)}</li>
         ))}
       </ul>
+      {parallelWords(timing.groups) && <p className={styles.most}>{parallelWords(timing.groups)}</p>}
     </div>
   );
 }
@@ -41,11 +42,11 @@ export function TimingTable({ timing, scope }: { timing: ChatTiming; scope: stri
           </thead>
           <tbody>
             {rows.map((g, i) => (
-              <tr key={g.group} className={i === 0 ? styles.biggest : ''} aria-current={i === 0 ? 'true' : undefined}>
+              <tr key={g.group} className={i === 0 && !g.parallel ? styles.biggest : ''} aria-current={i === 0 && !g.parallel ? 'true' : undefined}>
                 <th scope="row"><Swatch colour={stageColour(g.group)} />{g.label}</th>
                 <td>{g.about}</td>
                 <td className={styles.num}>{g.calls || '-'}</td>
-                <td className={styles.num}>{secondsWords(g.seconds)}</td>
+                <td className={styles.num}>{secondsWords(g.seconds)}{g.parallel ? ' (added up)' : ''}</td>
                 <td className={styles.num}>{percent(g.share)}</td>
                 <td className={styles.num}>{g.usd ? dollars(g.usd) : '-'}</td>
               </tr>

@@ -299,6 +299,55 @@ Owner answers, 2026-12-10 (stage 3b):
 
 Measured on the same 12 cases, one run, about $0.15.
 
+### 8.6 Open after stage 3 (2026-12-10)
+
+Two re-runs of the two correction cases (2 cents): renaming a buyer part now works (rename_part, 01e34e5), but a correction
+still does not put the wrong change back. On the outline it renamed part 3 without restoring part 4's name; on Ulster it
+deleted the right line and never restored the fact it had wrongly deleted, and labelled the message do, not correction. The
+last-turn note alone is not enough. Proposed and parked by the owner (moved to stage 4 first): a code check that a plan after
+a correction puts back what the last turn changed, else the plan is sent back. Named changes now run at once, so this matters
+more than before.
+
+## 9. Stage 4 in detail: shorter replies (written 2026-12-10, waiting for approval)
+
+### 9.1 What the runs show
+
+128 replies across this day's runs (plan block and markers left out, "Shall I go ahead" replies left out): median 33
+words. Most are short already. The long ones:
+
+- check replies: median 184 words, up to 264. They list what is fine as well as what is wrong.
+- after an outline edit, the reply repeats the packaging block, the left-out and not-placed counts and the open questions
+  (10 replies): rule 22 of the system prompt asks for them after every outline marker, edits included.
+- open conflicts come up in 34 of 128 replies, often ones the question was not about.
+- a requirements table (insurance, submission list) runs to 230-250 words. That is the answer, not padding: left as it is.
+
+### 9.2 The changes (wording to approve)
+
+1. Rule 22 (system prompt), one sentence added after "...the questions it could not settle.":
+   > After edit_outline or answer_outline, put the marker on a line of its own and say in one or two sentences what changed;
+   > do not repeat the counts, the packaging block or the open questions unless this change altered them.
+2. A note for the reply by the message's kind (stage 3's `kind`), added by code to the compose call. New prompt file
+   `prompts/compose-shape.md`, two parts:
+   - do and correction:
+     > Start with what you changed, in one sentence. Then say only what is new since your last reply, and at most one next
+     > step or question. Do not repeat the outline, open conflicts or counts the customer has already seen.
+   - check:
+     > List only the problems you found, one line each with its fact IDs, then one offer to fix them. Do not list what is
+     > already right.
+   Question and file: no note (unchanged).
+3. One sentence added to the system prompt's answer section:
+   > Mention an open conflict only when it bears on what the customer asked, or this turn raised or settled it.
+
+Not in stage 4: the chat card showing only the changed parts after an edit (web work; the marker still draws the whole
+card). Asked for later if the replies alone are not enough.
+
+### 9.3 How it is measured
+
+One run, about 10 targeted cases, about $0.15: check-then-fix, check-reply-is-short, outline-exists-no-rebuild,
+remove-proposed-part, move-a-part, bd-merge-by-position, bd-drop-proposed, yes-no-about-a-part (Durham), compare-call-and-rfp-short,
+csv-insurance (Ulster). The bar: check replies at most 150 words; no outline-edit reply repeats the counts; every case that
+passed in the last run still passes. The full set runs once after this stage.
+
 ## Details (for the builder)
 
 - Evidence: `runs/_bids/durham/chat/s_cab25a508376.jsonl`; outlines in `runs/_bids/durham/chat/outlines/`. The editor's
