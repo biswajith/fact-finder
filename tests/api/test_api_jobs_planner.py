@@ -47,7 +47,7 @@ async def test_a_failed_plan_leaves_the_standard_overview_and_the_job_succeeds(c
     def broken(*args, **kwargs):
         raise RuntimeError("the planner broke")
 
-    monkeypatch.setattr("fact_extractor.api.jobs.plan_overview", broken)
+    monkeypatch.setattr("fact_extractor.api.reading.plan_overview", broken)
     await ready_bid(c)
     job = await process_bid(c, "ulster", votes=1)
     assert job["status"] == "done" and job["error"] is None

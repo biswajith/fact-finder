@@ -306,15 +306,25 @@ def _say(bid: Bid) -> Callable[[StepEvent], None]:
     return say
 
 
+def _settle_bid(bid: Bid, ledger: Ledger, say: Callable[[StepEvent], None]) -> int:
+    """Build the bid from what is stored (no key, nothing waiting), and apply what a later document changed."""
+    from .bid import process
+
+    n = len(asyncio.run(process.settle(bid, None, None, say=say)))
+    for c in ledger.apply_documents():
+        print(f"{c['title']}: the document's value applies (uploaded after the bid team's change)", file=sys.stderr)
+    print(f"{n} facts in the bid's list: {bid.paths.facts}")
+    return 0
+
+
 def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     """Read every document that is ready (asking RELATE again for the units it left unanswered), then GROUP, the pair check and
     the fact list. With no key and nothing waiting, the bid is built from what is stored."""
+    from .api.reading import read_bid
+    from .api.services import ProviderModels
     from .bid import process
     from .ledger import Ledger
-    from .llm import OpenAIDecisionsClient
-    from .store import Layout, ResultStore
-    from .chat.holder import ModelHolder
-    from .matrix import MatrixService
+    from .llm import ModelUnavailable, OpenAIDecisionsClient
 
     bid = _open_bid(args, settings)
     if bid is None:
@@ -323,24 +333,17 @@ def run_bid_run(args: argparse.Namespace, settings: Settings) -> int:
     waiting = [d for d in bid.manifest().documents if d.confirmed and not d.result]
     ledger = Ledger(bid)
     if not settings.has_api_key and not waiting:
-        n = len(asyncio.run(process.settle(bid, None, None, say=say)))
-        for c in ledger.apply_documents():
-            print(f"{c['title']}: the document's value applies (uploaded after the bid team's change)", file=sys.stderr)
-        print(f"{n} facts in the bid's list: {bid.paths.facts}")
-        return 0
-    holder = ModelHolder()
-
-    async def apply_documents() -> None:
-        ledger.apply_documents()  # a later document's change is applied before the cards are written
-
+        return _settle_bid(bid, ledger, say)
     try:
         opts = process.Options(votes=args.votes, layers=args.layers, output=args.output, json_shape=args.json_shape,
-                               model=args.model or settings.model, on_step=say, after_build=apply_documents,
-                               pictures=_pictures(args, settings), purposes=MatrixService(holder.model).roles)
+                               model=args.model or settings.model, on_step=say)
     except ValueError as e:
         return _fail(str(e))
-    reader = process.Reader(bid, providers.reader(settings, args.model), ResultStore(Layout(_store(args, settings))), opts=opts)
-    n, failed = asyncio.run(reader.run(OpenAIDecisionsClient(settings.decisions_model) if settings.has_openai_key else None))
+    decisions = OpenAIDecisionsClient(settings.decisions_model) if settings.has_openai_key else None
+    try:
+        n, failed = asyncio.run(read_bid(bid, ledger, ProviderModels(settings), opts=opts, decisions=decisions))
+    except ModelUnavailable as e:
+        return _fail(str(e))
     for message in failed:
         print(f"{message}: failed", file=sys.stderr)
     print(f"{n} facts in the bid's list: {bid.paths.facts}")

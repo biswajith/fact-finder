@@ -251,11 +251,11 @@ async def test_a_whole_bid_through_the_routes(c, root, model):
 
 
 async def test_a_finished_reading_weighs_the_documents_against_the_teams_changes_before_the_overview_is_laid_out(c, monkeypatch):
-    from fact_extractor.api import jobs
+    from fact_extractor.api import reading
     from fact_extractor.ledger import Ledger
 
     order = []
-    apply, plan = Ledger.apply_documents, jobs.plan_overview
+    apply, plan = Ledger.apply_documents, reading.plan_overview
 
     def spy_apply(self):
         order.append("apply")
@@ -266,7 +266,7 @@ async def test_a_finished_reading_weighs_the_documents_against_the_teams_changes
         return plan(bid)
 
     monkeypatch.setattr(Ledger, "apply_documents", spy_apply)
-    monkeypatch.setattr(jobs, "plan_overview", spy_plan)
+    monkeypatch.setattr(reading, "plan_overview", spy_plan)
     await ready_bid(c)
     assert (await process_bid(c, "ulster"))["status"] == "done"
     assert order[:2] == ["apply", "plan"]

@@ -10,7 +10,7 @@ A single RFP is a bid with one document. There is no other kind of run.
 
 | Where | What |
 | --- | --- |
-| `src/fact_extractor/api/` | One router per area, the services they share, the wire models (`wire.py`) and the error handlers. No logic of its own |
+| `src/fact_extractor/api/` | One router per area, the services they share, the wire models (`wire.py`) and the error handlers, and `reading.py`, the one way a bid is read. No logic of its own besides that |
 | `src/fact_extractor/ledger/` | The corrections log and what is replayed from it (section 5) |
 | `src/fact_extractor/chat/` | The chat agent: tools, plan, turn, search, log ([CHAT.md](CHAT.md)) |
 | `src/fact_extractor/summaries/` | The Overview's cards as data (definitions, stored answers, the answer hash, layout, the planner, suggestions) and the write-ups the chat writes on request. The runner that writes a card is in `chat/` (`card_runner.py`) |

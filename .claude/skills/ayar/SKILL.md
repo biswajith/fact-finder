@@ -63,7 +63,7 @@ These come before any step.
 3. **No real key.** Put `OPENAI_API_KEY=` (empty) in front of every `uv run`. Unsetting the variable is not enough: the
    CLI reads `.env` wherever the variable is unset (`src/fact_extractor/settings.py:189` `os.environ.setdefault`). With
    an empty key, `bid run` on a bid with nothing waiting only rebuilds from what is stored
-   (`src/fact_extractor/cli.py:325-327` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
+   (`src/fact_extractor/cli.py:335-336` `if not settings.has_api_key and not waiting`). Never print or copy `.env`.
 4. **Deal notes and calls are internal.** Their citations carry `visibility: internal`
    (`src/fact_extractor/playbooks/deal-notes.md:15` `visibility: internal`). A handoff that leaves the team quotes only
    external citations, or says that it leaves internal ones out (D 4.4).

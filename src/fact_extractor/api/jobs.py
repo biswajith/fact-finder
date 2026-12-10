@@ -3,7 +3,6 @@
 from __future__ import annotations
 
 import asyncio
-import logging
 from dataclasses import dataclass
 
 from fastapi import APIRouter
@@ -14,18 +13,14 @@ from ..bid.jobs import JobFailed, Outcome
 from ..bid.manifest import Bid
 from ..bid.plan import plan
 from ..bid.steps import Listener
-from ..extract.pictures import PictureReader
 from ..ledger import BadRequest, NotFound
-from ..llm import CallLog
-from ..matrix import MatrixService
 from ..store import ResultStore
-from ..summaries.planner import plan_overview
 from .deps import BidDep, Config, Svc
+from .reading import read_bid
 from .services import Services
 from .wire import JobStarted, JobView, PlanIn, PlanView, ProcessIn
 
 router = APIRouter()
-log = logging.getLogger(__name__)
 VOTES = (1, 3, 5)
 
 
@@ -45,34 +40,11 @@ class ReadingJob:
     model: str
     loop: asyncio.AbstractEventLoop | None = None  # the server's: the cards are written there, after the job
 
-    def _plan(self) -> None:
-        """Lay the Overview out (`plan_overview`: eight cards, in code, before any card is written). A failure is logged and the standard
-        Overview stays."""
-        try:
-            plan_overview(self.bid)
-        except Exception:
-            log.exception("laying out the Overview of %s failed; the standard Overview stays", self.bid.bid_id)
-
-    async def _go(self, say: Listener) -> tuple[int, list[str]]:
-        calls = CallLog()
-        ledger = self.svc.ledgers.of(self.bid)
-        model = self.svc.models.completion(calls)
-        first_read = not any(d.result for d in self.bid.manifest().documents)  # a new bid: the Overview is laid out after its first read
-
-        async def after_build() -> None:
-            ledger.apply_documents()  # before the cards are written, so they see what a later document changed
-            if first_read:
-                self._plan()
-
-        client = self.svc.models.pictures(self.model, calls)
-        pictures = PictureReader(client, self.svc.layout) if client is not None else None
-        opts = BP.Options(votes=self.votes, model=self.model, on_step=say, log=calls, after_build=after_build, pictures=pictures,
-                         purposes=MatrixService(model).roles)
-        reader = BP.Reader(self.bid, self.svc.models.reader(self.model), ResultStore(self.svc.layout), opts=opts)
-        return await reader.run(self.svc.checker.decisions() if self.svc.checker is not None else None)
-
     def __call__(self, say: Listener) -> Outcome:
-        n, failed = asyncio.run(self._go(say))
+        ledger = self.svc.ledgers.of(self.bid)
+        decisions = self.svc.checker.decisions() if self.svc.checker is not None else None
+        opts = BP.Options(votes=self.votes, model=self.model, on_step=say)
+        n, failed = asyncio.run(read_bid(self.bid, ledger, self.svc.models, opts=opts, decisions=decisions))
         docs = [d for d in self.bid.manifest().documents if d.result]
         if not docs or not n:
             raise JobFailed("no document was extracted" + (": " + "; ".join(failed) if failed else ""))

@@ -255,9 +255,9 @@ Ask for its exact words; refusals are not logged (G6). A 500 "something went wro
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:42-43` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
 | "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:66-67` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
-| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:94-99` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
-| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:101-102` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
-| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:107-108` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
+| "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:66-71` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
+| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:72-73` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
+| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:78-79` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
 | "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:75-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
 | "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:65-66` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 | "this server answers only requests made to this machine ..." or "a page from another site may not use this server" (403) | `src/fact_extractor/api/local_only.py:14-15` `NOT_LOCAL` | **BY DESIGN** (D 15.14): open the app at 127.0.0.1 or localhost; a proxy or another host name is refused |
