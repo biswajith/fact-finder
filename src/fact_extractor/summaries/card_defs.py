@@ -1,6 +1,6 @@
 """Overview card definitions: what a card is, and the twelve that ship with the app.
 
-A card is a short markdown prompt with an ID, a title, a version, a kind and an origin. A headless chat turn writes its
+A card is a short markdown prompt with an ID, a title, a version, and a kind. A headless chat turn writes its
 answer (the runner, in `chat/`); this module holds only the definitions.
 
 Kinds: `system` (the eight cards every bid has; their IDs are the old section keys, so stored layouts, plan sidecars,
@@ -8,8 +8,7 @@ profiles and left-off lists stay valid), `reader` (added by the reader), `sugges
 accepted), `chat` (added by the chat), `pinned` (a table or chart pinned from a chat answer) and `mirror` (never run: no
 prompt, no hash, no cost; drawn by code from a stored record, as the Response outline card is).
 
-Origin says where the card is kept: `bid` (in the bid's own file) or `library` (shared by every bid). The shipped cards are
-the app's own and have origin `bid`: a bid shows them, and may override a system card's prompt and reset it
+The shipped cards are the app's own: a bid shows them, and may override a system card's prompt and reset it
 (`card_results.set_prompt`, `reset_prompt`).
 """
 
@@ -21,7 +20,6 @@ from typing import Final
 from ..text.templates import load
 
 KINDS: Final = ("system", "reader", "suggested", "chat", "pinned", "mirror")
-ORIGINS: Final = ("bid", "library")
 SYSTEM_IDS: Final = ("buyer", "submission", "gates", "scoring", "questions", "contract", "requirements", "dates")
 OUTLINE_ID: Final = "outline"
 
@@ -34,15 +32,12 @@ class CardDef:
     title: str
     version: int
     kind: str
-    origin: str = "bid"
     prompt: str = ""  # the card's message to the headless turn; "" for a mirror card
     shape: str = ""  # a mirror card's record: "outline"
 
     def __post_init__(self) -> None:
         if self.kind not in KINDS:
             raise ValueError(f"card {self.id}: kind {self.kind!r} is not one of {', '.join(KINDS)}")
-        if self.origin not in ORIGINS:
-            raise ValueError(f"card {self.id}: origin {self.origin!r} is not one of {', '.join(ORIGINS)}")
         if (self.kind == "mirror") != (not self.prompt):
             raise ValueError(f"card {self.id}: a mirror card has no prompt and every other card has one")
         if (self.kind == "mirror") != bool(self.shape):

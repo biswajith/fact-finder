@@ -1,9 +1,5 @@
-"""The library of widget definitions and the scope that picks facts (docs/overview-widgets-proposal.md).
-
-A library definition says what a widget is: a title, what it should show (`about`, the task a card's prompt is made from) and
-which facts it picks on any bid (`scope`). The Overview offers one as a suggestion (`suggestions.py`); accepting it makes a card
-of its title and description (`card_results.add_card`). The card is written by the card runner (`chat/card_runner.py`). A bid's
-own widgets and written widgets from before the cards are never read.
+"""The scope that picks facts for a suggested card (`suggestions.py`), the column limits of a chat table, and the cards the Overview
+may show besides the system ones (`card_ids`).
 
 A scope may name `playbooks` (document types: only the facts of documents read as one of them join). The reader never sees a
 scope as categories and words: the facts it selects are counted for a suggestion.
@@ -17,15 +13,13 @@ from datetime import datetime, timezone
 
 from ..bid.manifest import Bid
 from ..domain.categories import CATEGORIES
-from ..domain.records import Rec, is_example, is_replaced, items, number, recs, strs, text
+from ..domain.records import Rec, is_example, is_replaced, items, number, strs, text
 from ..domain.types import Json
-from ..store import Layout, read_json_or
 from . import card_results
 from .card_defs import OUTLINE_ID
 from .writeup import MAX_FACTS
 
 PLAYBOOK_NAME = re.compile(r"^[a-z0-9-]{1,40}$")
-WRITTEN = ("writeup", "table")  # the shapes a library widget may have: a card is made from the ones that are written
 MIN_COLUMNS = 2
 MAX_COLUMNS = 5
 MAX_COLUMN = 40
@@ -101,19 +95,6 @@ def select(scope: Rec, facts: Sequence[Rec]) -> list[Rec]:
     ids = set(strs(scope, "fact_ids"))
     chosen = [f for f in live if text(f, "fact_id") in ids] if ids else [f for f in live if _fits(f, scope)]
     return chosen[:MAX_FACTS]
-
-
-def portable(scope: Rec) -> bool:
-    """Whether a scope can run on another bid: a list of one bid's facts cannot."""
-    return not strs(scope, "fact_ids")
-
-
-# --- the stores ---------------------------------------------------------------------------------------------
-
-
-def read_library(layout: Layout) -> list[Rec]:
-    raw = read_json_or(layout.library, {})
-    return recs(raw, "widgets") if isinstance(raw, dict) else []
 
 
 def card_ids(bid: Bid) -> list[str]:

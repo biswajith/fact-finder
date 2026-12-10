@@ -1,10 +1,8 @@
 """What the assistant offers to add or show on a planned Overview, derived from the bid as it is (docs/DECISIONS.md 10.11).
 
-Three kinds, all in code, never by a model:
+Two kinds, all in code, never by a model:
 - a card for a kind of document read (what the buyer told us, competitors, what changed, forms): offered when a document of one of
   its types was read and gave facts for it (`RULES`; the cards' prompts are `prompts/cards/<kind>.md`, kind `suggested`);
-- a library widget the bid does not show, when it would pick at least three facts of this bid (its description becomes the card's
-  prompt), at most three at a time;
 - a card left off after the first batch (`planner.settle`) whose answer now cites a fact.
 
 Accepting one adds the card (or shows it) without locking the role. Nothing is stored here but the reader's declines (`arrangement.py`).
@@ -12,7 +10,6 @@ Accepting one adds the card (or shows it) without locking the role. Nothing is s
 
 from __future__ import annotations
 
-from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..bid.manifest import Bid
@@ -22,9 +19,6 @@ from ..ledger import BadRequest, Ledger
 from . import arrangement, card_defs, card_results
 from . import layout as L
 from . import widgets as w
-
-MAX_LIBRARY = 3  # library widgets offered at once
-MIN_FACTS = 3  # facts of this bid a library widget must pick to be offered
 
 
 @dataclass(frozen=True)
@@ -73,20 +67,6 @@ def _document_suggestions(ledger: Ledger, held: set[str]) -> list[Rec]:
     return out
 
 
-def _library_candidates(bid: Bid, facts: Sequence[Rec], held: set[str]) -> list[tuple[Rec, int]]:
-    """The library widgets not on the bid that pick at least three of its facts, the most first."""
-    shown = {*held, *w.card_ids(bid)}
-    found = [(d, len(w.select(w.scope_of(d.get("scope")), facts))) for d in w.read_library(bid.layout)
-             if text(d, "id") not in shown and text(d, "shape") in w.WRITTEN and w.portable(w.scope_of(d.get("scope")))]
-    counted = [(d, n) for d, n in found if isinstance(n, int) and n >= MIN_FACTS]
-    return sorted(counted, key=lambda dn: -dn[1])
-
-
-def _library_suggestion(d: Rec, n: int) -> Rec:
-    return {"id": f"add:{text(d, 'id')}", "kind": "add", "key": text(d, "id"), "title": text(d, "title"),
-            "text": f"{text(d, 'title')}: from the library, {n} facts of this bid fit it"}
-
-
 def _show_suggestions(bid: Bid, plan: Rec) -> list[Rec]:
     """A card left off that now holds something: its answer cites facts."""
     results = card_results.read_all(bid)
@@ -115,19 +95,13 @@ def suggestions(ledger: Ledger) -> list[Rec]:
     if plan is None:
         return []
     held, declined = _held(bid), set(strs(plan, "declined"))
-    library = [_library_suggestion(d, n) for d, n in _library_candidates(bid, ledger.state().facts, held)
-               if f"add:{text(d, 'id')}" not in declined]
     found = [*_show_suggestions(bid, plan), *_document_suggestions(ledger, held)]
-    return [s for s in found if text(s, "id") not in declined] + library[:MAX_LIBRARY]
+    return [s for s in found if text(s, "id") not in declined]
 
 
 def card_spec(bid: Bid, key: str) -> tuple[str, str]:
-    """The title and prompt of the card an `add` suggestion with this key makes: a shipped suggested card's, or a library widget's
-    title and description."""
+    """The title and prompt of the card an `add` suggestion with this key makes: a shipped suggested card's."""
     shipped = card_defs.shipped(key)
-    if shipped is not None and shipped.kind == "suggested":
-        return shipped.title, shipped.prompt
-    found = next((d for d in w.read_library(bid.layout) if text(d, "id") == key), None)
-    if found is None:
-        raise BadRequest(f"no suggested card or library widget {key!r}")
-    return text(found, "title"), text(found, "about")
+    if shipped is None or shipped.kind != "suggested":
+        raise BadRequest(f"no suggested card {key!r}")
+    return shipped.title, shipped.prompt

@@ -1,7 +1,7 @@
 """Who reads the Overview: the order each role wants its cards in (docs/DECISIONS.md 10.11).
 
 A profile is a list of card names: a built-in section key, or the kind of a card planned from a document type
-(`planner.py`). A card in no list (a library widget) goes after the others, in the order it was given. The bid manager is
+(`planner.py`). A card in no list (a card added to the bid) goes after the others, in the order it was given. The bid manager is
 the default reader.
 """
 

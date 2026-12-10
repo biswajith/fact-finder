@@ -9,7 +9,7 @@ answer cites no fact is hidden, but only when every system card has been written
 Submission and Key dates are never hidden, and a card that failed is kept (nothing says it is empty). The layout the assistant made
 (`agent_layout`) takes the hides too, so the way back keeps them. Every "why" line is a template filled from counts.
 
-What else the assistant would add (a card for a kind of document read, library cards) is offered as suggestions (`suggestions.py`).
+What else the assistant would add (a card for a kind of document read) is offered as suggestions (`suggestions.py`).
 """
 
 from __future__ import annotations

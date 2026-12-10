@@ -20,8 +20,6 @@
                             alignment.json, source.<ext>
       _pictures/
         <version>/<hash>.json   the model's reading of one picture, by the hash of its image: read once, reused
-      _widgets/
-        library.json        the Overview widgets every bid can add
       _chats/
         home/               the Bids-page chat: current.json, one <session>.jsonl a conversation
 
@@ -38,7 +36,6 @@ from .fs import check_name, safe_join, safe_name
 BIDS = "_bids"
 DOCS = "_docs"
 PICTURES = "_pictures"
-WIDGETS = "_widgets"
 CHATS = "_chats"
 
 
@@ -256,11 +253,6 @@ class Layout:
     def index_lock(self) -> Path:
         """Held while the results index is changed (`store.fs.locked`)."""
         return self.docs / "index.lock"
-
-    @property
-    def library(self) -> Path:
-        """The Overview widgets every bid can add."""
-        return self.root / WIDGETS / "library.json"
 
     def picture_reading(self, version: str, image_hash: str) -> Path:
         """Where the reading of one picture is kept, by the reading version and the hash of the image."""

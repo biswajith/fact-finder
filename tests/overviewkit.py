@@ -1,11 +1,10 @@
-"""Shared by the planned-Overview tests: a bid that read several kinds of document, a library widget, and a stored result for a card."""
+"""Shared by the planned-Overview tests: a bid that read several kinds of document, and a stored result for a card."""
 
 from __future__ import annotations
 
 from ledger_kit import MORE, cite, fact, make_bid
 
 from fact_extractor.ledger import Ledger
-from fact_extractor.store.fs import write_json
 from fact_extractor.summaries import card_results
 from fact_extractor.summaries import layout as L
 from fact_extractor.summaries import widgets as W
@@ -36,14 +35,6 @@ def ledger_of(tmp_path, facts=None, documents=None, name: str = "b1") -> Ledger:
     """A bid that read an RFP, a call, our notes, an addendum and a form (which gave no fact)."""
     all_facts = facts if facts is not None else [*RFP_FACTS, *CALL_FACTS, *NOTES_FACTS, *ADDENDUM_FACTS]
     return Ledger(make_bid(tmp_path, all_facts, name=name, documents=DOCS if documents is None else documents))
-
-
-def library_widget(layout, title: str = "Deadlines", scope: dict | None = None) -> str:
-    """A library definition whose scope picks the three date facts of the RFP; returns its ID."""
-    d = {"id": f"wg_{len(W.read_library(layout)):010x}", "title": title, "about": f"Show {title}", "shape": "writeup", "columns": [],
-         "scope": scope or {"codes": ["D"], "words": ["due"]}, "refresh": "on_open", "version": 1, "made": "test"}
-    write_json(layout.library, {"widgets": [*W.read_library(layout), d]})
-    return d["id"]
 
 
 def cols(bid) -> list[list[str]]:

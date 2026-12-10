@@ -339,7 +339,7 @@ background once the bid has been quiet for about 30 seconds.
 
 Every Overview card is a short prompt with a title and an answer (DECISIONS 10.13 to 10.16). Eight system cards belong to every bid, in the keys
 the old sections had: buyer, submission, gates, scoring, questions (Clarifications), contract, requirements and dates (Key dates). Four more
-(what the buyer told us, competitors and next steps, what changed, forms to complete) and the shared library are offered as suggestions. The
+(what the buyer told us, competitors and next steps, what changed, forms to complete) are offered as suggestions. The
 reader can add a card (a title and a prompt), change a card's prompt (a system card's can be reset to the app's wording) and delete an added card. The Response
 outline card is not written: it shows the chat's outline block of the bid's latest outline.
 
@@ -379,7 +379,6 @@ from outside is checked, and one that would leave its folder is a 404 (`store/la
 | `_bids/<bid>/overview.json` | The Overview card layout, once the team has customised it |
 | `_bids/<bid>/widgets.json` | The bid's cards: the ones it added (reader, chat), a system card's own prompt, and what was written for each card (`written`: the answer, its cited facts, the hash and its inputs, unchecked lines, steps, times, error, cost). Older widget entries stay in the file and are never read |
 | `_bids/<bid>/cards/<card>.jsonl` | The conversation of a card's last run (the card's own log, never the bid's chat) |
-| `_widgets/library.json` | The cards every bid can be offered as a suggestion |
 | `_docs/index.json` | Result key (document ID, file hash, pipeline version, playbook) to result folder |
 | `_pictures/<version>/<hash>.json` | One stored reading per image, by the image's hash: a picture is read once |
 | `_docs/<doc>/<result>/` | `meta.json`, `units.json`, `labels.json`, `facts.json`, `report.json`, `relations.json`, `alignment.json`, the source file |

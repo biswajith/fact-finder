@@ -1,9 +1,10 @@
 """The planned Overview, in code with no model: the eight system cards laid out at once in the role's order, `settle` (the left-off
-rule after the first batch), and the suggestions (a card for a kind of document read, library cards)."""
+rule after the first batch), and the suggestions (a card for a kind of document read)."""
 
 import pytest
-from overviewkit import cols, ledger_of, library_widget, write, write_all
+from overviewkit import cols, ledger_of, write, write_all
 
+from fact_extractor.ledger import BadRequest
 from fact_extractor.store import read_json_or
 from fact_extractor.summaries import arrange_ops as ops
 from fact_extractor.summaries import arrangement, card_results, planner, profiles, suggestions
@@ -157,23 +158,9 @@ def test_a_card_that_the_bid_already_has_is_not_offered_again(tmp_path):
     assert "changed" not in {s["key"] for s in suggestions.suggestions(ledger)}
 
 
-def test_a_library_widget_that_picks_three_facts_is_offered_with_its_description_as_the_prompt(tmp_path):
-    ledger = planned(tmp_path)
-    good = library_widget(ledger.bid.layout, "Deadlines")
-    library_widget(ledger.bid.layout, "Requirements", {"codes": ["R"]})  # one fact only
-    [s] = [s for s in suggestions.suggestions(ledger) if s["key"] == good]
-    assert s == {"id": f"add:{good}", "kind": "add", "key": good, "title": "Deadlines", "text": "Deadlines: from the library, 4 facts of this bid fit it"}
-    assert suggestions.card_spec(ledger.bid, good) == ("Deadlines", "Show Deadlines")
-    assert len([x for x in suggestions.suggestions(ledger) if x["key"] not in {"buyer_told", "competitors", "changed"}]) == 1
-
-
-def test_at_most_three_library_widgets_are_offered_and_a_declined_one_is_not(tmp_path):
-    ledger = planned(tmp_path)
-    ids = [library_widget(ledger.bid.layout, f"Library {n}") for n in range(5)]
-    own = lambda: [s["key"] for s in suggestions.suggestions(ledger) if s["key"] in ids]  # noqa: E731
-    assert len(own()) == 3
-    arrangement.decline(ledger.bid, f"add:{own()[0]}")
-    assert len(own()) == 3  # the next one takes its place
+def test_card_spec_refuses_a_key_that_is_not_a_suggested_card(tmp_path):
+    with pytest.raises(BadRequest, match="no suggested card"):
+        suggestions.card_spec(planned(tmp_path).bid, "wg_0000000000")
 
 
 def test_a_card_left_off_whose_answer_now_cites_a_fact_is_offered_to_show(tmp_path):

@@ -26,7 +26,7 @@ def test_the_outline_card_is_a_mirror_that_is_never_run() -> None:
 
 
 @pytest.mark.parametrize("bad", [
-    dict(kind="other", prompt="x"), dict(kind="system", origin="web", prompt="x"), dict(kind="system", prompt=""),
+    dict(kind="other", prompt="x"), dict(kind="system", prompt=""),
     dict(kind="mirror", prompt="x", shape="outline"), dict(kind="mirror", prompt=""), dict(kind="system", prompt="x", shape="outline"),
 ])
 def test_a_definition_is_checked(bad: dict[str, str]) -> None:
