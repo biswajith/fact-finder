@@ -155,10 +155,10 @@ async def test_the_second_message_that_says_still_flags_the_turn_before(ws, svc)
 
 async def test_a_listed_change_nothing_made_logs_change_not_made(tmp_path, svc):
     ws = records_ws(tmp_path)
-    plan = call("propose_plan", "p1", steps=["Change it", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
+    plan = call("propose_plan", "p1", steps=["Change it", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
     await run_chat(ws, svc, ScriptedChat([plan], ["It is changed."], ["It is changed."]), "The RFP due date is June 17", planning("risky"))
     [f] = faults_in(ws)
-    assert f["kind"] == "change_not_made" and f["ids"] == ["f_rfp"]
+    assert f["kind"] == "change_not_made" and f["ids"] == ["f_open"]
 
 
 async def test_a_reply_call_that_answered_nothing_logs_empty_reply(ws, svc):

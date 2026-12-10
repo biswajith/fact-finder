@@ -165,8 +165,8 @@ async def _replan(s: TurnState, r: Round) -> AsyncIterator[Rec]:
     ctx.replanned = False
     route.steps = [Step(t) for t in proposed.steps]
     route.findings = proposed.findings or route.findings
-    route.changes, route.assumed = proposed.changes, proposed.assumed
-    route.ask_reason = planning.why_ask(route.changes, route.assumed, steps=[x.step for x in route.steps])
+    route.changes, route.assumed, route.kind = proposed.changes, proposed.assumed, proposed.kind or route.kind
+    route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind)
     ctx.plan = route.steps
     ctx.plan_changes = change_ids(route.changes)
     if route.ask_reason:

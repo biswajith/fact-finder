@@ -262,6 +262,16 @@ One run each, said to be noisy; a flip is looked at, not re-run:
 
 Build order: 3 (code only) first, then 1, then 2 and 4 together, one builder at a time, each committed before the next.
 
+Owner answers 2026-12-10: wording in 8.3 approved as written; Durham never had call notes (the 14 old-eval cases that
+cannot resolve are stale, not lost data); the Java port is refreshed once after all stages. Budget: a full cycle at about $1
+is too much. Each stage runs only the cases it targets; the full set (work sessions, blind cases, old eval) runs once after
+the last stage. Stage 3's set, fixed before its results, 12 cases at about $0.15:
+
+- Durham work sessions: merge-contact-into-legal, rename-a-part, remove-proposed-part, move-a-part,
+  misunderstood-rfp-or-outline, csv-needs-no-yes;
+- blind Durham: bd-drop-proposed, bd-rename-then-correct, bd-merge-by-position (passed before: must still pass);
+- Ulster: fix-ship-date, csv-insurance (work sessions), bu-correct-before-delete (blind).
+
 ## Details (for the builder)
 
 - Evidence: `runs/_bids/durham/chat/s_cab25a508376.jsonl`; outlines in `runs/_bids/durham/chat/outlines/`. The editor's

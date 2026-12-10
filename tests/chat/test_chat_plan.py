@@ -452,10 +452,12 @@ async def test_propose_plan_with_bad_ids_goes_back_to_the_model(ws, svc):
 
 
 def records_ws(tmp_path):
-    """A bid with one RFP fact, one fact from our notes and one from a call, all stating the same date."""
+    """A bid with one RFP fact, one fact from our notes, one from a call and one the chat has no document for (`f_open`: the buyer's
+    text and the records wait for a yes, this one does not), all stating the same date."""
     from test_chat_loop import bid_fact
 
     facts = [bid_fact("f_rfp", 1, 1, "Proposals are due June 10", 1, "Schedule", cat="D"),
+             bid_fact("f_open", 2, 1, "Proposals are due June 10", 1, "Schedule", cat="D"),
              bid_fact("f_note", 3, 1, "We plan to submit by June 10", 1, "Plan", cat="D"),
              bid_fact("f_call", 4, 1, "The buyer said proposals are due June 10", 1, "Call", cat="D", side="buyer")]
     return make_ledger(tmp_path, facts, documents=[
@@ -504,27 +506,27 @@ async def test_a_record_may_be_edited_in_a_turn_with_no_plan_only_a_running_plan
 
 async def test_a_listed_plan_runs_at_once_and_only_its_listed_changes_run(tmp_path, svc):
     rws = records_ws(tmp_path)
-    propose = call("propose_plan", "p1", steps=["Change the due date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
-    model = Tools([propose], [edit("e1", "f_rfp"), edit("e2", "f_note")], ["Done."])
+    propose = call("propose_plan", "p1", steps=["Change the due date in [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
+    model = Tools([propose], [edit("e1", "f_open"), edit("e2", "f_note")], ["Done."])
     events = await run(rws, svc, model, listed("risky"), "The RFP due date is June 17")
     assert "In changes, list every fact" in model.seen[0][-1]["content"] and "changes" in str(PLAN_TOOL_SPECS[-1])
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, True, False]
     refused = [e for e in events if e["type"] == "tool" and not e["ok"]][0]
     assert "[f_note] is not in the changes the plan lists" in refused["label"]
     record = events[-1]["message"]["planning"]
-    assert record["changes"] == [{"op": "edit", "id": "f_rfp"}] and "status" not in record and "ask_reason" not in record
-    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and "June 17" not in rws.state().get("f_note")["text"]
+    assert record["changes"] == [{"op": "edit", "id": "f_open"}] and "status" not in record and "ask_reason" not in record
+    assert rws.state().get("f_open")["text"] == "due June 17 (f_open)" and "June 17" not in rws.state().get("f_note")["text"]
 
 
 async def test_a_plan_that_changes_nothing_never_waits_under_risky(tmp_path, svc):
     rws = records_ws(tmp_path)
-    model = Tools([call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])], ["It is June 10."])
+    model = Tools([call("propose_plan", "p1", steps=["Read [f_open]", "Answer"], changes=[])], ["It is June 10."])
     events = await run(rws, svc, model, listed("risky"), "When is it due?")
     final = events[-1]["message"]
     assert final["text"].endswith("It is June 10.") and final["planning"]["changes"] == [] and "status" not in final["planning"]
     again = tmp_path / "again"
     again.mkdir()
-    waits = await run(records_ws(again), svc, Tools([call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])]),
+    waits = await run(records_ws(again), svc, Tools([call("propose_plan", "p1", steps=["Read [f_open]", "Answer"], changes=[])]),
                       listed("always"), "When is it due?")
     assert waits[-1]["message"]["planning"]["status"] == AWAITING
 
@@ -532,15 +534,15 @@ async def test_a_plan_that_changes_nothing_never_waits_under_risky(tmp_path, svc
 async def test_a_plan_that_changes_a_record_waits_then_runs_what_it_listed(tmp_path, svc):
     rws = records_ws(tmp_path)
     plan = listed("risky")
-    propose = call("propose_plan", "p1", steps=["Change [f_rfp]", "Change our note [f_note]", "Answer"],
-                   changes=[{"op": "edit", "id": "f_rfp"}, {"op": "edit", "id": "f_note"}])
+    propose = call("propose_plan", "p1", steps=["Change [f_open]", "Change our note [f_note]", "Answer"],
+                   changes=[{"op": "edit", "id": "f_open"}, {"op": "edit", "id": "f_note"}])
     first = await run(rws, svc, Tools([propose]), plan, "Proposals are now due June 17, update our note too")
     record = first[-1]["message"]["planning"]
     assert record["status"] == AWAITING and first[-1]["message"]["text"].endswith(PP.ASK_APPROVAL)
     assert record["ask_reason"] == "it changes a record of what someone said; it changes 2 facts"
     assert record["changes"][1] == {"op": "edit", "id": "f_note", "record": True}
-    assert "June 17" not in rws.state().get("f_rfp")["text"]  # nothing ran
-    events = await run(rws, svc, Tools([edit("e1", "f_rfp"), edit("e2", "f_note"), edit("e3", "f_call")], ["Done."]), plan, "yes")
+    assert "June 17" not in rws.state().get("f_open")["text"]  # nothing ran
+    events = await run(rws, svc, Tools([edit("e1", "f_open"), edit("e2", "f_note"), edit("e3", "f_call")], ["Done."]), plan, "yes")
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, True, False]
     assert rws.state().get("f_note")["text"] == "due June 17 (f_note)"
     other = tmp_path / "never"
@@ -553,9 +555,9 @@ async def test_a_plan_that_changes_a_record_waits_then_runs_what_it_listed(tmp_p
 
 async def test_a_listed_plan_must_give_real_ids(tmp_path, svc):
     rws = records_ws(tmp_path)
-    steps = ["Change [f_rfp]", "Answer"]
+    steps = ["Change [f_open]", "Answer"]
     model = Tools([call("propose_plan", "p2", steps=steps, changes=[{"op": "edit", "id": "f_nope"}])],
-                  [call("propose_plan", "p3", steps=steps, changes=[{"op": "edit", "id": "f_rfp"}])], ["Done."])
+                  [call("propose_plan", "p3", steps=steps, changes=[{"op": "edit", "id": "f_open"}])], ["Done."])
     events = await run(rws, svc, model, listed("never"), "Fix the RFP date")
     tools = [e for e in events if e["type"] == "tool"]
     assert [e["ok"] for e in tools] == [False, True]
@@ -565,7 +567,7 @@ async def test_a_listed_plan_must_give_real_ids(tmp_path, svc):
 async def test_a_plan_without_changes_lists_none_and_a_change_it_missed_is_refused_then_waits_for_a_yes(tmp_path, svc):
     rws = records_ws(tmp_path)
     plan = listed("risky")
-    steps = ["Read [f_rfp]", "Change our note [f_note]", "Answer"]
+    steps = ["Read [f_open]", "Change our note [f_note]", "Answer"]
     model = Tools([call("propose_plan", "p1", steps=steps)],  # no changes given: an empty list, accepted
                   [edit("e1", "f_note")],  # not listed: refused when tried
                   [call("propose_plan", "p2", steps=steps, changes=[{"op": "edit", "id": "f_note"}])])  # a record: waits
@@ -576,9 +578,9 @@ async def test_a_plan_without_changes_lists_none_and_a_change_it_missed_is_refus
     record = first[-1]["message"]["planning"]
     assert record["status"] == AWAITING and record["changes"] == [{"op": "edit", "id": "f_note", "record": True}]
     assert "June 17" not in rws.state().get("f_note")["text"]  # nothing ran without its yes
-    events = await run(rws, svc, Tools([edit("e2", "f_note"), edit("e3", "f_rfp")], ["Done."]), plan, "yes")
+    events = await run(rws, svc, Tools([edit("e2", "f_note"), edit("e3", "f_open")], ["Done."]), plan, "yes")
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, False]
-    assert rws.state().get("f_note")["text"] == "due June 17 (f_note)" and "June 17" not in rws.state().get("f_rfp")["text"]
+    assert rws.state().get("f_note")["text"] == "due June 17 (f_note)" and "June 17" not in rws.state().get("f_open")["text"]
     other = tmp_path / "again"
     other.mkdir()
     never = records_ws(other)  # a plan that waits under "always" before any change is tried
@@ -588,11 +590,11 @@ async def test_a_plan_without_changes_lists_none_and_a_change_it_missed_is_refus
 
 async def test_a_change_written_with_fact_id_or_conflict_id_is_accepted(tmp_path, svc):
     rws = records_ws(tmp_path)
-    steps = ["Change [f_rfp]", "Answer"]
-    model = Tools([call("propose_plan", "p1", steps=steps, changes=[{"op": "edit", "fact_id": "f_rfp"}])], ["Done."])
+    steps = ["Change [f_open]", "Answer"]
+    model = Tools([call("propose_plan", "p1", steps=steps, changes=[{"op": "edit", "fact_id": "f_open"}])], ["Done."])
     events = await run(rws, svc, model, listed("never"), "Fix the RFP date")
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True]
-    assert events[-1]["message"]["planning"]["changes"] == [{"op": "edit", "id": "f_rfp"}]
+    assert events[-1]["message"]["planning"]["changes"] == [{"op": "edit", "id": "f_open"}]
 
 
 async def test_a_resolve_written_with_conflict_id_is_accepted(ws, svc):
@@ -605,9 +607,9 @@ async def test_a_resolve_written_with_conflict_id_is_accepted(ws, svc):
 
 async def test_a_plan_written_as_text_keeps_the_changes_that_are_right(tmp_path, svc):
     rws = records_ws(tmp_path)
-    plan = '{"steps": ["Change [f_rfp]", "Answer"], "changes": [{"op": "edit", "id": "f_rfp"}, {"op": "edit", "id": "f_nope"}, "x"]}'
+    plan = '{"steps": ["Change [f_open]", "Answer"], "changes": [{"op": "edit", "id": "f_open"}, {"op": "edit", "id": "f_nope"}, "x"]}'
     events = await run(rws, svc, Tools([plan], ["Done."]), listed("never"), "Fix the RFP date")
-    assert events[-1]["message"]["planning"]["changes"] == [{"op": "edit", "id": "f_rfp"}]
+    assert events[-1]["message"]["planning"]["changes"] == [{"op": "edit", "id": "f_open"}]
 
 
 async def test_editing_a_fact_in_an_open_conflict_is_sent_back_once(ws, svc):
@@ -647,40 +649,66 @@ async def test_a_read_that_rests_on_a_guess_waits_for_the_customer_to_confirm_it
     assert plain[-1]["message"]["planning"]["status"] != AWAITING  # no guess, nothing changed: answered at once
 
 
-@pytest.mark.parametrize("step", ["Create a downloadable CSV table with one row per requirement", "Make a calendar file of the due dates", "Draw a chart of the dates",
-                                  "Export the outline as a file to download"])
-def test_a_plan_that_only_makes_a_file_never_waits_but_one_that_lists_a_change_does(step):
+def test_a_plan_of_kind_file_never_waits_but_one_that_lists_a_change_does():
     guess = "I take all the requirements to mean every requirement fact"
-    assert P.why_ask("risky", [], guess, steps=["Find the facts", step]) == ""
-    assert P.why_ask("risky", [Change("edit", "f_rfp")], guess, steps=[step]) == "it rests on a guess about what was meant"
-    assert P.why_ask("risky", [Change("edit", "f_rfp"), Change("delete", "f_x")], "", steps=[step]) == "it changes 2 facts"
-    assert P.why_ask("always", [], guess, steps=[step]) == "every plan waits"  # the setting still wins
-    assert P.why_ask("risky", [], guess, steps=["Find the facts", "Answer with a summary"]) == "it rests on a guess about what was meant"  # a read still confirms its guess
+    assert P.why_ask("risky", [], guess, kind="file") == ""
+    assert P.why_ask("risky", [Change("edit", "f_open")], guess, kind="file") == "it rests on a guess about what was meant"
+    assert P.why_ask("risky", [Change("edit", "f_open"), Change("delete", "f_x")], "", kind="file") == "it changes 2 facts"
+    assert P.why_ask("always", [], guess, kind="file") == "every plan waits"  # the setting still wins
+    assert P.why_ask("risky", [], guess, kind="question") == "it rests on a guess about what was meant"  # a read still confirms its guess
+    assert P.why_ask("risky", [], guess) == "it rests on a guess about what was meant"  # a plan with no kind stays on the plain path
+
+
+KINDS = ("question", "do", "correction", "check", "file")
+RECORD, BUYER, FACT_A, FACT_B = Change("edit", "f_note", True), Change("delete", "f_rfp", buyer=True), Change("edit", "f_open"), Change("delete", "f_x")
+ROW_A, ROW_B, RESOLVE = Change("matrix", "r1"), Change("matrix", "r2"), Change("resolve", "k_1")
+
+
+@pytest.mark.parametrize("kind", KINDS)
+def test_why_ask_for_every_kind_and_reason(kind):
+    """Each reason, alone and with an assumption, for each kind: only do and correction drop the counts, and only when nothing is assumed."""
+    named = kind in ("do", "correction")
+    guess = "the RFP date is meant"
+    why = lambda changes, assumed="": P.why_ask("risky", changes, assumed, kind=kind)  # noqa: E731
+    assert why([RECORD]) == "it changes a record of what someone said"
+    assert why([BUYER]) == "it changes the buyer's own text"  # one fact of a buyer document waits for every kind
+    both = "it changes a record of what someone said; it changes the buyer's own text"
+    assert why([RECORD, BUYER]) == both + ("" if named else "; it changes 2 facts")
+    assert why([RESOLVE]) == "it resolves a conflict"
+    assert why([FACT_A]) == ""
+    assert why([FACT_A, FACT_B]) == ("" if named else "it changes 2 facts")
+    assert why([ROW_A]) == "" and why([ROW_A, ROW_B]) == ("" if named else "it changes 2 matrix rows")
+    assert why([FACT_A, FACT_B], guess) == "it changes 2 facts; it rests on a guess about what was meant"  # an assumption brings the counts back
+    assert why([ROW_A, ROW_B], guess) == "it changes 2 matrix rows; it rests on a guess about what was meant"
+    assert why([], guess) == ("" if kind == "file" else "it rests on a guess about what was meant")
+    assert why([FACT_A], guess) == "it rests on a guess about what was meant"
+    assert why([]) == "" and P.why_ask("never", [BUYER, RECORD], guess, kind=kind) == ""
+    assert P.why_ask("always", [], "", kind=kind) == "every plan waits"
 
 
 async def test_a_file_plan_with_a_guess_and_no_listed_change_runs_without_a_yes(ws, svc):
-    propose = call("propose_plan", "p1", steps=["Find the requirement facts [f_r1]", "Create a downloadable CSV table of them"], changes=[],
+    propose = call("propose_plan", "p1", kind="file", steps=["Find the requirement facts [f_r1]", "Make the table"], changes=[],
                    assumed="All the requirements means every requirement fact.")
     events = await run(ws, svc, Tools([propose], ["Here is the file."]), listed("risky"), "Make a csv of all the requirements")
     planning = events[-1]["message"]["planning"]
-    assert planning.get("status") != AWAITING and not planning.get("ask_reason") and planning["assumed"]
+    assert planning.get("status") != AWAITING and not planning.get("ask_reason") and planning["assumed"] and planning["kind"] == "file"
 
 
 async def test_a_change_that_rests_on_a_guess_waits_and_says_what_was_assumed(tmp_path, svc):
-    assert P.why_ask("risky", [Change("edit", "f_rfp")], "the RFP date is meant") == "it rests on a guess about what was meant"
+    assert P.why_ask("risky", [Change("edit", "f_open")], "the RFP date is meant") == "it rests on a guess about what was meant"
     assert P.why_ask("risky", [], "the RFP date is meant") == "it rests on a guess about what was meant"  # confirm even a read
-    assert P.why_ask("never", [Change("edit", "f_rfp")], "a guess") == ""
+    assert P.why_ask("never", [Change("edit", "f_open")], "a guess") == ""
     rws = records_ws(tmp_path)
-    propose = call("propose_plan", "p1", steps=["Change the date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}],
+    propose = call("propose_plan", "p1", steps=["Change the date in [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}],
                    assumed="You  mean the RFP's due date, not the date in our note.")
     first = await run(rws, svc, Tools([propose]), listed("risky"), "Change the date to June 17")
     final = first[-1]["message"]
     assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
     assert final["planning"]["assumed"] == "You mean the RFP's due date, not the date in our note."
-    assert final["text"] == ("Plan:\n1. Change the date in [f_rfp]\n2. Answer\n\n"
+    assert final["text"] == ("Plan:\n1. Change the date in [f_open]\n2. Answer\n\n"
                              "I am assuming: You mean the RFP's due date, not the date in our note.\n\n" + PP.ASK_APPROVAL)
-    events = await run(rws, svc, Tools([edit("e1", "f_rfp")], ["Done."]), listed("risky"), "yes")
-    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and events[-1]["message"]["planning"]["status"] == "approved"
+    events = await run(rws, svc, Tools([edit("e1", "f_open")], ["Done."]), listed("risky"), "yes")
+    assert rws.state().get("f_open")["text"] == "due June 17 (f_open)" and events[-1]["message"]["planning"]["status"] == "approved"
 
 
 async def test_a_running_plan_can_be_proposed_again_with_a_change_it_left_out(ws, svc):
@@ -701,28 +729,28 @@ async def test_a_running_plan_can_be_proposed_again_with_a_change_it_left_out(ws
 
 async def test_a_plan_proposed_again_runs_on_when_it_need_not_wait(tmp_path, svc):
     rws = records_ws(tmp_path)
-    first = call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])
-    again = call("propose_plan", "p2", steps=["Change [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
-    model = Tools([first], [edit("e1", "f_rfp")], [again], [edit("e2", "f_rfp")], ["Done."])
+    first = call("propose_plan", "p1", steps=["Read [f_open]", "Answer"], changes=[])
+    again = call("propose_plan", "p2", steps=["Change [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
+    model = Tools([first], [edit("e1", "f_open")], [again], [edit("e2", "f_open")], ["Done."])
     events = await run(rws, svc, model, listed("risky"), "The RFP due date is June 17")
     assert [e["ok"] for e in events if e["type"] == "tool"] == [True, False, True, True]
-    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)" and "status" not in events[-1]["message"]["planning"]
+    assert rws.state().get("f_open")["text"] == "due June 17 (f_open)" and "status" not in events[-1]["message"]["planning"]
 
 
 # --- a plan's answer must not claim changes no tool made (matrix-confirm, 2026-12-02) ------------------------------------------
 
 DUE = "The RFP due date is June 17"
-EDIT_RFP = call("propose_plan", "p1", steps=["Change the due date in [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
+EDIT_RFP = call("propose_plan", "p1", steps=["Change the due date in [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
 
 
 async def test_an_answer_that_skips_a_listed_change_is_sent_back_once(tmp_path, svc):
     rws = records_ws(tmp_path)
-    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_rfp")], ["Done."])
+    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_open")], ["Done."])
     events = await run(rws, svc, model, listed("risky"), DUE)
-    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)"
+    assert rws.state().get("f_open")["text"] == "due June 17 (f_open)"
     sent = model.seen[2]
     assert sent[-2] == {"role": "assistant", "content": "It is changed."}
-    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_rfp")
+    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_open")
     assert "Not changed" not in events[-1]["message"]["text"]
 
 
@@ -731,13 +759,13 @@ async def test_a_change_still_not_made_after_the_send_back_is_said_in_the_reply(
     model = Tools([EDIT_RFP], ["It is changed."], ["It is changed, I promise."], ["(never asked)"])
     events = await run(rws, svc, model, listed("risky"), DUE)
     assert len(model.chat_calls) == 3  # sent back once only
-    assert events[-1]["message"]["text"].endswith("It is changed, I promise." + PP.NOT_MADE_NOTE.format(ids="[f_rfp]"))
+    assert events[-1]["message"]["text"].endswith("It is changed, I promise." + PP.NOT_MADE_NOTE.format(ids="[f_open]"))
     assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
 
 
 async def test_with_a_compose_step_the_false_answer_is_never_shown(tmp_path, svc):
     rws = records_ws(tmp_path)
-    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_rfp")], ["draft"], ["Composed: due June 17."])
+    model = Tools([EDIT_RFP], ["It is changed."], [edit("e1", "f_open")], ["draft"], ["Composed: due June 17."])
     events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
     text = events[-1]["message"]["text"]
     assert "It is changed." not in text and text.endswith("Composed: due June 17.")
@@ -745,7 +773,7 @@ async def test_with_a_compose_step_the_false_answer_is_never_shown(tmp_path, svc
 
 async def test_a_plan_that_changes_nothing_or_a_turn_with_no_plan_is_never_sent_back(tmp_path, svc):
     rws = records_ws(tmp_path)
-    model = Tools([call("propose_plan", "p1", steps=["Read [f_rfp]", "Answer"], changes=[])], ["It is June 10."], ["(never asked)"])
+    model = Tools([call("propose_plan", "p1", steps=["Read [f_open]", "Answer"], changes=[])], ["It is June 10."], ["(never asked)"])
     await run(rws, svc, model, listed("risky"), "When is it due?")
     assert len(model.chat_calls) == 2
     plain = Tools(["It is June 10."], ["(never asked)"])
@@ -767,12 +795,12 @@ def test_a_restore_or_a_resolve_counts_as_the_change_it_makes(ws, svc):
 
 async def test_with_a_compose_step_an_answer_that_skips_a_listed_change_is_still_sent_back_whole(tmp_path, svc):
     rws = records_ws(tmp_path)
-    model = Tools([EDIT_RFP], ["It is ", "changed."], [edit("e1", "f_rfp")], ["Done."], ["Composed."])
+    model = Tools([EDIT_RFP], ["It is ", "changed."], [edit("e1", "f_open")], ["Done."], ["Composed."])
     events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
-    assert rws.state().get("f_rfp")["text"] == "due June 17 (f_rfp)"
+    assert rws.state().get("f_open")["text"] == "due June 17 (f_open)"
     sent = model.seen[2]
     assert sent[-2] == {"role": "assistant", "content": "It is changed."}  # not cut: this answer is added to the conversation
-    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_rfp")
+    assert sent[-1]["content"] == PP.NOT_MADE.format(ids="f_open")
     assert events[-1]["message"]["text"].endswith("Composed.") and "Not changed" not in events[-1]["message"]["text"]
 
 
@@ -781,7 +809,7 @@ async def test_with_a_compose_step_an_answer_after_the_send_back_is_cut_and_the_
     model = Tools([EDIT_RFP], ["It is changed."], ["Promise ", "me."], ["Composed."])
     events = await run_chat(rws, svc, model, DUE, listed("risky"), settings=Settings(compose_effort="low"))
     assert [c.effort for c in model.chat_calls] == [None, None, None, "low"]
-    assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="[f_rfp]"))
+    assert events[-1]["message"]["text"].endswith("Composed." + PP.NOT_MADE_NOTE.format(ids="[f_open]"))
     assert [e["sent_back"] for e in events_of(rws) if e.get("event") == "unmade_changes"] == [True, False]
 
 

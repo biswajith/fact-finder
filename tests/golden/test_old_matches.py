@@ -476,7 +476,7 @@ def produce_chat_turn() -> dict:
         call = lambda cid, name, **a: ToolCall(cid, name, json.dumps(a))  # noqa: E731
         model = Scripted(chat_turns=[
             [call("c1", "search", query="proposals due date")],
-            [call("c2", "propose_plan", steps=[f"Read [{target['fact_id']}]", f"Change the due date in [{target['fact_id']}]", "Answer"],
+            [call("c2", "propose_plan", kind="do", steps=[f"Read [{target['fact_id']}]", f"Change the due date in [{target['fact_id']}]", "Answer"],
                   findings=f"[{target['fact_id']}] gives the due date",
                   changes=[{"op": "edit", "id": target["fact_id"]}], assumed="")],
             [call("c3", "edit_fact", fact_id=target["fact_id"], text="RFP issued: 2024-05-10; proposals due: 2024-06-17.",
@@ -484,7 +484,7 @@ def produce_chat_turn() -> dict:
             ["The due date is now 2024-06-17."],  # the draft after the last tool round
             ["Done: proposals are now due 2024-06-17."],  # the composed reply
         ])
-        agent = C.Agent(ws, ModelHolder(RecordingCompletion()), model, C.Planning(StubJudge(), "risky"), None, Settings())
+        agent = C.Agent(ws, ModelHolder(RecordingCompletion()), model, C.Planning(StubJudge(), "never"), None, Settings())  # the recording ran at once; an edit of the buyer's text now waits (9.19)
 
         async def go():
             return [e async for e in C.chat(agent, "The proposals are now due June 17, 2024")]
@@ -1084,6 +1084,10 @@ def as_chatted_now(stored: dict) -> dict:
     text = text.replace("only IDs a tool returned; when a step covers more",
                         "only IDs a tool returned (a conflict by its own ID as the tools gave it, like [d:0123456789] or "
                         "[q:f_0123456789]; never rewrite it as a fact ID); when a step covers more")
+    # a command is planned as said (docs/chat-fix-plan.md 8.3)
+    text = text.replace("is a step that raises a conflict. The last step",
+                        "is a step that raises a conflict. When the customer's words say what to change and where, plan exactly that "
+                        "and leave assumed empty; never read an instruction as a request for an explanation. The last step")
     # the stored plan no longer has a mode, and a search with no embedder says it was by words only
     text = text.replace('"mode": "heavy", ', "")
     note = 'This run has no labelled text, so only facts were searched.\\"}'
@@ -1219,6 +1223,23 @@ def _with_overview(obj):
     return out
 
 
+def without_message_kind(data):
+    """The turn as recorded before the planner said what kind of message it was (DECISIONS 9.19, 2026-12-10): no `kind` in the plan
+    call's arguments or in the stored plan, no `buyer` mark on a listed change."""
+    if isinstance(data, dict):
+        if isinstance(data.get("arguments"), str) and '"kind": "do"' in data["arguments"]:
+            data["arguments"] = json.dumps({k: v for k, v in json.loads(data["arguments"]).items() if k != "kind"})
+        if data.get("kind") == "do":
+            data.pop("kind")
+        if "op" in data and "id" in data and data.get("buyer") is True:
+            data.pop("buyer")
+        for value in data.values():
+            without_message_kind(value)
+    elif isinstance(data, list):
+        for value in data:
+            without_message_kind(value)
+
+
 def test_scripted_chat_turn_matches():
     now = without_speaker_names(produce_chat_turn())
     # Since DECISIONS 9.31 the reply carries a report of what the chat changed, built by code; the recording has none.
@@ -1226,6 +1247,7 @@ def test_scripted_chat_turn_matches():
         assert [(c["op"], c["fact_id"]) for c in report["changed"]] == [("edit", now["input"]["target"])]
         assert report["not_made"] == []
     without_document_map(now)
+    without_message_kind(now)
     assert now == _with_overview(with_example_and_review(as_chatted_now(load.read("chat_turn"))))
 
 

@@ -79,21 +79,21 @@ async def test_the_chat_never_sends_the_report_back_to_the_model(ws, svc):
 
 async def test_a_listed_change_that_was_never_made_is_not_made_with_its_label(tmp_path, svc):
     ws = records_ws(tmp_path)
-    model = ScriptedChat([propose("f_rfp")], ["It is changed."], ["It is changed, I promise."])
+    model = ScriptedChat([propose("f_open")], ["It is changed."], ["It is changed, I promise."])
     events = await run_chat(ws, svc, model, "The RFP due date is June 17", planning("risky"))
     message = events[-1]["message"]
-    assert message["report"] == {"changed": [], "not_made": [{"id": "f_rfp", "label": "Proposals are due June 10"}]}
-    assert "[f_rfp]" in message["text"]  # the note in the reply is as it was
+    assert message["report"] == {"changed": [], "not_made": [{"id": "f_open", "label": "Proposals are due June 10"}]}
+    assert "[f_open]" in message["text"]  # the note in the reply is as it was
     logged = next(e for e in events_of(ws) if e["event"] == "assistant_message")
-    assert logged["report"] == {"changed": [], "not_made": ["f_rfp"]}
+    assert logged["report"] == {"changed": [], "not_made": ["f_open"]}
 
 
 async def test_a_change_made_and_one_not_made_are_both_reported(tmp_path, svc):
     ws = records_ws(tmp_path)
-    model = ScriptedChat([propose("f_rfp", "f_note")], [edit("e1", "f_rfp", "Proposals are due June 17")], ["Done."], ["Done."])
+    model = ScriptedChat([propose("f_open", "f_note")], [edit("e1", "f_open", "Proposals are due June 17")], ["Done."], ["Done."])
     events = await run_chat(ws, svc, model, "The RFP due date is June 17", planning("never"))
     report = events[-1]["message"]["report"]
-    assert [r["fact_id"] for r in report["changed"]] == ["f_rfp"]
+    assert [r["fact_id"] for r in report["changed"]] == ["f_open"]
     assert report["not_made"] == [{"id": "f_note", "label": "We plan to submit by June 10"}]
 
 

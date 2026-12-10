@@ -1,0 +1,69 @@
+"""What the customer is looking at, told to the model by code (docs/chat-fix-plan.md 8.2, DECISIONS 9.56): the outline the
+conversation has shown, its parts numbered as the card and the page number them, and what the last turn changed. No model is called.
+
+The outline is the one the latest stored reply that shows one names (its `[[outline:ID]]` marker); when a later outline replaced it, the
+bid's latest is shown instead. A conversation that never showed an outline has no note, and nothing is said of a last turn that changed
+nothing.
+"""
+
+from __future__ import annotations
+
+import re
+from collections.abc import Sequence
+
+from ..domain.records import Rec, as_list, recs, strs, sub, text
+from ..domain.types import Json
+from ..outline.stored import latest_outline, stored_outline
+from ..store.layout import BidPaths
+from ..text.templates import fill
+from .planprompts import LAST_TURN, ON_SCREEN
+
+_MARKER = re.compile(r"\[\[outline:(o_[0-9a-f]{10})\]\]")
+MAX_CHANGES = 6  # changes of the last turn the note lists
+MAX_LINE = 160  # characters of one change
+
+
+def shown_outline(paths: BidPaths, stored: Sequence[Rec]) -> Rec | None:
+    """The outline on screen: the one the latest reply that shows an outline names, or the bid's latest when that one was replaced or
+    is gone; None when no reply showed one, or the bid has none."""
+    named = next((m.group(1) for r in reversed(stored) if r.get("role") == "assistant" and (m := _MARKER.search(text(r, "text")))), None)
+    if named is None:
+        return None
+    latest = latest_outline(paths)
+    found = stored_outline(paths, named)
+    return found if found is not None and latest is not None and text(latest, "id") == named else latest
+
+
+def numbered_parts(outline: Rec) -> str:
+    """The parts as "N. title" in record order, the numbers the card and the page show."""
+    return "\n".join(f"{n}. {text(p, 'title')}" for n, p in enumerate(recs(outline, "parts"), start=1))
+
+
+def _clip(line: str) -> str:
+    line = " ".join(line.split())
+    return line if len(line) <= MAX_LINE else line[: MAX_LINE - 1].rstrip() + "…"
+
+
+def changed_by(reply: Rec) -> list[str]:
+    """What a stored reply changed, one line each: the rows of its report (the facts and rows the Changes page words) and the outline
+    edits it made (`outline_edits`, what each said it did)."""
+    rows = recs(sub(reply, "report"), "changed")
+    lines = [text(r, "description") or f"{text(r, 'op')}: {text(r, 'fact_text')}" for r in rows]
+    lines += [d for e in recs(reply, "outline_edits") for d in strs(e, "did")]
+    return [_clip(x) for x in lines if x.strip()][:MAX_CHANGES]
+
+
+def outline_edits_of(edits: Sequence[Rec]) -> list[Json]:
+    """What a reply keeps of the outline edits of its turn: the customer's words and what each did, for those that changed the outline."""
+    return as_list({"words": text(e, "words")[:MAX_LINE], "did": as_list(strs(e, "did"))} for e in edits if e.get("changed") is True)
+
+
+def on_screen(paths: BidPaths, stored: Sequence[Rec]) -> str:
+    """The note for the model, or "" when the conversation has shown no outline. `stored`: the session's messages so far."""
+    outline = shown_outline(paths, stored)
+    if outline is None:
+        return ""
+    last = next((m for m in reversed(stored) if m.get("role") == "assistant"), None)
+    changes = changed_by(last) if last is not None else []
+    block = fill(LAST_TURN, changes="; ".join(changes)) if changes else ""
+    return fill(ON_SCREEN, outline_id=text(outline, "id"), parts=numbered_parts(outline), last_turn=block).rstrip()

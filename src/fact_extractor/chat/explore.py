@@ -19,7 +19,7 @@ from . import ask as card
 from .breakdown import break_down
 from .calls import CallPlan, assistant_calls, stream_logged, system_msg, tool_msg
 from .ctx import Proposal
-from .plan import Step, parse_changes, parse_findings, parse_plan
+from .plan import KINDS, Step, parse_changes, parse_findings, parse_plan
 from .planprompts import LAST_ROUND, explore_prompt, propose_json_prompt
 from .state import TurnState
 from .tools_ask import ASK_CUSTOMER
@@ -42,8 +42,9 @@ def written(s: TurnState, raw: str, steps: list[str]) -> Proposal | None:
         s.ctx.ambiguous_keys = guessed
         s.ctx.asked = card.safety_card(s.agent.ledger.state(), guessed)
         return None
+    kind = parse_findings(raw, "kind")
     return Proposal(steps=steps, findings=parse_findings(raw), changes=plan_changes(s.ctx, parse_changes(raw), strict=False),
-                    assumed=assumed)
+                    assumed=assumed, kind=kind if kind in KINDS else "")
 
 
 def _text_plan(s: TurnState, said: str) -> None:
@@ -152,6 +153,7 @@ def take(s: TurnState, proposal: Proposal) -> None:
     route.findings = proposal.findings
     route.changes = proposal.changes
     route.assumed = proposal.assumed
+    route.kind = proposal.kind
     route.ask_reason = ""
 
 
@@ -161,14 +163,14 @@ async def write_plan(s: TurnState) -> AsyncIterator[Rec]:
     route = s.route
     assert route is not None
     route.steps, route.findings, route.question = [], "", ""
-    route.changes, route.ask_reason, route.assumed = [], "", ""
+    route.changes, route.ask_reason, route.assumed, route.kind = [], "", "", ""
     async for event in explore(s, list(s.messages)):
         yield event
     proposed = s.ctx.proposed
     if s.ctx.asked is not None:  # a card of choices replaces the plan
         return
     if proposed is not None and proposed.question:
-        route.question = proposed.question
+        route.question, route.kind = proposed.question, proposed.kind
     elif proposed is not None:
         take(s, proposed)
     else:

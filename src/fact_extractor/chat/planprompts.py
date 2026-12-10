@@ -60,6 +60,11 @@ READ_FACTS = load(_pkg, "prompts/plan-read.md", slots=("facts",))
 
 ASKED_PROMPT = load(_pkg, "prompts/plan-asked.md", slots=("question", "facts"))
 
+# What the customer is looking at (the outline and its numbered parts, and what the last turn changed): built by `onscreen.py` after the state message.
+ON_SCREEN = load(_pkg, "prompts/plan-on-screen.md", slots=("outline_id", "parts", "last_turn"))
+
+LAST_TURN = load(_pkg, "prompts/plan-last-turn.md", slots=("changes",))
+
 APPROVED_PROMPT = load(_pkg, "prompts/plan-approved.md")
 
 ASK_APPROVAL = "Shall I go ahead? You can also tell me what to change."

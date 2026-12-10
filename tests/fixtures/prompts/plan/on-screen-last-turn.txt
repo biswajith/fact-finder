@@ -1,0 +1,5 @@
+On screen in this conversation: the outline o_0123456789. Its parts, numbered as the customer sees them:
+1. Executive summary
+2. Pricing
+When the customer names a part by its number ("part 4", "section 4", "the 4th one") or its title, they mean this outline, not a section of the buyer's documents: change it with edit_outline and leave the buyer's facts as they are.
+Your last turn changed: Merged part 3 into part 1. If the customer says that was wrong or not what they meant, put it back first, then do what they meant.

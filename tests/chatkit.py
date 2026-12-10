@@ -50,6 +50,8 @@ class ScriptedChat(Scripted):
 
 
 def call(name: str, cid: str = "call_1", **args: object) -> ToolCall:
+    if name == "propose_plan":
+        args.setdefault("kind", "question")  # required by the tool; a test that cares about it passes its own
     return ToolCall(cid, name, json.dumps(args))
 
 
@@ -88,6 +90,8 @@ def ctx_of(ledger: Ledger, svc: ModelHolder) -> Ctx:
 
 async def use(ctx: Ctx, name: str, **args: object) -> Rec:
     """Run one tool as the loop does, but let its failure raise: the result of the call."""
+    if name == "propose_plan":
+        args.setdefault("kind", "question")  # required by the tool; a test that cares about it passes its own
     return await BY_NAME[name].run(ctx, parse_arguments(json.dumps(args)))
 
 

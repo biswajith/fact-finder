@@ -37,6 +37,13 @@ def is_record(ctx: Ctx, fact: Rec) -> bool:
     return playbook in RECORD_PLAYBOOKS
 
 
+def is_buyer(ctx: Ctx, fact: Rec) -> bool:
+    """Whether a fact is the buyer's own text: it comes from a buyer document, not from a call or from our notes (`points.source_label`)."""
+    doc = documents_of(ctx.ledger).get(doc_no(fact))
+    playbook = ((doc.playbook if doc else "") or text(fact, "playbook")).split("@")[0]
+    return bool(playbook) and playbook not in RECORD_PLAYBOOKS
+
+
 def open_conflict(ctx: Ctx, fact_id: str) -> Rec | None:
     """The first open conflict that holds the fact."""
     return next((c for c in ctx.ledger.state().conflicts if c.get("status") == "open" and fact_id in strs(c, "fact_ids")), None)

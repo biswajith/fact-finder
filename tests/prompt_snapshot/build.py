@@ -236,6 +236,9 @@ def _chat(out: dict[str, str]) -> None:
     out["plan/execute"] = chat_plan.execute_prompt([chat_plan.Step("Read [f_1]"), chat_plan.Step("Answer", True)], "f_1 says so")
     out["plan/execute-with-facts"] = chat_plan.execute_prompt([chat_plan.Step("Read [f_1]")], "f_1 says so", [{"fact_id": "f_1", "text": "Bids due March 5"}])
     out["plan/asked"] = chat_plan.asked_prompt("Which date?", [{"fact_id": "f_1", "text": "Bids due March 5"}])
+    out["plan/on-screen"] = fill(planprompts.ON_SCREEN, outline_id="o_0123456789", parts="1. Executive summary\n2. Pricing", last_turn="").rstrip()
+    out["plan/on-screen-last-turn"] = fill(planprompts.ON_SCREEN, outline_id="o_0123456789", parts="1. Executive summary\n2. Pricing",
+                                           last_turn=fill(planprompts.LAST_TURN, changes="Merged part 3 into part 1")).rstrip()
     out["plan/not-in-plan"] = planprompts.NOT_IN_PLAN.format(id="f_1")
     out["plan/not-made"] = planprompts.NOT_MADE.format(ids="f_1, f_2")
     out["plan/in-conflict"] = planprompts.IN_CONFLICT.format(fact_id="f_1", conflict_id="d:1", title="Two dates")

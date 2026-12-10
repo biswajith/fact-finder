@@ -8,7 +8,7 @@ the tool never needed (`reason`) is accepted without it (`soft_required`).
 from __future__ import annotations
 
 from collections.abc import Sequence
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import BaseModel, ConfigDict, Field, JsonValue, model_validator
 from pydantic_core import PydanticCustomError
@@ -331,6 +331,10 @@ class PlanChange(Args):
 
 
 class ProposePlanArgs(Args):
+    kind: Annotated[Literal["question", "do", "correction", "check", "file"], Field(
+        description="what the customer's latest message is. question: asks for information. do: tells you to make a change, in words "
+                    "that say what and where. correction: says your last turn got it wrong or did not do what they asked. check: asks "
+                    "whether something is right or complete. file: asks for a table, calendar, chart or file to download")]
     steps: Annotated[list[str] | None, Field(
         description=f"the steps, in order, at most {MAX_STEPS}; the last one answers the customer. At most {MAX_STEP_IDS} fact IDs "
                     "in a step: the rest go in findings")] = None

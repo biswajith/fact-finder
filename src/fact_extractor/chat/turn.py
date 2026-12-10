@@ -46,6 +46,7 @@ from .faults import of_turn, stored_ids, without_raw_codes
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
+from .onscreen import on_screen, outline_edits_of
 from .log import TurnLog
 from .plan import (
     ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, conflict_picked_prompt, outline_picked_prompt, pending_plan, picked_prompt,
@@ -168,8 +169,9 @@ class Turn:
         ctx.places = places_of(maps)
         contents = contents_text(maps, documents_of(a.ledger), purposes_of(a.ledger, maps))
         # static prefix (system prompt, the contents page, then history) first, volatile state and the new message last
+        shown = on_screen(a.ledger.bid.paths, stored)  # what the customer is looking at: after the state, so the cached prefix is whole
         messages = [system_msg(system_prompt()), *([system_msg(contents)] if contents else []), *as_messages(history),
-                    system_msg(state_text), user_msg(self.user_text)]
+                    system_msg(state_text), *([system_msg(shown)] if shown else []), user_msg(self.user_text)]
         if picked is not None:
             ask, option = picked
             tlog.log("choice", ask_id=text(ask, "ask_id"), option=text(option, "id"))
@@ -300,7 +302,7 @@ class Turn:
         if s.ctx.asked is not None:  # ask_customer (or a text plan that guessed a value) ended exploring: the card is the reply
             self.goto(S.ASK)
         elif proposed is not None and proposed.question:  # the lookups showed it must be asked first
-            route.question = proposed.question
+            route.question, route.kind = proposed.question, proposed.kind
             self.goto(S.ASK)
         elif proposed is None:  # no usable plan: the turn runs as the plain tool loop
             route.add_note("planning call gave no steps, ran without a plan")
@@ -308,7 +310,7 @@ class Turn:
             self.goto(S.RUN)
         else:
             take(s, proposed)
-            route.ask_reason = planning.why_ask(route.changes, route.assumed, steps=[x.step for x in route.steps])
+            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind)
             if route.ask_reason:  # what the plan would change means the customer says yes first
                 self.goto(S.ASK)
             else:
@@ -440,6 +442,8 @@ class Turn:
             reply["planning"] = s.route.record()
         if s.ctx.asked is not None:
             reply["ask"] = s.ctx.asked
+        if edits := outline_edits_of(s.ctx.outline_edits):
+            reply["outline_edits"] = edits
         self._report(reply)
         try:
             s.store.append_message(reply)

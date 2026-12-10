@@ -186,7 +186,7 @@ C=$B/chat/$SESSION.jsonl
 jq -r 'select(.turn_id and .event == "user_message") | "\(.at) \(.turn_id) \(.text)"' "$C"                       # the turns
 TURN=t_91be20c4a7
 jq -c --arg t "$TURN" 'select(.turn_id == $t and (.event | IN("user_message", "route", "feedback", "plan", "tool", "assistant_message", "turn_end"))) | del(.session_id, .planning)' "$C"
-jq -c 'select(.event == "plan") | {at, turn_id, status, ask_reason, assumed, changes, steps: [.steps[]?.step]}' "$C"         # what each plan listed, and whether it waited
+jq -c 'select(.event == "plan") | {at, turn_id, kind, status, ask_reason, assumed, changes, steps: [.steps[]?.step]}' "$C"         # what each plan listed, and whether it waited
 jq -c 'select(.event == "feedback") | {at, turn_id, verdict, source, confidence, plan}' "$C"                                 # the judge's reading of the user's reply
 jq -c 'select(.event == "tool" and (.name | IN("edit_fact", "delete_fact", "restore_fact", "resolve_conflict", "add_fact", "set_value", "raise_conflict"))) | {at, turn_id, name, ok, args, summary}' "$C"
 jq -c 'select(.event == "turn_end") | {at, turn_id, totals, error}' "$C"

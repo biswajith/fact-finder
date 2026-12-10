@@ -5,10 +5,12 @@ tool call, with a few lines of what it found, the changes it will make (the fact
 will resolve) and what it assumed. The loop then carries the steps out with an `update_plan` tool to tick steps off or revise
 the rest. While the plan runs, a change it did not list is refused.
 
-Whether the agent stops for a yes is decided from the list of changes, by `Planning.why_ask`: "never" shows the plan and carries
-it out, "always" stops on every plan, and "risky" (the default) stops only when the plan would change a record of what someone
-said (a fact from a call or our notes), change more than one fact, resolve a conflict, or rest on a guess about what was meant (not when it lists no changes and only
-makes a file to download). When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
+Whether the agent stops for a yes is decided from the list of changes and the kind of message the planner says it is, by
+`Planning.why_ask`: "never" shows the plan and carries it out, "always" stops on every plan, and "risky" (the default) stops only
+when the plan would change a record of what someone said (a fact from a call or our notes), change the buyer's own text (a fact
+from a buyer document), resolve a conflict, or rest on a guess about what was meant; and, unless the customer's words named the
+change (kind do or correction, nothing assumed), when it changes more than one fact or matrix row. A plan of kind file that lists no
+changes never waits. When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
 feedback on the plan, and the judge (`judge.py`) sorts it into approve (carry the plan out), revise (write the plan again with
 the changes and ask again), cancel (do nothing) or new_request (forget the plan and handle the message as new). Without a clear
 yes nothing runs.
@@ -33,6 +35,8 @@ AWAITING = "awaiting_approval"
 ASKED = "asked"  # the reply is a question to the customer; the next message answers it
 MAX_REPLANS = 2  # times a running plan that lists its changes may be proposed again in one turn
 ASKS = ("risky", "always", "never")  # when a plan that lists its changes waits for a yes
+KINDS = ("question", "do", "correction", "check", "file")  # what the planner says the customer's message is (`propose_plan`'s kind)
+NAMED = ("do", "correction")  # the kinds whose words name the change: with nothing assumed they wait only for a record, the buyer's text or a conflict
 CHANGE_OPS = ("edit", "delete", "resolve", "matrix")  # the changes a plan must list; adding a fact or raising a conflict needs no entry
 
 
@@ -47,14 +51,15 @@ class Step:
 
 @dataclass(frozen=True)
 class Change:
-    """One change a plan lists. `record` marks a fact that records what someone said or decided."""
+    """One change a plan lists. `record` marks a fact that records what someone said or decided; `buyer` a fact of a buyer document."""
 
     op: str  # edit, delete, resolve or matrix
     id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix
     record: bool = False
+    buyer: bool = False
 
     def to_json(self) -> Rec:
-        return {"op": self.op, "id": self.id, **({"record": True} if self.record else {})}
+        return {"op": self.op, "id": self.id, **({"record": True} if self.record else {}), **({"buyer": True} if self.buyer else {})}
 
 
 def change_ids(changes: Sequence[Change]) -> set[str]:
@@ -62,41 +67,35 @@ def change_ids(changes: Sequence[Change]) -> set[str]:
     return {c.id for c in changes}
 
 
-# The output a plan step names when it makes a file the customer downloads: a table (CSV), a calendar (ics), a chart, or the outline as a file.
-# A step is free text, so this is read from its words; a plan that lists no changes cannot change anything else while it runs (9.18).
-FILE_STEP = re.compile(r"\b(?:csv|ics|calendar|spreadsheet|xlsx|download(?:able)?|export(?:s|ed)?|chart|outline file|markdown file)\b", re.IGNORECASE)
-
-
-def makes_file(steps: Sequence[str]) -> bool:
-    """Whether a step of the plan makes a file for the customer to download (`FILE_STEP`)."""
-    return any(FILE_STEP.search(s) for s in steps)
-
-
-def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, steps: Sequence[str] = ()) -> str:
-    """Why a plan with these listed changes waits for the customer under `ask`; "" when it does not. "risky" waits for a change
-    to a record of what someone said, for more than one fact or matrix row changed, for a conflict resolved, and for any plan that rests
-    on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did
-    not mean, and they should confirm the reading first. A plan that lists no changes and whose steps make a file to download (a
-    table, a calendar, a chart, the outline file: `makes_file`) never waits, even with an assumption: a file changes no record, and the
-    customer can ask again (DECISIONS 9.19, 2026-12-10). Any other plan that changes nothing does not wait."""
+def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str = "") -> str:
+    """Why a plan with these listed changes, for a message of this `kind`, waits for the customer under `ask`; "" when it does not.
+    "risky" waits for a change to a record of what someone said, for an edit or delete of a fact of a buyer document (one fact is
+    enough: the buyer's own text), for a conflict resolved, for more than one fact or matrix row changed, and for any plan that rests
+    on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did not
+    mean, and they should confirm the reading first. Two cases are settled by the planner's `kind` (DECISIONS 9.19, 2026-12-10):
+    for kind do or correction with nothing assumed the customer's own words named the change, so the number of facts or matrix rows
+    alone does not make it wait; and a plan of kind file that lists no changes never waits, even with an assumption: a file changes
+    no record, and the customer can ask again. Any other plan that changes nothing does not wait."""
     if ask == "always":
         return "every plan waits"
-    if ask != "risky":
+    if ask != "risky" or (kind == "file" and not changes):
         return ""
+    return "; ".join(_reasons(changes, named=kind in NAMED and not assumed.strip(), assumed=bool(assumed.strip())))
+
+
+def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool) -> list[str]:
+    """The reasons `why_ask` lists, in order; `named`: the customer's words named the change, so counts alone are no reason."""
     of_facts = [c for c in changes if c.op in ("edit", "delete")]
-    reasons = []
-    if any(c.record for c in of_facts):
-        reasons.append("it changes a record of what someone said")
-    if len({c.id for c in of_facts}) > 1:
-        reasons.append(f"it changes {len({c.id for c in of_facts})} facts")
-    if any(c.op == "resolve" for c in changes):
-        reasons.append("it resolves a conflict")
-    rows = len({c.id for c in changes if c.op == "matrix"})
-    if rows > 1:
-        reasons.append(f"it changes {rows} matrix rows")
-    if assumed.strip() and (changes or not makes_file(steps)):
-        reasons.append("it rests on a guess about what was meant")
-    return "; ".join(reasons)
+    facts, rows = len({c.id for c in of_facts}), len({c.id for c in changes if c.op == "matrix"})
+    found = [
+        (any(c.record for c in of_facts), "it changes a record of what someone said"),
+        (any(c.buyer for c in of_facts), "it changes the buyer's own text"),
+        (facts > 1 and not named, f"it changes {facts} facts"),
+        (any(c.op == "resolve" for c in changes), "it resolves a conflict"),
+        (rows > 1 and not named, f"it changes {rows} matrix rows"),
+        (assumed, "it rests on a guess about what was meant"),
+    ]
+    return [why for hit, why in found if hit]
 
 
 @dataclass
@@ -111,6 +110,7 @@ class Route:
     changes: list[Change] = field(default_factory=list)  # the plan's listed changes
     ask_reason: str = ""  # why the plan waits for a yes
     assumed: str = ""  # what the plan takes for granted that the customer did not say
+    kind: str = ""  # what the planner says the message is (`KINDS`); "" for a plan written as text, which stays on the plain path
     status: str = ""  # "", AWAITING, ASKED, "approved", "cancelled"
     read: list[str] = field(default_factory=list)  # IDs of the facts planning read in full, for the next message (DECISIONS 9.32)
     feedback: Rec | None = None  # the judge's verdict on the customer's reply to the plan
@@ -123,7 +123,7 @@ class Route:
         runs can be compared later."""
         out: Rec = {"source": self.source}
         for key, value in (("note", self.note), ("findings", self.findings), ("question", self.question),
-                           ("ask_reason", self.ask_reason), ("assumed", self.assumed), ("status", self.status)):
+                           ("ask_reason", self.ask_reason), ("assumed", self.assumed), ("kind", self.kind), ("status", self.status)):
             if value:
                 out[key] = value
         if self.read:
@@ -138,9 +138,9 @@ class Route:
     @classmethod
     def from_record(cls, r: Rec) -> Route:
         steps = [Step(text(s, "step"), flag(s, "done")) for s in recs(r, "steps")]
-        changes = [Change(text(c, "op"), text(c, "id"), flag(c, "record")) for c in recs(r, "changes")]
+        changes = [Change(text(c, "op"), text(c, "id"), flag(c, "record"), flag(c, "buyer")) for c in recs(r, "changes")]
         return cls("plan", steps=steps, findings=text(r, "findings"), question=text(r, "question"), assumed=text(r, "assumed"),
-                   changes=changes, status=text(r, "status"), read=strs(r, "read"))
+                   kind=text(r, "kind"), changes=changes, status=text(r, "status"), read=strs(r, "read"))
 
 
 @dataclass
@@ -178,9 +178,9 @@ class Planning:
         if self.ask not in ASKS:
             raise ValueError(f"unknown ask setting {self.ask!r}; settings: {', '.join(ASKS)}")
 
-    def why_ask(self, changes: Sequence[Change], assumed: str = "", *, steps: Sequence[str] = ()) -> str:
-        """Why a plan that lists these changes (its steps are `steps`) waits for a yes; "" when it is carried out at once."""
-        return why_ask(self.ask, changes, assumed, steps=steps)
+    def why_ask(self, changes: Sequence[Change], assumed: str = "", *, kind: str = "") -> str:
+        """Why a plan that lists these changes, for a message of this kind, waits for a yes; "" when it is carried out at once."""
+        return why_ask(self.ask, changes, assumed, kind=kind)
 
 
 def pending_plan(messages: Sequence[Rec]) -> Route | None:

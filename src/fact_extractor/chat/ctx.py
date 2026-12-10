@@ -23,6 +23,7 @@ class Proposal:
     changes: list[Change] = field(default_factory=list)
     assumed: str = ""
     question: str = ""
+    kind: str = ""  # what propose_plan said the customer's message is (`plan.KINDS`); "" for a plan written as text
     answer_only: bool = False  # propose_plan said the message only asks for information and the lookups hold the answer
 
 

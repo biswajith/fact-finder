@@ -1169,6 +1169,17 @@
    "parameters": {
     "type": "object",
     "properties": {
+     "kind": {
+      "type": "string",
+      "enum": [
+       "question",
+       "do",
+       "correction",
+       "check",
+       "file"
+      ],
+      "description": "what the customer's latest message is. question: asks for information. do: tells you to make a change, in words that say what and where. correction: says your last turn got it wrong or did not do what they asked. check: asks whether something is right or complete. file: asks for a table, calendar, chart or file to download"
+     },
      "steps": {
       "type": "array",
       "description": "the steps, in order, at most 10; the last one answers the customer. At most 4 fact IDs in a step: the rest go in findings",
@@ -1223,7 +1234,9 @@
       "description": "false when your lookups did not find what the customer's message asks about (you would answer that the documents do not state it); true or left out otherwise"
      }
     },
-    "required": []
+    "required": [
+     "kind"
+    ]
    }
   }
  }

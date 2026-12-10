@@ -26,6 +26,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, model holder, chat model, Pla
 | `agent.py` | `Agent`: what a turn needs. `planning=None` gives the plain tool loop with no plan (tests only; the server always plans) |
 | `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
 | `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
+| `onscreen.py` | The note after the state message of what the customer is looking at: the outline shown, its numbered parts, what the last turn changed (DECISIONS 9.56) |
 | `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
 | `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.26) |
 | `breakdown.py` | A new question's parts: what its answer is made of, searched before the first lookup |
@@ -132,6 +133,7 @@ in the facts (DECISIONS 9.30).
 | `steps` | 1 to 10 short actions (the prompt asks for 2 to 10; one step is the fast path), in order, in words the customer can read. Each names at most 4 facts, each in its own square brackets, only IDs of facts or conflicts the bid has (`step_id_problems` checks the bid's visible facts and conflicts, not what a tool returned this turn). A step naming more keeps 4; the rest move to the findings as "Also relevant". A step may name a conflict by its own ID (`[d:…]`, `[q:f_…]`); a conflict written as a fact ID is refused with the right ID |
 | `findings` | What the lookups found, up to 2,000 characters. Sent along when the plan is carried out, so it need not look again |
 | `changes` | Every fact it will edit or delete, every conflict it will resolve and every compliance-matrix row it will change, as `{op, id}` with `op` edit, delete, resolve or matrix (`CHANGE_OPS`; `{op, fact_id}` and `{op, conflict_id}` are read the same). A `set_value` needs no entry and never makes a plan wait. Checked against the bid; a `restore` counts as an edit. Adding a fact or raising a conflict needs no entry. A plan without `changes` lists none: a change it did not list is refused when tried, and the plan must be proposed again with it, which is checked for a yes as before (DECISIONS 9.18) |
+| `kind` | Required: what the customer's message is: `question`, `do`, `correction`, `check` or `file` (`plan.KINDS`). Stored in the plan record; `why_ask` reads it |
 | `assumed` | What the plan takes for granted that the customer did not say, up to 400 characters |
 | `question` | In place of steps, when the message could mean different facts or changes and nothing settles which |
 
@@ -140,8 +142,10 @@ in the facts (DECISIONS 9.30).
 `plan.why_ask`, set by `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL`:
 
 - `risky` (default): the plan waits when it edits or deletes a **record** (a fact from a call transcript or our deal notes,
-  `guards.is_record`), edits or deletes **more than one fact**, changes **more than one matrix row**, **resolves a conflict**, or rests on an **assumption**, even
-  a plan that only reads. Any other plan is shown and carried out in the same turn.
+  `guards.is_record`) or **the buyer's own text** (one fact of a buyer document, `guards.is_buyer`), **resolves a conflict**, or rests on an
+  **assumption**, even a plan that only reads; and, unless the planner's `kind` is `do` or `correction` with nothing assumed (the customer's
+  words named the change), when it edits or deletes **more than one fact** or changes **more than one matrix row**. A plan of kind `file` that
+  lists no changes never waits. Any other plan is shown and carried out in the same turn (DECISIONS 9.19, 9.56).
 - `always`: every plan waits.
 - `never`: no plan waits.
 

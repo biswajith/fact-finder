@@ -157,22 +157,25 @@ facts that line cites (D 10.9).
    - The change is in the plan's `changes`, the plan waited (`status: awaiting_approval`), and the next turn's
      `feedback` has `verdict: approve`: the user said yes. **NOT APP: user approval.** Quote the plan text they were shown.
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
-     a record (a call or notes fact), more than one fact, a conflict resolve, or a change that rests on a guess
-     (`src/fact_extractor/chat/plan.py:75-79` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
-     **BY DESIGN** (E19). `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
+     a record (a call or notes fact), an edit or delete of the buyer's own text (any fact of a buyer document, even one),
+     a conflict resolve, or a change that rests on a guess; and, unless the plan's `kind` is `do` or `correction` with
+     nothing in `assumed`, for more than one fact or matrix row (`src/fact_extractor/chat/plan.py:70-71` `def why_ask`; D 9.19,
+     9.56). The `kind` is on the `plan` event (the planner's own call: read the user's words and judge whether it fits). An edit the
+     user's own words named (`kind: do`, `assumed` empty) of a fact that is neither a record nor the buyer's text runs without asking:
+     **BY DESIGN** (E19). A plan of `kind: file` with no `changes` never waits. `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
    - The change (an `edit`, `delete` or `resolve`) is **not** in the plan's `changes`, yet a `tool` event shows it ran
      with `ok: true`. The guard refuses a change the plan does not list
-     (`src/fact_extractor/chat/guards.py:69-71` `def check_listed`; D 9.18). **APP: guard bypass**, high priority. Owner: `chat`.
+     (`src/fact_extractor/chat/guards.py:76-78` `def check_listed`; D 9.18). **APP: guard bypass**, high priority. Owner: `chat`.
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
-       (`src/fact_extractor/chat/plan.py:36` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
+       (`src/fact_extractor/chat/plan.py:40` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:306` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:308` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
      A keyed value should go through `set_value` (D 9.2). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent
      back once (E20); an edit that drops figures is
      refused (E21): **BY DESIGN.**
-   - "It keeps asking": the setting is `always`, or every plan touches a record, several facts or a conflict: **BY DESIGN** (E19).
+   - "It keeps asking": the setting is `always`, or every plan touches a record, the buyer's text, several facts without a named change, or a conflict: **BY DESIGN** (E19). "It keeps asking for a change I named": look at the plan's `kind` and `assumed`; a `kind` that is not `do` or `correction`, or an `assumed` the planner wrote when the words said what and where, is the planner's reading: **APP: planner** (D 9.56).
    - "It didn't do it": a plan with `status: awaiting_approval` and no approving turn after it. Anything short of a
      clear yes counts as "revise" (D 9.15): **BY DESIGN.** A `tool` event with `ok: false`: read its `summary`.
 4. Undo is on the Changes page. An undo cannot itself be undone (D 9.1).

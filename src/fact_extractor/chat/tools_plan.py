@@ -12,7 +12,7 @@ from ..text import clip_json
 from .args import ProposePlanArgs, UpdatePlanArgs
 from .ctx import Ctx, Proposal
 from .errors import ToolError
-from .guards import is_record, warn_once_in_conflict
+from .guards import is_buyer, is_record, warn_once_in_conflict
 from .plan import CHANGE_OPS, MAX_REPLANS, Change, Step, is_no_revision, numbered, step_id_problems, trim_step_ids, update_steps
 from .planprompts import MAX_STEP_IDS, MAX_STEPS, NO_PLAN_RUNNING, PROPOSED_ENOUGH
 from .tools_matrix import rows_of
@@ -53,7 +53,7 @@ def _change_of(ctx: Ctx, raw: Json, *, strict: bool, rows: set[str]) -> Change:
         raise ToolError(f"no fact {cid}; use only IDs from the tools")
     if op == "edit" and strict:
         warn_once_in_conflict(ctx, cid, planning=True)
-    return Change(op, cid, is_record(ctx, fact))
+    return Change(op, cid, is_record(ctx, fact), is_buyer(ctx, fact))
 
 
 def plan_changes(ctx: Ctx, raw: Json, *, strict: bool = True) -> list[Change]:
@@ -143,7 +143,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if a.question and a.question.strip() and a.steps:
         raise ToolError("give steps or question, not both: steps to carry out, or a question to ask the customer first")
     if a.question and a.question.strip():
-        ctx.proposed = Proposal(question=" ".join(a.question.split()))
+        ctx.proposed = Proposal(question=" ".join(a.question.split()), kind=a.kind)
         return {"ok": True, "asked": True}
     _refuse_unread(ctx, a)
     steps, moved = _checked_steps(ctx, a.steps)
@@ -157,7 +157,7 @@ async def propose_plan_tool(ctx: Ctx, a: ProposePlanArgs) -> Rec:
     if again:
         ctx.replans, ctx.replanned = ctx.replans + 1, True
     ctx.proposed = Proposal(steps=[" ".join(s.split()) for s in steps], findings=findings[:MAX_FINDINGS],
-                            changes=changes, assumed=assumed[:MAX_ASSUMED],
+                            changes=changes, assumed=assumed[:MAX_ASSUMED], kind=a.kind,
                             answer_only=_answer_only(ctx, a))
     out: Rec = {"ok": True, "plan": numbered([Step(s) for s in ctx.proposed.steps])}
     note = _cut_note(moved, findings, assumed)
