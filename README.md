@@ -36,7 +36,7 @@ A single RFP is a bid with one document.
 ## Setup
 
 Requirements: Python 3.11 or later, [uv](https://docs.astral.sh/uv/), Node.js 26 (`web/.nvmrc`) with npm (for the web app), and an OpenAI API key
-for anything that calls a model. Tests, `tag`, `anchors` and the `eval` commands that only score make no model call.
+for anything that calls a model. `jq` is needed only by Ayar, the diagnostic skill (docs/AGENTS.md §7). Tests, `tag`, `anchors` and the `eval` commands that only score make no model call.
 
 ```bash
 ./start.sh            # installs what is missing, creates .env from .env.example, builds the web UI, serves http://127.0.0.1:8765
@@ -133,21 +133,23 @@ place the environment is read) and `models.py` (the names the harness imports) a
 
 | Package | Job | Depends on |
 | --- | --- | --- |
-| `domain` | Plain typed records: unit, fact, conflict, citation, ID rules. No IO | none |
+| `domain` | Plain typed records: unit, fact, conflict, citation, ID rules, keys. No IO | none |
 | `text` | Figure checks (dates, amounts, times), words, modal verbs | `domain` |
 | `read` | Files to units: PDF, Word, sheets, JSON, notes, and the pictures in Word and PDF files; tagging for the model | `domain` |
-| `playbooks` | One markdown playbook for each document type, and its parser | none |
+| `playbooks` | One markdown playbook for each document type, and its parser | `text` |
 | `llm` | The one place that talks to a model: the text, picture, completion, chat and Decisions clients, retry, prices, call log, a scripted fake | `domain`, `settings` |
 | `store` | The runs folder: layout, atomic writes, stored results | `domain`, `read` |
 | `extract` | One document: reading its pictures, the calls, votes, facts, cross-references, speakers, document type | `domain`, `text`, `read`, `playbooks`, `llm`, `store` |
 | `bid` | A bid: manifest, issue order, intake, RELATE, the ladder, reissues, GROUP, pair check, keyed values, the build, jobs | `extract`, `store`, and those above |
+| `structure` | The map of a document from its units alone: sections, lists, tables | `bid`, `domain` |
 | `ledger` | The corrections log, replay, undo, conflicts, the consistency check | `bid`, `extract`, `text`, `store`, `llm` |
 | `summaries` | The Overview's cards as data (definitions, stored answers, the answer hash, layout, planner, suggestions) and the chat's checked write-ups | `bid`, `ledger`, `extract`, `text`, `store`, `llm` |
-| `matrix` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions, the buyer's workbook | `bid`, `ledger`, `store`, `llm` |
-| `chat` | The chat agent: tools, plan, turn, search, session log ([docs/CHAT.md](docs/CHAT.md)) | `bid`, `ledger`, `summaries`, `text`, `store`, `llm` |
-| `eval` | Scoring, bid, chat, conflict, card and Bids-page evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
-| `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
-| `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
+| `matrix` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions, the buyer's workbook | `bid`, `ledger`, `structure`, `read`, `text`, `store`, `llm` |
+| `outline` | The response outline: gather, find, structure, place, check and repair, plan; answers and changes in words ([docs/outline-how-it-works.md](docs/outline-how-it-works.md)) | `matrix`, `bid`, `ledger`, `text`, `store`, `llm` |
+| `chat` | The chat agent: tools, plan, turn, search, session log; the headless turn that writes Overview cards and conflict runs ([docs/CHAT.md](docs/CHAT.md)) | `outline`, `matrix`, `summaries`, `structure`, `bid`, `ledger`, `text`, `store`, `llm` |
+| `eval` | Scoring, bid, chat, conflict, card and Bids-page evals, stability, the unit label set, the matrix score | `chat`, `outline`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `text`, `playbooks`, `store`, `llm` |
+| `api` | FastAPI: one router for each area, no logic | `chat`, `outline`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
+| `cli.py` | The command line | `api`, `chat`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
 Outside the package: `web/` (the React app), `tests/`, `evals/` (chat, card and Bids-page cases, including the `speed-*.yaml` timing cases; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
 multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
@@ -180,7 +182,7 @@ multi-document test files with their key), `poc/` (hand-written reference lists 
 ## Tests
 
 ```bash
-uv run pytest -q                       # no network; about 3,140 tests
+uv run pytest -q                       # no network, no model call; about 3,300 tests
 uv run mypy                            # strict, src/fact_extractor
 uv run ruff check src tests scripts evals   # lint; CI runs this and every check above that calls no model
 npm --prefix web run test              # vitest
@@ -199,7 +201,7 @@ the key unset.
 | [docs/WEB_UI.md](docs/WEB_UI.md) | The pages, API routes, the chat's stream, the ledger, the files on disk |
 | [docs/CHAT.md](docs/CHAT.md) | How the chat works: the turn, planning and approval, the judge, the tools and guards, the prompts, the log |
 | [docs/AGENTS.md](docs/AGENTS.md) | Every model call and what code does with its answer; the chat agent; the harness API; Ayar, the diagnostic bot |
-| [TODO.md](TODO.md) | The to-do list from the design review of 2026-11-30, and what is still open |
+| [docs/todo.md](docs/todo.md) | Everything still open, in one list |
 | [docs/unit-labels.md](docs/unit-labels.md) | The unit label set: sampling, annotating, reviewing, scoring |
 | [docs/live-run-2026-11-30.md](docs/live-run-2026-11-30.md) | The first live run after the rewrite: recall, cost, time, stability |
 | [docs/compliance-matrix-proposal.md](docs/compliance-matrix-proposal.md) | The compliance matrix: design, reference set, model runs |

@@ -3,16 +3,16 @@
     runs/
       _bids/<bid>/
         bid.json            the manifest: documents, speakers, order
-        overview.json       the Overview card layout, once the team customised it
-        widgets.json        the Overview widgets of this bid: its own, the library's it shows, what was written for each
+        overview.json       the Overview's card layout (two columns, hidden cards), once it is laid out or arranged
+        overview-plan.json  how the assistant laid the Overview out: role, why each card is there, what the reader declined
+        widgets.json        the Overview cards: what was written for each (`written`), the bid's own cards and prompt overrides (`cards`)
+        cards/              <card>.jsonl, the log of each card's last run
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
         answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
-        ledger/             corrections.jsonl (the customer's changes)
-        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json (the chat's write-ups), tables/<id>.json (widget tables), charts/<id>.json,
-                            calendars/<id>.json (the chat's calendars),
-                            outlines/<id>.json (proposal outlines),
-                            vectors/<model>-<dims>.npz (the facts by meaning)
+        ledger/             corrections.jsonl (the customer's changes); conflict-runs/<run>.json and .log.jsonl
+        chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json, tables/<id>.json, charts/<id>.json,
+                            calendars/<id>.json, outlines/<id>.json (and <id>.closed.json), vectors/<model>-<dims>.npz
       _docs/
         index.json          result key -> result folder
         index.lock          held while index.json is changed: two readings never drop each other's row
@@ -59,7 +59,7 @@ class BidPaths:
 
     @property
     def widgets(self) -> Path:
-        """The bid's Overview widgets: its own definitions, the library ones it shows, and what was written for each."""
+        """The bid's Overview cards: what was written for each, and the cards it has beyond the shipped ones."""
         return self.folder / "widgets.json"
 
     @property

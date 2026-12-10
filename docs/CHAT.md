@@ -23,7 +23,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, model holder, chat model, Pla
 
 | File | What it holds |
 | --- | --- |
-| `agent.py` | `Agent`: what a turn needs. `planning=None` gives the plain tool loop with no plan (tests only; the server always plans) |
+| `agent.py` | `Agent`: what a turn needs. `planning=None` gives the plain tool loop with no plan: a headless turn whose spec has `plan=False` (the conflict run, `chat/conflict_spec.py`) and tests; the chat itself always plans |
 | `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
 | `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
 | `onscreen.py` | The note after the state message of what the customer is looking at: the outline shown, its numbered parts, what the last turn changed; or, when the chat has shown none and the bid has one, that outline named as not shown yet (DECISIONS 9.56) |
