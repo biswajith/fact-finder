@@ -3,15 +3,20 @@ the text around a picture never move."""
 
 from __future__ import annotations
 
+import dataclasses
 import io
+import struct
+import zipfile
 
 import docx
 import pymupdf
+import pytest
 from docx.oxml.ns import qn
 from docx.shared import Cm
 
-from fact_extractor.domain.units import SourceUnit
+from fact_extractor.domain.units import SourceUnit, Unit
 from fact_extractor.read import number_units, plain_text, read_bytes, tag
+from fact_extractor.read.pictures import picture_image
 from fact_extractor.store.documents import tagged_from_rows, unit_rows
 
 
@@ -101,3 +106,54 @@ def test_number_units_gives_pictures_their_own_counter_and_their_ref_by_key() ->
     doc, keys = number_units("d", units, refs={"b": "word/media/image9.png"})
     assert [(u.id, u.ref) for u in doc.units] == [("p1.1", ""), ("p1.f1", "word/media/image9.png"), ("p1.2", "")]
     assert keys["p1.f1"] == "b"
+
+
+def _bmp(side: int = 4) -> bytes:
+    """A 24-bit BMP written by hand: the library cannot encode one, and Word keeps such a picture as it was pasted."""
+    row = b"\x10\x80\xc0" * side
+    row += b"\0" * (-len(row) % 4)
+    pixels = row * side
+    return (b"BM" + struct.pack("<IHHI", 54 + len(pixels), 0, 0, 54)
+            + struct.pack("<IiiHHIIiiII", 40, side, side, 1, 24, 0, len(pixels), 2835, 2835, 0, 0) + pixels)
+
+
+def _word_with_part(name: str, part: bytes) -> bytes:
+    """A Word file with one more part in its zip."""
+    out = io.BytesIO()
+    with zipfile.ZipFile(io.BytesIO(_word(False))) as src, zipfile.ZipFile(out, "w") as dst:
+        for item in src.infolist():
+            dst.writestr(item, src.read(item))
+        dst.writestr(name, part)
+    return out.getvalue()
+
+
+def _picture(ref: str) -> Unit:
+    return Unit("p1.f1", "picture", "(picture)", 1, "1", "", ref=ref)
+
+
+def test_a_word_picture_in_bmp_is_sent_as_png() -> None:
+    data = _word_with_part("word/media/image9.bmp", _bmp())
+    got = picture_image(data, "plan.docx", _picture("word/media/image9.bmp"))
+    assert got is not None and got[1] == "image/png" and got[0].startswith(b"\x89PNG")
+
+
+def test_a_word_picture_whose_part_is_gone_or_undecodable_or_not_a_zip_is_none() -> None:
+    data = _word_with_part("word/media/image9.emf", b"not an image")
+    assert picture_image(data, "plan.docx", _picture("word/media/missing.png")) is None  # the part is gone
+    assert picture_image(data, "plan.docx", _picture("word/media/image9.emf")) is None  # EMF cannot be decoded
+    assert picture_image(b"not a zip at all", "plan.docx", _picture("word/media/image1.png")) is None
+
+
+def test_a_picture_over_the_size_cap_is_none(monkeypatch: pytest.MonkeyPatch) -> None:
+    data = _word(True)
+    unit = next(u for u in read_bytes(data, "plan.docx").units if u.kind == "picture")
+    assert picture_image(data, "plan.docx", unit) is not None
+    monkeypatch.setattr("fact_extractor.read.pictures.MAX_PICTURE_BYTES", 10)
+    assert picture_image(data, "plan.docx", unit) is None
+
+
+def test_a_unit_that_is_not_a_picture_has_no_image() -> None:
+    data = _word(True)
+    unit = next(u for u in read_bytes(data, "plan.docx").units if u.kind == "picture")
+    sentence = dataclasses.replace(unit, kind="sentence")
+    assert picture_image(data, "plan.docx", sentence) is None

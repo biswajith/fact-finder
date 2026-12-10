@@ -7,7 +7,7 @@ import os
 import pytest
 from bidkit import NOTES, label_handler, pdf
 from conftest import ScriptedClient
-from ledger_kit import MORE, make_bid
+from ledger_kit import MORE, cite, fact, make_bid
 from matrixkit import read_bid
 
 from fact_extractor import cli, playbooks
@@ -298,3 +298,67 @@ def test_cards_run_needs_the_bid_and_a_key(tmp_path, capsys, monkeypatch):
     assert "no bid named 'nope'" in capsys.readouterr().err
     assert run("cards", "run", "--bid", "b1", "--runs", tmp_path / "runs") == 1
     assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
+
+
+def test_bid_run_reports_a_failed_document_and_exits_1(tmp_path, capsys, monkeypatch):
+    from fact_extractor.api import reading
+    from fact_extractor.llm import ModelUnavailable
+
+    make_bid(tmp_path, MORE, name="b1")
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    seen = []
+
+    async def fake_read(bid, ledger, models, *, opts, decisions):
+        seen.append(opts)
+        return 3, ["d1 read"]
+
+    monkeypatch.setattr(reading, "read_bid", fake_read)
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("bid", "run", "b1", "--votes", "3", "--model", "m-chosen", *store) == 1
+    out, err = capsys.readouterr()
+    assert "d1 read: failed" in err and "3 facts in the bid's list" in out
+    [opts] = seen
+    assert (opts.votes, opts.model) == (3, "m-chosen") and opts.on_step is not None
+
+    async def ok(bid, ledger, models, *, opts, decisions):
+        return 5, []
+
+    monkeypatch.setattr(reading, "read_bid", ok)
+    assert run("bid", "run", "b1", *store) == 0
+    assert "5 facts in the bid's list" in capsys.readouterr().out
+
+    async def unavailable(bid, ledger, models, *, opts, decisions):
+        raise ModelUnavailable("the model is not available")
+
+    monkeypatch.setattr(reading, "read_bid", unavailable)
+    assert run("bid", "run", "b1", *store) == 1
+    assert "the model is not available" in capsys.readouterr().err
+
+
+def test_eval_search_prints_the_report_and_writes_json(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")  # no embedder: only the word ranking runs
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    facts = [{**fact("f_b1", "B", "Buyer is the County", [cite("p1.1", 1, "The County seeks bids.")]), "doc_no": 1},
+             {**fact("f_r1", "R", "Vendor must keep 24/7 support", [cite("p3.1", 3, "Vendor shall give support.")]), "doc_no": 1}]
+    make_bid(tmp_path, facts, name="b1")
+    gold = tmp_path / "gold.yaml"
+    gold.write_text("bid: b1\nquestions:\n  - id: q1\n    kind: lookup\n    question: Who is the buyer?\n    why: x\n"
+                    "    needs:\n      - {doc: 1, text: Buyer is the County}\n")
+    store, out = ["--store", str(tmp_path / "runs")], tmp_path / "ranks.json"
+    assert run("eval", "search", gold, "--json", out, *store) == 0
+    assert "1 questions, 1 needed facts, bid b1" in capsys.readouterr().out
+    assert "q1" in json.dumps(json.loads(out.read_text()))
+
+
+def test_eval_search_refuses_a_bad_gold_file_and_a_missing_one(tmp_path, capsys, monkeypatch):
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    make_bid(tmp_path, MORE, name="b1")
+    gold = tmp_path / "gold.yaml"
+    gold.write_text("bid: b1\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "search", gold, *store) == 2
+    assert "needs `bid` and a list of `questions`" in capsys.readouterr().err
+    assert run("eval", "search", tmp_path / "none.yaml", *store) == 2
+    assert "none.yaml" in capsys.readouterr().err
