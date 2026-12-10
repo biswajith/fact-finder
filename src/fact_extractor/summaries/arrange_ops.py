@@ -4,6 +4,8 @@ earlier wording back when the card still has the wording the change gave it, els
 
 Each returns a record of what it did, `{what, card, title, widget_id, before: {col, at}, after: {col, at}}`, which the ledger
 keeps as an entry (`what` is hide, show, move or add; a hidden or absent card has `col` and `at` null).
+The page saving a whole layout (Move up/down, Hide, Customize's Done) is one `arrange` record with `layout: {before, after}` and
+`how` (`arranged()`); undo puts the before-layout back when the stored one is still the after-layout, else `Conflict`.
 `undo(record)` applies the inverse to the layout as it is now: a hide is shown, a show hidden, an added card taken off, a
 move put back, but only when the card is still where the move put it (else `Conflict`, which the API answers with 409).
 
@@ -155,6 +157,67 @@ def move(bid: Bid, card: str, position: str, *, relative_to: str = "") -> Rec:
         return _record(bid, "move", card, before=before, after=after)
 
 
+# --- the page saves a whole layout ---------------------------------------------------------------------------
+
+
+def _reading(columns: Sequence[Sequence[str]], hidden: Sequence[str]) -> list[str]:
+    """The shown cards as they read down one column: row by row across the two columns (`arrangement.reading_order`, the page's)."""
+    return [c[i] for i in range(max(map(len, columns), default=0)) for c in columns if i < len(c) and c[i] not in hidden]
+
+
+def _lists(layout: Rec) -> tuple[list[list[str]], list[str]]:
+    return [strs({"c": c}, "c") for c in items(layout, "columns")], strs(layout, "hidden")
+
+
+def _how(before: Rec, after: Rec) -> tuple[str, str]:
+    """(how, card) of the page's change of a layout, from the two layouts: one card `hidden`, `shown` again, or moved `up` / `down`
+    in the reading order; two neighbours that changed places are `swapped` (named: the one first before; the page's Move up and
+    Move down both make one, so which button was pressed is not known); else `arranged` of no card in particular."""
+    (cols0, hid0), (cols1, hid1) = _lists(before), _lists(after)
+    off, on = [k for k in hid1 if k not in hid0], [k for k in hid0 if k not in hid1]
+    read0, read1 = _reading(cols0, hid0), _reading(cols1, hid1)
+    if len(off) == 1 and not on and [k for k in read0 if k != off[0]] == read1:
+        return "hidden", off[0]
+    if len(on) == 1 and not off and [k for k in read1 if k != on[0]] == read0:
+        return "shown", on[0]
+    if not off and not on and read0 != read1 and sorted(read0) == sorted(read1):
+        moved = [(read1.index(k) - read0.index(k), k) for k in read0
+                 if [x for x in read0 if x != k] == [x for x in read1 if x != k]]
+        if len(moved) == 2 and all(abs(by) == 1 for by, _ in moved):
+            return "swapped", moved[0][1]
+        if moved:
+            by, card = max(moved, key=lambda m: abs(m[0]))
+            return ("up" if by < 0 else "down"), card
+    return "arranged", ""
+
+
+def arranged(bid: Bid, before: Rec, after: Rec) -> Rec | None:
+    """The record of the page saving a layout other than the stored one (`before`, `after`: `{columns, hidden}`), or None when
+    nothing differs. `how` is `up`, `down`, `swapped`, `hidden`, `shown` or `arranged`; undo puts `layout.before` back when the layout is
+    still `layout.after`."""
+    was, now = _lists(before), _lists(after)
+    if was == now:
+        return None
+    how, card = _how(before, after)
+    title = _title(bid, card) if card else "Layout"
+    if how == "swapped":
+        read0 = _reading(*was)
+        title = f"{title} and {_title(bid, read0[read0.index(card) + 1])}"
+    keep: Rec = {k: {"columns": [list(c) for c in cols], "hidden": list(hid)} for k, (cols, hid) in (("before", was), ("after", now))}
+    return {"what": "arrange", "how": how, "card": card or "layout", "title": title,
+            "widget_id": "", "before": NO_SPOT, "after": NO_SPOT, "layout": keep}
+
+
+def _unarranged(bid: Bid, record: Rec) -> Rec:
+    lay = sub(record, "layout")
+    was, now = sub(lay, "before"), sub(lay, "after")
+    if _read(bid) != _lists(now):
+        raise Conflict("the Overview's layout was changed since, so this change cannot be undone")
+    columns, hidden = _lists(was)
+    _commit(bid, columns, hidden)
+    return {**record, "how": "arranged", "card": "layout", "title": "Layout", "layout": {"before": now, "after": was}}
+
+
 # --- adding ------------------------------------------------------------------------------------------------
 
 
@@ -287,6 +350,8 @@ def undo(bid: Bid, record: Rec) -> Rec:
     with bid.lock:
         if what == "add":
             return _taken_off(bid, record)
+        if what == "arrange":
+            return _unarranged(bid, record)
         if what in ("edit_prompt", "reset_prompt"):
             return _prompt_undone(bid, record)
         _known(bid, card)

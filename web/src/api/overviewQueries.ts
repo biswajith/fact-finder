@@ -30,7 +30,7 @@ export function useSaveLayout(bid: string) {
     mutationFn: (l: Layout | null) => (l ? writeJson<OverviewLayout>('PUT', `/bids/${bid}/overview/layout`, toBody(l))
       : writeJson<OverviewLayout>('DELETE', `/bids/${bid}/overview/layout`)),
     onMutate: (l) => { if (l) qc.setQueryData<OverviewLayout>(keys.overviewLayout(bid), { ...toBody(l), saved: true }); },
-    onSuccess: (saved) => { qc.setQueryData(keys.overviewLayout(bid), saved); void qc.invalidateQueries({ queryKey: arrangementKey(bid) }); }, // a layout the reader saved is theirs: the bar says so
+    onSuccess: (saved) => { qc.setQueryData(keys.overviewLayout(bid), saved); void qc.invalidateQueries({ queryKey: arrangementKey(bid) }); void qc.invalidateQueries({ queryKey: keys.changes(bid) }); }, // a layout the reader saved is theirs: the bar says so; a changed one is on the Changes page
     onError: () => qc.invalidateQueries({ queryKey: keys.overviewLayout(bid) }),
   });
 }

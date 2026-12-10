@@ -21,6 +21,7 @@ WHY = "does not notify today (owner kept this, 2026-12-09)"
 NOT_NOTIFYING = {
     "decide": WHY,  # matrix decision
     "answer_suggestion": WHY,  # Overview change
+    "put_layout": "an Overview layout change reaches no card's answer",  # the page's layout save
 }
 
 

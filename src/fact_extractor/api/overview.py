@@ -11,7 +11,7 @@ from fastapi import APIRouter, Query
 from ..bid.manifest import Bid
 from ..domain.records import items, text
 from ..ledger import BadRequest, listing
-from ..summaries import arrangement, card_results
+from ..summaries import arrange_ops, arrangement, card_results
 from ..summaries import layout as overview_layout
 from ..summaries.widgets import card_ids
 from .deps import BidDep, LedgerDep
@@ -64,8 +64,10 @@ async def get_layout(bid: BidDep) -> OverviewLayoutView:
     return OverviewLayoutView.model_validate(overview_layout.read(bid.paths, card_ids(bid)))
 
 
+# Saving: a layout that differs from the stored one is kept as an `overview` entry (before and after) so the Changes page lists it
+# with Undo; an identical one logs nothing.
 @router.put("/api/bids/{bid}/overview/layout")
-async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
+async def put_layout(bid: BidDep, ledger: LedgerDep, body: OverviewLayoutIn) -> OverviewLayoutView:
     kept = [k for k in arrangement.locked(bid) if k in body.hidden]
     if kept:
         raise BadRequest(f"{', '.join(_title(bid, k) for k in kept)} must stay shown on an Overview the assistant laid out: show the standard Overview if you need it hidden")
@@ -73,6 +75,8 @@ async def put_layout(bid: BidDep, body: OverviewLayoutIn) -> OverviewLayoutView:
     saved = overview_layout.save(bid.paths, body.columns, body.hidden, widgets=card_ids(bid))
     if (saved["columns"], saved["hidden"]) != (now["columns"], now["hidden"]):  # Done with nothing moved arranges nothing (DECISIONS 10.11)
         arrangement.mark_arranged(bid)  # only a bid the assistant laid out has a sidecar: the planner only suggests from here
+        if (record := arrange_ops.arranged(bid, now, saved)) is not None:
+            ledger.change_overview(record, source="ui")
     return OverviewLayoutView.model_validate(saved)
 
 

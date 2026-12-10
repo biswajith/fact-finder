@@ -145,8 +145,9 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
     return out
 
 
-OVERVIEW_WHATS = ("hide", "show", "move", "add", "add_library", "edit_prompt", "reset_prompt")
+OVERVIEW_WHATS = ("hide", "show", "move", "add", "add_library", "edit_prompt", "reset_prompt", "arrange")
 OVERVIEW_PROMPT_WHATS = ("edit_prompt", "reset_prompt")  # these carry `prompt: {before, after}`: the card's own wording, "" for the shipped one
+ARRANGE_HOWS = ("up", "down", "swapped", "hidden", "shown", "arranged")  # an `arrange` (the page saved a layout) also carries `how` and `layout`
 OVERVIEW_SPOT = ("col", "at")
 
 
@@ -164,7 +165,7 @@ def _spot(raw: Json, name: str) -> Rec:
 
 def clean_overview(fields: Mapping[str, Json]) -> Rec:
     """A change of the Overview layout, checked for shape (what it names is checked by `arrange_ops`)."""
-    extra = sorted(set(fields) - {"what", "card", "title", "widget_id", "before", "after", "prompt"})
+    extra = sorted(set(fields) - {"what", "card", "title", "widget_id", "before", "after", "prompt", "how", "layout"})
     if extra:
         raise BadRequest(f"an overview change has no {', '.join(extra)}")
     what, card = text(fields, "what"), text(fields, "card").strip()
@@ -177,7 +178,29 @@ def clean_overview(fields: Mapping[str, Json]) -> Rec:
         raise BadRequest("widget_id is empty or the card's own ID, and the card's ID for an added widget")
     out: Rec = {"what": what, "card": card, "title": text(fields, "title").strip(), "widget_id": widget_id,
                 "before": _spot(fields.get("before"), "before"), "after": _spot(fields.get("after"), "after")}
-    return {**out, **_prompt_change(what, fields.get("prompt"))}
+    return {**out, **_prompt_change(what, fields.get("prompt")), **_arrange_change(what, fields)}
+
+
+def _layout_side(raw: Json) -> Rec:
+    if not isinstance(raw, dict) or set(raw) != {"columns", "hidden"}:
+        raise BadRequest("layout.before and layout.after must be {columns, hidden}")
+    columns, hidden = raw["columns"], raw["hidden"]
+    if not (isinstance(columns, list) and len(columns) == 2 and all(isinstance(c, list) and all(isinstance(k, str) for k in c) for c in columns)
+            and isinstance(hidden, list) and all(isinstance(k, str) for k in hidden)):
+        raise BadRequest("layout columns are two lists of cards and hidden is a list of cards")
+    return {"columns": [list(c) for c in columns if isinstance(c, list)], "hidden": list(hidden)}
+
+
+def _arrange_change(what: str, fields: Mapping[str, Json]) -> Rec:
+    """`how` and `layout: {before, after}` of the page saving a layout; any other change has neither."""
+    layout, how = fields.get("layout"), fields.get("how")
+    if what != "arrange":
+        if layout is not None or how is not None:
+            raise BadRequest(f"an overview change of kind {what} has no how or layout")
+        return {}
+    if how not in ARRANGE_HOWS or not isinstance(layout, dict) or set(layout) != {"before", "after"}:
+        raise BadRequest(f"how must be one of {', '.join(ARRANGE_HOWS)}, and layout {{before, after}}")
+    return {"how": how, "layout": {"before": _layout_side(layout["before"]), "after": _layout_side(layout["after"])}}
 
 
 def _prompt_change(what: str, prompt: Json) -> Rec:
@@ -194,6 +217,10 @@ def _prompt_change(what: str, prompt: Json) -> Rec:
 def overview_words(fields: Mapping[str, Json]) -> str:
     """One change of the Overview in words: "Overview: Scoring hidden", "Overview: Key dates moved to the top"."""
     what, title = text(fields, "what"), text(fields, "title")
+    if what == "arrange":
+        how = text(fields, "how")
+        said = {"up": f"{title} moved up", "down": f"{title} moved down", "swapped": f"{title} swapped places", "hidden": f"{title} hidden", "shown": f"{title} shown again"}
+        return f"Overview: {said.get(how, 'layout arranged')}"
     if what == "move":
         after = fields.get("after")
         col, at = (after.get("col"), after.get("at")) if isinstance(after, dict) else (None, None)

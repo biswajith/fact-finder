@@ -168,7 +168,7 @@ function Document({ c }: { c: Change }) {
  *  opens the card the change is about (a card hidden is not there to open). */
 function OverviewChange({ c, d }: { c: Change; d: ChangeDetails }) {
   const bid = useCurrentBid().bid_id;
-  const card = c.fields.what === 'hide' ? '' : String(c.fields.card ?? '');
+  const card = c.fields.what === 'hide' || ['hidden', 'arranged'].includes(String(c.fields.how)) ? '' : String(c.fields.card ?? '');
   return (
     <p className={styles.diff}>
       {d.description}{d.description && ' '}
