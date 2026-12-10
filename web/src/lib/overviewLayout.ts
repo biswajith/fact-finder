@@ -16,10 +16,14 @@ export const DEFAULT_LAYOUT: Layout = {
   hidden: [],
 };
 
-/** The cards to draw in each column: the ones the bid has. */
-export function drawn(l: Layout, cards: { id: string }[]): Columns {
-  const has = (k: string) => cards.some((c) => c.id === k);
-  return [l.columns[0].filter(has), l.columns[1].filter(has)];
+/** The cards in the order they read down the one column: across the two columns, row by row (first of the left, first of the
+ *  right, second of the left, ...), as the server reads them (`summaries/arrangement.py` `reading_order`). Hidden cards are skipped. */
+export function readingOrder(l: Layout): string[] {
+  const out: string[] = [];
+  for (let i = 0; i < Math.max(l.columns[0].length, l.columns[1].length); i++) {
+    for (const col of l.columns) if (i < col.length && !l.hidden.includes(col[i])) out.push(col[i]);
+  }
+  return out;
 }
 
 /** Which column the card is in, and where; null when it is not shown. */

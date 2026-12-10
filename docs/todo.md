@@ -341,6 +341,11 @@ and a list of checks.
 
 ### M3. The Overview as one column of folding sections
 
+Done 2026-12-09 with the simple choices: one column in reading order, storage and Customize unchanged, the first card
+open, Expand all / Collapse all; a closed card shows its answer's first sentence. Not done: "Ask about this card" and
+move buttons (the real card has neither); `?card=<id>` opens and scrolls to a card, but nothing in the chat or "show
+again" sets it yet. `web/e2e/pages.spec.ts` (first test: "nothing folded") still expects the unfolded Overview.
+
 Problem: the Overview's cards sit in two columns. The owner wants them stacked, each folding open and shut.
 
 - One column in reading order (`summaries/arrangement.py` `reading_order`: across the two columns, row by row).

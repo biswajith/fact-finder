@@ -12,9 +12,9 @@ import { useOverview, useOverviewLayout, useSaveLayout } from '../api/overviewQu
 import { useStatus } from '../api/queries';
 import { VIEWS, parseFilters, viewLabel, type ViewName } from '../lib/factsView';
 import { openCount } from '../lib/conflictsView';
-import { isLocked, lockedKeys } from '../lib/arrangementView';
-import { DEFAULT_LAYOUT, cardTitle, drawn, hide, sameLayout, type Layout } from '../lib/overviewLayout';
-import { cardLine, unwritten, type LiveRuns } from '../lib/cardsView';
+import { lockedKeys } from '../lib/arrangementView';
+import { DEFAULT_LAYOUT, cardTitle, hide, sameLayout, type Layout } from '../lib/overviewLayout';
+import { cardLine, unwritten } from '../lib/cardsView';
 import { tilesOf, type Tile } from '../lib/overviewView';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { InlineError } from '../ui/InlineError';
@@ -23,7 +23,8 @@ import page from '../ui/Page.module.css';
 import { useParam } from '../ui/useParam';
 import { ArrangementBar } from './ArrangementBar';
 import { CardDialog } from './CardDialog';
-import { CardView, WriteAll } from './CardView';
+import { CardStack, byAssistantIn, shownKeys } from './CardStack';
+import { WriteAll } from './CardView';
 import { LayoutEditor } from './LayoutEditor';
 import { NeedsAnswer } from './NeedsAnswer';
 import styles from './OverviewPage.module.css';
@@ -36,32 +37,6 @@ function Counts({ tiles }: { tiles: Tile[] }) {
     <nav className={styles.counts} aria-label="Counts">
       {tiles.map((t) => <Link key={t.label} to={t.to} className={styles.count}><span className={`${styles.n} ${tone(t)}`}>{t.n}</span><span className={styles.tl}>{t.label}</span></Link>)}
     </nav>
-  );
-}
-
-/** The cards the assistant added or picked, by the arrangement's reasons. */
-const byAssistantIn = (arrangement: OverviewArrangement | undefined, id: string): boolean =>
-  arrangement?.planned === true && arrangement.why.some((x) => x.key === id && (x.kind === 'added' || x.kind === 'library'));
-
-interface CardsProps {
-  bid: string; layout: Layout; cards: Card[]; live: LiveRuns; arrangement: OverviewArrangement | undefined; noKey: boolean;
-  onHide: (key: string) => void; onEdit: (card: Card) => void;
-}
-
-/** The cards in the bid's two columns, each column a stack of its own: a short card never leaves a gap beside a tall one. */
-function Cards({ bid, layout, cards, live, arrangement, noKey, onHide, onEdit }: CardsProps) {
-  const card = (key: string) => {
-    const c = cards.find((x) => x.id === key);
-    if (!c) return null;
-    return <CardView key={key} bid={bid} card={c} live={live[key]} noKey={noKey} onHide={() => onHide(key)} onEdit={() => onEdit(c)} byAssistant={byAssistantIn(arrangement, key)} locked={isLocked(arrangement, key)} />;
-  };
-  const [left, right] = drawn(layout, cards);
-  return (
-    <div className={styles.columns}>
-      <div className={styles.column}>{left.map(card)}</div>
-      <div className={styles.column}>{right.map(card)}</div>
-      {left.length + right.length === 0 && <p className={page.empty}>Every card is hidden. Bring one back with Customize.</p>}
-    </div>
   );
 }
 
@@ -85,7 +60,7 @@ function Head({ view, onCustomize, onAdd, layOut }: HeadProps) {
 
 /** The cards on the Overview now, for the arrangement's reasons: which are not the standard ones, and which the assistant made. */
 function shownCards(layout: Layout, cards: Card[], arrangement: OverviewArrangement) {
-  return drawn(layout, cards).flat().map((key) => {
+  return shownKeys(layout, cards).map((key) => {
     const c = cards.find((x) => x.id === key);
     return { key, title: cardTitle(key, titlesOf(cards)), added: c?.kind !== 'system', planned: byAssistantIn(arrangement, key) };
   });
@@ -138,8 +113,9 @@ function Notices({ bid, arrangement, shown, errors }: NoticesProps) {
   );
 }
 
-/** What the documents say, in the order a bid manager needs it. The cards are laid out per bid in two columns: drag them
- * within or across the columns, hide one and show it again, or reset to the default. */
+/** What the documents say, in the order a bid manager needs it. The cards are laid out per bid in two columns (drag them
+ * within or across the columns, hide one and show it again, or reset to the default) and drawn as one column of folding cards in the
+ * order those columns read. */
 export function OverviewPage() {
   const bid = useCurrentBid();
   const [params] = useSearchParams();
@@ -176,7 +152,7 @@ export function OverviewPage() {
           <NeedsAnswer />
           {counts}
           <WriteAll count={toWrite} busy={writeAll.isPending} noKey={noKey} onWrite={() => writeAll.mutate()} />
-          <Cards bid={bid.bid_id} layout={layout} cards={cards} live={live} arrangement={arrangement} noKey={noKey}
+          <CardStack bid={bid.bid_id} layout={layout} cards={cards} live={live} arrangement={arrangement} noKey={noKey}
             onHide={(k) => save.mutate(hide(layout, k))} onEdit={(c) => setDialog({ edit: c })} />
         </>}
       <CardDialogs bid={bid.bid_id} open={dialog} close={() => setDialog(null)} />

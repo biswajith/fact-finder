@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_LAYOUT, cardTitle, drawn, find, hide, moveBy, moveTo, sameLayout, show, toBody, type Layout } from './overviewLayout';
+import { DEFAULT_LAYOUT, cardTitle, find, hide, moveBy, moveTo, readingOrder, sameLayout, show, toBody, type Layout } from './overviewLayout';
 
 const L: Layout = { columns: [['dates', 'gates', 'buyer'], ['submission', 'scoring']], hidden: ['contract'] };
 
@@ -57,14 +57,19 @@ it('sends only the layout', () => {
   expect(toBody(extra)).toEqual({ columns: L.columns, hidden: ['contract'] });
 });
 
-it('starts with Key dates and Submission at the top, and draws only the sections the server sent', () => {
+it('starts with Key dates and Submission at the top', () => {
   expect([DEFAULT_LAYOUT.columns[0][0], DEFAULT_LAYOUT.columns[1][0]]).toEqual(['dates', 'submission']);
-  expect(drawn(DEFAULT_LAYOUT, [{ id: 'gates' }, { id: 'dates' }, { id: 'contract' }])).toEqual([['dates', 'gates'], ['contract']]);
 });
 
-it('draws a card the bid has, and not one it no longer has', () => {
-  const l: Layout = { columns: [['wg_1'], ['wg_2']], hidden: [] };
-  expect(drawn(l, [{ id: 'wg_2' }])).toEqual([[], ['wg_2']]);
+describe('the reading order', () => {
+  it('goes across the two columns row by row', () => {
+    expect(readingOrder({ columns: [['a', 'b', 'c'], ['x', 'y']], hidden: [] })).toEqual(['a', 'x', 'b', 'y', 'c']);
+    expect(readingOrder({ columns: [['a'], ['x', 'y', 'z']], hidden: [] })).toEqual(['a', 'x', 'y', 'z']);
+  });
+  it('skips hidden cards and copes with empty columns', () => {
+    expect(readingOrder({ columns: [['a', 'b'], ['x']], hidden: ['x'] })).toEqual(['a', 'b']);
+    expect(readingOrder({ columns: [[], []], hidden: [] })).toEqual([]);
+  });
 });
 
 describe('hiding a card the assistant keeps shown', () => {

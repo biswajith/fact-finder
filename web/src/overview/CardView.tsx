@@ -9,7 +9,7 @@ import { Busy, Progress } from '../chat/Working';
 import { ChatMarkdown } from '../chat/Markdown';
 import { OutlineBlock } from '../chat/OutlineBlock';
 import { Tools } from '../chat/PlanViews';
-import { chipOf, conflictChip, footParts, type LiveRun } from '../lib/cardsView';
+import { chipOf, closedLine, conflictChip, footParts, type LiveRun } from '../lib/cardsView';
 import { currentLine } from '../lib/chatStream';
 import { busyLabel } from '../lib/planView';
 import { Chip } from '../ui/Chip';
@@ -17,7 +17,10 @@ import { InlineError } from '../ui/InlineError';
 import styles from './CardView.module.css';
 import { AddedBadge, CheckedText, LockHint, OverviewCard, footLink, hideAction, type MenuAction } from './OverviewCard';
 
-interface Props { bid: string; card: Card; live?: LiveRun; onHide: () => void; onEdit: () => void; byAssistant?: boolean; locked?: boolean; noKey?: boolean }
+interface Props {
+  bid: string; card: Card; live?: LiveRun; open: boolean; onToggle: () => void; onHide: () => void; onEdit: () => void;
+  byAssistant?: boolean; locked?: boolean; noKey?: boolean;
+}
 
 /** What a card being written shows so far: the tools it ran, its words as they arrive, and what a running tool is doing now. */
 function Writing({ bid, run }: { bid: string; run: LiveRun | undefined }) {
@@ -92,13 +95,13 @@ const mirrorFoot = (card: Card) => {
   return `${o.parts.length} parts${o.made ? ` · made ${o.made.slice(0, 10)}` : ''}`;
 };
 
-type Shell = Omit<Props, 'card' | 'live' | 'noKey' | 'onEdit'> & { card: Card };
+type Shell = Omit<Props, 'live' | 'noKey' | 'onEdit'>;
 
 /** The outline card: the chat's outline block in the shell; it can be hidden, never written. */
-function MirrorCard({ bid, card, onHide, byAssistant = false, locked = false }: Shell) {
+function MirrorCard({ bid, card, open, onToggle, onHide, byAssistant = false, locked = false }: Shell) {
   const stale = card.outline?.state === 'stale';
   return (
-    <OverviewCard title={card.title} actions={[hideAction(onHide, locked)]} meta={mirrorFoot(card)}
+    <OverviewCard id={card.id} title={card.title} open={open} onToggle={onToggle} line={closedLine(card)} actions={[hideAction(onHide, locked)]} meta={mirrorFoot(card)}
       status={<>{byAssistant && <AddedBadge />}{locked && <LockHint />}{stale && <Chip tone="warn" title="The facts changed after this outline was made">Out of date</Chip>}</>}
       link={<Link className={footLink} to={`/bids/${bid}/outline`}>Open the outline</Link>}>
       <Mirror bid={bid} card={card} />
@@ -127,7 +130,7 @@ export function CardView(props: Props) {
   const run = () => write.mutate(card.id);
   const actions: MenuAction[] = [{ key: 'edit', label: 'Edit', run: onEdit }, { key: 'write', label: 'Write again', run, disabled: busy || noKey || write.isPending }, hideAction(onHide, locked)];
   return (
-    <OverviewCard title={card.title} actions={actions} meta={<Foot card={card} />}
+    <OverviewCard id={card.id} title={card.title} open={props.open} onToggle={props.onToggle} line={closedLine(card)} actions={actions} meta={<Foot card={card} />}
       status={<Status bid={bid} card={card} byAssistant={byAssistant} locked={locked} />}>
       <Body bid={bid} card={card} live={live} write={run} noKey={noKey} />
       {write.isError && <InlineError title="The card could not be written" error={write.error} />}

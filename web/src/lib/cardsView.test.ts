@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Card } from '../api/types';
 import type { ChatEvent } from './chatEvents';
 import { applyEvent, startPending } from './chatStream';
-import { applyCardEvent, cardLine, chipOf, conflictChip, dialogShape, footParts, formProblem, newBody, patchBody, reasonText, startForm, unwritten, type CardEvent } from './cardsView';
+import { applyCardEvent, cardLine, chipOf, closedLine, conflictChip, dialogShape, footParts, formProblem, newBody, patchBody, reasonText, startForm, unwritten, type CardEvent } from './cardsView';
 
 const ev = (card_id: string, run_id: string, event: ChatEvent): CardEvent => ({ type: 'event', card_id, run_id, event });
 const RUN: CardEvent[] = [
@@ -74,6 +74,15 @@ describe('what a card says', () => {
     expect(cardLine(card({ answer: '', state: 'not written' }))).toBe('Not written yet');
     expect(cardLine(card({ answer: '', state: 'running' }))).toBe('Being written');
     expect(cardLine(card())).toBe('From 2 facts');
+  });
+
+  it('says one line for a closed card: its first sentence, or its state', () => {
+    expect(closedLine(card({ answer: 'Three gates apply. More follow.' }))).toBe('Three gates apply.');
+    expect(closedLine(card({ answer: 'Old text.', state: 'running' }))).toBe('Writing…');
+    expect(closedLine(card({ answer: '', state: 'queued' }))).toBe('Waiting to be written…');
+    expect(closedLine(card({ answer: '', state: 'failed', error: 'No key' }))).toBe('No key');
+    expect(closedLine(card({ answer: '', state: 'not written' }))).toBe('Not written yet');
+    expect(closedLine(card({ answer: '[[table:b/t_0123456789]]' }))).toBe('From 2 facts');
   });
 });
 

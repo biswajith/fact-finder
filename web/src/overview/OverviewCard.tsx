@@ -1,5 +1,5 @@
-// The one card every Overview card is drawn in: a header (title, at most a status, the card's menu),
-// the body, and one footer line (where it comes from and what was checked, then its one link). Nothing on the Overview
+// The one card every Overview card is drawn in: a header (the title as a fold button, at most a status, the card's menu),
+// then either one closed line, or the body and one footer line (where it comes from and what was checked, then its one link). Nothing on the Overview
 // draws a card of its own, so every card reads the same way.
 import { ActionMenu, Item } from '@adobe/react-spectrum';
 import type { ReactNode } from 'react';
@@ -10,7 +10,11 @@ import styles from './OverviewCard.module.css';
 export interface MenuAction { key: string; label: string; run: () => void; disabled?: boolean }
 
 interface Props {
+  id: string;
   title: string;
+  open: boolean;
+  onToggle: () => void;
+  line: string; // what a closed card says: the first sentence of its answer, or its state
   status?: ReactNode; // a chip: Out of date, Writing
   actions: MenuAction[];
   meta: ReactNode; // the footer's left: "From 24 facts · ✓ Checked"
@@ -18,23 +22,32 @@ interface Props {
   children: ReactNode;
 }
 
-export function OverviewCard({ title, status, actions, meta, link, children }: Props) {
+export function OverviewCard({ id, title, open, onToggle, line, status, actions, meta, link, children }: Props) {
   const run = new Map(actions.map((a) => [a.key, a.run]));
   return (
-    <section className={styles.card} aria-label={title}>
+    <section id={`card-${id}`} className={styles.card} aria-labelledby={`fold-${id}`} data-open={open || undefined}>
       <header className={styles.head}>
-        <h2 className={styles.title}>{title}</h2>
+        <h2 className={styles.title}>
+          <button type="button" id={`fold-${id}`} className={styles.fold} aria-expanded={open} aria-controls={`body-${id}`} onClick={onToggle}>
+            <span className={styles.chev} aria-hidden>▸</span>{title}
+          </button>
+        </h2>
         {status}
+        <span className={styles.spacer} />
         <ActionMenu isQuiet aria-label={`Actions for ${title}`} align="end" disabledKeys={actions.filter((a) => a.disabled).map((a) => a.key)}
           onAction={(k) => run.get(String(k))?.()}>
           {actions.map((a) => <Item key={a.key}>{a.label}</Item>)}
         </ActionMenu>
       </header>
-      <div className={styles.body}>{children}</div>
-      <footer className={styles.foot}>
-        <span className={styles.meta}>{meta}</span>
-        {link}
-      </footer>
+      {open ? (
+        <>
+          <div id={`body-${id}`} className={styles.body}>{children}</div>
+          <footer className={styles.foot}>
+            <span className={styles.meta}>{meta}</span>
+            {link}
+          </footer>
+        </>
+      ) : <p className={styles.line}>{line}</p>}
     </section>
   );
 }

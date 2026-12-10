@@ -5,6 +5,7 @@ import type { Tone } from '../ui/Chip';
 import type { ChatEvent } from './chatEvents';
 import { applyEvent, startPending, type Pending } from './chatStream';
 import { dayText } from './dates';
+import { firstLine } from './firstLine';
 
 /** An event of the cards stream: a card's state changed, or one event of a card's run (the chat's own event). */
 export type CardEvent =
@@ -72,6 +73,18 @@ export function cardLine(c: Pick<Card, 'state' | 'cited' | 'answer' | 'outline'>
   if (c.outline) return c.outline.state === 'missing' ? 'No outline yet' : `${c.outline.parts.length} parts`;
   if (!c.answer) return c.state === 'queued' || c.state === 'running' ? 'Being written' : 'Not written yet';
   return c.cited.length ? `From ${c.cited.length} ${c.cited.length === 1 ? 'fact' : 'facts'}` : 'Written';
+}
+
+/** The one line a closed card shows: the first sentence of its answer, or its state in words when it has none (being written,
+ *  waiting, failed, not written). The outline card says what it holds. */
+export function closedLine(c: Pick<Card, 'state' | 'cited' | 'answer' | 'outline' | 'error'>): string {
+  if (c.outline) return cardLine(c);
+  if (c.state === 'running') return 'Writing…';
+  const first = c.answer ? firstLine(c.answer) : '';
+  if (first) return first;
+  if (c.state === 'queued') return 'Waiting to be written…';
+  if (c.state === 'failed') return c.error || 'It could not be written.';
+  return c.answer ? cardLine(c) : 'Not written yet';
 }
 
 /** The cards with no answer, which the page writes with one button (never the outline card). */
