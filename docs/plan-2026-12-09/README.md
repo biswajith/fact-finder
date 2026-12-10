@@ -19,7 +19,7 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
-## Status: stage 2 complete, stages 3 to 5 not started (2026-12-09)
+## Status: stage 3 done except 3.5 and 3.6; stages 4 and 5 not started (2026-12-09)
 
 The owner parked the plan after most of stage 2, then asked for all of stage 2 plus Part G. Nothing is in progress.
 
@@ -30,7 +30,23 @@ Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 - Stage 2: all of it (2.1 to 2.15). Steps 2.8 and 2.9 are one commit.
 - Part G (`G-new-facts.md`): a Decisions call picks the cards to write again after the team adds a fact.
 
-Not started: stages 3, 4, 5 and the "After the owner answers" steps.
+- Stage 3: 3.1, 3.2, 3.3, 3.4, 3.7, 3.8, 3.9 (`9808678` to `a3b22cc`).
+
+Not started: 3.5 (hook tests) and 3.6 (focus after the drawer and popovers), both waiting on the owner's yes to the
+`happy-dom` dev dependency (a download from npm); 3.10 (optional lazy routes); stages 4 and 5; the "After the owner
+answers" steps.
+
+Stage 3 as built, where it differs from Part D:
+
+- 3.1 found a fault 2.14 made: an uploaded file showed twice for a moment. `useUpload` now settles on the bid's
+  refetch only. Left unscoped: two lines of `timing.spec.ts` and one `.first()` in `outline-page.spec.ts`.
+- 3.7: the declared fields are optional in the generated types (`Wire.sparse`), so the pages read them with `??`.
+  `DevReport.build`, a document's `report` and a session's `events` are still untyped on the server; `api/blobs.ts`
+  has one `typeof` reader for each, with tests.
+- 3.8: the labels come from `GET /api/labels` (`useLabels`), not the status. `LEVEL_WORDS` stays in the web: the
+  server has no `counts_as`. Three category labels changed on screen (D7).
+- 3.9 ran before 3.5 and 3.6: after those land, re-run the finder once for their new files.
+- When 3.5 lands: `useUploads` takes `(bidId, accepted)`; add a test for `useLabels`/`useCategoryNames` there.
 
 What differs from the plan as written, for whoever resumes:
 
