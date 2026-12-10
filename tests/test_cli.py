@@ -8,8 +8,11 @@ import pytest
 from bidkit import NOTES, label_handler, pdf
 from conftest import ScriptedClient
 from ledger_kit import MORE, make_bid
+from matrixkit import read_bid
 
 from fact_extractor import cli, playbooks
+from fact_extractor.ledger import Ledger
+from fact_extractor.matrix import MatrixService
 from fact_extractor.settings import Settings
 
 
@@ -167,6 +170,33 @@ def test_eval_bid_scores_the_key(tmp_path, capsys):
     key.write_text("{")
     assert run("eval", "bid", bid.bid_id, key, *store) == 1
     assert run("eval", "bid", "nope", key, *store) == 1
+
+
+async def test_eval_matrix_scores_a_stored_matrix(tmp_path, capsys):
+    bid, model = await read_bid(tmp_path)
+    ledger = Ledger(bid)
+    await MatrixService(model).draft(ledger)
+    asked = len(model.asked)
+    rows = {r.ref: r for r in MatrixService(model).view(ledger).rows}
+    doc = bid.manifest().documents[0].doc_id
+
+    def requirement(ref):
+        return {"id": ref, "block": "4. Requirement Form", "text": rows[ref].text,
+                "cites": [{"at": "rfp:" + rows[ref].units[0].partition(":")[2], "quote": ""}], "targets": [{"to": "Section 1"}]}
+
+    reference = tmp_path / "reference.json"
+    reference.write_text(json.dumps({"documents": {"rfp": doc}, "requirements": [requirement("T-1"), requirement("T-2")]}))
+    assert run("eval", "matrix", bid.bid_id, reference, "--store", tmp_path) == 0
+    assert "Requirements: 2 of 2 have a row in the matrix" in capsys.readouterr().out
+    assert len(model.asked) == asked  # scoring asks no model
+
+    reference.write_text(json.dumps({"documents": {"rfp": "Other"}, "requirements": []}))
+    assert run("eval", "matrix", bid.bid_id, reference, "--store", tmp_path) == 1
+    assert "names documents the bid does not have: Other" in capsys.readouterr().err
+    reference.write_text("[")
+    assert run("eval", "matrix", bid.bid_id, reference, "--store", tmp_path) == 1
+    assert run("eval", "matrix", "nope", reference, "--store", tmp_path) == 1
+    assert run("eval", "matrix", bid.bid_id, tmp_path / "none.json", "--store", tmp_path) == 1
 
 
 def test_eval_chat_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):

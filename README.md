@@ -87,6 +87,8 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
 | `eval conflicts CASES.yaml [--store DIR] [--only IDS] [--out DIR] [--list]` | Answers each case's conflict on a copy of a bid through the conflict-decision run and checks how it ended and what it changed (`evals/conflicts/`; `--list` checks the names and calls no model) | yes, unless `--list` |
 | `eval search GOLD.yaml [--weight W] [--top N] [--json FILE]` | Where the facts a question needs land in the chat's search, by variant (`evals/search/`) | embeds the questions only with an API key |
+| `eval outline KEY.yaml (--record FILE \| --bid ID [--store DIR])` | Scores a stored outline against an answer key (`evals/outline/`) | no |
+| `eval matrix BID REFERENCE.json [--store DIR]` | Scores a bid's stored matrix against a reference set (`evals/matrix/`) | no |
 | `eval label-sample FILE --gold LIST... --out TSV [--n 150] [--seed 1]` | Draws the units to label, at random over all units, and fills `reference` from the hand-written lists (docs/unit-labels.md) | no |
 | `eval label-annotate TSV FILE [--model]` | A second model labels the sampled units (`second`, `unsure`) | yes |
 | `eval labels TSV --result labels.json... [--json FILE]` | Precision and recall of the unit labels against the label file; PROVISIONAL figures beside the reviewed ones | no |
@@ -94,7 +96,7 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval stability A.json B.json [--show N] [--json FILE]` | How far two runs of one document agree | no |
 
 Not in the table: the `eval label-*` commands take `--playbook` and `--doc-id`. `--help` on each command is
-complete. The compliance matrix has no command: it is drafted from the web app.
+complete. The compliance matrix is drafted from the web app; `eval matrix` only scores a stored one.
 
 `uv run python scripts/rebuild_bid.py` makes the Durham and Ulster bids again from `examples/multi-doc` (it spends tokens).
 

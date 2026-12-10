@@ -679,6 +679,8 @@ about to change before you change it: a decision here holds until a later edit t
 
 13. **The goldset and DeepEval chain is removed; evaluation uses a unit label set, a random sample of units a person checks.** Why: building the reference lists was estimated at 1,300 to 1,600 model calls for each RFP; the reference was written by the same model, from the same category definitions, as the extractor it scores; the chain never ran live. Supersedes §12.5 and §12.6. Kept: the by-source-ID score and the hand-written lists. (2026-11-25; caf54ab)
 
+    - `eval outline` and `eval matrix` score a stored outline and a stored matrix against a key or reference set, offline (2026-12-10). The outline scorer reads records the app stores; the trial scripts under `poc/outline/` (broken since the summaries rewrite) and `evals/matrix/score.py` are deleted, git keeps them.
+
 14. **No baseline spend for the rewrite.** Stored runs and golden fixtures were the baseline; live checks run on `main` after the merge. The owner's call.
 
 ---

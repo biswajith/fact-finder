@@ -2,7 +2,7 @@
 
 What is left after the second model draft of `caldera-2` and the chat tools (2026-12-02). The scores, the runs and the
 reasons are in `compliance-matrix-proposal.md` ("Built", "In the chat"). Score a draft with no model:
-`OPENAI_API_KEY= python evals/matrix/score.py runs caldera-2 evals/matrix/caldera.json`. Every model run needs the
+`OPENAI_API_KEY= uv run fact-extractor eval matrix caldera-2 evals/matrix/caldera.json --store runs`. Every model run needs the
 user's OK.
 
 Where it stands: 93 of 94 requirements in the matrix, 76 of 93 places right (ceiling 83), 39 of 39 blocks, 12 of 13

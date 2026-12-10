@@ -1,0 +1,71 @@
+{
+  "id": "o_0123456789",
+  "version": 2,
+  "about": "the whole response",
+  "created": "2026-01-01T00:00:00+00:00",
+  "prescribed": {
+    "answer": "yes",
+    "found": [
+      {"label": "P1", "title": "Overview"},
+      {"label": "P2", "title": "Signed forms"},
+      {"label": "P3", "title": "Format"},
+      {"label": "P4", "title": "Workbook"},
+      {"label": "P5", "title": "PDF copy"}
+    ]
+  },
+  "items": [
+    {"label": "R1", "list": "requirement", "text": "State the aim.", "heading": "1. Aim"},
+    {"label": "R2", "list": "requirement", "text": "Sign the form.", "heading": "2. Forms"},
+    {"label": "R3", "list": "requirement", "text": "Use 11-point type.", "heading": "3. Format"},
+    {"label": "R4", "list": "requirement", "text": "Accept the terms.", "heading": "9. Terms"},
+    {"label": "R5", "list": "requirement", "text": "Name a contact.", "heading": ""},
+    {"label": "G1", "list": "gate", "text": "Sign the form by hand.", "heading": "2. Forms"},
+    {"label": "C1", "list": "criterion", "text": "Clear writing scores.", "heading": "1. Aim"}
+  ],
+  "questions": [
+    {"finding": "M1", "question": "Is the format its own part?",
+     "options": [{"key": "1", "text": "Keep it.", "change": {"tool": "move_part", "part": "S3"}}, {"key": "2", "text": "No.", "change": null}]}
+  ],
+  "repair": {
+    "before": {
+      "parts": [
+        {"key": "S1", "title": "Overview", "from": ["P1"], "proposed": false},
+        {"key": "S2", "title": "Signed forms", "from": ["P2"], "proposed": false},
+        {"key": "S3", "title": "Format", "from": ["P3"], "proposed": false},
+        {"key": "S4", "title": "Contract terms", "from": [], "proposed": true}
+      ],
+      "returned_as": [{"label": "P4", "parts": ["S2"]}],
+      "not_parts": [{"label": "P5"}],
+      "groups": [],
+      "placements": {
+        "R1": {"places": ["S1"], "main": "S1", "status": "", "reason": ""},
+        "R2": {"places": ["S1", "S2"], "main": "S1", "status": "", "reason": ""},
+        "R3": {"places": ["S3"], "main": "S3", "status": "", "reason": ""},
+        "R4": {"places": ["S4"], "main": "S4", "status": "", "reason": ""},
+        "R5": {"places": ["S1"], "main": "S1", "status": "", "reason": ""},
+        "G1": {"places": ["S2"], "main": "S2", "status": "", "reason": ""},
+        "C1": {"places": ["whole"], "main": "whole", "status": "", "reason": ""}
+      }
+    },
+    "after": {
+      "parts": [
+        {"key": "S2", "title": "Signed forms", "from": ["P2"], "proposed": false},
+        {"key": "S1", "title": "Overview", "from": ["P1"], "proposed": false},
+        {"key": "S3", "title": "Format", "from": ["P3"], "proposed": false},
+        {"key": "S4", "title": "Contract terms", "from": [], "proposed": true}
+      ],
+      "returned_as": [],
+      "not_parts": [{"label": "P5"}],
+      "groups": [],
+      "placements": {
+        "R1": {"places": ["S1"], "main": "S1", "status": "", "reason": ""},
+        "R2": {"places": ["S2", "S1"], "main": "S2", "status": "", "reason": ""},
+        "R3": {"places": ["S3"], "main": "S3", "status": "", "reason": ""},
+        "R4": {"places": ["S4"], "main": "S4", "status": "", "reason": ""},
+        "R5": {"places": ["S1"], "main": "S1", "status": "", "reason": ""},
+        "G1": {"places": ["S2"], "main": "S2", "status": "", "reason": ""},
+        "C1": {"places": ["whole"], "main": "whole", "status": "", "reason": ""}
+      }
+    }
+  }
+}

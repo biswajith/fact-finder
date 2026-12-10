@@ -7,13 +7,19 @@ to read, not the percentages.
 
 from __future__ import annotations
 
+import json
 import re
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, field
+from pathlib import Path
 
+from ..bid.manifest import Bid
 from ..domain.records import Rec, recs, sub, text
-from ..matrix import NONE, VOLUME, WHOLE, Part, Row, View
+from ..ledger import Ledger
+from ..llm import Scripted
+from ..matrix import NONE, VOLUME, WHOLE, MatrixService, Part, Row, View
 from ..matrix.model import compact
+from ..store import Layout
 
 _NUMBER = re.compile(r"\d[\d,]*")
 
@@ -215,4 +221,24 @@ def documents_of(ref: Rec, numbers: Mapping[str, int]) -> dict[str, int]:
     return {k: numbers[text(docs, k)] for k in docs}
 
 
-__all__ = ["Score", "documents_of", "part_map", "report", "resolve", "score", "unit_refs"]
+class ReferenceFileError(ValueError):
+    """The reference set cannot be used: it is not JSON, or it names a document the bid does not have."""
+
+
+def run(store: Path, bid_id: str, ref_path: str) -> str:
+    """The report of a bid's stored matrix against a reference file. Asks no model: the view reads only what is stored.
+    Raises FileNotFoundError for a bid or a reference file that is not there, ReferenceFileError for a reference that is no use."""
+    bid = Bid(Layout(store), bid_id)
+    manifest = bid.manifest()
+    try:
+        ref = json.loads(Path(ref_path).read_text(encoding="utf-8"))
+        if not isinstance(ref, dict):
+            raise ValueError("the reference set must be a JSON object")
+        docs = documents_of(ref, {d.doc_id: d.no for d in manifest.documents})
+    except ValueError as e:
+        raise ReferenceFileError(f"{ref_path}: {e}") from None
+    view = MatrixService(Scripted()).view(Ledger(bid))
+    return report(score(view, ref, docs), ref)
+
+
+__all__ = ["ReferenceFileError", "Score", "documents_of", "part_map", "report", "resolve", "run", "score", "unit_refs"]

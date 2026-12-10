@@ -1,0 +1,23 @@
+# A small answer key for tests/eval/test_outline_score.py: three parts, one file the proposal is returned as, one thing that
+# is not a part, one topic a proposed part may have, one open rule and one "both" rule.
+bid: sample
+checked_by: ""
+parts:
+  - {id: overview, title: "Overview", source: [P1], kind: section, returned_as: "", cite: ["p1.1"]}
+  - {id: forms, title: "Signed forms", source: [P2], kind: form, returned_as: workbook, cite: ["p2.1"]}
+  - {id: format, title: "Format of the response", source: [P3], kind: section, returned_as: "", cite: ["p3.1"]}
+files:
+  - {id: workbook, name: "Response workbook", source: [P4], cite: ["p4.1"]}
+not_parts:
+  - source: [P5]
+    why: "The response as a whole."
+    cite: ["p5.1"]
+proposed_ok:
+  - {topic: terms, title: "Contract terms", headings: ["9."]}
+sections:
+  - {heading: "1.", home: [overview], why: "Item 1.", cite: ["p1.1"]}
+  - {heading: "2.", home: [forms], why: "Item 2.", cite: ["p2.1"]}
+  - {heading: "3.", open: true, question_about: [format], why: "Unclear.", cite: ["p3.1"]}
+  - {heading: "9.", home: ["proposed:terms"], why: "Terms.", cite: ["p9.1"]}
+both:
+  - {heading: "2.", parts: [overview, forms]}

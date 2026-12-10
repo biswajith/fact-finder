@@ -47,9 +47,8 @@ Rules the owner set, which every step follows:
 | Chat tools `outline`, `get_outline`, `answer_outline`, `edit_outline`; the `[[outline:ID]]` block; the routes that read a stored outline; the click on a question's button; the download | `chat/tools_outline.py`, `api/outlines.py`, `api/chat.py` (the click), `api/wire.py` | In the app (section 8.5). |
 | The outline card in the chat | `web/src/chat/OutlineBlock.tsx`, `web/src/lib/outlineView.ts` | In the app (section 8.5). |
 | The outline page, `/bids/:bid/outline` | `web/src/outline/`, `web/src/lib/outlinePageView.ts`; the route `GET /api/bids/{bid}/outline` in `api/outlines.py` | In the app, with Playwright tests against a scripted server (section 8.5). Two panes, with must-show headlines, one-line items, live drafting in the same panes and the stored repair record (reshaped 2026-12-08, DECISIONS 14.17). |
-| Trial script, its page and its tool harness | `poc/outline/outline_trial.py`, `render_outline.py`, `repair_harness.py` | Kept as the record the port was checked against. Frozen: do not change them. The runs they were checked against were never saved in the repository. |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` | Drafted by a model from the RFPs. **Not yet checked by a person** (`checked_by` is empty). |
-| Scorer | `poc/outline/score_outline.py` | Offline. Reads a trial run folder, or a record the app stored (`--record`), of either version. |
+| Scorer | `src/fact_extractor/eval/outline_score.py`, run as `fact-extractor eval outline` | Offline. Reads a record the app stored (`--record FILE`, or the bid's latest with `--bid ID`), of either version. The trial scripts it once also read are gone (git history keeps them). |
 | Tests | `tests/outline/`, `tests/chat/test_chat_outline.py`, `test_chat_outline_answer.py`, `test_chat_outline_answer_joined.py`, `test_chat_outline_edit.py`, `test_chat_outline_marker.py`, `tests/api/test_api_outlines.py`, `test_api_outline_answer.py`, `test_api_outline_page.py`; `web/e2e/outline.spec.ts`, `outline-page.spec.ts`, `outline-live.spec.ts` | Offline, with a scripted model. |
 
 The work was merged into main on 2026-12-06 (it was on the branch `outline-tool` until then). On the same day the trial's
@@ -826,7 +825,7 @@ so its "answered in full at" line names the new part.
    adds our own notes, clearly marked and never exportable to the buyer; export to Word; a third test bid whose buyer
    prescribes no outline.
 
-Done since the first version of this page: the trial scripts kept in `poc/outline/` (2026-12-06); faults 1 to 3 fixed
+Done since the first version of this page: the trial scripts kept in `poc/outline/` (2026-12-06; removed 2026-12-10, they imported deleted code; git history keeps them); faults 1 to 3 fixed
 (2026-12-06); the model steps as prompt files with snapshots, the stored record, the chat tools (2026-12-06); questions
 that can be answered (2026-12-07); the redesign (2026-12-07); changing the outline in words and the outline page
 (2026-12-07).
@@ -857,7 +856,4 @@ that can be answered (2026-12-07); the redesign (2026-12-07); changing the outli
 | Tests | `tests/outline/`, `tests/chat/test_chat_outline*.py`, `tests/api/test_api_outline*.py`, `web/e2e/outline*.spec.ts` |
 | Why it is the way it is | [DECISIONS.md](DECISIONS.md) 9.44 (the lists), 9.46, 9.47, 9.48, 9.49 (changing it in words) |
 | Answer keys | `evals/outline/durham.yaml`, `evals/outline/caldera.yaml` |
-| Trial script, renderer, scorer, tool harness | `poc/outline/outline_trial.py`, `render_outline.py`, `score_outline.py`, `repair_harness.py` |
-| Run the trial offline | `OPENAI_API_KEY= uv run python poc/outline/outline_trial.py <copy of runs> <bid> <out> --fake` |
-| Score a run | `OPENAI_API_KEY= uv run python poc/outline/score_outline.py evals/outline/<bid>.yaml <run folder>`, or `... --record <o_id.json>` for a stored record of either version |
-| Page of a run | `python3 poc/outline/render_outline.py <run folder> <out.html> "<title>"` |
+| Score a stored outline | `OPENAI_API_KEY= uv run fact-extractor eval outline evals/outline/<bid>.yaml (--record <o_id.json> \| --bid <bid> [--store DIR])`, a record of either version |

@@ -5,7 +5,7 @@
     fact-extractor bid create|add|speakers|show|run
     fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|conflicts|search|stability
+    fact-extractor eval score|bid|chat|conflicts|search|matrix|outline|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -576,6 +576,29 @@ def run_eval_search(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_matrix(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import matrix_score as ms
+
+    try:
+        print(ms.run(_store(args, settings), str(args.bid), str(args.reference)), end="")
+    except (ms.ReferenceFileError, FileNotFoundError) as e:
+        return _fail(str(e))
+    return 0
+
+
+def run_eval_outline(args: argparse.Namespace, settings: Settings) -> int:
+    from .eval import outline_score as oscore
+
+    if bool(args.record) == bool(args.bid):
+        return _fail("give one of --record FILE or --bid ID")
+    try:
+        record = oscore.load_record_file(Path(str(args.record))) if args.record else oscore.stored_record(_store(args, settings), str(args.bid))
+        print(oscore.report_text(oscore.run(Path(str(args.key)), record)), end="")
+    except (oscore.KeyFileError, oscore.RecordError, FileNotFoundError) as e:
+        return _fail(str(e))
+    return 0
+
+
 def _chat_progress(r: Result) -> None:
     print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.messages} messages, {r.seconds}s", file=sys.stderr)
 
@@ -735,6 +758,19 @@ def _eval_search_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--json", default=None, help="write the ranks and numbers here")
 
 
+def _eval_matrix_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("bid")
+    p.add_argument("reference", help="the reference set, JSON (evals/matrix/<bid>.json)")
+    _store_arg(p)
+
+
+def _eval_outline_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("key", help="the answer key, YAML (evals/outline/<bid>.yaml)")
+    p.add_argument("--record", default=None, help="a stored outline record, JSON (chat/outlines/<id>.json)")
+    p.add_argument("--bid", default=None, help="score the bid's latest stored outline instead of a record file")
+    _store_arg(p)
+
+
 def _labels_arg(p: argparse.ArgumentParser) -> None:
     p.add_argument("labels", help="the label file, TSV (evals/labels/NAME.tsv)")
     p.add_argument("--playbook", default="rfp", help="the playbook whose categories apply (default rfp)")
@@ -813,6 +849,8 @@ EVAL_COMMANDS = (
             _eval_conflicts_args, run_eval_conflicts),
     Command("search", "where the facts a question needs land in the chat's search, by variant (embeds only with a key)",
             _eval_search_args, run_eval_search),
+    Command("matrix", "score a bid's stored matrix against a reference set (no model call)", _eval_matrix_args, run_eval_matrix),
+    Command("outline", "score a stored response outline against an answer key (no model call)", _eval_outline_args, run_eval_outline),
     Command("stability", "how far two runs on the same document agree", _eval_stability_args, run_eval_stability),
     Command("label-sample", "draw the units to label, at random over all units, and fill `reference` (no model call)",
             _eval_label_sample_args, run_eval_label_sample),

@@ -8,6 +8,8 @@ One JSON file per RFP. `caldera.json` is the first. Each is drafted by Claude an
 which. `build_caldera.py` builds it from the stored units of the bid (not in git) and checks every unit it cites;
 `render.py` writes the readable page (`caldera.md`) from the JSON.
 
+Score a bid's stored matrix against a set, with no model call: `OPENAI_API_KEY= uv run fact-extractor eval matrix <bid> evals/matrix/<rfp>.json [--store DIR]`.
+
 The matrix is the **buyer-facing** one (decided 2026-12-01): what the proposal must answer and where.
 
 ## What is in a file
