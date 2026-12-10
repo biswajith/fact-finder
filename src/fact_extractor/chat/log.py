@@ -16,6 +16,7 @@ message) and a sequence number:
     consistency_check  one check of an added or edited fact against its neighbours
     tool             one tool run: name, arguments, ok, a short summary, seconds
     assistant_message  the reply's text
+    fault            a problem code found at the end of the turn (`faults.py`): `kind`, `detail` in words, and the IDs that prove it
     turn_end         totals for the turn (calls, tokens, seconds, estimated dollars) and any error
 
 `cost_usd` on llm_call, on a Decisions `call` and in the totals is an estimate from `llm.cost` at the prices of the day it was
@@ -72,6 +73,7 @@ class TurnLog:
         self.seq = 0
         self.totals: dict[str, float] = {}
         self.write_errors = 0
+        self.events: list[Rec] = []  # this turn's events as written, for the faults found when it ends
 
     def _add(self, key: str, value: float) -> None:
         self.totals[key] = self.totals.get(key, 0) + value
@@ -80,6 +82,7 @@ class TurnLog:
         self.seq += 1
         entry: Rec = {"at": entries.now(), "session_id": self.session_id, "turn_id": self.turn_id, "seq": self.seq,
                       "event": event, **fields}
+        self.events.append(entry)
         try:
             self.sink.append_events(self.session_id, [entry])
         except Exception:  # the log must never break the chat

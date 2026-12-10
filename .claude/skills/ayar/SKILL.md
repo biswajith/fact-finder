@@ -132,7 +132,7 @@ Each artifact and what it settles. The commands are in `EVIDENCE.md`. The layout
 | Bid answers | `_bids/<bid>/answers/groups.json`, `pairs.json` | GROUP's raw answers; the pair check's probabilities and `skipped` |
 | Ledger | `_bids/<bid>/ledger/corrections.jsonl` | every change: `id`, `at`, `source` (ui, chat), `op`, `fact_id`, `fields`, `reason`, `conflict_id`, `target` |
 | Cards | `_bids/<bid>/widgets.json`, `written.<card>`; `cards/<card>.jsonl` | per card: `answer`, `cited`, `unchecked`, `hash`, `inputs`, `reason`, `finished_at`, `error`, `cost`; the card's own log of its turn; cards a bid added are under `cards` (title, prompt) |
-| Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `turn_end`, each with `session_id`, `turn_id`, `seq` |
+| Chat | `_bids/<bid>/chat/<session>.jsonl`, `chat/current.json` | events `user_message`, `route`, `feedback`, `plan`, `llm_call`, `consistency_check`, `tool`, `assistant_message`, `fault` (what code flagged in the turn, EVIDENCE.md), `turn_end`, each with `session_id`, `turn_id`, `seq` |
 | Effective state | `state.py`, or the GET routes | the build with the ledger replayed: is a card stale, the current value of a key, every open conflict |
 | Jobs | memory only: `GET /api/jobs/{job}` | the steps of a reading. Lost when the server stops |
 

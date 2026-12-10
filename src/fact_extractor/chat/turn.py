@@ -42,6 +42,7 @@ from .calendars import stored_calendars
 from .charts import stored_charts
 from .contents import contents_text, maps_of, places_of, purposes_of
 from .ctx import Ctx
+from .faults import of_turn, stored_ids
 from .explore import explore, take, write_plan
 from .fastpath import answers_now, carried_ids
 from .history import cache_key, model_history
@@ -162,6 +163,7 @@ class Turn:
         said = " ".join([m["content"] for m in history if m["role"] == "user"][-4:] + [self.user_text])
         ctx = Ctx(a.ledger, a.holder, checker=a.checker, tlog=tlog, said=said, log_start=len(a.ledger.log()), vectors=a.vectors,
                   cards=a.cards, reading=a.reading)
+        ctx.stored_before = stored_ids(a.ledger.bid.paths)
         maps = maps_of(a.ledger)  # built once a turn
         ctx.places = places_of(maps)
         contents = contents_text(maps, documents_of(a.ledger), purposes_of(a.ledger, maps))
@@ -391,6 +393,16 @@ class Turn:
         if report is not None:
             reply["report"] = report
 
+    def _faults(self, reply: str) -> None:
+        """Log what went wrong this turn, one `fault` event each (`faults.py`). A failure leaves them out."""
+        try:
+            found = of_turn(self.s, reply)
+        except Exception:  # the flags must never break the chat
+            self.s.tlog.write_errors += 1
+            return
+        for fault in found:
+            self.s.tlog.log("fault", **fault)
+
     def _ask_card(self) -> tuple[str, str] | None:
         """The card the reply carries, and who wrote its question (DECISIONS 9.40). A turn ends with a card when the model called
         ask_customer, or when set_value refused as Ambiguous and the turn ended with no card: then code builds one from the
@@ -434,6 +446,7 @@ class Turn:
             s.tlog.write_errors += 1
         s.tlog.log("assistant_message", text=reply["text"], tools=len(s.steps), conflict_ids=reply["conflict_ids"],
                    planning=reply.get("planning"), **({"ask": asked[0]} if asked else {}), **_report_ids(reply))
+        self._faults(text(reply, "text"))
         s.tlog.end(s.error)
         self.goto(S.DONE)
         yield {"type": "done", "message": reply}

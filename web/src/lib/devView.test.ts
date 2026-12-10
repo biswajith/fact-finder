@@ -2,10 +2,10 @@ import { describe, expect, it } from 'vitest';
 import type { LogEvent, ReportDoc } from '../api/blobs';
 import type { SessionRow, TimingGroup } from '../api/types';
 import type { TurnRow } from './devView';
-import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent } from './devView';
+import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, faultName, faultKinds, faultCounts, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent } from './devView';
 
 const event = (e: Partial<LogEvent> & { event: string }): LogEvent => ({ seq: 1, at: '', ...e });
-const session = (id: string, current = false): SessionRow => ({ session_id: id, started: '2026-11-25T14:51:49Z', run: '', turns: 1, current, totals: { llm_calls: 1, llm_seconds: 0, tool_calls: 0, seconds: 0 } });
+const session = (id: string, current = false): SessionRow => ({ session_id: id, started: '2026-11-25T14:51:49Z', run: '', turns: 1, current, faults: {}, totals: { llm_calls: 1, llm_seconds: 0, tool_calls: 0, seconds: 0 } });
 
 describe('numbers', () => {
   it('group thousands and give a time in seconds or minutes', () => {
@@ -77,13 +77,29 @@ describe('the turns of a session', () => {
 
 describe('a session in numbers', () => {
   const turn = (over: Partial<TurnRow>): TurnRow => ({ turn_id: 't', question: 'q', llm_calls: 1, failed_llm: 0, tool_calls: 0, failed_tools: 0, seconds: 2,
-    input_tokens: 100, cached_tokens: 50, output_tokens: 10, cost_usd: 0.001, finished: true, ...over });
+    input_tokens: 100, cached_tokens: 50, output_tokens: 10, cost_usd: 0.001, finished: true, faults: [], ...over });
 
   it('adds up the turns, and is unpriced when one turn is', () => {
     const t = sessionTotals([turn({}), turn({ finished: false, failed_llm: 1, seconds: 3 })]);
     expect(t).toMatchObject({ turns: 2, answered: 1, seconds: 5, input_tokens: 200, cached_tokens: 100, output_tokens: 20, failed: 1 });
     expect(t.cost_usd).toBeCloseTo(0.002);
     expect(sessionTotals([turn({ cost_usd: null })]).cost_usd).toBeNull();
+  });
+
+  it('counts the faults the chat flagged, in the strip, on the turn and over every session', () => {
+    const fault = (kind: string, turn_id: string, detail = 'why'): LogEvent => event({ event: 'fault', turn_id, kind, detail });
+    const [a, b] = turnsOf([event({ event: 'user_message', turn_id: 't1', text: 'q1' }), fault('change_not_made', 't1'), fault('change_not_made', 't1'), fault('raw_code', 't1'),
+      event({ event: 'user_message', turn_id: 't2', text: 'q2' })]);
+    expect(a.faults).toEqual(['change_not_made', 'change_not_made', 'raw_code']);
+    expect(faultKinds(a)).toEqual(['change_not_made', 'raw_code']);
+    expect(b.faults).toEqual([]);
+    expect(sessionTotals([a, b]).faults).toBe(3);
+    expect(faultName('change_not_made')).toBe('change not made');
+    expect(eventWords(fault('empty_reply', 't1', '1 model call gave nothing back'))).toBe('empty reply: 1 model call gave nothing back');
+    expect(eventName(fault('empty_reply', 't1'))).toBe('fault');
+    expect(stepFailed(fault('raw_code', 't1'))).toBe(true);
+    const row = (faults: Record<string, number>): SessionRow => ({ ...session('s'), faults });
+    expect(faultCounts([row({ raw_code: 1, change_not_made: 2 }), row({ raw_code: 2 }), row({})])).toEqual([['raw_code', 3], ['change_not_made', 2]]);
   });
 
   it('writes tokens short and the cached share', () => {

@@ -1256,6 +1256,7 @@ class SessionRowView(Wire):
     run: str
     turns: int
     totals: TotalsView
+    faults: dict[str, int]  # how many faults of each kind the session's turns logged (`chat/faults.py`)
     current: bool
 
 

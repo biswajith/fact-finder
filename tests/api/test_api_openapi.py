@@ -90,4 +90,4 @@ def test_the_rows_of_the_developer_report_the_timeline_and_the_sessions_are_type
     assert schemas["TimelineView"]["properties"]["rows"]["items"] == {"$ref": ref + "TimelineRowView"}
     listed = spec["paths"]["/api/bids/{bid}/chat/sessions"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
     assert listed["items"] == {"$ref": ref + "SessionRowView"}
-    assert set(schemas["SessionRowView"]["properties"]) == {"session_id", "started", "run", "turns", "totals", "current"}
+    assert set(schemas["SessionRowView"]["properties"]) == {"session_id", "started", "run", "turns", "totals", "faults", "current"}

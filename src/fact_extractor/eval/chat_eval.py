@@ -52,6 +52,7 @@ from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
 from ..chat.args import CHART_KINDS
 from ..chat.charts import stored_chart
+from ..chat.faults import RAW_CODE, shown
 from ..chat.holder import ModelHolder
 from ..chat.judge import planning_from
 from ..chat.tools import BY_NAME
@@ -81,8 +82,6 @@ EXPECTATIONS = {"answer", "not_answer", "calls", "no_calls", "edits", "deletes",
                 "outline", "waits", "max_words", "max_seconds"}
 OUTLINE_KEYS = {"has_part", "no_part", "changed"}
 GIVEN_KEYS = {"outline", "conflicts"}
-_MARKER = re.compile(r"\[\[[^\[\]]*\]\]")  # [[source:...]], [[outline:...]], [[table:...]]: what the app turns into a link or a card
-RAW_CODE = re.compile(r"\[(?:q:f_[0-9a-f]+|d:[\w.-]+|o_[0-9a-f]+|f_[0-9a-f]+)\]")  # an internal ID written in the text: [q:f_...], [d:...], [o_...], [f_...]
 _CHART_MARK = re.compile(r"\[\[chart:(c_[0-9a-f]+)\]\]")
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
 
@@ -706,18 +705,9 @@ def _check_outline(expect: Rec, ledger: Ledger, before: set[str]) -> list[str]:
     return failed + [f"the part {t!r} is still in the outline (/{p}/)" for p in strs(want, "no_part") for t in titles if _has(p, t)]
 
 
-_PLAN = re.compile(r"^\s*Plan:\s*[\s\S]*?(?:\n\s*\n|$)", re.IGNORECASE)  # the plan's steps, which the app shows in its own folded tray
-
-
-def _shown(reply: str) -> str:
-    """A reply as the user reads it: without its plan's steps (`web/src/lib/planView.ts` planMessage) and its markers (a table, an
-    outline card, a source)."""
-    return _MARKER.sub(" ", _PLAN.sub("", reply, count=1))
-
-
 def _words(reply: str) -> int:
-    """The words of a reply as the user reads it (`_shown`)."""
-    return len(_shown(reply).split())
+    """The words of a reply as the user reads it (`faults.shown`)."""
+    return len(shown(reply).split())
 
 
 def _check_session(expect: Rec, played: Played) -> list[str]:
@@ -726,7 +716,7 @@ def _check_session(expect: Rec, played: Played) -> list[str]:
     failed: list[str] = []
     replies, waited, last_seconds = played.replies, played.waited, played.last_seconds
     for n, r in enumerate(replies, 1):
-        if code := RAW_CODE.search(_shown(r)):
+        if code := RAW_CODE.search(shown(r)):
             failed.append(f"reply {n} shows the internal code {code.group()}")
     if expect.get("waits") is False and waited:
         failed.append(f"a plan waited for a yes {waited} time{'s' if waited != 1 else ''}, and was approved by the customer")

@@ -190,7 +190,17 @@ jq -c 'select(.event == "plan") | {at, turn_id, status, ask_reason, assumed, cha
 jq -c 'select(.event == "feedback") | {at, turn_id, verdict, source, confidence, plan}' "$C"                                 # the judge's reading of the user's reply
 jq -c 'select(.event == "tool" and (.name | IN("edit_fact", "delete_fact", "restore_fact", "resolve_conflict", "add_fact", "set_value", "raise_conflict"))) | {at, turn_id, name, ok, args, summary}' "$C"
 jq -c 'select(.event == "turn_end") | {at, turn_id, totals, error}' "$C"
+jq -c 'select(.event == "fault") | {at, turn_id, kind, detail}' "$C"                                                        # what code flagged in a turn, with no model call
 ```
+
+A `fault` event is a flag, not a verdict (written by code at the end of a turn; `chat/faults.py`, D 9.55; turns logged before it have none):
+
+- `unbacked_refusal`: an outline edit ended "not applied" and no tool refused anything for it (`instruction`, `reason`).
+- `raw_code`: the reply the user reads shows an internal ID as plain text (`code`).
+- `user_repeats`: the user's message says the turn before failed ("still", "again", "didn't", "I meant"...) or nearly repeats an
+  earlier message; `previous_turn_id` is the turn it points at.
+- `change_not_made`: the plan listed changes, or a change tool worked, and nothing was written (`ids`, `tools`).
+- `empty_reply`: a model call that writes the reply gave nothing back and no later call wrote it (`seqs`); a cut loop draft that compose replaced is not one.
 
 To tie a ledger entry to its turn: same second in `at`, and the entry's `fact_id` in the `args` of a `tool` event of
 that turn. Nothing stronger is recorded (gap G1).

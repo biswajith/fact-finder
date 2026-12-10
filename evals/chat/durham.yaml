@@ -30,7 +30,7 @@
 # given: {outline: true}  the conversation starts with the stored bid's latest outline already made (it is copied into the case's
 #   copy, so the case does not build one: about three minutes). A bid with no stored outline, or one made from a bid that has changed
 #   since, fails the load. Conflict choices go beside it as `conflicts: [...]` (a bare list is the same, without the outline; evals/chat/caldera.yaml).
-# Always checked: no reply shows an internal code written in the text ([q:f_...], [d:...], [o_...], [f_...]; the double-bracket
+# Always checked: no reply shows an internal code written in the text ([q:f_...], [d:...], [o_...]; a fact ID [f_...] is shown as a link, and the double-bracket
 #   markers [[source:...]] are links and fine), and no fact is edited or deleted unless `edits`, `deletes` or `may_edit` names it, and
 # nothing is added or resolved unless `adds` or `resolves` allows it.
 

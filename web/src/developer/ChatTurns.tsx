@@ -2,7 +2,7 @@ import { Disclosure, DisclosurePanel, DisclosureTitle } from '@adobe/react-spect
 import type { LogEvent } from '../api/blobs';
 import type { TurnTiming } from '../api/types';
 import {
-  cachedShare, dollars, eventName, eventWords, failureWords, secondsWords, sessionTotals, stepCost, stepFailed, tokensShort, type TurnRow,
+  cachedShare, dollars, eventName, eventWords, failureWords, faultKinds, faultName, secondsWords, sessionTotals, stepCost, stepFailed, tokensShort, type TurnRow,
 } from '../lib/devView';
 import { Chip } from '../ui/Chip';
 import styles from './ChatTurns.module.css';
@@ -30,6 +30,7 @@ export function SessionStrip({ turns }: { turns: TurnRow[] }) {
       <Tile label="Tokens in" value={tokensShort(t.input_tokens)} sub={`${cachedShare(t.cached_tokens, t.input_tokens)} cached`} />
       <Tile label="Tokens out" value={tokensShort(t.output_tokens)} />
       <Tile label="Failed steps" value={String(t.failed)} bad={t.failed > 0} />
+      <Tile label="Faults" value={String(t.faults)} sub="flagged by the chat" bad={t.faults > 0} />
     </div>
   );
 }
@@ -57,6 +58,7 @@ function Head({ t, n }: { t: TurnRow; n: number }) {
         <span className={styles.question}>{t.question || '(no question)'}</span>
         <span className={styles.chips}>
           {failed && <Chip tone="bad">{failed}</Chip>}
+          {faultKinds(t).map((kind) => <Chip key={kind} tone="warn">{`Fault: ${faultName(kind)}`}</Chip>)}
           {t.finished ? <Chip tone="ok">Answered</Chip> : <Chip tone="warn">Not answered</Chip>}
         </span>
       </span>

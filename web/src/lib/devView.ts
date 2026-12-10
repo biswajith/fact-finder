@@ -38,10 +38,18 @@ export function eventWords(e: LogEvent, label?: string): string {
     case 'assistant_message': return clip(String(e.text ?? ''), 160);
     case 'tool': return `${String(e.name)}: ${String(e.summary ?? '')}`;
     case 'llm_call': return callLine(e, label);
+    case 'fault': return `${faultName(String(e.kind))}: ${String(e.detail ?? '')}`;
     case 'plan': return clip(`${Array.isArray(e.steps) ? e.steps.length : 0} steps. ${String(e.findings ?? '')}`, 160);
     default: return '';
   }
 }
+
+/** The faults the chat flags in its own turns (chat/faults.py), in words. A flag is a pointer to look at, not a verdict. */
+const FAULT_NAMES: Record<string, string> = {
+  unbacked_refusal: 'refusal no tool gave', raw_code: 'raw code in the reply', user_repeats: 'user repeats', change_not_made: 'change not made', empty_reply: 'empty reply',
+};
+
+export const faultName = (kind: string): string => FAULT_NAMES[kind] ?? kind.replace(/_/g, ' ');
 
 const NAMES: Record<string, string> = { llm_call: 'model call', user_message: 'question', assistant_message: 'answer' };
 
@@ -57,6 +65,7 @@ export const defaultSession = (sessions: SessionRow[]): string => (sessions.find
 export interface TurnRow {
   turn_id: string; question: string; llm_calls: number; failed_llm: number; tool_calls: number; failed_tools: number; seconds: number;
   input_tokens: number; cached_tokens: number; output_tokens: number; cost_usd: number | null; finished: boolean;
+  faults: string[]; // the kind of each fault event of the turn, in the order logged
 }
 
 const n = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : 0);
@@ -76,6 +85,7 @@ function addCall(t: TurnRow, e: LogEvent): void {
 function addEvent(t: TurnRow, e: LogEvent): void {
   if (e.event === 'user_message' && !t.question) t.question = String(e.text ?? '');
   if (e.event === 'turn_end') t.finished = true;
+  if (e.event === 'fault') t.faults.push(String(e.kind));
   if (e.event === 'tool') {
     t.tool_calls += 1;
     if (e.ok === false) t.failed_tools += 1;
@@ -85,7 +95,7 @@ function addEvent(t: TurnRow, e: LogEvent): void {
 
 const blankTurn = (turn_id: string): TurnRow => ({
   turn_id, question: '', llm_calls: 0, failed_llm: 0, tool_calls: 0, failed_tools: 0, seconds: 0,
-  input_tokens: 0, cached_tokens: 0, output_tokens: 0, cost_usd: 0, finished: false,
+  input_tokens: 0, cached_tokens: 0, output_tokens: 0, cost_usd: 0, finished: false, faults: [],
 });
 
 /** The turns of a session in the order they were asked, from its events; events with no turn are left out. A turn
@@ -112,11 +122,11 @@ export function turnsOf(events: LogEvent[]): TurnRow[] {
 /** What a whole session took, from its turns. */
 interface SessionTotals {
   turns: number; answered: number; seconds: number; cost_usd: number | null;
-  input_tokens: number; cached_tokens: number; output_tokens: number; failed: number;
+  input_tokens: number; cached_tokens: number; output_tokens: number; failed: number; faults: number;
 }
 
 export function sessionTotals(turns: TurnRow[]): SessionTotals {
-  const t: SessionTotals = { turns: turns.length, answered: 0, seconds: 0, cost_usd: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, failed: 0 };
+  const t: SessionTotals = { turns: turns.length, answered: 0, seconds: 0, cost_usd: 0, input_tokens: 0, cached_tokens: 0, output_tokens: 0, failed: 0, faults: 0 };
   for (const r of turns) {
     t.answered += r.finished ? 1 : 0;
     t.seconds += r.seconds;
@@ -125,6 +135,7 @@ export function sessionTotals(turns: TurnRow[]): SessionTotals {
     t.cached_tokens += r.cached_tokens;
     t.output_tokens += r.output_tokens;
     t.failed += r.failed_llm + r.failed_tools;
+    t.faults += r.faults.length;
   }
   return t;
 }
@@ -150,8 +161,8 @@ export function stepCost(e: LogEvent): string {
     dollars(typeof e.cost_usd === 'number' ? e.cost_usd : null)].filter(Boolean).join(' · ');
 }
 
-/** A step that went wrong: a tool that failed or a model call no model answered. */
-export const stepFailed = (e: LogEvent): boolean => (e.event === 'tool' && e.ok === false) || (e.event === 'llm_call' && !e.model);
+/** A step that went wrong: a tool that failed, a model call no model answered, or a fault the chat flagged. */
+export const stepFailed = (e: LogEvent): boolean => (e.event === 'tool' && e.ok === false) || (e.event === 'llm_call' && !e.model) || e.event === 'fault';
 
 /** What went wrong in a turn, in words: "1 model call failed, 1 tool failed"; "" when nothing did. */
 export function failureWords(t: Pick<TurnRow, 'failed_llm' | 'failed_tools'>): string {
@@ -159,6 +170,16 @@ export function failureWords(t: Pick<TurnRow, 'failed_llm' | 'failed_tools'>): s
   if (t.failed_llm) parts.push(`${t.failed_llm} model call${t.failed_llm > 1 ? 's' : ''} failed`);
   if (t.failed_tools) parts.push(`${t.failed_tools} tool${t.failed_tools > 1 ? 's' : ''} failed`);
   return parts.join(', ');
+}
+
+/** The kinds of fault a turn has, each once, in the order first logged. */
+export const faultKinds = (t: Pick<TurnRow, 'faults'>): string[] => [...new Set(t.faults)];
+
+/** The faults of every session of a bid by kind, most first: from the sessions list (the server counts them). */
+export function faultCounts(sessions: SessionRow[]): [string, number][] {
+  const sum = new Map<string, number>();
+  for (const s of sessions) for (const [kind, n] of Object.entries(s.faults)) sum.set(kind, (sum.get(kind) ?? 0) + n);
+  return [...sum].sort((a, b) => b[1] - a[1]);
 }
 
 // --- where the time went (chat/timing.py groups the log; the words and the order are the server's) ---

@@ -147,8 +147,10 @@ class ChatStore:
                 if isinstance(v, (int, float)) and not isinstance(v, bool):
                     totals[k] = totals.get(k, 0) + v
         rounded: Rec = {k: round(v, 8) if isinstance(v, float) else v for k, v in totals.items()}
+        found = [text(e, "kind") for e in lines if e.get("event") == "fault"]
+        faults: Rec = {kind: found.count(kind) for kind in dict.fromkeys(found)}
         row: Rec = {"session_id": sid, "started": text(meta, "started"), "run": text(meta, "run"), "turns": len(ends),
-                    "totals": rounded, "current": sid == current}
+                    "totals": rounded, "faults": faults, "current": sid == current}
         return row, (text(meta, "started"), _mtime(self._file(sid)))
 
     def sessions(self) -> list[Rec]:

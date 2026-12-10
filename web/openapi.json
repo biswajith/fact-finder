@@ -5973,6 +5973,13 @@
             "title": "Current",
             "type": "boolean"
           },
+          "faults": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "title": "Faults",
+            "type": "object"
+          },
           "run": {
             "title": "Run",
             "type": "string"
@@ -5999,6 +6006,7 @@
           "run",
           "turns",
           "totals",
+          "faults",
           "current"
         ],
         "title": "SessionRowView",

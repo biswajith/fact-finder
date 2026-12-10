@@ -183,6 +183,7 @@ async def edit_outline_tool(ctx: Ctx, a: EditOutlineArgs) -> Rec:
         got = await _edited(ctx, record, a)
     except OutlineError as e:
         raise ToolError(str(e)) from e
+    ctx.outline_edits.append(got.edited)
     if got.record is None:
         return {**_told(ctx.ledger, record), "edited": got.edited, "changed": False, "said": NOTHING_CHANGED}
     told = {**_told(ctx.ledger, store_outline(paths, got.record)), "edited": got.edited}

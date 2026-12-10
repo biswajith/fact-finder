@@ -3713,6 +3713,10 @@ export interface components {
         SessionRowView: {
             /** Current */
             current: boolean;
+            /** Faults */
+            faults: {
+                [key: string]: number;
+            };
             /** Run */
             run: string;
             /** Session Id */

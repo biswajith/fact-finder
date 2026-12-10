@@ -166,7 +166,7 @@ facts that line cites (D 10.9).
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
        (`src/fact_extractor/chat/plan.py:36` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
-       (`src/fact_extractor/chat/turn.py:304` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
+       (`src/fact_extractor/chat/turn.py:306` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
      A keyed value should go through `set_value` (D 9.2). **APP (known, measured).** Owner: `chat`.
    - The chat refused an edit (`ok: false`, then perhaps a second try that ran): a fact in an open conflict is sent

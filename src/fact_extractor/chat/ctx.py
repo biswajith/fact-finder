@@ -58,4 +58,6 @@ class Ctx:
     reading: bool = False  # the bid's documents are being read now (get_bid says so; the files do not)
     offered: frozenset[str] | None = None  # a headless turn: the only tools that run (`guards.check_offered`); None: every tool, as in the chat
     guard: Callable[[str, Rec], None] | None = None  # a headless turn's own check of a call (raises ToolError); runs after the arguments parse
+    stored_before: set[str] = field(default_factory=set)  # the outlines, tables, calendars and charts the bid had when the turn began
+    outline_edits: list[Rec] = field(default_factory=list)  # what each outline edit of this turn said it did (`edited_of`), for the faults
     build: Callable[[Rec], None] | None = None  # the outline tools show the outline as it is built (`outline/building.py`); set like progress

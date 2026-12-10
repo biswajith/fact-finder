@@ -374,12 +374,12 @@ def test_max_words_counts_the_reply_without_its_markers_and_max_seconds_the_last
     assert E.check(expect(max_seconds=30), ledger, reply="", asked_first=False, played=E.Played(last_seconds=45.2)) == ["the last turn took 45 s, at most 30"]
 
 
-@pytest.mark.parametrize("code", ["[q:f_9c7fe74204]", "[d:3]", "[o_d93366a37d]", "[f_0a1b2c3d4e]"])
+@pytest.mark.parametrize("code", ["[q:f_9c7fe74204]", "[d:3]", "[o_d93366a37d]"])
 def test_a_raw_internal_code_in_any_reply_fails_every_case(facts_path, code):
     ledger = facts_path()
     failed = E.check(expect(), ledger, reply="Fine.", asked_first=False, played=E.Played(replies=[f"The part {code} is merged.", "Fine."]))
     assert failed == [f"reply 1 shows the internal code {code}"]
-    ok = "Fine [[source:f_0a1b2c3d4e]] and [[outline:o_d93366a37d]] and a [link](https://x.y/f_1)."
+    ok = "Fine [f_0a1b2c3d4e] and [[source:f_0a1b2c3d4e]] and [[outline:o_d93366a37d]] and a [link](https://x.y/f_1)."
     assert E.check(expect(), ledger, reply=ok, asked_first=False) == []
 
 
