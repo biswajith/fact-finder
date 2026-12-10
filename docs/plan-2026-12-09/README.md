@@ -19,7 +19,7 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
-## Status: stage 3 done except 3.5 and 3.6; stages 4 and 5 not started (2026-12-09)
+## Status: stages 0 to 3 complete; stages 4 and 5 not started (2026-12-09)
 
 The owner parked the plan after most of stage 2, then asked for all of stage 2 plus Part G. Nothing is in progress.
 
@@ -30,11 +30,9 @@ Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 - Stage 2: all of it (2.1 to 2.15). Steps 2.8 and 2.9 are one commit.
 - Part G (`G-new-facts.md`): a Decisions call picks the cards to write again after the team adds a fact.
 
-- Stage 3: 3.1, 3.2, 3.3, 3.4, 3.7, 3.8, 3.9 (`9808678` to `a3b22cc`).
+- Stage 3: all of it (3.1 to 3.10; `9808678` to the commit of step 3.10).
 
-Not started: 3.5 (hook tests) and 3.6 (focus after the drawer and popovers), both waiting on the owner's yes to the
-`happy-dom` dev dependency (a download from npm); 3.10 (optional lazy routes); stages 4 and 5; the "After the owner
-answers" steps.
+Not started: stages 4 and 5; the "After the owner answers" steps.
 
 Stage 3 as built, where it differs from Part D:
 
@@ -45,8 +43,13 @@ Stage 3 as built, where it differs from Part D:
   has one `typeof` reader for each, with tests.
 - 3.8: the labels come from `GET /api/labels` (`useLabels`), not the status. `LEVEL_WORDS` stays in the web: the
   server has no `counts_as`. Three category labels changed on screen (D7).
-- 3.9 ran before 3.5 and 3.6: after those land, re-run the finder once for their new files.
-- When 3.5 lands: `useUploads` takes `(bidId, accepted)`; add a test for `useLabels`/`useCategoryNames` there.
+- 3.5 installed `happy-dom` 21.0.4, not 20.x: every 20.x has an open high-severity advisory. `src/test/render.tsx`
+  makes react-query notify synchronously, so hook tests wait on no timer. A file still uploading is not sent again (D9).
+- 3.6: `usePopover` keeps its two elements in state and hands out callback refs (the lint rule on refs refused the
+  plan's version).
+- 3.10 was built. `charts.spec.ts` had a stale expectation from before this plan (chip text); it is corrected.
+- Not run: `outline-live.spec.ts` and the four untracked specs (the other session's). No one has clicked through the
+  real app on 8765 with stage 3 in it; the server and the built pages must be restarted together.
 
 What differs from the plan as written, for whoever resumes:
 
