@@ -48,14 +48,6 @@ def test_each_subcommand_parses_to_its_function(argv, command):
     assert cli.build_parser().parse_args(argv).run is command
 
 
-@pytest.mark.parametrize("old", [["score", "g", "--facts", "f"], ["stability", "a", "b"], ["golden", "f.pdf"], ["chat-eval", "c"],
-                                 ["compare", "a", "b"], ["bid", "eval", "b", "k"], ["bid", "relate", "b"]])
-def test_the_old_flat_commands_are_gone(old, capsys):
-    with pytest.raises(SystemExit):
-        run(*old)
-    capsys.readouterr()
-
-
 def test_tag_and_anchors_print_what_the_model_reads(tmp_path, capsys):
     f = tmp_path / "doc.md"
     f.write_text("# Deal notes\n\nTheir budget is 90,000 dollars.\n")

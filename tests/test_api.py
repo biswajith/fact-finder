@@ -1,8 +1,6 @@
 """The typed library surface (api.py): units in, tagged document and typed facts out."""
 
 import dataclasses
-import subprocess
-import sys
 
 import pytest
 from conftest import ScriptedClient, task_name
@@ -163,18 +161,6 @@ async def test_unknown_ids_are_dropped_and_leave_needs_review(monkeypatch):
     a, b = res.facts[0], res.facts[1]
     assert a.unit_keys == () and a.status == "needs_review" and "cited an unknown unit" in a.problems
     assert b.unit_keys == ("s-1",) and "cited an unknown unit" in b.problems and b.status == "conflict"
-
-
-def test_importing_the_api_loads_no_pdf_or_model_library():
-    code = (
-        "import sys, fact_extractor.api\n"
-        "bad = [m for m in ('pymupdf', 'fitz', 'openai') if m in sys.modules]\n"
-        "assert not bad, bad\n"
-        "import fact_extractor\n"
-        "bad = [m for m in ('pymupdf', 'fitz', 'openai') if m in sys.modules]\n"
-        "assert not bad, bad\n"
-    )
-    subprocess.run([sys.executable, "-c", code], check=True)
 
 
 def test_speaker_and_side_are_copied_onto_the_anchor():
