@@ -3,7 +3,7 @@
 The build plan for the findings of the 2026-12-09 architecture review. Written against commit `e247145`.
 
 - `items.md`: every finding, numbered 1 to 43, with the evidence the review gave.
-- `A-storage.md` to `F-tests.md`: one part per area. Each item has the current code quoted, the exact edits, the tests,
+- `A-storage.md` to `F-tests.md`: one part per area; `G-new-facts.md` was added later the same day. Each item has the current code quoted, the exact edits, the tests,
   what to regenerate, the checks to run, the files it touches, and what must land before it.
 - This file: the one build order across all parts, the collisions between items, the decisions that wait for the owner,
   and the rules every builder follows.
@@ -19,53 +19,49 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
-## Status: parked on 2026-12-09
+## Status: stage 2 complete, stages 3 to 5 not started (2026-12-09)
 
-The owner parked the plan after stage 2. Nothing below "Not done" is in progress; pick it up from the build order.
+The owner parked the plan after most of stage 2, then asked for all of stage 2 plus Part G. Nothing is in progress.
 
-Done and pushed (29 commits, `5d2721a` to `879177a`; 4,707 tests green, CI passing):
+Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 
 - Stage 0: all of it (0.1 to 0.6).
 - Stage 1: all of it (1.1 to 1.13).
-- Stage 2: 2.1 to 2.9, 2.12, 2.15. Steps 2.8 and 2.9 are one commit.
+- Stage 2: all of it (2.1 to 2.15). Steps 2.8 and 2.9 are one commit.
+- Part G (`G-new-facts.md`): a Decisions call picks the cards to write again after the team adds a fact.
 
-Not done:
-
-- 2.10, 2.11 (remove the trial modes): the owner has not answered D1.
-- 2.13 (change notice), 2.14 (routes off the event loop, which needs 2.13): the owner has not chosen D11. The main
-  session recommends option B (one helper plus a scan test) over the hook, because the hook adds triggers that can
-  cost card rewrites.
-- Stages 3, 4, 5 and the "After the owner answers" steps: not started.
+Not started: stages 3, 4, 5 and the "After the owner answers" steps.
 
 What differs from the plan as written, for whoever resumes:
 
-- 2.12 landed before 2.10/2.11, so `read_bid` passes the trial options through `process.Options`. Its signature is
-  `read_bid(bid, ledger, models, *, opts, decisions)` (the function-shape rule limits parameters), and its test is in
-  `tests/bid/test_reading.py`.
+- 2.13 was built as option B: `Services.changed(ledger)` is the routes' one notice helper and
+  `tests/architecture/test_route_notices.py` fails on a route that writes and does not call it. There is no hook on the
+  ledger and no new trigger: a matrix decision and an Overview change still send no notice (listed as exceptions in that
+  test). So 2.14 keeps every notice on the event loop, after the `await asyncio.to_thread(...)`.
+- 2.12 landed before 2.10/2.11; the trial options are gone from `process.Options` now. `read_bid`'s signature is
+  `read_bid(bid, ledger, models, *, opts, decisions)` and its test is in `tests/bid/test_reading.py`.
 - 2.8 added `Wire.sparse` in `api/wire.py`: a declared field that the stored record lacks is left out of the response,
   so the JSON did not change. The plain alternative (always send the default, e.g. `relations: []`) changes the JSON;
-  decide it with 14 phase 3 (D-new below).
+  decide it with 14 phase 3.
 - 0.5 also committed two mock data files that an ignore rule had hidden (`web/mock/data/durham/facts.json`,
   `report.json`).
 - 1.9 left `coerce_numbers_to_str` in place, as its section says.
 - The web sections for the outline (Part D) were written before the M1 and M2 outline commits (`dc52898`, `68f1c41`):
-  re-check their quoted code.
+  re-check their quoted code. Steps 3.7 and 3.8 can start: their server sides (2.7 to 2.9) are in.
 
 Owed to the owner:
 
-- Prompt wording: the `get_values` description could say an unknown key refuses the call (1.9); item 11 as before.
+- Prompt wording: the new `chat/prompts/card-new-facts.md` is a draft (DECISIONS 10.17); the `get_values` description
+  could say an unknown key refuses the call (1.9); item 11 as before.
+- Part G is unmeasured: the 0.3 threshold and the wording have not been run on a model. A card answered "no" for a new
+  fact shows nothing on the page (the answer is in `cards/_new_facts.jsonl`).
+- A card's answer cannot cite a fact the team added: `chat/card_cites.py` recognises only `f_` IDs and an added fact is
+  `u_`. So an edit to an added fact makes no card stale. This was so before Part G.
 - The Matrix page does not show the "still being read" refusal a draft now gets (1.1).
 - The other session's untracked `web/e2e/home-chat.spec.ts` has 5 type errors; CI's typecheck fails once it is
   committed unless its `chips` helper takes `Page | Locator`.
-- D-new: keep `Wire.sparse`, or send declared fields with their defaults?
-
-Parked idea (owner, 2026-12-09): **which cards a new fact should update**. Today a card is written again only when a
-fact it cites changed, so the notice is already selective for edits; a newly added fact makes no card stale, and a
-newly read document makes every card stale. The idea: after new facts are added, one decision call (batched per quiet
-period) names the cards to write again. To settle before building: the plain version (a "N new facts since this card
-was written" note with a manual refresh, no model call); a wrong "no" leaves a card silently out of date, so pair the
-call with that note; it is new behaviour for the Java port and needs a DECISIONS entry, an eval on more than one bid
-and the owner's go-ahead for model runs. This lives in the card runner, not in step 2.13.
+- Keep `Wire.sparse`, or send declared fields with their defaults?
+- No model was called for any step: nothing here has been tried on a live run.
 
 ## Where an item is
 
