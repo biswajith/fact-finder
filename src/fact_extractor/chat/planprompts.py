@@ -65,10 +65,14 @@ ON_SCREEN = load(_pkg, "prompts/plan-on-screen.md", slots=("outline_id", "parts"
 
 LAST_TURN = load(_pkg, "prompts/plan-last-turn.md", slots=("changes",))
 
+# The bid has an outline the conversation has not shown (DECISIONS 9.56, stage 3b): built by `onscreen.py` in place of ON_SCREEN.
+OUTLINE_UNSHOWN = load(_pkg, "prompts/plan-outline-unshown.md", slots=("outline_id", "parts"))
+
 APPROVED_PROMPT = load(_pkg, "prompts/plan-approved.md")
 
 ASK_APPROVAL = "Shall I go ahead? You can also tell me what to change."
 ASSUMING = "I am assuming: {assumed}"
+TAKING = "Taking this to mean: {assumed}"  # said in the reply when a plan that rests on a guess does not wait (a question that changes nothing)
 
 CANCELLED = "All right, I will not do that. Nothing was changed."
 NO_PLAN = "I could not write a plan for that. Could you say what you want done another way?"

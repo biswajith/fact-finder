@@ -49,7 +49,7 @@ from .history import cache_key, model_history
 from .onscreen import on_screen, outline_edits_of
 from .log import TurnLog
 from .plan import (
-    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, execute_prompt, conflict_picked_prompt, outline_picked_prompt, pending_plan, picked_prompt,
+    ASKED, AWAITING, Route, asked_prompt, asked_route, ask_text, change_ids, taking_text, execute_prompt, conflict_picked_prompt, outline_picked_prompt, pending_plan, picked_prompt,
     shown_plan,
 )
 from .planprompts import ANSWER_NOW, APPROVED_PROMPT, CANCELLED, NO_PLAN, PLANNING_OVER, REVISE_PROMPT
@@ -86,7 +86,7 @@ TRANSITIONS: dict[Stage, frozenset[Stage]] = {
     S.JUDGE: frozenset({S.CANCEL, S.APPROVE, S.REVISE, S.EXPLORE}),
     S.CANCEL: frozenset({S.FINISH}),
     S.APPROVE: frozenset({S.RUN}),
-    S.REVISE: frozenset({S.ASK}),
+    S.REVISE: frozenset({S.ASK, S.SHOW}),
     S.EXPLORE: frozenset({S.ASK, S.SHOW, S.RUN}),
     S.ASK: frozenset({S.FINISH}),
     S.SHOW: frozenset({S.RUN, S.FINISH}),
@@ -283,11 +283,23 @@ class Turn:
         self.goto(S.RUN)
 
     async def _revise(self) -> AsyncIterator[Rec]:
-        """The customer wants the plan changed: write it again with the changes, and ask again."""
+        """The customer wants the plan changed: write it again with the changes. It waits again only when a new plan would
+        (`why_ask`); otherwise it is carried out in this turn."""
         s = self.s
+        route, planning = s.route, self.agent.planning
+        assert route is not None and planning is not None
         s.messages.append(system_msg(REVISE_PROMPT))
         async for event in write_plan(s):
             yield event
+        if s.ctx.asked is None and not route.question and route.steps:
+            route.ask_reason = planning.why_ask(route.changes, route.assumed, kind=route.kind)
+            if not route.ask_reason:
+                route.status = ""
+                s.explored = list(s.messages)  # the conversation the plan runs in (the lookups of writing it are not kept)
+                s.ctx.plan = route.steps
+                s.ctx.plan_changes = change_ids(route.changes)
+                self.goto(S.SHOW)
+                return
         self.goto(S.ASK)
 
     async def _explore(self) -> AsyncIterator[Rec]:
@@ -352,7 +364,7 @@ class Turn:
         s = self.s
         assert s.route is not None and s.ctx.plan is not None
         shown = shown_plan(s.route)
-        yield self._tell(shown + "\n\n")
+        yield self._tell(taking_text(s.route) + shown + "\n\n")
         if s.answer_now:
             s.messages = [*s.explored, assistant_msg(shown), system_msg(ANSWER_NOW)]
             yield s.plan_event()

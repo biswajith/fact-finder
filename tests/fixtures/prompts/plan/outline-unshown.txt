@@ -1,0 +1,4 @@
+The bid has an outline, o_0123456789, not shown in this conversation yet. Its parts:
+1. Executive summary
+2. Pricing
+When the customer names a part by number or title that is in this list, they most likely mean this outline: check it with get_outline before changing any of the buyer's facts.

@@ -104,10 +104,46 @@ async def test_a_plan_written_again_after_feedback_takes_the_new_kind(tmp_path, 
     rws = records_ws(tmp_path)
     first = call("propose_plan", "p1", kind="do", steps=["Change [f_rfp]", "Answer"], changes=[{"op": "edit", "id": "f_rfp"}])
     await run_chat(rws, svc, ScriptedChat([first]), "Change the due date to June 17", planning("risky"))
-    again = call("propose_plan", "p2", kind="correction", steps=["Change [f_note]", "Answer"], changes=[{"op": "edit", "id": "f_note"}])
+    again = call("propose_plan", "p2", kind="correction", steps=["Change [f_note]", "Answer"], changes=[{"op": "edit", "id": "f_note"}],
+                 assumed="The note is meant.")
     events = await run_chat(rws, svc, ScriptedChat([again]), "No, the note", planning("risky", "revise"))
     record = events[-1]["message"]["planning"]
     assert record["status"] == AWAITING and record["kind"] == "correction" and record["changes"] == [{"op": "edit", "id": "f_note", "record": True}]
+    assert record["ask_reason"] == "it changes a record of what someone said; it rests on a guess about what was meant"  # a revised plan with a reason waits, like a new one
+
+
+async def test_a_question_that_waits_with_a_guess_is_revised_into_a_named_change_that_runs_in_the_same_turn(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    first = call("propose_plan", "p1", kind="question", steps=["Change [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}],
+                 assumed="You mean the due date.")
+    waiting = await run_chat(rws, svc, ScriptedChat([first]), "What about the due date?", planning("risky"))
+    assert waiting[-1]["message"]["planning"]["status"] == AWAITING and "June 17" not in rws.state().get("f_open")["text"]
+    again = call("propose_plan", "p2", kind="do", steps=["Change [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
+    events = await run_chat(rws, svc, ScriptedChat([again], [edit("e1", "f_open")], ["Done."]), "Change it to June 17", planning("risky", "revise"))
+    record = events[-1]["message"]["planning"]
+    assert "status" not in record and "ask_reason" not in record and record["kind"] == "do" and not record.get("assumed")
+    assert record["feedback"]["verdict"] == "revise" and rws.state().get("f_open")["text"] == "due June 17 (f_open)"  # ran, no second yes
+    assert events[-1]["message"]["text"].endswith("Done.")
+
+
+async def test_a_revised_plan_still_refuses_a_change_it_did_not_list(tmp_path, svc):
+    rws = records_ws(tmp_path)
+    first = call("propose_plan", "p1", kind="question", steps=["Change [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}],
+                 assumed="You mean the due date.")
+    await run_chat(rws, svc, ScriptedChat([first]), "What about the due date?", planning("risky"))
+    again = call("propose_plan", "p2", kind="do", steps=["Change [f_open]", "Answer"], changes=[{"op": "edit", "id": "f_open"}])
+    events = await run_chat(rws, svc, ScriptedChat([again], [edit("e1", "f_rfp")], ["Done."]), "Change it to June 17", planning("risky", "revise"))
+    refused = [e for e in events if e["type"] == "tool"][-1]
+    assert not refused["ok"] and "is not in the changes the plan lists" in refused["label"]
+    assert "June 17" not in rws.state().get("f_rfp")["text"]
+
+
+async def test_a_named_change_to_one_record_runs_but_two_records_wait(tmp_path, svc):
+    plan = lambda *ids: call("propose_plan", "p1", kind="do", steps=["Change them", "Answer"], changes=[{"op": "edit", "id": i} for i in ids])  # noqa: E731
+    one = await run_chat(records_ws(tmp_path / "a"), svc, ScriptedChat([plan("f_note")], [edit("e1", "f_note")], ["Done."]), "Change the note", planning("risky"))
+    assert "ask_reason" not in one[-1]["message"]["planning"]
+    two = await run_chat(records_ws(tmp_path / "b"), svc, ScriptedChat([plan("f_note", "f_call")]), "Change both", planning("risky"))
+    assert two[-1]["message"]["planning"]["ask_reason"] == "it changes a record of what someone said"  # named: the count alone is no reason
 
 
 # ---- the note of what is on screen
@@ -144,10 +180,21 @@ async def test_an_outline_that_a_later_one_replaced_is_not_the_one_shown(tmp_pat
 
 async def test_no_note_when_no_reply_showed_an_outline_or_the_bid_has_none(tmp_path, ws):
     ledger, old = await stored_plain(tmp_path)
-    assert on_screen(ledger.bid.paths, []) == ""
-    assert on_screen(ledger.bid.paths, [{"role": "assistant", "text": "No outline here, only a table [[table:t_0123456789]]"}]) == ""
-    assert on_screen(ledger.bid.paths, [{"role": "user", "text": f"[[outline:{old['id']}]]"}]) == ""  # only a reply of the chat counts
-    assert on_screen(ws.bid.paths, [shown("o_0123456789")]) == ""  # the bid has no outline
+    assert on_screen(ws.bid.paths, []) == ""  # the bid has no outline
+    assert on_screen(ws.bid.paths, [shown("o_0123456789")]) == ""
+    assert on_screen(ws.bid.paths, [{"role": "assistant", "text": "No outline here, only a table [[table:t_0123456789]]"}]) == ""
+
+
+async def test_an_outline_the_chat_has_not_shown_is_named_as_not_shown_yet(tmp_path):
+    ledger, old = await stored_plain(tmp_path)
+    expected = (f"The bid has an outline, {old['id']}, not shown in this conversation yet. Its parts:\n{parts_of(old)}\n"
+                "When the customer names a part by number or title that is in this list, they most likely mean this outline: check it with "
+                "get_outline before changing any of the buyer's facts.")
+    for stored in ([], [{"role": "assistant", "text": "No outline here, only a table [[table:t_0123456789]]"}],
+                   [{"role": "user", "text": f"[[outline:{old['id']}]]"}]):  # only a reply of the chat counts
+        assert on_screen(ledger.bid.paths, stored) == expected
+    assert on_screen(ledger.bid.paths, [shown(old["id"])]).startswith("On screen in this conversation")  # shown: the other note wins
+    assert "not shown in this conversation" not in on_screen(ledger.bid.paths, [shown(old["id"])])
 
 
 async def test_the_latest_reply_that_shows_an_outline_names_it(tmp_path):

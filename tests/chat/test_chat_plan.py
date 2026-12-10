@@ -637,16 +637,24 @@ async def test_resolving_a_conflict_must_be_listed(ws, svc):
     assert ask[-1]["message"]["planning"]["ask_reason"] == "it resolves a conflict"
 
 
-async def test_a_read_that_rests_on_a_guess_waits_for_the_customer_to_confirm_it(ws, svc):
-    propose = call("propose_plan", "p1", steps=["List the requirements in [f_r1]", "Answer"], changes=[],
-                   assumed="All the requirements means the vendor's duties, not the submission rules.")
-    first = await run(ws, svc, Tools([propose]), listed("risky"), "List all the requirements")
-    final = first[-1]["message"]
-    assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
-    assert "I am assuming: All the requirements means the vendor's duties" in final["text"] and final["text"].endswith(PP.ASK_APPROVAL)
-    plain = await run(ws, svc, Tools([call("propose_plan", "p2", steps=["Read [f_d1]", "Answer"], changes=[])], ["March 3."]),
+async def test_a_question_that_rests_on_a_guess_answers_at_once_and_the_reply_says_the_guess(ws, svc):
+    guess = "All the requirements means the vendor's duties, not the submission rules."
+    propose = call("propose_plan", "p1", kind="question", steps=["List the requirements in [f_r1]", "Answer"], changes=[], assumed=guess)
+    final = (await run(ws, svc, Tools([propose], ["Here they are."]), listed("risky"), "List all the requirements"))[-1]["message"]
+    assert final["planning"].get("status") != AWAITING and not final["planning"].get("ask_reason") and final["planning"]["assumed"] == guess
+    assert final["text"].startswith(f"Taking this to mean: {guess}\n\nPlan:\n") and final["text"].endswith("Here they are.")
+    assert "I am assuming" not in final["text"] and PP.ASK_APPROVAL not in final["text"]
+    plain = await run(ws, svc, Tools([call("propose_plan", "p2", kind="question", steps=["Read [f_d1]", "Answer"], changes=[])], ["March 3."]),
                       listed("risky"), "When are bids due?")
-    assert plain[-1]["message"]["planning"]["status"] != AWAITING  # no guess, nothing changed: answered at once
+    assert "Taking this to mean" not in plain[-1]["message"]["text"]  # no guess, no line
+
+
+async def test_a_check_that_rests_on_a_guess_still_waits_and_asks_to_confirm_it(ws, svc):
+    guess = "All the requirements means the vendor's duties."
+    propose = call("propose_plan", "p1", kind="check", steps=["List the requirements in [f_r1]", "Answer"], changes=[], assumed=guess)
+    final = (await run(ws, svc, Tools([propose]), listed("risky"), "Is the list of requirements complete?"))[-1]["message"]
+    assert final["planning"]["status"] == AWAITING and final["planning"]["ask_reason"] == "it rests on a guess about what was meant"
+    assert f"I am assuming: {guess}" in final["text"] and final["text"].endswith(PP.ASK_APPROVAL)
 
 
 def test_a_plan_of_kind_file_never_waits_but_one_that_lists_a_change_does():
@@ -655,11 +663,14 @@ def test_a_plan_of_kind_file_never_waits_but_one_that_lists_a_change_does():
     assert P.why_ask("risky", [Change("edit", "f_open")], guess, kind="file") == "it rests on a guess about what was meant"
     assert P.why_ask("risky", [Change("edit", "f_open"), Change("delete", "f_x")], "", kind="file") == "it changes 2 facts"
     assert P.why_ask("always", [], guess, kind="file") == "every plan waits"  # the setting still wins
-    assert P.why_ask("risky", [], guess, kind="question") == "it rests on a guess about what was meant"  # a read still confirms its guess
+    assert P.why_ask("risky", [], guess, kind="question") == ""  # a question that changes nothing answers, and the reply says the guess
+    assert P.why_ask("risky", [Change("edit", "f_open")], guess, kind="question") == "it rests on a guess about what was meant"
+    assert P.why_ask("risky", [], guess, kind="check") == "it rests on a guess about what was meant"
     assert P.why_ask("risky", [], guess) == "it rests on a guess about what was meant"  # a plan with no kind stays on the plain path
 
 
 KINDS = ("question", "do", "correction", "check", "file")
+RECORD2 = Change("edit", "f_call", True)
 RECORD, BUYER, FACT_A, FACT_B = Change("edit", "f_note", True), Change("delete", "f_rfp", buyer=True), Change("edit", "f_open"), Change("delete", "f_x")
 ROW_A, ROW_B, RESOLVE = Change("matrix", "r1"), Change("matrix", "r2"), Change("resolve", "k_1")
 
@@ -670,9 +681,12 @@ def test_why_ask_for_every_kind_and_reason(kind):
     named = kind in ("do", "correction")
     guess = "the RFP date is meant"
     why = lambda changes, assumed="": P.why_ask("risky", changes, assumed, kind=kind)  # noqa: E731
-    assert why([RECORD]) == "it changes a record of what someone said"
+    record = "it changes a record of what someone said"
+    assert why([RECORD]) == ("" if named else record)  # a named change to one record runs; any other kind of message waits
+    assert why([RECORD], guess) == record + "; it rests on a guess about what was meant"  # an assumption brings the wait back
+    assert why([RECORD, RECORD2]) == record + ("" if named else "; it changes 2 facts")  # two records always wait
     assert why([BUYER]) == "it changes the buyer's own text"  # one fact of a buyer document waits for every kind
-    both = "it changes a record of what someone said; it changes the buyer's own text"
+    both = "it changes the buyer's own text" if named else "it changes a record of what someone said; it changes the buyer's own text"
     assert why([RECORD, BUYER]) == both + ("" if named else "; it changes 2 facts")
     assert why([RESOLVE]) == "it resolves a conflict"
     assert why([FACT_A]) == ""
@@ -680,7 +694,7 @@ def test_why_ask_for_every_kind_and_reason(kind):
     assert why([ROW_A]) == "" and why([ROW_A, ROW_B]) == ("" if named else "it changes 2 matrix rows")
     assert why([FACT_A, FACT_B], guess) == "it changes 2 facts; it rests on a guess about what was meant"  # an assumption brings the counts back
     assert why([ROW_A, ROW_B], guess) == "it changes 2 matrix rows; it rests on a guess about what was meant"
-    assert why([], guess) == ("" if kind == "file" else "it rests on a guess about what was meant")
+    assert why([], guess) == ("" if kind in ("file", "question") else "it rests on a guess about what was meant")
     assert why([FACT_A], guess) == "it rests on a guess about what was meant"
     assert why([]) == "" and P.why_ask("never", [BUYER, RECORD], guess, kind=kind) == ""
     assert P.why_ask("always", [], "", kind=kind) == "every plan waits"

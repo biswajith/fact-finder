@@ -239,6 +239,7 @@ def _chat(out: dict[str, str]) -> None:
     out["plan/on-screen"] = fill(planprompts.ON_SCREEN, outline_id="o_0123456789", parts="1. Executive summary\n2. Pricing", last_turn="").rstrip()
     out["plan/on-screen-last-turn"] = fill(planprompts.ON_SCREEN, outline_id="o_0123456789", parts="1. Executive summary\n2. Pricing",
                                            last_turn=fill(planprompts.LAST_TURN, changes="Merged part 3 into part 1")).rstrip()
+    out["plan/outline-unshown"] = fill(planprompts.OUTLINE_UNSHOWN, outline_id="o_0123456789", parts="1. Executive summary\n2. Pricing")
     out["plan/not-in-plan"] = planprompts.NOT_IN_PLAN.format(id="f_1")
     out["plan/not-made"] = planprompts.NOT_MADE.format(ids="f_1, f_2")
     out["plan/in-conflict"] = planprompts.IN_CONFLICT.format(fact_id="f_1", conflict_id="d:1", title="Two dates")

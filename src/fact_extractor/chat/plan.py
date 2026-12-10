@@ -9,10 +9,12 @@ Whether the agent stops for a yes is decided from the list of changes and the ki
 `Planning.why_ask`: "never" shows the plan and carries it out, "always" stops on every plan, and "risky" (the default) stops only
 when the plan would change a record of what someone said (a fact from a call or our notes), change the buyer's own text (a fact
 from a buyer document), resolve a conflict, or rest on a guess about what was meant; and, unless the customer's words named the
-change (kind do or correction, nothing assumed), when it changes more than one fact or matrix row. A plan of kind file that lists no
-changes never waits. When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
+change (kind do or correction, nothing assumed), when it changes more than one fact or matrix row. When the words did name the change,
+one record is no reason to wait either (more than one is). A plan of kind file or question that lists no changes never waits for a
+guess: the reply says it (`taking_text`). A plan written again after the customer's feedback is judged by the same rules as a new
+plan (stage 3b, 2026-12-10): it is carried out in the same turn when nothing makes it wait. When it stops it shows the plan, asks "Shall I go ahead?" and does nothing else in that turn. The customer's next message is
 feedback on the plan, and the judge (`judge.py`) sorts it into approve (carry the plan out), revise (write the plan again with
-the changes and ask again), cancel (do nothing) or new_request (forget the plan and handle the message as new). Without a clear
+the changes, and ask again only if the new plan would wait), cancel (do nothing) or new_request (forget the plan and handle the message as new). Without a clear
 yes nothing runs.
 """
 
@@ -28,7 +30,7 @@ from ..domain.jsontext import braced_json
 from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
 from ..text.templates import fill
-from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, CONFLICT_PICKED_PROMPT, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, OUTLINE_PICKED_PROMPT, PICKED_PROMPT, READ_FACTS
+from .planprompts import ASK_APPROVAL, ASKED_PROMPT, ASSUMING, TAKING, CONFLICT_PICKED_PROMPT, EXECUTE_PROMPT, MAX_STEP_IDS, MAX_STEPS, OUTLINE_PICKED_PROMPT, PICKED_PROMPT, READ_FACTS
 
 VERDICTS = ("approve", "revise", "cancel", "new_request")
 AWAITING = "awaiting_approval"
@@ -74,21 +76,25 @@ def why_ask(ask: str, changes: Sequence[Change], assumed: str = "", *, kind: str
     on something the agent assumed, even one that only reads: a wrong guess answers or rewrites something the customer did not
     mean, and they should confirm the reading first. Two cases are settled by the planner's `kind` (DECISIONS 9.19, 2026-12-10):
     for kind do or correction with nothing assumed the customer's own words named the change, so the number of facts or matrix rows
-    alone does not make it wait; and a plan of kind file that lists no changes never waits, even with an assumption: a file changes
-    no record, and the customer can ask again. Any other plan that changes nothing does not wait."""
+    alone does not make it wait, and one record fact edited or deleted does not either (two do); a plan of kind file that lists no
+    changes never waits, even with an assumption: a file changes no record, and the customer can ask again; and a plan of kind
+    question that lists no changes does not wait for an assumption: it changes nothing, and the reply says the guess (9.56,
+    2026-12-10, stage 3b). Any other plan that changes nothing does not wait."""
     if ask == "always":
         return "every plan waits"
     if ask != "risky" or (kind == "file" and not changes):
         return ""
-    return "; ".join(_reasons(changes, named=kind in NAMED and not assumed.strip(), assumed=bool(assumed.strip())))
+    guessed = bool(assumed.strip()) and not (kind == "question" and not changes)
+    return "; ".join(_reasons(changes, named=kind in NAMED and not assumed.strip(), assumed=guessed))
 
 
 def _reasons(changes: Sequence[Change], *, named: bool, assumed: bool) -> list[str]:
     """The reasons `why_ask` lists, in order; `named`: the customer's words named the change, so counts alone are no reason."""
     of_facts = [c for c in changes if c.op in ("edit", "delete")]
     facts, rows = len({c.id for c in of_facts}), len({c.id for c in changes if c.op == "matrix"})
+    records = len({c.id for c in of_facts if c.record})
     found = [
-        (any(c.record for c in of_facts), "it changes a record of what someone said"),
+        (records > 1 or (records == 1 and not named), "it changes a record of what someone said"),
         (any(c.buyer for c in of_facts), "it changes the buyer's own text"),
         (facts > 1 and not named, f"it changes {facts} facts"),
         (any(c.op == "resolve" for c in changes), "it resolves a conflict"),
@@ -209,6 +215,11 @@ def numbered(steps: Sequence[Step]) -> str:
 def shown_plan(route: Route) -> str:
     """The plan as the customer and the judge see it."""
     return "Plan:\n" + numbered(route.steps) if route.steps else ""
+
+
+def taking_text(route: Route) -> str:
+    """The line that opens the reply of a plan that rests on a guess and does not wait; "" when it assumed nothing."""
+    return TAKING.format(assumed=route.assumed) + "\n\n" if route.assumed else ""
 
 
 def ask_text(route: Route) -> str:

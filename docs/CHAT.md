@@ -26,7 +26,7 @@ POST /api/bids/{bid}/chat  ──>  Agent (ledger, model holder, chat model, Pla
 | `agent.py` | `Agent`: what a turn needs. `planning=None` gives the plain tool loop with no plan (tests only; the server always plans) |
 | `turn.py` | `Turn`, the state machine of one message, and `chat()`, the entry point that yields stream events |
 | `plan.py` | `Route` (the plan of one message, stored on the reply), `Step`, `Change`, `why_ask`, the step-ID checks, the text-plan parser |
-| `onscreen.py` | The note after the state message of what the customer is looking at: the outline shown, its numbered parts, what the last turn changed (DECISIONS 9.56) |
+| `onscreen.py` | The note after the state message of what the customer is looking at: the outline shown, its numbered parts, what the last turn changed; or, when the chat has shown none and the bid has one, that outline named as not shown yet (DECISIONS 9.56) |
 | `explore.py` | Looking before planning, and writing the plan (`explore`, `write_plan`) |
 | `fastpath.py` | Whether a one-step plan its lookups answer is written by compose at once (DECISIONS 9.26) |
 | `breakdown.py` | A new question's parts: what its answer is made of, searched before the first lookup |
@@ -84,7 +84,8 @@ message went through.
 ```
 START ──> JUDGE ──> CANCEL  ─────────────────────────────> FINISH
   │          │ ├──> APPROVE ─────────────────────> RUN ───> FINISH
-  │          │ ├──> REVISE ──> ASK ──────────────────────> FINISH
+  │          │ ├──> REVISE ──┬──> ASK ───────────────────> FINISH
+  │          │ │             └──> SHOW (as below)
   │          │ └──> EXPLORE ─┐
   ├──────────────> EXPLORE ──┼──> ASK ────────────────────> FINISH
   │                          ├──> SHOW ──> RUN ──> WAIT ──> FINISH
@@ -99,7 +100,7 @@ START ──> JUDGE ──> CANCEL  ──────────────�
 | JUDGE | Only when the last stored reply is a plan waiting for a yes. The judge sorts the reply into approve, revise, cancel or new_request (section 5) |
 | CANCEL | Say nothing was changed |
 | APPROVE | Carry out the stored steps, with their listed changes and findings |
-| REVISE | Look again and write the plan again with the customer's changes, then ask again |
+| REVISE | Look again and write the plan again with the customer's changes; ask again only if a new plan would wait (`why_ask`), otherwise go on to SHOW and carry it out in the same turn |
 | EXPLORE | Look up what the plan depends on and propose it (section 4) |
 | ASK | End the turn with the plan and "Shall I go ahead?", or with a question in place of a plan |
 | SHOW | A plan that need not wait is shown, then carried out with the lookups still in view. A one-step plan the lookups already answer (`fastpath`) goes straight to compose and then FINISH, with no RUN ("answered from the lookups") |
@@ -144,8 +145,10 @@ in the facts (DECISIONS 9.30).
 - `risky` (default): the plan waits when it edits or deletes a **record** (a fact from a call transcript or our deal notes,
   `guards.is_record`) or **the buyer's own text** (one fact of a buyer document, `guards.is_buyer`), **resolves a conflict**, or rests on an
   **assumption**, even a plan that only reads; and, unless the planner's `kind` is `do` or `correction` with nothing assumed (the customer's
-  words named the change), when it edits or deletes **more than one fact** or changes **more than one matrix row**. A plan of kind `file` that
-  lists no changes never waits. Any other plan is shown and carried out in the same turn (DECISIONS 9.19, 9.56).
+  words named the change), when it edits or deletes **more than one fact** or changes **more than one matrix row**; one record in such a
+  named change does not wait (two do). A plan of kind `file` that lists no changes never waits, and a plan of kind `question` that lists no
+  changes does not wait for an assumption: the reply opens with "Taking this to mean: …". A plan written again after feedback is judged
+  the same way as a new one. Any other plan is shown and carried out in the same turn (DECISIONS 9.19, 9.56).
 - `always`: every plan waits.
 - `never`: no plan waits.
 
@@ -181,7 +184,7 @@ workspace state, the plan as shown and the reply. The answer:
 | Verdict | Then |
 | --- | --- |
 | approve | APPROVE: the stored steps run as written; a remark in the reply is taken into account |
-| revise | REVISE: the plan is written again and shown again |
+| revise | REVISE: the plan is written again; shown and asked again only when it would wait, otherwise carried out |
 | cancel | CANCEL: nothing changes |
 | new_request | The plan is dropped and the message is planned as a new one (EXPLORE) |
 
