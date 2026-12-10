@@ -249,3 +249,13 @@ def fingerprint(gathered: Gathered, view: View) -> str:
                + [[p.key, p.label, p.title, p.cite] for p in view.parts]
                + [["due", text(due, "value"), text(due, "source"), text(due, "set_on")]])
     return hashlib.sha256(json.dumps(content, sort_keys=True).encode()).hexdigest()[:16]
+
+
+def made_from(gathered: Gathered, view: View, record: Rec) -> bool:
+    """Whether the outline `record` was made from the bid as `gathered` shows it now (its `built_from` fingerprint)."""
+    return fingerprint(gathered, view) == text(record, "built_from")
+
+
+def changed_since(ledger: Ledger, view: View, record: Rec) -> bool:
+    """Whether the bid's items, their places, its parts or its due date changed since the outline `record` was made."""
+    return not made_from(gather(ledger.bid, ledger, view), view, record)

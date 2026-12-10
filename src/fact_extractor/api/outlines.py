@@ -10,8 +10,8 @@ from fastapi.responses import Response
 from ..domain.records import Rec, items, number, recs, sub, text
 from ..ledger import Ledger, NotFound
 from ..matrix import MatrixService
-from ..outline import (answerable, answers_of, conflict_links, conflict_section, counts_of, fingerprint, gather, internal_fact_ids,
-                       latest_outline, open_questions, page_record, shown_instructions, shown_question)
+from ..outline import (answerable, answers_of, changed_since, conflict_links, conflict_section, counts_of,
+                       internal_fact_ids, latest_outline, open_questions, page_record, shown_instructions, shown_question)
 from ..outline.building import STATE, finding_view
 from ..outline.edit import STALE
 from ..outline.stored import clear_outlines, closed_questions, stored_outline
@@ -96,7 +96,7 @@ async def latest(bid: BidDep, ledger: LedgerDep, svc: Svc) -> OutlinePageOut:
     if found is None:
         raise NotFound("no outline has been made for this bid")
     view = MatrixService(svc.holder.model).view(ledger)
-    stale = fingerprint(gather(bid, ledger, view), view) != text(found, "built_from")
+    stale = changed_since(ledger, view, found)
     page = page_record(found, closed=closed_questions(bid.paths, text(found, "id")), links=_links(ledger, found))
     why = text(page, "editable") or (f"the bid changed since outline {text(found, 'id')} was made: make the outline again{STALE}" if stale else "")
     return OutlinePageOut.model_validate({**page, "stale": stale, "editable": why, "answerable": page["answerable"] is True and not stale,

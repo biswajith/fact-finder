@@ -13,7 +13,7 @@ from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.ledger import State
 from fact_extractor.ledger.values import current_values
 from fact_extractor.matrix.model import Part
-from fact_extractor.outline.gather import Entry, due_of, fingerprint, gather, internal_fact_ids, internal_guard, one_line
+from fact_extractor.outline.gather import Entry, changed_since, due_of, fingerprint, gather, internal_fact_ids, internal_guard, one_line
 from fact_extractor.outline.model import Item
 
 
@@ -164,6 +164,14 @@ def test_the_fingerprint_is_sixteen_hex_digits_that_follow_the_items_their_place
     changed_places = replace(g, items=(replace(g.items[0], item=replace(g.items[0].item, places=("none",))), *g.items[1:]))
     retitled = replace(view, parts=[replace(view.parts[0], title="Technical approach"), *view.parts[1:]])
     assert len({same, fingerprint(changed_text, view), fingerprint(changed_places, view), fingerprint(g, retitled)}) == 4
+
+
+def test_changed_since_is_false_for_the_bid_the_outline_was_made_from_and_true_after_an_item_changes(tmp_path):
+    ledger, view, g = made_up(tmp_path)
+    record = {"built_from": fingerprint(g, view)}
+    assert changed_since(ledger, view, record) is False
+    ledger.edit_fact("f_r2", {"text": "Data must be kept for 9 years"})
+    assert changed_since(ledger, view, record) is True
 
 
 def test_the_fingerprint_ignores_what_the_model_never_sees(tmp_path):

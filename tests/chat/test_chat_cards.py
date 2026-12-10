@@ -2,6 +2,8 @@
 facts; change_overview adds a card (queued for `asked`), writes one again, and adds the Response outline card, with Undo. The card
 runner is a recording stand-in: nothing is written."""
 
+import sys
+
 import pytest
 from chatkit import ctx_of, summaries, use
 from overviewkit import ledger_of, write
@@ -86,8 +88,9 @@ async def test_a_queued_or_running_card_shows_that_and_what_it_was_queued_for(ct
 
 
 async def test_the_outline_card_is_offered_until_it_is_added_and_then_mirrors_the_outline(ctx, monkeypatch):
-    monkeypatch.setattr("fact_extractor.chat.tools_overview.gather", lambda *a: None)  # the bid has no units to gather here
-    monkeypatch.setattr("fact_extractor.chat.tools_overview.fingerprint", lambda *a: "now")
+    gathering = sys.modules["fact_extractor.outline.gather"]  # the package's `gather` function hides the module's name
+    monkeypatch.setattr(gathering, "gather", lambda *a: None)  # the bid has no units to gather here
+    monkeypatch.setattr(gathering, "fingerprint", lambda *a: "now")
     first = await use(ctx, "get_overview")
     assert first["not_on_the_overview"] == [{"id": "outline", "title": "Response outline", "add_with": "add_outline"}]
     store_outline(ctx.ledger.bid.paths, {"created": "2026-12-08T10:00:00+00:00", "parts": [{"key": "S1"}], "built_from": "old"})

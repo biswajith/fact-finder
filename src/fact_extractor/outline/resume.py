@@ -19,7 +19,7 @@ from ..matrix.model import WHOLE
 from .asking import Asker
 from .draft import Draft
 from .errors import OutlineError
-from .gather import Gathered, fingerprint, gather
+from .gather import Gathered, gather, made_from
 from .repair import report, repair_turns, revalidate_questions
 from .run import add_totals, items_info, part_record, plan_parts, sort_items, take_draft
 from .state import Run
@@ -56,7 +56,7 @@ def found_of(record: Rec) -> Rec | None:
 def fresh(ledger: Ledger, view: View, record: Rec, *, then: str) -> Gathered:
     """The bid as it is now; OutlineError when it changed since the outline was made (`then` ends the message: what to do next)."""
     g = gather(ledger.bid, ledger, view)
-    if fingerprint(g, view) != text(record, "built_from"):
+    if not made_from(g, view, record):
         raise OutlineError(f"the bid changed since outline {text(record, 'id')} was made: make the outline again{then}")
     return g
 

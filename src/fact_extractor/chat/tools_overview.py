@@ -12,7 +12,7 @@ from ..domain.records import Rec, items, strs, text
 from ..domain.types import Json
 from ..ledger import BadRequest, Conflict, NotFound
 from ..matrix import MatrixService
-from ..outline import fingerprint, gather, latest_outline
+from ..outline import changed_since, latest_outline
 from ..summaries import arrange_ops, arrangement, card_results
 from ..summaries import layout as L
 from ..summaries import widgets as w
@@ -51,7 +51,7 @@ def _outline_state(ctx: Ctx) -> Rec:
     if found is None:
         return {"state": NOT_WRITTEN, "why_stale": [], "outline_id": ""}
     view = MatrixService(ctx.holder.model).view(ctx.ledger)
-    stale = fingerprint(gather(bid, ctx.ledger, view), view) != text(found, "built_from")
+    stale = changed_since(ctx.ledger, view, found)
     return {"state": STALE if stale else DONE, "why_stale": ["the bid changed since the outline was made"] if stale else [],
             "outline_id": text(found, "id")}
 

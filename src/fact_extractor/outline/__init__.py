@@ -17,7 +17,7 @@ from .building import plan_shown
 from .conflicts import conflict_links, conflict_section
 from .edit import Edited, check_edit, edit_outline, editable, withdraw_instruction
 from .errors import OutlineError
-from .gather import fingerprint, gather, internal_fact_ids
+from .gather import changed_since, fingerprint, gather, internal_fact_ids, made_from
 from .instructions import shown_instructions
 from .lists import build_lists
 from .model import Item
@@ -25,8 +25,8 @@ from .run import make_outline
 from .shown import answers_of, counts_of, page_record
 from .stored import close_question, closed_questions, latest_outline, outline_id, store_outline, stored_outline, stored_outlines
 
-__all__ = ["Answer", "Answered", "Edited", "Item", "OutlineError", "Watch", "answer_question", "answerable", "answers_of", "build_lists", "check_answer",
-           "check_edit", "close_question", "closed_answers", "closed_questions", "conflict_links", "conflict_section", "counts_of",
-           "edit_outline", "editable", "fingerprint", "gather", "internal_fact_ids", "latest_outline", "make_outline", "open_questions",
+__all__ = ["Answer", "Answered", "Edited", "Item", "OutlineError", "Watch", "answer_question", "answerable", "answers_of", "build_lists", "changed_since",
+           "check_answer", "check_edit", "close_question", "closed_answers", "closed_questions", "conflict_links", "conflict_section", "counts_of",
+           "edit_outline", "editable", "fingerprint", "gather", "internal_fact_ids", "latest_outline", "made_from", "make_outline", "open_questions",
            "outline_id", "page_record", "plan_shown", "shown_instructions", "shown_question", "store_outline", "stored_outline",
            "stored_outlines", "withdraw_instruction"]

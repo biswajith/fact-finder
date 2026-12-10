@@ -13,8 +13,8 @@ from ..domain.records import Rec, as_list, items, recs, strs, text
 from ..domain.types import Json
 from ..ledger import BadRequest, Ledger
 from ..matrix import MatrixService
-from ..outline import (Answer, Edited, OutlineError, answer_question, answers_of, check_answer, check_edit, close_question, closed_questions,
-                       conflict_links, counts_of, edit_outline, fingerprint, gather, internal_fact_ids, latest_outline, make_outline,
+from ..outline import (Answer, Edited, OutlineError, answer_question, answers_of, check_answer, changed_since, check_edit, close_question,
+                       closed_questions, conflict_links, counts_of, edit_outline, internal_fact_ids, latest_outline, make_outline,
                        open_questions, shown_instructions, shown_question, store_outline, stored_outline, stored_outlines,
                        Watch, withdraw_instruction)
 from ..store.layout import BidPaths
@@ -120,12 +120,6 @@ def _stored(paths: BidPaths, outline_id: str | None) -> Rec:
     return found
 
 
-def _stale(ctx: Ctx, record: Rec) -> bool:
-    """Whether the bid's items, their places or its parts have changed since the outline was made."""
-    view = MatrixService(ctx.holder.model).view(ctx.ledger)
-    return fingerprint(gather(ctx.ledger.bid, ctx.ledger, view), view) != text(record, "built_from")
-
-
 def _part(record: Rec, key: str, links: Sequence[Rec]) -> Rec:
     """One part in full: its fields, its plan, the customer's instructions it follows (`guidance`: their ID and words) and each item
     answered in full, mentioned or scored in it (`items`, `also`, `criteria` name which), each with the requirement it is the same as
@@ -147,7 +141,7 @@ async def get_outline_tool(ctx: Ctx, a: GetOutlineArgs) -> Rec:
     record = _stored(ctx.ledger.bid.paths, a.outline_id)
     if a.part is not None:
         return _part(record, a.part, conflicts_of(ctx.ledger, record))
-    return {**_told(ctx.ledger, record), "stale": _stale(ctx, record)}
+    return {**_told(ctx.ledger, record), "stale": changed_since(ctx.ledger, MatrixService(ctx.holder.model).view(ctx.ledger), record)}
 
 
 async def answer_outline_tool(ctx: Ctx, a: AnswerOutlineArgs) -> Rec:

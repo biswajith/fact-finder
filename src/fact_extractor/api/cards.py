@@ -19,7 +19,7 @@ from ..chat.card_state import NOT_WRITTEN, STALE, document_marks, facts_by_id, f
 from ..domain.records import Rec, items, recs, text
 from ..ledger import BadRequest, Ledger, NotFound
 from ..matrix import MatrixService
-from ..outline import fingerprint, gather, latest_outline
+from ..outline import changed_since, latest_outline
 from ..summaries import card_results as cr
 from ..summaries.card_defs import SYSTEM_IDS, CardDef
 from .deps import BidDep, LedgerDep, Svc
@@ -36,7 +36,7 @@ def _outline_view(svc: Services, bid: Bid, ledger: Ledger) -> CardOutlineView:
     if found is None:
         return CardOutlineView(state="missing", outline_id="", made="", parts=[])
     view = MatrixService(svc.holder.model).view(ledger)
-    stale = fingerprint(gather(bid, ledger, view), view) != text(found, "built_from")
+    stale = changed_since(ledger, view, found)
     parts = [{"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
               "items": len(items(p, "items"))} for p in recs(found, "parts")]
     return CardOutlineView.model_validate({"state": "stale" if stale else "done", "outline_id": text(found, "id"),
