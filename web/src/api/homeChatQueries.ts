@@ -1,7 +1,7 @@
 // The chat of the Bids page: its stored messages, clearing it, and sending a message (a stream of events, the bid chat's shapes).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { components } from '../api.gen';
-import { ApiError, getJson, messageOf, writeJson } from './http';
+import { getJson, openStream, writeJson } from './http';
 import type { ChatEvent, ChatMessage } from '../lib/chatEvents';
 import { readEventStream } from '../lib/sse';
 
@@ -24,18 +24,5 @@ export function useClearHomeChat() {
 /** Send one message about `context` (bid IDs, none for all) and call `onEvent` for each event of the reply as it arrives. A refusal
  *  (400, 404, 409) throws with the server's own words. Resolves when the stream ends. */
 export async function streamHomeChat(message: string, context: string[], onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch('/api/chat', {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ message, context }),
-    });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError('Cannot reach the server. Is it running?', 0);
-  }
-  if (!res.ok) throw new ApiError(await messageOf(res), res.status);
-  if (!res.body) throw new ApiError('The server sent no stream.', 0);
-  await readEventStream(res.body, onEvent);
+  await readEventStream(await openStream('/chat', signal, { message, context }), onEvent);
 }

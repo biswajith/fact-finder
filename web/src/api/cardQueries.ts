@@ -1,7 +1,7 @@
 // The Overview's cards: the list (asked again while one is waiting or being written), writing one or all, adding, editing, resetting and
 // deleting one, and the stream of the cards being written. The server writes in the background; nothing here waits for it.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { ApiError, getJson, messageOf, writeJson } from './http';
+import { getJson, openStream, writeJson } from './http';
 import { keys } from './queries';
 import { changed } from './changed';
 import type { Card, CardIn, CardPatch, CardsQueued, CardsView, Ok } from './types';
@@ -59,14 +59,5 @@ export const useDeleteCard = (bid: string) => useCardChange(bid, (id: string) =>
 
 /** Open the stream of the cards being written and call `onEvent` for each event. Resolves when the server ends it (no card is waiting or running). */
 export async function streamCards(bid: string, onEvent: (e: CardEvent) => void, signal: AbortSignal): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch(`/api/bids/${bid}/overview/stream`, { signal, headers: { Accept: 'text/event-stream' } });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError('Cannot reach the server. Is it running?', 0);
-  }
-  if (!res.ok) throw new ApiError(await messageOf(res), res.status);
-  if (!res.body) throw new ApiError('The server sent no stream.', 0);
-  await readEventStream<CardEvent>(res.body, onEvent);
+  await readEventStream<CardEvent>(await openStream(`/bids/${bid}/overview/stream`, signal), onEvent);
 }

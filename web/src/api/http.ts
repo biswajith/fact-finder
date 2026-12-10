@@ -17,15 +17,35 @@ export async function messageOf(res: Response): Promise<string> {
   return `${res.status} ${res.statusText}`;
 }
 
+const UNREACHABLE = 'Cannot reach the server. Is it running?';
+
 async function send(path: string, init: RequestInit): Promise<Response> {
   let res: Response;
   try {
     res = await fetch(`/api${path}`, init);
   } catch {
-    throw new ApiError('Cannot reach the server. Is it running?', 0);
+    throw new ApiError(UNREACHABLE, 0);
   }
   if (!res.ok) throw new ApiError(await messageOf(res), res.status);
   return res;
+}
+
+/** Opens a server-sent event stream: a POST of `body` as JSON when there is one, a GET otherwise. A refusal throws `ApiError` with
+ *  the server's own words; an abort is passed on as it is. Resolves with the body to read (`readEventStream`). */
+export async function openStream(path: string, signal: AbortSignal, body?: unknown): Promise<ReadableStream<Uint8Array>> {
+  const headers: Record<string, string> = { Accept: 'text/event-stream' };
+  const init: RequestInit = body === undefined ? { signal, headers }
+    : { method: 'POST', signal, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) };
+  let res: Response;
+  try {
+    res = await fetch(`/api${path}`, init);
+  } catch (e) {
+    if (e instanceof DOMException && e.name === 'AbortError') throw e;
+    throw new ApiError(UNREACHABLE, 0);
+  }
+  if (!res.ok) throw new ApiError(await messageOf(res), res.status);
+  if (!res.body) throw new ApiError('The server sent no stream.', 0);
+  return res.body;
 }
 
 export async function getJson<T>(path: string): Promise<T> {

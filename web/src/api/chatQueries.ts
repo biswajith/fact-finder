@@ -2,7 +2,7 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { asChat } from './blobs';
 import type { Calendar } from './blobs';
-import { ApiError, getJson, messageOf, writeJson } from './http';
+import { getJson, openStream, writeJson } from './http';
 import { isGone, keys } from './queries';
 import type { ChatEvent, Pick } from '../lib/chatEvents';
 import type { Chart, OutlineOut, Writeup, WrittenTable } from './types';
@@ -20,20 +20,7 @@ export function useClearChat(bid: string) {
 
 /** Send one message (with the `pick` it makes on a card, if it does) and call `onEvent` for each event of the reply as it arrives. Resolves when the stream ends. */
 export async function streamChat(bid: string, message: string, pick: Pick | undefined, onEvent: (e: ChatEvent) => void, signal: AbortSignal): Promise<void> {
-  let res: Response;
-  try {
-    res = await fetch(`/api/bids/${bid}/chat`, {
-      method: 'POST', signal,
-      headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-      body: JSON.stringify({ message, ...pick }),
-    });
-  } catch (e) {
-    if (e instanceof DOMException && e.name === 'AbortError') throw e;
-    throw new ApiError('Cannot reach the server. Is it running?', 0);
-  }
-  if (!res.ok) throw new ApiError(await messageOf(res), res.status);
-  if (!res.body) throw new ApiError('The server sent no stream.', 0);
-  await readEventStream(res.body, onEvent);
+  await readEventStream(await openStream(`/bids/${bid}/chat`, signal, { message, ...pick }), onEvent);
 }
 
 /** A summary the chat wrote, as the server checked and stored it (DECISIONS 9.36). A stored write-up never changes. */
