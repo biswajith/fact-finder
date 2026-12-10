@@ -75,6 +75,7 @@ async def test_report_has_a_row_for_each_extracted_document(tmp_path):
         assert first["calls"] == 3 and first["input_tokens"] == 3500 and first["output_tokens"] == 120  # the call without usage adds none
         assert first["cost_usd"] == pytest.approx((3500 * 0.10 + 120 * 0.50) / 1e6)  # gpt-6-luna prices
         assert first["report"] == DOC_REPORT  # the stored report as it is
+        assert isinstance(first["calls"], int) and isinstance(first["cost_usd"], float) and isinstance(empty["cost_usd"], float)
         assert (empty["calls"], empty["input_tokens"], empty["output_tokens"], empty["cost_usd"], empty["report"]) == (0, 0, 0, 0.0, {})
 
 

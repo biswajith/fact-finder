@@ -6,7 +6,7 @@ const value = (thing: string, attribute: string, v: string, over: Partial<Value>
   ({ key: `${thing}.${attribute}`.toLowerCase(), thing, attribute, value: v, status: '', reason: '', fact_ids: [], sources: [], other: [], earlier: [], entry_id: null, conflict: null, ...over }) as unknown as Value;
 
 const list = [
-  value('Buyer', 'Contact', 'Renee', { other: [{ value: 'Kevin', why: 'listed' }] }),
+  value('Buyer', 'Contact', 'Renee', { other: [{ value: 'Kevin', why: 'listed', fact_ids: [] }] }),
   value('Buyer', 'Phone', '919'),
   value('Users', 'Count', '60', { conflict: { status: 'open' } as Value['conflict'] }),
   value('Users', 'Limited', '17', { status: 'needs_review', conflict: { status: 'resolved' } as Value['conflict'] }),

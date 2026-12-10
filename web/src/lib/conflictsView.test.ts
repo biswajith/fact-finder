@@ -34,8 +34,8 @@ describe('words', () => {
   });
 
   it("gives the customer's answer as the option's label or their own words", () => {
-    expect(answerOf({ resolution: { option: 0, label: 'Page 17', text: 'quoted' } })).toBe('Page 17');
-    expect(answerOf({ resolution: { option: null, text: 'ask the buyer' } })).toBe('ask the buyer');
+    expect(answerOf({ resolution: { option: 0, label: 'Page 17', text: 'quoted', at: '' } })).toBe('Page 17');
+    expect(answerOf({ resolution: { option: null, label: '', text: 'ask the buyer', at: '' } })).toBe('ask the buyer');
     expect(answerOf({ resolution: null })).toBe('your choice');
   });
 
@@ -85,8 +85,8 @@ describe('the ask card', () => {
   });
 
   it('tags an asked conflict only while it is open', () => {
-    expect(askedTag({ asked: { label: 'Ask the buyer' }, status: 'open' })).toBe('Asked the buyer');
-    expect(askedTag({ asked: { label: 'x' }, status: 'resolved' })).toBe('');
+    expect(askedTag({ asked: { option: null, label: 'Ask the buyer', text: '', at: '' }, status: 'open' })).toBe('Asked the buyer');
+    expect(askedTag({ asked: { option: null, label: 'x', text: '', at: '' }, status: 'resolved' })).toBe('');
     expect(askedTag({ asked: null, status: 'open' })).toBe('');
   });
 });
@@ -150,7 +150,7 @@ describe('the cards an answer makes stale', () => {
 
 describe('the Overview strip', () => {
   it('lists every open conflict, an asked one too, and no resolved one', () => {
-    const asked = { ...c('raised', 'open'), id: 'asked', asked: { label: 'Ask the buyer' } } as unknown as Conflict;
+    const asked = { ...c('raised', 'open'), id: 'asked', asked: { option: null, label: 'Ask the buyer', text: '', at: '' } } as unknown as Conflict;
     const got = needsAnswer([c('check', 'resolved'), asked, c('key', 'open')]);
     expect(got.map((x) => x.id)).toEqual(['asked', 'keyopen']);
     expect(askedTag(got[0])).toBe('Asked the buyer');

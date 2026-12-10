@@ -121,6 +121,22 @@ def _bid(c, name):
     return Bid(c.app.state.services.layout, name)
 
 
+async def test_a_fact_declares_what_its_page_reads(c):
+    """The relations of a replaced fact, who replaced it and what an edit changed, as the schema declares them."""
+    await read_with_addendum(c)
+    all_facts = await facts(c, "ulster")
+    old = next(f for f in all_facts.values() if "June 10" in f["text"] and f["relations"])
+    new = next(f for f in all_facts.values() if f["doc_no"] == 4)
+    rel = next(r for r in old["relations"] if r["kind"] == "REPLACES")
+    assert set(rel) >= {"id", "kind", "from", "to"} and rel["to"]["fact_id"] == old["fact_id"] and rel["from"]["fact_id"] == new["fact_id"]
+    assert set(rel["from"]) == {"doc_id", "unit", "fact_id"} and old["replaced_by"] == new["fact_id"]
+    assert isinstance(old["votes"], list) and isinstance(old["agreement"], str)
+    r = await c.patch(f"/api/bids/ulster/facts/{new['fact_id']}", json={"text": "Changed."})
+    assert r.status_code == 200
+    assert r.json()["original"] == {"text": new["text"]}  # only what the edit changed
+    assert (await c.get(f"/api/bids/ulster/facts/{old['fact_id']}")).json()["original"] is None
+
+
 async def test_a_rejected_relation_is_no_longer_on_the_facts_so_it_is_404(c):
     await read_with_addendum(c)
     old = next(f for f in (await facts(c, "ulster")).values() if "June 10" in f["text"] and f["relations"])

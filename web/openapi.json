@@ -963,6 +963,44 @@
             "title": "At",
             "type": "string"
           },
+          "before": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Before"
+          },
+          "choice": {
+            "title": "Choice",
+            "type": "string"
+          },
+          "conflict_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Conflict Title"
+          },
+          "description": {
+            "title": "Description",
+            "type": "string"
+          },
+          "effects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
           "fact_id": {
             "anyOf": [
               {
@@ -973,6 +1011,10 @@
               }
             ],
             "title": "Fact Id"
+          },
+          "fact_page": {
+            "title": "Fact Page",
+            "type": "string"
           },
           "fact_text": {
             "anyOf": [
@@ -999,6 +1041,13 @@
             "title": "Op",
             "type": "string"
           },
+          "picks": {
+            "items": {
+              "$ref": "#/components/schemas/PickEffectsView"
+            },
+            "title": "Picks",
+            "type": "array"
+          },
           "reason": {
             "default": "",
             "title": "Reason",
@@ -1018,6 +1067,18 @@
             "default": false,
             "title": "Undone",
             "type": "boolean"
+          },
+          "undone_at": {
+            "title": "Undone At",
+            "type": "string"
+          },
+          "undone_source": {
+            "title": "Undone Source",
+            "type": "string"
+          },
+          "value_name": {
+            "title": "Value Name",
+            "type": "string"
           }
         },
         "required": [
@@ -1237,6 +1298,31 @@
               }
             ]
           },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "conflict_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflict Ids",
+            "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "planning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanningView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "report": {
             "anyOf": [
               {
@@ -1255,6 +1341,13 @@
             "default": "",
             "title": "Text",
             "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolStepView"
+            },
+            "title": "Tools",
+            "type": "array"
           }
         },
         "required": [
@@ -1341,6 +1434,10 @@
             "title": "Affects Bid",
             "type": "boolean"
           },
+          "agreement": {
+            "title": "Agreement",
+            "type": "string"
+          },
           "category": {
             "title": "Category",
             "type": "string"
@@ -1363,6 +1460,13 @@
               "$ref": "#/components/schemas/CitationView"
             },
             "title": "Citations",
+            "type": "array"
+          },
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
             "type": "array"
           },
           "deleted": {
@@ -1444,15 +1548,61 @@
             "title": "Origin",
             "type": "string"
           },
+          "original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactOriginalView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playbook": {
+            "title": "Playbook",
+            "type": "string"
+          },
           "post_award": {
             "default": false,
             "title": "Post Award",
             "type": "boolean"
           },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationView"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "replaced_by": {
+            "title": "Replaced By",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactResolutionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "split": {
             "default": false,
             "title": "Split",
             "type": "boolean"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "string"
           },
           "status": {
             "default": "valid",
@@ -1483,6 +1633,13 @@
                 "type": "null"
               }
             ]
+          },
+          "votes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Votes",
+            "type": "array"
           }
         },
         "required": [
@@ -1578,6 +1735,14 @@
           "section": {
             "default": "",
             "title": "Section",
+            "type": "string"
+          },
+          "side": {
+            "title": "Side",
+            "type": "string"
+          },
+          "speaker": {
+            "title": "Speaker",
             "type": "string"
           },
           "text": {
@@ -1677,6 +1842,50 @@
           "reason"
         ],
         "title": "ClashView",
+        "type": "object"
+      },
+      "ConflictAnswerView": {
+        "additionalProperties": true,
+        "description": "An answer to a conflict: the option picked (none for the customer's own words), its label, the words and when.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "option": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Option"
+          },
+          "options": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "option",
+          "label",
+          "text",
+          "at"
+        ],
+        "title": "ConflictAnswerView",
         "type": "object"
       },
       "ConflictCardView": {
@@ -1894,14 +2103,12 @@
           "asked": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/ConflictAnswerView"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Asked"
+            ]
           },
           "cards": {
             "default": [],
@@ -1979,14 +2186,12 @@
           "resolution": {
             "anyOf": [
               {
-                "additionalProperties": true,
-                "type": "object"
+                "$ref": "#/components/schemas/ConflictAnswerView"
               },
               {
                 "type": "null"
               }
-            ],
-            "title": "Resolution"
+            ]
           },
           "run": {
             "anyOf": [
@@ -2069,6 +2274,118 @@
         "title": "CountsView",
         "type": "object"
       },
+      "DevCardRow": {
+        "additionalProperties": false,
+        "description": "An Overview card's last run.",
+        "properties": {
+          "card": {
+            "title": "Card",
+            "type": "string"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "error": {
+            "title": "Error",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "written_at": {
+            "title": "Written At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "card",
+          "written_at",
+          "reason",
+          "cost_usd",
+          "error"
+        ],
+        "title": "DevCardRow",
+        "type": "object"
+      },
+      "DevDocumentRow": {
+        "additionalProperties": false,
+        "description": "What one document's reading used: its calls and tokens, and what they cost at the model's price.",
+        "properties": {
+          "calls": {
+            "title": "Calls",
+            "type": "integer"
+          },
+          "cost_usd": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cost Usd"
+          },
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "input_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Input Tokens"
+          },
+          "no": {
+            "title": "No",
+            "type": "integer"
+          },
+          "output_tokens": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Output Tokens"
+          },
+          "report": {
+            "additionalProperties": true,
+            "title": "Report",
+            "type": "object"
+          }
+        },
+        "required": [
+          "no",
+          "doc_id",
+          "calls",
+          "input_tokens",
+          "output_tokens",
+          "cost_usd",
+          "report"
+        ],
+        "title": "DevDocumentRow",
+        "type": "object"
+      },
       "DevReport": {
         "additionalProperties": false,
         "properties": {
@@ -2086,8 +2403,7 @@
           },
           "cards": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DevCardRow"
             },
             "title": "Cards",
             "type": "array"
@@ -2098,8 +2414,7 @@
           },
           "documents": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/DevDocumentRow"
             },
             "title": "Documents",
             "type": "array"
@@ -2646,6 +2961,61 @@
         "title": "FactList",
         "type": "object"
       },
+      "FactOriginalView": {
+        "additionalProperties": false,
+        "description": "What an edited fact said before: only the fields that changed.",
+        "properties": {
+          "category": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Category"
+          },
+          "flags": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Flags"
+          },
+          "note": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Note"
+          },
+          "text": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Text"
+          }
+        },
+        "title": "FactOriginalView",
+        "type": "object"
+      },
       "FactPatch": {
         "additionalProperties": false,
         "properties": {
@@ -2711,6 +3081,36 @@
         "title": "FactPatch",
         "type": "object"
       },
+      "FactResolutionView": {
+        "additionalProperties": false,
+        "description": "The answer that settled a contradiction inside one document, on the fact it chose.",
+        "properties": {
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "conflict_id": {
+            "title": "Conflict Id",
+            "type": "string"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "conflict_id",
+          "label",
+          "text",
+          "at"
+        ],
+        "title": "FactResolutionView",
+        "type": "object"
+      },
       "FactView": {
         "additionalProperties": true,
         "properties": {
@@ -2718,6 +3118,10 @@
             "default": false,
             "title": "Affects Bid",
             "type": "boolean"
+          },
+          "agreement": {
+            "title": "Agreement",
+            "type": "string"
           },
           "category": {
             "title": "Category",
@@ -2729,6 +3133,13 @@
               "$ref": "#/components/schemas/CitationView"
             },
             "title": "Citations",
+            "type": "array"
+          },
+          "conflicts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflicts",
             "type": "array"
           },
           "deleted": {
@@ -2810,15 +3221,61 @@
             "title": "Origin",
             "type": "string"
           },
+          "original": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactOriginalView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "playbook": {
+            "title": "Playbook",
+            "type": "string"
+          },
           "post_award": {
             "default": false,
             "title": "Post Award",
             "type": "boolean"
           },
+          "problems": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Problems",
+            "type": "array"
+          },
+          "relations": {
+            "items": {
+              "$ref": "#/components/schemas/RelationView"
+            },
+            "title": "Relations",
+            "type": "array"
+          },
+          "replaced_by": {
+            "title": "Replaced By",
+            "type": "string"
+          },
+          "resolution": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/FactResolutionView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "split": {
             "default": false,
             "title": "Split",
             "type": "boolean"
+          },
+          "stale": {
+            "title": "Stale",
+            "type": "string"
           },
           "status": {
             "default": "valid",
@@ -2849,6 +3306,13 @@
                 "type": "null"
               }
             ]
+          },
+          "votes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Votes",
+            "type": "array"
           }
         },
         "required": [
@@ -2896,6 +3360,17 @@
               }
             ]
           },
+          "at": {
+            "title": "At",
+            "type": "string"
+          },
+          "conflict_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Conflict Ids",
+            "type": "array"
+          },
           "context": {
             "default": [],
             "items": {
@@ -2903,6 +3378,20 @@
             },
             "title": "Context",
             "type": "array"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "planning": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PlanningView"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "report": {
             "anyOf": [
@@ -2922,6 +3411,13 @@
             "default": "",
             "title": "Text",
             "type": "string"
+          },
+          "tools": {
+            "items": {
+              "$ref": "#/components/schemas/ToolStepView"
+            },
+            "title": "Tools",
+            "type": "array"
           }
         },
         "required": [
@@ -3631,6 +4127,34 @@
           "label"
         ],
         "title": "OptionView",
+        "type": "object"
+      },
+      "OtherValueView": {
+        "additionalProperties": true,
+        "description": "A value of the key that does not stand, with the facts that state it and why it does not.",
+        "properties": {
+          "fact_ids": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Fact Ids",
+            "type": "array"
+          },
+          "value": {
+            "title": "Value",
+            "type": "string"
+          },
+          "why": {
+            "title": "Why",
+            "type": "string"
+          }
+        },
+        "required": [
+          "value",
+          "why",
+          "fact_ids"
+        ],
+        "title": "OtherValueView",
         "type": "object"
       },
       "OutlineAnswerView": {
@@ -4814,6 +5338,29 @@
         "title": "OverviewView",
         "type": "object"
       },
+      "PickEffectsView": {
+        "additionalProperties": true,
+        "description": "One option an answer picked, with what picking it changed.",
+        "properties": {
+          "effects": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Effects",
+            "type": "array"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          }
+        },
+        "required": [
+          "label",
+          "effects"
+        ],
+        "title": "PickEffectsView",
+        "type": "object"
+      },
       "PictureLineView": {
         "additionalProperties": false,
         "properties": {
@@ -4908,6 +5455,25 @@
         "title": "PicturesView",
         "type": "object"
       },
+      "PlanChangeView": {
+        "additionalProperties": true,
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "op": {
+            "title": "Op",
+            "type": "string"
+          }
+        },
+        "required": [
+          "op",
+          "id"
+        ],
+        "title": "PlanChangeView",
+        "type": "object"
+      },
       "PlanIn": {
         "additionalProperties": false,
         "properties": {
@@ -4935,6 +5501,25 @@
           }
         },
         "title": "PlanIn",
+        "type": "object"
+      },
+      "PlanStepView": {
+        "additionalProperties": false,
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "boolean"
+          },
+          "step": {
+            "title": "Step",
+            "type": "string"
+          }
+        },
+        "required": [
+          "step",
+          "done"
+        ],
+        "title": "PlanStepView",
         "type": "object"
       },
       "PlanView": {
@@ -4979,6 +5564,40 @@
           "estimate"
         ],
         "title": "PlanView",
+        "type": "object"
+      },
+      "PlanningView": {
+        "additionalProperties": true,
+        "description": "The plan a reply carries (`chat/plan.py` `Route.record`): only what it recorded is sent.",
+        "properties": {
+          "assumed": {
+            "title": "Assumed",
+            "type": "string"
+          },
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PlanChangeView"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "findings": {
+            "title": "Findings",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "steps": {
+            "items": {
+              "$ref": "#/components/schemas/PlanStepView"
+            },
+            "title": "Steps",
+            "type": "array"
+          }
+        },
+        "title": "PlanningView",
         "type": "object"
       },
       "PlaybookView": {
@@ -5233,6 +5852,62 @@
         "title": "RelationDone",
         "type": "object"
       },
+      "RelationEndView": {
+        "additionalProperties": false,
+        "properties": {
+          "doc_id": {
+            "title": "Doc Id",
+            "type": "string"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "unit": {
+            "title": "Unit",
+            "type": "string"
+          }
+        },
+        "required": [
+          "doc_id",
+          "unit",
+          "fact_id"
+        ],
+        "title": "RelationEndView",
+        "type": "object"
+      },
+      "RelationView": {
+        "additionalProperties": true,
+        "description": "A link between two statements, recorded on the facts at both ends (`bid/ladder.py`).",
+        "properties": {
+          "from": {
+            "$ref": "#/components/schemas/RelationEndView"
+          },
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "rejected": {
+            "title": "Rejected",
+            "type": "boolean"
+          },
+          "to": {
+            "$ref": "#/components/schemas/RelationEndView"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "from",
+          "to"
+        ],
+        "title": "RelationView",
+        "type": "object"
+      },
       "ReportView": {
         "additionalProperties": false,
         "description": "What the chat changed in this reply (the Changes page's rows) and what its plan listed but did not change.",
@@ -5288,6 +5963,45 @@
           "events"
         ],
         "title": "SessionDetail",
+        "type": "object"
+      },
+      "SessionRowView": {
+        "additionalProperties": false,
+        "description": "One chat session as the list shows it.",
+        "properties": {
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "run": {
+            "title": "Run",
+            "type": "string"
+          },
+          "session_id": {
+            "title": "Session Id",
+            "type": "string"
+          },
+          "started": {
+            "title": "Started",
+            "type": "string"
+          },
+          "totals": {
+            "$ref": "#/components/schemas/TotalsView"
+          },
+          "turns": {
+            "title": "Turns",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "session_id",
+          "started",
+          "run",
+          "turns",
+          "totals",
+          "current"
+        ],
+        "title": "SessionRowView",
         "type": "object"
       },
       "SessionsDeleted": {
@@ -5692,13 +6406,71 @@
         "title": "TeamMemberIn",
         "type": "object"
       },
+      "TimelineRowView": {
+        "additionalProperties": false,
+        "properties": {
+          "date": {
+            "title": "Date",
+            "type": "string"
+          },
+          "doc_no": {
+            "title": "Doc No",
+            "type": "integer"
+          },
+          "fact_id": {
+            "title": "Fact Id",
+            "type": "string"
+          },
+          "internal": {
+            "title": "Internal",
+            "type": "boolean"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "page": {
+            "title": "Page",
+            "type": "string"
+          },
+          "replaced": {
+            "title": "Replaced",
+            "type": "boolean"
+          },
+          "stated_label": {
+            "title": "Stated Label",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "time": {
+            "title": "Time",
+            "type": "string"
+          }
+        },
+        "required": [
+          "fact_id",
+          "date",
+          "label",
+          "time",
+          "text",
+          "stated_label",
+          "page",
+          "replaced",
+          "doc_no",
+          "internal"
+        ],
+        "title": "TimelineRowView",
+        "type": "object"
+      },
       "TimelineView": {
         "additionalProperties": false,
         "properties": {
           "rows": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/TimelineRowView"
             },
             "title": "Rows",
             "type": "array"
@@ -5760,6 +6532,106 @@
           "usd"
         ],
         "title": "TimingGroup",
+        "type": "object"
+      },
+      "ToolStepView": {
+        "additionalProperties": true,
+        "description": "A tool the reply ran: its name, the line shown for it, whether it worked, and what it was given and returned.",
+        "properties": {
+          "args": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Args"
+          },
+          "label": {
+            "title": "Label",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "ok": {
+            "title": "Ok",
+            "type": "boolean"
+          },
+          "summary": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary"
+          }
+        },
+        "required": [
+          "name",
+          "label",
+          "ok"
+        ],
+        "title": "ToolStepView",
+        "type": "object"
+      },
+      "TotalsView": {
+        "additionalProperties": true,
+        "description": "What a session's turns used, summed: the counts and seconds the turns logged (a total no turn logged is left out).",
+        "properties": {
+          "llm_calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Llm Calls"
+          },
+          "llm_seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Llm Seconds"
+          },
+          "seconds": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Seconds"
+          },
+          "tool_calls": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "number"
+              }
+            ],
+            "title": "Tool Calls"
+          }
+        },
+        "title": "TotalsView",
         "type": "object"
       },
       "TurnTiming": {
@@ -5911,8 +6783,7 @@
           },
           "other": {
             "items": {
-              "additionalProperties": true,
-              "type": "object"
+              "$ref": "#/components/schemas/OtherValueView"
             },
             "title": "Other",
             "type": "array"
@@ -7419,8 +8290,7 @@
               "application/json": {
                 "schema": {
                   "items": {
-                    "additionalProperties": true,
-                    "type": "object"
+                    "$ref": "#/components/schemas/SessionRowView"
                   },
                   "title": "Response List Sessions Api Bids  Bid  Chat Sessions Get",
                   "type": "array"

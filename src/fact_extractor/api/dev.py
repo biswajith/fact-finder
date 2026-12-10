@@ -10,7 +10,7 @@ from ..llm import CHAT, estimate
 from ..summaries.card_results import read_all as read_cards
 from ..bid.manifest import Bid
 from .deps import BidDep, Config, LedgerDep, Svc
-from .wire import DevReport, blob
+from .wire import DevCardRow, DevDocumentRow, DevReport, blob
 
 router = APIRouter()
 
@@ -54,6 +54,6 @@ async def report(bid: BidDep, ledger: LedgerDep, svc: Svc, *, settings: Config) 
     cards, cards_usd = _card_rows(bid)
     built = ledger.report()
     problems = [LOG_LINE.format(n=n) for n in ledger.damaged_lines()]
-    return DevReport(build=blob(built) if built is not None else None, documents=[blob(r) for r in rows],
-                     cards=[blob(r) for r in cards],
+    return DevReport(build=blob(built) if built is not None else None, documents=[DevDocumentRow.model_validate(r) for r in rows],
+                     cards=[DevCardRow.model_validate(r) for r in cards],
                      cards_cost_usd=cards_usd, model=settings.model, problems=problems)

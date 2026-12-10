@@ -137,6 +137,8 @@ async def test_chat_sessions_api(root):
         await say(c)
         sessions = (await c.get(f"{BID}/chat/sessions")).json()
         assert len(sessions) == 1 and sessions[0]["current"] and sessions[0]["turns"] == 1
+        assert set(sessions[0]) == {"session_id", "started", "run", "turns", "totals", "current"}
+        assert set(sessions[0]["totals"]) >= {"seconds"} and all(isinstance(v, (int, float)) for v in sessions[0]["totals"].values())
         sid = sessions[0]["session_id"]
         r = (await c.get(f"{BID}/chat/sessions/{sid}")).json()
         assert set(r) == {"session", "events"} and r["session"]["session_id"] == sid

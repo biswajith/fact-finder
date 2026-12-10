@@ -3,30 +3,69 @@ generated types) comes from these.
 
 A request model refuses fields it does not know. A response model that describes a stored record (a fact, a conflict, a
 change) names the fields the pages read and lets the rest through: the pipeline may add a field without the API changing.
+A field declared with a default that the stored record may lack is listed in `sparse`: the response leaves it out then, and the schema
+makes it optional, so declaring a field the pages read never adds a key.
 `Blob` is a JSON object whose content the API passes on without describing it.
 """
 
 from __future__ import annotations
 
 import builtins
-from typing import Literal
+from typing import ClassVar, Literal
 
-from pydantic import BaseModel, ConfigDict, StrictBool, model_validator
+from pydantic import BaseModel, ConfigDict, Field, SerializerFunctionWrapHandler, StrictBool, model_serializer, model_validator  # noqa: F401 (the handler is named in a type comment)
+from pydantic.json_schema import JsonSchemaValue
 
 from ..domain import words
 from ..domain.records import Rec
 
 Blob = dict[str, object]
+Number = int | float  # a count or an amount as the record holds it: an int stays an int in the JSON, a float a float
+EVERY_DEFAULTED = frozenset({"*"})  # `Wire.sparse` for a model whose every field with a default may be absent from the record
+
+
+def _sparse_schema(schema: JsonSchemaValue, cls: type[BaseModel]) -> None:
+    """A field that is sent only when the record has it is optional in the response schema: not required, and with no
+    default, which the generated types would take for a value that is always there."""
+    if not issubclass(cls, Wire):
+        return
+    sparse = _sparse_names(cls)
+    for name, prop in schema.get("properties", {}).items():
+        if name in sparse:
+            prop.pop("default", None)
+    left = [n for n in schema.get("required", []) if n not in sparse]
+    if left:
+        schema["required"] = left
+    else:
+        schema.pop("required", None)
+
+
+def _sparse_names(cls: type[Wire]) -> frozenset[str]:
+    if cls.sparse == EVERY_DEFAULTED:
+        return frozenset(n for n, f in cls.model_fields.items() if not f.is_required())
+    return cls.sparse
 
 
 class Wire(BaseModel):
-    model_config = ConfigDict(extra="forbid")
+    """A wire model. `sparse` names fields declared with a default that the response leaves out when the stored record did
+    not have them: declaring a field the pages read must not add a key the server never sent."""
+
+    model_config = ConfigDict(extra="forbid", json_schema_extra=_sparse_schema)
+    sparse: ClassVar[frozenset[str]] = frozenset()
+
+    @model_serializer(mode="wrap")
+    def _leave_out_the_unset(self, handler):  # type: (SerializerFunctionWrapHandler) -> dict[str, object]
+        # a type comment, not an annotation: pydantic would take the schema of the response from an annotated return type
+        out: dict[str, object] = handler(self)
+        for name in _sparse_names(type(self)) - self.model_fields_set:
+            out.pop(name, None)
+        return out
 
 
 class Open(Wire):
     """A stored record: the named fields are the contract, any other field is passed through."""
 
-    model_config = ConfigDict(extra="allow")
+    model_config = ConfigDict(extra="allow", json_schema_extra=_sparse_schema)
 
 
 def blob(rec: Rec) -> Blob:
@@ -331,6 +370,9 @@ class CitationView(Open):
     visibility: str = "external"
     kind: str = ""  # from the unit ID: sentence, heading, table_row, picture, reading ("" for an unknown shape)
     picture: str = ""  # a picture or reading unit's picture (`p4.f1`); "" for any other
+    speaker: str = ""  # who said it (a transcript); sent only for a spoken source
+    side: str = ""  # buyer, ours, other or unknown; sent only for a spoken source
+    sparse = frozenset({"speaker", "side"})
 
 
 class PictureLineView(Wire):
@@ -728,6 +770,42 @@ class ValueNowView(Wire):
     status: str  # decided (set by a person or the chat), auto_resolved, needs_review, under_review, ... (never several: no current value)
 
 
+class RelationEndView(Wire):
+    doc_id: str
+    unit: str
+    fact_id: str  # "" when no fact stands on the unit
+
+
+class RelationView(Open):
+    """A link between two statements, recorded on the facts at both ends (`bid/ladder.py`)."""
+
+    id: str
+    kind: str  # REPLACES, REMOVES, ADDS, CLARIFIES, CONFIRMS, DISAGREES
+    from_: RelationEndView = Field(alias="from")
+    to: RelationEndView
+    rejected: bool = False
+    sparse = frozenset({"rejected"})
+
+
+class FactOriginalView(Wire):
+    """What an edited fact said before: only the fields that changed."""
+
+    text: str | None = None
+    category: str | None = None
+    flags: list[str] | None = None
+    note: str | None = None
+    sparse = EVERY_DEFAULTED
+
+
+class FactResolutionView(Wire):
+    """The answer that settled a contradiction inside one document, on the fact it chose."""
+
+    conflict_id: str
+    label: str
+    text: str
+    at: str
+
+
 class FactView(Open):
     fact_id: str
     category: str
@@ -751,6 +829,18 @@ class FactView(Open):
     post_award: bool = False
     affects_bid: bool = False
     split: bool = False
+    relations: list[RelationView] = []  # the links of the statements at both ends; sent once a relation touches the fact
+    votes: list[str] = []
+    agreement: str = ""
+    playbook: str = ""
+    conflicts: list[str] = []
+    problems: list[str] = []
+    replaced_by: str = ""  # the fact that replaced it, "" when it was removed or nothing replaced it
+    stale: str = ""
+    original: FactOriginalView | None = None  # the extraction's fields an edit changed; null for a fact nobody edited
+    resolution: FactResolutionView | None = None
+    sparse = frozenset({"relations", "votes", "agreement", "playbook", "conflicts", "problems", "replaced_by", "stale",
+                        "original", "resolution"})
 
 
 class CheckedFactView(FactView):
@@ -872,6 +962,17 @@ class ConflictCardView(Wire):
     state: Literal["queued", "running", "done", "failed"]
 
 
+class ConflictAnswerView(Open):
+    """An answer to a conflict: the option picked (none for the customer's own words), its label, the words and when."""
+
+    option: int | None
+    options: list[int] = []  # every option picked, when more than one
+    label: str
+    text: str
+    at: str
+    sparse = frozenset({"options"})
+
+
 class ConflictView(Open):
     id: str
     origin: str  # check, xref, relate, ladder, pair, key, consistency, raised, team (a document against a team correction)
@@ -881,14 +982,14 @@ class ConflictView(Open):
     fact_ids: list[str]
     options: list[OptionView]
     status: str
-    resolution: Blob | None = None
+    resolution: ConflictAnswerView | None = None
     meaning: str = ""  # what a conflict of this origin is, in one line
     voices: list[VoiceView] = []  # one for each fact, filled by the route (the ledger's `voices`)
     question: str = ""  # what a card asks, worded from the origin
     sources: list[ConflictSourceView] = []  # one for each fact still in the bid, in the conflict's order
     clashes: list[ClashView] = []  # every pair of options that cannot be picked together, so the card knows before sending
     exclusive: list[int] = []  # the options that stand alone ("Ask the buyer")
-    asked: Blob | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
+    asked: ConflictAnswerView | None = None  # the answer "Ask the buyer": label, text, at. The conflict stays open
     picks: list[int] = []  # the options the latest answer picked (the resolution's, or the asked one's)
     run: ConflictRunView | None = None  # the run of the answer in force; none for an answer that needed none, or one taken back
     cards: list[ConflictCardView] = []  # the Overview cards re-run for the latest answer (queued, running or done), by card order
@@ -924,6 +1025,14 @@ class EarlierView(Open):
     retired_by: str = ""
 
 
+class OtherValueView(Open):
+    """A value of the key that does not stand, with the facts that state it and why it does not."""
+
+    value: str
+    why: str  # outranked, open, placeholder, listed or "several in one document"
+    fact_ids: list[str]
+
+
 class ValueView(Open):
     key: str
     thing: str
@@ -933,7 +1042,7 @@ class ValueView(Open):
     reason: str
     fact_ids: list[str]
     sources: list[SourceView]
-    other: list[Blob]
+    other: list[OtherValueView]
     earlier: list[EarlierView]
     entry_id: str | None
     review: str | None = None  # under_review: the open team conflict that weighs a document against the team's value
@@ -942,6 +1051,13 @@ class ValueView(Open):
 
 class ValuesView(Wire):
     values: list[ValueView]
+
+
+class PickEffectsView(Open):
+    """One option an answer picked, with what picking it changed."""
+
+    label: str
+    effects: list[str]
 
 
 class ChangeView(Open):
@@ -955,10 +1071,35 @@ class ChangeView(Open):
     undone: bool = False
     undoable: bool = False  # Undo is offered (the ledger would take it): a live entry; never a document's row or the due row
     fact_text: str | None = None
+    before: Blob | None = None  # an edit's fields as they were; a set value's value
+    conflict_title: str | None = None  # on a change of a conflict
+    choice: str = ""  # on an answer: what was chosen
+    picks: list[PickEffectsView] = []  # on an answer: each option picked and what it changed
+    effects: list[str] = []  # on an answer: what all the picks changed, in order
+    description: str = ""
+    fact_page: str = ""
+    undone_at: str = ""
+    undone_source: str = ""
+    value_name: str = ""  # on a set value: "Contract: Term"
+    sparse = frozenset({"before", "conflict_title", "choice", "picks", "effects", "description", "fact_page", "undone_at",
+                        "undone_source", "value_name"})
+
+
+class TimelineRowView(Wire):
+    fact_id: str
+    date: str
+    label: str
+    time: str
+    text: str
+    stated_label: str
+    page: str
+    replaced: bool
+    doc_no: int
+    internal: bool
 
 
 class TimelineView(Wire):
-    rows: list[Blob]
+    rows: list[TimelineRowView]
 
 
 class StepView(Wire):
@@ -1046,17 +1187,76 @@ class AskView(Wire):
     options: list[AskOptionView]
 
 
+class ToolStepView(Open):
+    """A tool the reply ran: its name, the line shown for it, whether it worked, and what it was given and returned."""
+
+    name: str
+    label: str
+    ok: bool
+    args: Blob | None = None
+    summary: str | None = None
+    sparse = EVERY_DEFAULTED
+
+
+class PlanStepView(Wire):
+    step: str
+    done: bool
+
+
+class PlanChangeView(Open):
+    op: str  # edit, delete, resolve or matrix
+    id: str  # the fact ID, the conflict ID for resolve, the row ID for matrix
+
+
+class PlanningView(Open):
+    """The plan a reply carries (`chat/plan.py` `Route.record`): only what it recorded is sent."""
+
+    status: str = ""
+    findings: str = ""
+    assumed: str = ""
+    steps: list[PlanStepView] = []
+    changes: list[PlanChangeView] = []
+    sparse = EVERY_DEFAULTED
+
+
 class ChatMessageView(Open):
     role: str
     text: str = ""
     report: ReportView | None = None
     ask: AskView | None = None
+    id: str = ""
+    at: str = ""
+    tools: list[ToolStepView] = []
+    conflict_ids: list[str] = []
+    planning: PlanningView | None = None
+    sparse = frozenset({"id", "at", "tools", "conflict_ids", "planning"})
 
 
 class HomeMessageView(ChatMessageView):
     """A message of the Bids-page chat: the bids it was asked about (their IDs) are kept with it."""
 
     context: list[str] = []
+
+
+class TotalsView(Open):
+    """What a session's turns used, summed: the counts and seconds the turns logged (a total no turn logged is left out)."""
+
+    llm_calls: Number = 0
+    llm_seconds: Number = 0
+    tool_calls: Number = 0
+    seconds: Number = 0
+    sparse = EVERY_DEFAULTED
+
+
+class SessionRowView(Wire):
+    """One chat session as the list shows it."""
+
+    session_id: str
+    started: str
+    run: str
+    turns: int
+    totals: TotalsView
+    current: bool
 
 
 class SessionDetail(Wire):
@@ -1115,10 +1315,32 @@ class SessionsDeleted(Wire):
     chat_cleared: bool
 
 
+class DevDocumentRow(Wire):
+    """What one document's reading used: its calls and tokens, and what they cost at the model's price."""
+
+    no: int
+    doc_id: str
+    calls: int
+    input_tokens: Number
+    output_tokens: Number
+    cost_usd: Number | None  # None when the model has no known price
+    report: Blob  # the reading's own report
+
+
+class DevCardRow(Wire):
+    """An Overview card's last run."""
+
+    card: str
+    written_at: str
+    reason: str
+    cost_usd: Number
+    error: str
+
+
 class DevReport(Wire):
     build: Blob | None
-    documents: list[Blob]
-    cards: list[Blob]  # each Overview card's last run: card, when, why, cost in dollars, error
+    documents: list[DevDocumentRow]
+    cards: list[DevCardRow]
     cards_cost_usd: float
     model: str  # the model each document's calls are priced at
     problems: list[str]  # what is wrong on disk that a developer should look at: damaged lines of the change log

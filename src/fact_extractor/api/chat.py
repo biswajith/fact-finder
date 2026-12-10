@@ -20,7 +20,7 @@ from .deps import BidDep, Config, LedgerDep, Svc, being_read
 from ..ledger import BadRequest, Ledger, NotFound
 from ..summaries.table import csv_name, stored_table, table_csv
 from ..summaries.writeup import stored_writeup
-from .wire import (CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob)
+from .wire import (CalendarView, ChartView, ChatIn, ChatMessageView, ChatTiming, Ok, SessionDetail, SessionRowView, SessionsDeleted, TurnTiming, WriteupView, WrittenTableView, blob)
 
 router = APIRouter()
 
@@ -41,9 +41,9 @@ async def clear_chat(bid: BidDep) -> Ok:
 
 
 @router.get("/api/bids/{bid}/chat/sessions")
-async def list_sessions(bid: BidDep) -> list[dict[str, object]]:
+async def list_sessions(bid: BidDep) -> list[SessionRowView]:
     """Every chat session of the bid, newest first, with its totals."""
-    return [blob(s) for s in ChatStore(bid).sessions()]
+    return [SessionRowView.model_validate(s) for s in ChatStore(bid).sessions()]
 
 
 @router.get("/api/bids/{bid}/chat/sessions/{session_id}")

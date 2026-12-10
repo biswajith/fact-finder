@@ -46,3 +46,48 @@ async def test_a_malformed_body_is_a_400_in_the_declared_shape(c):
     Refusal.model_validate(r.json())
     assert r.json()["detail"].startswith("invalid request: name")
     assert (await c.post("/api/bids", json={"name": "x", "bogus": 1})).status_code == 400
+
+
+READ_BY_THE_PAGES = {
+    "FactView": {"relations", "votes", "agreement", "playbook", "conflicts", "problems", "replaced_by", "stale", "original", "resolution"},
+    "CitationView": {"speaker", "side"},
+    "ChangeView": {"before", "choice", "conflict_title", "description", "fact_page", "undone_at", "undone_source", "effects", "value_name",
+                   "picks", "undoable"},
+    "ChatMessageView": {"id", "at", "tools", "conflict_ids", "planning"},
+    "HomeMessageView": {"id", "at", "tools", "conflict_ids", "planning"},
+    "ConflictView": {"resolution", "asked"},
+    "ToolStepView": {"name", "label", "ok", "args", "summary"},
+    "PlanningView": {"status", "findings", "assumed", "steps", "changes"},
+    "RelationView": {"id", "kind", "from", "to", "rejected"},
+    "RelationEndView": {"doc_id", "unit", "fact_id"},
+    "FactOriginalView": {"text", "category", "flags", "note"},
+    "FactResolutionView": {"conflict_id", "label", "text", "at"},
+    "ConflictAnswerView": {"option", "options", "label", "text", "at"},
+    "OtherValueView": {"value", "why", "fact_ids"},
+}
+
+
+def test_the_fields_the_pages_read_are_in_the_schema():
+    schemas = json.loads((ROOT / "web" / "openapi.json").read_text(encoding="utf-8"))["components"]["schemas"]
+    for name, fields in READ_BY_THE_PAGES.items():
+        assert fields <= set(schemas[name]["properties"]), (name, fields - set(schemas[name]["properties"]))
+
+
+def test_a_field_sent_only_when_the_record_has_it_is_optional_in_the_schema():
+    schemas = json.loads((ROOT / "web" / "openapi.json").read_text(encoding="utf-8"))["components"]["schemas"]
+    fact = schemas["FactView"]
+    assert not {"relations", "votes", "stale", "original"} & set(fact["required"])
+    assert all("default" not in fact["properties"][n] for n in ("relations", "votes", "stale"))
+    assert "default" in fact["properties"]["status"] and "rejected" not in schemas["RelationView"]["required"]
+
+
+def test_the_rows_of_the_developer_report_the_timeline_and_the_sessions_are_typed():
+    spec = json.loads((ROOT / "web" / "openapi.json").read_text(encoding="utf-8"))
+    schemas = spec["components"]["schemas"]
+    ref = "#/components/schemas/"
+    assert schemas["DevReport"]["properties"]["documents"]["items"] == {"$ref": ref + "DevDocumentRow"}
+    assert schemas["DevReport"]["properties"]["cards"]["items"] == {"$ref": ref + "DevCardRow"}
+    assert schemas["TimelineView"]["properties"]["rows"]["items"] == {"$ref": ref + "TimelineRowView"}
+    listed = spec["paths"]["/api/bids/{bid}/chat/sessions"]["get"]["responses"]["200"]["content"]["application/json"]["schema"]
+    assert listed["items"] == {"$ref": ref + "SessionRowView"}
+    assert set(schemas["SessionRowView"]["properties"]) == {"session_id", "started", "run", "turns", "totals", "current"}

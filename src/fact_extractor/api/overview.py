@@ -20,8 +20,8 @@ from .wire import (
     OverviewLayoutIn,
     OverviewLayoutView,
     OverviewView,
+    TimelineRowView,
     TimelineView,
-    blob,
 )
 
 router = APIRouter()
@@ -41,7 +41,7 @@ async def timeline(bid: BidDep, ledger: LedgerDep, fact_ids: str = "") -> Timeli
         raise BadRequest(f"fact_ids must name 1 to {MAX_TIMELINE} facts")
     state = ledger.state()
     found = [f for f in (state.get(i) for i in ids) if f is not None and not f["deleted"]]
-    return TimelineView(rows=[blob(r) for r in listing.timeline(found)])
+    return TimelineView(rows=[TimelineRowView.model_validate(r) for r in listing.timeline(found)])
 
 
 # The counts the Overview's tiles show for one view of the facts (the cards come from `cards.py`, the conflicts from the

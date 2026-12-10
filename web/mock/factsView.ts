@@ -43,7 +43,7 @@ export const parseFilters = (q: URLSearchParams): Filters => ({
 });
 
 export interface Extra {
-  relations?: { id: string; kind: string; rejected: boolean; from: { fact_id: string; doc_id: string }; to: { fact_id: string; doc_id: string } }[];
+  relations?: { id: string; kind: string; rejected?: boolean; from: { fact_id: string; doc_id: string }; to: { fact_id: string; doc_id: string } }[];
   votes?: string[];
   agreement?: string;
   origin?: string;

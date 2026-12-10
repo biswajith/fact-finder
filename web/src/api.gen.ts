@@ -1669,8 +1669,22 @@ export interface components {
              * @default
              */
             at: string;
+            /** Before */
+            before?: {
+                [key: string]: unknown;
+            } | null;
+            /** Choice */
+            choice?: string;
+            /** Conflict Title */
+            conflict_title?: string | null;
+            /** Description */
+            description?: string;
+            /** Effects */
+            effects?: string[];
             /** Fact Id */
             fact_id?: string | null;
+            /** Fact Page */
+            fact_page?: string;
             /** Fact Text */
             fact_text?: string | null;
             /**
@@ -1684,6 +1698,8 @@ export interface components {
             id: string;
             /** Op */
             op: string;
+            /** Picks */
+            picks?: components["schemas"]["PickEffectsView"][];
             /**
              * Reason
              * @default
@@ -1704,6 +1720,12 @@ export interface components {
              * @default false
              */
             undone: boolean;
+            /** Undone At */
+            undone_at?: string;
+            /** Undone Source */
+            undone_source?: string;
+            /** Value Name */
+            value_name?: string;
         } & {
             [key: string]: unknown;
         };
@@ -1790,6 +1812,13 @@ export interface components {
         /** ChatMessageView */
         ChatMessageView: {
             ask?: components["schemas"]["AskView"] | null;
+            /** At */
+            at?: string;
+            /** Conflict Ids */
+            conflict_ids?: string[];
+            /** Id */
+            id?: string;
+            planning?: components["schemas"]["PlanningView"] | null;
             report?: components["schemas"]["ReportView"] | null;
             /** Role */
             role: string;
@@ -1798,6 +1827,8 @@ export interface components {
              * @default
              */
             text: string;
+            /** Tools */
+            tools?: components["schemas"]["ToolStepView"][];
         } & {
             [key: string]: unknown;
         };
@@ -1837,6 +1868,8 @@ export interface components {
              * @default false
              */
             affects_bid: boolean;
+            /** Agreement */
+            agreement?: string;
             /** Category */
             category: string;
             /** Check */
@@ -1848,6 +1881,8 @@ export interface components {
              * @default []
              */
             citations: components["schemas"]["CitationView"][];
+            /** Conflicts */
+            conflicts?: string[];
             /**
              * Deleted
              * @default false
@@ -1904,16 +1939,28 @@ export interface components {
              * @default
              */
             origin: string;
+            original?: components["schemas"]["FactOriginalView"] | null;
+            /** Playbook */
+            playbook?: string;
             /**
              * Post Award
              * @default false
              */
             post_award: boolean;
+            /** Problems */
+            problems?: string[];
+            /** Relations */
+            relations?: components["schemas"]["RelationView"][];
+            /** Replaced By */
+            replaced_by?: string;
+            resolution?: components["schemas"]["FactResolutionView"] | null;
             /**
              * Split
              * @default false
              */
             split: boolean;
+            /** Stale */
+            stale?: string;
             /**
              * Status
              * @default valid
@@ -1924,6 +1971,8 @@ export interface components {
             /** Value */
             value?: string | null;
             value_now?: components["schemas"]["ValueNowView"] | null;
+            /** Votes */
+            votes?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -1980,6 +2029,10 @@ export interface components {
              * @default
              */
             section: string;
+            /** Side */
+            side?: string;
+            /** Speaker */
+            speaker?: string;
             /**
              * Text
              * @default
@@ -2031,6 +2084,24 @@ export interface components {
             reason: string;
             /** Why */
             why: string;
+        };
+        /**
+         * ConflictAnswerView
+         * @description An answer to a conflict: the option picked (none for the customer's own words), its label, the words and when.
+         */
+        ConflictAnswerView: {
+            /** At */
+            at: string;
+            /** Label */
+            label: string;
+            /** Option */
+            option: number | null;
+            /** Options */
+            options?: number[];
+            /** Text */
+            text: string;
+        } & {
+            [key: string]: unknown;
         };
         /**
          * ConflictCardView
@@ -2122,10 +2193,7 @@ export interface components {
         };
         /** ConflictView */
         ConflictView: {
-            /** Asked */
-            asked?: {
-                [key: string]: unknown;
-            } | null;
+            asked?: components["schemas"]["ConflictAnswerView"] | null;
             /**
              * Cards
              * @default []
@@ -2171,10 +2239,7 @@ export interface components {
              * @default
              */
             question: string;
-            /** Resolution */
-            resolution?: {
-                [key: string]: unknown;
-            } | null;
+            resolution?: components["schemas"]["ConflictAnswerView"] | null;
             run?: components["schemas"]["ConflictRunView"] | null;
             /**
              * Sources
@@ -2206,6 +2271,44 @@ export interface components {
             /** Unclear */
             unclear: number;
         };
+        /**
+         * DevCardRow
+         * @description An Overview card's last run.
+         */
+        DevCardRow: {
+            /** Card */
+            card: string;
+            /** Cost Usd */
+            cost_usd: number;
+            /** Error */
+            error: string;
+            /** Reason */
+            reason: string;
+            /** Written At */
+            written_at: string;
+        };
+        /**
+         * DevDocumentRow
+         * @description What one document's reading used: its calls and tokens, and what they cost at the model's price.
+         */
+        DevDocumentRow: {
+            /** Calls */
+            calls: number;
+            /** Cost Usd */
+            cost_usd: number | null;
+            /** Doc Id */
+            doc_id: string;
+            /** Input Tokens */
+            input_tokens: number;
+            /** No */
+            no: number;
+            /** Output Tokens */
+            output_tokens: number;
+            /** Report */
+            report: {
+                [key: string]: unknown;
+            };
+        };
         /** DevReport */
         DevReport: {
             /** Build */
@@ -2213,15 +2316,11 @@ export interface components {
                 [key: string]: unknown;
             } | null;
             /** Cards */
-            cards: {
-                [key: string]: unknown;
-            }[];
+            cards: components["schemas"]["DevCardRow"][];
             /** Cards Cost Usd */
             cards_cost_usd: number;
             /** Documents */
-            documents: {
-                [key: string]: unknown;
-            }[];
+            documents: components["schemas"]["DevDocumentRow"][];
             /** Model */
             model: string;
             /** Problems */
@@ -2433,6 +2532,20 @@ export interface components {
             /** Total */
             total: number;
         };
+        /**
+         * FactOriginalView
+         * @description What an edited fact said before: only the fields that changed.
+         */
+        FactOriginalView: {
+            /** Category */
+            category?: string | null;
+            /** Flags */
+            flags?: string[] | null;
+            /** Note */
+            note?: string | null;
+            /** Text */
+            text?: string | null;
+        };
         /** FactPatch */
         FactPatch: {
             /** Category */
@@ -2446,6 +2559,20 @@ export interface components {
             /** Text */
             text?: string | null;
         };
+        /**
+         * FactResolutionView
+         * @description The answer that settled a contradiction inside one document, on the fact it chose.
+         */
+        FactResolutionView: {
+            /** At */
+            at: string;
+            /** Conflict Id */
+            conflict_id: string;
+            /** Label */
+            label: string;
+            /** Text */
+            text: string;
+        };
         /** FactView */
         FactView: {
             /**
@@ -2453,6 +2580,8 @@ export interface components {
              * @default false
              */
             affects_bid: boolean;
+            /** Agreement */
+            agreement?: string;
             /** Category */
             category: string;
             /**
@@ -2460,6 +2589,8 @@ export interface components {
              * @default []
              */
             citations: components["schemas"]["CitationView"][];
+            /** Conflicts */
+            conflicts?: string[];
             /**
              * Deleted
              * @default false
@@ -2516,16 +2647,28 @@ export interface components {
              * @default
              */
             origin: string;
+            original?: components["schemas"]["FactOriginalView"] | null;
+            /** Playbook */
+            playbook?: string;
             /**
              * Post Award
              * @default false
              */
             post_award: boolean;
+            /** Problems */
+            problems?: string[];
+            /** Relations */
+            relations?: components["schemas"]["RelationView"][];
+            /** Replaced By */
+            replaced_by?: string;
+            resolution?: components["schemas"]["FactResolutionView"] | null;
             /**
              * Split
              * @default false
              */
             split: boolean;
+            /** Stale */
+            stale?: string;
             /**
              * Status
              * @default valid
@@ -2536,6 +2679,8 @@ export interface components {
             /** Value */
             value?: string | null;
             value_now?: components["schemas"]["ValueNowView"] | null;
+            /** Votes */
+            votes?: string[];
         } & {
             [key: string]: unknown;
         };
@@ -2558,11 +2703,18 @@ export interface components {
          */
         HomeMessageView: {
             ask?: components["schemas"]["AskView"] | null;
+            /** At */
+            at?: string;
+            /** Conflict Ids */
+            conflict_ids?: string[];
             /**
              * Context
              * @default []
              */
             context: string[];
+            /** Id */
+            id?: string;
+            planning?: components["schemas"]["PlanningView"] | null;
             report?: components["schemas"]["ReportView"] | null;
             /** Role */
             role: string;
@@ -2571,6 +2723,8 @@ export interface components {
              * @default
              */
             text: string;
+            /** Tools */
+            tools?: components["schemas"]["ToolStepView"][];
         } & {
             [key: string]: unknown;
         };
@@ -2825,6 +2979,20 @@ export interface components {
              * @default
              */
             text: string;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * OtherValueView
+         * @description A value of the key that does not stand, with the facts that state it and why it does not.
+         */
+        OtherValueView: {
+            /** Fact Ids */
+            fact_ids: string[];
+            /** Value */
+            value: string;
+            /** Why */
+            why: string;
         } & {
             [key: string]: unknown;
         };
@@ -3270,6 +3438,18 @@ export interface components {
             };
             counts: components["schemas"]["CountsView"];
         };
+        /**
+         * PickEffectsView
+         * @description One option an answer picked, with what picking it changed.
+         */
+        PickEffectsView: {
+            /** Effects */
+            effects: string[];
+            /** Label */
+            label: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** PictureLineView */
         PictureLineView: {
             /** Id */
@@ -3316,12 +3496,28 @@ export interface components {
             /** Pictures */
             pictures: components["schemas"]["PictureView"][];
         };
+        /** PlanChangeView */
+        PlanChangeView: {
+            /** Id */
+            id: string;
+            /** Op */
+            op: string;
+        } & {
+            [key: string]: unknown;
+        };
         /** PlanIn */
         PlanIn: {
             /** Model */
             model?: string | null;
             /** Votes */
             votes?: number | null;
+        };
+        /** PlanStepView */
+        PlanStepView: {
+            /** Done */
+            done: boolean;
+            /** Step */
+            step: string;
         };
         /** PlanView */
         PlanView: {
@@ -3338,6 +3534,24 @@ export interface components {
             }[];
             /** Total Calls */
             total_calls: number;
+        };
+        /**
+         * PlanningView
+         * @description The plan a reply carries (`chat/plan.py` `Route.record`): only what it recorded is sent.
+         */
+        PlanningView: {
+            /** Assumed */
+            assumed?: string;
+            /** Changes */
+            changes?: components["schemas"]["PlanChangeView"][];
+            /** Findings */
+            findings?: string;
+            /** Status */
+            status?: string;
+            /** Steps */
+            steps?: components["schemas"]["PlanStepView"][];
+        } & {
+            [key: string]: unknown;
         };
         /** PlaybookView */
         PlaybookView: {
@@ -3446,6 +3660,31 @@ export interface components {
             /** Relation Id */
             relation_id?: string | null;
         };
+        /** RelationEndView */
+        RelationEndView: {
+            /** Doc Id */
+            doc_id: string;
+            /** Fact Id */
+            fact_id: string;
+            /** Unit */
+            unit: string;
+        };
+        /**
+         * RelationView
+         * @description A link between two statements, recorded on the facts at both ends (`bid/ladder.py`).
+         */
+        RelationView: {
+            from: components["schemas"]["RelationEndView"];
+            /** Id */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Rejected */
+            rejected?: boolean;
+            to: components["schemas"]["RelationEndView"];
+        } & {
+            [key: string]: unknown;
+        };
         /**
          * ReportView
          * @description What the chat changed in this reply (the Changes page's rows) and what its plan listed but did not change.
@@ -3466,6 +3705,23 @@ export interface components {
             session: {
                 [key: string]: unknown;
             } | null;
+        };
+        /**
+         * SessionRowView
+         * @description One chat session as the list shows it.
+         */
+        SessionRowView: {
+            /** Current */
+            current: boolean;
+            /** Run */
+            run: string;
+            /** Session Id */
+            session_id: string;
+            /** Started */
+            started: string;
+            totals: components["schemas"]["TotalsView"];
+            /** Turns */
+            turns: number;
         };
         /** SessionsDeleted */
         SessionsDeleted: {
@@ -3612,12 +3868,33 @@ export interface components {
              */
             role: string | null;
         };
+        /** TimelineRowView */
+        TimelineRowView: {
+            /** Date */
+            date: string;
+            /** Doc No */
+            doc_no: number;
+            /** Fact Id */
+            fact_id: string;
+            /** Internal */
+            internal: boolean;
+            /** Label */
+            label: string;
+            /** Page */
+            page: string;
+            /** Replaced */
+            replaced: boolean;
+            /** Stated Label */
+            stated_label: string;
+            /** Text */
+            text: string;
+            /** Time */
+            time: string;
+        };
         /** TimelineView */
         TimelineView: {
             /** Rows */
-            rows: {
-                [key: string]: unknown;
-            }[];
+            rows: components["schemas"]["TimelineRowView"][];
         };
         /**
          * TimingGroup
@@ -3638,6 +3915,42 @@ export interface components {
             share: number | null;
             /** Usd */
             usd: number;
+        };
+        /**
+         * ToolStepView
+         * @description A tool the reply ran: its name, the line shown for it, whether it worked, and what it was given and returned.
+         */
+        ToolStepView: {
+            /** Args */
+            args?: {
+                [key: string]: unknown;
+            } | null;
+            /** Label */
+            label: string;
+            /** Name */
+            name: string;
+            /** Ok */
+            ok: boolean;
+            /** Summary */
+            summary?: string | null;
+        } & {
+            [key: string]: unknown;
+        };
+        /**
+         * TotalsView
+         * @description What a session's turns used, summed: the counts and seconds the turns logged (a total no turn logged is left out).
+         */
+        TotalsView: {
+            /** Llm Calls */
+            llm_calls?: number;
+            /** Llm Seconds */
+            llm_seconds?: number;
+            /** Seconds */
+            seconds?: number;
+            /** Tool Calls */
+            tool_calls?: number;
+        } & {
+            [key: string]: unknown;
         };
         /** TurnTiming */
         TurnTiming: {
@@ -3698,9 +4011,7 @@ export interface components {
             /** Key */
             key: string;
             /** Other */
-            other: {
-                [key: string]: unknown;
-            }[];
+            other: components["schemas"]["OtherValueView"][];
             /** Reason */
             reason: string;
             /** Review */
@@ -4614,9 +4925,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    }[];
+                    "application/json": components["schemas"]["SessionRowView"][];
                 };
             };
             /** @description Refused: the reason is in `detail` */
