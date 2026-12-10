@@ -19,7 +19,7 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
-## Status: stages 0 to 3 complete; stages 4 and 5 not started (2026-12-09)
+## Status: stages 0 to 3 complete; stage 4 built except 4.10, 4.11, 4.16; stage 5 not started (2026-12-10)
 
 The owner parked the plan after most of stage 2, then asked for all of stage 2 plus Part G. Nothing is in progress.
 
@@ -32,7 +32,9 @@ Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 
 - Stage 3: all of it (3.1 to 3.10; `9808678` to the commit of step 3.10).
 
-Not started: stages 4 and 5; the "After the owner answers" steps.
+- Stage 4: 4.1 to 4.9 and 4.12 to 4.15, on the branch `worktree-plan-stage-4` (see "Still to do").
+
+Not started: 4.10, 4.11, 4.16; stage 5; the "After the owner answers" steps.
 
 Stage 3 as built, where it differs from Part D:
 
@@ -84,15 +86,37 @@ Owed to the owner:
 
 ## Still to do (2026-12-10)
 
-The "Done" column in the build order marks each finished step: 44 done, 27 left.
+The "Done" column in the build order marks each finished step: 57 done, 14 left.
 
-- Stage 4, 16 steps (none started): 4.1 to 4.15 can go ahead; 4.16 waits for the owner (D4).
+Stage 4 was built on the branch `worktree-plan-stage-4` (a worktree), so the chat work on main was not disturbed. The
+branch has main merged in and is green (3,316 tests, mypy, ruff on src and tests). It is not on main until it is merged.
+
+- Stage 4, 3 steps left: 4.10 and 4.11 edit chat files another session is changing (`chat/guards.py`, `chat/turn.py`,
+  `chat/headless.py`, `outline/gather.py`): build them when that work has landed. 4.16 waits for the owner (D4).
 - Stage 5, 4 steps (docs): after stage 4, because 5.1 counts the tests and 5.3 follows all code steps.
 - After the owner answers, 7 steps (6.1 to 6.7): each waits on a decision (D2, D3, D16, D21, D22) or on the other
   session's files.
 - Owed to the owner: the list just above (prompt wording, Part G unmeasured, `u_` facts in cards, the Matrix page
   refusal, `home-chat.spec.ts`, `Wire.sparse`, no live run).
-- Never checked by hand: the real app on 8765 with stages 0 to 3 in it.
+- Never checked by hand: the real app on 8765 with stages 0 to 4 in it.
+
+Stage 4 as built, where it differs from the parts:
+
+- 4.2: each architecture rule is one test over all files, so the suite went from 4,760 test ids to 3,252 with the
+  same rules. 4.7's name check is one test too, with an empty allow-list.
+- 4.3: `tests/homekit.py` was not moved (only the chat tests use it). The `tests/support` package is still step 6.7.
+- 4.7: no prompt or model-facing string named a test bid; only comments, docstrings and argparse help were reworded.
+- 4.9: `eval outline` has no `--json` option. `evals/outline/durham.yaml` expects 17 prescribed parts and the local
+  stored outline has 13: the key needs a person's update before it can score.
+- 4.12: `new_runs_copy` copies with `dirs_exist_ok`; `tests/structure/test_structure.py` read the old layout and was
+  re-pointed. The old recordings and `tests/golden/test_old_matches.py` stay (step 6.2).
+- 4.13: `domain/stored_fact.py` describes `facts.json` only. Team-added (`u_`) facts live in the ledger log and are not
+  in it. Its test needs Python 3.12 or later (`typing.TypedDict` with pydantic); `requires-python` says 3.11.
+- 4.14: the langchain client in `llm/decisions.py` is still untested.
+- 4.15: `eval cards` and `eval home` have cases for one stored bid only; the second bid is not in the local store, so
+  there is no held-out file yet. No model has been called. Neither eval measures Part G's new-fact call.
+- `uv run ruff check` over the whole repo reports 8 old findings in `docs/mocks` and `examples`; `src` and `tests` are
+  clean.
 
 ## Where an item is
 
@@ -228,21 +252,21 @@ Steps run top to bottom. "Needs" lists steps that must be in first. A step marke
 
 | Step | Item | Part | Needs | Size | Done |
 | --- | --- | --- | --- | --- | --- |
-| 4.1 | H2, H5 two low-value tests dropped | F | | S | |
-| 4.2 | H3 + H4 architecture rules scan once and report all breaches in one test | F | | S | |
-| 4.3 | H7 kits live with their folder; matrix and team kits | F | | M | |
-| 4.4 | H8 one `make_ledger` | F | 4.3 | S | |
-| 4.5 | H9 API tests check the route; ledger rules tested once | F | 4.3 | S | |
-| 4.6 | 26-Also a: standard keys to `domain/keys.py` | E | 2.11 if approved | S | |
-| 4.7 | 32 no test-bid names in code; check over every prompt and source file | E | | S | |
-| 4.8 | 35 dead widget library removed | E | | S | |
-| 4.9 | 34 `eval matrix`, `eval outline`; broken trial scripts removed | E | 4.7 | M | |
+| 4.1 | H2, H5 two low-value tests dropped | F | | S | | yes |
+| 4.2 | H3 + H4 architecture rules scan once and report all breaches in one test | F | | S | | yes |
+| 4.3 | H7 kits live with their folder; matrix and team kits | F | | M | | yes |
+| 4.4 | H8 one `make_ledger` | F | 4.3 | S | | yes |
+| 4.5 | H9 API tests check the route; ledger rules tested once | F | 4.3 | S | | yes |
+| 4.6 | 26-Also a: standard keys to `domain/keys.py` | E | 2.11 if approved | S | | yes |
+| 4.7 | 32 no test-bid names in code; check over every prompt and source file | E | | S | | yes |
+| 4.8 | 35 dead widget library removed | E | | S | | yes |
+| 4.9 | 34 `eval matrix`, `eval outline`; broken trial scripts removed | E | 4.7 | M | | yes |
 | 4.10 | 22 record and internal playbooks from the header | B | 1.7, 2.7 | S | |
 | 4.11 | 21a one builder for the chat prefix | B | 1.5, 1.7 | S | |
-| 4.12 | 38 steps 2 to 5: wire body, judge request, IDs pinned without the recording; Durham fixture in the current layout | F | 4.3 | M | |
-| 4.13 | 25 first step: the stored fact's shape written down and checked | F | 4.12 | S | |
-| 4.14 | 43 coverage gaps (fingerprint, Word pictures, in-turn log, CLI) | E | 1.11 | M | |
-| 4.15 | 43 `eval cards` then `eval home`, built and tested offline | B | 1.6, 4.9 | M | |
+| 4.12 | 38 steps 2 to 5: wire body, judge request, IDs pinned without the recording; Durham fixture in the current layout | F | 4.3 | M | | yes |
+| 4.13 | 25 first step: the stored fact's shape written down and checked | F | 4.12 | S | | yes |
+| 4.14 | 43 coverage gaps (fingerprint, Word pictures, in-turn log, CLI) | E | 1.11 | M | | yes |
+| 4.15 | 43 `eval cards` then `eval home`, built and tested offline | B | 1.6, 4.9 | M | | yes |
 | 4.16 | 11 tool descriptions name only offered tools. OWNER (mechanism and wording) | B | 0.6 | M | |
 
 ### Stage 5: docs
