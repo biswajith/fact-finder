@@ -2,7 +2,7 @@
 replaced it means for the answer, and those lookups run before the planner goes on (DECISIONS 9.28).
 
 The planner runs without reasoning (9.6). Told in its prompt to read the winning fact and look up what it points to, it read
-the fact and planned at once (4 of 5 runs on Caldera): the rule "contacting other employees may disqualify you" never led it
+the fact and planned at once (4 of 5 runs on a test bid): the rule "contacting other employees may disqualify you" never led it
 to ask who the one allowed contact is. Like the breakdown (9.32), one call with reasoning and no tools writes the questions,
 which run as one search added to the planner's conversation with a note; the planner still decides what answers the question.
 

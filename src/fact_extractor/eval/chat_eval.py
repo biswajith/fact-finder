@@ -1,6 +1,6 @@
 """Run chat cases against a bid and score what came out.
 
-A cases file (YAML, see evals/chat/durham.yaml) lists customer messages with what should be true when
+A cases file (YAML, see evals/chat/<bid>.yaml) lists customer messages with what should be true when
 the conversation ends: which facts were edited, deleted or added, which conflicts were resolved,
 whether the agent had to ask first, what the last reply must say (`answer`) and must not say (`not_answer`), which tools it
 must call (`calls`) and must not call (`no_calls`), which kind of chart (line, bar or gantt) it must draw, how the compliance matrix's rows ended

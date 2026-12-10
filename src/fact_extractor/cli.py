@@ -710,7 +710,7 @@ def _eval_stability_args(p: argparse.ArgumentParser) -> None:
 
 
 def _eval_chat_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("cases", help="the cases file, YAML (evals/chat/durham.yaml)")
+    p.add_argument("cases", help="the cases file, YAML (evals/chat/<bid>.yaml)")
     _store_arg(p)
     p.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
     p.add_argument("--repeat", type=int, default=1, help="run each case this many times")
@@ -720,7 +720,7 @@ def _eval_chat_args(p: argparse.ArgumentParser) -> None:
 
 
 def _eval_conflicts_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("cases", help="the cases file, YAML (evals/conflicts/durham.yaml)")
+    p.add_argument("cases", help="the cases file, YAML (evals/conflicts/<bid>.yaml)")
     _store_arg(p)
     p.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
     p.add_argument("--out", default=None, help="folder for results.json and report.txt")
@@ -728,7 +728,7 @@ def _eval_conflicts_args(p: argparse.ArgumentParser) -> None:
 
 
 def _eval_search_args(p: argparse.ArgumentParser) -> None:
-    p.add_argument("gold", help="the gold file, YAML (evals/search/durham.yaml)")
+    p.add_argument("gold", help="the gold file, YAML (evals/search/<bid>.yaml)")
     _store_arg(p)
     p.add_argument("--weight", type=float, default=2.0, help="what a rank by meaning counts against a word rank in `rich`")
     p.add_argument("--top", type=int, default=30, help="facts by meaning per question in `rich`")

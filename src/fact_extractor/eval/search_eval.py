@@ -1,6 +1,6 @@
 """Where the facts a question's answer needs land in the chat's search results (no answer is written, no model chat call).
 
-A gold file (YAML, evals/search/durham.yaml) lists questions, each with the facts a correct answer needs, named as in the chat
+A gold file (YAML, evals/search/<bid>.yaml) lists questions, each with the facts a correct answer needs, named as in the chat
 eval: `{doc: 3, text: "piece of the fact's text"}`, which must match exactly one fact. For every question the raw question is
 the single query (no breakdown call, no filters) and the whole ranked list is kept, so a needed fact's rank is where the chat
 would show it. Variants:

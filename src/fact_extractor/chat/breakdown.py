@@ -2,7 +2,7 @@
 
 The planner runs without reasoning (9.6) and turned the question's own words into searches. Asked the three-year contract
 value, it searched "three year contract value" and never looked for the yearly figure the total is computed from, so it
-missed "The target ARR is $168,000." on Caldera even with the search by meaning (9.31: it ranks 13th for the question, 1st
+missed "The target ARR is $168,000." on a test bid even with the search by meaning (9.31: it ranks 13th for the question, 1st
 for "What is our target ARR for this opportunity?").
 
 One call with reasoning and no tools (9.6 forbids only both together) writes the questions whose answers the bid would have

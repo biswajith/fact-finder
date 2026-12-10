@@ -1,15 +1,12 @@
-"""Card definitions and their prompt files: the shipped set, the kinds, and that no prompt names a test bid."""
+"""Card definitions and their prompt files: the shipped set, the kinds."""
 
 from __future__ import annotations
 
-import re
 from importlib import resources
 
 import pytest
 
 from fact_extractor.summaries import card_defs as D
-
-TEST_NAMES = ("durham", "ulster", "caldera", "info-tech", "oracle", "springfield")  # the test bids, their buyers, their notes' firm
 
 
 def test_the_eight_system_cards_keep_the_old_section_keys() -> None:
@@ -41,9 +38,3 @@ def test_there_is_a_prompt_file_for_every_prompt_card_and_no_other() -> None:
     folder = resources.files("fact_extractor.summaries").joinpath("prompts/cards")
     files = sorted(p.name.removesuffix(".md") for p in folder.iterdir() if p.name.endswith(".md"))
     assert files == sorted(c.id for c in D.SHIPPED if c.prompt)
-
-
-def test_no_card_prompt_names_a_test_bid_or_its_buyer() -> None:
-    for card in D.SHIPPED:
-        for name in TEST_NAMES:
-            assert not re.search(name, card.prompt, re.I), f"the {card.id} prompt names {name}"

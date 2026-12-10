@@ -4,7 +4,7 @@
 - `content_terms`: the words of a unit for matching units of different documents (RELATE): numbers
   such as `3.15` stay whole, stop words and one-character tokens go.
 - `search_terms`: the terms of the chat's search: Unicode-folded, dashes and apostrophes ignored,
-  plurals folded, and every pair of adjacent words also joined ("Info-Tech" gives info, tech, infotech).
+  plurals folded, and every pair of adjacent words also joined ("Acme-Tech" gives acme, tech, acmetech).
   The ranking of the chat's search depends on this exactly; do not change it without re-measuring.
 - `stems`: the chat's check that a message names a key's own words: letters only, the first five letters of a long
   word, the plural `s` off a short one, and no word that names no particular value.
@@ -48,8 +48,8 @@ def fold(word: str) -> str:
 
 def search_terms(text: str) -> set[str]:
     """Search terms of a text: its words, plus every adjacent pair of words joined, so that
-    'Info-Tech', 'info tech' and 'INFO TECH' all give info, tech and infotech, and a query
-    'infotech' matches them. Case, dashes, curly quotes and apostrophes do not matter."""
+    'Acme-Tech', 'acme tech' and 'ACME TECH' all give acme, tech and acmetech, and a query
+    'acmetech' matches them. Case, dashes, curly quotes and apostrophes do not matter."""
     text = unicodedata.normalize("NFKC", text).lower().translate(_DASHES).translate(_APOSTROPHES)
     found = _UNICODE_WORD.findall(text)
     terms = {fold(w) for w in found}

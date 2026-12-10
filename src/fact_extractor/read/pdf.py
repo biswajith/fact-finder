@@ -232,7 +232,7 @@ def _cells(t: RawTable) -> list[list[str]]:
     """The text of every cell, row by row, built from the words on the page.
 
     The table finder's own text joins a cell's characters with no regard for the gaps between words,
-    so many PDFs come out as "TheproponentmustbeanOracleapproved". The words split on those gaps. A word
+    so many PDFs come out as "Thebiddermustbecertified". The words split on those gaps. A word
     belongs to the cell that holds its centre. Falls back to the finder's text when no cell holds a word.
     """
     if not t.rows:

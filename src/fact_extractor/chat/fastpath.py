@@ -1,7 +1,7 @@
 """A plan answered from its lookups: one step, the answer, written by compose at once (DECISIONS 9.26).
 
 A read-only question used to pay for carrying its plan out: a loop call that read again the facts planning had read, one
-that only ticked the steps, and a draft that compose replaced (about 4 s of a 14 s Caldera turn). When the planner says the
+that only ticked the steps, and a draft that compose replaced (about 4 s of a 14 s turn on a test bid). When the planner says the
 message only asks for information and its lookups hold the answer (`answer_only`, a closed answer), code checks the rest
 and, only when every check holds, has compose write the answer straight after the plan is shown:
 
@@ -27,7 +27,7 @@ from .ctx import Proposal
 
 _FACT_ID = re.compile(r"\bf_[0-9a-f]{10}\b")
 _NAMED_ID = re.compile(r"\bf_[0-9A-Za-z]+\b")
-CARRY_MAX = 40  # facts handed over to the next message: Caldera's dates turn read about 40
+CARRY_MAX = 40  # facts handed over to the next message: a dates turn on a test bid read about 40
 
 
 def _rows(result: Json) -> Iterator[Rec]:

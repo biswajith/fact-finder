@@ -126,7 +126,7 @@ def ambiguous_key(values: Sequence[Rec], key: str, said: str) -> list[Rec]:
 
 
 # Attributes that are a date in the bid. A key with one of them can be confused with every other key with one of them: the customer
-# says "the date" or "the deadline" and each of proposal.due, award.date, go-live.date, contract.start fits (Caldera, 2026-12-05: the
+# says "the date" or "the deadline" and each of proposal.due, award.date, go-live.date, contract.start fits (a test bid, 2026-12-05: the
 # chat took "the buyer moved the date to January 2" for proposal.due). Same-attribute siblings alone would miss this, as the
 # attributes differ (due, date, start).
 DATE_ATTRIBUTES = frozenset({"date", "due", "deadline", "start", "end", "expiry", "expires", "open", "close", "closing", "opening"})

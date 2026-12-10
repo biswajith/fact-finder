@@ -6,7 +6,7 @@ status of each call, and the call log. No call raises: a call that fails gives a
   the provider's cache before the rest are sent. Then up to `max_parallel` calls run at once.
 - Coverage: a call says which units it must answer. An answer that covers fewer is asked once more, and the
   fuller answer is kept; still short, the call is `incomplete`. A call that only lacks its END line is not
-  asked again (two statement calls did that on Durham, and the second answer was the same).
+  asked again (two statement calls did that on a test bid, and the second answer was the same).
 - Rate limits and errors are retried by `llm.retry`, the one retry policy.
 """
 

@@ -1,6 +1,6 @@
 """Run conflict answers through the real conflict-decision path and check what they did to the bid (F10, DECISIONS 9.54).
 
-A cases file (YAML, see evals/conflicts/durham.yaml) lists answers a customer gives to a conflict: the options picked
+A cases file (YAML, see evals/conflicts/<bid>.yaml) lists answers a customer gives to a conflict: the options picked
 (`picks`, indexes into the conflict's options, may be empty) and own words (`text`), optionally taken back afterwards
 (`take_back`). The conflict and the facts a case looks at are named by ID, so a file is for one stored bid. Every case runs
 on its own copy of the bid (`chat_eval.copy_bid`: no corrections, so every conflict starts open), through the path the
