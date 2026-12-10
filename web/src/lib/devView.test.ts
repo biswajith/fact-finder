@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { LogEvent, ReportDoc } from '../api/blobs';
 import type { SessionRow, TimingGroup } from '../api/types';
 import type { TurnRow } from './devView';
-import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, faultName, faultKinds, faultCounts, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent } from './devView';
+import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, faultName, faultKinds, faultCounts, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent, parallelWords, callState } from './devView';
 
 const event = (e: Partial<LogEvent> & { event: string }): LogEvent => ({ seq: 1, at: '', ...e });
 const session = (id: string, current = false): SessionRow => ({ session_id: id, started: '2026-11-25T14:51:49Z', run: '', turns: 1, current, faults: {}, totals: { llm_calls: 1, llm_seconds: 0, tool_calls: 0, seconds: 0 } });
@@ -107,6 +107,21 @@ describe('a session in numbers', () => {
     expect([cachedShare(89579, 138752), cachedShare(0, 0)]).toEqual(['65%', '0%']);
   });
 
+  it('tells a real failure from an empty draft that a later call replaced (real session s_cab25a508376, call 61 of the turn "update it please")', () => {
+    // as logged: round 3 of the loop, 3 characters, no tool, no model, no tokens: the stream was closed at its first piece and compose wrote the reply
+    const draft = event({ seq: 61, event: 'llm_call', turn_id: 't1', purpose: 'loop', round: 3, messages: 16, text_chars: 3, seconds: 0.688, call_state: 'replaced' });
+    const failed = event({ seq: 9, event: 'llm_call', turn_id: 't1', purpose: 'compose', messages: 8, error: 'TimeoutError: x', call_state: 'failed' });
+    expect([callState(draft), callState(failed), callState(event({ event: 'llm_call', model: 'm' })), callState(event({ event: 'llm_call' }))]).toEqual(['replaced', 'failed', '', 'failed']);
+    expect(eventWords(draft, 'A draft answer')).toBe('A draft answer: draft, replaced by a later call · 16 messages sent');
+    expect(stepCost(draft)).toBe('0.7 s · replaced');
+    expect(stepFailed(draft)).toBe(false);
+    expect(stepFailed(failed)).toBe(true);
+    const turn = turnsOf([event({ event: 'user_message', turn_id: 't1', text: 'update it please' }), draft, event({ seq: 62, event: 'llm_call', turn_id: 't1', purpose: 'compose', model: 'm' })])[0];
+    expect([turn.llm_calls, turn.failed_llm]).toEqual([2, 0]);
+    expect(failureWords(turn)).toBe('');
+    expect(turnsOf([failed])[0].failed_llm).toBe(1);
+  });
+
   it('says what each step took and which failed', () => {
     const call = event({ event: 'llm_call', model: 'm', seconds: 1.1, input_tokens: 6064, cached_tokens: 3000, output_tokens: 47, cost_usd: 0.0006 });
     expect(stepCost(call)).toBe('1.1 s · 6k in (49% cached) · 47 out · $0.0006');
@@ -119,7 +134,7 @@ describe('a session in numbers', () => {
   });
 });
 
-const group = (g: string, label: string, seconds: number, share: number | null = null): TimingGroup => ({ group: g, label, about: '', calls: 1, seconds, share, usd: 0 });
+const group = (g: string, label: string, seconds: number, share: number | null = null, parallel = false): TimingGroup => ({ group: g, label, about: '', calls: 1, seconds, share, usd: 0, parallel });
 // The Caldera turn "What are the key dates?" (14.2 s)
 const caldera = [group('breakdown', 'Splitting the question', 5.2, 5.2 / 14.2), group('explore: lookups', 'Looking things up', 1.3), group('explore: propose', 'Writing the plan', 2.5),
   group('loop: tick only', 'Only ticking steps off', 1.1), group('compose', 'Writing the answer', 2.7), group('tools', 'Tools', 1.3), group('judge', 'Reading the reply to a plan', 0)];
@@ -152,5 +167,31 @@ describe('where the time went', () => {
     expect(worthKnowing({ ...none, from_lookups: 1, drafts: 2, tick_only: 1, refused: [{ reason: 'propose_plan: no changes listed', count: 3 }] })).toEqual([
       '1 of 4 questions were answered from the lookups alone.', '2 draft answers were written and then replaced.', '1 round only ticked steps off.',
       '3 plan calls were refused: propose_plan: no changes listed (3).']);
+  });
+});
+
+describe('a turn whose tool made many calls at once (real session s_cab25a508376, the first outline build: 190.3 s)', () => {
+  // As the server groups it: the stages of the turn itself, and the outline's calls made inside the one `outline` tool (181.8 s). Added up,
+  // those calls come to 560 s: that was 295% of the turn, and the "first words at 12.5 min".
+  const turn = [group('breakdown', 'Splitting the question', 2.3, 2.3 / 190.3), group('explore: propose', 'Writing the plan', 1.9, 1.9 / 190.3),
+    group('loop: tools', 'Carrying out the plan', 0.9, 0.9 / 190.3), group('loop: tick only', 'Only ticking steps off', 0.9, 0.9 / 190.3),
+    group('loop: draft', 'A draft answer', 0.7, 0.7 / 190.3), group('compose', 'Writing the answer', 1.3, 1.3 / 190.3), group('tools', 'Tools', 182.4, 182.4 / 190.3),
+    group('outline_plan', 'outline_plan', 263.9, null, true), group('outline_review', 'outline_review', 109.9, null, true), group('outline_place', 'outline_place', 99.4, null, true)];
+
+  it('makes the bar and the shares from the turn\'s own stages: they fill the turn once, not three times', () => {
+    const pieces = barPieces(turn);
+    expect(pieces.map((p) => p.group)).not.toContain('outline_plan');
+    expect(pieces.reduce((t, p) => t + p.seconds, 0)).toBeCloseTo(190.4, 1);
+    expect(pieces.reduce((t, p) => t + p.width, 0)).toBeCloseTo(1);
+    expect(turn.filter((g) => !g.parallel).reduce((t, g) => t + (g.share ?? 0), 0)).toBeLessThanOrEqual(1.001);
+    expect(turn.filter((g) => g.parallel).every((g) => g.share === null)).toBe(true);
+  });
+
+  it('names the biggest stage of the turn, not the calls added up, and says the added-up calls ran in parallel', () => {
+    expect(biggestFirst(turn).map((g) => g.group).slice(0, 2)).toEqual(['tools', 'breakdown']);
+    expect(biggestFirst(turn).map((g) => g.group).slice(-3)).toEqual(['outline_plan', 'outline_review', 'outline_place']);
+    expect(mostWords(turn, 190.0)).toBe('Most of the time: Tools, 3.0 min (96%). The first words showed at 3.2 min.');
+    expect(parallelWords(turn)).toBe('Calls in parallel inside tools, seconds added up: outline_plan 4.4 min, outline_review 1.8 min, outline_place 1.7 min.');
+    expect(parallelWords(caldera)).toBe('');
   });
 });

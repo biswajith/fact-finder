@@ -599,6 +599,8 @@ async def test_a_held_round_stops_at_its_first_text_piece_and_compose_writes_the
     assert "Zq1" not in str(model.calls[2]["messages"])  # compose is not shown the cut reply
     cut = [e for e in events_of(ws) if e["event"] == "llm_call"][1]
     assert cut["purpose"] == "loop" and cut["text_chars"] == len("Zq1 ")
+    assert cut["cut"] is True and "model" not in cut  # closed before the model's token count came: logged as cut, not left to look like a failed call
+    assert "cut" not in [e for e in events_of(ws) if e["event"] == "llm_call"][0]
 
 
 async def test_a_round_that_starts_with_a_tool_call_is_not_cut(ws, svc):

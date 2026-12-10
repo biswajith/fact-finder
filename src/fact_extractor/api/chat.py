@@ -13,9 +13,10 @@ from ..chat import timing
 from ..chat.ask import Choice, ConflictChoice, OutlineChoice, conflict_clash, find_choice
 from ..chat.calendars import stored_calendar
 from ..chat.charts import stored_chart
+from ..chat.faults import call_states
 from ..chat.tools_outline import clicked
 from ..chat.ics import ics_name, to_ics
-from ..domain.records import Rec, text
+from ..domain.records import Rec, number, text
 from .deps import BidDep, Config, LedgerDep, Svc, being_read
 from ..ledger import BadRequest, Ledger, NotFound
 from ..summaries.table import csv_name, stored_table, table_csv
@@ -52,7 +53,9 @@ async def get_session(bid: BidDep, session_id: str) -> SessionDetail:
     store = ChatStore(bid)
     events = store.events(session_id)  # not found when there is no such session
     meta = next((s for s in store.sessions() if s["session_id"] == session_id), None)
-    return SessionDetail(session=blob(meta) if meta is not None else None, events=[blob(e) for e in events])
+    states = call_states(events)  # a model call no model answered: "failed", or "replaced" (a draft a later call replaced; chat/faults.py)
+    shown = [{**blob(e), "call_state": states[number(e, "seq")]} if e.get("event") == "llm_call" and number(e, "seq") in states else blob(e) for e in events]
+    return SessionDetail(session=blob(meta) if meta is not None else None, events=shown)
 
 
 def _timing(t: timing.Timing, per_turn: list[TurnTiming]) -> ChatTiming:

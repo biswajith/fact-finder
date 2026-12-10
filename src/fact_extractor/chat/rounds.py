@@ -97,6 +97,7 @@ async def _stream_round(s: TurnState, r: Round, specs: list[ToolSpec]) -> AsyncI
                 r.draft.append(item)
             elif item.strip() and _cuts(s, r):
                 r.cut = True
+                plan.extra["cut"] = True  # the call's log line says so: closed here, it gets no token count and no `model`
                 return
 
 

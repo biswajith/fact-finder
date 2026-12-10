@@ -1273,8 +1273,9 @@ class TimingGroup(Wire):
     about: str
     calls: int
     seconds: float
-    share: float | None  # of the turns' seconds (calls run in parallel can add up to more than all of it); None with no time
+    share: float | None  # of the turns' seconds; None with no time, and for `parallel` groups
     usd: float
+    parallel: bool  # calls made inside a tool, often at the same time: `seconds` adds them up and is already inside the tools' time
 
 
 class RefusedCount(Wire):
