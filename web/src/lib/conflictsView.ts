@@ -50,10 +50,8 @@ export function originCounts(list: Conflict[], status: StatusFilter): Record<str
 export function answerOf(c: Pick<Conflict, 'resolution'>): string {
   const r = c.resolution;
   if (!r) return 'your choice';
-  const label = typeof r.label === 'string' ? r.label : '';
-  const text = typeof r.text === 'string' ? r.text : '';
-  if (r.option === null || r.option === undefined) return text || label || 'your own answer';
-  return label || text || 'your choice';
+  if (r.option === null) return r.text || r.label || 'your own answer';
+  return r.label || r.text || 'your choice';
 }
 
 /** The words that open a conflict card: what the checker found, or (with nothing found) what this kind of conflict is. */

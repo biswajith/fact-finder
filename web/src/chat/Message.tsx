@@ -54,4 +54,4 @@ export function Message({ bid, m, waiting, asking, onMore }: { bid: string; m: S
   );
 }
 
-export const shownOf = (m: ChatMessage): Shown => ({ role: m.role, text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning, report: m.report, ask: m.ask });
+export const shownOf = (m: ChatMessage): Shown => ({ role: m.role === 'user' ? 'user' : 'assistant', text: m.text, tools: m.tools ?? [], conflictIds: m.conflict_ids ?? [], planning: m.planning, report: m.report, ask: m.ask });

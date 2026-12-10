@@ -24,7 +24,7 @@ export function NeedsAnswer() {
             <button type="button" className={styles.row} aria-expanded={shown === c.id} onClick={() => setShown(shown === c.id ? null : c.id)}>
               <span className={styles.title}>{c.title}</span>
               <Chip tone="info">{originLabel(c.origin)}</Chip>
-              {askedTag(c) && <Chip tone="warn" title={String(c.asked?.text ?? '')}>{askedTag(c)}</Chip>}
+              {askedTag(c) && <Chip tone="warn" title={c.asked?.text ?? ''}>{askedTag(c)}</Chip>}
             </button>
             {shown === c.id && <div className={styles.ask}><ConflictAsk bid={bid.bid_id} c={c} labels={labels} link /></div>}
           </li>

@@ -103,13 +103,13 @@ export function workLabel(plan: PlanShown, tools: ToolStep[], streaming = false)
 }
 
 /** The plans that were approved and then carried out: their answer's line shows the plan, so the proposal is not shown again. */
-export function carriedOutPlans(messages: { id: string; role: string; planning?: Planning | null }[]): Set<string> {
+export function carriedOutPlans(messages: { id?: string; role: string; planning?: Planning | null }[]): Set<string> {
   const out = new Set<string>();
   let proposal: string | null = null;
   for (const m of messages) {
     if (m.role !== 'assistant') continue;
     if (proposal && m.planning?.status === 'approved') out.add(proposal);
-    proposal = m.planning?.status === 'awaiting_approval' ? m.id : null;
+    proposal = m.planning?.status === 'awaiting_approval' ? m.id ?? null : null;
   }
   return out;
 }

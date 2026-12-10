@@ -86,7 +86,7 @@ function Head({ c }: { c: Conflict }) {
     <header className={styles.head}>
       <Chip tone="info" title={c.meaning}>{originLabel(c.origin)}</Chip>
       <StatusChip status={isOpen(c) ? 'open' : 'resolved'} />
-      {tag && <Chip tone="warn" title={String(c.asked?.text ?? '')}>{tag}</Chip>}
+      {tag && <Chip tone="warn" title={c.asked?.text ?? ''}>{tag}</Chip>}
     </header>
   );
 }

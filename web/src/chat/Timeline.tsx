@@ -1,5 +1,5 @@
 import { useTimeline } from '../api/overviewQueries';
-import type { TimelineRow } from '../api/blobs';
+import type { TimelineRow } from '../api/types';
 import { CiteChip } from './CiteChip';
 import styles from './Markdown.module.css';
 

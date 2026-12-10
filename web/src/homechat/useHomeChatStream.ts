@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { homeChatKey, streamHomeChat, type HomeMessage } from '../api/homeChatQueries';
+import { homeChatKey, streamHomeChat } from '../api/homeChatQueries';
+import type { HomeMessage } from '../api/types';
 import type { ChatMessage } from '../lib/chatEvents';
 import { appendTurn, applyEvent, startPending, type Pending } from '../lib/chatStream';
 import type { HomeStep } from '../lib/homeChatView';
@@ -28,7 +29,7 @@ export function useHomeChatStream() {
     try {
       await streamHomeChat(message, context, (e) => {
         turn = applyEvent(turn, e);
-        if (e.type === 'tool') steps = [...steps, { name: e.name, label: e.label, ok: e.ok, bid: (e as { bid?: string }).bid }];
+        if (e.type === 'tool') steps = [...steps, { name: e.name, label: e.label, ok: e.ok, bid: e.bid }];
         if (e.type === 'done') final = e.message;
         show();
       }, ac.signal);
@@ -40,7 +41,7 @@ export function useHomeChatStream() {
     const now = new Date().toISOString();
     qc.setQueryData<HomeMessage[]>(homeChatKey, (old) => {
       const before = old ?? [];
-      return [...before, ...appendTurn([], turn, final, now).map((m): HomeMessage => ({ ...m, context: (m as Partial<HomeMessage>).context ?? context }))];
+      return [...before, ...appendTurn([], turn, final, now).map((m): HomeMessage => ({ ...m, context }))];
     });
     setError(turn.error);
     setPending(null);

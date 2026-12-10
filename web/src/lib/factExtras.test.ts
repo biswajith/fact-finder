@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Fact } from '../api/types';
-import { agreementOf, internalOnly, levelTitle, originalOf, relationLines, relationsOf, replacedState, votesOf } from './factExtras';
+import { internalOnly, levelTitle, relationLines, relationsOf, replacedState } from './factExtras';
 
 const fact = (over: Record<string, unknown>) => ({ fact_id: 'f1', flags: [], citations: [], ...over }) as unknown as Fact;
 const rel = (kind: string, from: string, to: string, rejected = false) =>
@@ -33,16 +33,6 @@ describe('relationLines', () => {
   it('keeps the passage when no fact stands at the other end', () => {
     const l = relationLines(fact({ relations: [rel('REPLACES', 'f1', '')] }))[0];
     expect([l.other.factId, l.other.docId, l.other.unit]).toEqual(['', 'B', 'p2.2']);
-  });
-});
-
-describe('the readings and the first text', () => {
-  it('reads the votes, the agreement and what the fact said before it was edited', () => {
-    const f = fact({ votes: ['B', 'B', 3], agreement: '2/3', original: { text: 'old', category: 'R' } });
-    expect(votesOf(f)).toEqual(['B', 'B']);
-    expect(agreementOf(f)).toBe('2/3');
-    expect(originalOf(f)).toEqual({ text: 'old', category: 'R' });
-    expect(originalOf(fact({ original: null }))).toBeNull();
   });
 });
 

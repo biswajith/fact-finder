@@ -63,7 +63,7 @@ export function ChatLog() {
           <Column key="secs" align="end">Time</Column>
         </TableHeader>
         <TableBody items={list}>
-          {(s) => <Row key={s.session_id}><Cell>{sessionStart(s)}</Cell><Cell>{s.turns}</Cell><Cell>{s.totals.llm_calls}</Cell><Cell>{s.totals.tool_calls}</Cell><Cell>{secondsWords(s.totals.seconds)}</Cell></Row>}
+          {(s) => <Row key={s.session_id}><Cell>{sessionStart(s)}</Cell><Cell>{s.turns}</Cell><Cell>{s.totals.llm_calls ?? 0}</Cell><Cell>{s.totals.tool_calls ?? 0}</Cell><Cell>{secondsWords(s.totals.seconds ?? 0)}</Cell></Row>}
         </TableBody>
       </TableView>
       <div className={styles.tools}>

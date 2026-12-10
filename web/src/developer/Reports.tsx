@@ -1,6 +1,7 @@
 import { Cell, Column, Row, TableBody, TableHeader, TableView } from '@adobe/react-spectrum';
 import { useReport } from '../api/devQueries';
-import type { CardCost, Report } from '../api/blobs';
+import type { Report } from '../api/blobs';
+import type { CardCost } from '../api/types';
 import { docLabels, labelOf } from '../lib/factsView';
 import { reasonText } from '../lib/cardsView';
 import { dollars, num, readingCost, secondsWords, tokenTotals } from '../lib/devView';

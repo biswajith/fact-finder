@@ -1,3 +1,4 @@
+import type { Change } from '../api/types';
 import { CATEGORY_NAMES } from './categories';
 
 export interface DiffPart { text: string; kind: 'same' | 'del' | 'ins' }
@@ -98,15 +99,13 @@ export interface ChangeDetails {
   valueName: string;
 }
 
-/** What a change's record says beyond the fields the schema names: the fields before it, a conflict's title and choice, a
- * value's words, the fact's page, who undid it and when, and what a choice changed. */
-export function detailsOf(c: Record<string, unknown>): ChangeDetails {
-  const before = c.before && typeof c.before === 'object' && !Array.isArray(c.before) ? (c.before as Record<string, unknown>) : {};
+/** What a change's record says beyond its plain fields: the fields before it, a conflict's title and choice, a value's words, the
+ * fact's page, who undid it and when, and what a choice changed. */
+export function detailsOf(c: Change): ChangeDetails {
   return {
-    before, conflictTitle: str(c.conflict_title), choice: str(c.choice), description: str(c.description), page: str(c.fact_page),
-    undoneBy: c.undone_source ? whoMade(str(c.undone_source)) : '', undoneAt: str(c.undone_at),
-    effects: Array.isArray(c.effects) ? c.effects.filter((x): x is string => typeof x === 'string') : [],
-    valueName: str(c.value_name),
+    before: c.before ?? {}, conflictTitle: c.conflict_title ?? '', choice: c.choice ?? '', description: c.description ?? '', page: c.fact_page ?? '',
+    undoneBy: c.undone_source ? whoMade(c.undone_source) : '', undoneAt: c.undone_at ?? '',
+    effects: c.effects ?? [], valueName: c.value_name ?? '',
   };
 }
 

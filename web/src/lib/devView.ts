@@ -1,6 +1,6 @@
 // The Developer page's numbers and words: the run report, the costs and the events of a chat session.
-import type { LogEvent, ReportDoc, SessionRow } from '../api/blobs';
-import type { ChatTiming, TimingGroup } from '../api/types';
+import type { LogEvent, ReportDoc } from '../api/blobs';
+import type { ChatTiming, SessionRow, TimingGroup } from '../api/types';
 import { chartColours } from './chartView';
 
 export const num = (x: number): string => x.toLocaleString('en-GB');

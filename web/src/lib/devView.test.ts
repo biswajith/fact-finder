@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import type { LogEvent, ReportDoc, SessionRow } from '../api/blobs';
-import type { TimingGroup } from '../api/types';
+import type { LogEvent, ReportDoc } from '../api/blobs';
+import type { SessionRow, TimingGroup } from '../api/types';
 import type { TurnRow } from './devView';
 import { defaultSession, eventName, eventWords, num, secondsWords, sessionStart, tokenTotals, turnsOf, sessionTotals, cachedShare, tokensShort, stepCost, stepFailed, failureWords, barPieces, barLabel, mostWords, biggestFirst, worthKnowing, stageColour, percent } from './devView';
 

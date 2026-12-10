@@ -1,5 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import type { Change } from '../api/types';
 import { canUndo, correctionWords, detailsOf, docCounts, docOf, dueAction, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
+
+const change = (over: Partial<Change>): Change => ({ id: 'c1', op: 'edit', at: '', source: '', reason: '', fields: {}, undone: false, undoable: true, ...over });
 
 describe('wordDiff', () => {
   it('marks only the words that changed', () => {
@@ -48,14 +51,14 @@ describe('what a change shows', () => {
     expect(canUndo({ undone: false, op: 'undo' })).toBe(false);
   });
 
-  it('reads the details a change record carries beyond its named fields', () => {
-    expect(detailsOf({ before: { text: 'old' }, conflict_title: 'Two dates', choice: 'Page 3', description: 'Set a to b' }))
+  it('reads the details a change record carries beyond its plain fields, and defaults what it leaves out', () => {
+    expect(detailsOf(change({ before: { text: 'old' }, conflict_title: 'Two dates', choice: 'Page 3', description: 'Set a to b' })))
       .toEqual({ before: { text: 'old' }, conflictTitle: 'Two dates', choice: 'Page 3', description: 'Set a to b', page: '', undoneBy: '', undoneAt: '', effects: [], valueName: '' });
-    expect(detailsOf({ before: 'x' })).toEqual({ before: {}, conflictTitle: '', choice: '', description: '', page: '', undoneBy: '', undoneAt: '', effects: [], valueName: '' });
-    expect(detailsOf({ fact_page: '8', undone_source: 'chat', undone_at: '2026-11-25T14:51:48Z' }))
+    expect(detailsOf(change({}))).toEqual({ before: {}, conflictTitle: '', choice: '', description: '', page: '', undoneBy: '', undoneAt: '', effects: [], valueName: '' });
+    expect(detailsOf(change({ fact_page: '8', undone_source: 'chat', undone_at: '2026-11-25T14:51:48Z' })))
       .toMatchObject({ page: '8', undoneBy: 'The chat', undoneAt: '2026-11-25T14:51:48Z' });
-    expect(detailsOf({ effects: ['Deleted \u201cx\u201d', 3] }).effects).toEqual(['Deleted \u201cx\u201d']);
-    expect(detailsOf({ value_name: 'Contract: Term' }).valueName).toBe('Contract: Term');
+    expect(detailsOf(change({ effects: ['Deleted \u201cx\u201d'] })).effects).toEqual(['Deleted \u201cx\u201d']);
+    expect(detailsOf(change({ value_name: 'Contract: Term' })).valueName).toBe('Contract: Term');
   });
 
   it('gives a time as day, month and clock, and nothing for a bad one', () => {
@@ -115,7 +118,7 @@ describe('an Overview change', () => {
     expect(canUndo({ undone: true, op: 'overview' })).toBe(false);
   });
   it('takes its words from the description the server wrote', () => {
-    expect(detailsOf({ description: "Overview: card 'Insurance levels' added" }).description).toBe("Overview: card 'Insurance levels' added");
+    expect(detailsOf(change({ description: "Overview: card 'Insurance levels' added" })).description).toBe("Overview: card 'Insurance levels' added");
   });
 });
 

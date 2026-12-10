@@ -2,7 +2,7 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useFact, useRejectRelation } from '../api/factQueries';
 import type { Fact } from '../api/types';
-import { agreementOf, conflictIdsOf, playbookOf, relationLines, votesOf, type RelationLine } from '../lib/factExtras';
+import { relationLines, type RelationLine } from '../lib/factExtras';
 import { labelOf, pageChoices } from '../lib/factsView';
 import { Chip } from '../ui/Chip';
 import { CitationLine } from '../ui/CitationLine';
@@ -22,7 +22,7 @@ interface Ctx { bid: string; fact: Fact; labels: Map<number, string>; pdfs: Set<
 
 /** The quoted words the fact rests on, the document it was read from, and the cited page when the document has one. */
 export function Sources({ bid, fact, labels, pdfs }: Omit<Ctx, 'hrefFor'>) {
-  const playbook = playbookOf(fact);
+  const playbook = fact.playbook ?? '';
   const choices = pageChoices(fact.citations, pdfs, labels);
   return (
     <>
@@ -42,8 +42,8 @@ export function Sources({ bid, fact, labels, pdfs }: Omit<Ctx, 'hrefFor'>) {
 }
 
 export function Reading({ fact }: { fact: Fact }) {
-  const agreement = agreementOf(fact);
-  const votes = votesOf(fact);
+  const agreement = fact.agreement ?? '';
+  const votes = fact.votes ?? [];
   return (
     <>
       <h3 className={styles.h}>How sure the reading is</h3>
@@ -84,7 +84,7 @@ export function Elsewhere(ctx: Ctx) {
 }
 
 export function OpenConflicts({ bid, fact }: { bid: string; fact: Fact }) {
-  const ids = conflictIdsOf(fact);
+  const ids = fact.conflicts ?? [];
   if (!ids.length) return null;
   return (
     <>

@@ -1,18 +1,18 @@
 // What the Developer page reads: the run report and the chat log.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { asEvents, asReport, asSessions } from './blobs';
+import { eventsOf, readReport } from './blobs';
 import { getJson, writeJson } from './http';
 import { keys } from './queries';
-import type { ChatTiming, SessionDeleted } from './types';
+import type { ChatTiming, DevReport, SessionDeleted, SessionDetail, SessionRow } from './types';
 
-export const useReport = (bid: string) => useQuery({ queryKey: keys.report(bid), queryFn: async () => asReport(await getJson(`/bids/${bid}/report`)) });
+export const useReport = (bid: string) => useQuery({ queryKey: keys.report(bid), queryFn: async () => readReport(await getJson<DevReport>(`/bids/${bid}/report`)) });
 
-export const useSessions = (bid: string) => useQuery({ queryKey: keys.sessions(bid), queryFn: async () => asSessions(await getJson(`/bids/${bid}/chat/sessions`)) });
+export const useSessions = (bid: string) => useQuery({ queryKey: keys.sessions(bid), queryFn: () => getJson<SessionRow[]>(`/bids/${bid}/chat/sessions`) });
 
 export const useSession = (bid: string, sessionId: string) =>
   useQuery({
     queryKey: keys.session(bid, sessionId), enabled: sessionId !== '',
-    queryFn: async () => asEvents(await getJson(`/bids/${bid}/chat/sessions/${encodeURIComponent(sessionId)}`)),
+    queryFn: async () => eventsOf(await getJson<SessionDetail>(`/bids/${bid}/chat/sessions/${encodeURIComponent(sessionId)}`)),
   });
 
 /** Where the chat's time went: one session with its turns, or the bid's sessions combined when no id is given. */

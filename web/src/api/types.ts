@@ -25,6 +25,7 @@ export type Conflict = S['ConflictView'];
 
 export type Fact = S['FactView'];
 export type CheckedFact = S['CheckedFactView'];
+export type RelationEndView = S['RelationEndView'];
 export type Citation = S['CitationView'];
 export type Picture = S['PictureView'];
 export type Pictures = S['PicturesView'];
@@ -71,3 +72,12 @@ export type MatrixRow = S['MatrixRowView'];
 export type MatrixBlock = S['MatrixBlockView'];
 export type MatrixPlace = S['MatrixPlaceView'];
 export type MatrixDecision = S['MatrixDecisionIn'];
+
+export type HomeMessage = S['HomeMessageView'];
+export type Timeline = S['TimelineView'];
+export type DevReport = S['DevReport'];
+export type SessionDetail = S['SessionDetail'];
+export type TimelineRow = S['TimelineRowView'];
+export type SessionRow = S['SessionRowView'];
+export type Totals = S['TotalsView'];
+export type CardCost = S['DevCardRow'];

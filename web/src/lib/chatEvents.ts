@@ -1,25 +1,12 @@
 // The events of a chat message's stream (server-sent events). The stream is not in the OpenAPI schema, so its shape is here.
 import type { components } from '../api.gen';
 
-export interface ToolStep {
-  name: string;
-  label: string;
-  ok: boolean;
-  /** Logged with stored chats only: the tool's arguments and a short result. */
-  args?: Record<string, unknown>;
-  summary?: string;
-}
+export type ToolStep = components['schemas']['ToolStepView'];
 
-export interface PlanStepState { step: string; done: boolean }
+export type PlanStepState = components['schemas']['PlanStepView'];
 
 /** How a turn was planned: the steps, what the plan assumed, and the facts it would change. `awaiting_approval` is a plan that waits for a yes. */
-export interface Planning {
-  status?: string;
-  steps?: PlanStepState[];
-  findings?: string;
-  assumed?: string;
-  changes?: { op: string; id: string }[];
-}
+export type Planning = components['schemas']['PlanningView'];
 
 /** What the chat changed in a reply, and what its plan listed but did not change (made by the server, never the model). */
 export type Report = components['schemas']['ReportView'];
@@ -39,21 +26,11 @@ export type ConflictChoice = components['schemas']['ConflictChoiceIn'];
 /** What a click on a card sends with its message: the card's own choice, an outline question's, or clashing picks of a conflict. Only one. */
 export type Pick = { choice: Choice } | { outline_choice: OutlineChoice } | { conflict_choice: ConflictChoice };
 
-export interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  at: string;
-  text: string;
-  tools?: ToolStep[];
-  conflict_ids?: string[];
-  planning?: Planning | null;
-  report?: Report | null;
-  ask?: Ask | null;
-}
+export type ChatMessage = components['schemas']['ChatMessageView'];
 
 export type ChatEvent =
   | { type: 'text'; delta: string }
-  | ({ type: 'tool' } & ToolStep)
+  | ({ type: 'tool'; bid?: string } & ToolStep)
   | { type: 'progress'; name: string; text: string }
   /** A step of the outline being built (lib/outlineBuild.ts); `event.kind` picks its shape, an unknown kind is ignored. */
   | { type: 'outline_build'; name: string; event: { kind: string } }

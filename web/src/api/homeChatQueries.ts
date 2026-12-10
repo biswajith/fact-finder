@@ -1,17 +1,13 @@
 // The chat of the Bids page: its stored messages, clearing it, and sending a message (a stream of events, the bid chat's shapes).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import type { components } from '../api.gen';
+import type { HomeMessage } from './types';
 import { getJson, openStream, writeJson } from './http';
-import type { ChatEvent, ChatMessage } from '../lib/chatEvents';
+import type { ChatEvent } from '../lib/chatEvents';
 import { readEventStream } from '../lib/sse';
-
-/** A message of the Bids-page chat: the bid chat's, with the bids (their IDs) it was asked about. As with the bid chat, the generated view is read as `ChatMessage` (its events carry more than the schema lists). */
-export type HomeMessage = ChatMessage & { context: components['schemas']['HomeMessageView']['context'] };
-const asHomeChat = (v: components['schemas']['HomeMessageView'][]): HomeMessage[] => v as unknown as HomeMessage[];
 
 export const homeChatKey = ['home-chat'] as const;
 
-export const useHomeMessages = () => useQuery({ queryKey: homeChatKey, queryFn: async () => asHomeChat(await getJson<components['schemas']['HomeMessageView'][]>('/chat')) });
+export const useHomeMessages = () => useQuery({ queryKey: homeChatKey, queryFn: () => getJson<HomeMessage[]>('/chat') });
 
 export function useClearHomeChat() {
   const qc = useQueryClient();

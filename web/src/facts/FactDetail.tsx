@@ -4,7 +4,7 @@ import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
 import { Link } from 'react-router';
 import { useDeleteFact, useFact, useFactDocuments, usePatchFact, useRestoreFact } from '../api/factQueries';
 import type { Fact } from '../api/types';
-import { originalOf, problemsOf, replacedState, resolutionOf, staleOf } from '../lib/factExtras';
+import { replacedState } from '../lib/factExtras';
 import { wordDiff } from '../lib/changesView';
 import { patchOf, type FactFormValues } from '../lib/factPatch';
 import { categoryName } from '../lib/factsView';
@@ -27,9 +27,9 @@ function Replaced({ fact, hrefFor }: { fact: Fact; hrefFor: (id: string) => stri
 }
 
 function Alerts({ fact, hrefFor }: { fact: Fact; hrefFor: (id: string) => string }) {
-  const problems = problemsOf(fact);
-  const stale = staleOf(fact);
-  const decided = resolutionOf(fact);
+  const problems = fact.problems ?? [];
+  const stale = fact.stale ?? '';
+  const decided = fact.resolution?.text ?? '';
   return (
     <>
       <Replaced fact={fact} hrefFor={hrefFor} />
@@ -89,7 +89,7 @@ function KeyValue({ bid, fact }: { bid: string; fact: Fact }) {
 }
 
 function Text({ bid, fact }: { bid: string; fact: Fact }) {
-  const before = originalOf(fact)?.text;
+  const before = fact.original?.text ?? undefined;
   return (
     <>
       <p className={`${styles.text} ${fact.deleted ? styles.gone : ''}`}>{fact.text}</p>

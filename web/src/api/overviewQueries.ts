@@ -1,11 +1,10 @@
 // What the Overview reads: the counts for one view of the facts, and dates for the chat's timelines.
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { asTimeline } from './blobs';
 import { arrangementKey } from './arrangementQueries';
 import { getJson, writeJson } from './http';
 import { keys } from './queries';
 import { toBody, type Layout } from '../lib/overviewLayout';
-import type { Overview } from './types';
+import type { Overview, Timeline } from './types';
 
 export const useOverview = (bid: string, view: string) =>
   useQuery({ queryKey: keys.overview(bid, view), queryFn: () => getJson<Overview>(`/bids/${bid}/overview?view=${encodeURIComponent(view)}`) });
@@ -14,7 +13,7 @@ export const useOverview = (bid: string, view: string) =>
 export const useTimeline = (bid: string, factIds: string[]) =>
   useQuery({
     queryKey: keys.timeline(bid, factIds.join(',')), enabled: factIds.length > 0,
-    queryFn: async () => asTimeline(await getJson(`/bids/${bid}/timeline?fact_ids=${factIds.join(',')}`)),
+    queryFn: async () => (await getJson<Timeline>(`/bids/${bid}/timeline?fact_ids=${factIds.join(',')}`)).rows,
   });
 
 /** How the bid's Overview is laid out; a bid with no layout of its own gets the default (`saved` is false). */

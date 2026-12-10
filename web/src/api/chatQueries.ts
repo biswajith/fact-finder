@@ -1,14 +1,13 @@
 // The chat of a bid: its stored messages, clearing it, and sending a message (a stream of events).
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { asChat } from './blobs';
 import type { Calendar } from './blobs';
 import { getJson, openStream, writeJson } from './http';
 import { isGone, keys } from './queries';
-import type { ChatEvent, Pick } from '../lib/chatEvents';
+import type { ChatEvent, ChatMessage, Pick } from '../lib/chatEvents';
 import type { Chart, OutlineOut, Writeup, WrittenTable } from './types';
 import { readEventStream } from '../lib/sse';
 
-export const useChat = (bid: string) => useQuery({ queryKey: keys.chat(bid), queryFn: async () => asChat(await getJson(`/bids/${bid}/chat`)) });
+export const useChat = (bid: string) => useQuery({ queryKey: keys.chat(bid), queryFn: () => getJson<ChatMessage[]>(`/bids/${bid}/chat`) });
 
 export function useClearChat(bid: string) {
   const qc = useQueryClient();

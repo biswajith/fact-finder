@@ -59,7 +59,7 @@ export function ValueRow({ v, bid, labels }: { v: Value; bid: string; labels: Ma
       <Source v={v} bid={bid} labels={labels} />
       <div className={styles.others}>
         {v.other.length === 0 ? <span className={styles.dim}>None</span> : v.other.map((o, i) => (
-          <span key={i} className={styles.other}><span>{String(o.value)}</span> <Chip tone={worthALook(o.why) ? 'warn' : 'neutral'}>{whyWords(o.why)}</Chip></span>
+          <span key={i} className={styles.other}><span>{o.value}</span> <Chip tone={worthALook(o.why) ? 'warn' : 'neutral'}>{whyWords(o.why)}</Chip></span>
         ))}
       </div>
       <div className={styles.act}><SetValueButton v={v} bid={bid} /></div>

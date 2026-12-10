@@ -6,7 +6,7 @@ import { useConflicts } from '../api/conflictQueries';
 import { useFactHref } from '../facts/useFactHref';
 import { isReplaced, labelOf, pageText } from '../lib/factsView';
 import { isOpen } from '../lib/conflictsView';
-import { internalOnly, staleOf } from '../lib/factExtras';
+import { internalOnly } from '../lib/factExtras';
 import { Chip } from '../ui/Chip';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import { docLabels } from '../lib/factsView';
@@ -15,12 +15,12 @@ import { PictureCard, TableFigure } from '../ui/Exhibits';
 import styles from './Markdown.module.css';
 
 /** Why the quoted wording may not be the last word: replaced by a later document, or out of date. */
-const warningOf = (f: Fact): string => (isReplaced(f) ? 'This fact was replaced by a later document.' : staleOf(f) && `Check: ${staleOf(f)}`);
+const warningOf = (f: Fact): string => (isReplaced(f) ? 'This fact was replaced by a later document.' : f.stale ? `Check: ${f.stale}` : '');
 
 function Quotes({ f }: { f: Fact }) {
   const quoted = f.citations.filter((c) => c.text.trim());
   if (quoted.length === 0) return <>{f.text}</>;
-  return <>{quoted.map((c, i) => <Fragment key={`${c.doc_no}${c.id}${i}`}>{i > 0 && ' '}{c.speaker ? <span>{String(c.speaker)}: </span> : null}<mark>{c.text}</mark></Fragment>)}</>;
+  return <>{quoted.map((c, i) => <Fragment key={`${c.doc_no}${c.id}${i}`}>{i > 0 && ' '}{c.speaker ? <span>{c.speaker}: </span> : null}<mark>{c.text}</mark></Fragment>)}</>;
 }
 
 /** The wording a fact rests on, from its stored citations (never typed by the model), with a link to open the fact. */
