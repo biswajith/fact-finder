@@ -1,17 +1,13 @@
 """The compliance matrix routes: draft with a scripted model, the team's decisions and their undo, the workbook.
-Offline. The bid is the one the matrix tests read (tests/bid/test_matrix.py)."""
+Offline. The bid is the one the matrix tests read (tests/matrixkit.py)."""
 
-import sys
 import threading
-from pathlib import Path
 
 from apikit import client, make_services, settings_for
+from matrixkit import read_bid
 
 from fact_extractor.api.app import create_app
 from fact_extractor.chat.holder import ModelHolder
-
-sys.path.insert(0, str(Path(__file__).parents[1] / "bid"))
-from test_matrix import read_bid  # noqa: E402
 
 
 async def test_the_routes_draft_decide_undo_and_export(tmp_path):

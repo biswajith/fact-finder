@@ -1,8 +1,6 @@
 """The compliance matrix in the chat: reading it, placing, answering and excluding rows, and a plan that lists the rows
 it changes. Offline: the bid is the one the matrix tests read and draft with a scripted model (tests/bid/test_matrix.py)."""
 
-import sys
-from pathlib import Path
 
 import pytest
 from chatkit import use
@@ -17,8 +15,7 @@ from fact_extractor.ledger import BadRequest, Ledger
 from fact_extractor.matrix import MatrixService
 from fact_extractor.chat.holder import ModelHolder
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "bid"))
-from test_matrix import read_bid  # noqa: E402
+from matrixkit import read_bid
 
 
 @pytest.fixture

@@ -1,15 +1,12 @@
 """Team corrections against documents through the API (DECISIONS 7.5): the value under review with its conflict, the value's
 history with who, when, why and the document that retired it, and the Changes feed's document row that lists the
-corrections it met. The bids are built offline from stored results (tests/ledger/test_team_corrections.py)."""
+corrections it met. The bids are built offline from stored results (tests/teamkit.py)."""
 
-import sys
-from pathlib import Path
 
 import pytest
 from apikit import client, create_app, make_services, settings_for
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "ledger"))
-from test_team_corrections import LATER, REASON, RFP, TEAM_AT, Kit, addendum, award, said  # noqa: E402
+from teamkit import LATER, REASON, RFP, TEAM_AT, Kit, addendum, award, said
 
 ADDED = "2026-12-05T09:29:34Z"
 

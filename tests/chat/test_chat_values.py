@@ -1,8 +1,6 @@
 """The chat's value tools: get_values reads the current value of a key with where it comes from, set_value changes it and tells
 the model what it left behind (DECISIONS 8.3). No model is called."""
 
-import sys
-from pathlib import Path
 
 import pytest
 from chatkit import ctx_of, make_ledger, summaries, use
@@ -14,8 +12,7 @@ from fact_extractor.chat.errors import ToolError
 from fact_extractor.chat.tools_read import NEEDS_REVIEW_NOTE, SEVERAL_NOTE, UNDER_REVIEW_NOTE, UNDER_REVIEW_NOTE_RESTRICTED
 from fact_extractor.chat.tools_write import KEPT_NOTE, OPEN_CONFLICT_NOTE, RECORDS_NOTE
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "ledger"))
-from test_team_corrections import LATER, REASON, award  # noqa: E402
+from teamkit import LATER, REASON, award
 
 
 def keyed(fid, key, value, level=1, **kw):

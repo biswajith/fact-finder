@@ -3,7 +3,7 @@
 import json
 
 import pytest
-from bid.bidkit import pdf
+from bidkit import pdf
 from conftest import ScriptedClient
 
 from fact_extractor import cli

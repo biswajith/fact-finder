@@ -5,7 +5,7 @@ import json
 import os
 
 import pytest
-from bid.bidkit import NOTES, label_handler, pdf
+from bidkit import NOTES, label_handler, pdf
 from conftest import ScriptedClient
 from ledger_kit import MORE, make_bid
 
@@ -92,7 +92,7 @@ def test_bid_add_says_who_suggested_the_type(tmp_path, capsys, monkeypatch):
 
 
 def test_a_call_gets_its_sides_from_the_command_line(tmp_path, capsys, monkeypatch):
-    from bid.bidkit import CALL, add_call, new_bid
+    from bidkit import CALL, add_call, new_bid
 
     import asyncio
 

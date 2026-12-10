@@ -1,8 +1,6 @@
 """The chat eval's matrix checks: naming a row, and scoring what a conversation did to the rows. Offline: the bid is the
-one the matrix tests read and draft with a scripted model (tests/bid/test_matrix.py)."""
+one the matrix tests read and draft with a scripted model (tests/matrixkit.py)."""
 
-import sys
-from pathlib import Path
 
 import pytest
 
@@ -13,8 +11,7 @@ from fact_extractor.llm import Scripted
 from fact_extractor.matrix import MatrixService
 from fact_extractor.matrix.decide import all_rows, decide
 
-sys.path.insert(0, str(Path(__file__).parents[1] / "bid"))
-from test_matrix import read_bid  # noqa: E402
+from matrixkit import read_bid
 
 
 @pytest.fixture
