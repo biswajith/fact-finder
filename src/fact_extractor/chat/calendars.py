@@ -2,7 +2,7 @@
 
 The model names each event and the one fact that states its date. Code reads the date and the time from that fact, the way the
 timeline does (`ledger.listing`): from the current value when the bid team changed the fact's keyed value and it names a date,
-else from the fact's own text. The model gives a date only to say which one a fact that names several means. An event is kept
+else from the fact's own text. The model gives a date only to say which one a fact that names several means: the first day of that date or span of days. An event is kept
 only when its fact names that date and every figure of its name is in the fact; anything else is dropped and said why.
 
 An event a fact gives only as a time after another ("30 days after the preceding event") names that event and the offset. The
@@ -19,11 +19,11 @@ from datetime import date, datetime, timezone
 
 from ..domain.records import Rec, page_labels, sub, text
 from ..domain.types import Json
-from ..ledger.listing import when
+from ..ledger.listing import label, span_label
 from ..store import read_json_or, write_json
 from ..store.layout import BidPaths
 from ..summaries.check import readable, sources_of
-from ..text import dates, missing_values
+from ..text import Span, dates, missing_values, spans, when
 from .args import CalendarArgs, CalendarEventArgs
 from .errors import ToolError
 from .offsets import OFFSET_NEEDED, TIME_AFTER, cannot_count, later, number_text, offset_text, whole
@@ -37,30 +37,38 @@ def _stated(fact: Rec) -> str:
     return now if dates(now) else text(fact, "text")
 
 
-def _day(e: CalendarEventArgs, named: list[str]) -> tuple[str, str]:
-    """The date of the event among the dates its fact names, or why there is none."""
+def _named(found: list[Span]) -> str:
+    """The spans a fact names, as the model can give them: "2026-03-09 to 2026-03-13, 2026-03-20, the week of 2026-03-23"."""
+    return ", ".join(f"the week of {s.start}" if s.week else f"{s.start} to {s.end}" if s.end else s.start for s in found)
+
+
+def _span(e: CalendarEventArgs, found: list[Span]) -> tuple[Span | None, str]:
+    """The span of the event among the spans its fact names (date is the first day of the one meant), or why there is none."""
     if e.date is None:
-        return (named[0], "") if len(named) == 1 else ("", f"its fact names {len(named)} dates ({', '.join(named)}); give date to say which")
+        return (found[0], "") if len(found) == 1 else (None, f"its fact names {len(found)} dates or spans ({_named(found)}); give date, the first day of the one meant")
     try:
         date.fromisoformat(e.date)
     except ValueError:
-        return "", f"date {e.date!r} is not written YYYY-MM-DD; its fact names {', '.join(named)}"
-    if e.date not in named:
-        return "", f"its fact does not name {e.date}; it names {', '.join(named)}"
-    return e.date, ""
+        return None, f"date {e.date!r} is not written YYYY-MM-DD; its fact names {_named(found)}"
+    meant = [s for s in found if s.start == e.date]
+    if not meant:
+        return None, f"its fact names no date or span that starts on {e.date}; it names {_named(found)}"
+    if len(meant) > 1:
+        return None, f"its fact names more than one span that starts on {e.date} ({_named(meant)}); cite a fact that names only the one meant"
+    return meant[0], ""
 
 
-def _dated(e: CalendarEventArgs, stated: str, named: list[str]) -> tuple[tuple[str, str, str, Rec] | None, str]:
-    """The day, label, time and counting of an event its fact dates, or why not."""
-    day, why = _day(e, named)
-    if why:
+def _dated(e: CalendarEventArgs, stated: str, found: list[Span]) -> tuple[tuple[str, str, str, str, Rec] | None, str]:
+    """The day, last day, label, time and counting of an event its fact dates, or why not. A span of days is all-day."""
+    chosen, why = _span(e, found)
+    if chosen is None:
         return None, why
-    _, label, time = when(stated if len(named) == 1 else day)
-    return (day, label, time, {}), ""
+    time = when(stated)[1] if len(found) == 1 else ""
+    return (chosen.start, chosen.end, span_label(chosen), time, {}), ""
 
 
-def _counted(e: CalendarEventArgs, sources: list[str], kept: list[Rec]) -> tuple[tuple[str, str, str, Rec] | None, str]:
-    """The day, label, time and counting of an event its fact gives only as a time after another event, or why not."""
+def _counted(e: CalendarEventArgs, sources: list[str], kept: list[Rec]) -> tuple[tuple[str, str, str, str, Rec] | None, str]:
+    """The day, last day, label, time and counting of an event its fact gives only as a time after another event, or why not."""
     if e.date is not None:
         return None, "give either date or a time after another event, not both"
     unit = e.offset_unit or "days"
@@ -76,9 +84,9 @@ def _counted(e: CalendarEventArgs, sources: list[str], kept: list[Rec]) -> tuple
     if missing:
         return None, f"{', '.join(missing)} is not in the fact it cites"
     offset = int(e.offset)
-    day = later(date.fromisoformat(text(anchor, "date")), offset, unit).isoformat()
+    day = later(date.fromisoformat(text(anchor, "end") or text(anchor, "date")), offset, unit).isoformat()
     counting: Rec = {"estimated": True, "after": text(anchor, "name"), "offset": offset_text(offset, unit)}
-    return (day, when(day)[1], "", counting), ""
+    return (day, "", label(day), "", counting), ""
 
 
 def _event(e: CalendarEventArgs, facts: dict[str, Rec], kept: list[Rec]) -> tuple[Rec | None, str]:
@@ -87,7 +95,7 @@ def _event(e: CalendarEventArgs, facts: dict[str, Rec], kept: list[Rec]) -> tupl
     if fact is None:
         return None, "it cites no fact the bid has"
     stated = _stated(fact)
-    named = dates(stated)
+    named = spans(stated)
     sources = [*sources_of([fact]), stated]
     missing = sorted(readable(v) for v in missing_values(e.name, sources))
     absent = f"{', '.join(missing)} is not in the fact it cites"
@@ -102,10 +110,10 @@ def _event(e: CalendarEventArgs, facts: dict[str, Rec], kept: list[Rec]) -> tupl
         placed, why = (None, absent) if missing else _dated(e, stated, named)
     if placed is None:
         return None, why
-    day, label, time, counting = placed
+    day, end, name, time, counting = placed
     if any((text(k, "fact_id"), text(k, "date")) == (e.fact_id, day) for k in kept):
         return None, "the same event is given twice"
-    return {"name": e.name, "date": day, "label": label, "time": time, "fact_id": e.fact_id, "text": text(fact, "text"),
+    return {"name": e.name, "date": day, "end": end, "label": name, "time": time, "fact_id": e.fact_id, "text": text(fact, "text"),
             "page": page_labels(fact), "estimated": False, "after": "", "offset": "", **counting}, ""
 
 

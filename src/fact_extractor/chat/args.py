@@ -112,7 +112,7 @@ class ChartPointArgs(Args):
 class ChartTaskArgs(Args):
     task: Annotated[str, Field(description="the activity, phase or milestone")]
     start: Annotated[str | None, Field(description="its start date, YYYY-MM-DD, as a fact states it; a milestone or deadline gives its one date here, with no end; leave it out when a fact gives it only as a time after another task")] = None
-    end: Annotated[str | None, Field(description="its end date, YYYY-MM-DD, as a fact states it; only for a task that runs over a period, never for a milestone or deadline")] = None
+    end: Annotated[str | None, Field(description="its end date, YYYY-MM-DD, as a fact states it (a span like 9-13 March, or a week of, gives both days); only for a task that runs over a period, never for a milestone or deadline")] = None
     after: Annotated[str | None, Field(description="when a fact gives it only as a time after another task: that task's name, as given earlier in tasks")] = None
     offset: Annotated[float | None, Field(description="with after: the number of days, weeks or months the fact states")] = None
     offset_unit: Annotated[str | None, Field(json_schema_extra=choice(("days", "weeks", "months")))] = None
@@ -134,7 +134,7 @@ CALENDAR_NAME = 80  # the longest title or event name, in characters
 class CalendarEventArgs(Args):
     name: Annotated[str, Field(description="the event's name only, in the customer's words (Proposals due), with no date, time or offset in it", min_length=1, max_length=CALENDAR_NAME)]
     fact_id: FactId
-    date: Annotated[str | None, Field(description="YYYY-MM-DD; only when the fact names more than one date: which one this event is")] = None
+    date: Annotated[str | None, Field(description="YYYY-MM-DD; only when the fact names more than one date or span of days: the first day of the one this event is")] = None
     after: Annotated[str | None, Field(description="when the fact gives the date only as a time after another event: that event's name, as given earlier in events")] = None
     offset: Annotated[float | None, Field(description="with after: the number of days, weeks or months the fact states")] = None
     offset_unit: Annotated[str | None, Field(json_schema_extra=choice(("days", "weeks", "months")))] = None

@@ -1,4 +1,6 @@
-from fact_extractor.text import when
+import pytest
+
+from fact_extractor.text import Span, dates, spans, when
 from fact_extractor.text.normalize import missing_values, values
 
 
@@ -79,3 +81,77 @@ def test_when_reads_the_first_date_and_a_time_only_for_a_single_date():
     assert when("Between 2027-03-05 and 2027-03-09 at 14:00") == ("2027-03-05", "")
     assert when("Opens March 9, 2027, closes March 3, 2027") == ("2027-03-03", "")
     assert when("no date here") == ("", "")
+
+
+RANGE = [Span("2026-03-09", "2026-03-13", False)]
+
+
+@pytest.mark.parametrize("text", [
+    "March 9–13, 2026", "March 9-13, 2026", "March 9 — 13, 2026", "March 9 through 13, 2026", "March 9 to 13 2026", "from March 9 until 13, 2026",
+    "9–13 March 2026", "9 to 13 March 2026", "9th-13th March 2026", "9 - 13 of March, 2026",
+    "March 9 – March 13, 2026", "9 March – 13 March 2026", "March 9, 2026 - March 13, 2026",
+    "between March 9, 2026 and March 13, 2026", "between 9 and 13 March 2026", "from 03/09/2026 through 03/13/2026",
+    "2026-03-09 to 2026-03-13", "from 2026-03-09 thru 13 March 2026", "2026-03-09 – 2026-03-13",
+])
+def test_a_range_is_one_span_whose_two_ends_are_the_figures(text):
+    assert spans(f"Orals: {text}.") == RANGE
+    assert values(text) == {"date:2026-03-09", "date:2026-03-13"}
+    assert {"2026", "9", "13", "3"} <= values(text, generous=True)
+
+
+def test_ranges_across_a_month_and_a_year():
+    assert spans("Interviews 30 March – 3 April 2026") == [Span("2026-03-30", "2026-04-03", False)]
+    assert spans("March 30 - April 3, 2026") == [Span("2026-03-30", "2026-04-03", False)]
+    assert spans("December 28 – January 3, 2027") == [Span("2026-12-28", "2027-01-03", False)]
+    assert spans("28 December – 3 January 2027") == [Span("2026-12-28", "2027-01-03", False)]
+
+
+def test_a_day_inside_a_range_is_not_a_figure_of_it():
+    assert missing_values("Orals 2026-03-09 to 2026-03-13", ["Oral presentations: March 9–13, 2026"]) == set()
+    assert missing_values("Orals 2026-03-11", ["Oral presentations: March 9–13, 2026"]) == {"date:2026-03-11"}
+    assert missing_values("Orals 2026-03-09 to 2026-03-13", ["Orals 9 to 13 March 2026"]) == set()
+
+
+@pytest.mark.parametrize("text", ["pages 9–13", "2026-2027", "Sections 3-5", "Rooms 9-13, 2026", "Phase 1 to 3 of 2026", "March 2026 - 13"])
+def test_text_with_no_month_or_year_is_no_range(text):
+    assert spans(text) == []
+
+
+@pytest.mark.parametrize("text", ["March 13–9, 2026", "February 27–31, 2026", "9–9 March 2026", "March 9, 2026 - March 3, 2026"])
+def test_a_range_that_ends_first_or_has_a_day_that_is_not_one_is_read_as_ordinary_text(text):
+    assert not any(s.end for s in spans(text))
+
+
+def test_iso_dates_and_a_single_date_still_read():
+    assert spans("Due 2026-03-09.") == [Span("2026-03-09", "", False)]
+    assert dates("Due 2026-03-09, again March 9, 2026 and 9/3/2026") == ["2026-03-09", "2026-09-03"]
+    assert spans("Due 2026-03-09, again March 9, 2026") == [Span("2026-03-09", "", False)]  # once
+    assert spans("Opens March 9, 2027, closes March 3, 2027") == [Span("2027-03-03", "", False), Span("2027-03-09", "", False)]
+    assert spans("Due 2026-02-31") == []  # not a day of the calendar
+
+
+@pytest.mark.parametrize(("text", "span"), [
+    ("the week of March 9, 2026", Span("2026-03-09", "2026-03-13", True)),
+    ("week commencing 9 March 2026", Span("2026-03-09", "2026-03-13", True)),
+    ("week beginning Monday, March 9, 2026", Span("2026-03-09", "2026-03-13", True)),
+    ("w/c 2026-03-11", Span("2026-03-11", "2026-03-13", True)),  # a Wednesday: to that Friday
+    ("w/c March 13, 2026", Span("2026-03-13", "2026-03-13", True)),  # a Friday: itself, still a week
+    ("week of March 14, 2026", Span("2026-03-14", "2026-03-20", True)),  # a Saturday: the next Friday
+    ("week of March 15, 2026", Span("2026-03-15", "2026-03-20", True)),  # a Sunday: the next Friday
+])
+def test_a_week_of_span_runs_to_the_first_friday_and_its_end_is_not_a_figure(text, span):
+    assert spans(text) == [span]
+    assert values(text) == {f"date:{span.start}"}
+    assert missing_values(f"Interviews {span.start}", [text]) == set()
+    if span.end != span.start:
+        assert missing_values(f"Interviews {span.end}", [text]) == {f"date:{span.end}"}
+
+
+def test_a_range_stated_with_weekend_days_keeps_exactly_those_days():
+    assert spans("March 14–22, 2026") == [Span("2026-03-14", "2026-03-22", False)]
+
+
+def test_when_gives_a_time_only_for_one_single_day():
+    assert when("Orals March 9–13, 2026 at 10:00") == ("2026-03-09", "")
+    assert when("Orals the week of March 9, 2026 at 10:00") == ("2026-03-09", "")
+    assert when("Orals March 9, 2026 at 10:00") == ("2026-03-09", "10:00")

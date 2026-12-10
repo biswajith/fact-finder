@@ -1,6 +1,7 @@
 // Calendar events laid into month grids. Dates are calendar dates (`YYYY-MM-DD`), never instants: no time zone is involved anywhere.
 
-export interface GridEvent { date: string }
+/** `end` is the last day of an event over several days (`YYYY-MM-DD`); empty or missing for a single day. */
+export interface GridEvent { date: string; end?: string }
 
 interface GridDay<E extends GridEvent> {
   /** `YYYY-MM-DD`. */
@@ -48,18 +49,32 @@ export function parseDate(s: string): { year: number; month: number; day: number
 
 const dateOf = (year: number, month: number, day: number): string => `${String(year).padStart(4, '0')}-${pad(month)}-${pad(day)}`;
 
-/** Every month from the first event's to the last (months with no event included), each as whole Monday-first weeks. Events with no valid date are left out. */
+/** The days of an event, `YYYY-MM-DD`, first to last: just its date when it has no valid `end` on or after it. */
+export function eventDays(e: GridEvent): string[] {
+  const p = parseDate(e.date);
+  const q = e.end ? parseDate(e.end) : null;
+  if (!p) return [];
+  if (!q || e.end! <= e.date) return [e.date];
+  const days: string[] = [];
+  const t = new Date(Date.UTC(p.year, p.month - 1, p.day));
+  const stop = Date.UTC(q.year, q.month - 1, q.day);
+  for (; t.getTime() <= stop; t.setUTCDate(t.getUTCDate() + 1)) days.push(dateOf(t.getUTCFullYear(), t.getUTCMonth() + 1, t.getUTCDate()));
+  return days;
+}
+
+/** Every month from the first event's to the last (months with no event included), each as whole Monday-first weeks. An event over several days shows on each of them. Events with no valid date are left out. */
 export function monthGrids<E extends GridEvent>(events: E[]): MonthGrid<E>[] {
   const byDate = new Map<string, E[]>();
   let first = Infinity;
   let last = -Infinity;
   for (const e of events) {
-    const p = parseDate(e.date);
-    if (!p) continue;
-    byDate.set(e.date, [...(byDate.get(e.date) ?? []), e]);
-    const idx = p.year * 12 + p.month - 1;
-    first = Math.min(first, idx);
-    last = Math.max(last, idx);
+    for (const day of eventDays(e)) {
+      const p = parseDate(day)!;
+      byDate.set(day, [...(byDate.get(day) ?? []), e]);
+      const idx = p.year * 12 + p.month - 1;
+      first = Math.min(first, idx);
+      last = Math.max(last, idx);
+    }
   }
   const grids: MonthGrid<E>[] = [];
   for (let idx = first; idx <= last; idx++) grids.push(gridOf(Math.floor(idx / 12), (idx % 12) + 1, byDate));

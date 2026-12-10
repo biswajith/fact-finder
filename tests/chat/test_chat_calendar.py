@@ -22,6 +22,9 @@ FACTS = [
     fact("f_1m", "D", "Contract start is 1 month after the award.", [cite("p10.3", 10, "1 month after award.")]),
     fact("f_biz", "D", "Award is 10 business days after the presentations.", [cite("p10.4", 10, "10 business days after.")]),
     fact("f_wk", "D", "Kick-off is 2 weeks after the contract is signed.", [cite("p10.5", 10, "2 weeks after signing.")]),
+    fact("f_rng", "D", "Oral presentations are March 9–13, 2027.", [cite("p11.1", 11, "Orals: March 9–13, 2027.")]),
+    fact("f_wkof", "D", "Interviews are the week of Wednesday March 10, 2027.", [cite("p11.2", 11, "Interviews: week of March 10, 2027.")]),
+    fact("f_mix", "D", "Visits are March 9–13, 2027 and a briefing on 2027-03-20 at 10:00.", [cite("p11.3", 11, "Visits March 9-13, 2027; briefing 2027-03-20.")]),
     fact("f_end", "D", "Awards are made on 31 January 2027.", [cite("p10.6", 10, "Award 31 January 2027.")]),
 ]
 
@@ -66,10 +69,10 @@ async def test_each_reason_an_event_is_dropped_is_said_precisely(tmp_path):
         "Ghost: it cites no fact the bid has",
         "Soon: its fact names no date",
         "Visit 7: 7 is not in the fact it cites",
-        "Site visit: its fact names 2 dates (2027-05-03, 2027-05-04); give date to say which",
-        "Site visit: its fact does not name 2027-05-05; it names 2027-05-03, 2027-05-04",
+        "Site visit: its fact names 2 dates or spans (2027-05-03, 2027-05-04); give date, the first day of the one meant",
+        "Site visit: its fact names no date or span that starts on 2027-05-05; it names 2027-05-03, 2027-05-04",
         "Site visit: date '3 May' is not written YYYY-MM-DD; its fact names 2027-05-03, 2027-05-04",
-        "Proposals due: its fact does not name 2027-06-11; it names 2027-06-10",
+        "Proposals due: its fact names no date or span that starts on 2027-06-11; it names 2027-06-10",
         "Proposals due again: the same event is given twice",
         "Proposals due again: the same event is given twice",
     ]
@@ -89,7 +92,7 @@ def test_a_fact_whose_value_the_bid_team_changed_is_dated_by_the_current_value()
                                                                  {"name": "Questions close", "fact_id": "f_q", "date": "2027-06-01"}]})
     got = check_calendar(args, [changed])
     assert [(e["date"], e["time"], e["text"]) for e in got["events"]] == [("2027-06-03", "09:30", "Questions close on 2027-06-01.")]
-    assert got["dropped"] == ["Questions close: its fact does not name 2027-06-01; it names 2027-06-03"]
+    assert got["dropped"] == ["Questions close: its fact names no date or span that starts on 2027-06-01; it names 2027-06-03"]
 
 
 async def test_a_calendar_with_nothing_kept_is_an_error_that_says_why_and_stores_nothing(tmp_path):
@@ -297,3 +300,57 @@ async def test_a_calendar_stored_before_estimated_events_still_serves_and_one_wi
         assert [(e.estimated, e.after, e.offset) for e in events] == [(False, "", ""), (False, "", "")]
         events = CalendarView.model_validate((await c.get(f"{BID}/chat/calendars/{new['id']}")).json()).events
         assert [(e.estimated, e.after, e.offset) for e in events] == [(True, "Proposals due", "30 days")]
+
+
+# --- spans of days ---------------------------------------------------------------------------------------------
+
+
+async def test_a_fact_naming_one_span_gives_one_all_day_event_over_its_days(tmp_path):
+    ledger, got = await make(tmp_path, [{"name": "Orals", "fact_id": "f_rng"}, {"name": "Interviews", "fact_id": "f_wkof"}])
+    events = stored_calendar(ledger.bid.paths, got["calendar_id"])["events"]
+    assert [(e["name"], e["date"], e["end"], e["label"], e["time"]) for e in events] == [
+        ("Orals", "2027-03-09", "2027-03-13", "Tue 9 – Sat 13 Mar 2027", ""),
+        ("Interviews", "2027-03-10", "2027-03-12", "Week of Wed 10 Mar 2027", "")]
+    again = await use(ctx_of(ledger, summaries()), "calendar", title="t", events=[{"name": "Orals", "fact_id": "f_rng", "date": "2027-03-09"}])
+    assert again["events"] == 1 and again["dropped"] == []
+
+
+async def test_a_fact_naming_several_spans_needs_the_first_day_of_the_one_meant_and_the_error_names_them(tmp_path):
+    ledger, got = await make(tmp_path, [
+        {"name": "Visits", "fact_id": "f_mix"},
+        {"name": "Visits", "fact_id": "f_mix", "date": "2027-03-11"},
+        {"name": "Visits", "fact_id": "f_mix", "date": "2027-03-09"},
+        {"name": "Briefing", "fact_id": "f_mix", "date": "2027-03-20"},
+    ])
+    assert got["dropped"] == [
+        "Visits: its fact names 2 dates or spans (2027-03-09 to 2027-03-13, 2027-03-20); give date, the first day of the one meant",
+        "Visits: its fact names no date or span that starts on 2027-03-11; it names 2027-03-09 to 2027-03-13, 2027-03-20"]
+    events = stored_calendar(ledger.bid.paths, got["calendar_id"])["events"]
+    assert [(e["name"], e["date"], e["end"], e["time"]) for e in events] == [
+        ("Visits", "2027-03-09", "2027-03-13", ""), ("Briefing", "2027-03-20", "", "")]
+
+
+async def test_an_event_counted_after_a_span_counts_from_its_last_day(tmp_path):
+    ledger, got = await make(tmp_path, [{"name": "Orals", "fact_id": "f_rng"}, after("Award", "f_30", "orals", 30)])
+    events = stored_calendar(ledger.bid.paths, got["calendar_id"])["events"]
+    assert [(e["name"], e["date"], e["end"]) for e in events] == [("Orals", "2027-03-09", "2027-03-13"), ("Award", "2027-04-12", "")]
+
+
+async def test_a_calendar_stored_without_end_still_serves_with_an_empty_end(root):
+    from fact_extractor.api.wire import CalendarView
+    from fact_extractor.bid.manifest import Bid
+    from fact_extractor.chat.calendars import store_calendar
+    from fact_extractor.store import Layout
+
+    paths = Bid(Layout(root), "b1").paths
+    old = store_calendar(paths, {k: v for k, v in CAL.items() if k not in ("id", "created")})
+    app = create_app(settings_for(root), make_services(root))
+    async with client(app) as c:
+        events = CalendarView.model_validate((await c.get(f"{BID}/chat/calendars/{old['id']}")).json()).events
+    assert [e.end for e in events] == ["", ""]
+
+
+def test_the_ics_of_a_span_runs_from_its_first_day_to_the_day_after_its_last():
+    cal = {**CAL, "events": [{"name": "Orals", "date": "2027-03-30", "end": "2027-04-02", "label": "x", "time": "", "fact_id": "f_rng",
+                              "text": "Orals.", "page": "", "estimated": False, "after": "", "offset": ""}]}
+    assert "DTSTART;VALUE=DATE:20270330\r\nDTEND;VALUE=DATE:20270403\r\n" in to_ics(cal)

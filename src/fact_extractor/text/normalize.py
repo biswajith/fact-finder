@@ -10,7 +10,9 @@ from __future__ import annotations
 
 import re
 from collections.abc import Mapping
+from datetime import date, timedelta
 from decimal import Decimal, InvalidOperation
+from typing import NamedTuple
 
 from .months import MONTHS
 
@@ -24,6 +26,40 @@ DATE_PATTERNS = [
     re.compile(rf"\b{_DAY}(?:\s+of)?\s+{_MON},?\s+{_YEAR}\b", re.I),
     re.compile(r"\b(?P<m>\d{1,2})/(?P<day>\d{1,2})/(?P<year>\d{4})\b"),  # US order
 ]
+
+# A span of days. The same words join its two ends in every form: a dash of any width, or to / through / thru / until,
+# or "between ... and ...". A range is read before the single dates and takes their text; only its two end days are figures,
+# never the days between them.
+_DASH = r"[-\u2010-\u2015]"
+_TO = rf"(?:\s*{_DASH}\s*|\s+(?:to|through|thru|until|till)\s+)"
+_AND = r"\s+and\s+"
+_DAY2 = r"(?P<day2>\d{1,2})(?:st|nd|rd|th)?"
+_MON2 = _MON.replace("(?P<mon>", "(?P<mon2>")
+
+
+def _bare(pattern: re.Pattern[str]) -> str:
+    """The pattern's text with its groups unnamed, to nest the date forms inside a longer pattern."""
+    return re.sub(r"\(\?P<\w+>", "(?:", pattern.pattern)
+
+
+_FULL = "|".join(_bare(p) for p in DATE_PATTERNS)
+_RANGE_CORES = {  # the forms, from the most to the least written out
+    "full": rf"(?P<a>{_FULL}){{sep}}(?P<b>{_FULL})",
+    "month_cross": rf"{_MON}\s+{_DAY}{{sep}}{_MON2}\s+{_DAY2},?\s+{_YEAR}",
+    "day_cross": rf"{_DAY}\s+{_MON}{{sep}}{_DAY2}\s+{_MON2},?\s+{_YEAR}",
+    "month_same": rf"{_MON}\s+{_DAY}{{sep}}{_DAY2},?\s+{_YEAR}",
+    "day_same": rf"{_DAY}{{sep}}{_DAY2}(?:\s+of)?\s+{_MON},?\s+{_YEAR}",
+}
+RANGE_PATTERNS = [
+    (form, re.compile(r"\b" + prefix + core.replace("{sep}", sep), re.I))
+    for form, core in _RANGE_CORES.items()
+    for prefix, sep in ((r"(?:from\s+)?", _TO), (r"between\s+", _AND))
+]
+# "week of 9 March 2026": the working week, from the date named to the first Friday on or after it (the word before the
+# date decides; the date is read as any date).
+_WEEK_BEFORE = re.compile(
+    r"(?:\bweek\s+(?:of|commencing|beginning)|\bw/c)\s+(?:(?:mon|tue|wed|thu|fri|sat|sun)[a-z]*\.?,?\s+)?(?:the\s+)?$", re.I
+)
 # A date written without its year, as notes and calls write them: "5/10", "7/24", "September 16th",
 # "16 Sept". Read in a source only (generous), as "md:MM-DD": a fact's full date with the same month
 # and day rests on it, since the year comes from the context the writer knew.
@@ -179,6 +215,81 @@ def _clock(m: re.Match[str]) -> tuple[int, int] | None:
     return (h % 12) + (12 if pm else 0), mi
 
 
+class Span(NamedTuple):
+    """A span of days a text names: `start` and `end` as YYYY-MM-DD, `end` empty for a single day; `week` when it is
+    a "week of" span, whose end is derived (the first Friday on or after the start), not stated."""
+
+    start: str
+    end: str
+    week: bool
+
+
+class _Found(NamedTuple):
+    span: Span
+    figures: tuple[str, ...]  # the dates of the text that are figures: both ends of a range, not the days between
+
+
+def _ymd(year: int, month: int, day: int) -> date | None:
+    try:
+        return date(year, month, day)
+    except ValueError:
+        return None
+
+
+def _single(text: str) -> date | None:
+    for pat in DATE_PATTERNS:
+        m = pat.fullmatch(text)
+        if m:
+            g = m.groupdict()
+            return _ymd(int(g["year"]), _month(g), int(g["day"]))
+    return None
+
+
+def _ends(form: str, m: re.Match[str]) -> tuple[date | None, date | None]:
+    """The first and last day of a range match, None for one that is not a real day."""
+    if form == "full":
+        return _single(m.group("a")), _single(m.group("b"))
+    g = m.groupdict()
+    year = int(g["year"])
+    first_month = _month(g)
+    last_month = MONTHS[g["mon2"].lower()] if g.get("mon2") else first_month
+    # "December 28 - January 3, 2027": the start is in the year before the one written
+    start_year = year - 1 if last_month < first_month else year
+    return _ymd(start_year, first_month, int(g["day"])), _ymd(year, last_month, int(g["day2"]))
+
+
+def _ranges(text: str, taken: _Taken) -> list[_Found]:
+    found: list[_Found] = []
+    for form, pat in RANGE_PATTERNS:
+        for m in pat.finditer(text):
+            first, last = _ends(form, m)
+            if taken.free(m) and first and last and first < last:
+                found.append(_Found(Span(first.isoformat(), last.isoformat(), False), (first.isoformat(), last.isoformat())))
+                taken.take(m)
+    return found
+
+
+def _singles(text: str, taken: _Taken) -> list[_Found]:
+    found: list[_Found] = []
+    for pat in DATE_PATTERNS:
+        for m in pat.finditer(text):
+            g = m.groupdict()
+            month, day, year = _month(g), int(g["day"] or 0), int(g["year"] or 0)
+            if not taken.free(m) or not (1 <= month <= 12 and 1 <= day <= 31):
+                continue
+            iso, real = f"{year:04d}-{month:02d}-{day:02d}", _ymd(year, month, day)
+            week = real is not None and _WEEK_BEFORE.search(text[max(0, m.start() - 40):m.start()]) is not None
+            end = (real + timedelta(days=(4 - real.weekday()) % 7)).isoformat() if week and real else ""
+            found.append(_Found(Span(iso, end, week), (iso,)))
+            taken.take(m)
+    return found
+
+
+def _read_dates(text: str, taken: _Taken) -> list[_Found]:
+    """The days and spans of `text`, each taking the characters it read: ranges first, then single dates."""
+    return [*_ranges(text, taken), *_singles(text, taken)]
+
+
 class _Scan:
     """One reading of a text: dates, times and numbers, each taking the characters it read."""
 
@@ -188,18 +299,12 @@ class _Scan:
         self.taken = _Taken(text)
 
     def dates(self) -> None:
-        for pat in DATE_PATTERNS:
-            for m in pat.finditer(self.text):
-                if not self.taken.free(m):
-                    continue
-                g = m.groupdict()
-                month, day, year = _month(g), int(g["day"] or 0), int(g["year"] or 0)
-                if not (1 <= month <= 12 and 1 <= day <= 31):
-                    continue
-                self.out.add(f"date:{year:04d}-{month:02d}-{day:02d}")
-                if self.generous:
-                    self.out.update({str(year), str(day), str(month)})
-                self.taken.take(m)
+        for found in _read_dates(self.text, self.taken):
+            self.out.update(f"date:{d}" for d in found.figures)
+            if self.generous:
+                for d in found.figures:
+                    year, month, day = d.split("-")
+                    self.out.update({str(int(year)), str(int(day)), str(int(month))})
 
     def month_days(self) -> None:
         for pat in _MONTH_DAY_PATTERNS:
@@ -282,15 +387,23 @@ def missing_values(fact: str, sources: list[str]) -> set[str]:
 
 
 def dates(claim: str) -> list[str]:
-    """Every calendar date a text names (YYYY-MM-DD), earliest first."""
+    """Every calendar date a text names (YYYY-MM-DD), earliest first: both ends of a range, never the days between."""
     return sorted(t.split(":", 1)[1] for t in values(claim) if t.startswith("date:"))
+
+
+def spans(claim: str) -> list[Span]:
+    """The days and spans of days a text names, earliest first, each once. "March 9-13, 2026" is one span, "the week of
+    March 9, 2026" one marked as a week; a day that is not a real day of the calendar is left out."""
+    seen = {f.span for f in _read_dates(claim, _Taken(claim)) if _ymd(*map(int, f.span.start.split("-"))) is not None}
+    return sorted(seen)
 
 
 def when(claim: str) -> tuple[str, str]:
     """The first calendar date a text names (YYYY-MM-DD) and its time; both empty when it names none. A time is given only
     when the text names a single date."""
-    days = dates(claim)
+    found = spans(claim)
     times = sorted(t.split(":", 1)[1] for t in values(claim) if t.startswith("time:"))
-    if not days:
+    if not found:
         return "", ""
-    return days[0], times[0] if times and len(days) == 1 else ""
+    single = len(found) == 1 and not found[0].end
+    return found[0].start, times[0] if times and single else ""
