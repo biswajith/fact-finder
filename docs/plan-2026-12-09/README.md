@@ -19,7 +19,7 @@ name, never by the number alone.
 Some "Verified" notes mention throwaway probe scripts in a scratchpad folder. Those scripts are gone; the result
 stated in the note is what counts.
 
-## Status: stages 0 to 3 complete; stage 4 built except 4.10, 4.11, 4.16; stage 5 not started (2026-12-10)
+## Status: stages 0 to 3 and 5 complete; stage 4 built except 4.10, 4.11, 4.16 (2026-12-10)
 
 The owner parked the plan after most of stage 2, then asked for all of stage 2 plus Part G. Nothing is in progress.
 
@@ -34,7 +34,9 @@ Done and pushed (`5d2721a` to the commit of step 2.14; 4,643 tests green):
 
 - Stage 4: 4.1 to 4.9 and 4.12 to 4.15, on the branch `worktree-plan-stage-4` (see "Still to do").
 
-Not started: 4.10, 4.11, 4.16; stage 5; the "After the owner answers" steps.
+- Stage 5: all of it (5.1 to 5.4).
+
+Not started: 4.10, 4.11, 4.16; the "After the owner answers" steps.
 
 Stage 3 as built, where it differs from Part D:
 
@@ -86,14 +88,13 @@ Owed to the owner:
 
 ## Still to do (2026-12-10)
 
-The "Done" column in the build order marks each finished step: 57 done, 14 left.
+The "Done" column in the build order marks each finished step: 61 done, 10 left.
 
 Stage 4 was built on the branch `worktree-plan-stage-4` (a worktree), so the chat work on main was not disturbed. The
 branch has main merged in and is green (3,316 tests, mypy, ruff on src and tests). It is not on main until it is merged.
 
 - Stage 4, 3 steps left: 4.10 and 4.11 edit chat files another session is changing (`chat/guards.py`, `chat/turn.py`,
   `chat/headless.py`, `outline/gather.py`): build them when that work has landed. 4.16 waits for the owner (D4).
-- Stage 5, 4 steps (docs): after stage 4, because 5.1 counts the tests and 5.3 follows all code steps.
 - After the owner answers, 7 steps (6.1 to 6.7): each waits on a decision (D2, D3, D16, D21, D22) or on the other
   session's files.
 - Owed to the owner: the list just above (prompt wording, Part G unmeasured, `u_` facts in cards, the Matrix page
@@ -115,6 +116,17 @@ Stage 4 as built, where it differs from the parts:
 - 4.14: the langchain client in `llm/decisions.py` is still untested.
 - 4.15: `eval cards` and `eval home` have cases for one stored bid only; the second bid is not in the local store, so
   there is no held-out file yet. No model has been called. Neither eval measures Part G's new-fact call.
+Stage 5 as built, where it differs from Part E:
+
+- 5.1 ran before 4.10, 4.11 and 4.16: the README test count ("about 3,300") and the package table are as of
+  2026-12-10. The README package table was rebuilt from the real imports.
+- 5.2: Ayar has T12 (ten outline ticket paths), E33 to E39 and gap G10, written against the outline as reworked after
+  the plan. "Out of date" is not stored on disk; the skill reads it from the API.
+- 5.3: `docs/todo.md` is the one list; the old sections keep their order and the other lists' open items are in new
+  sections at its end. Twelve items are marked "check" (could not be settled from the code).
+- 5.4: left in `docs/` because a doc the other session is using links them: `chat-speed-review.md`, the two outline
+  trial pages, `wording-for-approval-2026-12-07.md`. The owner commands (folders, stashes, branches) were not run.
+
 - `uv run ruff check` over the whole repo reports 8 old findings in `docs/mocks` and `examples`; `src` and `tests` are
   clean.
 
@@ -273,10 +285,10 @@ Steps run top to bottom. "Needs" lists steps that must be in first. A step marke
 
 | Step | Item | Part | Needs | Size | Done |
 | --- | --- | --- | --- | --- | --- |
-| 5.1 | 30 README, `.env.example`, AGENTS, CHAT, DECISIONS, layout docstring | E | 4.8, and count tests last | S | |
-| 5.2 | 31 Ayar learns outlines; `jq` listed | E | 5.1 | M | |
-| 5.3 | 29 one to-do list | E | all code steps | M | |
-| 5.4 | 40 finished docs archived | E | 5.3 | S | |
+| 5.1 | 30 README, `.env.example`, AGENTS, CHAT, DECISIONS, layout docstring | E | 4.8, and count tests last | S | | yes |
+| 5.2 | 31 Ayar learns outlines; `jq` listed | E | 5.1 | M | | yes |
+| 5.3 | 29 one to-do list | E | all code steps | M | | yes |
+| 5.4 | 40 finished docs archived | E | 5.3 | S | | yes |
 
 ### After the owner answers
 
