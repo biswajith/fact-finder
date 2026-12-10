@@ -178,6 +178,12 @@ class Ok(Wire):
     ok: bool = True
 
 
+class Refusal(Wire):
+    """Every refusal: 400 for what was sent, 403 for a request from elsewhere, 404, 409, 413; its words are in `detail`."""
+
+    detail: str
+
+
 class StatusView(Wire):
     model: str
     has_key: bool

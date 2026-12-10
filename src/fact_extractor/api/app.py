@@ -8,6 +8,7 @@ from ..settings import Settings
 from . import (arrangement, bids, briefing, cards, changes, chat, conflicts, dev, documents, errors, exhibits, facts, home_chat, jobs, matrix, outlines, overview, pages,
                 relations, static, values)
 from .services import Services
+from .wire import Refusal
 
 ROUTERS: tuple[APIRouter, ...] = (
     bids.router, briefing.router, documents.router, jobs.router, facts.router, matrix.router, conflicts.router, values.router, changes.router,
@@ -18,7 +19,8 @@ ROUTERS: tuple[APIRouter, ...] = (
 
 def create_app(settings: Settings, services: Services) -> FastAPI:
     """Build the app over `services` (the real ones, or scripted ones in a test)."""
-    app = FastAPI(title="fact-extractor", docs_url=None, redoc_url=None)
+    app = FastAPI(title="fact-extractor", docs_url=None, redoc_url=None,
+                  responses={"4XX": {"model": Refusal, "description": "Refused: the reason is in `detail`"}})
     app.state.settings = settings
     app.state.services = services
     errors.install(app)

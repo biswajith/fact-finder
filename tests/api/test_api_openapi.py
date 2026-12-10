@@ -4,6 +4,8 @@ import importlib.util
 import json
 from pathlib import Path
 
+from fact_extractor.api.wire import Refusal
+
 ROOT = Path(__file__).resolve().parents[2]
 
 
@@ -27,3 +29,20 @@ def test_every_api_route_has_a_typed_response():
                and not p.endswith("/outlines/{outline_id}/outline.md")  # the Markdown file, like it
                and not p.endswith("/overview/stream")]  # a text/event-stream of the cards being written, like the chat's
     assert untyped == []
+
+
+def test_no_operation_declares_422_and_every_one_declares_the_refusal():
+    spec = json.loads((ROOT / "web" / "openapi.json").read_text(encoding="utf-8"))
+    for path, methods in spec["paths"].items():
+        for method, op in methods.items():
+            assert "422" not in op["responses"], (method, path)
+            assert op["responses"]["4XX"]["content"]["application/json"]["schema"] == {"$ref": "#/components/schemas/Refusal"}, (method, path)
+    assert "HTTPValidationError" not in spec["components"]["schemas"]
+
+
+async def test_a_malformed_body_is_a_400_in_the_declared_shape(c):
+    r = await c.post("/api/bids", json={"name": 5})
+    assert r.status_code == 400
+    Refusal.model_validate(r.json())
+    assert r.json()["detail"].startswith("invalid request: name")
+    assert (await c.post("/api/bids", json={"name": "x", "bogus": 1})).status_code == 400

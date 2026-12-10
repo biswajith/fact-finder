@@ -2505,11 +2505,6 @@ export interface components {
         } & {
             [key: string]: unknown;
         };
-        /** HTTPValidationError */
-        HTTPValidationError: {
-            /** Detail */
-            detail?: components["schemas"]["ValidationError"][];
-        };
         /**
          * HomeChatIn
          * @description A message to the Bids-page chat: the bids it is about (at most five) are the context; none is a question about all of them.
@@ -3376,6 +3371,14 @@ export interface components {
             /** Reason */
             reason?: string | null;
         };
+        /**
+         * Refusal
+         * @description Every refusal: 400 for what was sent, 403 for a request from elsewhere, 404, 409, 413; its words are in `detail`.
+         */
+        Refusal: {
+            /** Detail */
+            detail: string;
+        };
         /** RefusedCount */
         RefusedCount: {
             /** Count */
@@ -3602,19 +3605,6 @@ export interface components {
             steps: components["schemas"]["StepLabel"][];
             /** Turn Id */
             turn_id: string;
-        };
-        /** ValidationError */
-        ValidationError: {
-            /** Context */
-            ctx?: Record<string, never>;
-            /** Input */
-            input?: unknown;
-            /** Location */
-            loc: (string | number)[];
-            /** Message */
-            msg: string;
-            /** Error Type */
-            type: string;
         };
         /** ValueIn */
         ValueIn: {
@@ -3871,6 +3861,15 @@ export interface operations {
                     "application/json": components["schemas"]["BidSummary"][];
                 };
             };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
         };
     };
     create_api_bids_post: {
@@ -3895,13 +3894,13 @@ export interface operations {
                     "application/json": components["schemas"]["BidView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -3926,13 +3925,13 @@ export interface operations {
                     "application/json": components["schemas"]["BidView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -3957,13 +3956,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -3992,13 +3991,13 @@ export interface operations {
                     "application/json": components["schemas"]["BidView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4023,13 +4022,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardsView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4058,13 +4057,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4089,13 +4088,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardsQueued"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4121,13 +4120,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4157,13 +4156,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4189,13 +4188,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4221,13 +4220,13 @@ export interface operations {
                     "application/json": components["schemas"]["CardsQueued"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4252,13 +4251,13 @@ export interface operations {
                     "application/json": components["schemas"]["ChangeView"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4284,13 +4283,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4315,13 +4314,13 @@ export interface operations {
                     "application/json": components["schemas"]["ChatMessageView"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4350,13 +4349,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4381,13 +4380,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4413,13 +4412,13 @@ export interface operations {
                     "application/json": components["schemas"]["CalendarView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4445,13 +4444,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4477,13 +4476,13 @@ export interface operations {
                     "application/json": components["schemas"]["ChartView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4509,13 +4508,13 @@ export interface operations {
                     "application/json": components["schemas"]["OutlineOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4541,13 +4540,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4574,13 +4573,13 @@ export interface operations {
                     }[];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4605,13 +4604,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionsDeleted"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4637,13 +4636,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionDetail"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4669,13 +4668,13 @@ export interface operations {
                     "application/json": components["schemas"]["SessionsDeleted"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4701,13 +4700,13 @@ export interface operations {
                     "application/json": components["schemas"]["WrittenTableView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4733,13 +4732,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4766,13 +4765,13 @@ export interface operations {
                     "application/json": components["schemas"]["ChatTiming"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4798,13 +4797,13 @@ export interface operations {
                     "application/json": components["schemas"]["WriteupView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4829,13 +4828,13 @@ export interface operations {
                     "application/json": components["schemas"]["ConflictView"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4874,13 +4873,13 @@ export interface operations {
                     "application/json": components["schemas"]["ClashRefusal"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4906,13 +4905,13 @@ export interface operations {
                     "application/json": components["schemas"]["ConflictView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4939,13 +4938,13 @@ export interface operations {
                     "application/json": components["schemas"]["ConflictRunView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -4972,13 +4971,13 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5004,13 +5003,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5040,13 +5039,13 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5074,13 +5073,13 @@ export interface operations {
                     "application/json": components["schemas"]["LinesView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5109,13 +5108,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5141,13 +5140,13 @@ export interface operations {
                     "application/json": components["schemas"]["PicturesView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5174,13 +5173,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5206,13 +5205,13 @@ export interface operations {
                     "application/json": components["schemas"]["DocumentView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5239,13 +5238,13 @@ export interface operations {
                     "application/json": components["schemas"]["TableView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5285,13 +5284,13 @@ export interface operations {
                     "application/json": components["schemas"]["FactList"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5320,13 +5319,13 @@ export interface operations {
                     "application/json": components["schemas"]["CheckedFactView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5365,13 +5364,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5397,13 +5396,13 @@ export interface operations {
                     "application/json": components["schemas"]["FactView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5433,13 +5432,13 @@ export interface operations {
                     "application/json": components["schemas"]["Ok"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5469,13 +5468,13 @@ export interface operations {
                     "application/json": components["schemas"]["CheckedFactView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5501,13 +5500,13 @@ export interface operations {
                     "application/json": components["schemas"]["FactView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5537,13 +5536,13 @@ export interface operations {
                     "application/json": components["schemas"]["RelationDone"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5568,13 +5567,13 @@ export interface operations {
                     "application/json": components["schemas"]["MatrixView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5599,13 +5598,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5634,13 +5633,13 @@ export interface operations {
                     "application/json": components["schemas"]["MatrixView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5669,13 +5668,13 @@ export interface operations {
                     "application/json": components["schemas"]["MatrixView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5700,13 +5699,13 @@ export interface operations {
                     "application/json": components["schemas"]["OutlinePageOut"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5729,13 +5728,13 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5762,13 +5761,13 @@ export interface operations {
                     "application/json": components["schemas"]["OverviewView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5793,13 +5792,13 @@ export interface operations {
                     "application/json": components["schemas"]["ArrangementView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5824,13 +5823,13 @@ export interface operations {
                     "application/json": components["schemas"]["ArrangementView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5859,13 +5858,13 @@ export interface operations {
                     "application/json": components["schemas"]["ArrangementView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5894,13 +5893,13 @@ export interface operations {
                     "application/json": components["schemas"]["ArrangementView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5930,13 +5929,13 @@ export interface operations {
                     "application/json": components["schemas"]["ArrangementView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5961,13 +5960,13 @@ export interface operations {
                     "application/json": components["schemas"]["OverviewLayoutView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -5996,13 +5995,13 @@ export interface operations {
                     "application/json": components["schemas"]["OverviewLayoutView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6027,13 +6026,13 @@ export interface operations {
                     "application/json": components["schemas"]["OverviewLayoutView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6058,13 +6057,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6093,13 +6092,13 @@ export interface operations {
                     "application/json": components["schemas"]["PlanView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6128,13 +6127,13 @@ export interface operations {
                     "application/json": components["schemas"]["JobStarted"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6164,13 +6163,13 @@ export interface operations {
                     "application/json": components["schemas"]["RelationDone"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6195,13 +6194,13 @@ export interface operations {
                     "application/json": components["schemas"]["DevReport"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6228,13 +6227,13 @@ export interface operations {
                     "application/json": components["schemas"]["TimelineView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6259,13 +6258,13 @@ export interface operations {
                     "application/json": components["schemas"]["ValuesView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6295,13 +6294,13 @@ export interface operations {
                     "application/json": components["schemas"]["ValueView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6326,13 +6325,13 @@ export interface operations {
                     "application/json": components["schemas"]["BriefingRow"][];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6353,6 +6352,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HomeMessageView"][];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6379,13 +6387,13 @@ export interface operations {
                     "application/json": unknown;
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6406,6 +6414,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["Ok"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6430,13 +6447,13 @@ export interface operations {
                     "application/json": components["schemas"]["JobView"];
                 };
             };
-            /** @description Validation Error */
-            422: {
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };
@@ -6457,6 +6474,15 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["StatusView"];
+                };
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
                 };
             };
         };

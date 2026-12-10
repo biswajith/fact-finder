@@ -144,5 +144,5 @@ async def test_a_layout_saved_before_the_columns_is_dealt_into_them(c, app):
 ])
 async def test_a_bad_overview_layout_is_refused(c, body):
     r = await c.put(f"{BID}/overview/layout", json=body)
-    assert r.status_code in (400, 422), r.text
+    assert r.status_code == 400, r.text
     assert (await c.get(f"{BID}/overview/layout")).json()["saved"] is False

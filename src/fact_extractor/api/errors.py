@@ -1,4 +1,5 @@
-"""How a refusal reaches the client: a JSON body `{"detail": ...}` and the status the error carries."""
+"""How a refusal reaches the client: a JSON body `{"detail": ...}` (`wire.Refusal`, declared once as `4XX` in `create_app`) and the
+status the error carries."""
 
 from __future__ import annotations
 

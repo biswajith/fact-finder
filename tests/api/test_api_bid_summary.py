@@ -67,7 +67,7 @@ async def test_pinned_takes_true_or_false_only(root, bad):
     plain_bid(root, "b")
     async with client(app_over(root)) as c:
         r = await c.patch("/api/bids/b", json={"pinned": bad})
-        assert r.status_code in (400, 422)
+        assert r.status_code == 400
         assert (await c.get("/api/bids")).json()[0]["pinned"] is False
 
 

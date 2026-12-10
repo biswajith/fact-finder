@@ -205,7 +205,7 @@ the page holds no wording of its own:
 
 ## 3. API routes
 
-All under `/api`. Every body and response is a Pydantic model in `api/wire.py`; a refusal is `{"detail": "..."}` with its status
+All under `/api`. Every body and response is a Pydantic model in `api/wire.py`; a refusal is `{"detail": "..."}` (`wire.Refusal`, declared once for every route as `4XX`) with its status
 (`api/errors.py`: a ledger error carries its own status, a bad value is 400, a path that leaves the runs folder is 404). A bid ID is
 checked before it makes a path (`api/deps.py`).
 
