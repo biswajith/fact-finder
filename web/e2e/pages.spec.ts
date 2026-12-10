@@ -123,7 +123,8 @@ test('a conflict is answered with an option, shown as resolved, and reopened', a
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
   const card = page.getByRole('article', { name: title });
   // the server's words for what the option changes
-  await expect(card.getByText(keep.effect, { exact: true }).first()).toBeVisible();
+  const option = card.getByRole('list', { name: 'Answers' }).getByRole('listitem').filter({ has: page.getByRole('switch', { name: keep.label }) });
+  await expect(option).toContainText(keep.effect);
   await card.getByRole('switch', { name: keep.label }).check();
   await card.getByRole('button', { name: 'Answer' }).click();
   await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list
@@ -214,8 +215,8 @@ test('the developer page has the run report, the costs and the chat log', async 
   await expect(page.getByRole('grid', { name: 'Run report' })).toContainText('RFP');
   await page.getByRole('tab', { name: 'Costs' }).click();
   await expect(page).toHaveURL(/tab=costs/);
-  await expect(page.getByText('writing the cards')).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Costs' })).toContainText('writing the cards');
   await expect(page.getByRole('grid', { name: 'Cards' })).toBeVisible();
   await page.getByRole('tab', { name: 'Chat log' }).click();
-  await expect(page.getByText('The chat has not been used yet.')).toBeVisible();
+  await expect(page.getByRole('tabpanel', { name: 'Chat log' })).toContainText('The chat has not been used yet.');
 });

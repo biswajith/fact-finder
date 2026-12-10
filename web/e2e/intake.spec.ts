@@ -10,7 +10,7 @@ test('a bid goes from its details to a read fact list', async ({ page, request }
   await page.getByRole('button', { name: 'Create bid' }).click();
 
   // details: the next step opens only with a customer
-  await expect(page.getByText('Add a bid name and a customer to continue.')).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Next step' })).toHaveText('Add a bid name and a customer to continue.');
   await page.getByRole('textbox', { name: /Customer/ }).fill('Ulster County');
   await page.getByRole('button', { name: 'Next: documents' }).click();
 
@@ -19,7 +19,7 @@ test('a bid goes from its details to a read fact list', async ({ page, request }
   const table = page.getByRole('grid', { name: 'Documents of this bid' });
   await expect(table.getByRole('row', { name: /RFP 2026-04\.pdf/ })).toContainText('Ready to confirm');
   await expect(table.getByRole('row', { name: /Deal notes\.md/ })).toContainText('Deal notes');
-  await expect(page.getByText('Confirm at least one document to continue.')).toBeVisible();
+  await expect(page.getByRole('status', { name: 'Next step' })).toHaveText('Confirm at least one document to continue.');
 
   // the labels are the server's short names
   await expect(table.getByRole('row', { name: /RFP 2026-04\.pdf/ })).toContainText('RFP');
@@ -30,14 +30,15 @@ test('a bid goes from its details to a read fact list', async ({ page, request }
   await page.getByRole('button', { name: 'Next: review' }).click();
 
   // review: the estimate comes from the server and follows the accuracy
-  await expect(page.getByText('model calls')).toBeVisible();
-  await expect(page.getByText('estimated cost')).toBeVisible();
+  const estimate = page.getByRole('region', { name: 'Before you start' });
+  await expect(estimate).toContainText('model calls');
+  await expect(estimate).toContainText('estimated cost');
 
   // start: the job runs and the page says the fact list is ready
   await page.getByRole('button', { name: 'Start reading' }).click();
   await page.getByRole('button', { name: 'Start', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'The fact list is ready' })).toBeVisible({ timeout: 45_000 });
-  await expect(page.getByText('facts', { exact: true })).toBeVisible();
+  await expect(page.getByRole('region', { name: 'The fact list is ready' })).toContainText(/\d+\s*facts/);
 
   // the bid is read: the nav lists its results, and the bids list says Read
   await page.goto('/bids');
@@ -65,12 +66,13 @@ test('the speakers of a call are placed on a side and confirmed', async ({ page,
   await page.getByRole('button', { name: 'Next: speakers' }).click();
 
   // the model's suggestions are offered; none is set until the person takes it
-  await expect(page.getByText('2 people have no side yet.')).toBeVisible();
+  const speakers = page.getByRole('region', { name: 'Call speakers' });
+  await expect(speakers).toContainText('2 people have no side yet.');
   await expect(page.getByRole('button', { name: 'Confirm speakers' })).toBeDisabled();
   await page.getByRole('button', { name: 'Use all suggestions' }).click();
-  await expect(page.getByText('All sides are set.')).toBeVisible();
+  await expect(speakers).toContainText('All sides are set.');
   await page.getByRole('button', { name: 'Confirm speakers' }).click();
-  await expect(page.getByText('Speakers confirmed')).toBeVisible();
+  await expect(speakers).toContainText('Speakers confirmed');
   await expect(page.getByRole('button', { name: 'Next: review' })).toBeEnabled();
 });
 

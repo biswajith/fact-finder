@@ -11,7 +11,7 @@ export function IntakeFooter({ flow }: { flow: IntakeFlow }) {
       <div className={styles.footerIn}>
         {w.step !== 'details' && <Button variant="secondary" style="outline" onPress={() => flow.go(previousStep(input.bid, w.step))}>Back</Button>}
         <div className={styles.grow} />
-        <span className={styles.note} role="status">{blockerOf(input) || leftOutNote(input)}</span>
+        <span className={styles.note} role="status" aria-label="Next step">{blockerOf(input) || leftOutNote(input)}</span>
         <Button variant="accent" isDisabled={!canGoNext(input) || flow.form.saving} onPress={flow.next}>{nextLabel(input.bid, w.step)}</Button>
       </div>
     </div>

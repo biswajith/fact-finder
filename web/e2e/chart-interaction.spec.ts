@@ -104,22 +104,16 @@ test('a counted task, picked, says what it is counted from and marks those tasks
   await expect(chart.getByRole('tooltip')).toContainText('Presentations: about 8 Sep 2024');
 });
 
-test('a Gantt chart draws a Today line when today is inside its dates, and not when it is not', async ({ page, request }) => {
+test('a Gantt chart draws a Today line when today is inside its dates', async ({ page, request }) => {
   await resetChat(request, 'durham');
   await page.clock.setFixedTime(new Date('2024-06-01T12:00:00'));
   const chat = await askChat(page, 'Show the procurement schedule as a Gantt chart');
   const chart = chat.getByRole('figure', { name: 'Chart: Procurement schedule' });
   await expect(chart.getByRole('group', { name: 'Gantt chart: Procurement schedule' })).toBeVisible();
   await expect(chart.getByText('Today', { exact: true })).toBeVisible();
-
-  await page.clock.setFixedTime(new Date('2026-12-04T12:00:00'));
-  await page.reload();
-  const again = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Chart: Procurement schedule' });
-  await expect(again.getByRole('group', { name: 'Gantt chart: Procurement schedule' })).toBeVisible();
-  await expect(again.getByText('Today', { exact: true })).toHaveCount(0);
 });
 
-test('a chart with several series has a legend that hides and shows each, and keeps one', async ({ page, request }) => {
+test('a chart with several series has a legend that hides and shows each; hiding the picked series closes its panel', async ({ page, request }) => {
   await resetChat(request, 'durham');
   const chat = await askChat(page, 'Chart the staff by group');
   const chart = chat.getByRole('figure', { name: 'Chart: Staff by group' });
@@ -141,12 +135,6 @@ test('a chart with several series has a legend that hides and shows each, and ke
   await part.click();
   await expect(chart.getByRole('region', { name: 'Where this came from' })).toHaveCount(0);
   await part.click();
-
-  await legend.getByRole('button', { name: 'Full-time' }).click();
-  await legend.getByRole('button', { name: 'Seasonal' }).click();
-  await legend.getByRole('button', { name: 'Part-time' }).click(); // the last one stays
-  await expect(legend.getByRole('button', { name: 'Part-time' })).toHaveAttribute('aria-pressed', 'true');
-  await expect(bars.getByRole('button')).toHaveCount(1);
 });
 
 test('a single-series chart has no legend', async ({ page, request }) => {

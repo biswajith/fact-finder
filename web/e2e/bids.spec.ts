@@ -11,7 +11,7 @@ test('the bids list shows the bids, finds one, and starts a new one', async ({ p
   await expect(durham).toContainText('Ready');
 
   await page.getByRole('searchbox', { name: 'Search bids' }).fill('nothing like this');
-  await expect(page.getByText(/No bids match/)).toBeVisible();
+  await expect(page.getByRole('main').getByText(/No bids match/)).toBeVisible();
   await expect(page).toHaveURL(/q=nothing/);
   await page.getByRole('searchbox', { name: 'Search bids' }).fill('durham');
   await expect(durham).toBeVisible();
@@ -37,5 +37,5 @@ test('a bid before its first read shows the intake steps, and a read bid opens o
 
 test('a bid that does not exist says so', async ({ page }) => {
   await page.goto('/bids/no-such-bid');
-  await expect(page.getByText('This bid could not be opened')).toBeVisible();
+  await expect(page.getByRole('main').getByText('This bid could not be opened')).toBeVisible();
 });

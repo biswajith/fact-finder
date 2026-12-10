@@ -33,7 +33,7 @@ test('a fact read from a picture shows the picture beside its reading, its line 
   await readBid(request);
   await page.goto(`/bids/${BID}/facts?fact=${await factId(request, 'repairs desk must log')}`);
 
-  await expect(page.getByText('read from a picture', { exact: true })).toBeVisible();
+  await expect(page.getByRole('main').getByText('read from a picture', { exact: true })).toBeVisible();
   const picture = page.getByRole('figure', { name: /^The picture:/ });
   await expect(picture.getByRole('img', { name: /diagram: Repairs service/ })).toBeVisible();
   await expect(picture.getByText('What the model read (2 lines). Marked: the lines this fact uses.')).toBeVisible();
@@ -63,7 +63,7 @@ test('a fact from a table row shows the whole table with its row marked, and hid
 test("a read document's details list its pictures with what the model read", async ({ page, request }) => {
   await readBid(request);
   await page.goto(`/bids/${BID}/intake`);
-  await page.getByText('Scope of work.docx', { exact: true }).click();
+  await page.getByRole('grid', { name: 'Documents of this bid' }).getByText('Scope of work.docx', { exact: true }).click();
 
   const details = page.getByRole('complementary', { name: 'Details of Scope of work.docx' });
   const pictures = details.getByRole('region', { name: 'Pictures' });

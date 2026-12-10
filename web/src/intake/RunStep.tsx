@@ -1,4 +1,4 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useId, useRef } from 'react';
 import { Button, Content, Disclosure, DisclosurePanel, DisclosureTitle, Flex, Heading, IllustratedMessage, ProgressBar, ProgressCircle, StatusLight, ToastQueue } from '@adobe/react-spectrum';
 import CheckmarkCircle from '@spectrum-icons/workflow/CheckmarkCircle';
 import { useQueryClient } from '@tanstack/react-query';
@@ -73,12 +73,13 @@ function Finished({ bid, job }: { bid: Bid; job: Job }) {
   const view = runViewOf(job);
   const total = view.docs.reduce((n, d) => n + (factsOf(job, d.no) ?? 0), 0);
   const base = `/bids/${bid.bid_id}`;
+  const doneId = useId();
   return (
     <>
-      <section className={step.card}>
+      <section className={step.card} aria-labelledby={doneId}>
         <IllustratedMessage>
           <CheckmarkCircle size="XXL" color="positive" />
-          <Heading>The fact list is ready</Heading>
+          <Heading id={doneId}>The fact list is ready</Heading>
           <Content>{job.result ?? `${view.docs.length} documents read.`} Check the conflicts first: they are where the documents disagree.</Content>
         </IllustratedMessage>
         <div className={styles.stats}>

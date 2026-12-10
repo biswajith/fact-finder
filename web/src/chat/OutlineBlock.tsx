@@ -26,7 +26,7 @@ export function OutlineBlock({ bid, outlineId }: { bid: string; outlineId: strin
     <figure className={styles.outline} aria-label="Response outline">
       <figcaption className={styles.title}>Response outline</figcaption>
       {o.about && <p className={styles.about}>{o.about}</p>}
-      <ol className={styles.parts}>
+      <ol className={styles.parts} aria-label="Parts">
         {o.parts.map((p) => (
           <li key={p.key} className={styles.part}>
             <span className={styles.partTitle}>{p.title}</span> <span className={styles.notes}>({partNotes(p, subs[p.key]).join(' · ')})</span>

@@ -125,7 +125,13 @@ export function useUpload(id: string) {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: (file: File) => uploadFile<BidDocument>(`/bids/${id}/documents`, file),
-    onSettled: () => touched(qc, id),
+    // Settled once the bid is read again, and no later: its "uploading" row goes as the document's own row comes. Waiting for
+    // the list of bids too left both rows on the page for a moment.
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: ['plan', id] });
+      void qc.invalidateQueries({ queryKey: keys.bids });
+      return qc.invalidateQueries({ queryKey: keys.bid(id) });
+    },
   });
 }
 
