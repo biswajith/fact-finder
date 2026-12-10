@@ -8,11 +8,9 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
 from source import LAYERS, LEAVES, PKG, files, in_layers, layer_of, parse
 
 NEW = files()
-ID = [str(p.relative_to(PKG)) for p in NEW]
 
 
 def _module_of(path: Path) -> list[str]:
@@ -41,11 +39,14 @@ def _imports(path: Path) -> list[tuple[str, int]]:
     return out
 
 
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_imports_go_downward_only(path: Path) -> None:
+def _rel(path: Path) -> str:
+    return str(path.relative_to(PKG))
+
+
+def _downward_breaks(path: Path) -> list[str]:
     layer = layer_of(path.relative_to(PKG))
     if layer is None and path.stem == "models":
-        return  # the harness's names: a leaf that re-exports from domain/
+        return []  # the harness's names: a leaf that re-exports from domain/
     mine = LAYERS.index(layer) if layer else -1
     bad = []
     for name, line in _imports(path):
@@ -57,44 +58,37 @@ def test_imports_go_downward_only(path: Path) -> None:
             continue
         if target in LAYERS and (PKG / target).is_dir():
             if LAYERS.index(target) > mine:
-                bad.append(f"{path.name}:{line} imports {name} (a higher layer)")
+                bad.append(f"{_rel(path)}:{line} imports {name} (a higher layer)")
         else:
-            bad.append(f"{path.name}:{line} imports {name}, an old module; new code never imports old modules")
-    assert not bad, "\n".join(bad)
+            bad.append(f"{_rel(path)}:{line} imports {name}, an old module; new code never imports old modules")
+    return bad
 
 
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_only_the_named_layer_imports_a_sdk(path: Path) -> None:
+def _sdk_breaks(path: Path) -> list[str]:
     layer = layer_of(path.relative_to(PKG))
     bad = []
     for name, line in _imports(path):
         root = name.split(".")[0]
         if (root == "openai" or root.startswith("langchain")) and layer != "llm":
-            bad.append(f"{path.name}:{line} imports {name}: only llm/ talks to a model SDK")
+            bad.append(f"{_rel(path)}:{line} imports {name}: only llm/ talks to a model SDK")
         if root in ("fastapi", "uvicorn", "starlette") and layer != "api":
-            bad.append(f"{path.name}:{line} imports {name}: only api/ imports the web framework")
-    assert not bad, "\n".join(bad)
+            bad.append(f"{_rel(path)}:{line} imports {name}: only api/ imports the web framework")
+    return bad
 
 
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_environment_is_read_only_in_settings(path: Path) -> None:
+def _environment_breaks(path: Path) -> list[str]:
     if path.name == "settings.py" and path.parent == PKG:
-        return
-    bad = []
-    for node in ast.walk(parse(path)):
-        if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "os" \
-                and node.attr in ("environ", "getenv", "putenv"):
-            bad.append(f"{path.name}:{node.lineno} reads os.{node.attr}")
-    assert not bad, "\n".join(bad)
+        return []
+    return [f"{_rel(path)}:{node.lineno} reads os.{node.attr}" for node in ast.walk(parse(path))
+            if isinstance(node, ast.Attribute) and isinstance(node.value, ast.Name) and node.value.id == "os"
+            and node.attr in ("environ", "getenv", "putenv")]
 
 
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_no_print_outside_cli(path: Path) -> None:
+def _print_breaks(path: Path) -> list[str]:
     if layer_of(path.relative_to(PKG)) == "cli":
-        return
-    bad = [f"{path.name}:{n.lineno}" for n in ast.walk(parse(path))
-           if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "print"]
-    assert not bad, f"print() in {bad}"
+        return []
+    return [f"{_rel(path)}:{n.lineno} print()" for n in ast.walk(parse(path))
+            if isinstance(n, ast.Call) and isinstance(n.func, ast.Name) and n.func.id == "print"]
 
 
 def _banned_typing(path: Path) -> list[str]:
@@ -103,20 +97,39 @@ def _banned_typing(path: Path) -> list[str]:
     bad = []
     for n, text in enumerate(source.splitlines(), start=1):
         if "type: ignore" in text:
-            bad.append(f"{path.name}:{n} type: ignore")
-    for node in ast.walk(ast.parse(source)):
+            bad.append(f"{_rel(path)}:{n} type: ignore")
+    for node in ast.walk(parse(path)):
         if isinstance(node, ast.Name) and node.id in ("Any", "cast"):
-            bad.append(f"{path.name}:{node.lineno} {node.id}")
+            bad.append(f"{_rel(path)}:{node.lineno} {node.id}")
         elif isinstance(node, ast.Attribute) and node.attr in ("Any", "cast"):
-            bad.append(f"{path.name}:{node.lineno} {node.attr}")
+            bad.append(f"{_rel(path)}:{node.lineno} {node.attr}")
         elif isinstance(node, ast.alias) and node.name in ("Any", "cast"):
-            bad.append(f"{path.name}: imports {node.name}")
+            bad.append(f"{_rel(path)}: imports {node.name}")
     return bad
 
 
-@pytest.mark.parametrize("path", NEW, ids=ID)
-def test_no_any_cast_or_type_ignore(path: Path) -> None:
-    bad = _banned_typing(path)
+def test_imports_go_downward_only() -> None:
+    bad = [b for path in NEW for b in _downward_breaks(path)]
+    assert not bad, "\n".join(bad)
+
+
+def test_only_the_named_layer_imports_a_sdk() -> None:
+    bad = [b for path in NEW for b in _sdk_breaks(path)]
+    assert not bad, "\n".join(bad)
+
+
+def test_environment_is_read_only_in_settings() -> None:
+    bad = [b for path in NEW for b in _environment_breaks(path)]
+    assert not bad, "\n".join(bad)
+
+
+def test_no_print_outside_cli() -> None:
+    bad = [b for path in NEW for b in _print_breaks(path)]
+    assert not bad, "\n".join(bad)
+
+
+def test_no_any_cast_or_type_ignore() -> None:
+    bad = [b for path in NEW for b in _banned_typing(path)]
     assert not bad, "\n".join(bad)
 
 

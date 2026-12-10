@@ -6,6 +6,7 @@ The limits are enforced on every module in a layer package; `allowlist.ALLOWED` 
 from __future__ import annotations
 
 import ast
+import functools
 import os
 from dataclasses import dataclass
 from pathlib import Path
@@ -120,13 +121,18 @@ def breaches(path: Path) -> list[Breach]:
 NEW = files()
 
 
+@functools.cache
+def _all_breaches() -> tuple[Breach, ...]:
+    return tuple(b for p in NEW for b in breaches(p))
+
+
 def test_new_packages_keep_the_shape() -> None:
-    bad = [b for p in NEW for b in breaches(p) if b.key not in ALLOWED]
+    bad = [b for b in _all_breaches() if b.key not in ALLOWED]
     assert not bad, "\n".join(f"{b.path}: {b.function}: {b.detail}" for b in bad)
 
 
 def test_the_allowlist_holds_only_real_exceptions() -> None:
-    live = {b.key for p in NEW for b in breaches(p)}
+    live = {b.key for b in _all_breaches()}
     stale = [k for k in ALLOWED if k not in live]
     reasonless = [k for k, why in ALLOWED.items() if len(why.strip()) < 15]
     assert not stale, f"{stale}: these functions now pass; remove the entries"
