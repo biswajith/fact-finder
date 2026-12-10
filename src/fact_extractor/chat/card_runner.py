@@ -9,7 +9,8 @@ and is refused: it is drawn by code and never written.
 Limits: three cards at once for a bid, `Settings.card_slots` (six) across bids. The first card of a batch runs alone until its first
 model call returns, so the rest start on the prompt prefix it cached. A card is stale when its answer hash now differs from the stored
 one (`stale_cards`); `notify_change` (called wherever the bid's facts or conflicts change) re-queues them once the bid has been quiet
-for `DEBOUNCE_SECONDS`. Nothing runs on open.
+for `DEBOUNCE_SECONDS`. Given a Decisions client, the same quiet pass also asks which written cards the facts the team added since belong in
+(`card_new_facts`) and queues those for `facts_added`. Nothing runs on open.
 
 Queued and running states, and the events of each running card (so a page that joins late sees what it missed), live only here, in
 memory; a restart loses them. Everything is called on one event loop: the server's, or the CLI's. Each state change is logged at
@@ -30,12 +31,14 @@ from typing import Final
 from ..bid.manifest import Bid, stamp
 from ..domain.records import Rec, text
 from ..ledger import BadRequest, Ledger
+from ..llm import DecisionsClient
 from ..settings import DEFAULT_CARD_SLOTS
 from ..summaries.answer_hash import inputs_for
 from ..summaries.card_defs import CardDef
 from ..summaries.card_results import CardResult, cards_of, log_file, read_all, save_result
 from ..summaries.planner import settle
 from .agent import Agent
+from . import card_new_facts
 from .card_cites import card_cites
 from .card_state import DONE, FAILED, QUEUED, RUNNING, STALE, Freshness, document_marks, facts_by_id, freshness
 from .headless import HeadlessResult, HeadlessSpec, HeadlessTurn, RunLog, bid_contents
@@ -87,6 +90,7 @@ class _BidState:
     runs: dict[str, _Run] = field(default_factory=dict)  # queued and running, in the order queued
     watchers: list[asyncio.Queue[Rec]] = field(default_factory=list)
     timer: asyncio.TimerHandle | None = None
+    judging: asyncio.Task[None] | None = None  # the request about new facts, while one is out
 
 
 @dataclass(frozen=True)
@@ -122,8 +126,9 @@ class CardRunner:
     """Writes cards. `ledger_of` gives a bid's ledger and `agent_of` the turn's services over it (the model, the checker, the settings)."""
 
     def __init__(self, ledger_of: Callable[[Bid], Ledger], agent_of: Callable[[Ledger], Agent], *,
-                 slots: int = DEFAULT_CARD_SLOTS, per_bid: int = PER_BID, debounce: float = DEBOUNCE_SECONDS) -> None:
-        self.ledger_of, self.agent_of = ledger_of, agent_of
+                 slots: int = DEFAULT_CARD_SLOTS, per_bid: int = PER_BID, debounce: float = DEBOUNCE_SECONDS,
+                 decisions: DecisionsClient | None = None) -> None:
+        self.ledger_of, self.agent_of, self.decisions = ledger_of, agent_of, decisions
         self.slots, self.per_bid, self.debounce = slots, per_bid, debounce
         self._bids: dict[str, _BidState] = {}
 
@@ -346,6 +351,60 @@ class CardRunner:
             return
         for reason in dict.fromkeys(f.reason for f in stale.values()):
             self.queue(st.bid, [i for i, f in stale.items() if f.reason == reason], reason)
+        self._new_facts(st)
+
+    def _new_facts(self, st: _BidState) -> None:
+        """Ask which written cards the team's new facts belong in; one request at a time for a bid."""
+        client = self.decisions
+        if client is None or (st.judging is not None and not st.judging.done()):
+            return
+        try:
+            todo = self.unseen_facts(st.bid)
+        except Exception:  # the bid was deleted meanwhile, or its files cannot be read
+            log.exception("card bid=%s: checking for new facts failed", st.bid.bid_id)
+            return
+        if todo:
+            st.judging = asyncio.get_running_loop().create_task(self._judge(st, client, todo))
+
+    def unseen_facts(self, bid: Bid) -> dict[str, list[str]]:
+        """Card ID -> the facts the team added that its answer has not seen and no request has answered for it. Only cards that are
+        written and fresh and neither queued nor running: a stale card is being written again and will see the new facts."""
+        ledger = self.ledger_of(bid)
+        added = card_new_facts.added_facts(ledger)
+        if not added:
+            return {}
+        facts, docs, results, seen = facts_by_id(ledger), document_marks(bid), read_all(bid), card_new_facts.judged(bid)
+        out: dict[str, list[str]] = {}
+        for c in cards_of(bid):
+            result = results.get(c.id)
+            if not c.runs or result is None or self.status(bid, c.id) is not None:
+                continue
+            if freshness(c, result, facts=facts, documents=docs).state == DONE and (ids := card_new_facts.waiting(c, result, added, judged=seen.get(c.id, set()))):
+                out[c.id] = ids
+        return out
+
+    async def _judge(self, st: _BidState, client: DecisionsClient, todo: dict[str, list[str]]) -> None:
+        """One request for each set of unseen facts (usually one): the cards it names are queued for `facts_added`. Never raises."""
+        try:
+            facts = facts_by_id(self.ledger_of(st.bid))
+            cards = {c.id: c for c in cards_of(st.bid)}
+            for ids, card_ids in card_new_facts.groups(todo):
+                await self._judge_group(st, client, facts=[facts[i] for i in ids if i in facts], cards=[cards[i] for i in card_ids])
+        except Exception:
+            log.exception("card bid=%s: asking about new facts failed", st.bid.bid_id)
+
+    async def _judge_group(self, st: _BidState, client: DecisionsClient, *, facts: list[Rec], cards: list[CardDef]) -> None:
+        bid, ids = st.bid, [text(f, "fact_id") for f in facts]
+        try:
+            asked = await card_new_facts.ask(client, facts, cards)
+        except Exception as e:  # nothing is answered: the next change asks again
+            log.exception("card bid=%s: asking about new facts failed", bid.bid_id)
+            card_new_facts.keep(bid, facts=ids, asked=None, queued=[], error=f"{type(e).__name__}: {e}"[:300])
+            return
+        queued = card_new_facts.rewrite(asked)
+        card_new_facts.keep(bid, facts=ids, asked=asked, queued=queued)
+        if queued:
+            self.queue(bid, queued, "facts_added")
 
     async def stop_card(self, bid: Bid, card_id: str) -> None:
         """The card is going: drop it from the queue, or stop it when it is running and wait until it has (nothing more is saved for it)."""
@@ -364,6 +423,9 @@ class CardRunner:
             return
         if st.timer is not None:
             st.timer.cancel()
+        if st.judging is not None:
+            st.judging.cancel()
+            await asyncio.gather(st.judging, return_exceptions=True)
         runs = list(st.runs.values())
         st.runs.clear()
         await self._end(st, runs)

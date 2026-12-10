@@ -282,7 +282,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    (`src/fact_extractor/summaries/answer_hash.py:3-4` `An answer is stale when what it was written from changed`): the facts it cites as they are
    now, the documents read, and the card's prompt.
 2. **`error` is set.** The run failed; the card keeps the answer it had, if any
-   (`src/fact_extractor/chat/card_runner.py:212-215` `def queue_after_read`).
+   (`src/fact_extractor/chat/card_runner.py:217-220` `def queue_after_read`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`finished_at` is the
      time of that failed run), and there is no history of writes (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The app retried:

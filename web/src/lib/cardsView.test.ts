@@ -144,5 +144,6 @@ describe('a card written after an answer to a conflict', () => {
 
   it('says why the card was written in the footer', () => {
     expect(reasonText('conflict_answered')).toBe('after an answer to a conflict');
+    expect(reasonText('facts_added')).toBe('new facts were added');
   });
 });

@@ -170,6 +170,10 @@ true
 `state` is not in the file: `state cards` computes it (`not written`, `failed`, `done` or `stale`, and why); only a running
 server knows `queued` and `running`. `error` set means the last write failed and the answer is the old one, if any.
 The card's own turn is in `cards/<card>.jsonl` (the chat's log format).
+Facts the team added are asked about, once the bid is quiet, in `cards/_new_facts.jsonl`: one line per request, `{at, facts: [fact IDs asked about], cards: {card: probability}, queued: [cards written again for `facts_added`], threshold, call: {model, seconds, input_tokens, output_tokens}, error}`. A card missing from `cards` was not answered; a line with `error` answered nothing and the facts are asked again at the next change. "A new fact did not change a card" starts here:
+```bash
+[ -f "$B/cards/_new_facts.jsonl" ] && jq -c '{at, facts, cards, queued, error}' "$B/cards/_new_facts.jsonl"
+```
 
 ## The chat: `chat/<session>.jsonl`, `chat/current.json`
 

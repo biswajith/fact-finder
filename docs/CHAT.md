@@ -308,8 +308,10 @@ across bids; the first of a batch runs alone until its first model call returns,
 `card_cites` works out the facts the answer cites (a `[f_...]` in prose, a `[[source:]]` or `[[timeline:]]` line, and every fact a stored table, chart,
 calendar or summary block names) and the prose lines with a date, time or number that no fact they cite states; `summaries/answer_hash.py` makes the staleness
 hash and `summaries/card_results.py` stores the result. The runner is the only way a card is written: after a read, added, accepted, asked for by
-`change_overview`, facts or documents changed, the prompt edited, by hand, or after a conflict answer (reason `conflict_answered`). The chat reads and changes
+`change_overview`, facts or documents changed, the prompt edited, by hand, or after a conflict answer (reason `conflict_answered`), or when a decision call says a fact the team added belongs in it (reason `facts_added`). The chat reads and changes
 the cards with `get_overview` and `change_overview` (section 7, the tool table).
+
+A fact the team adds is cited by no card, so no card goes stale for it. With a Decisions client, once the bid has been quiet, `card_new_facts` asks one request: for each written, fresh card, does any new fact belong in its answer? Cards at or above 0.3 are queued as `facts_added`; every request is kept in `cards/_new_facts.jsonl` (DECISIONS 10.17).
 
 ### The conflict-decision run
 

@@ -21,7 +21,7 @@ from ..chat.judge import planning_from
 from ..chat.vectors import Vectors, vectors_from
 from ..domain.units import BBox
 from ..ledger import Checker, Ledger
-from ..llm import CallLog, ChatClient, CompletionClient, LLMClient, ModelUnavailable, OpenAIDecisionsClient, PictureClient, providers
+from ..llm import CallLog, ChatClient, CompletionClient, DecisionsClient, LLMClient, ModelUnavailable, OpenAIDecisionsClient, PictureClient, providers
 from ..read import mupdf
 from ..settings import DEFAULT_CARD_SLOTS, Settings
 from ..store import Layout
@@ -137,13 +137,15 @@ class Services:
     ledgers: Ledgers = field(init=False)
     pages: PageCache = field(default_factory=PageCache)
     settings: Settings | None = None  # what the card runner's turns read; None: from the environment
+    decisions: DecisionsClient | None = None  # the card runner asks it which cards a fact the team added belongs in; None: not asked
     cards: CardRunner = field(init=False)  # writes the Overview's cards (chat/card_runner.py)
     conflict_runs: ConflictRunner = field(init=False)  # applies a customer's answer to a conflict (chat/conflict_runner.py)
 
     def __post_init__(self) -> None:
         object.__setattr__(self, "ledgers", Ledgers(self.checker))
         object.__setattr__(self, "cards", CardRunner(self.ledgers.of, self.card_agent,
-                                                     slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS))
+                                                     slots=self.settings.card_slots if self.settings else DEFAULT_CARD_SLOTS,
+                                                     decisions=self.decisions))
         object.__setattr__(self, "conflict_runs", ConflictRunner(self.ledgers.of, self.card_agent,
                                                                  on_written=self.cards.queue_after_conflict))
         self.holder.on_change = lambda ledger: self.cards.notify_change(ledger.bid)
@@ -164,10 +166,12 @@ def real_services(settings: Settings) -> Services:
     Documents a stopped server left half-read are marked failed first (`release_interrupted`), and so are conflict runs it left going."""
     release_interrupted(Layout(settings.runs_dir))
     interrupt_all(Layout(settings.runs_dir))
+    decisions = OpenAIDecisionsClient(settings.decisions_model)
     return Services(
         layout=Layout(settings.runs_dir), holder=ModelHolder(settings=settings), chat=providers.chat(settings),
-        planning=planning_from(settings), checker=Checker(OpenAIDecisionsClient(settings.decisions_model)), jobs=Jobs(), models=ProviderModels(settings),
+        planning=planning_from(settings), checker=Checker(decisions), jobs=Jobs(), models=ProviderModels(settings),
         renderer=MupdfRenderer(), vectors=vectors_from(settings), settings=settings,
+        decisions=decisions if settings.has_openai_key else None,
     )
 
 

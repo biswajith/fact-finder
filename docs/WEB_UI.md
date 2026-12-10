@@ -342,7 +342,7 @@ reader can add a card (a title and a prompt), change a card's prompt (a system c
 outline card is not written: it shows the chat's outline block of the bid's latest outline.
 
 One runner writes them all (`chat/card_runner.py`; `queue(bid, cards, reason)`; reasons `after_read`, `added`, `accepted`, `asked`, `facts_changed`,
-`documents_changed`, `prompt_edited`, `by_hand`, `conflict_answered`). A card is one headless chat turn: its prompt is the message, the chat's reads and
+`documents_changed`, `prompt_edited`, `by_hand`, `conflict_answered`, `facts_added`; the footer says "new facts were added"). A card is one headless chat turn: its prompt is the message, the chat's reads and
 the checked `table`, `chart`, `calendar` and `summarise` tools are offered, no write tool, and a question ends the card as failed. The answer is the chat's
 markdown with its marker lines, drawn by the chat's own renderer (`overview/CardView.tsx`). Blocks were checked against their facts when stored; a prose
 line with a figure that no cited fact states is listed under the card as not checked. A card is out of date when its answer hash changed: the facts it

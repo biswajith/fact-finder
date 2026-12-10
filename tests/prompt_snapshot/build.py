@@ -20,6 +20,7 @@ from types import SimpleNamespace
 import fact_extractor
 from fact_extractor import playbooks
 from fact_extractor.bid import breaches, group, pairs, relate
+from fact_extractor.chat import card_new_facts
 from fact_extractor.chat import plan as chat_plan
 from fact_extractor.chat import breakdown, planprompts, prompt, tooltext, tools, winners
 from fact_extractor.chat.history import cache_key
@@ -38,6 +39,7 @@ from fact_extractor.summaries import card_defs
 from fact_extractor.summaries import table as w_table
 from fact_extractor.summaries import writeup
 from fact_extractor.summaries.fingerprint import Change
+from fact_extractor.text.templates import fill
 
 IDS = ["p1.1", "p1.2", "p1.3"]
 KNOWN = {"proposal.due": "2027-03-03 17:00"}
@@ -186,6 +188,7 @@ def _widgets(out: dict[str, str], facts: list[dict[str, object]]) -> None:
     for card in card_defs.SHIPPED:
         if card.prompt:
             out[f"cards/{card.id}"] = card.prompt
+    out["cards/new-facts"] = fill(card_new_facts.INSTRUCTIONS, title="Contract term", prompt="State how long the contract runs and when it can be extended.")
 
 
 # --- the compliance matrix ----------------------------------------------------------------------

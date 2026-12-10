@@ -32,7 +32,7 @@ export const foldCardEvents = (events: CardEvent[], from: LiveRuns = {}): LiveRu
 const REASONS: Record<string, string> = {
   after_read: 'after a read', added: 'added', accepted: 'suggestion accepted', asked_by_chat: 'asked by the chat', facts_changed: 'the facts changed',
   documents_changed: 'the documents changed', prompt_edited: 'its prompt was edited', by_hand: 'by hand',
-  conflict_answered: 'after an answer to a conflict',
+  conflict_answered: 'after an answer to a conflict', facts_added: 'new facts were added',
 };
 
 /** A reason the runner gives, in words (an unknown one with its underscores taken out). */

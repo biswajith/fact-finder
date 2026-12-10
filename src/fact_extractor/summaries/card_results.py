@@ -30,7 +30,7 @@ from .card_defs import OUTLINE, OUTLINE_ID, SYSTEM, SYSTEM_IDS, CardDef
 
 CARD_ID: Final = re.compile(r"^[a-z][a-z0-9_]{0,39}$")
 REASONS: Final = ("after_read", "added", "accepted", "asked", "facts_changed", "documents_changed", "prompt_edited", "by_hand",
-           "conflict_answered")
+           "conflict_answered", "facts_added")
 MAX_PROMPT: Final = 4000
 
 
