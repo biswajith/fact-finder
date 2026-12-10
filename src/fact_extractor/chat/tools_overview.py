@@ -2,7 +2,9 @@
 show, move or add one: a card from a title and a prompt, or the Response outline card (a mirror of the bid's latest outline). Each change is made by `summaries/arrange_ops.py`, as the page's are, and is kept as an `overview` entry of the ledger, so it
 is a row on the Changes page with Undo. Changing the layout asks nothing of the plan (it is cheap and undone in one click). An added
 card is queued to be written in the background by the card runner, for the reason `asked`; so is a card the customer asks to have
-written again (`rewrite_card`: no ledger entry, nothing to undo)."""
+written again (`rewrite_card`: no ledger entry, nothing to undo). `edit_card` and `reset_card` change the prompt a card is written
+from (a system card runs on the bid's own wording until it is reset) and queue it again; both are ledger entries, undone by putting
+the earlier wording back."""
 
 from __future__ import annotations
 
@@ -141,6 +143,26 @@ async def _rewrite_card(ctx: Ctx, a: ChangeOverviewArgs) -> Rec:
             "note": "It is written in the background and replaces the earlier answer; this is not a change the customer can undo."}
 
 
+async def _edit_card(ctx: Ctx, a: ChangeOverviewArgs) -> Rec:
+    if ctx.cards is None:
+        raise ToolError(NO_WRITER)
+    record = arrange_ops.edit_prompt(ctx.ledger.bid, a.card or "", a.prompt or "")
+    _queue(ctx, text(record, "card"))
+    ctx.ledger.change_overview(record, source="chat")
+    return {"ok": True, "changed": f"{text(record, 'title')} has the new prompt; it is being written again.",
+            "note": UNDO_NOTE + " The answer arrives in the background; get_overview shows where it stands."}
+
+
+async def _reset_card(ctx: Ctx, a: ChangeOverviewArgs) -> Rec:
+    if ctx.cards is None:
+        raise ToolError(NO_WRITER)
+    record = arrange_ops.reset_prompt(ctx.ledger.bid, a.card or "")
+    _queue(ctx, text(record, "card"))
+    ctx.ledger.change_overview(record, source="chat")
+    return {"ok": True, "changed": f"{text(record, 'title')} is back on its shipped prompt; it is being written again.",
+            "note": UNDO_NOTE + " The answer arrives in the background; get_overview shows where it stands."}
+
+
 async def _add_outline(ctx: Ctx) -> Rec:
     if latest_outline(ctx.ledger.bid.paths) is None:
         raise ToolError("the bid has no outline yet, so there is nothing for the card to show: make one first with the outline tool "
@@ -168,6 +190,10 @@ async def change_overview_tool(ctx: Ctx, a: ChangeOverviewArgs) -> Rec:
             return await _add_card(ctx, a)
         if a.action == "rewrite_card":
             return await _rewrite_card(ctx, a)
+        if a.action == "edit_card":
+            return await _edit_card(ctx, a)
+        if a.action == "reset_card":
+            return await _reset_card(ctx, a)
         if a.action == "add_outline":
             return await _add_outline(ctx)
         return await _layout(ctx, a)

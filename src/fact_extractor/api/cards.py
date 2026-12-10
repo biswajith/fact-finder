@@ -20,6 +20,7 @@ from ..domain.records import Rec, items, recs, text
 from ..ledger import BadRequest, Ledger, NotFound
 from ..matrix import MatrixService
 from ..outline import changed_since, latest_outline
+from ..summaries import arrange_ops
 from ..summaries import card_results as cr
 from ..summaries.card_defs import SYSTEM_IDS, CardDef
 from .deps import BidDep, LedgerDep, Svc
@@ -112,6 +113,18 @@ async def add_card(bid: BidDep, ledger: LedgerDep, svc: Svc, *, body: CardIn) ->
     return _one(svc, bid, ledger, card_id=card.id)
 
 
+def _change(bid: Bid, ledger: Ledger, card: CardDef, *, body: CardPatch) -> None:
+    """Store the new title and prompt. A prompt that is new to the card is a change the ledger keeps (the earlier wording, for Undo);
+    the wording the card has already is stored again and logs nothing."""
+    if body.prompt is not None and body.prompt.strip() != card.prompt:
+        ledger.change_overview(arrange_ops.edit_prompt(bid, card.id, body.prompt), source="ui")
+        body = CardPatch(title=body.title)
+    if card.id not in SYSTEM_IDS:
+        cr.edit_card(bid, card.id, title=body.title, prompt=body.prompt)
+    elif body.prompt is not None:
+        cr.set_prompt(bid, card.id, body.prompt)
+
+
 @router.patch("/api/bids/{bid}/cards/{card_id}")
 async def edit_card(bid: BidDep, ledger: LedgerDep, svc: Svc, *, card_id: str, body: CardPatch) -> CardView:
     """Change a card's prompt, and write it again. An added card's title can change too; a system card keeps its title and runs on the bid's
@@ -121,15 +134,12 @@ async def edit_card(bid: BidDep, ledger: LedgerDep, svc: Svc, *, card_id: str, b
         raise BadRequest(f"card {card_id!r} is drawn from the latest outline and has no prompt")
     if body.prompt is None and body.title is None:
         raise BadRequest("send a title or a prompt to change")
-    if card_id in SYSTEM_IDS:
-        if body.title is not None:
-            raise BadRequest(f"a system card's title cannot change; card {card_id!r} keeps {card.title!r}")
-        if body.prompt is not None:
-            cr.set_prompt(bid, card_id, body.prompt)
-    else:
-        cr.edit_card(bid, card_id, title=body.title, prompt=body.prompt)
+    if card_id in SYSTEM_IDS and body.title is not None:
+        raise BadRequest(f"a system card's title cannot change; card {card_id!r} keeps {card.title!r}")
+    _change(bid, ledger, card, body=body)
     if body.prompt is not None:
         svc.cards.queue(bid, [card_id], "prompt_edited")
+    svc.changed(ledger)
     return _one(svc, bid, ledger, card_id=card_id)
 
 
@@ -139,10 +149,10 @@ async def reset_card(bid: BidDep, ledger: LedgerDep, svc: Svc, *, card_id: str) 
     _card(bid, card_id)
     if card_id not in SYSTEM_IDS:
         raise BadRequest(f"only a system card ({', '.join(SYSTEM_IDS)}) has a shipped prompt to go back to; {card_id!r} is not one")
-    had = bool(cr.prompt_override(bid, card_id))
-    cr.reset_prompt(bid, card_id)
-    if had:
+    if cr.prompt_override(bid, card_id):
+        ledger.change_overview(arrange_ops.reset_prompt(bid, card_id), source="ui")
         svc.cards.queue(bid, [card_id], "prompt_edited")
+        svc.changed(ledger)
     return _one(svc, bid, ledger, card_id=card_id)
 
 

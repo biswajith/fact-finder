@@ -145,7 +145,8 @@ def clean_matrix(fields: Mapping[str, Json]) -> Rec:
     return out
 
 
-OVERVIEW_WHATS = ("hide", "show", "move", "add", "add_library")
+OVERVIEW_WHATS = ("hide", "show", "move", "add", "add_library", "edit_prompt", "reset_prompt")
+OVERVIEW_PROMPT_WHATS = ("edit_prompt", "reset_prompt")  # these carry `prompt: {before, after}`: the card's own wording, "" for the shipped one
 OVERVIEW_SPOT = ("col", "at")
 
 
@@ -163,7 +164,7 @@ def _spot(raw: Json, name: str) -> Rec:
 
 def clean_overview(fields: Mapping[str, Json]) -> Rec:
     """A change of the Overview layout, checked for shape (what it names is checked by `arrange_ops`)."""
-    extra = sorted(set(fields) - {"what", "card", "title", "widget_id", "before", "after"})
+    extra = sorted(set(fields) - {"what", "card", "title", "widget_id", "before", "after", "prompt"})
     if extra:
         raise BadRequest(f"an overview change has no {', '.join(extra)}")
     what, card = text(fields, "what"), text(fields, "card").strip()
@@ -174,8 +175,20 @@ def clean_overview(fields: Mapping[str, Json]) -> Rec:
     widget_id = text(fields, "widget_id")
     if widget_id not in ("", card) or (what in ("add", "add_library") and widget_id != card):
         raise BadRequest("widget_id is empty or the card's own ID, and the card's ID for an added widget")
-    return {"what": what, "card": card, "title": text(fields, "title").strip(), "widget_id": widget_id,
-            "before": _spot(fields.get("before"), "before"), "after": _spot(fields.get("after"), "after")}
+    out: Rec = {"what": what, "card": card, "title": text(fields, "title").strip(), "widget_id": widget_id,
+                "before": _spot(fields.get("before"), "before"), "after": _spot(fields.get("after"), "after")}
+    return {**out, **_prompt_change(what, fields.get("prompt"))}
+
+
+def _prompt_change(what: str, prompt: Json) -> Rec:
+    """The `prompt` of a change of a card's question ({before, after}, strings); any other change has none."""
+    if what not in OVERVIEW_PROMPT_WHATS:
+        if prompt is not None:
+            raise BadRequest(f"an overview change of kind {what} has no prompt")
+        return {}
+    if not isinstance(prompt, dict) or set(prompt) != {"before", "after"} or not all(isinstance(v, str) for v in prompt.values()):
+        raise BadRequest("prompt must be {before, after}, each a string, for a change of a card's question")
+    return {"prompt": {"before": prompt["before"], "after": prompt["after"]}}
 
 
 def overview_words(fields: Mapping[str, Json]) -> str:
@@ -187,11 +200,9 @@ def overview_words(fields: Mapping[str, Json]) -> str:
         where = "to the top" if (col, at) == (0, 0) else f"to place {int(at) + 1} of the {'left' if col == 0 else 'right'} column" \
             if isinstance(col, int) and isinstance(at, int) else "to another place"
         return f"Overview: {title} moved {where}"
-    if what == "add":
-        return f"Overview: card '{title}' added"
-    if what == "add_library":
-        return f"Overview: library card '{title}' added"
-    return f"Overview: {title} {'hidden' if what == 'hide' else 'shown'}"
+    said = {"edit_prompt": f"{title} question changed", "reset_prompt": f"{title} question reset to the shipped one",
+            "add": f"card '{title}' added", "add_library": f"library card '{title}' added", "hide": f"{title} hidden"}
+    return f"Overview: {said.get(what, f'{title} shown')}"
 
 
 def _known_fields(change: Json) -> None:

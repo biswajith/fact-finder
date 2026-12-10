@@ -352,8 +352,9 @@ class ProposePlanArgs(Args):
 
 # --- the Overview's layout (chat/tools_overview.py) ------------------------------------------------------------
 
-OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "add_outline", "hide", "show", "move")
-_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "add_outline": (),
+OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "edit_card", "reset_card", "add_outline", "hide", "show", "move")
+_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "edit_card": ("card", "prompt"),
+                   "reset_card": ("card",), "add_outline": (),
                    "hide": ("card",), "show": ("card",), "move": ("card", "position")}  # what each action takes
 
 
@@ -373,13 +374,15 @@ class ChangeOverviewArgs(Args):
     """Each action takes its own arguments and no others; a missing or extra one is refused by name."""
 
     action: Annotated[str, Field(json_schema_extra=choice(OVERVIEW_ACTIONS), description=(
-        "add_card: a new card from a title and a prompt; rewrite_card: write a card again; add_outline: the Response outline card; "
+        "add_card: a new card from a title and a prompt; rewrite_card: write a card again; edit_card: change a card's prompt; "
+        "reset_card: a system card back to its shipped prompt; add_outline: the Response outline card; "
         "hide, show: a card; "
         "move: a shown card"))]
-    card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for rewrite_card, hide, show and move")] = None
+    card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for rewrite_card, edit_card, reset_card, hide, show and move")] = None
     title: Annotated[str | None, Field(description=f"for add_card: the card's title, 1 to {MAX_TITLE} characters")] = None
     prompt: Annotated[str | None, Field(description=(
-        f"for add_card: what the card should answer, as a short instruction in the customer's words, 1 to {MAX_PROMPT} characters"))] = None
+        f"for add_card and edit_card: what the card should answer, as a short instruction in the customer's words, 1 to {MAX_PROMPT} "
+        "characters; edit_card replaces the whole earlier prompt"))] = None
     position: Annotated[str | None, Field(json_schema_extra=choice(POSITIONS), description=(
         "for move: first (top of the left column), last (foot of the shorter column), or before or after the card relative_to"))] = None
     relative_to: Annotated[str | None, Field(description="for move before or after: the key of another shown card")] = None

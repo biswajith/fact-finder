@@ -28,6 +28,19 @@ function useDialogRequests(bid: string, close: () => void) {
   };
 }
 
+/** Reset, with an inline step first: the bid's own wording is lost, so it asks "Reset to the shipped question?" before it goes. */
+function ResetButton({ busy, onReset }: { busy: boolean; onReset: () => void }) {
+  const [asking, setAsking] = useState(false);
+  if (!asking) return <Button variant="secondary" isDisabled={busy} onPress={() => setAsking(true)}>Reset to the app's wording</Button>;
+  return (
+    <div className={styles.confirm} role="group" aria-label="Confirm reset">
+      <span>Reset to the shipped question?</span>
+      <Button variant="negative" isDisabled={busy} onPress={onReset}>Yes</Button>
+      <Button variant="secondary" isDisabled={busy} onPress={() => setAsking(false)}>Cancel</Button>
+    </div>
+  );
+}
+
 export function CardDialog({ bid, card, close }: Props) {
   const shape = dialogShape(card);
   const [form, setForm] = useState(startForm(card));
@@ -53,7 +66,7 @@ export function CardDialog({ bid, card, close }: Props) {
       </Content>
       <ButtonGroup>
         {card && shape.canDelete && <Button variant="negative" isDisabled={req.busy} onPress={() => req.remove(card.id)}>Delete card</Button>}
-        {card && shape.canReset && <Button variant="secondary" isDisabled={req.busy} onPress={() => req.reset(card.id)}>Reset to the app's wording</Button>}
+        {card && shape.canReset && <ResetButton busy={req.busy} onReset={() => req.reset(card.id)} />}
         <Button variant="secondary" onPress={close}>Cancel</Button>
         <Button variant="accent" isDisabled={req.busy || problem !== ''} onPress={save}>{shape.saveLabel}</Button>
       </ButtonGroup>

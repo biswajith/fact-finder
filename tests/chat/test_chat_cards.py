@@ -152,6 +152,93 @@ async def test_rewrite_card_refuses_a_card_already_waiting_an_unknown_one_and_th
         await use(ctx, "change_overview", action="rewrite_card", card="buyer")
 
 
+# --- edit_card and reset_card ------------------------------------------------------------------------------------
+
+NEW = "List the gates a bidder must pass, one line each."
+
+
+async def test_edit_card_changes_a_system_cards_prompt_queues_it_and_is_a_ledger_entry(ctx):
+    bid = ctx.ledger.bid
+    shipped = card_results.card_of(bid, "gates").prompt
+    done = await use(ctx, "change_overview", action="edit_card", card="gates", prompt=f"  {NEW} ")
+    assert card_results.card_of(bid, "gates").prompt == NEW and card_results.prompt_override(bid, "gates") == NEW
+    assert ctx.cards.asked == [(["gates"], "asked")] and "has the new prompt" in done["changed"] and "Changes page" in done["note"]
+    [entry] = entries(ctx.ledger)
+    assert entry["source"] == "chat" and entry["fields"]["what"] == "edit_prompt" and entry["fields"]["card"] == "gates"
+    assert entry["fields"]["prompt"] == {"before": "", "after": NEW}
+    assert next(r for r in ctx.ledger.corrections() if r["id"] == entry["id"])["description"] == "Overview: Go/no-go gates question changed"
+    ctx.ledger.undo(entry["id"], on_overview=lambda rec: arrange_ops.undo(bid, rec))
+    assert card_results.card_of(bid, "gates").prompt == shipped and card_results.prompt_override(bid, "gates") == ""
+
+
+async def test_edit_card_on_an_added_card_undoes_to_its_earlier_prompt(ctx):
+    bid = ctx.ledger.bid
+    added = await use(ctx, "change_overview", action="add_card", title="Risks", prompt="List the risks.")
+    card = added["card_id"]
+    await use(ctx, "change_overview", action="edit_card", card=card, prompt="List the delivery risks.")
+    assert card_results.card_of(bid, card).prompt == "List the delivery risks."
+    last = entries(ctx.ledger)[-1]
+    assert last["fields"]["prompt"] == {"before": "List the risks.", "after": "List the delivery risks."}
+    ctx.ledger.undo(last["id"], on_overview=lambda rec: arrange_ops.undo(bid, rec))
+    assert card_results.card_of(bid, card).prompt == "List the risks."
+
+
+async def test_edit_card_refusals_are_precise_and_write_nothing(ctx):
+    shipped = card_results.card_of(ctx.ledger.bid, "gates").prompt
+    with pytest.raises(ToolError, match="no card nope; use an id get_overview gives"):
+        await use(ctx, "change_overview", action="edit_card", card="nope", prompt=NEW)
+    with pytest.raises(ToolError, match="drawn from the bid's latest outline and has no question to change"):
+        await use(ctx, "change_overview", action="edit_card", card="outline", prompt=NEW)
+    with pytest.raises(ToolError, match="already has this question: nothing was changed"):
+        await use(ctx, "change_overview", action="edit_card", card="gates", prompt=shipped)
+    ctx.cards = None
+    with pytest.raises(ToolError, match="card writer is not connected"):
+        await use(ctx, "change_overview", action="edit_card", card="gates", prompt=NEW)
+    assert entries(ctx.ledger) == [] and card_results.prompt_override(ctx.ledger.bid, "gates") == ""
+
+
+async def test_reset_card_goes_back_to_the_shipped_prompt_and_undo_brings_the_wording_back(ctx):
+    bid = ctx.ledger.bid
+    shipped = card_results.card_of(bid, "gates").prompt
+    await use(ctx, "change_overview", action="edit_card", card="gates", prompt=NEW)
+    ctx.cards.waiting.clear()
+    done = await use(ctx, "change_overview", action="reset_card", card="gates")
+    assert card_results.card_of(bid, "gates").prompt == shipped and "shipped prompt" in done["changed"]
+    assert ctx.cards.asked[-1] == (["gates"], "asked")
+    last = entries(ctx.ledger)[-1]
+    assert last["fields"]["what"] == "reset_prompt" and last["fields"]["prompt"] == {"before": NEW, "after": ""}
+    assert next(r for r in ctx.ledger.corrections() if r["id"] == last["id"])["description"] == \
+        "Overview: Go/no-go gates question reset to the shipped one"
+    ctx.ledger.undo(last["id"], on_overview=lambda rec: arrange_ops.undo(bid, rec))
+    assert card_results.card_of(bid, "gates").prompt == NEW
+
+
+async def test_reset_card_refusals_name_the_reason(ctx):
+    with pytest.raises(ToolError, match="already runs on its shipped question: there is nothing to reset"):
+        await use(ctx, "change_overview", action="reset_card", card="gates")
+    added = await use(ctx, "change_overview", action="add_card", title="Risks", prompt="List the risks.")
+    with pytest.raises(ToolError, match="only a system card .* has a shipped question to go back to"):
+        await use(ctx, "change_overview", action="reset_card", card=added["card_id"])
+    with pytest.raises(ToolError, match="no card nope"):
+        await use(ctx, "change_overview", action="reset_card", card="nope")
+    with pytest.raises(ToolError, match="has no question to change"):
+        await use(ctx, "change_overview", action="reset_card", card="outline")
+    assert [e["fields"]["what"] for e in entries(ctx.ledger)] == ["add"]
+
+
+async def test_an_undo_after_the_wording_changed_again_is_a_conflict_and_changes_nothing(ctx):
+    from fact_extractor.ledger import Conflict
+
+    bid = ctx.ledger.bid
+    await use(ctx, "change_overview", action="edit_card", card="gates", prompt=NEW)
+    first = entries(ctx.ledger)[0]
+    await use(ctx, "change_overview", action="edit_card", card="gates", prompt="Another wording.")
+    with pytest.raises(Conflict, match="question was changed since"):
+        ctx.ledger.undo(first["id"], on_overview=lambda rec: arrange_ops.undo(bid, rec))
+    assert card_results.prompt_override(bid, "gates") == "Another wording."
+    assert not [e for e in ctx.ledger.log() if e["op"] == "undo"]
+
+
 # --- add_outline ------------------------------------------------------------------------------------------------
 
 

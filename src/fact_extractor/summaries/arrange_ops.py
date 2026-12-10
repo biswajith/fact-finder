@@ -1,4 +1,6 @@
-"""The changes the chat and the page make to a bid's Overview layout: hide, show, move, add a card or the outline card.
+"""The changes the chat and the page make to a bid's Overview: hide, show, move, add a card or the outline card, and change or reset
+a card's question (`edit_prompt`, `reset_prompt`: the record also has `prompt: {before, after}`, "" for the shipped one; undo puts the
+earlier wording back when the card still has the wording the change gave it, else `Conflict`; the changed answer goes stale and is written again).
 
 Each returns a record of what it did, `{what, card, title, widget_id, before: {col, at}, after: {col, at}}`, which the ledger
 keeps as an entry (`what` is hide, show, move or add; a hidden or absent card has `col` and `at` null).
@@ -19,7 +21,7 @@ from ..bid.manifest import Bid
 from ..domain.records import Rec, items, number, strs, sub, text
 from ..ledger import BadRequest, Conflict, NotFound
 from . import arrangement, card_results
-from .card_defs import OUTLINE_ID
+from .card_defs import OUTLINE_ID, SYSTEM_IDS, CardDef
 from . import layout as L
 from . import widgets as w
 
@@ -177,6 +179,78 @@ def add_outline(bid: Bid) -> Rec:
                        after=_where(_read(bid)[0], OUTLINE_ID))
 
 
+# --- a card's question ---------------------------------------------------------------------------------------
+
+NO_SPOT: Rec = {"col": None, "at": None}
+
+
+def _prompt_record(bid: Bid, what: str, card: str, *, wording: tuple[str, str]) -> Rec:
+    """The record of a change of wording: `wording` is (before, after), "" for the shipped one."""
+    return {**_record(bid, what, card, before=NO_SPOT, after=NO_SPOT), "prompt": {"before": wording[0], "after": wording[1]}}
+
+
+def _own_prompt(bid: Bid, card: str) -> str:
+    """The wording the card runs on when the bid changed it: a system card's override ("" when it runs on the shipped one), an
+    added card's own prompt."""
+    if card in SYSTEM_IDS:
+        return card_results.prompt_override(bid, card)
+    found = card_results.card_of(bid, card)
+    return found.prompt if found is not None else ""
+
+
+def _runs(bid: Bid, card: str) -> CardDef:
+    found = card_results.card_of(bid, card)
+    if found is None:
+        raise NotFound(f"no card {card}; use an id get_overview gives")
+    if not found.runs:
+        raise BadRequest(f"{found.title} is drawn from the bid's latest outline and has no question to change")
+    return found
+
+
+def _set_own_prompt(bid: Bid, card: str, prompt: str) -> None:
+    """Put a card's own wording back: "" is the shipped one of a system card."""
+    if card not in SYSTEM_IDS:
+        card_results.edit_card(bid, card, prompt=prompt)
+    elif prompt:
+        card_results.set_prompt(bid, card, prompt)
+    else:
+        card_results.reset_prompt(bid, card)
+
+
+def edit_prompt(bid: Bid, card: str, prompt: str) -> Rec:
+    """Change the question a card is written from (a system card keeps its title and runs on the bid's own wording; an added card's
+    prompt is replaced). The caller queues writing it again. Refused when it is the wording the card runs on already."""
+    with bid.lock:
+        found = _runs(bid, card)
+        if prompt.strip() == found.prompt:
+            raise BadRequest(f"{found.title} already has this question: nothing was changed")
+        before = _own_prompt(bid, card)
+        _set_own_prompt(bid, card, prompt)
+        return _prompt_record(bid, "edit_prompt", card, wording=(before, prompt.strip()))
+
+
+def reset_prompt(bid: Bid, card: str) -> Rec:
+    """Take a system card back to its shipped question. Refused for a card with no wording of its own. The caller queues writing it."""
+    with bid.lock:
+        found = _runs(bid, card)
+        if card not in SYSTEM_IDS:
+            raise BadRequest(f"only a system card ({', '.join(SYSTEM_IDS)}) has a shipped question to go back to; {card!r} is not one")
+        had = card_results.prompt_override(bid, card)
+        if not had:
+            raise BadRequest(f"{found.title} already runs on its shipped question: there is nothing to reset")
+        card_results.reset_prompt(bid, card)
+        return _prompt_record(bid, "reset_prompt", card, wording=(had, ""))
+
+
+def _prompt_undone(bid: Bid, record: Rec) -> Rec:
+    card, what, prompt = text(record, "card"), text(record, "what"), sub(record, "prompt")
+    now = text(prompt, "after") if what == "edit_prompt" else ""
+    if card_results.card_of(bid, card) is None or _own_prompt(bid, card) != now:
+        raise Conflict(f"{text(record, 'title')}'s question was changed since, so this change cannot be undone")
+    _set_own_prompt(bid, card, text(prompt, "before"))
+    return _prompt_record(bid, what, card, wording=(now, text(prompt, "before")))
+
+
 # --- undo --------------------------------------------------------------------------------------------------
 
 
@@ -213,6 +287,8 @@ def undo(bid: Bid, record: Rec) -> Rec:
     with bid.lock:
         if what == "add":
             return _taken_off(bid, record)
+        if what in ("edit_prompt", "reset_prompt"):
+            return _prompt_undone(bid, record)
         _known(bid, card)
         if what == "move":
             return _unmoved(bid, record)

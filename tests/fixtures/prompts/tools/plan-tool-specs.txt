@@ -1066,7 +1066,7 @@
   "type": "function",
   "function": {
    "name": "change_overview",
-   "description": "Change the Overview's cards; the customer can undo each change on the Changes page, except a rewrite_card. action says which: add_card (title: 1 to 80 characters; prompt: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters; the card is written in the background, the customer sees it appear), rewrite_card (card: an id from get_overview; writes its answer again; only when the customer asks for it, because a card is rewritten on its own when what it rests on changes; a card already waiting or being written is refused), add_outline (puts the Response outline card on the Overview; refused when the bid has no outline, and when the card is there already), hide or show (card), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the id of another shown card). Send only the arguments of the action you chose; a missing or extra one is refused by name. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden.",
+   "description": "Change the Overview's cards; the customer can undo each change on the Changes page, except a rewrite_card. action says which: add_card (title: 1 to 80 characters; prompt: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters; the card is written in the background, the customer sees it appear), rewrite_card (card: an id from get_overview; writes its answer again; only when the customer asks for it, because a card is rewritten on its own when what it rests on changes; a card already waiting or being written is refused), edit_card (card: an id from get_overview; prompt: the whole new prompt, 1 to 4000 characters, replacing the earlier one; a system card keeps its title and runs on this wording for this bid; the card is written again in the background; refused for the Response outline card, and when the prompt is the one the card has), reset_card (card: a system card's id; goes back to the prompt it shipped with and writes it again; refused when the card has no prompt of its own to reset, and for a card that is not a system card), add_outline (puts the Response outline card on the Overview; refused when the bid has no outline, and when the card is there already), hide or show (card), move (card; position first for the top of the left column, last for the foot of the shorter column, or before or after with relative_to: the id of another shown card). Send only the arguments of the action you chose; a missing or extra one is refused by name. A hidden card cannot be moved: show it first. A card the assistant always shows cannot be hidden.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1075,16 +1075,18 @@
       "enum": [
        "add_card",
        "rewrite_card",
+       "edit_card",
+       "reset_card",
        "add_outline",
        "hide",
        "show",
        "move"
       ],
-      "description": "add_card: a new card from a title and a prompt; rewrite_card: write a card again; add_outline: the Response outline card; hide, show: a card; move: a shown card"
+      "description": "add_card: a new card from a title and a prompt; rewrite_card: write a card again; edit_card: change a card's prompt; reset_card: a system card back to its shipped prompt; add_outline: the Response outline card; hide, show: a card; move: a shown card"
      },
      "card": {
       "type": "string",
-      "description": "the key of the card as get_overview gives it; for rewrite_card, hide, show and move"
+      "description": "the key of the card as get_overview gives it; for rewrite_card, edit_card, reset_card, hide, show and move"
      },
      "title": {
       "type": "string",
@@ -1092,7 +1094,7 @@
      },
      "prompt": {
       "type": "string",
-      "description": "for add_card: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters"
+      "description": "for add_card and edit_card: what the card should answer, as a short instruction in the customer's words, 1 to 4000 characters; edit_card replaces the whole earlier prompt"
      },
      "position": {
       "type": "string",

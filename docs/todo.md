@@ -89,6 +89,8 @@ File: `web/src/home/HomePage.tsx`.
 
 ### F6. The 8 Overview sections become system widgets (was O1, the owner's Overview ask of 2026-12-08)
 
+**Status on main (2026-12-09):** built under card names (prompt files in `summaries/prompts/cards/`, `api/cards.py`, `CardDialog.tsx`, chat `change_overview`). This change closed the gaps: the chat actions `edit_card` and `reset_card` (ledger entry, Undo), the same ledger entry from the page's edit and reset, a confirm step on Reset, the system-card Delete refusal (tested), and DECISIONS 14.12 marked replaced.
+
 The 8 fixed sections (buyer, submission, gates, scoring, questions, contract, requirements, dates) become widgets the app
 ships. The chat edits them like a widget.
 
@@ -109,12 +111,16 @@ writes it → one `WidgetCard` draws it.
 
 ### F7. The Overview streams in, and widget writes are logged
 
+**Status on main (2026-12-09):** built (cards stream in; the runner logs `card bid= card= reason= state=`). This change closed the gap that the web server never switched that log on: `serve` now calls `log_to_stderr()`.
+
 - After a read, the job queues the cards and reports done. The Overview opens at once, and each card fills in as it is
   stored.
 - Each widget write logs bid, widget, reason and state to the server's stderr (`api/app.py` `_log_widget_writes`).
 - Files: `api/jobs.py`, `summaries/widget_service.py`.
 
 ### F8. System cards are written by the chat's own turn
+
+**Status on main (2026-12-09):** built under card names (`CardRunner`, `card-turn.md`, the eight prompt files, answer hash). Stays as 8 separate question files. This change added the chat's `edit_card` / `reset_card` for a card's question; the Durham run (WP8) is still to do.
 
 Replaces F6's fixed-row writing for the 8 system cards. All 8 are of shape `chat`; a user widget of shape `rows` still
 uses the old row prompt.

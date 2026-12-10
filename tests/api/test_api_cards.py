@@ -149,6 +149,31 @@ async def test_a_system_card_takes_the_bids_own_prompt_and_reset_goes_back(parts
         assert r.status_code == 404
 
 
+async def test_the_page_logs_a_prompt_change_and_a_reset_and_the_changes_page_undoes_them(parts):
+    bid, svc, model, app = parts
+    shipped = cr.card_of(bid, "dates").prompt
+    async with client(app) as c:
+        await c.patch(f"{BID}/cards/dates", json={"prompt": "Only the dates of the evaluation."})
+        await svc.cards.wait_idle()
+        await c.patch(f"{BID}/cards/dates", json={"prompt": "Only the dates of the evaluation."})  # the same wording: nothing to log
+        await svc.cards.wait_idle()
+        await c.post(f"{BID}/cards/dates/reset")
+        await svc.cards.wait_idle()
+        await c.post(f"{BID}/cards/dates/reset")  # no wording of its own: nothing to log
+        changes = [x for x in (await c.get(f"{BID}/changes")).json() if x["description"].startswith("Overview: ")]
+        title = cr.card_of(bid, "dates").title
+        assert sorted(x["description"] for x in changes) == sorted([f"Overview: {title} question changed",
+                                                                    f"Overview: {title} question reset to the shipped one"])
+        reset = next(x for x in changes if "reset" in x["description"])
+        edit = next(x for x in changes if "changed" in x["description"])
+        assert (await c.post(f"{BID}/changes/{edit['id']}/undo")).status_code == 409  # the reset came after it
+        assert (await c.post(f"{BID}/changes/{reset['id']}/undo")).status_code == 200
+        assert (await cards(c))["dates"]["prompt"] == "Only the dates of the evaluation."
+        assert (await c.post(f"{BID}/changes/{edit['id']}/undo")).status_code == 200
+        assert cr.card_of(bid, "dates").prompt == shipped
+        await svc.cards.wait_idle()
+
+
 async def test_reset_is_for_a_system_card_only(parts):
     _, svc, model, app = parts
     async with client(app) as c:

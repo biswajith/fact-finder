@@ -4,6 +4,7 @@ from __future__ import annotations
 
 from fastapi import FastAPI
 
+from ..chat.card_runner import log_to_stderr
 from ..settings import Settings
 from .app import create_app
 from .services import real_services
@@ -15,6 +16,7 @@ def dev_app() -> FastAPI:
     """The app for `serve(reload=True)`: uvicorn imports it again in a new process after every code change, so everything it
     needs comes from the environment (`Settings.load`)."""
     settings = Settings.load()
+    log_to_stderr()
     return create_app(settings, real_services(settings))
 
 
@@ -23,6 +25,7 @@ def serve(settings: Settings, port: int, *, reload: bool = False) -> None:
     restart stops a running job)."""
     import uvicorn
 
+    log_to_stderr()  # the card runner's `card bid= card= reason= state=` lines
     if reload:
         from pathlib import Path
 
