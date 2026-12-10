@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import type { Bid, BidDocument } from '../api/types';
 import {
-  blockerOf, buyerDocs, canGoNext, countsOf, filterDocs, filterUploads, firstStep, formatOf, gapsOf, inIssueOrder, isAccepted, leftOutNote, moved, nextLabel, nextStep,
+  accepts, blockerOf, buyerDocs, canGoNext, countsOf, filterDocs, filterUploads, firstStep, formatOf, gapsOf, inIssueOrder, leftOutNote, moved, nextLabel, nextStep,
   phaseOf, precedenceStart, previousStep, railOf, readyToConfirm, showPrecedence, suggestedByModel, tokens, typeLabel, levelWords, type WizardInput,
 } from './intakeView';
 
@@ -20,8 +20,12 @@ const bid = (documents: BidDocument[], over: Partial<Bid> = {}): Bid => ({
 const input = (b: Bid, over: Partial<WizardInput> = {}): WizardInput => ({ step: 'documents', bid: b, name: b.name, customer: b.customer, uploads: [], started: false, finished: false, ...over });
 
 describe('files', () => {
-  it('knows the types the server takes and what to call them', () => {
-    expect(['a.pdf', 'b.DOCX', 'c.md', 'd.vtt'].map(isAccepted)).toEqual([true, true, true, false]);
+  it('accepts a file whose suffix the server reads, in any case', () => {
+    expect(['a.pdf', 'b.DOCX', 'c.md', 'd.vtt'].map((n) => accepts(['.pdf', '.docx', '.md'], n))).toEqual([true, true, true, false]);
+    expect(accepts([], 'a.pdf')).toBe(false);
+  });
+
+  it('knows what to call each format', () => {
     expect(['a.pdf', 'b.docx', 'c.xlsx', 'd.csv', 'e.json', 'f.md', 'g'].map(formatOf)).toEqual(['pdf', 'word', 'sheet', 'sheet', 'json', 'text', 'text']);
   });
 });
@@ -61,9 +65,12 @@ describe('what a document needs', () => {
     expect(inIssueOrder(b).map((d) => d.no)).toEqual([3, 1, 2]);
   });
 
-  it('names the types and what each level means in words', () => {
-    expect(['rfp', 'reissued-rfp', 'change-addendum', 'qa-addendum', 'fill-in-template', 'call-transcript', 'deal-notes', 'other'].map(typeLabel))
-      .toEqual(['RFP', 'Reissued RFP', 'Change addendum', 'Q&A addendum', 'Fill-in template', 'Call transcript', 'Deal notes', 'other']);
+  it("shows a document type by its playbook's label, or its name when the bid has no such playbook", () => {
+    const b = bid([]);
+    expect(['rfp', 'call-transcript', 'other'].map((p) => typeLabel(b, p))).toEqual(['RFP', 'Call transcript', 'other']);
+  });
+
+  it('names what each level means in words', () => {
     const pb = (level: string) => ({ ...PLAYBOOKS[0], level });
     expect([pb('1'), pb('4'), pb('by speaker'), pb('7'), undefined].map(levelWords)).toEqual(['Buyer, binding', 'Our view', 'By speaker', '7', '']);
   });

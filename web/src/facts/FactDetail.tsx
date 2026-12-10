@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@adobe/react-spectrum';
 import ChevronLeft from '@spectrum-icons/workflow/ChevronLeft';
 import { Link } from 'react-router';
+import { useCategoryNames } from '../api/queries';
 import { useDeleteFact, useFact, useFactDocuments, usePatchFact, useRestoreFact } from '../api/factQueries';
 import type { Fact } from '../api/types';
 import { replacedState } from '../lib/factExtras';
@@ -145,6 +146,7 @@ function Body({ bid, fact, props }: { bid: string; fact: Fact; props: Props }) {
 export function FactDetail(props: Props) {
   const { bid, factId, backTo } = props;
   const q = useFact(bid, factId);
+  const names = useCategoryNames();
   return (
     <article className={styles.root} aria-label="Fact">
       <header className={styles.head}>
@@ -152,7 +154,7 @@ export function FactDetail(props: Props) {
       </header>
       {q.isPending && <p className={styles.muted}>Loading the fact...</p>}
       {q.isError && <InlineError title={`Fact ${factId} could not be opened`} error={q.error} />}
-      {q.data && <><div className={styles.kicker}>{categoryName(q.data.category)}</div><Body key={q.data.fact_id} bid={bid} fact={q.data} props={props} /></>}
+      {q.data && <><div className={styles.kicker}>{categoryName(names, q.data.category)}</div><Body key={q.data.fact_id} bid={bid} fact={q.data} props={props} /></>}
     </article>
   );
 }

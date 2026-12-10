@@ -99,7 +99,7 @@ function Finished({ bid, job }: { bid: Bid; job: Job }) {
           return (
             <div key={no} className={styles.row}>
               <FileBadge name={d?.file_name ?? ''} />
-              <div className={styles.grow}><strong>{d?.label ?? `Document ${no}`}</strong><div className={styles.small}>{d ? typeLabel(d.playbook) : ''}</div></div>
+              <div className={styles.grow}><strong>{d?.label ?? `Document ${no}`}</strong><div className={styles.small}>{d ? typeLabel(bid, d.playbook) : ''}</div></div>
               <span>{factsOf(job, no) ?? 0} facts</span>
             </div>
           );

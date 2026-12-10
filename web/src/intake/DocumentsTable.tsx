@@ -52,9 +52,9 @@ function DocRow({ doc, bid, onAction }: { doc: BidDocument; bid: Bid; onAction: 
     <Row key={String(doc.no)}>
       <Cell textValue={doc.file_name}><FileCell name={doc.file_name} meta={docMeta(doc)} /></Cell>
       <Cell textValue={doc.label}>{doc.label}</Cell>
-      <Cell textValue={typeLabel(doc.playbook)}>
+      <Cell textValue={typeLabel(bid, doc.playbook)}>
         <div>
-          <div>{typeLabel(doc.playbook)}{isInternal(pb) && <Badge variant="purple" UNSAFE_className={styles.internal}>Internal</Badge>}</div>
+          <div>{typeLabel(bid, doc.playbook)}{isInternal(pb) && <Badge variant="purple" UNSAFE_className={styles.internal}>Internal</Badge>}</div>
           <Suggested doc={doc} />
         </div>
       </Cell>

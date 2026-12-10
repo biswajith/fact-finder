@@ -1,9 +1,9 @@
 // What the Facts page shows and links to: the filters (kept in the URL, so a filtered list can be linked), the query that
 // asks the server for them, and the small wording helpers a fact row and a citation share.
 import type { Citation, Fact, FactDocument, FactItem } from '../api/types';
-import { CATEGORY_NAMES } from './categories';
 
-export const categoryName = (code: string): string => CATEGORY_NAMES[code] ?? code;
+/** A category's name from the server's list (by code); the code itself when the list has not loaded or does not know it. */
+export const categoryName = (names: Record<string, string>, code: string): string => names[code] ?? code;
 
 /** One-word names for the category toggles. */
 export const SHORT: Record<string, string> = {

@@ -1,6 +1,5 @@
 import { Button, Content, DropZone, FileTrigger, Flex, Heading, IllustratedMessage, Text } from '@adobe/react-spectrum';
 import UploadToCloud from '@spectrum-icons/workflow/UploadToCloud';
-import { ACCEPTED } from '../lib/intakeView';
 import styles from './DocumentsStep.module.css';
 
 async function filesOf(items: { kind: string; getFile?: () => Promise<File> }[]): Promise<File[]> {
@@ -9,7 +8,7 @@ async function filesOf(items: { kind: string; getFile?: () => Promise<File> }[])
 }
 
 /** Where files are dropped or picked. Large when the bid has no document yet, a thin strip after. */
-export function DropArea({ filled, onFiles }: { filled: boolean; onFiles: (files: File[]) => void }) {
+export function DropArea({ filled, accepted, onFiles }: { filled: boolean; accepted: string[]; onFiles: (files: File[]) => void }) {
   const pick = (list: FileList | null) => onFiles(Array.from(list ?? []));
   return (
     <DropZone
@@ -22,7 +21,7 @@ export function DropArea({ filled, onFiles }: { filled: boolean; onFiles: (files
         <Flex alignItems="center" gap="size-150" UNSAFE_className={styles.padded}>
           <UploadToCloud />
           <Text>Drop more files here, or</Text>
-          <FileTrigger allowsMultiple acceptedFileTypes={ACCEPTED} onSelect={pick}>
+          <FileTrigger allowsMultiple acceptedFileTypes={accepted} onSelect={pick}>
             <Button variant="secondary" style="outline">Browse</Button>
           </FileTrigger>
         </Flex>
@@ -33,7 +32,7 @@ export function DropArea({ filled, onFiles }: { filled: boolean; onFiles: (files
           <Content>
             <Flex direction="column" alignItems="center" gap="size-150">
               <span>RFP, addenda, forms, call transcripts and deal notes. PDF, Word, Excel, CSV, JSON or text.</span>
-              <FileTrigger allowsMultiple acceptedFileTypes={ACCEPTED} onSelect={pick}>
+              <FileTrigger allowsMultiple acceptedFileTypes={accepted} onSelect={pick}>
                 <Button variant="accent">Browse files</Button>
               </FileTrigger>
             </Flex>

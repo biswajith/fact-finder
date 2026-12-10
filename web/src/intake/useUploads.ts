@@ -1,9 +1,9 @@
 import { useRef, useState } from 'react';
 import { useUpload } from '../api/queries';
-import { isAccepted, type Upload } from '../lib/intakeView';
+import { accepts, type Upload } from '../lib/intakeView';
 
 /** The files being added to a bid: each shows as a row until the server's document replaces it, or as a failed row to retry. */
-export function useUploads(bidId: string) {
+export function useUploads(bidId: string, accepted: readonly string[]) {
   const send = useUpload(bidId);
   const [items, setItems] = useState<Upload[]>([]);
   const [refused, setRefused] = useState<string[]>([]);
@@ -20,9 +20,11 @@ export function useUploads(bidId: string) {
     });
   };
 
+  // Until the server's list of suffixes has loaded, every file goes up and the server refuses a wrong type itself.
+  const wanted = (f: File): boolean => accepted.length === 0 || accepts(accepted, f.name);
   const add = (list: File[]): void => {
-    setRefused(list.filter((f) => !isAccepted(f.name)).map((f) => f.name));
-    for (const file of list.filter((f) => isAccepted(f.name))) {
+    setRefused(list.filter((f) => !wanted(f)).map((f) => f.name));
+    for (const file of list.filter(wanted)) {
       counter.current += 1;
       const key = `up-${counter.current}`;
       files.current.set(key, file);

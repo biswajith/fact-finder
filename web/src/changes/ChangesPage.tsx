@@ -2,7 +2,7 @@ import { Button } from '@adobe/react-spectrum';
 import { Link } from 'react-router';
 import { useChanges, useUndo } from '../api/changeQueries';
 import type { Change } from '../api/types';
-import { canUndo, detailsOf, dueAction, opLabel, whenMade, whoMade } from '../lib/changesView';
+import { detailsOf, dueAction, opLabel, whenMade, whoMade } from '../lib/changesView';
 import { activeChanges } from '../lib/navView';
 import { factsLink } from '../lib/factsView';
 import { useCurrentBid } from '../shell/useCurrentBid';
@@ -22,7 +22,7 @@ function UndoneBy({ c }: { c: Change }) {
 /** The button of a row: Undo, or on the due date row the one that takes the other date. */
 function Actions({ c, undo }: { c: Change; undo: ReturnType<typeof useUndo> }) {
   const label = dueAction(c) || 'Undo';
-  if (!dueAction(c) && !canUndo(c)) return null;
+  if (!dueAction(c) && !c.undoable) return null;
   return <Button variant="secondary" style="outline" isDisabled={undo.isPending} onPress={() => undo.mutate(c.id)} aria-label={dueAction(c) ? undefined : `Undo change ${c.id}`}>{label}</Button>;
 }
 

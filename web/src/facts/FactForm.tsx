@@ -1,12 +1,10 @@
 import { useState } from 'react';
 import { Button, ButtonGroup, Checkbox, CheckboxGroup, Item, Picker, TextArea, TextField } from '@adobe/react-spectrum';
+import { useLabels } from '../api/queries';
 import type { Fact } from '../api/types';
-import { CATEGORY_NAMES } from '../lib/categories';
 import type { FactFormValues } from '../lib/factPatch';
 import { FLAGS } from '../lib/factsView';
 import styles from './FactForm.module.css';
-
-const CODES = Object.keys(CATEGORY_NAMES);
 
 const initial = (f: Fact | undefined): FactFormValues => ({
   category: f ? f.category : 'R', text: f ? f.text : '', flags: f ? f.flags : [], note: f ? f.note : '', reason: '', citationIds: '',
@@ -16,13 +14,15 @@ const initial = (f: Fact | undefined): FactFormValues => ({
 export function FactForm({ fact, busy, onSubmit, onCancel }: { fact?: Fact; busy: boolean; onSubmit: (v: FactFormValues) => void; onCancel: () => void }) {
   const [v, setV] = useState(() => initial(fact));
   const set = (change: Partial<FactFormValues>) => setV((cur) => ({ ...cur, ...change }));
-  const codes = CODES.includes(v.category) ? CODES : [...CODES, v.category];
+  const categories = useLabels().data?.categories ?? [];
+  const known = categories.some((c) => c.code === v.category);
+  const choices = known || categories.length === 0 ? categories : [...categories, { code: v.category, name: v.category }];
   const flagChoices = [...new Set([...FLAGS, ...v.flags])];
   return (
     <form className={styles.form} onSubmit={(e) => { e.preventDefault(); if (v.text.trim()) onSubmit({ ...v, text: v.text.trim() }); }}>
       <TextArea label="Fact text" value={v.text} onChange={(text) => set({ text })} isRequired width="100%" />
       <Picker label="Category" selectedKey={v.category} onSelectionChange={(k) => set({ category: String(k) })}>
-        {codes.map((c) => <Item key={c}>{`${c}: ${CATEGORY_NAMES[c] ?? c}`}</Item>)}
+        {choices.map((c) => <Item key={c.code}>{`${c.code}: ${c.name}`}</Item>)}
       </Picker>
       <CheckboxGroup label="Flags" orientation="horizontal" value={v.flags} onChange={(flags) => set({ flags })}>
         {flagChoices.map((f) => <Checkbox key={f} value={f}>{f}</Checkbox>)}

@@ -1,10 +1,9 @@
 // The counts beside the nav items of a bid.
 import type { Change, Conflict, Value } from '../api/types';
-import { canUndo } from './changesView';
 import { openCount } from './conflictsView';
 
 /** The changes still in effect: not undone, and not the undo records themselves. */
-export const activeChanges = (list: Pick<Change, 'undone' | 'op'>[]): number => list.filter(canUndo).length;
+export const activeChanges = (list: Pick<Change, 'undoable'>[]): number => list.filter((c) => c.undoable).length;
 
 export interface NavCounts { facts?: number; conflicts?: number; values?: number; changes?: number }
 

@@ -1,5 +1,5 @@
 import { useEffect, useReducer } from 'react';
-import { isGone, useJob, useStart } from '../api/queries';
+import { isGone, useJob, useLabels, useStart } from '../api/queries';
 import type { Bid } from '../api/types';
 import { firstStep, nextStep, type StepKey, type WizardInput } from '../lib/intakeView';
 import { rememberJob, rememberedJob, startWizard, wizardReducer } from '../lib/wizard';
@@ -10,7 +10,7 @@ import { useUploads } from './useUploads';
 export function useIntakeFlow(bid: Bid) {
   const [w, dispatch] = useReducer(wizardReducer, bid.bid_id, (id) => startWizard(firstStep(bid, rememberedJob(id)), rememberedJob(id)));
   const form = useDetailsForm(bid);
-  const uploads = useUploads(bid.bid_id);
+  const uploads = useUploads(bid.bid_id, useLabels().data?.accepted ?? []);
   const job = useJob(w.jobId);
   const start = useStart(bid.bid_id);
   useEffect(() => rememberJob(bid.bid_id, w.jobId), [bid.bid_id, w.jobId]);

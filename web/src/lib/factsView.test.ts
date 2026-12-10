@@ -1,9 +1,17 @@
 import { describe, expect, it } from 'vitest';
 import type { Citation, FactItem } from '../api/types';
-import { countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, unitLabel, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
+import { categoryName, countFacts, countText, docLabels, factsLink, isFiltered, labelOf, pageChoices, pageText, unitLabel, parseFilters, serverQuery, withParams, withoutReplaced } from './factsView';
 
 const fact = (id: string, flags: string[] = []) => ({ fact_id: id, category: 'R', text: id, flags, citations: [] }) as unknown as FactItem['facts'][number];
 const item = (...facts: FactItem['facts']): FactItem => ({ kind: 'single', title: '', facts });
+
+describe('category names', () => {
+  it("shows the server's name for a code, and the code itself when the list has none", () => {
+    expect(categoryName({ B: 'Decider or influencer' }, 'B')).toBe('Decider or influencer');
+    expect(categoryName({ B: 'Decider or influencer' }, 'Z')).toBe('Z');
+    expect(categoryName({}, 'B')).toBe('B');
+  });
+});
 
 describe('filters', () => {
   it('reads them from the URL and ignores a view it does not know', () => {

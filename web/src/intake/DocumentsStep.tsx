@@ -1,5 +1,6 @@
 import { Button, Flex, Text } from '@adobe/react-spectrum';
 import MagicWand from '@spectrum-icons/workflow/MagicWand';
+import { useLabels } from '../api/queries';
 import type { Bid } from '../api/types';
 import { readyToConfirm, suggestedByModel } from '../lib/intakeView';
 import { InlineError } from '../ui/InlineError';
@@ -14,6 +15,7 @@ const NOT_SUPPORTED = 'this file type is not supported. Use PDF, Word, Excel, CS
 
 /** Step 2: add the files, check what each one is, confirm it. */
 export function DocumentsStep({ bid, uploads }: { bid: Bid; uploads: Uploads }) {
+  const accepted = useLabels().data?.accepted ?? [];
   const actions = useDocumentActions(bid.bid_id);
   const ready = readyToConfirm(bid.documents);
   const any = bid.documents.length + uploads.items.length > 0;
@@ -31,7 +33,7 @@ export function DocumentsStep({ bid, uploads }: { bid: Bid; uploads: Uploads }) 
             </Button>
           )}
         </Flex>
-        <DropArea filled={any} onFiles={uploads.add} />
+        <DropArea filled={any} accepted={accepted} onFiles={uploads.add} />
         {uploads.refused.length > 0 && (
           <div className={styles.refused}><InlineError title="Not added" error={new Error(`${uploads.refused.join(', ')}: ${NOT_SUPPORTED}`)} /></div>
         )}

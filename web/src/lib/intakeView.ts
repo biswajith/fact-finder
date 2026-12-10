@@ -11,8 +11,8 @@ export const STEP_TITLE: Record<StepKey, string> = {
 // ---- files ----
 
 export type Format = 'pdf' | 'word' | 'sheet' | 'json' | 'text';
-export const ACCEPTED = ['.pdf', '.docx', '.xlsx', '.csv', '.json', '.txt', '.md'];
-export const isAccepted = (name: string): boolean => ACCEPTED.some((e) => name.toLowerCase().endsWith(e));
+/** Whether a file's suffix is one the server reads (suffixes lower-case with the dot, as `GET /api/labels` sends them). */
+export const accepts = (suffixes: readonly string[], name: string): boolean => suffixes.some((e) => name.toLowerCase().endsWith(e));
 
 const FORMATS: [string, Format][] = [['.pdf', 'pdf'], ['.docx', 'word'], ['.xlsx', 'sheet'], ['.csv', 'sheet'], ['.json', 'json']];
 export function formatOf(name: string): Format {
@@ -26,11 +26,8 @@ export interface Upload { key: string; name: string; state: 'working' | 'failed'
 
 // ---- document types ----
 
-export const TYPE_LABEL: Record<string, string> = {
-  rfp: 'RFP', 'reissued-rfp': 'Reissued RFP', 'change-addendum': 'Change addendum', 'qa-addendum': 'Q&A addendum',
-  'fill-in-template': 'Fill-in template', 'call-transcript': 'Call transcript', 'deal-notes': 'Deal notes',
-};
-export const typeLabel = (playbook: string): string => TYPE_LABEL[playbook] ?? playbook;
+/** A document type as the server names it (the playbook's label); the playbook's own name when the bid has no such playbook. */
+export const typeLabel = (bid: Bid, playbook: string): string => playbookOf(bid, playbook)?.label ?? playbook;
 
 const LEVEL_WORDS: Record<string, string> = { '1': 'Buyer, binding', '4': 'Our view', 'by speaker': 'By speaker' };
 export const levelWords = (pb: Playbook | undefined): string => (pb ? LEVEL_WORDS[pb.level] ?? pb.level : '');

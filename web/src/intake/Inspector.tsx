@@ -4,7 +4,7 @@ import { parseDate } from '@internationalized/date';
 import Close from '@spectrum-icons/workflow/Close';
 import Delete from '@spectrum-icons/workflow/Delete';
 import type { Bid, BidDocument, DocumentPatch } from '../api/types';
-import { FORMAT_LABEL, formatOf, gapsOf, isCall, levelWords, isInternal, phaseOf, playbookOf, typeLabel } from '../lib/intakeView';
+import { FORMAT_LABEL, formatOf, gapsOf, isCall, levelWords, isInternal, phaseOf, playbookOf } from '../lib/intakeView';
 import { FileBadge } from './FileBadge';
 import { DocumentPictures } from './DocumentPictures';
 import styles from './Inspector.module.css';
@@ -74,7 +74,7 @@ function Fields({ bid, doc, onChange }: Pick<Props, 'bid' | 'doc' | 'onChange'>)
       <LabelField doc={doc} onChange={onChange} />
       <Picker label="Document type" items={bid.playbooks} selectedKey={doc.playbook} isDisabled={locked} width="100%" description={playbookOf(bid, doc.playbook)?.description}
         onSelectionChange={(k) => k && onChange({ playbook: String(k) })}>
-        {(x) => <Item key={x.name}>{typeLabel(x.name)}</Item>}
+        {(x) => <Item key={x.name}>{x.label}</Item>}
       </Picker>
       {doc.playbook === 'reissued-rfp' && <Replaces bid={bid} doc={doc} locked={locked} onChange={onChange} />}
       <Issue bid={bid} doc={doc} locked={locked} onChange={onChange} />

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Change } from '../api/types';
-import { canUndo, correctionWords, detailsOf, docCounts, docOf, dueAction, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
+import { correctionWords, detailsOf, docCounts, docOf, dueAction, fieldName, fieldValue, opLabel, whenMade, whoMade, wordDiff } from './changesView';
 
 const change = (over: Partial<Change>): Change => ({ id: 'c1', op: 'edit', at: '', source: '', reason: '', fields: {}, undone: false, undoable: true, ...over });
 
@@ -31,8 +31,8 @@ describe('wordDiff', () => {
 
 describe('fields in words', () => {
   it('names categories and fields', () => {
-    expect(fieldValue('category', 'B')).toBe('Buyer information');
-    expect(fieldValue('flags', [])).toBe('none');
+    expect(fieldValue('category', 'B', { B: 'Buyer information' })).toBe('Buyer information');
+    expect(fieldValue('flags', [], {})).toBe('none');
     expect(fieldName('citation_ids')).toBe('Citations');
   });
 });
@@ -45,10 +45,9 @@ describe('what a change shows', () => {
     expect(whoMade('ui')).toBe('You');
   });
 
-  it('lets a standing change be undone, and not one already undone or an undo', () => {
-    expect(canUndo({ undone: false, op: 'edit' })).toBe(true);
-    expect(canUndo({ undone: true, op: 'edit' })).toBe(false);
-    expect(canUndo({ undone: false, op: 'undo' })).toBe(false);
+  it('shows a category code as itself when the server has no name for it', () => {
+    expect(fieldValue('category', 'Z', { B: 'Buyer information' })).toBe('Z');
+    expect(fieldValue('category', 'B', {})).toBe('B');
   });
 
   it('reads the details a change record carries beyond its plain fields, and defaults what it leaves out', () => {
@@ -68,10 +67,9 @@ describe('what a change shows', () => {
 });
 
 describe('a document row', () => {
-  it('is worded by the document, and cannot be undone', () => {
+  it('is worded by the document', () => {
     expect(opLabel('document', { label: 'Addendum 1' })).toBe('Read Addendum 1');
     expect(whoMade('document', { label: 'Addendum 1' })).toBe('Addendum 1');
-    expect(canUndo({ undone: false, op: 'document' })).toBe(false);
   });
 
   it('counts only the parts that are not zero', () => {
@@ -112,10 +110,8 @@ describe('a team correction against a document', () => {
 });
 
 describe('an Overview change', () => {
-  it('is worded as a change to the Overview, and can be undone while it stands', () => {
+  it('is worded as a change to the Overview', () => {
     expect(opLabel('overview', {}, 'chat')).toBe('Changed the Overview');
-    expect(canUndo({ undone: false, op: 'overview' })).toBe(true);
-    expect(canUndo({ undone: true, op: 'overview' })).toBe(false);
   });
   it('takes its words from the description the server wrote', () => {
     expect(detailsOf(change({ description: "Overview: card 'Insurance levels' added" })).description).toBe("Overview: card 'Insurance levels' added");
@@ -124,10 +120,9 @@ describe('an Overview change', () => {
 
 describe('the due date row', () => {
   const fields = { title: 'Due date: typed 2027-04-01 \u2192 document 2027-03-03 (uploaded 2026-12-02)', action: 'Keep the typed date' };
-  it('reads as its title, has its own button and no Undo', () => {
+  it('reads as its title and has its own button', () => {
     expect(opLabel('due', fields)).toBe(fields.title);
     expect(dueAction({ op: 'due', fields })).toBe('Keep the typed date');
     expect(dueAction({ op: 'edit', fields })).toBe('');
-    expect(canUndo({ undone: false, op: 'due' })).toBe(false);
   });
 });

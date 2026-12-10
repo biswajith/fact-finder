@@ -21,6 +21,7 @@ export type BidPatch = S['BidPatch'];
 export type SpeakerPatch = S['SpeakerIn'];
 export type TeamMember = S['TeamMember'];
 export type Status = S['StatusView'];
+export type Labels = S['LabelsView'];
 export type Conflict = S['ConflictView'];
 
 export type Fact = S['FactView'];

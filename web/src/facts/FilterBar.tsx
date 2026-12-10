@@ -1,4 +1,5 @@
 import { ActionButton, Button, Item, Menu, MenuTrigger, Picker, SearchField, Switch, ToggleButton } from '@adobe/react-spectrum';
+import { useCategoryNames } from '../api/queries';
 import type { FactDocument } from '../api/types';
 import { factsCsvUrl } from '../api/factQueries';
 import { FLAGS, SHORT, VIEWS, categoryName, serverQuery, viewLabel, type FactFilters, type ViewName } from '../lib/factsView';
@@ -17,6 +18,7 @@ const none = (k: unknown): string | undefined => (k === ANY ? undefined : String
 
 /** Search, the view, document and flag, the category toggles, the CSV export and the chat button: all of them in the URL. */
 export function FilterBar({ bid, filters: x, set, documents, byCategory, replacedCount, chatOpen }: Props) {
+  const names = useCategoryNames();
   const [text, setText] = useSearchText(x, (q) => set({ q }));
   const download = (audience: 'team' | 'external') => window.location.assign(factsCsvUrl(bid, serverQuery(x), audience));
   return (
@@ -45,7 +47,7 @@ export function FilterBar({ bid, filters: x, set, documents, byCategory, replace
       </div>
       <div className={styles.cats} role="group" aria-label="Category">
         {[...new Set([...Object.keys(byCategory), ...x.cats])].map((code) => (
-          <ToggleButton key={code} isSelected={x.cats.includes(code)} aria-label={categoryName(code)}
+          <ToggleButton key={code} isSelected={x.cats.includes(code)} aria-label={categoryName(names, code)}
             onChange={(on) => set({ cats: (on ? [...x.cats, code] : x.cats.filter((c) => c !== code)).join(',') })}>
             {SHORT[code] ?? code} {byCategory[code] ?? 0}
           </ToggleButton>

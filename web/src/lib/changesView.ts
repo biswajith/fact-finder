@@ -1,5 +1,4 @@
 import type { Change } from '../api/types';
-import { CATEGORY_NAMES } from './categories';
 
 export interface DiffPart { text: string; kind: 'same' | 'del' | 'ins' }
 
@@ -38,8 +37,8 @@ function commonLengths(a: string[], b: string[]): number[][] {
 }
 
 /** A field of a change as a person reads it: category codes become their names, lists are joined. */
-export function fieldValue(field: string, v: unknown): string {
-  if (field === 'category' && typeof v === 'string') return CATEGORY_NAMES[v] ?? v;
+export function fieldValue(field: string, v: unknown, categoryNames: Record<string, string>): string {
+  if (field === 'category' && typeof v === 'string') return categoryNames[v] ?? v;
   if (Array.isArray(v)) return v.length ? v.join(', ') : 'none';
   if (v === '' || v === null || v === undefined) return 'empty';
   if (typeof v === 'object') return JSON.stringify(v);
@@ -81,9 +80,6 @@ export function whenMade(iso: string): string {
 
 /** The button of the due date row, which takes the other date: "Keep the typed date"; empty for any other row. */
 export const dueAction = (c: { op: string; fields?: Record<string, unknown> }): string => (c.op === 'due' ? str(c.fields?.action) : '');
-
-/** A change can be undone while it stands: not already undone, not an undo itself, and not what a document did (reject its link on the fact). */
-export const canUndo = (c: { undone: boolean; op: string }): boolean => !c.undone && c.op !== 'undo' && c.op !== 'document' && c.op !== 'due';
 
 const str = (v: unknown): string => (typeof v === 'string' ? v : '');
 

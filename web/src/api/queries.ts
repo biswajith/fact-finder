@@ -1,9 +1,10 @@
 // Server state: one query for each thing a page reads, one mutation for each write. A write invalidates the queries it
 // touches, so an edit costs its own request and the refetches of what changed.
+import { useMemo } from 'react';
 import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { rememberJob } from '../lib/wizard';
 import { ApiError, getJson, uploadFile, writeJson } from './http';
-import type { Bid, BidDocument, BidPatch, BidSummary, BriefingRow, DocumentPatch, Job, Lines, Plan, Status } from './types';
+import type { Bid, BidDocument, BidPatch, BidSummary, BriefingRow, DocumentPatch, Job, Labels, Lines, Plan, Status } from './types';
 
 export const keys = {
   bids: ['bids'] as const,
@@ -13,6 +14,7 @@ export const keys = {
   job: (id: string) => ['job', id] as const,
   lines: (id: string, no: number) => ['lines', id, no] as const,
   status: ['status'] as const,
+  labels: ['labels'] as const,
   // What a page reads of a bid sits under ['bid', id, ...], so one prefix reaches it all (see changed.ts).
   facts: (id: string) => ['bid', id, 'facts'] as const,
   factList: (id: string, query: string) => ['bid', id, 'facts', 'list', query] as const,
@@ -42,6 +44,13 @@ export const keys = {
 };
 
 export const useStatus = () => useQuery({ queryKey: keys.status, queryFn: () => getJson<Status>('/status') });
+/** The server's words that never change while the app runs: the fact categories (in order) and the upload suffixes it reads. */
+export const useLabels = () => useQuery({ queryKey: keys.labels, staleTime: Infinity, queryFn: () => getJson<Labels>('/labels') });
+/** The server's names for the fact categories, by code; empty until the labels have loaded (a code then shows as itself). */
+export const useCategoryNames = (): Record<string, string> => {
+  const labels = useLabels().data;
+  return useMemo(() => Object.fromEntries((labels?.categories ?? []).map((c) => [c.code, c.name])), [labels]);
+};
 export const useBids = () => useQuery({ queryKey: keys.bids, queryFn: () => getJson<BidSummary[]>('/bids') });
 /** "Since your last visit": the lines the server builds from what is stored, from `since` (an ISO time) on. */
 export const useBriefing = (since: string) => useQuery({ queryKey: keys.briefing(since), queryFn: () => getJson<BriefingRow[]>(`/briefing?since=${encodeURIComponent(since)}`) });

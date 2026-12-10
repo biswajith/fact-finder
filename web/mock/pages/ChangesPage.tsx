@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { Button } from '@adobe/react-spectrum';
 import { wordDiff, fieldName, fieldValue } from '../../src/lib/changesView';
 import { changes, type Change } from '../durham';
+import { CATEGORY_NAMES } from '../factsView';
 import { Chip } from '../ui/Chip';
 import { PageHead } from '../ui/PageHead';
 import page from '../ui/Page.module.css';
@@ -24,7 +25,7 @@ function Body({ c }: { c: Change & More }) {
           return (
             <p key={field} className={styles.diff}>
               <span className={styles.field}>{fieldName(field)}</span>
-              {text ? wordDiff(before, after).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>) : <> {fieldValue(field, before)} to {fieldValue(field, after)}</>}
+              {text ? wordDiff(before, after).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>) : <> {fieldValue(field, before, CATEGORY_NAMES)} to {fieldValue(field, after, CATEGORY_NAMES)}</>}
             </p>
           );
         })}

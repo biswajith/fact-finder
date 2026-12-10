@@ -28,7 +28,7 @@ function Order({ bid, onChange }: { bid: Bid; onChange: () => void }) {
                   <FileBadge name={d.file_name} />
                   <div className={styles.min0}>
                     <div className={styles.ellipsis}>{d.label}</div>
-                    <div className={styles.small}>{typeLabel(d.playbook)}{d.issue_number ? ` ${d.issue_number}` : ''} · {levelWords(pb)}</div>
+                    <div className={styles.small}>{typeLabel(bid, d.playbook)}{d.issue_number ? ` ${d.issue_number}` : ''} · {levelWords(pb)}</div>
                   </div>
                 </div>
               </div>

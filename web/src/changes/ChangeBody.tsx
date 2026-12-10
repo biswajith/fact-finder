@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { Link } from 'react-router';
+import { useCategoryNames } from '../api/queries';
 import { useCurrentBid } from '../shell/useCurrentBid';
 import type { Change } from '../api/types';
 import { type ChangeDetails, DOC_FACTS_SHOWN, type DocChange, correctionWords, detailsOf, docCounts, docOf, fieldName, fieldValue, wordDiff } from '../lib/changesView';
@@ -8,13 +9,14 @@ import { Chip } from '../ui/Chip';
 import styles from './ChangesPage.module.css';
 
 function Field({ field, before, after }: { field: string; before: unknown; after: unknown }) {
+  const names = useCategoryNames();
   const text = typeof after === 'string' && typeof before === 'string';
   return (
     <p className={styles.diff}>
       <span className={styles.field}>{fieldName(field)}</span>
       {text
         ? wordDiff(before, after).map((p, i) => <span key={i} className={styles[p.kind]}>{p.text}</span>)
-        : <OldNew before={fieldValue(field, before)} after={fieldValue(field, after)} />}
+        : <OldNew before={fieldValue(field, before, names)} after={fieldValue(field, after, names)} />}
     </p>
   );
 }
@@ -37,12 +39,13 @@ function SetValue({ c, d }: { c: Change; d: ChangeDetails }) {
 
 /** An added fact: its words, its category and the page it cites. */
 function Added({ c, page }: { c: Change; page: string }) {
+  const names = useCategoryNames();
   const category = c.fields.category;
   return (
     <>
       <p className={styles.diff}>{typeof c.fields.text === 'string' ? c.fields.text : c.fact_text}</p>
       <div className={styles.tags}>
-        {typeof category === 'string' && <Chip>{fieldValue('category', category)}</Chip>}
+        {typeof category === 'string' && <Chip>{fieldValue('category', category, names)}</Chip>}
         {page && <Chip>Page {page}</Chip>}
       </div>
     </>

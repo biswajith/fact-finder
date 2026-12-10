@@ -1,8 +1,25 @@
-import { CATEGORY_NAMES } from '../src/lib/categories';
-type CategoryCode = keyof typeof CATEGORY_NAMES;
 import { facts, type Citation, type Fact, type FactItem } from './durham';
 
-export const categoryName = (code: string) => CATEGORY_NAMES[code as CategoryCode] ?? code;
+// The design reference keeps its own words for the categories (the app reads them from the server).
+export const CATEGORY_NAMES: Record<string, string> = {
+  B: 'Buyer information',
+  C: 'Contract details',
+  G: 'Go/no-go gate',
+  X: 'Disqualification criterion',
+  D: 'Date',
+  S: 'Submission delivery',
+  E: 'Evaluation criterion',
+  R: 'Requirement',
+  Q: 'Contradiction',
+  PRIORITY: 'Buyer priority',
+  DECIDER: 'Decision maker',
+  BUDGET: 'Budget',
+  QUESTION: 'Open question',
+  COMPETITOR: 'Competitor',
+  ACTION: 'Action for our team',
+};
+
+export const categoryName = (code: string) => CATEGORY_NAMES[code] ?? code;
 
 export const SHORT: Record<string, string> = {
   B: 'Buyer', C: 'Contract', G: 'Go/no-go', X: 'Disqualifier', D: 'Dates', S: 'Submission', E: 'Evaluation', R: 'Requirements',
