@@ -22,6 +22,7 @@ from dataclasses import dataclass, field
 from datetime import datetime, timezone
 
 from ..domain.ids import prompt_hash
+from ..domain.jsontext import braced_json
 from ..domain.records import Rec, number, recs, strs, text
 from ..domain.tables import WholeTable, table_around, whole_table
 from ..domain.types import Json
@@ -137,8 +138,7 @@ class Section:
 
 def _json(raw: str) -> Rec:
     """The JSON object of an answer (a ```json fence is allowed); ValueError when there is none."""
-    m = re.search(r"\{.*\}", raw, re.S)
-    data: Json = json.loads(m.group(0)) if m else None
+    data = braced_json(raw)
     if not isinstance(data, dict):
         raise ValueError("the answer is not a JSON object")
     return data

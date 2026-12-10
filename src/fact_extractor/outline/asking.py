@@ -12,9 +12,9 @@ from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
 
+from ..domain.jsontext import json_object
 from ..domain.records import Rec
 from ..llm.completion import CompletionClient
-from ..summaries.table import json_object
 from .building import Seen
 from .errors import OutlineError
 from .texts import EFFORT, MAX_TOKENS

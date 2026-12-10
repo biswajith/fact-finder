@@ -20,6 +20,7 @@ from collections.abc import Sequence
 from datetime import datetime, timezone
 
 from ..domain.ids import prompt_hash
+from ..domain.jsontext import json_object
 from ..domain.records import Rec, items, recs, strs, text
 from ..domain.types import Json
 from ..llm import CompletionClient
@@ -43,18 +44,6 @@ def table_prompt() -> str:
 
 def table_input(about: str, columns: Sequence[str], facts: Sequence[Rec], *, changes: Sequence[Change] = ()) -> str:
     return f"THE TABLE SHOWS\n{about}\n\nCOLUMNS\n{json.dumps(list(columns))}\n\nFACTS\n{catalogue(facts, [], changes)}"
-
-
-def json_object(raw: str) -> Rec:
-    """The JSON object of an answer (a ```json fence is allowed); ValueError when there is none."""
-    m = re.search(r"\{.*\}", raw, re.S)
-    try:
-        data: Json = json.loads(m.group(0)) if m else None
-    except json.JSONDecodeError as e:
-        raise ValueError("the model's answer is not JSON") from e
-    if not isinstance(data, dict):
-        raise ValueError("the model's answer is not a JSON object")
-    return data
 
 
 def parse_rows(raw: str, width: int) -> tuple[str, list[Rec]]:

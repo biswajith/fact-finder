@@ -22,6 +22,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ..domain.jsontext import braced_json
 from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
 from ..text.templates import fill
@@ -333,12 +334,10 @@ def step_id_problems(steps: Sequence[str], known: set[str], conflicts: Iterable[
 
 
 def _json_object(raw: str) -> Json:
-    start, end = raw.find("{"), raw.rfind("}")
     try:
-        data: Json = json.loads(raw[start : end + 1]) if start != -1 and end > start else None
+        return braced_json(raw)
     except ValueError:
         return None
-    return data
 
 
 def parse_changes(raw: str) -> Json:

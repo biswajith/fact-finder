@@ -158,13 +158,13 @@ facts that line cites (D 10.9).
      `feedback` has `verdict: approve`: the user said yes. **NOT APP: user approval.** Quote the plan text they were shown.
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
      a record (a call or notes fact), more than one fact, a conflict resolve, or a change that rests on a guess
-     (`src/fact_extractor/chat/plan.py:63-67` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
+     (`src/fact_extractor/chat/plan.py:64-68` `def why_ask`; D 9.19). One edit of one RFP fact runs without asking:
      **BY DESIGN** (E19). `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
    - The change (an `edit`, `delete` or `resolve`) is **not** in the plan's `changes`, yet a `tool` event shows it ran
      with `ok: true`. The guard refuses a change the plan does not list
      (`src/fact_extractor/chat/guards.py:69-71` `def check_listed`; D 9.18). **APP: guard bypass**, high priority. Owner: `chat`.
      - First rule out the two paths the guard does not cover. `add`, `raise` and `set_value` need no entry in `changes`
-       (`src/fact_extractor/chat/plan.py:35` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
+       (`src/fact_extractor/chat/plan.py:36` `CHANGE_OPS`). And a turn whose plan could not be written runs with no
        plan and no guard; its `route` or `plan` event has the note "ran without a plan"
        (`src/fact_extractor/chat/turn.py:304` `ran without a plan`; D 9.33): **APP (known, unmeasured)**.
    - A corrected value changed in one fact but not in another that states it: a known weakness, 1 run in 5 (D 9.20).
