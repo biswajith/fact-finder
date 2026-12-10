@@ -4,26 +4,21 @@ runs for own words or a pick with changes of its own), reopen (which also ends a
 from __future__ import annotations
 
 from fastapi import APIRouter
-from fastapi.responses import JSONResponse
 
 from ..chat import conflict_runs as runs
 from ..chat.conflict_runner import choice_of, live_choices, wants_run
 from ..chat.conflict_spec import Answer
-from ..domain import words
 from ..domain.records import Rec, sub, text
 from ..summaries import card_results as card_store
 from ..ledger import Ledger, NotFound
-from ..ledger.clash import Clash, all_clashes, checked_picks, clash_sentence, exclusive
+from ..ledger.clash import all_clashes, exclusive
 from ..ledger.entries import picks
 from ..ledger.voices import sources
 from .deps import BidDep, LedgerDep, Svc
-from .wire import AnswerIn, ClashRefusal, ClashView, ConflictCardView, ConflictRunView, ConflictView
+from .views import clash_view
+from .wire import AnswerIn, ClashRefusal, ConflictCardView, ConflictRunView, ConflictView
 
 router = APIRouter()
-
-
-def _clash_view(c: Clash) -> ClashView:
-    return ClashView(a=c.a, b=c.b, why=c.why, reason=words.clash_reason(c.why))
 
 
 def run_view(r: runs.RunRecord) -> ConflictRunView:
@@ -60,7 +55,7 @@ def conflict_view(svc: Svc, ledger: Ledger, c: Rec, *, latest_run: dict[str, run
     latest = sub(c, "resolution") or sub(c, "asked")
     found = (latest_run if latest_run is not None else latest_runs(ledger)).get(text(c, "id"))
     return ConflictView.model_validate({**c, "voices": voices, "sources": sources(voices, ledger.state()),
-                                        "clashes": [_clash_view(x).model_dump() for x in all_clashes(c)], "exclusive": exclusive(c),
+                                        "clashes": [clash_view(x).model_dump() for x in all_clashes(c)], "exclusive": exclusive(c),
                                         "picks": picks(latest), "run": run_view(found).model_dump() if found else None,
                                         "cards": [x.model_dump() for x in rewritten_cards(svc, ledger, c)]})
 
@@ -73,18 +68,13 @@ async def list_conflicts(bid: BidDep, ledger: LedgerDep, svc: Svc) -> list[Confl
 
 @router.post("/api/bids/{bid}/conflicts/{conflict_id}/answer", response_model=ConflictView,
              responses={409: {"model": ClashRefusal}})
-async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, body: AnswerIn) -> ConflictView | JSONResponse:
+async def answer(bid: BidDep, ledger: LedgerDep, svc: Svc, *, conflict_id: str, body: AnswerIn) -> ConflictView:
     """Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
-    with others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already
-    resolved. The picks' own changes are written at once; for own words, or a pick that has changes, the agent then runs (`run` of
-    the conflict that comes back is its record; the page polls the conflict while it is going)."""
+    with others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
+    come back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,
+    or a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the
+    conflict while it is going)."""
     c = ledger.state().conflict(conflict_id)
-    if c is not None and c["status"] != "resolved":
-        found = checked_picks(c, body.options)
-        if found:
-            sentence = "these answers cannot be given together: " + clash_sentence(c, found)
-            return JSONResponse(ClashRefusal(detail=sentence, clashes=[_clash_view(x) for x in found]).model_dump(),
-                                status_code=409)
     run_id = runs.new_run_id() if c is not None and wants_run(c, body.options, body.text) else None
     done = ledger.resolve(conflict_id, None, body.text, options=body.options, source="ui", run=run_id)
     svc.holder.notify_change(ledger)

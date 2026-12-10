@@ -22,8 +22,7 @@ from ..domain.units import Unit, picture_of
 from ..extract.pictures import label_parts
 from ..ledger import NotFound
 from ..read.pictures import picture_image
-from .deps import BidDep, Svc
-from .documents import find
+from .deps import BidDep, Svc, find
 from .services import Services
 from .wire import PictureLineView, PicturesView, PictureView, TableRowView, TableView
 

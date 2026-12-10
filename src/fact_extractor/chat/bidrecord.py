@@ -14,10 +14,11 @@ from __future__ import annotations
 from datetime import date
 from typing import Literal, NotRequired, TypedDict
 
+from ..bid.details import stamp_due
 from ..bid.labels import name_of
-from ..bid.manifest import Bid, BidDocument, added_times
+from ..bid.manifest import Bid, BidDocument, added_times, stamp
 from ..domain.records import recs, text
-from ..ledger import Ledger
+from ..ledger import BadRequest, Ledger
 from ..ledger.replay import State
 from ..matrix import MatrixService
 from ..outline import internal_fact_ids, latest_outline
@@ -157,6 +158,15 @@ def due_sides(ledger: Ledger) -> DueSides | None:
         return None
     return {"typed": m.due, "typed_at": m.due_set_at, "document": document, "label": label, "uploaded_at": uploaded,
             "winner": "typed" if m.due_set_at > uploaded else "document"}
+
+
+def switch_due(ledger: Ledger) -> None:
+    """Take the other date: the typed date stamped now (newest again), or stamped as of the document's upload (a tie goes to the
+    document). BadRequest when the two no longer compete."""
+    sides = due_sides(ledger)
+    if sides is None:
+        raise BadRequest("the due date is not decided between a typed date and a document's any more")
+    stamp_due(ledger.bid, stamp() if sides["winner"] == "document" else sides["uploaded_at"])
 
 
 def bid_due(ledger: Ledger) -> Due | None:

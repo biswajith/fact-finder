@@ -5,7 +5,8 @@ from ledger_kit import FACTS, make_ledger
 
 from fact_extractor.bid.team import choice_owners
 from fact_extractor.domain.ledger import live_entries
-from fact_extractor.ledger import BadRequest, Conflict, entries
+from fact_extractor.ledger import BadRequest, Clashing, Conflict, entries
+from fact_extractor.ledger.clash import Clash
 
 
 def flag_change(fid, flag):
@@ -69,9 +70,18 @@ def test_picks_that_clash_are_refused_and_nothing_is_written(ws, cid):
     before = len(ws.log())
     with pytest.raises(Conflict, match="cannot be given together"):
         ws.resolve(cid, options=[0, 1])  # Keep both and a change
-    with pytest.raises(Conflict, match="cannot be given together"):
+    with pytest.raises(BadRequest, match="stands alone"):
         ws.resolve(cid, options=[1, 4])  # Ask the buyer stands alone
     assert len(ws.log()) == before and ws.state().conflict(cid)["status"] == "open"
+
+
+def test_a_clash_carries_its_pairs_and_words_the_reason(ws, cid):
+    with pytest.raises(Clashing) as e:
+        ws.resolve(cid, options=[0, 1])
+    assert e.value.clashes == [Clash(0, 1, "keep")]
+    assert e.value.status == 409 and isinstance(e.value, Conflict)
+    assert str(e.value).startswith("these answers cannot be given together: Keep both and Flag the due date (")
+    assert "(keep)" not in str(e.value)  # the reason is in words, not the rule's code
 
 
 def test_a_source_conflict_takes_one_pick(ws):

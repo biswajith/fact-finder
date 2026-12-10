@@ -7731,7 +7731,7 @@
     },
     "/api/bids/{bid}/conflicts/{conflict_id}/answer": {
       "post": {
-        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already\nresolved. The picks' own changes are written at once; for own words, or a pick that has changes, the agent then runs (`run` of\nthe conflict that comes back is its record; the page polls the conflict while it is going).",
+        "description": "Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, \"Ask the buyer\"\nwith others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons\ncome back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,\nor a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the\nconflict while it is going).",
         "operationId": "answer_api_bids__bid__conflicts__conflict_id__answer_post",
         "parameters": [
           {

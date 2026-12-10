@@ -19,7 +19,7 @@ from dataclasses import dataclass
 from ..domain import words
 from ..domain.records import Rec, flag, rec_list, text
 from ..domain.types import Json
-from .errors import BadRequest
+from .errors import BadRequest, Conflict
 
 ASK = "ask"
 SOURCE = "source"
@@ -97,6 +97,14 @@ def clash_sentence(conflict: Mapping[str, Json], found: Iterable[Clash]) -> str:
     """The clashing pairs in words: "Use the first and Keep both (why); ..." (the labels of the options, then the reason)."""
     opts = rec_list(conflict.get("options"))
     return "; ".join(f"{text(opts[x.a], 'label')} and {text(opts[x.b], 'label')} ({words.clash_reason(x.why)})" for x in found)
+
+
+class Clashing(Conflict):
+    """Picks that cannot be given together: a 409 whose body lists the pairs (the API's `ClashRefusal`); nothing is written."""
+
+    def __init__(self, conflict: Mapping[str, Json], found: list[Clash]) -> None:
+        super().__init__("these answers cannot be given together: " + clash_sentence(conflict, found))
+        self.clashes = found
 
 
 def checked_picks(conflict: Mapping[str, Json], options: list[int]) -> list[Clash]:

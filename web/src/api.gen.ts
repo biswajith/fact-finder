@@ -466,9 +466,10 @@ export interface paths {
         /**
          * Answer
          * @description Answer with several options and/or own words. 400: nothing given, an unknown or repeated option, "Ask the buyer"
-         *     with others. 409: options that clash (the pairs and their reasons come back; nothing is written) or a conflict already
-         *     resolved. The picks' own changes are written at once; for own words, or a pick that has changes, the agent then runs (`run` of
-         *     the conflict that comes back is its record; the page polls the conflict while it is going).
+         *     with others. 409: options that clash (`ledger.clash.Clashing`, answered by `api/errors.py`: the pairs and their reasons
+         *     come back; nothing is written) or a conflict already resolved. The picks' own changes are written at once; for own words,
+         *     or a pick that has changes, the agent then runs (`run` of the conflict that comes back is its record; the page polls the
+         *     conflict while it is going).
          */
         post: operations["answer_api_bids__bid__conflicts__conflict_id__answer_post"];
         delete?: never;

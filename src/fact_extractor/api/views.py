@@ -10,10 +10,16 @@ from ..bid import intake
 from ..bid.labels import name_of
 from ..bid.manifest import Bid, BidDocument
 from ..bid.order import issue_order
+from ..domain import words
 from ..domain.records import Rec
 from ..domain.units import kind_of_id, picture_of
 from ..ledger import listing
-from .wire import BidView, DocumentView, FactDocument, FactView
+from ..ledger.clash import Clash
+from .wire import BidView, ClashView, DocumentView, FactDocument, FactView
+
+
+def clash_view(c: Clash) -> ClashView:
+    return ClashView(a=c.a, b=c.b, why=c.why, reason=words.clash_reason(c.why))
 
 
 def document_view(d: BidDocument) -> DocumentView:

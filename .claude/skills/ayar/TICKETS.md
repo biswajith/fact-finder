@@ -245,12 +245,12 @@ A reading is a job in the server's memory. The manifest holds only each document
 
 ## T8 "My upload was refused" (or "it won't let me extract")
 
-Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:31-33` `def _refused`).
+Every refusal reaches the user as `{"detail": "<message>"}` (`src/fact_extractor/api/errors.py:39-41` `def _refused`).
 Ask for its exact words; refusals are not logged (G6). A 500 "something went wrong on the server" or "a stored file could not be read (bid.json)" is **APP**: read the server log, it holds the error and the file. `bid show` prints what each waiting document still needs.
 
 | Message | Where | Verdict |
 | --- | --- | --- |
-| "this file type is not supported" | `src/fact_extractor/api/documents.py:50` `SOURCE_SUFFIXES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
+| "this file type is not supported" | `src/fact_extractor/api/documents.py:42` `SOURCE_SUFFIXES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
 | "the file is larger than 100 MB" (413) | `src/fact_extractor/api/documents.py:21-23` `MAX_UPLOAD` | **BY DESIGN** |
 | "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
 | "this file is already in the bid" | `src/fact_extractor/bid/intake.py:42-43` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
@@ -334,7 +334,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored
    upload is not a PDF file on disk (`src/fact_extractor/api/pages.py:36-38` `this document has no page images`;
-   `src/fact_extractor/api/views.py:49-52` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
+   `src/fact_extractor/api/views.py:55-58` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
    - The file is missing: **NOT APP: data / deployment** (the runs folder was copied without it). An operator copies
      the PDF back under the stored name (`file` in `bid.json`, not the name it was uploaded as); check its `sha256sum` against the manifest. The facts are intact: they come
      from the stored result.

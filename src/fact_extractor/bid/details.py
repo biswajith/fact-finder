@@ -22,6 +22,14 @@ def check_due(value: str | None) -> str | None:
     return str(value)
 
 
+def stamp_due(bid: Bid, at: str) -> None:
+    """Stamp the typed due date as typed at `at` (UTC): the newest of it and a buyer document's upload wins (DECISIONS 9.53)."""
+    with bid.lock:
+        m = bid.manifest()
+        m.due_set_at = at
+        bid.save(m)
+
+
 def clean_team(raw: list[Rec]) -> list[Rec]:
     """The team without blanks and repeats (the same name once, any case)."""
     team: list[Rec] = []

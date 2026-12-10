@@ -8,10 +8,11 @@ against its neighbours.
 from __future__ import annotations
 
 from .consistency import Checker, CheckResult, Finding, Ranker
+from .clash import Clashing
 from .errors import BadRequest, Conflict, LedgerError, NotFound
 from .records import document_order, normalize
 from .replay import State, replay
 from .service import Ledger
 
-__all__ = ["BadRequest", "CheckResult", "Checker", "Conflict", "Finding", "Ledger", "LedgerError", "NotFound", "Ranker", "State",
+__all__ = ["BadRequest", "CheckResult", "Checker", "Clashing", "Conflict", "Finding", "Ledger", "LedgerError", "NotFound", "Ranker", "State",
            "document_order", "normalize", "replay"]

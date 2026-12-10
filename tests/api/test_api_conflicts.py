@@ -136,6 +136,13 @@ async def test_answer_that_clashes_is_a_409_with_the_pairs_and_writes_nothing(c)
     assert (await c.get(f"{BID}/changes")).json() == []
 
 
+async def test_the_clash_refusal_body_is_exactly_this(c):
+    r = await c.post(f"{Q}/answer", json={"options": [0, 1]})
+    assert r.status_code == 409
+    assert r.json() == {"detail": "these answers cannot be given together: Page 1: Schedule and Page 5: Term (Only one of these facts can be right.)",
+                        "clashes": [{"a": 0, "b": 1, "why": "source", "reason": "Only one of these facts can be right."}]}
+
+
 async def test_answer_errors(c):
     assert (await c.post(f"{Q}/answer", json={})).json() == {"detail": "choose an option or give a custom answer"}
     assert (await c.post(f"{Q}/answer", json={"options": [], "text": " "})).status_code == 400

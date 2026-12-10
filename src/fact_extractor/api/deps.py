@@ -7,7 +7,7 @@ from typing import Annotated
 
 from fastapi import Depends, Request
 
-from ..bid.manifest import Bid
+from ..bid.manifest import Bid, BidDocument
 from ..ledger import Ledger, NotFound
 from ..settings import Settings
 from .services import Services
@@ -56,3 +56,11 @@ LedgerDep = Annotated[Ledger, Depends(ledger_of)]
 def being_read(svc: Services, bid: Bid) -> bool:
     """A reading job of the bid is running, or one of its documents is still extracting."""
     return svc.jobs.running(bid.bid_id) or any(d.status == "extracting" for d in bid.manifest().documents)
+
+
+def find(bid: Bid, no: int) -> BidDocument:
+    """The bid's document numbered `no`, or a 404."""
+    try:
+        return bid.document(no)
+    except KeyError as e:
+        raise NotFound(str(e.args[0]) if e.args else "no such document") from e

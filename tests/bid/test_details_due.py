@@ -28,3 +28,9 @@ def test_a_typed_due_date_is_stamped_when_it_changes_and_not_when_it_is_sent_aga
 
 def test_a_bid_made_with_a_due_date_stamps_it(tmp_path):
     assert re.fullmatch(STAMP, create_bid(Layout(tmp_path), "Made", due="2027-04-01").manifest().due_set_at)
+
+
+def test_stamp_due_keeps_the_time_given(tmp_path):
+    bid = create_bid(Layout(tmp_path), "Stamp", due="2027-04-01")
+    details.stamp_due(bid, "2026-12-02T09:00:00Z")
+    assert (bid.manifest().due, bid.manifest().due_set_at) == ("2027-04-01", "2026-12-02T09:00:00Z")

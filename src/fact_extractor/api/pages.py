@@ -12,8 +12,7 @@ from fastapi.responses import Response
 from ..domain.records import number, recs, text
 from ..domain.units import BBox
 from ..ledger import NotFound
-from .deps import BidDep, LedgerDep, Svc
-from .documents import find
+from .deps import BidDep, LedgerDep, Svc, find
 from .views import bid_pdf
 
 router = APIRouter()

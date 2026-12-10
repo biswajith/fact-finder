@@ -9,12 +9,11 @@ from fastapi import APIRouter, HTTPException, Query, Request
 
 from .. import playbooks
 from ..bid import intake, upload
-from ..bid.manifest import Bid, BidDocument
 from ..domain.records import Rec
-from ..ledger import BadRequest, NotFound
+from ..ledger import BadRequest
 from ..read import check_upload
 from ..store import SOURCE_SUFFIXES
-from .deps import BidDep, Svc
+from .deps import BidDep, Svc, find
 from .views import document_view
 from .wire import DocPatch, DocumentView, LinesView, LineView, Ok
 
@@ -34,13 +33,6 @@ async def read_body(request: Request) -> bytes:
         if len(data) > MAX_UPLOAD:
             raise HTTPException(413, TOO_LARGE)
     return bytes(data)
-
-
-def find(bid: Bid, no: int) -> BidDocument:
-    try:
-        return bid.document(no)
-    except KeyError as e:
-        raise NotFound(str(e.args[0]) if e.args else "no such document") from e
 
 
 @router.post("/api/bids/{bid}/documents")

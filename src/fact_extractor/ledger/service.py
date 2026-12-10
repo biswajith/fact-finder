@@ -31,7 +31,7 @@ from ..extract.label import clean_key
 from ..store import append_jsonl, read_json_or, read_jsonl, scan_jsonl
 from . import entries
 from .cite import BidCiter
-from .clash import clashes
+from .clash import Clashing, checked_picks
 from .consistency import CheckResult, Checker, MAX_RELATED, Ranker, conflict_text, options_for
 from .doc_changes import document_changes
 from .errors import BadRequest, Conflict, NotFound
@@ -418,21 +418,16 @@ class Ledger:
 
     @staticmethod
     def _picks(c: Rec, option: int | None, options: Sequence[int] | None) -> list[int]:
-        """The options to choose, checked: each an index of the conflict's options, none twice."""
-        count = len(rec_list(c.get("options")))
-        picked = list(options) if options is not None else ([option] if option is not None else [])
-        for i in picked:
-            if isinstance(i, bool) or not isinstance(i, int) or not 0 <= i < count:
-                raise BadRequest(f"option must be between 0 and {count - 1}")
-        if len(set(picked)) != len(picked):
-            raise BadRequest("an option was given twice")
+        """The options to choose, checked (`clash.checked_picks`): each an index of the conflict's options, none twice, "Ask
+        the buyer" alone, and no two that clash (`Clashing`, 409)."""
         if options is not None and option is not None:
             raise BadRequest("give option or options, not both")
-        found = clashes(c, picked)
+        picked = list(options) if options is not None else ([option] if option is not None else [])
+        if any(isinstance(i, bool) or not isinstance(i, int) for i in picked):
+            raise BadRequest(f"option must be between 0 and {len(rec_list(c.get('options'))) - 1}")
+        found = checked_picks(c, picked)
         if found:
-            raise Conflict("these answers cannot be given together: " + "; ".join(
-                f"{text(rec_list(c.get('options'))[x.a], 'label')} and {text(rec_list(c.get('options'))[x.b], 'label')} ({x.why})"
-                for x in found))
+            raise Clashing(c, found)
         return picked
 
     @staticmethod

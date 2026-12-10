@@ -14,9 +14,9 @@ from ledger_kit import cite, fact, make_bid  # noqa: E402
 
 from fact_extractor.bid.build import build  # noqa: E402
 from fact_extractor.bid.manifest import Bid  # noqa: E402
-from fact_extractor.chat.bidrecord import bid_due, bid_record, counts  # noqa: E402
+from fact_extractor.chat.bidrecord import bid_due, bid_record, counts, switch_due  # noqa: E402
 from fact_extractor.domain.records import text  # noqa: E402
-from fact_extractor.ledger import Ledger  # noqa: E402
+from fact_extractor.ledger import BadRequest, Ledger  # noqa: E402
 from fact_extractor.llm import Scripted  # noqa: E402
 from fact_extractor.matrix import MatrixService  # noqa: E402
 from fact_extractor.outline.stored import store_outline  # noqa: E402
@@ -106,6 +106,25 @@ def test_a_date_typed_after_the_upload_wins_and_names_the_document_it_replaced(t
 def test_a_typed_date_with_no_time_kept_always_wins_and_overrides_nothing(tmp_path):
     due = bid_due(raced(tmp_path, typed_at="", uploaded_at="2026-12-02T09:00:00Z"))
     assert due == {"value": "2027-04-01", "source": "details", "fact_ids": [], "status": "typed"}
+
+
+def test_switch_due_stamps_the_typed_date_now_or_as_of_the_upload(tmp_path):
+    ledger = raced(tmp_path, typed_at="2026-12-01T10:00:00Z", uploaded_at="2026-12-02T09:00:00Z")  # the document wins
+    switch_due(ledger)  # keep the typed date: stamped now, so it is the newest
+    stamped = ledger.bid.manifest().due_set_at
+    assert stamped > "2026-12-02T09:00:00Z"
+    due = bid_due(ledger)
+    assert due is not None and (due["value"], due["source"]) == ("2027-04-01", "details")
+    switch_due(ledger)  # use the document's: the typed date as of the upload, a tie goes to the document
+    assert ledger.bid.manifest().due_set_at == "2026-12-02T09:00:00Z"
+    due = bid_due(ledger)
+    assert due is not None and due["source"] == "documents"
+
+
+def test_switch_due_is_refused_when_the_two_no_longer_compete(tmp_path):
+    ledger = Ledger(make_bid(tmp_path, [keyed("f_1", "proposal.due", "2027-03-03", "Due March 3 2027")]))
+    with pytest.raises(BadRequest, match="not decided between"):
+        switch_due(ledger)
 
 
 def test_a_value_the_team_set_is_the_teams(tmp_path):

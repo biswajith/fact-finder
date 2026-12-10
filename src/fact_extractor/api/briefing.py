@@ -13,9 +13,8 @@ from fastapi import APIRouter, Query
 from ..bid.manifest import Bid, Manifest
 from ..domain.records import Rec, recs, sub
 from ..ledger import BadRequest
-from .bids import moved_count, reading_of
-from .changes import document_rows
 from .deps import Svc
+from .feed import document_rows, moved_count, reading_of
 from .services import Services
 from .wire import BriefingRow
 

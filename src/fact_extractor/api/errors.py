@@ -12,9 +12,11 @@ from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from ..domain.errors import Refused
-from ..ledger import LedgerError
+from ..ledger import Clashing, LedgerError
 from ..llm import ModelUnavailable
 from ..store import DamagedFile, UnsafePath
+from .views import clash_view
+from .wire import ClashRefusal
 
 log = logging.getLogger(__name__)
 SERVER_FAULT = "something went wrong on the server; the details are in its log"
@@ -22,6 +24,12 @@ SERVER_FAULT = "something went wrong on the server; the details are in its log"
 
 async def _ledger_error(_: Request, e: Exception) -> JSONResponse:
     return JSONResponse({"detail": str(e)}, status_code=e.status if isinstance(e, LedgerError) else 500)
+
+
+async def _clashing(_: Request, e: Exception) -> JSONResponse:
+    """Picks that cannot be given together: 409 with the pairs and their reasons, as `ClashRefusal` declares."""
+    found = e.clashes if isinstance(e, Clashing) else []
+    return JSONResponse(ClashRefusal(detail=str(e), clashes=[clash_view(x) for x in found]).model_dump(), status_code=409)
 
 
 async def _unsafe_path(_: Request, e: Exception) -> JSONResponse:
@@ -53,6 +61,7 @@ async def _invalid(_: Request, e: Exception) -> JSONResponse:
 
 def install(app: FastAPI) -> None:
     app.add_exception_handler(LedgerError, _ledger_error)
+    app.add_exception_handler(Clashing, _clashing)
     app.add_exception_handler(Refused, _refused)
     app.add_exception_handler(ModelUnavailable, _refused)
     app.add_exception_handler(UnsafePath, _unsafe_path)
