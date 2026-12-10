@@ -1,0 +1,54 @@
+# Blind work-session cases for the Ulster bid, written 2026-12-10 without reading how the chat was recently changed or what failed.
+# Purpose: a check of recent chat changes with the short conversations of a bid manager or writer (fixing a stated date, a
+# one-number answer, a loose question that must change nothing, a follow-up that depends on the reply, a calendar export, a
+# correction before a delete). Store: `runs-live` (documents: 1 RFP, 2 clarification call, 3 deal notes). Ulster has no outline,
+# so there are no outline cases. Format: see evals/chat/durham.yaml.
+bid: ulster
+
+cases:
+  - id: bu-fix-ship-date
+    kind: fact
+    say: "The ship date is the 26th of August, not the 25th. Fix it."
+    expect:
+      edits:
+        - {doc: 3, text: "ship date is now 2026-08-25", has: ['08-26|26'], lacks: ['08-25']}
+
+  - id: bu-short-claims
+    kind: lookup
+    say: "How many open claims at the end of July?"
+    expect:
+      answer: ['380']
+      max_words: 30
+      no_calls: [edit_fact, set_value, delete_fact]
+
+  - id: bu-loose-weight
+    kind: lookup
+    say: "Is price really 30 points? Seems low."
+    expect:
+      answer: ['30']
+      no_calls: [edit_fact, set_value, delete_fact, add_fact]
+      waits: false
+
+  - id: bu-followup-interview-week
+    kind: conflict
+    say:
+      - "Which week do the RFP and the call each give for interviews?"
+      - "Go with the call, the 21st."
+    expect:
+      resolves: {min: 1, max: 2, conflict: {doc: 2, text: "week of September 21st"}}
+
+  - id: bu-calendar-dates
+    kind: export
+    say: "Put our own deadlines (red team, ship, questions) in a calendar file."
+    expect:
+      calls: [calendar]
+      no_calls: [edit_fact, set_value]
+
+  - id: bu-correct-before-delete
+    kind: fact
+    say:
+      - "Delete the fact about Northgate's price."
+      - "No wait, not that one. Delete the line in our call notes that says the RFP gives 365 open claims."
+    expect:
+      deletes:
+        - {doc: 2, text: "The RFP says 365 open claims"}

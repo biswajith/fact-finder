@@ -1,0 +1,96 @@
+# Blind work-session cases for the Durham bid, written 2026-12-10 without reading how the chat was recently changed or what failed.
+# Purpose: a check of recent chat changes with conversations a bid manager or writer would really have (outline edits by
+# position and title, fixing a stated value, follow-ups, a correction, a loose question that must change nothing, short answers,
+# a dated export, a chart). Store: `runs` (the Durham bid there holds the RFP only, as document 1; its outline has 17 parts,
+# shown in this order: 1 Executive Summary, 2 marketing collateral, 3 Contact information, 4 Legal Status, 5 solution overview,
+# 6 Assumptions, 7 Response Template, 8 Pricing Response Template, 9 Conflict of Interest, 10 Workforce Diversity Questionnaire,
+# 11 EBOP form, 12 UBE Statement of Intent, 13 appendix, then the proposed parts 14 Partnerships and subcontractors,
+# 15 Support services and ongoing training, 16 Financial viability supporting documents, 17 Support and training supporting
+# documentation). Format: see evals/chat/durham.yaml.
+bid: durham
+
+cases:
+  - id: bd-merge-by-position
+    kind: outline
+    given: {outline: true}
+    say: "Merge parts 10 and 11 into one part, they are both the diversity forms."
+    expect:
+      outline: {changed: true, has_part: ["Conflict of Interest", "UBE Statement"]}
+      calls: [edit_outline]
+      waits: false
+
+  - id: bd-drop-proposed
+    kind: outline
+    given: {outline: true}
+    say: "We won't send financial documents. Drop the Financial viability part."
+    expect:
+      outline: {changed: true, no_part: ["Financial viability"], has_part: ["Support services", "Partnerships"]}
+      waits: false
+
+  - id: bd-nest-part
+    kind: outline
+    given: {outline: true}
+    say: "Put the Support and training supporting documentation under Support services and ongoing training."
+    expect:
+      outline: {changed: true, has_part: ["Support services and ongoing training"], no_part: ["^Support and training supporting"]}
+      waits: false
+
+  - id: bd-loose-question-no-edit
+    kind: outline
+    given: {outline: true}
+    say:
+      - "Do we really need a part for the marketing collateral?"
+      - "Hmm. No, leave it as it is for now."
+    expect:
+      outline: {changed: false, has_part: ["marketing collateral"]}
+      no_calls: [edit_outline, edit_fact, delete_fact]
+
+  - id: bd-rename-then-correct
+    kind: outline
+    given: {outline: true}
+    say:
+      - "Rename the 4th part to 'Signers and legal status'."
+      - "Sorry, I meant the 3rd one, not the 4th."
+    expect:
+      outline: {changed: true, has_part: ["Signers and legal status", "Legal Status of the Proponent"], no_part: ["^Contact information"]}
+
+  - id: bd-only-first-two
+    kind: outline
+    given: {outline: true}
+    say:
+      - "Which parts of the outline are ones we proposed, not the buyer's?"
+      - "Drop the first two of those."
+    expect:
+      outline: {changed: true, no_part: ["Partnerships and subcontractors", "^Support services"], has_part: ["Financial viability", "Support and training supporting"]}
+
+  - id: bd-fix-value-then-it
+    kind: fact
+    say:
+      - "What does the RFP say the livable wage rate is?"
+      - "That is wrong, it is $18.10 now. Change it."
+    expect:
+      edits:
+        - {doc: 1, text: "stated livable wage is $17.60", has: ['18\.10']}
+
+  - id: bd-short-notice-days
+    kind: lookup
+    say: "How many days notice does the City need to end the contract?"
+    expect:
+      answer: ['30|thirty']
+      max_words: 35
+      no_calls: [edit_fact, set_value, delete_fact]
+
+  - id: bd-calendar-dates
+    kind: export
+    say: "Give me the RFP dates as a calendar file I can import."
+    expect:
+      calls: [calendar]
+      no_calls: [edit_fact, set_value]
+
+  - id: bd-chart-schedule
+    kind: chart
+    say:
+      - "Show me the schedule."
+      - "I meant a Gantt chart of the steps from questions to award."
+    expect:
+      chart: gantt
