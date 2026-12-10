@@ -32,6 +32,8 @@ Rules the app keeps:
 React Router URLs. The server serves `index.html` for any path that is not under `/api`, with no-cache; the hashed bundles under
 `assets/` are cached for a year (`api/static.py`).
 
+The first screens (Home, Bids, a bid's home) load with the app; every other page is its own chunk, fetched on first visit while the frame, nav and chat stay on screen.
+
 | URL | Page | What it shows |
 | --- | --- | --- |
 | `/` | Home | A greeting that follows the hour (morning 05:00-11:59, afternoon to 16:59, evening to 20:59, otherwise a light line for working late, one a day, such as "Working late? Hope you are caffeinated."), the chat composer (with chips for the bids it is about), "Since your last visit" (`GET /api/briefing`, lines built by code from stored data) and "Needs you" (at most 6 bids: pinned, then due within 30 days, then recently changed). There is no owner, "Mine" or "Shared with me": the server has no users (DECISIONS 14.17) |

@@ -1,4 +1,5 @@
 import { ProgressCircle } from '@adobe/react-spectrum';
+import { Suspense } from 'react';
 import { Link, Outlet, useMatch, useParams, useSearchParams } from 'react-router';
 import { ChatDock } from '../chat/ChatDock';
 import { ChatStreamProvider } from '../chat/ChatStreamContext';
@@ -43,7 +44,11 @@ export function BidFrame() {
                   <p><Link to="/bids">Back to bids</Link></p>
                 </div>
               )}
-              {bid.data && <CurrentBid.Provider value={bid.data}><Outlet /></CurrentBid.Provider>}
+              {bid.data && (
+                <CurrentBid.Provider value={bid.data}>
+                  <Suspense fallback={<div className={page.center}><ProgressCircle isIndeterminate aria-label="Loading the page" /></div>}><Outlet /></Suspense>
+                </CurrentBid.Provider>
+              )}
             </main>
             {bid.data && <CurrentBid.Provider value={bid.data}><PageChat bid={bidId} open={chatOpen} /></CurrentBid.Provider>}
           </div>
