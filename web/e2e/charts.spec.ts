@@ -31,8 +31,8 @@ test('asked for a Gantt chart, the chat draws dated tasks, counts the ones its f
   await chart.getByText('Values and sources').click();
   await expect(chart.getByRole('table').getByRole('row')).toHaveText([
     /^Task\s*When\s*Source$/,
-    /^Questions\s*10 May 2024 to 24 May 2024\s*Dates/,
-    /^Proposals due\s*10 Jun 2024\s*Disputed\s*Dates/, // its fact is in an open conflict in this Durham
+    /^Questions\s*10 May 2024 to 24 May 2024\s*RFP p1\.3/,
+    /^Proposals due\s*10 Jun 2024\s*Disputed\s*RFP p8\.t3r2/, // its fact is in an open conflict in this Durham
     /^Short-list\s*about 10 Jul 2024 \(30 days after Proposals due\)\s*Estimated/,
     /^Presentations\s*about 8 Sep 2024 \(60 days after Short-list\)\s*Estimated/,
   ]);
