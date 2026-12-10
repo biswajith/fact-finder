@@ -25,5 +25,5 @@ export default tseslint.config(
       }],
     },
   },
-  { files: ['src/**/*.test.ts'], rules: { 'max-lines-per-function': 'off' } },
+  { files: ['src/**/*.test.{ts,tsx}', 'src/test/**'], rules: { 'max-lines-per-function': 'off' } },
 );

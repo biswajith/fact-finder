@@ -25,6 +25,7 @@ export function useUploads(bidId: string, accepted: readonly string[]) {
   const add = (list: File[]): void => {
     setRefused(list.filter((f) => !wanted(f)).map((f) => f.name));
     for (const file of list.filter(wanted)) {
+      if (items.some((u) => u.name === file.name && u.state === 'working')) continue; // still on its way: not sent a second time
       counter.current += 1;
       const key = `up-${counter.current}`;
       files.current.set(key, file);
