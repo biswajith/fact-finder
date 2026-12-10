@@ -261,3 +261,43 @@ async def test_an_outline_edit_is_kept_on_the_reply_and_told_to_the_next_turn(tm
     assert kept["words"] == WORDS and kept["did"] and ChatStore(ledger.bid).messages()[-1]["outline_edits"] == final["outline_edits"]
     note = on_screen(ledger.bid.paths, [{**final, "text": final["text"] + f"\n[[outline:{old['id']}]]"}])
     assert f"Your last turn changed: {kept['did'][0]}" in note
+
+
+# ---- the last-turn block on its own (owner answers 2026-12-10)
+LAST = ("Your last turn changed: {}. If the customer says that was wrong or not what they meant, put it back first, then do what they meant.")
+
+
+async def test_the_last_turn_block_is_sent_alone_on_a_bid_with_no_outline_after_a_delete(ws, svc):
+    events = await run_chat(ws, svc, ScriptedChat([call("delete_fact", "d1", fact_id="f_r1", reason="no")], ["Gone."]), "Drop it")
+    row = events[-1]["message"]["report"]["changed"][0]
+    assert row["op"] == "delete" and row["fact_text"]  # a delete lists the fact's own text
+    stored = ChatStore(ws.bid).messages()
+    note = on_screen(ws.bid.paths, stored)
+    assert note == LAST.format(f"delete: {row['fact_text']}")  # nothing added, no outline note
+    model = ScriptedChat(["Back."])
+    await run_chat(ws, svc, model, "No wait, not that one")
+    sent = model.seen[0]
+    at = next(i for i, m in enumerate(sent) if m["content"] == state_message(ws.state()))
+    assert sent[at + 1] == {"role": "system", "content": note} and sent[at + 2] == {"role": "user", "content": "No wait, not that one"}
+
+
+async def test_no_block_after_a_turn_that_changed_nothing_and_none_with_no_turn(ws, svc):
+    await run_chat(ws, svc, ScriptedChat(["Bids are due in March."]), "When are bids due?")
+    assert on_screen(ws.bid.paths, ChatStore(ws.bid).messages()) == ""
+    assert on_screen(ws.bid.paths, []) == ""
+
+
+async def test_a_whole_second_turn_after_a_delete_carries_the_block_to_the_model(ws, svc):
+    await run_chat(ws, svc, ScriptedChat([call("delete_fact", "d1", fact_id="f_r1", reason="no")], ["Gone."]), "Drop it")
+    model = ScriptedChat([call("restore_fact", "u1", fact_id="f_r1")], ["Back."])
+    await run_chat(ws, svc, model, "No wait, not that one")
+    blocks = [m["content"] for m in model.seen[0] if m["role"] == "system" and m["content"].startswith("Your last turn changed: delete: ")]
+    assert len(blocks) == 1 and blocks[0].endswith("put it back first, then do what they meant.")
+    assert ws.state().get("f_r1")  # the model's restore_fact put it back
+
+
+async def test_an_outline_the_chat_has_not_shown_and_a_last_turn_change_make_one_note_with_both(tmp_path):
+    ledger, old = await stored_plain(tmp_path)
+    reply = {"role": "assistant", "text": "Done.", "report": {"changed": [{"op": "delete", "fact_text": "Due June 17"}], "not_made": []}}
+    note = on_screen(ledger.bid.paths, [reply])
+    assert note.startswith(f"The bid has an outline, {old['id']}, not shown") and note.endswith(LAST.format("delete: Due June 17"))

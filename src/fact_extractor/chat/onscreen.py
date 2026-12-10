@@ -2,7 +2,7 @@
 conversation has shown, its parts numbered as the card and the page number them, and what the last turn changed. No model is called.
 
 The outline is the one the latest stored reply that shows one names (its `[[outline:ID]]` marker); when a later outline replaced it, the
-bid's latest is shown instead. Nothing is said of a last turn that changed nothing. A conversation that never showed an outline, when the bid has one, gets a second
+bid's latest is shown instead. Nothing is said of a last turn that changed nothing; one that changed something is told to the model with or without an outline note. A conversation that never showed an outline, when the bid has one, gets a second
 note instead (stage 3b): the outline and its parts, "not shown in this conversation yet", so a part named by number or title is checked
 against it before the buyer's facts are touched. No outline in the bid, no note.
 """
@@ -65,13 +65,15 @@ def outline_edits_of(edits: Sequence[Rec]) -> list[Json]:
 
 
 def on_screen(paths: BidPaths, stored: Sequence[Rec]) -> str:
-    """The note for the model: the outline on screen; or, when the conversation has shown none and the bid has one, that outline
-    named as not shown yet; "" when neither. `stored`: the session's messages so far."""
-    outline = shown_outline(paths, stored)
-    if outline is None:
-        latest = latest_outline(paths) if _named(stored) is None else None
-        return fill(OUTLINE_UNSHOWN, outline_id=text(latest, "id"), parts=numbered_parts(latest)) if latest is not None else ""
+    """The note for the model: the outline on screen (with what the last turn changed); or, when the conversation has shown none and the
+    bid has one, that outline named as not shown yet; and, whenever the last turn changed something, the last-turn block, alone when
+    there is no outline note; "" when nothing of these. `stored`: the session's messages so far."""
     last = next((m for m in reversed(stored) if m.get("role") == "assistant"), None)
     changes = changed_by(last) if last is not None else []
     block = fill(LAST_TURN, changes="; ".join(changes)) if changes else ""
-    return fill(ON_SCREEN, outline_id=text(outline, "id"), parts=numbered_parts(outline), last_turn=block).rstrip()
+    outline = shown_outline(paths, stored)
+    if outline is not None:
+        return fill(ON_SCREEN, outline_id=text(outline, "id"), parts=numbered_parts(outline), last_turn=block).rstrip()
+    latest = latest_outline(paths) if _named(stored) is None else None
+    unshown = fill(OUTLINE_UNSHOWN, outline_id=text(latest, "id"), parts=numbered_parts(latest)) if latest is not None else ""
+    return "\n".join(x for x in (unshown, block) if x)
