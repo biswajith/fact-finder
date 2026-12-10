@@ -45,6 +45,8 @@ def test_load_env(tmp_path, monkeypatch):
     (["eval", "score", "g.txt", "--facts", "f.json"], cli.run_eval_score), (["eval", "bid", "b", "key.json"], cli.run_eval_bid),
     (["eval", "chat", "cases.yaml", "--list", "--only", "a,b"], cli.run_eval_chat),
     (["eval", "conflicts", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_conflicts),
+    (["eval", "cards", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_cards),
+    (["eval", "home", "cases.yaml", "--list", "--only", "a", "--out", "o"], cli.run_eval_home),
     (["eval", "stability", "a.json", "b.json"], cli.run_eval_stability),
 ])
 def test_each_subcommand_parses_to_its_function(argv, command):
@@ -225,6 +227,46 @@ def test_eval_conflicts_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, mon
     monkeypatch.setattr(cli, "load_env", lambda: None)
     assert run("eval", "conflicts", cases, *store) == 2  # refuses before any model call
     assert "1 of 1 cases cannot be run" in capsys.readouterr().err
+
+
+def test_eval_cards_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bid: b1\ncases:\n  - {id: c1, kind: buyer, card: buyer, expect: {cites: [f_zzz]}}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "cards", cases, "--list", *store) == 2  # the fact is not on the bid
+    assert "UNRESOLVED: no fact f_zzz" in capsys.readouterr().out
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    assert run("eval", "cards", cases, *store) == 2  # refuses before any model call
+    assert "1 of 1 cases cannot be run" in capsys.readouterr().err
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    cases.write_text("bid: b1\ncases:\n  - {id: c1, kind: buyer, card: buyer, expect: {cites: [f_b1]}}\n")
+    assert run("eval", "cards", cases, "--list", *store) == 0
+    assert "1 cases for bid b1" in capsys.readouterr().out
+    assert run("eval", "cards", cases, *store) == 1
+    assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
+    assert run("eval", "cards", tmp_path / "none.yaml", "--list", *store) == 2
+
+
+def test_eval_home_lists_cases_and_needs_a_key_to_run(tmp_path, capsys, monkeypatch):
+    make_bid(tmp_path, MORE, name="b1")
+    cases = tmp_path / "cases.yaml"
+    cases.write_text("bids: [b1, gone]\ncases:\n  - {id: c1, kind: portfolio, say: What is due}\n")
+    store = ["--store", str(tmp_path / "runs")]
+    assert run("eval", "home", cases, "--list", *store) == 2  # the store has no bid `gone`
+    assert "UNRESOLVED: no bid gone in the store" in capsys.readouterr().out
+    monkeypatch.setenv("OPENAI_API_KEY", "sk-test")
+    monkeypatch.setattr(cli, "load_env", lambda: None)
+    assert run("eval", "home", cases, *store) == 2  # refuses before any model call
+    assert "no bid gone" in capsys.readouterr().err
+    monkeypatch.setenv("OPENAI_API_KEY", "")
+    cases.write_text("bids: [b1]\ncases:\n  - {id: c1, kind: portfolio, say: What is due}\n")
+    assert run("eval", "home", cases, "--list", *store) == 0
+    assert "1 cases for bids b1" in capsys.readouterr().out
+    assert run("eval", "home", cases, *store) == 1
+    assert "OPENAI_API_KEY is not set" in capsys.readouterr().err
+    assert run("eval", "home", tmp_path / "none.yaml", "--list", *store) == 2
 
 
 def test_eval_chat_list_shows_every_case_and_fails_when_some_cannot_be_resolved(tmp_path, capsys, monkeypatch):

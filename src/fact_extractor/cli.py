@@ -5,7 +5,7 @@
     fact-extractor bid create|add|speakers|show|run
     fact-extractor cards run --bid ID      write the Overview cards that have no answer or a stale one (spends API tokens)
     fact-extractor web [--port] [--reload] the chat workspace
-    fact-extractor eval score|bid|chat|conflicts|search|matrix|outline|stability
+    fact-extractor eval score|bid|chat|conflicts|cards|home|search|matrix|outline|stability
     fact-extractor eval label-sample|label-annotate|labels|label-review|label-merge   the unit label set (docs/unit-labels.md)
 """
 
@@ -559,6 +559,60 @@ def run_eval_conflicts(args: argparse.Namespace, settings: Settings) -> int:
     return 0
 
 
+def run_eval_cards(args: argparse.Namespace, settings: Settings) -> int:
+    """Write each case's card on a copy of the bid with the card runner, and check what it shows (evals/cards)."""
+    from .eval import card_eval
+
+    def progress(r: card_eval.Result) -> None:
+        print(f"{'pass' if r.passed else 'FAIL'} {r.case} {r.status}, ${r.cost_usd:.4f}, {r.seconds}s", file=sys.stderr)
+
+    store = _store(args, settings)
+    try:
+        if args.list:
+            lines, unresolved = card_eval.listing(store, str(args.cases))
+            print(lines)
+            return 2 if unresolved else 0
+        if not settings.has_api_key:
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
+        out = Path(str(args.out)) if args.out else store / "_cardeval" / time.strftime("%Y-%m-%d_%H%M%S")
+        only = [x.strip() for x in str(args.only).split(",") if x.strip()] or None
+        results = asyncio.run(card_eval.run(store, str(args.cases), settings, options=card_eval.RunOptions(only=only, out=out),
+                                            on_result=progress))
+    except (card_eval.CaseError, FileNotFoundError) as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(card_eval.report(results))
+    print(f"\nResults and report: {out}")
+    return 0
+
+
+def run_eval_home(args: argparse.Namespace, settings: Settings) -> int:
+    """Ask each case's message to the Bids-page chat over a copy of the bids, and check the reply (evals/home)."""
+    from .eval import home_eval
+
+    def progress(r: home_eval.Result) -> None:
+        print(f"{'pass' if r.passed else 'FAIL'} {r.case}, {r.seconds}s", file=sys.stderr)
+
+    store = _store(args, settings)
+    try:
+        if args.list:
+            lines, unresolved = home_eval.listing(store, str(args.cases))
+            print(lines)
+            return 2 if unresolved else 0
+        if not settings.has_api_key:
+            return _fail(f"{settings.api_key_name} is not set (put it in .env or the environment)")
+        out = Path(str(args.out)) if args.out else store / "_homeeval" / time.strftime("%Y-%m-%d_%H%M%S")
+        only = [x.strip() for x in str(args.only).split(",") if x.strip()] or None
+        results = asyncio.run(home_eval.run(store, str(args.cases), settings, options=home_eval.RunOptions(only=only, out=out),
+                                            on_result=progress))
+    except (home_eval.CaseError, FileNotFoundError) as e:
+        print(str(e), file=sys.stderr)
+        return 2
+    print(home_eval.report(results))
+    print(f"\nResults and report: {out}")
+    return 0
+
+
 def run_eval_search(args: argparse.Namespace, settings: Settings) -> int:
     from .eval import search_eval
     from .llm import OpenAIEmbedder
@@ -750,6 +804,22 @@ def _eval_conflicts_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("--list", action="store_true", help="show the cases and check what they name against the bid; no model call")
 
 
+def _eval_cards_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("cases", help="the cases file, YAML (evals/cards/<bid>.yaml)")
+    _store_arg(p)
+    p.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
+    p.add_argument("--out", default=None, help="folder for results.json and report.txt")
+    p.add_argument("--list", action="store_true", help="show the cases and check the facts they name against the bid; no model call")
+
+
+def _eval_home_args(p: argparse.ArgumentParser) -> None:
+    p.add_argument("cases", help="the cases file, YAML (evals/home/<store>.yaml)")
+    _store_arg(p)
+    p.add_argument("--only", default="", help="only these case IDs or kinds, comma separated")
+    p.add_argument("--out", default=None, help="folder for results.json and report.txt")
+    p.add_argument("--list", action="store_true", help="show the cases and check that the store has their bids; no model call")
+
+
 def _eval_search_args(p: argparse.ArgumentParser) -> None:
     p.add_argument("gold", help="the gold file, YAML (evals/search/<bid>.yaml)")
     _store_arg(p)
@@ -847,6 +917,10 @@ EVAL_COMMANDS = (
     Command("chat", "run chat cases against a bid (spends API tokens unless --list)", _eval_chat_args, run_eval_chat),
     Command("conflicts", "answer conflicts through the decision run on a copy of a bid and check the result (spends API tokens unless --list)",
             _eval_conflicts_args, run_eval_conflicts),
+    Command("cards", "write Overview cards on a copy of a bid and check them (spends API tokens unless --list)",
+            _eval_cards_args, run_eval_cards),
+    Command("home", "ask the Bids-page chat questions over a copy of a store's bids and check the replies (spends API tokens unless --list)",
+            _eval_home_args, run_eval_home),
     Command("search", "where the facts a question needs land in the chat's search, by variant (embeds only with a key)",
             _eval_search_args, run_eval_search),
     Command("matrix", "score a bid's stored matrix against a reference set (no model call)", _eval_matrix_args, run_eval_matrix),

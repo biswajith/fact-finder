@@ -86,6 +86,8 @@ Every step of `start.sh` is skipped when it is already done. By hand: `uv sync`,
 | `eval bid BID KEY.json` | Scores a built bid against a hand-made key of relations, groups and sides | no |
 | `eval chat CASES.yaml [--only IDS] [--repeat N] [--parallel N] [--out DIR] [--list]` | Plays chat cases against a bid and scores them (`--list` shows the cases) | yes, unless `--list` |
 | `eval conflicts CASES.yaml [--store DIR] [--only IDS] [--out DIR] [--list]` | Answers each case's conflict on a copy of a bid through the conflict-decision run and checks how it ended and what it changed (`evals/conflicts/`; `--list` checks the names and calls no model) | yes, unless `--list` |
+| `eval cards CASES.yaml [--store DIR] [--only IDS] [--out DIR] [--list]` | Writes each case's Overview card on a copy of a bid with the card runner and checks what it shows: status, patterns, the facts cited, unverified figures, blocks, tools, cost (`evals/cards/`; `--list` checks the fact IDs and calls no model) | yes, unless `--list` |
+| `eval home CASES.yaml [--store DIR] [--only IDS] [--out DIR] [--list]` | Sends each case's message to the Bids-page chat over a copy of the named bids and checks the reply: patterns, tools, the bids it opens, and that nothing was written (`evals/home/`; `--list` checks the store has the bids and calls no model) | yes, unless `--list` |
 | `eval search GOLD.yaml [--weight W] [--top N] [--json FILE]` | Where the facts a question needs land in the chat's search, by variant (`evals/search/`) | embeds the questions only with an API key |
 | `eval outline KEY.yaml (--record FILE \| --bid ID [--store DIR])` | Scores a stored outline against an answer key (`evals/outline/`) | no |
 | `eval matrix BID REFERENCE.json [--store DIR]` | Scores a bid's stored matrix against a reference set (`evals/matrix/`) | no |
@@ -143,11 +145,11 @@ place the environment is read) and `models.py` (the names the harness imports) a
 | `summaries` | The Overview's cards as data (definitions, stored answers, the answer hash, layout, planner, suggestions) and the chat's checked write-ups | `bid`, `ledger`, `extract`, `text`, `store`, `llm` |
 | `matrix` | The compliance matrix: BLOCKS, CROSSWALK and PLACE (model, on request), the rows (code), the team's decisions, the buyer's workbook | `bid`, `ledger`, `store`, `llm` |
 | `chat` | The chat agent: tools, plan, turn, search, session log ([docs/CHAT.md](docs/CHAT.md)) | `bid`, `ledger`, `summaries`, `text`, `store`, `llm` |
-| `eval` | Scoring, bid, chat and conflict evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
+| `eval` | Scoring, bid, chat, conflict, card and Bids-page evals, stability, the unit label set, the matrix score | `chat`, `matrix`, `bid`, `ledger`, `summaries`, `extract`, `playbooks`, `store`, `llm` |
 | `api` | FastAPI: one router for each area, no logic | `chat`, `matrix`, `ledger`, `summaries`, `bid`, `extract`, `read`, `store`, `llm` |
 | `cli.py` | The command line | `api`, `bid`, `eval`, `extract`, `ledger`, `summaries`, `read`, `llm`, `playbooks`, `store` |
 
-Outside the package: `web/` (the React app), `tests/`, `evals/` (chat cases, including the `speed-*.yaml` timing cases; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
+Outside the package: `web/` (the React app), `tests/`, `evals/` (chat, card and Bids-page cases, including the `speed-*.yaml` timing cases; search gold files in `search/`; the unit label files; the matrix reference set), `examples/` (the
 multi-document test files with their key), `poc/` (hand-written reference lists and hand labels), `scripts/`.
 
 ## Gotchas

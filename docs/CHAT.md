@@ -376,6 +376,18 @@ fixture's numbering: build that bid with `scripts/golden_store.py runs-golden` a
 is the plan that waits. It spends tokens; `--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the
 spread of one configuration.
 
+`fact-extractor eval cards evals/cards/<bid>.yaml --store <runs> [--only IDS] [--out DIR]` (`eval/card_eval.py`) writes each case's
+Overview card on its own copy of a bid, with the card runner as the Overview uses it, and checks what the card shows: how it ended
+(a card that runs out of rounds is `failed`), patterns in the answer, the facts it cites, figures no cited fact states, the blocks it
+carries, the tools it ran and its cost. One case at a time, one run each: a single run is noisy, so a pass or a fail is not a
+measurement. Cases are worded for any bid; a change to `summaries/prompts/cards/` or `card-turn.md` should be run on two bids.
+It spends tokens; `--list` does not.
+
+`fact-extractor eval home evals/home/<store>.yaml --store <runs> [--only IDS] [--out DIR]` (`eval/home_eval.py`) sends each case's
+message to the Bids-page chat over a copy of the bids the file names, with the bids in context the case gives, and checks the reply:
+patterns, the tools it ran (`list_bids` with no bid in context), the bids it sends the user to with `[[open:BID]]`, and that no bid
+gained a correction (this chat only reads). One run per case: noisy. It spends tokens; `--list` does not.
+
 ## 11. Where to change what
 
 | To change | Edit | And |

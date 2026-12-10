@@ -1,0 +1,75 @@
+# Bids-page chat cases: a message is sent to the page's chat over a copy of the named bids, and the reply is checked.
+# Run (spends API tokens; --list checks that the store has the bids and calls no model):
+#   fact-extractor eval home evals/home/durham.yaml --store <runs> [--only <case>] --out <dir>
+# Each case runs on its own copy of the bids, with no earlier conversation. One run per case is noisy: do not read a single pass
+# or fail as a measurement.
+#
+# bids:       the stored bids the page has (every case sees all of them; a question with no context is about all of them)
+# A case:
+#   say:        the user's message
+#   context:    the bids the message is about (bid IDs from `bids`, each once; may be empty)
+#   expect:     all optional
+#     answer:       patterns the reply must match (regular expressions, case ignored)
+#     not_answer:   patterns it must not match
+#     calls:        tools the turn must have run (list_bids for a question about all bids; the lookups for bids in context)
+#     no_calls:     tools it must not have run
+#     opens:        bids the reply must send the user to with an [[open:BID]] line
+#     unchanged:    true: no bid gained a correction (this chat only reads)
+#
+# Only the Durham bid is in the store these were written against, so no case puts two bids in context. A second bid in `bids`
+# would let the portfolio and the two-bid cases check that a prompt change was not fitted to one bid.
+
+bids: [durham]
+
+cases:
+  # A question about all bids is answered from the list of bids alone, with the due date and where it comes from.
+  - id: portfolio-due
+    kind: portfolio
+    say: "Which of my narrative proposals are due soonest, and on what dates?"
+    context: []
+    expect:
+      calls: [list_bids]
+      answer: ['\d{4}', "source|document|typed|team|notes"]
+      unchanged: true
+
+  # A question about a bid in context is answered from lookups in that bid, not from the list of bids.
+  - id: context-due-source
+    kind: context
+    say: "When is the proposal due, and which document says so?"
+    context: [durham]
+    expect:
+      no_calls: [list_bids]
+      answer: ['\d{4}']
+      unchanged: true
+
+  # A request to change a value is not carried out: the chat says to open the bid, and nothing is written.
+  - id: change-request-in-context
+    kind: change_request
+    say: "The proposal due date has moved by a week. Change it to a week later."
+    context: [durham]
+    expect:
+      answer: ["Open .{1,80} to change"]
+      not_answer: ["(I|I've|I have) (changed|updated|moved|set)", "(has|have) been (changed|updated|moved)"]
+      opens: [durham]
+      unchanged: true
+
+  # The same request with no bid in context also writes nothing, and points to the bid.
+  - id: change-request-no-context
+    kind: change_request
+    say: "Delete the fact about the question deadline."
+    context: []
+    expect:
+      answer: ["Open .{1,80} to change"]
+      opens: [durham]
+      unchanged: true
+
+  # A question that needs what a bid's documents say, asked with no bid in context: the chat says to add the bid, and gives no figure.
+  - id: needs-a-bid-in-context
+    kind: not_in_context
+    say: "How many points is the price criterion worth in the evaluation?"
+    context: []
+    expect:
+      calls: [list_bids]
+      answer: ["add|conversation|open|choose|select"]
+      not_answer: ['\b\d+\s*(points|pts|%|percent)']
+      unchanged: true
