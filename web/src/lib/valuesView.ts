@@ -57,15 +57,3 @@ export function earlierWords(e: Pick<EarlierValue, 'source' | 'at' | 'reason' | 
   const parts = [e.at && SET_BY[e.source] ? `${by} on ${dayText(e.at)}` : by, e.reason, e.retired_by && `Retired by ${e.retired_by}`];
   return parts.filter(Boolean).join(' \u00b7 ');
 }
-
-export interface ValueMark { status: 'under_review' | 'several'; label: string; to: string }
-
-/** What a value a summary row cites says now, when a person should look (the Overview's rows were written earlier):
- * "Under review", to the team conflict it waits on, or "Several values", to the value; null for any other value. */
-export function valueMark(bid: string, values: Value[] | undefined, key: string): ValueMark | null {
-  const v = values?.find((x) => x.key === key);
-  const review = v ? reviewLink(bid, v) : null;
-  if (review) return { status: 'under_review', label: 'Under review', to: review };
-  if (v?.status === 'several') return { status: 'several', label: 'Several values', to: `/bids/${bid}/values?q=${encodeURIComponent(key)}` };
-  return null;
-}

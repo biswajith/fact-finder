@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Value } from '../api/types';
-import { earlierWords, filterValues, groupByThing, reviewLink, showOf, valueMark, whyWords, worthALook } from './valuesView';
+import { earlierWords, filterValues, groupByThing, reviewLink, showOf, whyWords, worthALook } from './valuesView';
 
 const value = (thing: string, attribute: string, v: string, over: Partial<Value> = {}): Value =>
   ({ key: `${thing}.${attribute}`.toLowerCase(), thing, attribute, value: v, status: '', reason: '', fact_ids: [], sources: [], other: [], earlier: [], entry_id: null, conflict: null, ...over }) as unknown as Value;
@@ -56,13 +56,6 @@ describe('a team value under review and a key with several values', () => {
     expect(reviewLink('b1', { status: 'under_review', review: 'd:team1' })).toBe('/bids/b1/conflicts?id=d%3Ateam1');
     expect(reviewLink('b1', { status: 'decided', review: null })).toBeNull();
     expect(reviewLink('b1', { status: 'under_review', review: null })).toBeNull();
-  });
-
-  it('marks what a summary row cites when the value is under review or has several values', () => {
-    expect(valueMark('b1', list, 'award.date')).toEqual({ status: 'under_review', label: 'Under review', to: '/bids/b1/conflicts?id=d%3Ateam1' });
-    expect(valueMark('b1', list, 'proposal.page limit')).toEqual({ status: 'several', label: 'Several values', to: '/bids/b1/values?q=proposal.page%20limit' });
-    expect(valueMark('b1', list, 'buyer.phone')).toBeNull();
-    expect(valueMark('b1', undefined, 'award.date')).toBeNull();
   });
 
   it('words an earlier value with who set it, when, why and the document that retired it', () => {

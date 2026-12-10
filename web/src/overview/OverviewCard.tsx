@@ -45,16 +45,6 @@ export function CheckedText({ unchecked, what }: { unchecked: number; what: stri
   return <span className={styles.warn}>{unchecked} {what}{unchecked > 1 ? 's' : ''} unchecked</span>;
 }
 
-/** "Show 3 more rows" under a card's first rows, and "Show fewer" back. */
-export function MoreButton({ hidden, open, onToggle }: { hidden: number; open: boolean; onToggle: () => void }) {
-  if (hidden <= 0) return null;
-  return (
-    <button type="button" className={styles.more} aria-expanded={open} onClick={onToggle}>
-      {open ? 'Show fewer' : `Show ${hidden} more ${hidden === 1 ? 'row' : 'rows'}`}
-    </button>
-  );
-}
-
 /** The footer's one link, styled the same on every card. */
 export const footLink = styles.link;
 

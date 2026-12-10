@@ -5,8 +5,6 @@ type S = components['schemas'];
 
 export type BidSummary = S['BidSummary'];
 export type BriefingRow = S['BriefingRow'];
-export type BidReading = S['ReadingView'];
-export type HomeMessage = S['HomeMessageView'];
 export type OverviewArrangement = S['ArrangementView'];
 export type ArrangementSuggestion = S['SuggestionView'];
 export type ArrangementWhy = S['WhyLine'];
@@ -39,7 +37,6 @@ export type OutlinePagePart = S['OutlinePartPageView'];
 export type OutlineGroup = S['OutlineGroupView'];
 export type OutlineItem = S['OutlineItemView'];
 export type OutlinePlan = S['OutlinePlanView'];
-export type OutlineRepair = S['OutlineRepairView'];
 export type OutlineRepairFinding = S['OutlineRepairFindingView'];
 export type OutlineInstruction = S['OutlineInstructionView'];
 export type OutlineDue = S['OutlineDueView'];

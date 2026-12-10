@@ -2,7 +2,7 @@
 // live drafting feeds the same page: with no run every part is ready, and a run changes the parts' states and adds their notes. `liveFrom`
 // folds the build events of a run (outlineBuild.ts) into the stored outline; it is pure, and the hook that calls it holds the timing.
 import type { OutlineGroup, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan, OutlineRepairFinding } from '../api/types';
-import type { BuildFinding, BuildItem, BuildPart, OutlineDraft } from './outlineBuild';
+import type { BuildItem, BuildPart, OutlineDraft } from './outlineBuild';
 import { outsideItems } from './outlineBuild';
 import type { OutlineProgress } from './outlineProgress';
 
@@ -198,9 +198,6 @@ export function countChanges(prev: LiveState | null, next: LiveState): string[] 
     return b !== undefined && (b.items.length !== p.items.length || (b.state !== 'ready' && p.state === 'ready'));
   }).map((p) => p.key);
 }
-
-/** The parts of a state that open findings name: the ones being fixed now. */
-export const beingFixed = (fs: BuildFinding[]): Set<string> => new Set(fs.filter((f) => f.state === 'open').flatMap((f) => f.parts));
 
 /** A line cut at the titles of the parts it names: each piece is words, or a part's title with its key. The longest title is taken first. */
 export function withPartLinks(text: string, parts: { key: string; title: string }[]): (string | { key: string; title: string })[] {

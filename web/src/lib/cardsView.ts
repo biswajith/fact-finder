@@ -27,8 +27,6 @@ export function applyCardEvent(runs: LiveRuns, e: CardEvent): LiveRuns {
   return { ...runs, [e.card_id]: { runId: e.run_id, pending: applyEvent(base, e.event) } };
 }
 
-export const foldCardEvents = (events: CardEvent[], from: LiveRuns = {}): LiveRuns => events.reduce(applyCardEvent, from);
-
 const REASONS: Record<string, string> = {
   after_read: 'after a read', added: 'added', accepted: 'suggestion accepted', asked_by_chat: 'asked by the chat', facts_changed: 'the facts changed',
   documents_changed: 'the documents changed', prompt_edited: 'its prompt was edited', by_hand: 'by hand',
@@ -95,8 +93,6 @@ export function dialogShape(card: EditedCard): DialogShape {
   return { heading: 'Edit card', saveLabel: 'Save and write again', titleEditable: true, canReset: false, canDelete: true };
 }
 
-/** Whether the card has a prompt to edit: every card but the outline's mirror. */
-export const hasPrompt = (c: Pick<Card, 'kind'>): boolean => c.kind !== 'mirror';
 
 export interface CardForm { title: string; prompt: string }
 
