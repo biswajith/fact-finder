@@ -86,6 +86,13 @@ Owed to the owner:
 - Keep `Wire.sparse`, or send declared fields with their defaults?
 - No model was called for any step: nothing here has been tried on a live run.
 
+## Owner's answers (2026-12-11)
+
+- D2, D3: the Java port does not read the old golden recordings. Retire them and take fresh snapshots from today's
+  code. Step 6.2 can start.
+- D16: no. A reading stays reusable across bids. Step 6.3 is dropped.
+- D21: yes, drop the old-format readers (the ledger migration stays). D22: yes, drop `eval bid`. Step 6.1 can start.
+
 ## Still to do (2026-12-10)
 
 The "Done" column in the build order marks each finished step: 61 done, 10 left.
