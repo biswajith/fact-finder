@@ -82,8 +82,10 @@ Owed to the owner:
   cite a team-added fact (`card_cites.py`), and a plan step may name one (`plan.py`), the fast path and winner pairs
   take one (`fastpath.py`, `winners.py`); one definition in `domain/ids.py`. `[q:...]` stays `f_` (a `q:` conflict is
   only made for a document's contradiction fact). Tests now run a chat edit, delete, value change, restore and add
-  through to the card (`tests/chat/test_chat_reaches_cards.py`). Still open, for the owner: see the chat-to-card gaps
-  reported 2026-12-11 (a note edit, a raised conflict, a failed or stopped tool after its write, the offline decision call).
+  through to the card (`tests/chat/test_chat_reaches_cards.py`). Also fixed 2026-12-11: a change to only a cited fact's
+  note, and a conflict raised, settled or taken back on a cited fact, now make the card out of date (the hash joins the
+  note and the open conflict IDs only when there are some; DECISIONS 13). Still open, for the owner: see the chat-to-card
+  gaps reported 2026-12-11 (a failed or stopped tool after its write, the offline decision call).
 - The Matrix page does not show the "still being read" refusal a draft now gets (1.1).
 - The other session's untracked `web/e2e/home-chat.spec.ts` has 5 type errors; CI's typecheck fails once it is
   committed unless its `chips` helper takes `Page | Locator`.

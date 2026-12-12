@@ -103,6 +103,59 @@ async def test_a_chat_edit_or_delete_of_a_cited_fact_makes_the_card_stale_and_qu
         assert (await cards(c))["buyer"]["state"] == "done"
 
 
+@pytest.mark.parametrize("kind", ["f", "u"])
+async def test_a_chat_edit_of_only_the_note_of_a_cited_fact_makes_the_card_stale_and_queues_it(tmp_path, kind):
+    bid, svc, model, app, fid = await set_up(tmp_path, kind, lambda fid: {"go": call("edit_fact", "c1", fact_id=fid, note="Ask in week two", reason="customer")})
+    async with client(app) as c:
+        await written(c, svc, bid)
+        before, made = cr.read_result(bid, "buyer"), len(model.written)
+        await say(c, "go")
+        assert set(svc.cards.stale_cards(bid)) == {"buyer"} and svc.cards.status(bid, "buyer") is None
+        assert (await cards(c))["buyer"]["state"] == "stale"
+        await quiet(svc, bid)
+        after = cr.read_result(bid, "buyer")
+        assert after.reason == "facts_changed" and after.run_id != before.run_id and len(model.written) == made + 1
+        assert svc.cards.stale_cards(bid) == {} and (await cards(c))["buyer"]["state"] == "done"
+
+
+@pytest.mark.parametrize("kind", ["f", "u"])
+async def test_a_conflict_the_chat_raises_on_a_cited_fact_makes_the_card_stale_and_queues_it(tmp_path, kind):
+    def raised(fid):  # type: ignore[no-untyped-def]
+        return {"go": call("raise_conflict", "c1", title="Which is right?", description="two readings", fact_ids=[fid],
+                           options=[{"label": "Keep it", "text": "as it is"}, {"label": "Drop it", "text": "remove it"}])}
+    bid, svc, model, app, fid = await set_up(tmp_path, kind, raised)
+    async with client(app) as c:
+        await written(c, svc, bid)
+        before, made = cr.read_result(bid, "buyer"), len(model.written)
+        await say(c, "go")
+        assert set(svc.cards.stale_cards(bid)) == {"buyer"} and svc.cards.status(bid, "buyer") is None
+        await quiet(svc, bid)
+        after = cr.read_result(bid, "buyer")
+        assert after.reason == "facts_changed" and after.run_id != before.run_id and len(model.written) == made + 1
+        assert svc.cards.stale_cards(bid) == {}  # written with the conflict open: fresh, and it stays so
+        [conflict] = [x for x in Ledger(bid).state().conflicts if x["title"] == "Which is right?"]
+        assert (await c.post(f"{BID}/conflicts/{conflict['id']}/answer", json={"options": [0]})).status_code == 200
+        await quiet(svc, bid)  # settling it is seen too, once: the answer route queues the card at once
+        assert svc.cards.stale_cards(bid) == {} and len(model.written) == made + 2
+        assert cr.read_result(bid, "buyer").reason == "conflict_answered"
+
+
+async def test_taking_back_a_conflict_the_chat_raised_makes_the_card_stale_again(tmp_path):
+    script = lambda fid: {"go": call("raise_conflict", "c1", title="Which is right?", description="two readings", fact_ids=[fid],  # noqa: E731
+                                     options=[{"label": "Keep it", "text": "as it is"}, {"label": "Drop it", "text": "remove it"}])}
+    bid, svc, model, app, fid = await set_up(tmp_path, "f", script)
+    async with client(app) as c:
+        await written(c, svc, bid)
+        await say(c, "go")
+        await quiet(svc, bid)
+        made = len(model.written)
+        [raised] = [e for e in Ledger(bid).log() if e["op"] == "raise"]
+        assert (await c.post(f"{BID}/changes/{raised['id']}/undo")).status_code == 200
+        assert set(svc.cards.stale_cards(bid)) == {"buyer"}
+        await quiet(svc, bid)
+        assert svc.cards.stale_cards(bid) == {} and len(model.written) == made + 1
+
+
 async def test_a_chat_value_change_makes_the_card_that_cites_a_fact_stating_the_key_stale_and_queues_it(tmp_path):
     script = lambda fid: {"go": call("set_value", "c1", key="contract.term", value="5 years", kind="update", reason="customer")}  # noqa: E731
     bid, svc, model, app, fid = await set_up(tmp_path, "k", script, facts=[*MORE, KEYED])

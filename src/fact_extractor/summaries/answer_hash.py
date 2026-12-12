@@ -16,6 +16,7 @@ from dataclasses import dataclass
 from ..domain.records import Rec, strs, sub, text
 from ..domain.types import Json
 
+OPEN_CONFLICTS = "open_conflict_ids"  # the key on a fact record that lists the IDs of the open conflicts naming it
 MISSING = "missing"  # a cited fact that no longer exists (deleted, or never there): the answer must be written again
 
 
@@ -24,10 +25,19 @@ def _digest(value: Json) -> str:
 
 
 def fact_digest(f: Rec) -> str:
-    """What of a fact an answer can depend on: category, flags, text, status, resolution and the value it states now."""
+    """What of a fact an answer can depend on: category, flags, text, status, resolution and the value it states now, its note,
+    and the open conflicts it is part of (`OPEN_CONFLICTS`: the caller puts their IDs on the fact, `chat/card_state.facts_by_id`).
+    The note and the conflicts join the digest only when there are some, so a fact with neither hashes as it did before they
+    were counted and no card that cites only such facts goes stale for it."""
     flags: list[Json] = [*sorted(strs(f, "flags"))]
-    return _digest([text(f, "category"), flags, text(f, "text"), text(f, "status"), f.get("resolution"),
-                    f.get("deleted") is True, f.get("value_now")])
+    parts: list[Json] = [text(f, "category"), flags, text(f, "text"), text(f, "status"), f.get("resolution"),
+                         f.get("deleted") is True, f.get("value_now")]
+    extra: dict[str, Json] = {}
+    if note := text(f, "note"):
+        extra["note"] = note
+    if open_conflicts := strs(f, OPEN_CONFLICTS):
+        extra["open_conflicts"] = [*sorted(open_conflicts)]
+    return _digest([*parts, extra] if extra else parts)
 
 
 @dataclass(frozen=True)

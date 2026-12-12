@@ -283,7 +283,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    (`state` and `why`), or `GET /api/bids/{bid}/cards` on a running server, which also gives `queued` and `running`.
    A card is stale when what its answer was written from differs from the stored `hash`
    (`src/fact_extractor/summaries/answer_hash.py:3-4` `An answer is stale when what it was written from changed`): the facts it cites as they are
-   now, the documents read, and the card's prompt.
+   now (a note edit and a conflict raised, settled or taken back on a cited fact count: D 13), the documents read, and the card's prompt.
 2. **`error` is set.** The run failed; the card keeps the answer it had, if any
    (`src/fact_extractor/chat/card_runner.py:217-220` `def queue_after_read`).
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`finished_at` is the

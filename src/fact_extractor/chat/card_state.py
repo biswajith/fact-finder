@@ -8,9 +8,10 @@ from collections.abc import Sequence
 from dataclasses import dataclass
 
 from ..bid.manifest import Bid
-from ..domain.records import Rec
+from ..domain.records import Rec, strs
+from ..domain.types import Json
 from ..ledger import Ledger
-from ..summaries.answer_hash import HashInputs, inputs_for, why_stale
+from ..summaries.answer_hash import OPEN_CONFLICTS, HashInputs, inputs_for, why_stale
 from ..summaries.card_defs import CardDef
 from ..summaries.card_results import CardResult
 
@@ -18,8 +19,15 @@ NOT_WRITTEN, QUEUED, RUNNING, DONE, FAILED, STALE = "not written", "queued", "ru
 
 
 def facts_by_id(ledger: Ledger) -> dict[str, Rec]:
-    """Every fact of the bid as it is now, by ID (deleted ones included: the hash sees them change)."""
-    return {str(f["fact_id"]): f for f in ledger.state().facts}
+    """Every fact of the bid as it is now, by ID (deleted ones included: the hash sees them change). A fact in an open conflict
+    carries the IDs of those conflicts under `OPEN_CONFLICTS`, so the hash sees a conflict raised, settled or taken back."""
+    state = ledger.state()
+    open_on: dict[str, list[Json]] = {}
+    for c in state.conflicts:
+        if c["status"] == "open":
+            for fid in strs(c, "fact_ids"):
+                open_on.setdefault(fid, []).append(str(c["id"]))
+    return {(i := str(f["fact_id"])): {**f, OPEN_CONFLICTS: open_on[i]} if i in open_on else f for f in state.facts}
 
 
 def document_marks(bid: Bid) -> list[str]:
