@@ -1,8 +1,8 @@
 """What an Overview card's answer rests on: the facts it cites, and the figures in its prose that no cited fact states.
 
-An answer cites a fact in four ways: a `[f_...]` in a line of prose, a `[[source:]]` or `[[timeline:]]` line, and the stored
-table, chart, calendar or summary a block line names (each row, point, event or claim names its facts). `card_cites` collects
-them all, so the staleness hash (`summaries/answer_hash.py`) covers every fact the card shows, not only the ones named in words.
+An answer cites a fact in four ways: a `[f_...]` or `[u_...]` (a fact the team added) in a line of prose, a `[[source:]]` or
+`[[timeline:]]` line, and the stored table, chart, calendar or summary a block line names (each row, point, event or claim names
+its facts). `card_cites` collects them all, so the staleness hash (`summaries/answer_hash.py`) covers every fact the card shows, not only the ones named in words.
 
 Table, chart, calendar and summary figures were checked against their facts when they were stored. Prose has no such check, so
 every prose line with a date, time or number is looked for in the facts it cites (the ones named on that line; a line that names
@@ -29,8 +29,9 @@ UNCHECKED_CLIP = 200  # characters of an unchecked line kept
 
 _BLOCK = re.compile(r"^[ \t]*\[\[(source|timeline|summary|chart|calendar|table):([^\[\]\n]*)\]\][ \t]*$")
 _OTHER_BLOCK = re.compile(r"^[ \t]*\[\[[a-z]+:[^\[\]\n]*\]\][ \t]*$")
-_FACT_ID = re.compile(r"f_[0-9A-Za-z]+")
-_BRACKETED = re.compile(r"\[\s*f_[0-9A-Za-z]+(?:\s*[,;]\s*f_[0-9A-Za-z]+)*\s*\]")
+_ID = r"[fu]_[0-9A-Za-z]+"  # a fact ID: `f_` for one read from a document, `u_` for one the team added
+_FACT_ID = re.compile(_ID)
+_BRACKETED = re.compile(rf"\[\s*{_ID}(?:\s*[,;]\s*{_ID})*\s*\]")
 _LEADER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")  # a list marker is not a figure
 _RULE = re.compile(r"^[\s|:-]+$")  # a Markdown table's separator row
 

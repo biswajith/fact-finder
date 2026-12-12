@@ -312,7 +312,7 @@ For a card the offered tools are `CARD_TOOLS`: `search`, `get_fact`, `get_values
 the context gets `card-turn.md` after it: you are writing one card, nobody can answer, start with the content, put lists, dates and figures in blocks, cite
 every claim, say plainly what the documents do not state. `card_runner.CardRunner.queue(bid, card_ids, reason)` queues the cards (three at once for a bid, six
 across bids; the first of a batch runs alone until its first model call returns, so the others share its cached prefix), and when a turn ends
-`card_cites` works out the facts the answer cites (a `[f_...]` in prose, a `[[source:]]` or `[[timeline:]]` line, and every fact a stored table, chart,
+`card_cites` works out the facts the answer cites (a `[f_...]` or `[u_...]` in prose, the latter a fact the team added; a `[[source:]]` or `[[timeline:]]` line, and every fact a stored table, chart,
 calendar or summary block names) and the prose lines with a date, time or number that no fact they cite states; `summaries/answer_hash.py` makes the staleness
 hash and `summaries/card_results.py` stores the result. The runner is the only way a card is written: after a read, added, accepted, asked for by
 `change_overview`, facts or documents changed, the prompt edited, by hand, or after a conflict answer (reason `conflict_answered`), or when a decision call says a fact the team added belongs in it (reason `facts_added`). The chat reads and changes

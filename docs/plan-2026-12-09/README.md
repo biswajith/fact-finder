@@ -78,8 +78,9 @@ Owed to the owner:
   could say an unknown key refuses the call (1.9); item 11 as before.
 - Part G is unmeasured: the 0.3 threshold and the wording have not been run on a model. A card answered "no" for a new
   fact shows nothing on the page (the answer is in `cards/_new_facts.jsonl`).
-- A card's answer cannot cite a fact the team added: `chat/card_cites.py` recognises only `f_` IDs and an added fact is
-  `u_`. So an edit to an added fact makes no card stale. This was so before Part G.
+- Fixed 2026-12-11: a card's answer can now cite a fact the team added (`u_`; `card_cites.py`). Left: `[u_...]` in a plan
+  step is not checked or counted (`plan.py`), the fast path ignores it (`fastpath.py`), and `[q:u_...]` is not cleaned
+  (`faults.py`).
 - The Matrix page does not show the "still being read" refusal a draft now gets (1.1).
 - The other session's untracked `web/e2e/home-chat.spec.ts` has 5 type errors; CI's typecheck fails once it is
   committed unless its `chips` helper takes `Page | Locator`.

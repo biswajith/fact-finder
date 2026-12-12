@@ -9,6 +9,7 @@ from ledger_kit import cite, fact
 
 from fact_extractor.chat.card_cites import card_cites
 from fact_extractor.llm import Scripted
+from fact_extractor.summaries.answer_hash import inputs_for
 from fact_extractor.chat.holder import ModelHolder
 
 FACTS = [
@@ -67,3 +68,34 @@ def test_a_line_without_a_figure_and_the_ids_digits_are_never_unchecked(tmp_path
 def test_a_long_unchecked_line_is_clipped(tmp_path):
     got = card_cites("Costs 9,999 " + "x " * 200, BY_ID, make_ledger(tmp_path, FACTS).bid.paths)
     assert len(got.unchecked[0]) == 200 and got.unchecked[0].endswith("…")
+
+
+TEAM = {**BY_ID, "u_a1b2c3": fact("u_a1b2c3", "S", "The pilot covers 40 sites", [cite("n1.1", 1, "Pilot: 40 sites.")])}
+
+
+def test_a_fact_the_team_added_counts_as_cited_and_an_unknown_one_is_listed(tmp_path):
+    paths = make_ledger(tmp_path, FACTS).bid.paths
+    got = card_cites("The pilot is wide [u_a1b2c3].\nAlso [f_u1, u_gone].", TEAM, paths)
+    assert got.cited == ("u_a1b2c3", "f_u1") and got.unknown == ("u_gone",)
+
+
+def test_the_digits_of_a_bracketed_team_id_are_not_figures_and_its_figure_is_checked_in_it(tmp_path):
+    paths = make_ledger(tmp_path, FACTS).bid.paths
+    answer = "\n".join([
+        "The pilot covers 40 sites [u_a1b2c3].",   # stated by the team's fact it cites
+        "Users were 1,200 [f_u1, u_a1b2c3].",      # a mixed bracket: both cited, the ID digits are not figures
+        "The pilot covers 55 sites [u_a1b2c3].",   # no cited fact states 55
+        "Notes [u_123456].",                       # an ID's digits alone are never a figure
+    ])
+    got = card_cites(answer, TEAM, paths)
+    assert got.unchecked == ("The pilot covers 55 sites [u_a1b2c3].",)
+    assert got.cited == ("u_a1b2c3", "f_u1") and got.unknown == ("u_123456",)
+
+
+def test_changing_a_cited_team_fact_changes_the_answer_hash(tmp_path):
+    paths = make_ledger(tmp_path, FACTS).bid.paths
+    answer = "The pilot covers 40 sites [u_a1b2c3]."
+    edited = {**TEAM, "u_a1b2c3": {**TEAM["u_a1b2c3"], "text": "The pilot covers 45 sites"}}
+    before = inputs_for(card_cites(answer, TEAM, paths).cited, TEAM, documents=(), prompt="p")
+    after = inputs_for(card_cites(answer, edited, paths).cited, edited, documents=(), prompt="p")
+    assert "u_a1b2c3" in before.facts and before.digest() != after.digest()
