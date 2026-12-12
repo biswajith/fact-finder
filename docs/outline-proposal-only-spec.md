@@ -1,7 +1,7 @@
 # Spec: the outline is the proposal outline only
 
 Written 2026-12-11. Rewritten twice the same day: first after reading the stored Durham outline, then after the owner's
-review of the mock ("it still looks like content planning happened"). Status: **approved 2026-12-11 ("go ahead, build this"); every open question below is taken at its recommended answer.** The page and the chat are in [outline-ui-spec.md](outline-ui-spec.md); the mock is
+review of the mock ("it still looks like content planning happened"). Status: **approved 2026-12-11 ("go ahead, build this"); every open question below is taken at its recommended answer.**  **Built 2026-12-11:** 2a3565f (Part A), e9e1657 (Part B), ed28706 (Plan page), 696b6b3 (live build). Not yet run on a model. The page and the chat are in [outline-ui-spec.md](outline-ui-spec.md); the mock is
 [outline-ui-mock.html](outline-ui-mock.html).
 
 ## 1. The problem

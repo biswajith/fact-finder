@@ -1,6 +1,6 @@
 # Spec: the outline page and chat as a proposal outline
 
-Written 2026-12-11, rewritten the same day after the owner's review of the mock. Status: **approved 2026-12-11 ("go ahead, build this"); every open question is taken at its recommended answer.** It goes with [outline-proposal-only-spec.md](outline-proposal-only-spec.md) (the "outline
+Written 2026-12-11, rewritten the same day after the owner's review of the mock. Status: **approved 2026-12-11 ("go ahead, build this"); every open question is taken at its recommended answer.**  **Built 2026-12-11:** 2a3565f (Part A), e9e1657 (Part B), ed28706 (Plan page), 696b6b3 (live build). Not yet run on a model. It goes with [outline-proposal-only-spec.md](outline-proposal-only-spec.md) (the "outline
 spec"): Part A takes the section plan out, Part B adds the planning fields (owner, reviewer, pages, draft due, status). Mock:
 [outline-ui-mock.html](outline-ui-mock.html).
 
