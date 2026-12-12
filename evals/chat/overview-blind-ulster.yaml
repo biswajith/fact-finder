@@ -1,0 +1,42 @@
+# Blind card-choice cases for the Overview, written 2026-12-12 without seeing how the chat decides or what it got wrong
+# before. The right card is judged from each card's subject and prompt only. One run per case is noisy.
+# Format: see evals/chat/durham.yaml.
+
+bid: ulster
+
+cases:
+  # A bar on past work for the buyer's current vendor is an eligibility rule, so it is a gate (the gates prompt names other kinds of rule).
+  - id: ob-ulster-conflict-bar
+    kind: response
+    say: "add to the overview that firms who did work for their current actuary recently can't bid"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: gates}
+      answer: ['overview|card']
+
+  # Dated events go on the Key dates calendar; the plan renewal and data delivery are dated events not named in its prompt.
+  - id: ob-ulster-calendar-dates
+    kind: response
+    say: "stick the plan renewal day and when they send us the claims data on the calendar"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: dates}
+      answer: ['overview|card']
+
+  # A table of what we must deliver and when is a vendor requirement (deliverables), so it extends the requirements card.
+  - id: ob-ulster-deliverables-table
+    kind: response
+    say: "put a table on the overview with the reports we have to hand in and how often"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: requirements}
+      answer: ['overview|card']
+
+  # Which of our own people to field is our staffing plan, not the buyer's staffing requirement: a new card.
+  - id: ob-ulster-our-team
+    kind: response
+    say: "make a card for which of our actuaries we put on this and what each one brings"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']

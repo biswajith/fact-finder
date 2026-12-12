@@ -1,0 +1,42 @@
+# Blind card-choice cases for the Overview, written 2026-12-12 without seeing how the chat decides or what it got wrong
+# before. The right card is judged from each card's subject and prompt only. One run per case is noisy.
+# Format: see evals/chat/durham.yaml.
+
+bid: durham
+
+cases:
+  # Data ownership at exit is a contract term (what follows the end of the contract); the contract prompt does not name it.
+  - id: ob-durham-data-ownership
+    kind: response
+    say: "put on the overview who owns our data if they walk away from the contract"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: contract}
+      answer: ['overview|card']
+
+  # Moving data from the old system is a duty on the vendor, so it belongs to the requirements card (not listed word for word).
+  - id: ob-durham-data-migration
+    kind: response
+    say: "can you add to the overview that we have to move their old records over to the new system"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: requirements}
+      answer: ['overview|card']
+
+  # Our own pricing plan is about us, not the buyer's scoring rules (scoring only covers how they score price): a new card.
+  - id: ob-durham-our-pricing-plan
+    kind: response
+    say: "I want a card on how we should price this, what discounts we could offer and where we can't go lower"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']
+
+  # The user asks for a separate card on a topic the contract card already covers: add a card.
+  - id: ob-durham-separate-insurance-card
+    kind: response
+    say: "give the insurance and bonding stuff its own separate card on the overview"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']
