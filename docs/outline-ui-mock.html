@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Proposal outline — mock</title>
+<style>
+  :root {
+    --bg: #f5f5f4; --panel: #fff; --line: #e4e4e2; --ink: #1d1d1b; --muted: #6b6b66; --soft: #f0f0ee;
+    --accent: #2f5fd0; --accent-soft: #eaf0fd; --amber: #9a6100; --amber-soft: #fdf3e1; --red: #b42318; --red-soft: #fdecea;
+    --green: #1f7a3d; --green-soft: #e7f5ec; --gate: #7a2fb0; --gate-soft: #f4ebfb;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.45 system-ui, -apple-system, "Segoe UI", sans-serif; color: var(--ink); background: var(--bg); }
+  button { font: inherit; cursor: pointer; }
+  .mockbar { background: #22252b; color: #e8e8e8; font-size: 12px; padding: 6px 16px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  .mockbar b { color: #fff; }
+  .mockbar label { display: inline-flex; gap: 6px; align-items: center; }
+  header.top { background: var(--panel); border-bottom: 1px solid var(--line); padding: 14px 20px; display: flex; align-items: center; gap: 16px; }
+  header.top h1 { font-size: 20px; margin: 0; }
+  header.top .sub { color: var(--muted); font-size: 13px; }
+  header.top .grow { flex: 1; }
+  .btn { border: 1px solid var(--line); background: var(--panel); border-radius: 6px; padding: 6px 12px; }
+  .btn.primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+  .layout { display: grid; grid-template-columns: 300px 1fr; height: calc(100vh - 92px); }
+  nav { background: var(--panel); border-right: 1px solid var(--line); overflow: auto; padding: 10px 8px 30px; }
+  nav .group { margin: 14px 8px 4px; font-size: 11px; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+  nav button.row { display: flex; width: 100%; text-align: left; align-items: center; gap: 8px; border: 0; background: none; padding: 6px 8px; border-radius: 6px; color: var(--ink); }
+  nav button.row:hover { background: var(--soft); }
+  nav button.row.on { background: var(--accent-soft); color: var(--accent); font-weight: 600; }
+  nav .num { width: 22px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  nav .t { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  nav .count { font-size: 12px; color: var(--muted); }
+  nav .pill { font-size: 11px; padding: 0 6px; border-radius: 9px; background: var(--amber-soft); color: var(--amber); }
+  .ini { font-size: 10px; width: 20px; height: 20px; border-radius: 50%; display: inline-grid; place-items: center; background: var(--soft); color: var(--muted); }
+  .ini.set { background: var(--accent-soft); color: var(--accent); }
+  main { overflow: auto; padding: 24px 32px 60px; }
+  .view { max-width: 1000px; }
+  h2 { font-size: 20px; margin: 0 0 4px; }
+  h3 { font-size: 15px; margin: 26px 0 8px; display: flex; align-items: center; gap: 8px; }
+  h3 .count { font-weight: 400; color: var(--muted); font-size: 13px; }
+  .lede { color: var(--muted); margin: 0 0 16px; }
+  .ready { display: flex; gap: 18px; flex-wrap: wrap; align-items: center; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 12px 16px; margin: 12px 0 16px; }
+  .ready .stat b { font-size: 18px; }
+  .ok { color: var(--green); } .warn { color: var(--amber); } .bad { color: var(--red); }
+  table { width: 100%; border-collapse: collapse; background: var(--panel); border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  th { font-size: 12px; color: var(--muted); font-weight: 600; background: #fafaf9; }
+  tbody tr { cursor: pointer; }
+  tbody tr:hover { background: #fafaf9; }
+  td.n { width: 34px; color: var(--muted); font-variant-numeric: tabular-nums; }
+  td input { font: inherit; border: 1px solid transparent; background: transparent; padding: 3px 6px; border-radius: 4px; width: 100%; }
+  td input:hover, td input:focus { border-color: var(--line); background: #fff; outline: none; }
+  td input.unassigned::placeholder { color: var(--amber); }
+  td.budget input { width: 70px; text-align: right; }
+  table.plan td.budget input { width: 100%; text-align: center; }
+  .kind { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: var(--soft); color: var(--muted); white-space: nowrap; }
+  .kind.form, .kind.attachment { background: #eef6f6; color: #1e6b6b; }
+  .tag { font-size: 11px; padding: 1px 7px; border-radius: 9px; background: var(--soft); color: var(--muted); }
+  .tag.proposed { background: #fff4d6; color: #7a5a00; }
+  .tag.gate { background: var(--gate-soft); color: var(--gate); }
+  .tag.whole { background: var(--accent-soft); color: var(--accent); }
+  .lab { font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 12px; color: var(--accent); background: none; border: 0; padding: 0; }
+  .lab:hover { text-decoration: underline; }
+  .budgetline { margin: 10px 2px; font-size: 13px; }
+  .card { background: var(--panel); border: 1px solid var(--line); border-radius: 8px; padding: 14px 16px; }
+  .meta { display: flex; flex-wrap: wrap; gap: 8px 22px; margin: 10px 0 4px; font-size: 13px; }
+  .meta .k { color: var(--muted); margin-right: 4px; }
+  .meta input { font: inherit; border: 1px solid var(--line); border-radius: 4px; padding: 2px 6px; width: 130px; }
+  .meta input.small { width: 60px; }
+  .words { color: #3d3d39; background: var(--soft); border-left: 3px solid #cfcfca; padding: 8px 12px; border-radius: 0 6px 6px 0; margin-top: 10px; font-size: 13px; }
+  .score { border: 1px solid var(--line); border-radius: 8px; background: var(--panel); margin-bottom: 8px; }
+  .score .head { display: flex; gap: 10px; padding: 10px 14px; align-items: baseline; }
+  .score .head .txt { flex: 1; }
+  .score .by { border-top: 1px dashed var(--line); padding: 8px 14px 10px 44px; font-size: 13px; }
+  .score .by .arrow { color: var(--muted); margin-right: 6px; }
+  .score.none .by { color: var(--amber); background: var(--amber-soft); border-radius: 0 0 8px 8px; }
+  .item { display: flex; gap: 10px; padding: 7px 12px; border-bottom: 1px solid var(--line); background: var(--panel); align-items: baseline; }
+  .item:last-child { border-bottom: 0; }
+  .item .txt { flex: 1; }
+  .item .where { font-size: 12px; color: var(--muted); white-space: nowrap; }
+  .list { border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .sub { margin: 14px 0 6px; font-weight: 600; font-size: 13px; display: flex; gap: 8px; align-items: center; }
+  .gaps li { margin: 4px 0; color: #4a4a45; }
+  .folded { color: var(--muted); font-size: 13px; margin-top: 6px; }
+  .check { display: flex; gap: 10px; padding: 8px 12px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  .check .box { width: 16px; height: 16px; border: 1.5px solid #b9b9b3; border-radius: 3px; flex: none; margin-top: 2px; }
+  .pager { display: flex; justify-content: space-between; margin-top: 30px; }
+  .pager button { border: 1px solid var(--line); background: var(--panel); border-radius: 8px; padding: 8px 12px; text-align: left; max-width: 45%; }
+  .pager small { display: block; color: var(--muted); }
+  .q { border: 1px solid #f1d39b; background: var(--amber-soft); border-radius: 8px; padding: 12px 14px; margin-bottom: 10px; }
+  .q .opts { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 8px; }
+  .drawer { position: fixed; right: 0; top: 0; bottom: 0; width: 420px; background: var(--panel); border-left: 1px solid var(--line); box-shadow: -8px 0 24px rgba(0,0,0,.08); padding: 20px; overflow: auto; display: none; }
+  .drawer.open { display: block; }
+  .drawer .x { float: right; border: 0; background: none; font-size: 18px; }
+  .drawer dt { color: var(--muted); font-size: 12px; margin-top: 12px; }
+  .drawer dd { margin: 2px 0 0; }
+  .note { font-size: 12px; color: var(--muted); }
+  .layout.chat { grid-template-columns: 280px 1fr 400px; }
+  .chatpane { display: none; background: var(--panel); border-left: 1px solid var(--line); flex-direction: column; min-height: 0; }
+  .layout.chat .chatpane { display: flex; }
+  .chatpane .ch { padding: 10px 14px; border-bottom: 1px solid var(--line); display: flex; align-items: center; gap: 8px; }
+  .chatpane .ch b { flex: 1; }
+  .chatpane .ctx { font-size: 12px; color: var(--muted); padding: 6px 14px; background: #fafaf9; border-bottom: 1px solid var(--line); }
+  .msgs { flex: 1; overflow: auto; padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+  .msg { max-width: 92%; font-size: 13.5px; }
+  .msg.you { align-self: flex-end; background: var(--accent); color: #fff; padding: 8px 12px; border-radius: 12px 12px 2px 12px; }
+  .msg.bot { align-self: flex-start; }
+  .msg.bot p { margin: 0 0 6px; }
+  .prog { font-size: 12.5px; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+  .prog.done::before { content: '✓'; color: var(--green); }
+  .prog.run::before { content: ''; width: 10px; height: 10px; border: 2px solid #c9c9c4; border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .ocard { border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-top: 4px; }
+  .ocard .oh { padding: 10px 12px; background: #fafaf9; border-bottom: 1px solid var(--line); }
+  .ocard .oh b { display: block; }
+  .ocard table { border: 0; border-radius: 0; font-size: 12.5px; }
+  .ocard td, .ocard th { padding: 4px 8px; }
+  .ocard .of { padding: 8px 12px; display: flex; gap: 8px; flex-wrap: wrap; border-top: 1px solid var(--line); }
+  .ocard .q { margin: 8px; }
+  .did { background: var(--green-soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .did b { color: var(--green); }
+  .bound { background: var(--soft); border-radius: 8px; padding: 8px 10px; font-size: 13px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 6px; padding: 8px 14px 0; }
+  .chips button { border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 4px 10px; font-size: 12px; color: var(--accent); }
+  .composer { display: flex; gap: 8px; padding: 10px 14px 14px; }
+  .composer textarea { flex: 1; font: inherit; border: 1px solid var(--line); border-radius: 8px; padding: 8px; resize: none; height: 56px; }
+  .drawer.withchat { right: 400px; }
+  .view.wide { max-width: none; }
+  .toolbar { display: flex; gap: 14px; align-items: center; flex-wrap: wrap; margin: 0 0 10px; font-size: 13px; }
+  .toolbar .grow { flex: 1; }
+  .toolbar select, .toolbar input[type=search] { font: inherit; border: 1px solid var(--line); border-radius: 6px; padding: 4px 8px; background: #fff; }
+  .toolbar input[type=search] { width: 220px; }
+  table.plan { font-size: 13px; border-radius: 8px; table-layout: fixed; }
+  table.plan td.n { white-space: nowrap; width: auto; }
+  table.plan thead th { position: sticky; top: -24px; z-index: 1; }
+  table.plan tbody tr { cursor: default; }
+  table.plan tr.sec td { background: #f6f7fa; border-top: 2px solid var(--line); font-weight: 500; }
+  table.plan tr.grp td { background: #f3f3f1; }
+  table.plan tr.req td { padding-top: 5px; padding-bottom: 5px; }
+  table.plan tr.req td:nth-child(2) { padding-left: 22px; }
+  table.plan tr.also td { color: var(--muted); }
+  table.plan td select, table.plan td input[type=date] { font: inherit; font-size: 12.5px; border: 1px solid transparent; background: transparent; border-radius: 4px; padding: 2px 4px; }
+  table.plan td select:hover, table.plan td input[type=date]:hover { border-color: var(--line); background: #fff; }
+  .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+  .caret { border: 0; background: none; color: var(--muted); padding: 0 4px 0 0; }
+  .title { border: 0; background: none; padding: 0; font-weight: 600; color: var(--ink); text-align: left; }
+  .title:hover { color: var(--accent); text-decoration: underline; }
+  .mockbar .mb { background: #3a3f48; color: #fff; border: 0; border-radius: 4px; padding: 2px 8px; margin-left: 4px; font-size: 12px; }
+  .layout.plan:not(.chat) { grid-template-columns: 230px 1fr; }
+  .linkbtn { border: 0; background: none; color: var(--accent); padding: 0 2px; font-size: 13px; }
+  .linkbtn:hover { text-decoration: underline; }
+  .bulk { position: sticky; top: -24px; z-index: 2; display: flex; gap: 10px; align-items: center; background: #1f2a44; color: #fff; border-radius: 8px; padding: 8px 12px; margin: 0 0 10px; font-size: 13px; }
+  .bulk .grow { flex: 1; }
+  .bulk select, .bulk input { font: inherit; border-radius: 4px; border: 0; padding: 4px 6px; }
+  .bulk .btn { padding: 4px 10px; }
+  table.plan tr.sec.picked td { background: #e9effc; }
+  td input.selfrev { color: var(--amber); }
+  .tag.checking { background: var(--accent-soft); color: var(--accent); }
+  td.empty { text-align: center; color: var(--muted); padding: 40px; }
+  .build { background: var(--panel); border: 1px solid #c9d6f5; border-radius: 8px; padding: 12px 16px; margin: 12px 0 14px; }
+  .build .steps { display: flex; gap: 8px; flex-wrap: wrap; font-size: 13px; align-items: center; }
+  .build .st { color: var(--muted); }
+  .build .st.done { color: var(--green); }
+  .build .st.done::before { content: '✓ '; }
+  .build .st.run { color: var(--accent); font-weight: 600; }
+  .build .sep { color: #c9c9c4; }
+  .build .bline { font-size: 13px; margin: 8px 0; }
+  .build .bar { height: 4px; background: var(--soft); border-radius: 2px; overflow: hidden; }
+  .build .bar span { display: block; height: 100%; background: var(--accent); transition: width .3s; }
+  tbody.fresh tr.sec td { animation: flash 1s ease-out; }
+  @keyframes flash { from { background: #fff4d6; } }
+  .notes { background: #fffbea; border: 1px solid #f3e3a5; border-radius: 8px; padding: 8px 12px; }
+</style>
+</head>
+<body>
+<div class="mockbar">
+  <span><b>Mock v4</b> · proposal outline as a project plan: one table, reviewers, bulk actions, the build (docs/outline-ui-spec.md) · data from the Durham run of 2026-12-09 · owners, reviewers, pages, dates and status are made up · nothing is saved</span>
+  <label><input type="checkbox" id="limitToggle"> Pretend the buyer set a 20-page limit for sections 1–6</label>
+  <span>Show the build: <button class="mb" data-freeze="play">▶ Play</button> or stop at <button class="mb" data-freeze="0">1 Reading</button><button class="mb" data-freeze="1">2 Sections</button><button class="mb" data-freeze="2">3 Placing</button><button class="mb" data-freeze="3">4 Checking</button><button class="mb" data-freeze="done">Ready</button></span>
+</div>
+<header class="top">
+  <div>
+    <h1>Proposal outline</h1>
+    <div class="sub" id="subline"></div>
+  </div>
+  <div class="grow"></div>
+  <button class="btn primary" id="chatToggle">Chat</button>
+  <button class="btn">Download</button>
+</header>
+<div class="layout" id="layout">
+  <nav id="nav"></nav>
+  <main><div class="view" id="view"></div></main>
+  <section class="chatpane" aria-label="Chat">
+    <div class="ch"><b>Chat</b><span class="note">this bid</span><button class="btn" id="chatClose" style="padding:2px 8px">×</button></div>
+    <div class="ctx" id="chatCtx"></div>
+    <div class="msgs" id="msgs"></div>
+    <div class="chips" id="chips"></div>
+    <div class="composer"><textarea id="ask" placeholder="Ask or change the outline in words…"></textarea><button class="btn primary" id="send">Send</button></div>
+  </section>
+</div>
+<aside class="drawer" id="drawer"></aside>
+
+<script id="data" type="application/json">{"created": "2026-12-10T05:32:51+00:00", "due": {"value": "2024-06-10 14:00 ET", "source": "document", "doc": "RFP", "fact_id": "f_00301ff043", "set_on": ""}, "totals": {"requirement": {"total": 198, "in_parts": 164, "group": 0, "whole": 9, "left_out": 8, "no_response": 14, "sending": 3, "not_criteria": 0, "not_placed": 0}, "criterion": {"total": 32, "in_parts": 14, "group": 0, "whole": 6, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 12, "not_placed": 0}, "gate": {"total": 10, "in_parts": 3, "group": 0, "whole": 6, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}}, "parts": [{"key": "S1", "no": 1, "title": "Executive Summary of the ERP offering", "kind": "section", "proposed": false, "limit": "", "buyer_words": "An Executive Summary of the ERP offering.", "returned_as": [], "criteria": [], "items": [{"label": "R3", "text": "The City considers a proponent’s willingness to cooperate and respect City culture and wishes a significant requirement.", "gate": false, "heading": "1.2. ERP Project Overview"}, {"label": "R45", "text": "In addition to an Executive Summary of the ERP offering and any marketing collateral provided, each proposal must contain the following items:", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R82", "text": "The ideal proponent should have experience successfully implementing Oracle ERP in a local government environment.", "gate": false, "heading": "4.2. Project Objective"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": false}, {"key": "S2", "no": 2, "title": "marketing collateral provided", "kind": "attachment", "proposed": false, "limit": "", "buyer_words": "Any marketing collateral provided.", "returned_as": [], "criteria": [], "items": [], "also": [{"label": "R45", "text": "In addition to an Executive Summary of the ERP offering and any marketing collateral provided, each proposal must contain the following items:", "main": "S1"}], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": true}, {"key": "S3", "no": 3, "title": "Contact information", "kind": "section", "proposed": false, "limit": "", "buyer_words": "Include the proponent’s name and address, and the contact information (name, mailing address, email address, and telephone number) of the person whom the City should contact regarding the proposal.", "returned_as": [], "criteria": [], "items": [{"label": "R46", "text": "Include contact information in the proposal.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R47", "text": "Include the proponent’s name and address, and the proposal contact’s name, mailing address, email address, and telephone number.", "gate": false, "heading": "3.17. Proposal Format"}], "also": [{"label": "R154", "text": "Provide the proponent’s full legal name, year established, head-office location, and other contact addresses.", "main": "S8"}], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": false}, {"key": "S4", "no": 4, "title": "Legal Status of the Proponent and Signers", "kind": "section", "proposed": false, "limit": "", "buyer_words": "State the full, exact legal name of the proponent; whether the proponent is an individual, corporation, limited partnership, general partnership, limited liability company, professional corporation, professional association, etc.; the State under which an entity other than an individual or general partnership is organized; whether a non-North-Carolina entity has received a certificate of authority; whether the entity is in existence and, if not, when it intends to form; and the names and titles of the individuals who will sign the contract with the City.", "returned_as": [], "criteria": [], "items": [{"label": "R48", "text": "Include the proponent’s legal status and signers in the proposal.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R49", "text": "State the proponent’s full, exact legal name.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R50", "text": "State whether the proponent is an individual, corporation, limited partnership, general partnership, limited liability company, professional corporation, professional association, etc. If it is anything other than an individual or a general partnership, specify the State under which the entity is organized.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R51", "text": "If the proponent is organized outside North Carolina, state whether it has a certificate of authority from the N.C. Secretary of State to transact business in North Carolina.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R52", "text": "State whether the entity exists when the proposal is submitted; if not, state whether and when it intends to form.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R53", "text": "State the names and titles of the individuals who will sign the contract with the City.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "G4", "text": "All proponents must comply with North Carolina law governing the transaction of business in North Carolina.", "gate": true, "heading": "3.15. Proposal Submission"}], "also": [{"label": "R154", "text": "Provide the proponent’s full legal name, year established, head-office location, and other contact addresses.", "main": "S8"}, {"label": "R155", "text": "Provide the company’s legal status and ownership, such as corporation, private, or publicly traded.", "main": "S8"}], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": false}, {"key": "S5", "no": 5, "title": "An overview of the solution and components being proposed", "kind": "section", "proposed": false, "limit": "", "buyer_words": "An overview of the solution and components being proposed.", "returned_as": [], "criteria": [{"label": "C8", "text": "Project Understanding is evaluated on insight into the City’s challenges, issues, and risks; alignment with City strategic priorities; and understanding of the work’s nature and scope."}, {"label": "C10", "text": "Evaluation Criteria: Implementation Approach | Description: Proponent’s implementation methodology which is a combination of: A. Proposed implementation approach B. Discovery and business process analysis C. Data migration activities D. Roles of Proponent vs City resources at each phase, including deliverables for each stage, E. Designing interfaces F. Training technique G. Testing H. Maintenance and Support I. Implementation model along with the type of implementation model."}, {"label": "C25", "text": "Selection may consider the project approach and understanding of the City’s objectives and requirements."}, {"label": "C31", "text": "Ability to integrate with other City systems may contribute to selection."}], "items": [{"label": "R1", "text": "The City seeks a partner with proven Oracle implementation expertise, particularly in local-government utility billing, including customer accounts, meter reading, and billing.", "gate": false, "heading": "1.1. Purpose"}, {"label": "R2", "text": "Proponents should demonstrate a comprehensive approach to meeting the RFP requirements and experience and success on similar projects.", "gate": false, "heading": "1.1. Purpose"}, {"label": "R54", "text": "Include an overview of the proposed solution and its components.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R69", "text": "The solution-component list includes Oracle Fusion Human Capital Management Base Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R70", "text": "The solution-component list includes Oracle Fusion Human Resource Help Desk Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R71", "text": "The solution-component list includes Oracle Fusion Recruiting Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R72", "text": "The solution-component list includes Oracle Fusion Workforce Health and Safety Incidents Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R73", "text": "The solution-component list includes Oracle Fusion HCM Communicate Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R74", "text": "The solution-component list includes Oracle Fusion Talent Management Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R75", "text": "The solution-component list includes Oracle Fusion Workforce Compensation Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R76", "text": "The solution-component list includes Oracle Fusion Payroll Cloud Service for United States.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R77", "text": "The solution-component list includes Oracle Fusion Time and Labor Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R83", "text": "The solution-component list includes Oracle Fusion Learning Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R84", "text": "The solution-component list includes Oracle Fusion Enterprise Resource Planning Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R85", "text": "The solution-component list includes Oracle Fusion Procurement Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R86", "text": "The solution-component list includes Oracle Fusion Supply Chain Execution Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R87", "text": "The solution-component list includes Oracle Fusion Risk Management Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R88", "text": "The solution-component list includes Oracle HIPAA Advanced Security for Fusion SaaS in the Oracle Public Cloud.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R89", "text": "The solution-component list includes Oracle Database Vault and Break Glass for Fusion Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R90", "text": "The solution-component list includes Oracle Fusion WebCenter Forms Recognition Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R91", "text": "The solution-component list includes Oracle Enterprise Performance Management Enterprise Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R92", "text": "The solution-component list includes Oracle Additional Application for Oracle Enterprise Performance Management Enterprise Cloud Service.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R93", "text": "The solution-component list includes Oracle Utilities Customer Cloud Service (B90577).", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R94", "text": "The solution-component list includes Oracle PaaS and IaaS Universal Credits.", "gate": false, "heading": "4.1. Solution Bill of Material"}, {"label": "R95", "text": "The successful proponent shall deliver the City-approved Oracle ERP design, installation, implementation, and commissioning, including configuration, user acceptance testing, training, system integration, and connectivity to existing applications.", "gate": false, "heading": "4.2. Project Objective"}, {"label": "R96", "text": "The City expects the proponent to provide related professional services in a timely and professional manner, including guidance, process reengineering, training, project management, migration assistance, implementation, integration, and report development.", "gate": false, "heading": "4.2. Project Objective"}, {"label": "R97", "text": "Services should be delivered by experienced Oracle ERP experts who have successfully implemented the in-scope modules on comparable projects with similar requirements.", "gate": false, "heading": "4.2. Project Objective"}, {"label": "R98", "text": "The Proponent shall provide a detailed description of its project management approach and implementation methodology.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R99", "text": "The Proponent is asked to propose realistic phasing of the solution components.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R100", "text": "Clearly state all assumptions and dependencies driving the recommended implementation approach, and provide a detailed overview of the following items.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R101", "text": "Include lead-resource bios and the project team’s organizational structure, with roles and responsibilities clearly defined.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R102", "text": "Include a project plan broken down by modules, timelines, milestones, deliverables, and clearly defined City staff commitment expectations.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R103", "text": "Emphasize the project’s critical path and dependencies among tasks.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R104", "text": "Include a risk management plan outlining potential risks and mitigation strategies.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R105", "text": "Identify whether the implementation approach is phased or big bang, and address risk mitigation and delay prevention.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R106", "text": "Describe tools and technologies for project tracking, documentation, and collaboration.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R107", "text": "Include regular review meetings to ensure alignment with project objectives.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R108", "text": "Describe organizational change readiness, the change management plan, stakeholder engagement, and how change impacts will be assessed and managed.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R109", "text": "Detail communication techniques, frequency, format, key contacts, delivery methods, and materials.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R110", "text": "Include a crisis communication plan for major issues or changes in project direction.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R111", "text": "Provide an overview of the approach to identifying process inefficiency.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R112", "text": "Explain the techniques and tools for documenting current processes, identifying inefficiencies, and gathering requirements.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R113", "text": "Detail the approach to requirements and workflows, including version control and change tracking to document and review changes.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R114", "text": "Include data migration prerequisites and activities, and the roles of City and Proponent staff.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R115", "text": "Describe data validation and cleansing processes to ensure accuracy and completeness.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R116", "text": "Discuss experienced developers for interfaces using REST API, Web Services, and FBDI, and describe integration error handling and troubleshooting.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R117", "text": "Explain how training is organized by user type or business process, delivery methods, and effectiveness evaluation, such as quizzes or surveys.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R118", "text": "Describe testing levels, including functional, user acceptance, and system integration testing, and each party’s responsibilities.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R119", "text": "Detail bug tracking and resolution processes to promptly identify and resolve issues.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R120", "text": "Cover deployment and business readiness, release management, a back-out plan for deployment failures, and required approvals before production.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R123", "text": "Include a feedback loop to capture user feedback for continuous improvement.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R124", "text": "The City will require specific interfaces between Oracle ERP and other City systems.", "gate": false, "heading": "4.2.2. Integration Requirements"}, {"label": "R125", "text": "For each interface, the Proponent shall configure, code, and test all applications, application extensions, and data acquisition/interfaces.", "gate": false, "heading": "4.2.2. Integration Requirements"}, {"label": "R126", "text": "The Proponent should identify existing experience and pre-built connectors for listed software.", "gate": false, "heading": "4.2.2. Integration Requirements"}, {"label": "R127", "text": "The Proponent must describe its testing methodology, phases, and implementation-team and City-resource roles and responsibilities.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R128", "text": "The Proponent must outline success and acceptance criteria for each testing phase, including benchmarks or KPIs used to measure solution effectiveness and efficiency.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R129", "text": "The Proponent must delineate dependencies, risks, and mitigation strategies associated with testing.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R130", "text": "The Proponent must provide a comprehensive schedule for each testing phase, including timelines, milestones, deliverables, and review meetings.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R131", "text": "The testing schedule should be realistic and account for City operational constraints and other potential challenges.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R132", "text": "The Proponent should describe how discrepancies, defects, or deviations will be documented, addressed, and resolved.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R133", "text": "The Proponent should describe the process for retesting and validation after modifications or corrections.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R134", "text": "The Proponent should describe training, support, and documentation for City resources to support transition and knowledge transfer during testing.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R135", "text": "This will enable City resources to operate, maintain, and troubleshoot the solution independently after implementation.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R136", "text": "The Proponent must describe the solution acceptance process, including criteria and procedures for formal City acceptance.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R137", "text": "The acceptance description must cover final validation, approval, and sign-off needed to confirm requirements are met and the solution is ready for operational deployment.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}], "also": [], "facts": ["The buyer gives no page limit for it."], "checklist": false}, {"key": "S6", "no": 6, "title": "Assumptions regarding City of Durham actions and participation", "kind": "section", "proposed": false, "limit": "", "buyer_words": "If the proposal assumes that the City will take certain actions, provide facilities, or do anything else, the proposal should state these assumptions explicitly.", "returned_as": [], "criteria": [], "items": [{"label": "R55", "text": "Include assumptions regarding City of Durham actions and participation.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R56", "text": "If the proposal assumes City actions, facilities, or other contributions, state those assumptions explicitly.", "gate": false, "heading": "3.17. Proposal Format"}], "also": [{"label": "R102", "text": "Include a project plan broken down by modules, timelines, milestones, deliverables, and clearly defined City staff commitment expectations.", "main": "S5"}], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": false}, {"key": "S8", "no": 7, "title": "RFP #24-0031 Proponent Response Template", "kind": "form", "proposed": false, "limit": "", "buyer_words": "Submit an electronic copy of the Proponent Response Template (in Microsoft Excel), representing the functional requirements as described in Section 4 and the proponent requirements as outlined in Section 6. Specifically, provide the Section 6 information in the “RFP #24-0031 City of Durham - Partner Response Template.”", "returned_as": [], "criteria": [{"label": "C3", "text": "Factors include state and city implementation experience, Oracle ERP implementation experience, collaboration, communication and support, methodology, viability, capability, references, willingness to cooperate, and overall price."}, {"label": "C8", "text": "Project Understanding is evaluated on insight into the City’s challenges, issues, and risks; alignment with City strategic priorities; and understanding of the work’s nature and scope."}, {"label": "C9", "text": "Project Management is evaluated on project management methodology, technical or skill-based staff qualifications, and the proposed implementation and training plan, including stage deliverables."}, {"label": "C10", "text": "Evaluation Criteria: Implementation Approach | Description: Proponent’s implementation methodology which is a combination of: A. Proposed implementation approach B. Discovery and business process analysis C. Data migration activities D. Roles of Proponent vs City resources at each phase, including deliverables for each stage, E. Designing interfaces F. Training technique G. Testing H. Maintenance and Support I. Implementation model along with the type of implementation model."}, {"label": "C11", "text": "The RFP seeks proponents with the interest, capability, and financial strength to supply the City with Oracle implementation services identified in the Scope of Work."}, {"label": "C16", "text": "Evaluation Criteria: Experience & Qualifications | Description: Proponent’s strength, viability, strategic direction, qualifications, and experience with Oracle ERP solution, including: A. Details of similar scope of work undertaken within public and/or City experience. B. General breadth and extent of experience, as indicated by the number of projects and the duration of individual involvement in each. C. Experience implementing Oracle ERP for municipalities, specifically for a city equivalent to the size of the City of Durham or municipalities in the USA, preferably NC. D. Experience implementing with at least two municipalities of 100k – 500k population. E. Number of successful implementations in the last 3 years. F. Input from provided references during the short-list Proponent phase will also be included in these considerations. G. Feedback from references about the proponent’s performance. H. Knowledge and experience of the implementation team, emphasizing the relevance of their skills to the project requirements and the roles they will play."}, {"label": "C17", "text": "Cost is evaluated on indicative project costs to design, configure, implement, and operationalize the Oracle solution; support, training, and maintenance costs if applicable; implementation cost breakdown; and confirmation that all required modules are supported."}, {"label": "C25", "text": "Selection may consider the project approach and understanding of the City’s objectives and requirements."}, {"label": "C26", "text": "Selection may consider the proponent’s implementation methodology and implementation success."}, {"label": "C27", "text": "Selection may consider the ability to meet the City’s functional, usability, performance, flexibility, integration, and technology requirements."}, {"label": "C28", "text": "Selection may consider the proponent’s experience implementing in local-government environments similar to the City."}, {"label": "C29", "text": "Provide feedback from customer references as an evaluation consideration."}, {"label": "C31", "text": "Ability to integrate with other City systems may contribute to selection."}], "items": [{"label": "R29", "text": "Include the completed RFP #24-0031 Proponent Response Template in Microsoft Excel.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R57", "text": "Submit an electronic copy of the Proponent Response Template in Microsoft Excel for the Section 4 functional requirements.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R58", "text": "Submit an electronic copy of the Proponent Response Template in Microsoft Excel for the Section 6 proponent requirements.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R153", "text": "Provide the requested information in the RFP #24-0031 City of Durham - Partner Response Template.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R154", "text": "Provide the proponent’s full legal name, year established, head-office location, and other contact addresses.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R155", "text": "Provide the company’s legal status and ownership, such as corporation, private, or publicly traded.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R156", "text": "Provide the current number of people employed.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R157", "text": "Provide the number of employees dedicated to customer support.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R158", "text": "Provide the number of employees dedicated to implementation activity.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R159", "text": "Describe the organizational structure and key management personnel.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R160", "text": "Describe the company’s core competencies and differentiators.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R161", "text": "Identify certifications, awards, or industry recognition received.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R162", "text": "Disclose legal disputes or litigation the company has been involved in during the past five years.", "gate": false, "heading": "6.1. Proponent Profile"}, {"label": "R163", "text": "Provide documents substantiating the proponent’s financial viability.", "gate": false, "heading": "6.2. Viability"}, {"label": "R164", "text": "If publicly traded, include the most recent annual report, including financial performance.", "gate": false, "heading": "6.2. Viability"}, {"label": "R165", "text": "Highlight strategic partnerships or alliances that contribute to the company’s financial stability.", "gate": false, "heading": "6.2. Viability"}, {"label": "R166", "text": "Provide an overview of the company’s growth trend over the last five years.", "gate": false, "heading": "6.2. Viability"}, {"label": "R167", "text": "Provide customer case studies and references showing prior Oracle ERP experience and relevant local-government experience.", "gate": false, "heading": "6.3. References"}, {"label": "R169", "text": "Provide evidence of ongoing relationships or repeat business with references, such as managed services.", "gate": false, "heading": "6.3. References"}, {"label": "G9", "text": "The proponent must be an Oracle approved partner in good standing and authorized in the United States to implement Oracle Fusion and related Section 4.1 solutions.", "gate": true, "heading": "3.21. Mandatory Requirements"}, {"label": "G10", "text": "The proponent must provide experience from the last 5 years implementing similar scope, including a comparable-size U.S. municipality or city and at least two municipalities with populations of 100k – 500k; North Carolina experience is preferred but not mandatory.", "gate": true, "heading": "3.21. Mandatory Requirements"}], "also": [{"label": "R69", "text": "The solution-component list includes Oracle Fusion Human Capital Management Base Cloud Service.", "main": "S5"}, {"label": "R70", "text": "The solution-component list includes Oracle Fusion Human Resource Help Desk Cloud Service.", "main": "S5"}, {"label": "R71", "text": "The solution-component list includes Oracle Fusion Recruiting Cloud Service.", "main": "S5"}, {"label": "R72", "text": "The solution-component list includes Oracle Fusion Workforce Health and Safety Incidents Cloud Service.", "main": "S5"}, {"label": "R73", "text": "The solution-component list includes Oracle Fusion HCM Communicate Cloud Service.", "main": "S5"}, {"label": "R74", "text": "The solution-component list includes Oracle Fusion Talent Management Cloud Service.", "main": "S5"}, {"label": "R75", "text": "The solution-component list includes Oracle Fusion Workforce Compensation Cloud Service.", "main": "S5"}, {"label": "R76", "text": "The solution-component list includes Oracle Fusion Payroll Cloud Service for United States.", "main": "S5"}, {"label": "R77", "text": "The solution-component list includes Oracle Fusion Time and Labor Cloud Service.", "main": "S5"}, {"label": "R82", "text": "The ideal proponent should have experience successfully implementing Oracle ERP in a local government environment.", "main": "S1"}, {"label": "R83", "text": "The solution-component list includes Oracle Fusion Learning Cloud Service.", "main": "S5"}, {"label": "R84", "text": "The solution-component list includes Oracle Fusion Enterprise Resource Planning Cloud Service.", "main": "S5"}, {"label": "R85", "text": "The solution-component list includes Oracle Fusion Procurement Cloud Service.", "main": "S5"}, {"label": "R86", "text": "The solution-component list includes Oracle Fusion Supply Chain Execution Cloud Service.", "main": "S5"}, {"label": "R87", "text": "The solution-component list includes Oracle Fusion Risk Management Cloud Service.", "main": "S5"}, {"label": "R88", "text": "The solution-component list includes Oracle HIPAA Advanced Security for Fusion SaaS in the Oracle Public Cloud.", "main": "S5"}, {"label": "R89", "text": "The solution-component list includes Oracle Database Vault and Break Glass for Fusion Cloud Service.", "main": "S5"}, {"label": "R90", "text": "The solution-component list includes Oracle Fusion WebCenter Forms Recognition Cloud Service.", "main": "S5"}, {"label": "R91", "text": "The solution-component list includes Oracle Enterprise Performance Management Enterprise Cloud Service.", "main": "S5"}, {"label": "R92", "text": "The solution-component list includes Oracle Additional Application for Oracle Enterprise Performance Management Enterprise Cloud Service.", "main": "S5"}, {"label": "R93", "text": "The solution-component list includes Oracle Utilities Customer Cloud Service (B90577).", "main": "S5"}, {"label": "R94", "text": "The solution-component list includes Oracle PaaS and IaaS Universal Credits.", "main": "S5"}, {"label": "R95", "text": "The successful proponent shall deliver the City-approved Oracle ERP design, installation, implementation, and commissioning, including configuration, user acceptance testing, training, system integration, and connectivity to existing applications.", "main": "S5"}, {"label": "R96", "text": "The City expects the proponent to provide related professional services in a timely and professional manner, including guidance, process reengineering, training, project management, migration assistance, implementation, integration, and report development.", "main": "S5"}, {"label": "R97", "text": "Services should be delivered by experienced Oracle ERP experts who have successfully implemented the in-scope modules on comparable projects with similar requirements.", "main": "S5"}, {"label": "R98", "text": "The Proponent shall provide a detailed description of its project management approach and implementation methodology.", "main": "S5"}, {"label": "R99", "text": "The Proponent is asked to propose realistic phasing of the solution components.", "main": "S5"}, {"label": "R100", "text": "Clearly state all assumptions and dependencies driving the recommended implementation approach, and provide a detailed overview of the following items.", "main": "S5"}, {"label": "R101", "text": "Include lead-resource bios and the project team’s organizational structure, with roles and responsibilities clearly defined.", "main": "S5"}, {"label": "R102", "text": "Include a project plan broken down by modules, timelines, milestones, deliverables, and clearly defined City staff commitment expectations.", "main": "S5"}, {"label": "R103", "text": "Emphasize the project’s critical path and dependencies among tasks.", "main": "S5"}, {"label": "R104", "text": "Include a risk management plan outlining potential risks and mitigation strategies.", "main": "S5"}, {"label": "R105", "text": "Identify whether the implementation approach is phased or big bang, and address risk mitigation and delay prevention.", "main": "S5"}, {"label": "R106", "text": "Describe tools and technologies for project tracking, documentation, and collaboration.", "main": "S5"}, {"label": "R107", "text": "Include regular review meetings to ensure alignment with project objectives.", "main": "S5"}, {"label": "R108", "text": "Describe organizational change readiness, the change management plan, stakeholder engagement, and how change impacts will be assessed and managed.", "main": "S5"}, {"label": "R109", "text": "Detail communication techniques, frequency, format, key contacts, delivery methods, and materials.", "main": "S5"}, {"label": "R110", "text": "Include a crisis communication plan for major issues or changes in project direction.", "main": "S5"}, {"label": "R111", "text": "Provide an overview of the approach to identifying process inefficiency.", "main": "S5"}, {"label": "R112", "text": "Explain the techniques and tools for documenting current processes, identifying inefficiencies, and gathering requirements.", "main": "S5"}, {"label": "R113", "text": "Detail the approach to requirements and workflows, including version control and change tracking to document and review changes.", "main": "S5"}, {"label": "R114", "text": "Include data migration prerequisites and activities, and the roles of City and Proponent staff.", "main": "S5"}, {"label": "R115", "text": "Describe data validation and cleansing processes to ensure accuracy and completeness.", "main": "S5"}, {"label": "R116", "text": "Discuss experienced developers for interfaces using REST API, Web Services, and FBDI, and describe integration error handling and troubleshooting.", "main": "S5"}, {"label": "R117", "text": "Explain how training is organized by user type or business process, delivery methods, and effectiveness evaluation, such as quizzes or surveys.", "main": "S5"}, {"label": "R118", "text": "Describe testing levels, including functional, user acceptance, and system integration testing, and each party’s responsibilities.", "main": "S5"}, {"label": "R119", "text": "Detail bug tracking and resolution processes to promptly identify and resolve issues.", "main": "S5"}, {"label": "R120", "text": "Cover deployment and business readiness, release management, a back-out plan for deployment failures, and required approvals before production.", "main": "S5"}, {"label": "R121", "text": "Describe post-go-live system monitoring, support, and ticketing.", "main": "S9"}, {"label": "R122", "text": "Discuss long-term maintenance, including management of upgrades, patches, and enhancements.", "main": "S9"}, {"label": "R123", "text": "Include a feedback loop to capture user feedback for continuous improvement.", "main": "S5"}, {"label": "R124", "text": "The City will require specific interfaces between Oracle ERP and other City systems.", "main": "S5"}, {"label": "R125", "text": "For each interface, the Proponent shall configure, code, and test all applications, application extensions, and data acquisition/interfaces.", "main": "S5"}, {"label": "R126", "text": "The Proponent should identify existing experience and pre-built connectors for listed software.", "main": "S5"}, {"label": "R127", "text": "The Proponent must describe its testing methodology, phases, and implementation-team and City-resource roles and responsibilities.", "main": "S5"}, {"label": "R128", "text": "The Proponent must outline success and acceptance criteria for each testing phase, including benchmarks or KPIs used to measure solution effectiveness and efficiency.", "main": "S5"}, {"label": "R129", "text": "The Proponent must delineate dependencies, risks, and mitigation strategies associated with testing.", "main": "S5"}, {"label": "R130", "text": "The Proponent must provide a comprehensive schedule for each testing phase, including timelines, milestones, deliverables, and review meetings.", "main": "S5"}, {"label": "R131", "text": "The testing schedule should be realistic and account for City operational constraints and other potential challenges.", "main": "S5"}, {"label": "R132", "text": "The Proponent should describe how discrepancies, defects, or deviations will be documented, addressed, and resolved.", "main": "S5"}, {"label": "R133", "text": "The Proponent should describe the process for retesting and validation after modifications or corrections.", "main": "S5"}, {"label": "R134", "text": "The Proponent should describe training, support, and documentation for City resources to support transition and knowledge transfer during testing.", "main": "S5"}, {"label": "R135", "text": "This will enable City resources to operate, maintain, and troubleshoot the solution independently after implementation.", "main": "S5"}, {"label": "R136", "text": "The Proponent must describe the solution acceptance process, including criteria and procedures for formal City acceptance.", "main": "S5"}, {"label": "R137", "text": "The acceptance description must cover final validation, approval, and sign-off needed to confirm requirements are met and the solution is ready for operational deployment.", "main": "S5"}, {"label": "R138", "text": "Proponents are requested to describe available support levels or tiers and provide pricing for each package.", "main": "S9"}, {"label": "R139", "text": "Support options and prices are optional at this time, but the City wants to understand post-implementation options and costs.", "main": "S9"}, {"label": "R140", "text": "Include ongoing training options or provisions beyond training included in implementation activities.", "main": "S9"}], "facts": ["The buyer gives no page limit for it."], "checklist": false}, {"key": "S12", "no": 8, "title": "RFP #24-0031 Proponent Pricing Response Template", "kind": "form", "proposed": false, "limit": "", "buyer_words": "Submit an electronic copy of the Proponent Pricing Response Template (in Microsoft Excel), representing the pricing outline as described in Section 7. Pricing information is required to be provided using this template.", "returned_as": [], "criteria": [{"label": "C3", "text": "Factors include state and city implementation experience, Oracle ERP implementation experience, collaboration, communication and support, methodology, viability, capability, references, willingness to cooperate, and overall price."}, {"label": "C17", "text": "Cost is evaluated on indicative project costs to design, configure, implement, and operationalize the Oracle solution; support, training, and maintenance costs if applicable; implementation cost breakdown; and confirmation that all required modules are supported."}, {"label": "C32", "text": "Cost and quality of ongoing training, maintenance, and support may contribute to selection."}], "items": [{"label": "R30", "text": "Include the completed RFP #24-0031 Proponent Pricing Template in Microsoft Excel.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R59", "text": "Submit an electronic copy of the Proponent Pricing Response Template in Microsoft Excel for the Section 7 pricing outline.", "gate": false, "heading": "3.17. Proposal Format"}, {"label": "R170", "text": "Use the provided pricing-sheet template to price implementation activities.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R172", "text": "Provide pricing as precisely as possible using the information provided.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R173", "text": "List all one-time costs for initial solution setup and implementation.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R174", "text": "Provide an estimated cost for each sub-item, such as installation, integration, and customization.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R175", "text": "For a multi-year implementation, show the years in which costs will be incurred.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R176", "text": "Use “Other (please specify)” slots for items not listed.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R178", "text": "Use the Other Charges section for additional costs not covered in the preceding categories.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R179", "text": "Other Charges may include interface or integration tools and other miscellaneous expenses.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R180", "text": "Use the Vendor Comments column to provide additional cost context or clarification.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R181", "text": "Detail in Vendor Comments any assumptions, discounts, or conditions tied to a price.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R183", "text": "Fill out all fields accurately.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R184", "text": "If a cost item does not apply, identify it in the template’s comments column.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R185", "text": "Proponents are encouraged to provide managed-services options.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R186", "text": "For Support Fees, state the support type, service level, and identify attached supporting documentation.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R187", "text": "For Ongoing Training, state the training type and available post-go-live options, and identify attached supporting documentation.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R188", "text": "Provide pricing information using the RFP #24-0031 Proponent Pricing Response Template.", "gate": false, "heading": "7.1. Implementation Pricing"}, {"label": "R189", "text": "Provide details for three previously completed similar projects.", "gate": false, "heading": "7.2. Comparable Project Cost Reference"}, {"label": "R190", "text": "For each project, describe it and its notable similarities, key milestone dates, discovered costs, initial estimated costs, and total final cost.", "gate": false, "heading": "7.2. Comparable Project Cost Reference"}, {"label": "R192", "text": "For tasks or resources billed hourly, the Proponent must provide a complete list of rates.", "gate": false, "heading": "7.3. Hourly Resource Rates"}, {"label": "R193", "text": "For hourly billing rates, the Proponent must describe each rate, give examples of tasks covered, explain how tasks are assigned to rates, and describe the decision-making process.", "gate": false, "heading": "7.3. Hourly Resource Rates"}, {"label": "R194", "text": "For hourly billing rates based on resource or resource type, the Proponent must identify the applicable rate for each proposed resource.", "gate": false, "heading": "7.3. Hourly Resource Rates"}, {"label": "R195", "text": "For project management billed hourly, the Proponent must describe how resource and task time is tracked for billing.", "gate": false, "heading": "7.3. Hourly Resource Rates"}, {"label": "R196", "text": "For time-and-materials billing, the Proponent must include an example of standard reports and/or invoice details.", "gate": false, "heading": "7.3. Hourly Resource Rates"}, {"label": "R197", "text": "If the Proponent offers project components or services at a standard fixed cost, the Proponent must describe each, including what is in scope and commonly misunderstood out-of-scope elements.", "gate": false, "heading": "7.4. Standard Costs"}, {"label": "R198", "text": "The Proponent shall provide other relevant costing information, such as related pricing structures, fees, or discounts, so the City can understand pricing variables for project completion or beyond.", "gate": false, "heading": "7.5. Other Pricing Considerations"}], "also": [{"label": "R138", "text": "Proponents are requested to describe available support levels or tiers and provide pricing for each package.", "main": "S9"}, {"label": "R139", "text": "Support options and prices are optional at this time, but the City wants to understand post-implementation options and costs.", "main": "S9"}, {"label": "R141", "text": "For each support tier, provide services, price and invoicing, time commitments and change penalties, availability, request procedures and response times, escalation, and prioritization.", "main": "S9"}, {"label": "R147", "text": "Indicate whether user-role certification programs are available and describe their structure, benefits, and costs.", "main": "S9"}, {"label": "R148", "text": "Explain availability of customized training for the City and provide pricing models for custom training.", "main": "S9"}, {"label": "R182", "text": "Where indicated, attach documentation detailing support-service levels or training options. Provide attachments so the City has the information needed to understand the proposed pricing structure.", "main": "S11"}], "facts": ["The buyer gives no page limit for it."], "checklist": false}, {"key": "S13", "no": 9, "title": "Conflict of Interest", "kind": "section", "proposed": false, "limit": "", "buyer_words": "If the proponent has any grounds to believe there could be a conflict of interest, such as that a City employee who is involved in awarding the contract has a connection with the proponent, that potential conflict should be explained.", "returned_as": [], "criteria": [], "items": [{"label": "R60", "text": "If the proponent believes a conflict of interest could exist, explain it in the proposal.", "gate": false, "heading": "3.17. Proposal Format"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": false}, {"key": "S14", "no": 10, "title": "Workforce Diversity Questionnaire", "kind": "form", "proposed": false, "limit": "This form is not included as part of any submittal page maximum.", "buyer_words": "“Workforce Diversity form:completed Attachment A”; the completed RFP #24-0031 link to the Workforce Diversity Questionnaire online form. It is recommended that the completed Diversity Questionnaire be submitted at the same time as the Proposal.", "returned_as": [], "criteria": [], "items": [{"label": "R13", "text": "A completed Contractor Workforce Diversity Questionnaire is located online, click link for online form.", "gate": false, "heading": "3.9. Workforce Diversity Questionnaire"}, {"label": "R15", "text": "The City recommends submitting the Diversity Questionnaire with the proposal to facilitate processing.", "gate": false, "heading": "3.9. Workforce Diversity Questionnaire"}, {"label": "R16", "text": "This form is not included as part of any submittal page maximum.", "gate": false, "heading": "3.9. Workforce Diversity Questionnaire"}, {"label": "R35", "text": "Include the completed RFP #24-0031 Workforce Diversity Questionnaire online form.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R61", "text": "Include the completed Workforce Diversity form, Attachment A.", "gate": false, "heading": "3.17. Proposal Format"}], "also": [], "facts": ["No criterion scores this section on its own."], "checklist": true}, {"key": "S15", "no": 11, "title": "RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form", "kind": "form", "proposed": false, "limit": "", "buyer_words": "The completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form; the buyer also identifies “Equal Business Opportunity Program Procurement Forms: completed Attachment B.” The attachment includes UBE participation information and instructions on which UBE forms to fill in and return.", "returned_as": [], "criteria": [], "items": [{"label": "R17", "text": "See the statement with this RFP in RFP #24-0031 Attachment A – EBOP fillable professional Services for Equal Business Opportunity Program (EBOP) which includes the UBE (Underutilized Business Enterprise) participation information and instructions on which UBE forms to fill in and return.", "gate": false, "heading": "3.10. UBE Participation"}, {"label": "R19", "text": "Proponents may print and complete the UBE forms included in the RFP.", "gate": false, "heading": "3.10. UBE Participation"}, {"label": "R20", "text": "After reviewing the RFP’s UBE material to identify required forms, proponents may use fillable online versions from the Contracts & Compliance Division webpage, then print and submit them.", "gate": false, "heading": "3.10. UBE Participation"}, {"label": "R31", "text": "Include the completed RFP #24-0031 Attachment A - EBOP Instruction and Fillable Form.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R62", "text": "Include the completed Equal Business Opportunity Program Procurement Forms, Attachment B.", "gate": false, "heading": "3.17. Proposal Format"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": true}, {"key": "S16", "no": 12, "title": "RFP #24-0031 UBE Statement of Intent", "kind": "attachment", "proposed": false, "limit": "", "buyer_words": "In a separate document please address the two following questions: “Please explain how your company/organization is committed to promote equitable contacting and procurement opportunities to Underutilized Businesses?” and “Please explain what efforts have you provided to Underutilized Businesses to get contracting opportunities with your company?”", "returned_as": [], "criteria": [], "items": [{"label": "R32", "text": "Include a completed RFP #24-0031 UBE Statement of Intent as a separate document answering the following questions.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R33", "text": "Explain how your company or organization is committed to promoting equitable contracting and procurement opportunities to Underutilized Businesses.", "gate": false, "heading": "3.15. Proposal Submission"}, {"label": "R34", "text": "Explain what efforts you have provided to Underutilized Businesses to obtain contracting opportunities with your company.", "gate": false, "heading": "3.15. Proposal Submission"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": true}, {"key": "S17", "no": 13, "title": "appendix to the proposal", "kind": "attachment", "proposed": false, "limit": "", "buyer_words": "Any other information thought to be relevant, but not applicable to the enumerated questions.", "returned_as": [], "criteria": [], "items": [{"label": "R5", "text": "Proponents should notify the City in their proposals if unavailable to present during the identified short-list presentation weeks.", "gate": false, "heading": "2.6. Schedule of Events"}, {"label": "R44", "text": "Provide relevant information not applicable to the enumerated questions in an appendix.", "gate": false, "heading": "3.15. Proposal Submission"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it."], "checklist": true}, {"key": "S7", "no": 14, "title": "Partnerships and subcontractors", "kind": "section", "proposed": true, "limit": "", "buyer_words": "", "returned_as": [], "criteria": [], "items": [{"label": "R63", "text": "Submit one proposal for evaluation, regardless of the number of subcontractors or other entities delivering the work; the City seeks a single primary proponent.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R64", "text": "For a partnership proposal involving multiple organizations, designate one primary proponent to represent the partnership.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R65", "text": "Disclose all partnerships and subcontractors included in performing the RFP obligations.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R66", "text": "For each disclosed partnership or subcontractor, provide the primary proponent’s and partners’ names, the business relationship, and confirmation of the partnership’s stability and duration relevant to the proposed contract period.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R67", "text": "Include a comprehensive overview of the proponent’s and partners’ roles and responsibilities, covering the primary proponent’s directly managed and executed functions and services and each partner’s contributions, services, or resources.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R68", "text": "Include the scope of work for which each partner will be responsible.", "gate": false, "heading": "3.18. Partnerships"}, {"label": "R152", "text": "Disclose in the RFP all partnerships and third parties proposed for the software, services, or support response.", "gate": false, "heading": "5.2. Ongoing Training"}], "also": [], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it.", "The buyer's format does not name this section: the outline added it to hold requirements that had no section."], "checklist": false}, {"key": "S9", "no": 15, "title": "Support services and ongoing training", "kind": "section", "proposed": true, "limit": "", "buyer_words": "", "returned_as": [], "criteria": [{"label": "C3", "text": "Factors include state and city implementation experience, Oracle ERP implementation experience, collaboration, communication and support, methodology, viability, capability, references, willingness to cooperate, and overall price."}, {"label": "C9", "text": "Project Management is evaluated on project management methodology, technical or skill-based staff qualifications, and the proposed implementation and training plan, including stage deliverables."}, {"label": "C10", "text": "Evaluation Criteria: Implementation Approach | Description: Proponent’s implementation methodology which is a combination of: A. Proposed implementation approach B. Discovery and business process analysis C. Data migration activities D. Roles of Proponent vs City resources at each phase, including deliverables for each stage, E. Designing interfaces F. Training technique G. Testing H. Maintenance and Support I. Implementation model along with the type of implementation model."}, {"label": "C17", "text": "Cost is evaluated on indicative project costs to design, configure, implement, and operationalize the Oracle solution; support, training, and maintenance costs if applicable; implementation cost breakdown; and confirmation that all required modules are supported."}, {"label": "C32", "text": "Cost and quality of ongoing training, maintenance, and support may contribute to selection."}], "items": [{"label": "R121", "text": "Describe post-go-live system monitoring, support, and ticketing.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R122", "text": "Discuss long-term maintenance, including management of upgrades, patches, and enhancements.", "gate": false, "heading": "4.2.1. Implementation Methodology"}, {"label": "R138", "text": "Proponents are requested to describe available support levels or tiers and provide pricing for each package.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R139", "text": "Support options and prices are optional at this time, but the City wants to understand post-implementation options and costs.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R140", "text": "Include ongoing training options or provisions beyond training included in implementation activities.", "gate": false, "heading": "4.2.3. Project Testing & Acceptance"}, {"label": "R141", "text": "For each support tier, provide services, price and invoicing, time commitments and change penalties, availability, request procedures and response times, escalation, and prioritization.", "gate": false, "heading": "5.1. Support Levels/Tiers"}, {"label": "R144", "text": "Describe other services that could benefit the City, including performance tuning, optimization, consulting, auditing, proactive monitoring, alerting, and preventative maintenance.", "gate": false, "heading": "5.1. Support Levels/Tiers"}, {"label": "R145", "text": "Describe training offerings for system administrators, normal users, and super users, including classroom, onsite, remote, tutorial, and reference-material options.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R146", "text": "Specify preferred training patterns, such as training super users to train others, training all users together, or topic-specific ad-hoc sessions.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R147", "text": "Indicate whether user-role certification programs are available and describe their structure, benefits, and costs.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R148", "text": "Explain availability of customized training for the City and provide pricing models for custom training.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R149", "text": "Explain how training materials are kept current with system updates and upgrades.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R150", "text": "Describe any community or forum support where users can share experiences, solutions, and learning.", "gate": false, "heading": "5.2. Ongoing Training"}, {"label": "R151", "text": "Provide company and service information, including references and descriptions of projects similar in size, application, and scope.", "gate": false, "heading": "5.2. Ongoing Training"}], "also": [], "facts": ["The buyer gives no page limit for it.", "The buyer's format does not name this section: the outline added it to hold requirements that had no section."], "checklist": false}, {"key": "S10", "no": 16, "title": "Financial viability supporting documents", "kind": "attachment", "proposed": true, "limit": "", "buyer_words": "", "returned_as": [], "criteria": [{"label": "C11", "text": "The RFP seeks proponents with the interest, capability, and financial strength to supply the City with Oracle implementation services identified in the Scope of Work."}], "items": [], "also": [], "facts": ["The buyer gives no page limit for it.", "The buyer's format does not name this section: the outline added it to hold requirements that had no section.", "Nothing is asked of it directly."], "checklist": false}, {"key": "S11", "no": 17, "title": "Support and training supporting documentation", "kind": "attachment", "proposed": true, "limit": "", "buyer_words": "", "returned_as": [], "criteria": [], "items": [{"label": "R142", "text": "Provide a copy of a standard service-level agreement consistent with the proposed services.", "gate": false, "heading": "5.1. Support Levels/Tiers"}, {"label": "R143", "text": "In the service-level agreement, include standard issue-resolution response times, escalation and severity levels, severity definitions and resolution targets, and maintenance and update support details.", "gate": false, "heading": "5.1. Support Levels/Tiers"}, {"label": "R182", "text": "Where indicated, attach documentation detailing support-service levels or training options. Provide attachments so the City has the information needed to understand the proposed pricing structure.", "gate": false, "heading": "7.1. Implementation Pricing"}], "also": [{"label": "R186", "text": "For Support Fees, state the support type, service level, and identify attached supporting documentation.", "main": "S12"}, {"label": "R187", "text": "For Ongoing Training, state the training type and available post-go-live options, and identify attached supporting documentation.", "main": "S12"}], "facts": ["No criterion scores this section on its own.", "The buyer gives no page limit for it.", "The buyer's format does not name this section: the outline added it to hold requirements that had no section."], "checklist": true}], "whole": [{"label": "R6", "text": "By responding, the proponent accepts full responsibility for understanding the entire RFP in detail, including making necessary inquiries to the City through Info-Tech.", "list": "requirement", "reason": "", "heading": "3.1. Proponent’s Understanding of the RFP"}, {"label": "R7", "text": "To seek confidentiality for trade secrets, the proponent must prominently mark the material “trade secrets” when first disclosing it to the City.", "list": "requirement", "reason": "", "heading": "3.5. Respondent’s Proposal"}, {"label": "R8", "text": "The proponent shall not designate any material provided to the City as trade secrets unless the proponent has a reasonable and good-faith belief that the material contains a trade secret.", "list": "requirement", "reason": "", "heading": "3.5. Respondent’s Proposal"}, {"label": "R9", "text": "When the City requests it, the proponent must promptly explain its reasoning for designating material as trade secrets; it may mark parts of that reasoning as trade secrets.", "list": "requirement", "reason": "", "heading": "3.5. Respondent’s Proposal"}, {"label": "R10", "text": "The proponent must make reasonable efforts to separate material designated as trade secrets from other material.", "list": "requirement", "reason": "", "heading": "3.5. Respondent’s Proposal"}, {"label": "R11", "text": "To avoid confusion, the City says it is generally best to put only trade-secret information on a page.", "list": "requirement", "reason": "", "heading": "3.5. Respondent’s Proposal"}, {"label": "R41", "text": "The proposer must furnish requested information and data for the City’s investigation of its ability to perform.", "list": "requirement", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "R42", "text": "When asked, include answers to the RFP questions in the same sequence as the RFP.", "list": "requirement", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "R43", "text": "Proposals should be simple, economical, and concise, describing the proposer’s ability to meet the RFP requirements.", "list": "requirement", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "C2", "text": "The City will select a partner based on competency assessed across multiple factors.", "list": "criterion", "reason": "", "heading": "1.2. ERP Project Overview"}, {"label": "C4", "text": "The City will view adherence to the stated selection process as an indicator of the future relationship.", "list": "criterion", "reason": "", "heading": "1.2. ERP Project Overview"}, {"label": "C7", "text": "The City will evaluate each response based on demonstrated competence, compliance, format, and enterprise.", "list": "criterion", "reason": "", "heading": "3.19. Method of Award"}, {"label": "C23", "text": "The City shall award to the qualified proponent whose proposal is most advantageous, considering price and other factors.", "list": "criterion", "reason": "", "heading": "4.2. Project Objective"}, {"label": "C24", "text": "Selection may consider additional factors, including the factors listed in the following units.", "list": "criterion", "reason": "", "heading": "4.2. Project Objective"}, {"label": "C30", "text": "Complying with the City’s terms and conditions may contribute to selection.", "list": "criterion", "reason": "", "heading": "4.2. Project Objective"}, {"label": "G2", "text": "The City reserves the right to disqualify a proponent that demonstrates insufficient understanding of the RFP. The City alone decides whether the proponent has demonstrated sufficient understanding.", "list": "gate", "reason": "", "heading": "3.1. Proponent’s Understanding of the RFP"}, {"label": "G3", "text": "The City reserves the right to cancel an award if it determines the proponent has not demonstrated sufficient understanding.", "list": "gate", "reason": "", "heading": "3.1. Proponent’s Understanding of the RFP"}, {"label": "G5", "text": "To be considered, a proposal must respond to all RFP requirements.", "list": "gate", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "G6", "text": "The City may reject a proposal if the submission or investigation does not satisfy it that the proposer is qualified to fulfill the contract and perform the specified work.", "list": "gate", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "G7", "text": "The City may reject a proposal for not following its requests, including requested format or conduct during the procurement. The City may waive non-compliance at its discretion. Subsection C does not limit the City’s rights under subsections A and B.", "list": "gate", "reason": "", "heading": "3.15. Proposal Submission"}, {"label": "G8", "text": "The submission must meet 100% of the mandatory requirements to be considered for evaluation and award.", "list": "gate", "reason": "", "heading": "3.21. Mandatory Requirements"}], "sending": [{"label": "R27", "text": "Submit proposals electronically by email with the required items listed below.", "list": "requirement", "reason": "This specifies the electronic submission method for the finished proposal.", "heading": "3.15. Proposal Submission"}, {"label": "R28", "text": "Include the proposal response in PDF or Microsoft Word format.", "list": "requirement", "reason": "This specifies the file format for the proposal response.", "heading": "3.15. Proposal Submission"}, {"label": "R39", "text": "Submit proposals in the format described in the RFP.", "list": "requirement", "reason": "This concerns the format in which the finished proposal must be submitted.", "heading": "3.15. Proposal Submission"}], "left": [{"label": "R4", "text": "Direct all questions, marketing materials, and other contact through the identified City of Durham contact.", "list": "requirement", "reason": "This governs contact and communications during the bid, not content of the response.", "heading": "1.2. ERP Project Overview"}, {"label": "R12", "text": "The proponent must promptly notify the City when it no longer has a good-faith belief that a record contains a trade secret.", "list": "requirement", "reason": "This requires notifying the City during the bid when the proponent’s belief changes; it is not response content.", "heading": "3.5. Respondent’s Proposal"}, {"label": "R14", "text": "To obtain a printable Workforce Diversity Questionnaire, email purchmailbox@durhamnc.gov.", "list": "requirement", "reason": "This is an instruction for obtaining a printable form, not something answered in the response.", "heading": "3.9. Workforce Diversity Questionnaire"}, {"label": "R18", "text": "For help with UBE forms, call the City’s Division of Contracts & Compliance in the Department of Finance at (919) 560-4180.", "list": "requirement", "reason": "This tells proponents whom to contact for help with UBE forms; it is not response content.", "heading": "3.10. UBE Participation"}, {"label": "R21", "text": "Verbal communication shall not be effective unless formally confirmed in writing by a specified official in charge of managing this RFP process. In no case shall verbal communication govern over written communication.", "list": "requirement", "reason": "This governs communications during the bid, not content of the response.", "heading": "3.14. Communication"}, {"label": "R22", "text": "The RFP’s terms and conditions govern communications and inquiries between the City and proponents about the RFP.", "list": "requirement", "reason": "This governs communications and inquiries during the bid, not content of the response.", "heading": "3.14. Communication"}, {"label": "R23", "text": "Direct RFP inquiries, questions, and clarification requests by email to the specified City of Durham contact. The identified City contact will collect responses for the City project team.", "list": "requirement", "reason": "This directs how to submit bid inquiries, not what to include in the response.", "heading": "3.14. Communication"}, {"label": "R36", "text": "To request a printable Workforce Diversity Questionnaire, email purchmailbox@durhamnc.gov.", "list": "requirement", "reason": "This is an instruction for requesting a printable questionnaire, not something answered in the response.", "heading": "3.15. Proposal Submission"}, {"label": "G1", "text": "Contacting City personnel directly may result in disqualification from the selection process.", "list": "gate", "reason": "This is a rule about conduct during the bid—contacting City personnel—not something answered in the response.", "heading": "1.2. ERP Project Overview"}], "questions": [{"finding": "M1-1999ec", "question": "Are S14 and S15 the same file, or should they remain separate?", "found": "S14 refers to a Workforce Diversity form completed as Attachment A, while S15 is an EBOP instruction and fillable form labeled Attachment A.", "options": ["Treat them as the same file and combine S15 into S14.", "Treat them as different files and keep both parts unchanged."]}]}</script>
+<script>
+const D = JSON.parse(document.getElementById('data').textContent);
+const P = D.parts;
+const byKey = Object.fromEntries(P.map(p => [p.key, p]));
+const ITEMS = {};
+for (const p of P) { for (const i of p.items) ITEMS[i.label] = { ...i, main: p.key }; for (const c of p.criteria) ITEMS[c.label] ??= { label: c.label, text: c.text, crit: true }; }
+for (const i of D.whole) ITEMS[i.label] ??= { ...i, main: 'whole', crit: i.list === 'criterion' };
+for (const i of D.sending) ITEMS[i.label] ??= { ...i, main: 'sending' };
+for (const i of D.left) ITEMS[i.label] ??= { ...i, main: 'left' };
+for (const p of P) for (const a of p.also) ITEMS[a.label] ??= { label: a.label, text: a.text, main: a.main };
+
+// Made-up owners, pages, dates and status, to show the planning fields.
+const SAMPLE = { S1: ['Priya Shah', 2], S3: ['Sam Ortiz', 1], S4: ['Sam Ortiz', 3], S5: ['Priya Shah', 14], S6: ['Jordan Lee', 2], S7: ['Jordan Lee', 4],
+  S8: ['Alex Kim', 12], S9: ['Alex Kim', 6], S12: ['Morgan Reid', ''], S13: ['Sam Ortiz', 1], S14: ['Sam Ortiz', ''] };
+const SAMPLE_DUE = { S1: '2024-06-05', S4: '2024-05-31', S5: '2024-05-29', S7: '2024-05-31', S8: '2024-06-03', S9: '2024-05-31', S13: '2024-06-04' };
+const SAMPLE_STATUS = { S4: 'Writing', S5: 'Writing', S7: 'In review', S9: 'Done' };
+const SAMPLE_REVIEWER = { S1: 'Morgan Reid', S4: 'Priya Shah', S5: 'Morgan Reid', S7: 'Priya Shah', S8: 'Priya Shah', S9: 'Alex Kim', S13: 'Jordan Lee' };
+const state = { view: 'plan', owner: { whole: 'Priya Shah', sending: '' }, reviewer: {}, budget: {}, due: {}, status: {}, closed: {}, sel: new Set(), bulkField: 'owner', lastBulk: null, build: null, filter: { owner: '', gate: false, q: '', sectionsOnly: false }, limit: false, answered: false };
+for (const p of P) { const s = SAMPLE[p.key] || ['', '']; state.owner[p.key] = s[0]; state.budget[p.key] = s[1]; state.due[p.key] = SAMPLE_DUE[p.key] || ''; state.status[p.key] = SAMPLE_STATUS[p.key] || 'Not started'; state.reviewer[p.key] = SAMPLE_REVIEWER[p.key] || ''; }
+
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const clean = t => t.replace(/^RFP #\S+\s*/, '').replace(/\s+$/, '');
+const initials = n => n ? n.split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase() : '';
+const KIND = { section: 'Section', form: 'Form', attachment: 'Attachment', table: 'Table' };
+const lab = l => `<button class="lab" data-item="${esc(l)}">${esc(l)}</button>`;
+const placeName = k => k === 'whole' ? 'Whole response' : k === 'sending' ? 'Packaging and sending' : k === 'left' ? 'Left out' : byKey[k] ? `${byKey[k].no} ${clean(byKey[k].title)}` : k;
+const placeLink = k => byKey[k] ? `<button class="lab" data-go="${k}">${esc(placeName(k))}</button>` : esc(placeName(k));
+const reqCount = p => p.items.length;
+const LIMIT = 20, LIMIT_KEYS = ['S1','S2','S3','S4','S5','S6'];
+
+function budgetSummary() {
+  const nums = P.map(p => Number(state.budget[p.key]) || 0);
+  const total = nums.reduce((a, b) => a + b, 0);
+  if (!state.limit) return { total, html: `Budgets: <b>${total} pages</b> across all sections. <span class="note">The buyer set no page limit, so nothing is checked.</span>`, fits: true };
+  const inLimit = LIMIT_KEYS.reduce((a, k) => a + (Number(state.budget[k]) || 0), 0);
+  const fits = inLimit <= LIMIT;
+  return { total, fits, html: fits
+    ? `<span class="ok">Budgets fit:</span> sections 1–6 use <b>${inLimit} of ${LIMIT} pages</b> (buyer's limit). All sections: ${total} pages.`
+    : `<span class="bad">Over the buyer's limit:</span> sections 1–6 use <b>${inLimit} of ${LIMIT} pages</b>, ${inLimit - LIMIT} too many. All sections: ${total} pages.` };
+}
+
+// ---------- Build: what the page shows while the agent makes the outline ----------
+// state.build is null when the outline is ready, else { stage: 0 reading | 1 sections | 2 placing | 3 checking, k: sections shown, f: share placed, found }
+const BUILD_STEPS = ['Reading what the buyer prescribes', "Finding the buyer's sections", 'Placing every item', 'Checking and fixing'];
+const ALL = P.reduce((a, p) => a + p.items.length + p.criteria.length, 0) + D.whole.length + D.sending.length + D.left.length;
+const shownParts = () => !state.build ? P : state.build.stage === 0 ? [] : state.build.stage === 1 ? P.slice(0, state.build.k) : P;
+const placed = xs => !state.build || state.build.stage >= 3 ? xs : state.build.stage < 2 ? [] : xs.slice(0, Math.floor(xs.length * state.build.f));
+
+function nav() {
+  const SP = shownParts(), b = state.build;
+  const owned = P.filter(p => state.owner[p.key]).length;
+  const needs = (state.answered ? 0 : D.questions.length) + D.left.length;
+  const row = (v, label, extra = '', num = '') => `<button class="row ${state.view === v ? 'on' : ''}" data-view="${v}">${num ? `<span class="num">${num}</span>` : ''}<span class="t">${label}</span>${extra}</button>`;
+  let h = row('needs', '<b>Needs you</b>', b ? '<span class="count">after the check</span>' : `<span class="pill">${needs}</span>`);
+  h += row('plan', '<b>Plan</b>', b ? '<span class="count">building…</span>' : `<span class="count">${owned}/${P.length} owned</span>`);
+  h += row('summary', 'Summary');
+  h += row('instr', 'Your instructions', '<span class="count">0</span>');
+  h += `<div class="group">${b && b.stage < 2 ? `${SP.length} sections so far` : `${P.length} sections`}</div>`;
+  for (const p of SP) {
+    const o = state.owner[p.key];
+    h += row(p.key, esc(clean(p.title)), `<span class="ini ${o ? 'set' : ''}" title="${esc(o || 'unassigned')}">${o ? initials(o) : '—'}</span>`, p.no);
+  }
+  if (!b || b.stage >= 2) {
+    h += `<div class="group">Outside the sections</div>`;
+    h += row('whole', 'Whole response', `<span class="count">${placed(D.whole).length}</span>`);
+    h += row('sending', 'Packaging and sending', `<span class="count">${placed(D.sending).length}</span>`);
+    h += row('left', 'Left out', `<span class="count">${placed(D.left).length}</span>`);
+  }
+  document.getElementById('nav').innerHTML = h;
+}
+
+const STATUS = ['Not started', 'Writing', 'In review', 'Done'];
+const GROUPS = [{ key: 'whole', no: '', title: 'Whole response', items: () => D.whole, note: 'Applies to every section' },
+  { key: 'sending', no: '', title: 'Packaging and sending', items: () => D.sending, note: 'For the proposal manager' },
+  { key: 'left', no: '', title: 'Left out', items: () => D.left, note: 'Rules of conduct, each with a reason', noOwner: true }];
+const ordered = xs => byHeading(xs).flatMap(([, g]) => [...g].sort((a, b) => b.gate - a.gate));
+function planRows() {
+  // Every row of the plan, sections first, then the groups outside them; the table, the CSV and the build share it.
+  const b = state.build, rows = [];
+  for (const p of shownParts()) rows.push({ sec: p, items: placed(ordered(p.items)), crit: placed(p.criteria), also: b ? [] : p.also });
+  if (!b || b.stage >= 2) for (const g of GROUPS) rows.push({ grp: g, items: placed(g.items()) });
+  return rows;
+}
+function rowMatches(i) {
+  const f = state.filter;
+  if (f.gate && !i.gate && i.list !== 'gate') return false;
+  if (f.q && !(i.label + ' ' + i.text + ' ' + (i.heading || '')).toLowerCase().includes(f.q.toLowerCase())) return false;
+  return true;
+}
+// The planning fields, one store each; bulk, chat and the row inputs all write through FIELDS.
+const FIELDS = { owner: ['Owner', 'owner'], reviewer: ['Reviewer', 'reviewer'], pages: ['Pages', 'budget'], due: ['Draft due', 'due'], status: ['Status', 'status'] };
+function setField(field, keys, value) {
+  const store = state[FIELDS[field][1]], prev = {};
+  for (const k of keys) { prev[k] = store[k]; store[k] = value; }
+  state.lastBulk = { field, value, prev };
+}
+function undoBulk() {
+  const lb = state.lastBulk; if (!lb) return 0;
+  const store = state[FIELDS[lb.field][1]];
+  for (const [k, v] of Object.entries(lb.prev)) store[k] = v;
+  state.lastBulk = null; return Object.keys(lb.prev).length;
+}
+const selfReview = k => state.reviewer[k] && state.reviewer[k] === state.owner[k];
+
+function buildStrip() {
+  const b = state.build, done = b.stage < 2 ? 0 : b.stage === 2 ? Math.floor(ALL * b.f) : ALL;
+  const line = [
+    `Reading the RFP and its attachments for what the buyer prescribes: the response format, page limits, forms to return, the scoring. <b>${b.found}</b> requirements and criteria found so far.`,
+    `Building the sections in the buyer's order: <b>${b.k} of ${P.length}</b> so far. A section can get its owner, reviewer, pages and date as soon as it appears; they are kept when the outline is made again.`,
+    `Placing every item in one section, or the whole response, packaging and sending, or left out: <b>${done} of ${ALL}</b> placed. Counts and "scored by" grow as items land.`,
+    `Checking the draft: every requirement in exactly one place, every criterion placed, sections the buyer's format does not name. A fix shows as a move; a choice only you can make goes to "Needs you".`][b.stage];
+  return `<div class="build"><div class="steps">${BUILD_STEPS.map((t, i) => `<span class="st ${i < b.stage ? 'done' : i === b.stage ? 'run' : ''}">${i + 1}. ${t}</span>`).join('<span class="sep">›</span>')}</div><div class="bline">${line}</div><div class="bar"><span style="width:${Math.round(((b.stage + (b.stage === 1 ? b.k / P.length : b.stage === 2 ? b.f : b.stage === 0 ? b.found / ALL : 0.5)) / 4) * 100)}%"></span></div></div>`;
+}
+
+function bulkBar() {
+  const n = state.sel.size; if (!n) return '';
+  const bf = state.bulkField;
+  const names = [...new Set([...Object.values(state.owner), ...Object.values(state.reviewer)].filter(Boolean))].sort();
+  const val = bf === 'status' ? `<select id="bVal">${STATUS.map(x => `<option>${x}</option>`).join('')}</select>`
+    : bf === 'due' ? `<input id="bVal" type="date">` : bf === 'pages' ? `<input id="bVal" inputmode="numeric" style="width:70px" placeholder="pages">`
+    : `<input id="bVal" list="people" placeholder="name, or empty to clear"><datalist id="people">${names.map(x => `<option value="${esc(x)}">`).join('')}</datalist>`;
+  return `<div class="bulk"><b>${n} section${n > 1 ? 's' : ''} selected</b><span>Set</span><select id="bField">${Object.entries(FIELDS).map(([k, [t]]) => `<option value="${k}" ${k === bf ? 'selected' : ''}>${t}</option>`).join('')}</select><span>to</span>${val}<button class="btn primary" id="bApply">Apply to ${n}</button><span class="grow"></span><button class="btn" data-sel="none">Clear selection</button></div>`;
+}
+
+function planView() {
+  const f = state.filter, b = state.build;
+  const owned = P.filter(p => state.owner[p.key]).length, dated = P.filter(p => state.due[p.key]).length, reviewed = P.filter(p => state.reviewer[p.key]).length;
+  const selfs = P.filter(p => selfReview(p.key)).length;
+  const counts = Object.fromEntries(STATUS.map(x => [x, P.filter(p => state.status[p.key] === x).length]));
+  const gates = P.reduce((a, p) => a + p.items.filter(i => i.gate).length, 0);
+  const bs = budgetSummary();
+  const names = [...new Set(Object.values(state.owner).filter(Boolean))].sort();
+  let h = `<h2>Plan</h2><p class="lede">The whole proposal outline in one table, in the buyer's order: every section, what scores it, every requirement it must answer, and who writes it, who reviews it, in how many pages, by when. Edit in the row, or tick several sections and set them together.</p>`;
+  if (b) h += buildStrip();
+  else h += `<div class="ready">
+    <span class="stat ${owned === P.length ? 'ok' : 'warn'}"><b>${owned}/${P.length}</b> owned</span>
+    <span class="stat ${reviewed === P.length ? 'ok' : 'warn'}"><b>${reviewed}/${P.length}</b> have a reviewer${selfs ? ` <span class="warn">· ${selfs} review their own</span>` : ''}</span>
+    <span class="stat ${dated === P.length ? 'ok' : 'warn'}"><b>${dated}/${P.length}</b> have a draft due date</span>
+    <span class="stat ${bs.fits ? 'ok' : 'bad'}"><b>${bs.total}</b> pages${bs.fits ? '' : ' · over the limit'}</span>
+    <span class="stat"><b>${D.totals.requirement.in_parts}</b> requirements, <b>${gates}</b> pass/fail</span>
+    <span class="stat note">${STATUS.map(x => `${x} ${counts[x]}`).join(' · ')} · bid due ${esc(D.due.value)}</span>
+  </div>`;
+  if (b) h += `<p class="note">Filters, bulk actions and the CSV come back when the check is done.</p>`;
+  else h += `<div class="toolbar">
+    <label>Owner <select id="fOwner"><option value="">Everyone</option><option value="-" ${f.owner === '-' ? 'selected' : ''}>No owner</option>${names.map(n => `<option ${f.owner === n ? 'selected' : ''}>${esc(n)}</option>`).join('')}</select></label>
+    <label><input type="checkbox" id="fGate" ${f.gate ? 'checked' : ''}> Pass/fail only</label>
+    <input id="fQ" type="search" placeholder="Find a requirement…" value="${esc(f.q)}">
+    <span class="note">Select:</span><button class="linkbtn" data-sel="all">all</button><button class="linkbtn" data-sel="noowner">no owner</button><button class="linkbtn" data-sel="noreviewer">no reviewer</button><button class="linkbtn" data-sel="notstarted">not started</button>
+    <span class="grow"></span>
+    <button class="btn" id="fRows">${f.sectionsOnly ? 'Show every requirement' : 'Sections only'}</button>
+    <button class="btn" id="csv">Download CSV</button>
+  </div>`;
+  if (!b) h += bulkBar();
+  if (!b && state.lastBulk && state.lastBulk.note) h += `<div class="did" style="margin-bottom:8px"><b>Changed</b> · ${state.lastBulk.note} <button class="linkbtn" id="undo">Undo</button></div>`;
+  const rows = planRows().filter(r => {
+    const key = r.sec ? r.sec.key : r.grp.key;
+    if (f.owner && !b && (r.grp || (f.owner === '-' ? state.owner[key] : state.owner[key] !== f.owner))) return false;
+    return true;
+  });
+  const visSec = rows.filter(r => r.sec).map(r => r.sec.key);
+  const allOn = visSec.length && visSec.every(k => state.sel.has(k));
+  h += `<table class="plan"><colgroup><col style="width:30px"><col style="width:46px"><col><col style="width:84px"><col style="width:52px"><col style="width:70px"><col style="width:54px"><col style="width:124px"><col style="width:124px"><col style="width:128px"><col style="width:106px"></colgroup>
+    <thead><tr><th>${b ? '' : `<input type="checkbox" id="selAll" ${allOn ? 'checked' : ''} aria-label="Select every section shown">`}</th><th>#</th><th>Section · requirement</th><th>Scored by</th><th>Req.</th><th>Page limit</th><th>Pages</th><th>Owner</th><th>Reviewer</th><th>Draft due</th><th>Status</th></tr></thead>`;
+  if (b && b.stage === 0) h += `<tbody><tr><td colspan="11" class="empty">Sections appear here as the agent finds them in the buyer's format.</td></tr></tbody>`;
+  for (const r of rows) {
+    const key = r.sec ? r.sec.key : r.grp.key;
+    const items = b ? r.items : r.items.filter(rowMatches);
+    if (!b && (f.q || f.gate) && !items.length) continue;
+    const open = !f.sectionsOnly && !state.closed[key];
+    const caret = `<button class="caret" data-toggle="${key}" aria-label="${open ? 'Hide' : 'Show'} requirements">${open ? '▾' : '▸'}</button>`;
+    const fresh = b && b.stage === 1 && r.sec && r.sec === P[b.k - 1];
+    h += `<tbody${fresh ? ' class="fresh"' : ''}>`;
+    if (r.sec) {
+      const p = r.sec;
+      const kind = `<span class="kind ${p.kind}">${KIND[p.kind] || p.kind}${p.checklist ? ' · checklist' : ''}</span>`;
+      const limit = p.limit ? esc(p.limit) : (state.limit && LIMIT_KEYS.includes(p.key) ? `shared ${LIMIT}p` : '<span class="note">none</span>');
+      const g = r.items.filter(i => i.gate).length;
+      const count = b && b.stage < 2 ? '<span class="note">…</span>' : `${r.items.length}${b && b.stage === 2 && r.items.length < p.items.length ? '<span class="note">+</span>' : ''}${g ? ` <span class="tag gate" title="pass/fail">${g}</span>` : ''}`;
+      const scored = b && b.stage < 2 ? '<span class="note">…</span>' : r.crit.length ? r.crit.map(c => lab(c.label)).join(' ') : '<span class="note">—</span>';
+      const rv = state.reviewer[p.key];
+      h += `<tr class="sec ${state.sel.has(p.key) ? 'picked' : ''}"><td>${b ? '' : `<input type="checkbox" data-pick="${p.key}" ${state.sel.has(p.key) ? 'checked' : ''} aria-label="Select section ${p.no}">`}</td><td class="n">${caret}${p.no}</td><td><button class="title" data-go="${p.key}">${esc(clean(p.title))}</button> ${kind}${p.proposed && (!b || b.stage >= 2) ? ' <span class="tag proposed">added</span>' : ''}</td>
+        <td>${scored}</td><td>${count}</td><td>${limit}</td>
+        <td class="budget"><input data-budget="${p.key}" inputmode="numeric" value="${esc(state.budget[p.key])}" placeholder="—" aria-label="Pages for section ${p.no}"></td>
+        <td><input data-owner="${p.key}" class="${state.owner[p.key] ? '' : 'unassigned'}" value="${esc(state.owner[p.key])}" placeholder="unassigned" aria-label="Owner of section ${p.no}"></td>
+        <td><input data-reviewer="${p.key}" class="${rv ? (selfReview(p.key) ? 'selfrev' : '') : 'unassigned'}" value="${esc(rv)}" placeholder="no reviewer" title="${selfReview(p.key) ? 'The owner reviews their own section' : ''}" aria-label="Reviewer of section ${p.no}"></td>
+        <td><input type="date" data-due="${p.key}" value="${esc(state.due[p.key])}" aria-label="Draft due for section ${p.no}"></td>
+        <td><select data-status="${p.key}" aria-label="Status of section ${p.no}">${STATUS.map(x => `<option ${state.status[p.key] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></td></tr>`;
+    } else {
+      const g = r.grp;
+      h += `<tr class="sec grp"><td></td><td class="n">${caret}</td><td><button class="title" data-view="${g.key}">${g.title}</button> <span class="note">${g.note}</span></td><td></td><td>${r.items.length}${b && b.stage === 2 ? '<span class="note">+</span>' : ''}</td><td></td><td></td>
+        <td>${g.noOwner ? '' : `<input data-owner="${g.key}" class="${state.owner[g.key] ? '' : 'unassigned'}" value="${esc(state.owner[g.key])}" placeholder="unassigned" aria-label="Owner of ${g.title}">`}</td><td></td><td></td><td></td></tr>`;
+    }
+    if (open) {
+      for (const i of items) {
+        const gate = i.gate || i.list === 'gate', crit = i.list === 'criterion';
+        h += `<tr class="req"><td></td><td></td><td colspan="4">${lab(i.label)} ${gate ? '<span class="tag gate">pass/fail</span> ' : ''}${crit ? '<span class="tag whole">criterion</span> ' : ''}${i.heading ? `<span class="note">· buyer's ${esc(i.heading)}</span>` : ''}<span class="clamp">${esc(i.text)}</span>${i.reason ? `<div class="note">${esc(i.reason)}</div>` : ''}</td><td colspan="5"></td></tr>`;
+      }
+      if (r.also && r.also.length && !f.q && !f.gate) h += `<tr class="req also"><td></td><td></td><td colspan="9"><span class="note">Also mention in one line:</span> ${r.also.map(a => `${lab(a.label)} <span class="note">(answered in ${byKey[a.main] ? byKey[a.main].no : a.main})</span>`).join(', ')}</td></tr>`;
+    }
+    h += `</tbody>`;
+  }
+  h += `</table>${b ? '' : `<div class="budgetline" id="budgetline">${bs.html}</div>`}`;
+  return h;
+}
+function downloadCsv() {
+  const q = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+  const lines = [['Section no', 'Section', 'Kind', 'Scored by', 'Page limit', 'Pages', 'Owner', 'Reviewer', 'Draft due', 'Status', 'Requirement', 'Pass/fail', "Buyer's words", "Buyer's heading"].map(q).join(',')];
+  for (const r of planRows()) {
+    const p = r.sec, key = p ? p.key : r.grp.key;
+    const head = p ? [p.no, clean(p.title), KIND[p.kind] || p.kind, p.criteria.map(c => c.label).join(' '), p.limit || '', state.budget[key], state.owner[key], state.reviewer[key], state.due[key], state.status[key]]
+      : ['', r.grp.title, '', '', '', '', state.owner[key] || '', '', '', ''];
+    for (const i of r.items) lines.push([...head, i.label, (i.gate || i.list === 'gate') ? 'yes' : '', i.text, i.heading || ''].map(q).join(','));
+    if (!r.items.length) lines.push([...head, '', '', '', ''].map(q).join(','));
+  }
+  const a = Object.assign(document.createElement('a'), { href: URL.createObjectURL(new Blob([lines.join('\n')], { type: 'text/csv' })), download: 'proposal-outline-plan.csv' });
+  a.click();
+}
+
+function header(p) {
+  const kind = `<span class="kind ${p.kind}">${KIND[p.kind] || p.kind}${p.checklist ? ' · checklist' : ''}</span>`;
+  let h = `<h2>${p.no}. ${esc(clean(p.title))}</h2><div>${kind}${p.proposed ? ' <span class="tag proposed">added: the buyer\'s format does not name it</span>' : ''}</div>`;
+  h += `<div class="meta">
+    <span><span class="k">Owner</span><input data-owner="${p.key}" value="${esc(state.owner[p.key])}" placeholder="unassigned"></span>
+    <span><span class="k">Reviewer</span><input data-reviewer="${p.key}" value="${esc(state.reviewer[p.key])}" placeholder="no reviewer"></span>
+    <span><span class="k">Pages</span><input class="small" data-budget="${p.key}" value="${esc(state.budget[p.key])}" placeholder="—"></span>
+    <span><span class="k">Draft due</span><input type="date" style="width:140px" data-due="${p.key}" value="${esc(state.due[p.key])}"></span>
+    <span><span class="k">Status</span><select data-status="${p.key}">${STATUS.map(x => `<option ${state.status[p.key] === x ? 'selected' : ''}>${x}</option>`).join('')}</select></span>
+    <span><span class="k">Page limit</span>${esc(p.limit || 'none given by the buyer')}</span>
+    ${p.returned_as.length ? `<span><span class="k">Returned as</span>${p.returned_as.map(esc).join(', ')}</span>` : ''}
+  </div>`;
+  if (p.buyer_words) h += `<div class="words"><span class="note">The buyer's words for it</span><br>${esc(p.buyer_words.length > 400 ? p.buyer_words.slice(0, 400) + '…' : p.buyer_words)}</div>`;
+  return h;
+}
+
+function itemRow(i, where = '') {
+  const tags = i.gate ? '<span class="tag gate">pass/fail</span> ' : '';
+  return `<div class="item">${lab(i.label)}<span class="txt">${tags}${esc(i.text)}</span>${where ? `<span class="where">${where}</span>` : ''}</div>`;
+}
+
+function byHeading(xs) {
+  const groups = new Map();
+  for (const i of xs) { const h = i.heading || "No heading"; if (!groups.has(h)) groups.set(h, []); groups.get(h).push(i); }
+  const num = h => (h.match(/^[\d.]+/) || ['999'])[0].split('.').filter(Boolean).map(Number);
+  return [...groups.entries()].sort((a, b) => { const x = num(a[0]), y = num(b[0]); for (let k = 0; k < Math.max(x.length, y.length); k++) { const d = (x[k] ?? -1) - (y[k] ?? -1); if (d) return d; } return 0; });
+}
+function sectionView(p) {
+  let h = header(p);
+  if (p.checklist) {
+    h += `<h3>Fill in or attach <span class="count">${p.items.length}</span></h3>`;
+    h += p.items.length ? `<div class="list">${p.items.map(i => `<div class="check"><span class="box"></span>${lab(i.label)}<span class="txt">${esc(i.text)}</span></div>`).join('')}</div>` : `<p class="note">Nothing is asked of it directly.</p>`;
+    if (p.also.length) h += `<h3>Also mentioned here <span class="count">${p.also.length}</span></h3><div class="list">${p.also.map(a => itemRow(a, 'answered in ' + placeLink(a.main))).join('')}</div>`;
+    h += factsBlock(p);
+    return h + pager(p);
+  }
+  h += `<h3>Scored by <span class="count">${p.criteria.length}</span></h3>`;
+  h += p.criteria.length ? `<div class="list">${p.criteria.map(c => itemRow(c)).join('')}</div>` : `<p class="note">No criterion scores this section on its own. ${D.whole.filter(x => x.list === 'criterion').length} criteria score the whole response (<button class="lab" data-view="whole">see Whole response</button>).</p>`;
+  h += `<h3>Requirements answered here <span class="count">${p.items.length}</span></h3>`;
+  if (p.items.length) {
+    const groups = byHeading(p.items);
+    h += groups.length > 1 ? `<p class="note">Grouped by where the buyer asks for each one. These are the buyer's headings, not headings for the response.</p>` : '';
+    for (const [hd, xs] of groups) {
+      if (groups.length > 1) h += `<div class="sub"><span class="note">Buyer's</span> ${esc(hd)} <span class="note">${xs.length}</span></div>`;
+      h += `<div class="list">${[...xs].sort((a, b) => b.gate - a.gate).map(i => itemRow(i)).join('')}</div>`;
+    }
+  } else h += `<p class="note">None answered in full here.</p>`;
+  if (p.also.length) h += `<h3>Also mentioned here <span class="count">${p.also.length}</span></h3><p class="note">Answered in full in another section; mention it here in one line.</p><div class="list">${p.also.map(a => itemRow(a, 'answered in ' + placeLink(a.main))).join('')}</div>`;
+  h += factsBlock(p);
+  return h + pager(p);
+}
+function factsBlock(p) {
+  if (!p.facts.length) return '';
+  return `<h3>Checked <span class="count">${p.facts.length}</span></h3><ul class="gaps">${p.facts.map(f => `<li>${esc(f)}</li>`).join('')}</ul><p class="note">Facts the app checks itself, no model. Open conflicts on these requirements would be listed here with a link to the Conflicts page (not in the mock).</p>`;
+}
+
+function pager(p) {
+  const i = P.indexOf(p), a = P[i - 1], b = P[i + 1];
+  const btn = (x, next) => x ? `<button data-go="${x.key}"><small>${next ? 'Next →' : '← Previous'}</small>${x.no}. ${esc(clean(x.title))}</button>` : '<span></span>';
+  return `<div class="pager">${btn(a, false)}${btn(b, true)}</div>`;
+}
+
+function listView(title, lede, xs, showReason) {
+  return `<h2>${title}</h2><p class="lede">${lede}</p><div class="list">${xs.map(i => `<div class="item">${lab(i.label)}<span class="txt">${esc(i.text)}${showReason && i.reason ? `<br><span class="note">${esc(i.reason)}</span>` : ''}</span></div>`).join('')}</div>`;
+}
+
+function needsView() {
+  let h = `<h2>Needs you</h2><p class="lede">What blocks handing the outline out.</p><h3>Open questions <span class="count">${state.answered ? 0 : D.questions.length}</span></h3>`;
+  for (const q of (state.answered ? [] : D.questions)) h += `<div class="q"><b>${esc(q.question)}</b><div class="note" style="margin-top:4px">${esc(q.found)}</div><div class="opts">${q.options.map(o => `<button class="btn">${esc(o)}</button>`).join('')}<button class="btn">None of these</button></div></div>`;
+  const unowned = P.filter(p => !state.owner[p.key]);
+  h += `<h3>Sections with no owner <span class="count">${unowned.length}</span></h3><div class="list">${unowned.map(p => `<div class="item"><span class="txt">${placeLink(p.key)}</span></div>`).join('') || '<div class="item">None</div>'}</div>`;
+  h += `<h3>Left out <span class="count">${D.left.length}</span></h3><p class="note">Rules of conduct during the bid, left out with a reason. Bring one back if a writer must answer it.</p>`;
+  h += `<div class="list">${D.left.map(i => `<div class="item">${lab(i.label)}<span class="txt">${esc(i.text)}<br><span class="note">${esc(i.reason)}</span></span></div>`).join('')}</div>`;
+  return h;
+}
+
+function summaryView() {
+  const t = D.totals, r = t.requirement, c = t.criterion, g = t.gate;
+  const line = (name, x, parts) => `<tr><td>${name}</td><td>${x.total}</td>${parts.map(k => `<td>${x[k] || 0}</td>`).join('')}</tr>`;
+  const cols = ['in_parts', 'whole', 'sending', 'left_out', 'no_response', 'not_criteria', 'not_placed'];
+  return `<h2>Summary</h2><p class="lede">Where every item went. Unchanged from today's page (shown here as a table).</p>
+    <table><thead><tr><th></th><th>Total</th><th>In sections</th><th>Whole response</th><th>Sending</th><th>Left out</th><th>No response</th><th>Not a criterion</th><th>Not placed</th></tr></thead>
+    <tbody>${line('Requirements', r, cols)}${line('Pass/fail conditions', g, cols)}${line('Evaluation criteria', c, cols)}</tbody></table>`;
+}
+
+function render() {
+  nav();
+  const v = state.view;
+  const el = document.getElementById('view');
+  el.innerHTML = v === 'plan' ? planView() : v === 'needs' ? needsView() : v === 'summary' ? summaryView()
+    : v === 'instr' ? `<h2>Your instructions</h2><p class="lede">Unchanged from today's page: the customer's changes in words, each with what became of it.</p><p class="note">No instructions on this outline.</p>`
+    : v === 'whole' ? listView('Whole response', 'Requirements and criteria that apply to the whole response, not to one section.', D.whole)
+    : v === 'sending' ? listView('Packaging and sending', `For the proposal manager, not a section. Due: ${esc(D.due.value)} (${esc(D.due.doc)}).`, D.sending, true)
+    : v === 'left' ? listView('Left out', 'Rules of conduct during the bid, each with the reason.', D.left, true)
+    : sectionView(byKey[v]);
+  document.getElementById('view').classList.toggle('wide', v === 'plan');
+  document.getElementById('layout').classList.toggle('plan', v === 'plan');
+  document.querySelector('main').scrollTop = 0;
+  chatCtx();
+}
+
+function openDrawer(label) {
+  const i = ITEMS[label]; if (!i) return;
+  const d = document.getElementById('drawer');
+  const mentioned = P.filter(p => p.also.some(a => a.label === label));
+  const scores = P.filter(p => p.criteria.some(c => c.label === label));
+  d.innerHTML = `<button class="x" aria-label="Close">×</button><h3 style="margin-top:0">${esc(label)}</h3><p>${esc(i.text)}</p><dl>
+    ${i.heading ? `<dt>Where the buyer asks for it</dt><dd>${esc(i.heading)}</dd>` : ''}
+    ${i.crit ? `<dt>Scores</dt><dd>${scores.length ? scores.map(p => placeLink(p.key)).join(', ') : 'the whole response'}</dd>` : ''}
+    ${!i.crit && i.main ? `<dt>Answered in full in</dt><dd>${placeLink(i.main)}</dd>` : ''}
+    ${mentioned.length ? `<dt>Also mentioned in</dt><dd>${mentioned.map(p => placeLink(p.key)).join(', ')}</dd>` : ''}
+  </dl><p class="note" style="margin-top:20px">Today's drawer also shows the reason it sits there, conflicts, facts and "ask about it". Unchanged; left out of the mock.</p>`;
+  d.classList.add('open');
+}
+
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-item],[data-go],[data-view],.x');
+  if (!t || e.target.closest('input,select')) return;
+  if (t.classList.contains('x')) { document.getElementById('drawer').classList.remove('open'); return; }
+  if (t.dataset.item) { openDrawer(t.dataset.item); return; }
+  document.getElementById('drawer').classList.remove('open');
+  state.view = t.dataset.go || t.dataset.view; render();
+});
+document.addEventListener('input', e => {
+  const t = e.target;
+  if (t.dataset.owner) { state.owner[t.dataset.owner] = t.value.trim(); t.classList.toggle('unassigned', !t.value.trim()); nav(); }
+  if (t.dataset.reviewer) { state.reviewer[t.dataset.reviewer] = t.value.trim(); t.classList.toggle('unassigned', !t.value.trim()); }
+  if (t.dataset.budget) { state.budget[t.dataset.budget] = t.value.replace(/[^0-9]/g, ''); const bl = document.getElementById('budgetline'); if (bl) bl.innerHTML = budgetSummary().html; }
+});
+document.addEventListener('change', e => {
+  const t = e.target, d = t.dataset;
+  if (d.due) state.due[d.due] = t.value;
+  if (d.status) state.status[d.status] = t.value;
+  if (t.id === 'fOwner') state.filter.owner = t.value;
+  if (t.id === 'fGate') state.filter.gate = t.checked;
+  if (d.pick) { state.sel[t.checked ? 'add' : 'delete'](d.pick); }
+  if (t.id === 'selAll') { const keys = [...document.querySelectorAll('[data-pick]')].map(x => x.dataset.pick); for (const k of keys) state.sel[t.checked ? 'add' : 'delete'](k); }
+  if (t.id === 'bField') state.bulkField = t.value;
+  if (d.owner || d.reviewer || d.budget || d.due || d.status || d.pick || t.id === 'selAll' || t.id === 'bField' || t.id === 'fOwner' || t.id === 'fGate') render();
+});
+document.addEventListener('input', e => { if (e.target.id === 'fQ') { state.filter.q = e.target.value; render(); const q = document.getElementById('fQ'); q.focus(); q.setSelectionRange(q.value.length, q.value.length); } });
+document.addEventListener('click', e => {
+  const t = e.target;
+  if (t.dataset.toggle) { state.closed[t.dataset.toggle] = !state.closed[t.dataset.toggle]; render(); }
+  if (t.id === 'fRows') { state.filter.sectionsOnly = !state.filter.sectionsOnly; render(); }
+  if (t.id === 'csv') downloadCsv();
+  if (t.dataset.sel) {
+    const pick = { all: () => true, none: () => false, noowner: p => !state.owner[p.key], noreviewer: p => !state.reviewer[p.key], notstarted: p => state.status[p.key] === 'Not started' }[t.dataset.sel];
+    state.sel = new Set(P.filter(pick).map(p => p.key)); render();
+  }
+  if (t.id === 'bApply') {
+    const raw = document.getElementById('bVal').value.trim(), field = state.bulkField, keys = [...state.sel];
+    const v = field === 'pages' ? raw.replace(/[^0-9]/g, '') : raw;
+    setField(field, keys, v);
+    state.lastBulk.note = `${FIELDS[field][0].toLowerCase()} ${v ? `set to <b>${esc(v)}</b>` : 'cleared'} on sections ${keys.map(k => byKey[k].no).sort((a, b) => a - b).join(', ')}.`;
+    state.sel = new Set(); render();
+  }
+  if (t.id === 'undo') { undoBulk(); render(); }
+});
+document.addEventListener('click', e => { const t = e.target.closest('[data-freeze]'); if (t) freeze(t.dataset.freeze); });
+document.getElementById('limitToggle').addEventListener('change', e => { state.limit = e.target.checked; render(); });
+document.addEventListener('keydown', e => { if (e.key === 'Escape') document.getElementById('drawer').classList.remove('open'); });
+
+// ---------- The chat ----------
+const byNo = Object.fromEntries(P.map(p => [p.no, p]));
+const msgs = () => document.getElementById('msgs');
+const scrollChat = () => { msgs().scrollTop = msgs().scrollHeight; };
+function you(t) { msgs().insertAdjacentHTML('beforeend', `<div class="msg you">${esc(t)}</div>`); scrollChat(); }
+function bot(h) { msgs().insertAdjacentHTML('beforeend', `<div class="msg bot">${h}</div>`); scrollChat(); }
+function chatCtx() {
+  const v = state.view, p = byKey[v];
+  document.getElementById('chatCtx').textContent = p ? `On screen: section ${p.no}, ${clean(p.title)}. "This section" means it.` : 'On screen: the proposal outline.';
+}
+function card() {
+  const owned = P.filter(p => state.owner[p.key]).length;
+  const rows = P.map(p => `<tr><td class="n">${p.no}</td><td>${esc(clean(p.title))}${p.checklist ? ' <span class="kind form">checklist</span>' : ''}</td><td>${p.items.length}</td><td>${state.owner[p.key] ? esc(state.owner[p.key]) : '<span class="warn">—</span>'}</td></tr>`).join('');
+  const q = state.answered ? '' : D.questions.map(q => `<div class="q"><b>${esc(q.question)}</b><div class="opts">${q.options.map((o, i) => `<button class="btn" data-opt="${i}">${esc(o)}</button>`).join('')}<button class="btn" data-opt="none">None of these</button></div></div>`).join('');
+  return `<div class="ocard"><div class="oh"><b>Proposal outline · ${P.length} sections</b><span class="note">${D.totals.requirement.in_parts} requirements placed in sections · ${D.whole.length} for the whole response · ${D.sending.length} packaging and sending · ${D.left.length} left out · ${owned}/${P.length} sections owned</span></div>
+    <table><thead><tr><th>#</th><th>Section</th><th>Req.</th><th>Owner</th></tr></thead><tbody>${rows}</tbody></table>${q}
+    <div class="of"><button class="btn" data-view="plan">Open the plan</button><button class="btn">Download</button></div></div>`;
+}
+let buildTimer = null;
+function chatProgress(el, stage) { el.innerHTML = BUILD_STEPS.map((t, i) => i < stage ? `<div class="prog done">${t}</div>` : i === stage ? `<div class="prog run">${t}…</div>` : '').join(''); scrollChat(); }
+function chatReady(el) { el.innerHTML = BUILD_STEPS.map(t => `<div class="prog done">${t}</div>`).join('') + `<p style="margin-top:8px">The proposal outline is ready: ${P.length} sections in the buyer's order. One question needs you, and ${P.length - P.filter(p => state.owner[p.key]).length} sections have no owner yet.</p>` + card(); scrollChat(); }
+const SNAP = { 0: () => ({ stage: 0, k: 0, f: 0, found: Math.round(ALL * 0.4) }), 1: () => ({ stage: 1, k: 7, f: 0, found: ALL }), 2: () => ({ stage: 2, k: P.length, f: 0.45, found: ALL }), 3: () => ({ stage: 3, k: P.length, f: 1, found: ALL }) };
+function makeOutline(animate) {
+  clearTimeout(buildTimer);
+  you('Make the proposal outline');
+  const id = 'p' + Math.random().toString(36).slice(2, 7);
+  bot(`<div id="${id}"></div>`);
+  const el = document.getElementById(id);
+  if (!animate) return chatReady(el);
+  const seq = [];
+  for (let i = 1; i <= 6; i++) seq.push({ stage: 0, k: 0, f: 0, found: Math.round(ALL * i / 6) });
+  for (let k = 1; k <= P.length; k++) seq.push({ stage: 1, k, f: 0, found: ALL });
+  for (let i = 1; i <= 12; i++) seq.push({ stage: 2, k: P.length, f: i / 12, found: ALL });
+  for (let i = 0; i < 4; i++) seq.push({ stage: 3, k: P.length, f: 1, found: ALL });
+  state.view = 'plan'; state.sel = new Set(); state.lastBulk = null;
+  let n = 0;
+  const tick = () => {
+    if (n >= seq.length) { state.build = null; render(); chatReady(el); return; }
+    state.build = seq[n++]; render(); chatProgress(el, state.build.stage);
+    buildTimer = setTimeout(tick, state.build.stage === 1 ? 260 : state.build.stage === 3 ? 600 : 380);
+  };
+  tick();
+}
+function freeze(which) {
+  clearTimeout(buildTimer);
+  if (which === 'play') { toggleChat(true); return makeOutline(true); }
+  state.view = 'plan'; state.sel = new Set();
+  state.build = which === 'done' ? null : SNAP[which]();
+  render();
+}
+function applyChat(ps, fields) {
+  const parts = [];
+  for (const [field, v] of Object.entries(fields)) if (v) { setField(field, ps.map(p => p.key), v); parts.push(`${FIELDS[field][0].toLowerCase()} <b>${esc(v)}</b>`); }
+  state.lastBulk.note = `${parts.join(', ')} on section${ps.length > 1 ? 's' : ''} ${ps.map(p => p.no).join(', ')}.`;
+  render();
+  const self = ps.filter(p => selfReview(p.key));
+  bot(`<div class="did"><b>Changed</b> · ${ps.length > 1 ? `${ps.length} sections (${ps.map(p => p.no).join(', ')})` : `section ${ps[0].no}, ${esc(clean(ps[0].title))}`}: ${parts.join(', ')}.</div>${self.length ? `<p class="warn" style="margin:4px 0 0;font-size:13px">Section ${self.map(p => p.no).join(', ')} now has the same person as owner and reviewer.</p>` : ''}<p class="note" style="margin-top:4px">Set straight away by code, no model call, kept when the outline is made again. Say "undo" to put it back.</p>`);
+}
+function sectionList(t) {
+  const m = t.match(/sections?\s+((?:\d+\s*(?:[-–]\s*\d+)?\s*(?:,|and|&)?\s*)+)/i); if (!m) return [];
+  const out = [];
+  for (const bit of m[1].split(/,|and|&/)) { const [a, b2] = bit.split(/[-–]/).map(x => parseInt(x)); if (isNaN(a)) continue; for (let n = a; n <= (isNaN(b2) ? a : b2); n++) if (byNo[n]) out.push(byNo[n]); }
+  return out;
+}
+function reply(text) {
+  const t = text.trim(); if (!t) return;
+  you(t);
+  const cur = byKey[state.view];
+  const list = sectionList(t);
+  const p = list[0] || (/this section|it\b/i.test(t) ? cur : null);
+  const ps = list.length ? list : p ? [p] : [];
+  const rev = (t.match(/(?:[Mm]ake|[Ss]et)\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)\s+(?:as\s+)?(?:the\s+)?reviewer/) || [])[1];
+  const who = rev ? '' : (t.match(/\bto\s+([A-Z][a-z]+(?:\s+[A-Z][a-z]+)?)/) || [])[1];
+  const pages = (t.match(/(\d+)\s*pages?/i) || [])[1];
+  const MONTHS = ['jan','feb','mar','apr','may','jun','jul','aug','sep','oct','nov','dec'];
+  const dm = t.match(/due\s+(?:on\s+|by\s+)?(\d{1,2})\s+([a-z]{3})/i);
+  const due = dm && MONTHS.includes(dm[2].toLowerCase()) ? `${D.due.value.slice(0, 4)}-${String(MONTHS.indexOf(dm[2].toLowerCase()) + 1).padStart(2, '0')}-${dm[1].padStart(2, '0')}` : '';
+  if (/key message|win theme|theme|proof|graphic|what should (we|our)|how should we (write|say)/i.test(t)) {
+    const s = p || cur;
+    return setTimeout(() => bot(`<div class="bound">That's the <b>content outline</b>: our key message, points, proof and graphics. The writer makes it after kickoff. The proposal outline only says where each requirement goes and what scores each section; it doesn't plan what to write.</div>${s ? `<p class="note" style="margin-top:6px"><button class="lab" data-go="${s.key}">Open section ${s.no}</button> to see what it must answer.</p>` : ''}`), 500);
+  }
+  if (/lead with|stress|emphasi|open with|focus on/i.test(t)) {
+    return setTimeout(() => bot(`<div class="bound">That's an instruction for how a section is written, so it belongs to the <b>content outline</b>, which the writer makes after kickoff. The proposal outline doesn't keep it, and nothing changed.</div>`), 500);
+  }
+  if (/^undo\b/i.test(t)) { const n = undoBulk(); render(); return setTimeout(() => bot(n ? `<div class="did"><b>Undone</b> · ${n} section${n > 1 ? 's' : ''} put back.</div>` : '<p class="note">Nothing to undo.</p>'), 300); }
+  if (ps.length && (who || rev || pages || due)) return setTimeout(() => applyChat(ps, { owner: who, reviewer: rev, pages, due }), 400);
+  if (/no owner|no reviewer|unassigned|who owns|who has/i.test(t)) {
+    const un = P.filter(x => !state.owner[x.key]);
+    const by = {}; for (const x of P) if (state.owner[x.key]) (by[state.owner[x.key]] ||= []).push(x.no);
+    const nr = P.filter(x => !state.reviewer[x.key]);
+    return setTimeout(() => bot(`<p>${un.length ? `${un.length} sections have no owner: ${un.map(x => `<button class="lab" data-go="${x.key}">${x.no} ${esc(clean(x.title))}</button>`).join(', ')}.` : 'Every section has an owner.'} ${nr.length} have no reviewer: ${nr.map(x => x.no).join(', ')}.</p><p class="note">${Object.entries(by).map(([n, xs]) => `${esc(n)}: ${xs.join(', ')}`).join(' · ')}</p>`), 400);
+  }
+  if (/move\s+([RCG]\d+)/i.test(t)) {
+    const l = t.match(/([RCG]\d+)/i)[1].toUpperCase();
+    return setTimeout(() => bot(`<div class="did"><b>Moved</b> · ${lab(l)} is now answered in full in ${p ? `section ${p.no}, ${esc(clean(p.title))}` : 'the section you named'}; its old section mentions it in one line.</div><p class="note" style="margin-top:4px">Today's change-in-words flow, unchanged (the mock does not move it on the page).</p>`), 500);
+  }
+  if (/make|build|redo/i.test(t) && /outline/i.test(t)) { msgs().lastChild.remove(); return makeOutline(true); }
+  setTimeout(() => bot(`<p class="note">The mock only understands the suggestions below, plus "give sections 1-4 to Name", "make Name reviewer of sections 3, 5", "N pages for section N", "section N draft due 3 Jun", "undo", "move R12 to section N", "what should our key message be", and "lead with …".</p>`), 300);
+}
+const CHIPS = ['Make the proposal outline', 'Give sections 11-13 to Morgan Reid', 'Make Jordan Lee reviewer of sections 3, 6, 10', 'Section 6 draft due 30 May', 'Undo', 'Who still has no owner?', 'What should our key message be for section 5?', 'In pricing, lead with the 12-month total'];
+document.getElementById('chips').innerHTML = CHIPS.map(c => `<button data-chip="${esc(c)}">${esc(c)}</button>`).join('');
+document.getElementById('chips').addEventListener('click', e => { const c = e.target.closest('[data-chip]'); if (!c) return; if (c.dataset.chip === 'Make the proposal outline') makeOutline(true); else reply(c.dataset.chip); });
+document.getElementById('send').addEventListener('click', () => { const a = document.getElementById('ask'); reply(a.value); a.value = ''; });
+document.getElementById('ask').addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); document.getElementById('send').click(); } });
+document.getElementById('msgs').addEventListener('click', e => {
+  const o = e.target.closest('[data-opt]'); if (!o) return;
+  if (o.dataset.opt === 'none') { document.getElementById('ask').focus(); return; }
+  const q = D.questions[0]; you(q.options[+o.dataset.opt]); state.answered = true; render();
+  setTimeout(() => bot(+o.dataset.opt === 0 ? `<div class="did"><b>Changed</b> · merged section 11 into section 10, Workforce Diversity Questionnaire: its 5 items now sit there.</div><p class="note" style="margin-top:4px">Applied by code, no model call. The mock leaves the page as it was.</p>` : `<div class="did"><b>Closed</b> · both kept as separate sections. Nothing changed.</div>`), 400);
+});
+const toggleChat = on => { document.getElementById('layout').classList.toggle('chat', on); document.getElementById('drawer').classList.toggle('withchat', on); };
+document.getElementById('chatToggle').addEventListener('click', () => toggleChat(!document.getElementById('layout').classList.contains('chat')));
+document.getElementById('chatClose').addEventListener('click', () => toggleChat(false));
+
+makeOutline(false);
+
+document.getElementById('subline').textContent = `Durham ERP bid · made ${D.created.slice(0, 10)} · ${P.length} sections · due ${D.due.value}`;
+render();
+</script>
+</body>
+</html>
