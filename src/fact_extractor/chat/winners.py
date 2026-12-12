@@ -17,6 +17,7 @@ import json
 import re
 from collections.abc import AsyncIterator, Sequence
 
+from ..domain.ids import FACT_ID
 from ..domain.records import Rec, rec_list, strs, text
 from ..domain.types import Json
 from ..llm import ChatMessage, ToolCall
@@ -29,7 +30,7 @@ from .toolrun import run_logged
 MAX_PAIRS = 3
 MAX_QUESTIONS = 4
 CALL_ID = "winners"
-_FACT_ID = re.compile(r"\bf_[0-9a-f]{10}\b")
+_FACT_ID = re.compile(rf"\b{FACT_ID}\b")
 
 WINNERS_SYSTEM = load("fact_extractor.chat", "prompts/winners-system.md")
 

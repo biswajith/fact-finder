@@ -26,6 +26,7 @@ from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from typing import Protocol
 
+from ..domain.ids import FACT_ID_LOOSE
 from ..domain.jsontext import braced_json
 from ..domain.records import Rec, flag, recs, strs, text
 from ..domain.types import Json
@@ -291,7 +292,7 @@ def update_steps(steps: list[Step], done: Sequence[int] | None, revise: Sequence
     return steps
 
 
-_FACT_ID = re.compile(r"f_[0-9A-Za-z]+")
+_FACT_ID = re.compile(FACT_ID_LOOSE)
 _CONFLICT_REF = re.compile(r"\[\s*([a-z]:[0-9A-Za-z_]+)\s*\]")  # a conflict named as the tools give it: [d:0123456789], [q:f_0123456789]
 
 

@@ -10,6 +10,12 @@ from collections.abc import Iterable
 from .types import BidId, ConflictId, DocId, FactId, GroupId, PairId, RelationId, UnitId
 
 
+# What a fact ID looks like in text: `f_` for a fact read from a document (a digest, above), `u_` for one the team added (the ledger's
+# `entries.new_id("u_", 10)`), then 10 lowercase hex digits. FACT_ID_LOOSE also takes a mistyped one, so a check can say it is unknown.
+FACT_ID = r"[fu]_[0-9a-f]{10}"
+FACT_ID_LOOSE = r"[fu]_[0-9A-Za-z]+"
+
+
 def _digest(text: str) -> str:
     return hashlib.sha1(text.encode()).hexdigest()[:10]
 

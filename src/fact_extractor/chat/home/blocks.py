@@ -10,11 +10,12 @@ import re
 from collections.abc import Collection, Mapping
 from dataclasses import dataclass
 
+from ...domain.ids import FACT_ID_LOOSE
 from .outputs import KINDS
 
 _MARK = re.compile(r"(\[\[[a-z]+:[^\[\]\n]*\]\])")
 _PARTS = re.compile(r"\[\[([a-z]+):([^\[\]\n]*)\]\]")
-_CITE = re.compile(r"[ \t]?(?<!\[)\[([A-Za-z0-9_-]+)/([fu]_[A-Za-z0-9]+)\](?!\])")
+_CITE = re.compile(rf"[ \t]?(?<!\[)\[([A-Za-z0-9_-]+)/({FACT_ID_LOOSE})\](?!\])")
 
 
 Outputs = Mapping[str, Mapping[str, Collection[str]]]  # bid -> kind (chart, calendar, table, summary) -> stored IDs

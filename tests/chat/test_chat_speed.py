@@ -8,7 +8,7 @@ from chatkit import ScriptedChat, call, events_of, planning, run_chat, summaries
 from ledger_kit import make_ledger
 
 from fact_extractor.chat.ctx import Proposal
-from fact_extractor.chat.fastpath import answers_now, read_in_full
+from fact_extractor.chat.fastpath import answers_now, carried_ids, read_in_full
 from fact_extractor.settings import Settings
 
 COMPOSE = Settings(compose_effort="low")  # a compose step, no breakdown
@@ -41,6 +41,13 @@ def test_every_check_must_hold_to_answer_at_once():
         assert not answers_now(wrong, READ, composing=True), wrong
     assert not answers_now(ONE, READ, composing=False)  # no compose step
     assert not answers_now(Proposal(steps=["Answer"], answer_only=True), [], composing=True)  # nothing was read
+
+
+def test_a_fact_the_team_added_counts_in_the_fast_path_like_one_read_from_a_document():
+    read = [tool({"facts": [{"fact_id": "u_00000000a1", "text": "Late questions are accepted"}]})]
+    assert answers_now(Proposal(steps=["Answer from [u_00000000a1]"], answer_only=True), read, composing=True)
+    assert not answers_now(Proposal(steps=["Answer from [u_00000000b2]"], answer_only=True), read, composing=True)  # never read in full
+    assert carried_ids([*READ, *read], ["Settled by [u_00000000a1]"]) == ["u_00000000a1", "f_0000000001", "f_0000000002"]
 
 
 def _plan(ids, **extra):

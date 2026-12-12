@@ -421,6 +421,16 @@ def test_step_id_problems():
     assert many == [f"step 1 names 5 facts; name at most {PP.MAX_STEP_IDS} and put the rest in findings"]
 
 
+def test_a_fact_the_team_added_is_a_fact_id_in_a_step():
+    known = {"f_d1", "u_0123456789"}
+    assert P.step_id_problems(["Check [f_d1] and [u_0123456789]"], known) == []
+    assert "u_zz9, which no tool returned" in P.step_id_problems(["Check [u_zz9]"], known)[0]
+    assert "[f_d1, u_0123456789]" in P.step_id_problems(["Check [f_d1, u_0123456789]"], known)[0]
+    last = f"u_000000000{PP.MAX_STEP_IDS}"
+    steps, moved = P.trim_step_ids(["Read " + " ".join(f"[u_000000000{i}]" for i in range(PP.MAX_STEP_IDS + 1))])
+    assert moved == [last] and last not in steps[0]  # counted like any other fact, and the extra one handed back
+
+
 def test_a_step_naming_too_many_facts_keeps_the_first_ones_and_hands_back_the_rest():
     steps, moved = P.trim_step_ids([
         "Explain it from [f_a1] and its controls [f_a2], [f_a3], [f_a4], [f_a5] and [f_a6].",

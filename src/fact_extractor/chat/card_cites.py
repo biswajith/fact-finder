@@ -16,6 +16,7 @@ import re
 from collections.abc import Mapping
 from dataclasses import dataclass
 
+from ..domain.ids import FACT_ID_LOOSE
 from ..domain.records import Rec, recs, strs, text
 from ..store.layout import BidPaths
 from ..summaries.check import sources_of
@@ -29,9 +30,8 @@ UNCHECKED_CLIP = 200  # characters of an unchecked line kept
 
 _BLOCK = re.compile(r"^[ \t]*\[\[(source|timeline|summary|chart|calendar|table):([^\[\]\n]*)\]\][ \t]*$")
 _OTHER_BLOCK = re.compile(r"^[ \t]*\[\[[a-z]+:[^\[\]\n]*\]\][ \t]*$")
-_ID = r"[fu]_[0-9A-Za-z]+"  # a fact ID: `f_` for one read from a document, `u_` for one the team added
-_FACT_ID = re.compile(_ID)
-_BRACKETED = re.compile(rf"\[\s*{_ID}(?:\s*[,;]\s*{_ID})*\s*\]")
+_FACT_ID = re.compile(FACT_ID_LOOSE)
+_BRACKETED = re.compile(rf"\[\s*{FACT_ID_LOOSE}(?:\s*[,;]\s*{FACT_ID_LOOSE})*\s*\]")
 _LEADER = re.compile(r"^\s*(?:[-*+]|\d+[.)])\s+")  # a list marker is not a figure
 _RULE = re.compile(r"^[\s|:-]+$")  # a Markdown table's separator row
 

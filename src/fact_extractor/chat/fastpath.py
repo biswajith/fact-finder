@@ -20,13 +20,14 @@ import json
 import re
 from collections.abc import Iterator, Sequence
 
+from ..domain.ids import FACT_ID, FACT_ID_LOOSE
 from ..domain.records import Rec, recs
 from ..domain.types import Json
 from ..llm import ChatMessage
 from .ctx import Proposal
 
-_FACT_ID = re.compile(r"\bf_[0-9a-f]{10}\b")
-_NAMED_ID = re.compile(r"\bf_[0-9A-Za-z]+\b")
+_FACT_ID = re.compile(rf"\b{FACT_ID}\b")
+_NAMED_ID = re.compile(rf"\b{FACT_ID_LOOSE}\b")
 CARRY_MAX = 40  # facts handed over to the next message: a dates turn on a test bid read about 40
 
 

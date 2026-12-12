@@ -78,9 +78,12 @@ Owed to the owner:
   could say an unknown key refuses the call (1.9); item 11 as before.
 - Part G is unmeasured: the 0.3 threshold and the wording have not been run on a model. A card answered "no" for a new
   fact shows nothing on the page (the answer is in `cards/_new_facts.jsonl`).
-- Fixed 2026-12-11: a card's answer can now cite a fact the team added (`u_`; `card_cites.py`). Left: `[u_...]` in a plan
-  step is not checked or counted (`plan.py`), the fast path ignores it (`fastpath.py`), and `[q:u_...]` is not cleaned
-  (`faults.py`).
+- Fixed 2026-12-11: a fact ID is `f_` (read from a document) or `u_` (added by the team) everywhere in text: a card can
+  cite a team-added fact (`card_cites.py`), and a plan step may name one (`plan.py`), the fast path and winner pairs
+  take one (`fastpath.py`, `winners.py`); one definition in `domain/ids.py`. `[q:...]` stays `f_` (a `q:` conflict is
+  only made for a document's contradiction fact). Tests now run a chat edit, delete, value change, restore and add
+  through to the card (`tests/chat/test_chat_reaches_cards.py`). Still open, for the owner: see the chat-to-card gaps
+  reported 2026-12-11 (a note edit, a raised conflict, a failed or stopped tool after its write, the offline decision call).
 - The Matrix page does not show the "still being read" refusal a draft now gets (1.1).
 - The other session's untracked `web/e2e/home-chat.spec.ts` has 5 type errors; CI's typecheck fails once it is
   committed unless its `chips` helper takes `Page | Locator`.

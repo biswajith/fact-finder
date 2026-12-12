@@ -2,11 +2,14 @@
 what the fact that replaced it needs looked up, and that search runs before the planner goes on. The chat model is scripted;
 no model is called."""
 
+from types import SimpleNamespace
+
 from chatkit import JSON_PLAN, ScriptedChat, call, planning, run_chat, summaries
 from ledger_kit import make_ledger
 from ledger_kit import cite, fact
 
 from fact_extractor.chat import ChatStore
+from fact_extractor.chat.winners import pairs_in
 from fact_extractor.settings import Settings
 
 PLAN, RULE, CONTACT = "f_00000000a1", "f_00000000b2", "f_00000000c3"
@@ -70,3 +73,20 @@ async def test_a_replaced_fact_in_the_breakdowns_search_is_followed_when_the_pla
     found = [m for m in model.seen[2] if m["role"] == "tool"][-1]["content"]
     assert '"query": "Who is the named contact?"' in found and CONTACT in found
     assert CONTACT in logged(ledger, "winners_found")[0]["fact_ids"]
+
+
+def test_a_fact_the_team_added_is_a_replaced_fact_or_a_winner_like_any_other(tmp_path):
+    ledger = make_ledger(tmp_path, FACTS)
+    added = ledger.add({"text": "Reports go to the procurement officer only.", "category": "X"})["fact_id"]
+
+    def replace(fact_id, other):
+        change = [{"op": "edit", "fact_id": fact_id, "fields": {"flags": ["replaced"]}, "add_flag": "replaced"}]
+        options = [{"label": "Use the other", "text": "", "changes": change}, {"label": "Keep both", "text": "", "changes": []}]
+        cid = ledger.raise_conflict("Two readings", "They differ.", [fact_id, other], options=options, source="chat")["id"]
+        ledger.resolve(cid, None, None, options=[0], source="ui")
+
+    replace(added, CONTACT)  # the added fact is the one that was replaced
+    replace(RULE, added)  # the added fact is the one that won
+    s = SimpleNamespace(ctx=SimpleNamespace(ledger=ledger))
+    found = pairs_in(s, [{"fact": {"fact_id": added}}, {"fact": {"fact_id": RULE}}], set())
+    assert [(f["fact_id"], w["fact_id"]) for f, w in found] == [(added, CONTACT), (RULE, added)]
