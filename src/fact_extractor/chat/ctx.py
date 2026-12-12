@@ -52,6 +52,7 @@ class Ctx:
     chosen: set[str] = field(default_factory=set)  # value keys the customer picked on a card last turn: named, so set_value does not refuse them
     asked: Rec | None = None  # the card the turn ends with (ask_customer, or the safety net): ask_id, question, kind, options
     places: Places = field(default_factory=Places)  # where the bid's list items and table rows are, built once a turn (chat/contents.py)
+    overview_read: dict[str, str] | None = None  # the prompt of each written card get_overview returned this turn (card id -> prompt); None: it was not called
     sections_read: set[str] = field(default_factory=set)  # sections a search read whole this turn (its `section`, lower case): propose_plan with found false needs one
     other_calls: int = 0  # calls in the round being run other than ask_customer: it must be called alone
     progress: Callable[[str], None] | None = None  # a long tool says what it is doing; None when nothing shows it (set only while a tool runs)

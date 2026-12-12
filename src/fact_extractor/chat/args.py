@@ -371,8 +371,9 @@ class ProposePlanArgs(Args):
 
 # --- the Overview's layout (chat/tools_overview.py) ------------------------------------------------------------
 
-OVERVIEW_ACTIONS = ("add_card", "rewrite_card", "edit_card", "reset_card", "add_outline", "hide", "show", "move")
-_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "rewrite_card": ("card",), "edit_card": ("card", "prompt"),
+MAX_POINT = 300  # characters of the point add_point adds to a card's prompt
+OVERVIEW_ACTIONS = ("add_card", "add_point", "rewrite_card", "edit_card", "reset_card", "add_outline", "hide", "show", "move")
+_OVERVIEW_NEEDS = {"add_card": ("title", "prompt"), "add_point": ("card", "point"), "rewrite_card": ("card",), "edit_card": ("card", "prompt"),
                    "reset_card": ("card",), "add_outline": (),
                    "hide": ("card",), "show": ("card",), "move": ("card", "position")}  # what each action takes
 
@@ -393,21 +394,24 @@ class ChangeOverviewArgs(Args):
     """Each action takes its own arguments and no others; a missing or extra one is refused by name."""
 
     action: Annotated[str, Field(json_schema_extra=choice(OVERVIEW_ACTIONS), description=(
-        "add_card: a new card from a title and a prompt; rewrite_card: write a card again; edit_card: change a card's prompt; "
+        "add_card: a new card from a title and a prompt; add_point: add one point to a card's current prompt; rewrite_card: write a card again; edit_card: change a card's prompt; "
         "reset_card: a system card back to its shipped prompt; add_outline: the Response outline card; "
         "hide, show: a card; "
         "move: a shown card"))]
-    card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for rewrite_card, edit_card, reset_card, hide, show and move")] = None
+    card: Annotated[str | None, Field(description="the key of the card as get_overview gives it; for add_point, rewrite_card, edit_card, reset_card, hide, show and move")] = None
     title: Annotated[str | None, Field(description=f"for add_card: the card's title, 1 to {MAX_TITLE} characters")] = None
     prompt: Annotated[str | None, Field(description=(
         f"for add_card and edit_card: what the card should answer, as a short instruction in the customer's words, 1 to {MAX_PROMPT} "
         "characters; edit_card replaces the whole earlier prompt"))] = None
+    point: Annotated[str | None, Field(description=(
+        f"for add_point: what the card should also cover and, when the customer names one, how to show it (as a chart, a table, a calendar), "
+        f"on one line in the customer's words, 1 to {MAX_POINT} characters"))] = None
     position: Annotated[str | None, Field(json_schema_extra=choice(POSITIONS), description=(
         "for move: first (top of the left column), last (foot of the shorter column), or before or after the card relative_to"))] = None
     relative_to: Annotated[str | None, Field(description="for move before or after: the key of another shown card")] = None
 
     def _given(self) -> dict[str, str | None]:
-        return {k: getattr(self, k) for k in ("card", "title", "prompt", "position", "relative_to")}
+        return {k: getattr(self, k) for k in ("card", "title", "prompt", "point", "position", "relative_to")}
 
     def _own_arguments(self) -> None:
         """The arguments of the action are all there, and none of another action's is."""
@@ -427,6 +431,9 @@ class ChangeOverviewArgs(Args):
             raise _refused(f"title must be 1 to {MAX_TITLE} characters")
         if len((self.prompt or "").strip()) > MAX_PROMPT:
             raise _refused(f"prompt must be 1 to {MAX_PROMPT} characters")
+        point = (self.point or "").strip()
+        if len(point) > MAX_POINT or "\n" in point or "\r" in point:
+            raise _refused(f"point must be 1 to {MAX_POINT} characters on one line")
 
     def _where_to(self) -> None:
         if self.action != "move":

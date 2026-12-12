@@ -292,6 +292,29 @@ def edit_prompt(bid: Bid, card: str, prompt: str) -> Rec:
         return _prompt_record(bid, "edit_prompt", card, wording=(before, prompt.strip()))
 
 
+def _flat(words: str) -> str:
+    return " ".join(words.split()).casefold()
+
+
+def add_point(bid: Bid, card: str, point: str) -> Rec:
+    """Add one point to a card's prompt as it is now, on a new paragraph (`Also cover: <point>.`), and save it as `edit_prompt` does
+    (the same record, so the same Undo). Refused when an earlier added point is the same or the result is too long. Only added points
+    are compared: a word of the point that the prompt's own wording also uses (a short point is often one) is not the same point."""
+    with bid.lock:
+        found = _runs(bid, card)
+        line = " ".join(point.split())
+        if not line:
+            raise BadRequest("point is empty: send what the card should also cover")
+        added = {_flat(row.removeprefix("Also cover:")).rstrip(".") for row in found.prompt.splitlines() if row.startswith("Also cover:")}
+        if _flat(line).rstrip(".") in added:
+            raise BadRequest(f"{found.title}'s prompt already has this point: nothing was changed")
+        prompt = f"{found.prompt.rstrip()}\n\nAlso cover: {line}{'' if line.endswith('.') else '.'}"
+        if len(prompt) > card_results.MAX_PROMPT:
+            raise BadRequest(f"with this point {found.title}'s prompt would be {len(prompt)} characters; the most is {card_results.MAX_PROMPT}. "
+                             "Send a shorter point, or reword the card with edit_card, shortening its prompt")
+        return edit_prompt(bid, card, prompt)
+
+
 def reset_prompt(bid: Bid, card: str) -> Rec:
     """Take a system card back to its shipped question. Refused for a card with no wording of its own. The caller queues writing it."""
     with bid.lock:

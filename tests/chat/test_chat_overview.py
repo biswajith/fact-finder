@@ -122,11 +122,11 @@ async def test_move_and_show(ctx):
 
 @pytest.mark.parametrize("args, message", [
     ({}, "action: required"),
-    ({"action": "delete", "card": "scoring"}, "action must be one of add_card, rewrite_card, edit_card, reset_card, add_outline, hide, show, move"),
+    ({"action": "delete", "card": "scoring"}, "action must be one of add_card, add_point, rewrite_card, edit_card, reset_card, add_outline, hide, show, move"),
     ({"action": "hide"}, "card is required for hide"),
     ({"action": "hide", "card": "scoring", "position": "first"}, "position is not used by hide: send card"),
     ({"action": "show", "card": "scoring", "description": "x"}, "unknown argument description"),
-    ({"action": "add_widget"}, "action must be one of add_card, rewrite_card, edit_card, reset_card, add_outline, hide, show, move"),
+    ({"action": "add_widget"}, "action must be one of add_card, add_point, rewrite_card, edit_card, reset_card, add_outline, hide, show, move"),
     ({"action": "add_from_library", "widget_id": "wg_0123456789"}, "unknown argument widget_id"),
     ({"action": "move", "card": "scoring"}, "position is required for move"),
     ({"action": "move", "card": "scoring", "position": "middle"}, "position must be one of first, last, before, after"),
