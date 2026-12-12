@@ -29,15 +29,12 @@ test('a reply with an outline line shows the stored outline: its parts in order,
   await page.getByRole('button', { name: 'Ask in chat' }).click();
   const chat = page.getByRole('complementary', { name: 'Chat' });
 
-  const outline = chat.getByRole('figure', { name: 'Response outline' });
+  const outline = chat.getByRole('figure', { name: 'Proposal outline' });
   await expect(outline.getByText('The response to the Durham payroll RFP')).toBeVisible();
-  const parts = outline.getByRole('list', { name: 'Parts' }).getByRole('listitem');
-  await expect(parts).toHaveText([
-    '1. Cover letter (3 items)',
-    '2. Pricing schedule (attachment · returned as pricing.xlsx · 2 items)',
-    '3. Social value plan (proposed · 3 items)',
-  ]);
-  await expect(outline.getByText('12 items · 3 left out · 1 not placed')).toBeVisible();
+  await expect(outline.getByText('Proposal outline · 3 sections')).toBeVisible();
+  await expect(outline.getByRole('table', { name: 'Sections' }).getByRole('row')).toHaveText(['SectionReq.Owner', '1. Cover letter3no owner', '2. Pricing schedule2no owner', '3. Social value plan3no owner']);
+  await expect(outline.getByText('8 requirements placed in sections · 3 left out · 1 not placed · 0/3 sections owned')).toBeVisible();
+  await expect(outline.getByRole('link', { name: 'Open the plan' })).toHaveAttribute('href', '/bids/durham/outline?view=plan');
   const questions = outline.getByRole('region', { name: 'Open questions' });
   await expect(questions).toContainText('Should the social value plan be its own part?');
   await expect(questions).toContainText('Inside the cover letter');
@@ -53,7 +50,7 @@ const outlineBody = (over: Json = {}): Json => ({
   id: OUTLINE_ID, about: 'The response to the Durham payroll RFP', created: '2026-12-06T20:00:00Z', changes: 0, faults: 0,
   parts: [{ key: 'cover-letter', title: 'Cover letter', kind: 'section', proposed: false, returned_as: [], items: 3, mentioned: 0, criteria: 0 },
           { key: 'social-value', title: 'Social value plan', kind: 'section', proposed: true, returned_as: [], items: 3, mentioned: 1, criteria: 0 }],
-  counts: { items: 6, left_out: 0, sending: 0, not_placed: 0 },
+  counts: { items: 6, left_out: 0, sending: 0, not_placed: 0, whole: 0 },
   questions: [{ finding: 'social-value-part', question: QUESTION, found: 'The social value items have no section of their own in the buyer\'s list.', buyer_words: ['Describe your social value commitments', 'The cover letter must not exceed two pages'], why_open: 'The buyer asks for the commitments but names no place for them.', options: OPTIONS }],
   answers: [], answerable: true, conflicts: [], ...over,
 });
@@ -144,7 +141,7 @@ test('the Download outline link downloads outline.md holding the outline as Mark
   await page.goto('/bids/durham/facts');
   await page.getByRole('button', { name: 'Ask in chat' }).click();
 
-  const link = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Response outline' }).getByRole('link', { name: 'Download outline' });
+  const link = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Proposal outline' }).getByRole('link', { name: 'Download outline' });
   await expect(link).toHaveAttribute('href', `/api/bids/durham/chat/outlines/${id}/outline.md`);
   const [download] = await Promise.all([page.waitForEvent('download'), link.click()]);
   expect(download.suggestedFilename()).toBe('outline.md');
@@ -196,8 +193,8 @@ test('an open question shows what was found, the buyer\'s words and why it is op
   await expect(question.getByRole('button', { name: 'Its own part' })).toHaveAccessibleDescription('');
   await question.getByRole('button', { name: 'Inside the cover letter' }).click();
 
-  const answered = chat.getByRole('figure', { name: 'Response outline' }).filter({ has: page.getByRole('region', { name: 'Answered questions' }) });
-  await expect(answered.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['1. Cover letter (6 items)']);
+  const answered = chat.getByRole('figure', { name: 'Proposal outline' }).filter({ has: page.getByRole('region', { name: 'Answered questions' }) });
+  await expect(answered.getByRole('table', { name: 'Sections' }).getByRole('row')).toHaveText(['SectionReq.Owner', '1. Cover letter6no owner']);
   await expect(answered.getByRole('region', { name: 'Answered questions' }).getByRole('listitem')).toHaveText(`${QUESTION} Inside the cover letter`);
   expect(sent).toEqual([{ message: 'Inside the cover letter', outline_choice: { outline_id: OUTLINE_ID, finding: 'social-value-part', option: '2' } }]);
 });
@@ -216,7 +213,7 @@ test('an answer that leaves the outline as it is is listed as answered with "(le
   await question.getByRole('button', { name: 'Its own part' }).click();
 
   await expect(chat.getByRole('log').getByText('Your answer leaves the outline as it is')).toBeVisible();
-  const outlines = chat.getByRole('figure', { name: 'Response outline' });
+  const outlines = chat.getByRole('figure', { name: 'Proposal outline' });
   await expect(outlines.getByRole('region', { name: 'Answered questions' }).getByRole('listitem')).toHaveText([`${QUESTION} Its own part (left as it is)`, `${QUESTION} Its own part (left as it is)`]);
   await expect(chat.getByRole('region', { name: 'Open questions' })).toHaveCount(0);
   expect([...new Set(read)]).toEqual([OUTLINE_ID]); // only the one outline was ever read
@@ -254,8 +251,8 @@ test('an outline made before questions carried their changes still shows its par
   await page.goto('/bids/durham/facts');
   await page.getByRole('button', { name: 'Ask in chat' }).click();
 
-  const outline = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Response outline' });
-  await expect(outline.getByRole('list', { name: 'Parts' }).getByRole('listitem')).toHaveText(['1. Cover letter (3 items)', '2. Pricing schedule (attachment · returned as pricing.xlsx · 2 items)', '3. Social value plan (proposed · 3 items)']);
+  const outline = page.getByRole('complementary', { name: 'Chat' }).getByRole('figure', { name: 'Proposal outline' });
+  await expect(outline.getByRole('table', { name: 'Sections' }).getByRole('row')).toHaveText(['SectionReq.Owner', '1. Cover letter3no owner', '2. Pricing schedule2no owner', '3. Social value plan3no owner']);
   const questions = outline.getByRole('region', { name: 'Open questions' });
   await expect(questions.getByRole('listitem')).toHaveText('Should the social value plan be its own part? (Its own part / Inside the cover letter)');
   await expect(questions.getByRole('button')).toHaveCount(0);

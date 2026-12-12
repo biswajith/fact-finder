@@ -9,7 +9,7 @@ import {
 const text = (pieces: (string | { label: string })[]): string => pieces.map((x) => (typeof x === 'string' ? x : x.label)).join('');
 
 const item = (over: Partial<OutlineItem> = {}): OutlineItem => ({
-  label: 'R1', list: 'requirement', text: 'Keep a help desk', same_as: '', main: 'S1', places: ['S1'], status: '', reason: '', say: '',
+  label: 'R1', list: 'requirement', text: 'Keep a help desk', same_as: '', main: 'S1', places: ['S1'], status: '', reason: '', heading: '', say: '',
   nothing_to_write: false, conflicts: [], fact_ids: [], ...over,
 });
 const part = (over: Partial<OutlinePagePart> = {}): OutlinePagePart => ({
@@ -166,13 +166,6 @@ describe('indexItems and statusOf', () => {
     expect(labels({ q: 'nothing like this' })).toEqual([]);
     expect(labels({ q: 'r9' })).toEqual(['R9']);
   });
-  it('lets the words of the filter match the sub-section an item sits in', () => {
-    const subOf = new Map([['R1', '1.1 Rollout schedule'], ['R2', 'Whole part']]);
-    const rows = (q: string) => allRows(index, new Set(), { ...NO_FILTER, q }, subOf).map((e) => e.item.label);
-    expect(rows('rollout')).toEqual(['R1']);
-    expect(rows('1.1')).toEqual(['R1']);
-    expect(rows('whole part')).toEqual(['R2']);
-  });
   it('finds parts by title and items by label or words; a label needs a digit to match by its start', () => {
     const found = (q: string) => findIn(o, index, q);
     expect(found('S2').parts.map((p) => p.key)).toEqual(['S2']);
@@ -180,14 +173,6 @@ describe('indexItems and statusOf', () => {
     expect(found('keep').items).toHaveLength(index.size);
     expect(found('r').items).toEqual([]);
     expect(found('').items).toEqual([]);
-  });
-  it('finds a part by the title of one of its sub-sections, without the buyer\'s own number', () => {
-    const split = { decision: 'split' as const, reason: '', at_part_level: [], subsections: [{ title: '4.1. Rollout schedule', labels: [], proposed: false }] };
-    const withSub = part({ key: 'S5', title: 'Delivery', plan: { what_it_is: '', must_show: [], risks: [], split } });
-    const found = (q: string) => findIn({ parts: [withSub, part({ key: 'S6', title: 'Other' })] }, new Map(), q).parts.map((p) => p.key);
-    expect(found('rollout')).toEqual(['S5']);
-    expect(found('4.1')).toEqual([]);
-    expect(found('zzz')).toEqual([]);
   });
 });
 
@@ -230,8 +215,8 @@ describe('onView and withChatOpen', () => {
 
 describe('partTop', () => {
   it('gives the number in the outline and the kind', () => {
-    expect(partTop({ kind: 'section' }, 1)).toBe('Part 1 · Section');
-    expect(partTop({ kind: 'form' }, 2)).toBe('Part 2 · Form');
+    expect(partTop({ kind: 'section' }, 1)).toBe('Section 1');
+    expect(partTop({ kind: 'form' }, 2)).toBe('Section 2 · Form');
   });
 });
 
@@ -239,7 +224,7 @@ describe('navSections', () => {
   const p = (key: string, kind: string, group = ''): OutlinePagePart => part({ key, kind, group });
   it('lists every part in the outline order under one heading, whatever its kind or group', () => {
     const s = navSections({ parts: [p('S1', 'section'), p('S2', 'form', 'V1'), p('S4', 'attachment'), p('S3', 'section', 'V1')] });
-    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['The response', ['S1', 'S2', 'S4', 'S3']]]);
+    expect(s.map((x) => [x.heading, x.parts.map((y) => y.key)])).toEqual([['Sections', ['S1', 'S2', 'S4', 'S3']]]);
     expect(navSections({ parts: [] })).toEqual([]);
   });
 });
@@ -258,7 +243,7 @@ describe('needsOf and coverage', () => {
     expect(addsToTitle('Technical approach.', '1 Technical approach')).toBe(true);
     expect(addsToTitle('technical  approach', 'Technical approach:')).toBe(false);
     expect(addsToTitle('', 'Technical approach')).toBe(false);
-    expect(partRowName({ title: '3. Pricing.', items: [1, 2], proposed: true }, 3, 1, 'waiting')).toBe('3. 3. Pricing, 2 items, waiting, has an open conflict, proposed by the assistant');
+    expect(partRowName({ title: '3. Pricing.', items: [1, 2], proposed: true }, 3, 1, 'waiting')).toBe('3. 3. Pricing, 2 items, waiting, has an open conflict, added');
     expect(partRowName({ title: 'Form B', items: [1], proposed: false }, 0, 0, '')).toBe('Form B, 1 item');
   });
 });

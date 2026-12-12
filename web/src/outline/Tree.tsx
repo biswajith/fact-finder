@@ -1,11 +1,11 @@
-// The outline's nav: the views, the parts numbered under their headings, the find box, and the lists outside the parts.
+// The outline's nav: the views, the sections numbered, the find box, and the lists outside the sections.
 import { useRef, useState, type KeyboardEvent, type ReactNode } from 'react';
+import { planStats } from '../lib/outlinePlan';
 import {
   cleanTitle, findIn, madeLine, navSections, needsOf, partRowName, short, viewOfEntry, whereLine, type Entry, type View,
 } from '../lib/outlinePageView';
 import { beatLine, lastBeat } from '../lib/outlineBuild';
 import type { LivePart } from '../lib/outlineLive';
-import { splitOf, subsMatching, subsWord, type Split, type Sub } from '../lib/outlineSubs';
 import { Spin } from './Beats';
 import { useO } from './ctx';
 import { repairCounts } from './Fixed';
@@ -22,7 +22,7 @@ function Row({ on, onClick, label, n, children }: { on: boolean; onClick: () => 
 
 const STATE_TAG: Record<LivePart['state'], string> = { ready: '', waiting: 'waiting', placing: 'placing', writing: 'writing' };
 
-/** What follows a part's title in the nav: being fixed, an open conflict, where it is in a run, how many items. */
+/** What follows a section's title in the nav: being fixed, an open conflict, where it is in a run, how many items. */
 function Badges({ p, warn, tag }: { p: LivePart; warn: number; tag: string }) {
   return (
     <>
@@ -35,81 +35,32 @@ function Badges({ p, warn, tag }: { p: LivePart; warn: number; tag: string }) {
   );
 }
 
-/** The child rows of a split part: one button per sub-section ("9.1 Title"), with its item count and a mark when the assistant made it up. */
-function SubRows({ p, subs }: { p: LivePart; subs: Sub[] }) {
-  const { goSub } = useO();
-  return (
-    <ul className={styles.subNav} aria-label={`Sub-sections of ${cleanTitle(p.title)}`}>
-      {subs.map((x) => (
-        <li key={x.id}>
-          <button type="button" data-nav className={styles.subRow} aria-label={`${x.no} ${x.title}, ${x.n} ${x.n === 1 ? 'item' : 'items'}${x.proposed ? ', proposed' : ''}`} onClick={() => goSub(p.key, x.i)}>
-            <span className={styles.subNo}>{x.no}</span>
-            <span className={styles.navTitle}>{x.proposed && <span className={styles.proposedMark} title="Proposed by the assistant: not a heading of the buyer's" aria-hidden>✦</span>}{x.title}</span>
-            <span className={styles.navN}>{x.n}</span>
-          </button>
-        </li>
-      ))}
-    </ul>
-  );
-}
-
-/** The caret of a split part: opens or closes its sub-sections. */
-function Caret({ title, n, open, onClick }: { title: string; n: number; open: boolean; onClick: () => void }) {
-  return <button type="button" data-nav className={styles.navCaret} data-open={open} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the ${subsWord(n)} of ${title}`} onClick={onClick}><span aria-hidden>▸</span></button>;
-}
-
-/** Whether a part's sub-sections show: always while finding, else as the caret left them, else when the part is the one on the page. */
-const isOpen = (find: string | undefined, over: boolean | undefined, onPage: boolean): boolean => !!find || (over ?? onPage);
-
-/** The sub-sections a part's row lists: while finding the ones that match, else all of them when the part is open. */
-function subRowsShown(sp: Split | null, find: string | undefined, expanded: boolean): Sub[] {
-  if (find) return subsMatching(sp, find);
-  return expanded ? sp?.subs ?? [] : [];
-}
-
-/** The button of a part: its number, title, ✦ when proposed, how many items it answers, a dot for an open conflict; it opens the part. */
-function PartButton({ p, sp, onOpen }: { p: LivePart; sp: Split | null; onOpen: () => void }) {
-  const { view, numbers, o } = useO();
+/** The button of a section: its number, title, ✦ when added, how many items it answers, a dot for an open conflict; it opens the section. */
+function PartButton({ p }: { p: LivePart }) {
+  const { view, numbers, o, go } = useO();
   const warn = o.conflicts.filter((c) => c.parts.includes(p.key)).length;
   const tag = STATE_TAG[p.state];
   const name = partRowName(p, numbers[p.key] ?? 0, warn, [tag, p.fixing !== undefined ? 'being fixed' : ''].filter(Boolean).join(', '));
   return (
-    <Row on={view.t === 'part' && view.key === p.key} onClick={onOpen} label={sp ? `${name}, ${subsWord(sp.subs.length)}` : name} n={<Badges p={p} warn={warn} tag={tag} />}>
+    <Row on={view.t === 'part' && view.key === p.key} onClick={() => go({ t: 'part', key: p.key })} label={name} n={<Badges p={p} warn={warn} tag={tag} />}>
       <span className={styles.navNo}>{numbers[p.key] || ''}</span>
-      <span className={styles.navTitle}>{p.proposed && <span className={styles.proposedMark} title="Proposed by the assistant" aria-hidden>✦</span>}{cleanTitle(p.title)}</span>
+      <span className={styles.navTitle}>{p.proposed && <span className={styles.proposedMark} title="Added: the buyer's format does not name it" aria-hidden>✦</span>}{cleanTitle(p.title)}</span>
     </Row>
   );
 }
 
-/** One part of the response. A split part has a caret: its sub-sections show while the part is open (the one on the page, or one the caret
- *  opened). While finding (`find`), only the sub-sections that match show and there is no caret. */
-function PartRow({ p, find, over, toggle }: { p: LivePart; find?: string; over?: boolean; toggle?: (key: string, now: boolean | undefined) => void }) {
-  const { view, go, numbers } = useO();
-  const sp = splitOf(p, numbers[p.key] ?? 0);
-  const expanded = isOpen(find, over, view.t === 'part' && view.key === p.key);
-  const shown = subRowsShown(sp, find, expanded);
-  return (
-    <li data-key={p.key} data-state={p.state} data-fixing={p.fixing !== undefined || undefined} data-flash={p.flash || undefined}>
-      <div className={styles.partLine}>
-        <PartButton p={p} sp={sp} onOpen={() => { go({ t: 'part', key: p.key }); toggle?.(p.key, undefined); }} />
-        {sp && toggle && !find ? <Caret title={cleanTitle(p.title)} n={sp.subs.length} open={expanded} onClick={() => toggle(p.key, !expanded)} /> : <span className={styles.navCaretGap} aria-hidden />}
-      </div>
-      {shown.length > 0 && <SubRows p={p} subs={shown} />}
-    </li>
-  );
+function PartRow({ p }: { p: LivePart }) {
+  return <li data-key={p.key} data-state={p.state} data-fixing={p.fixing !== undefined || undefined} data-flash={p.flash || undefined}><PartButton p={p} /></li>;
 }
 
 function Parts() {
   const { o } = useO();
-  // The caret of a split part: true or false once the user has chosen; until then the part is open when it is the one on the page.
-  const [over, setOver] = useState<Record<string, boolean | undefined>>({});
-  const toggle = (key: string, now: boolean | undefined) => setOver((x) => ({ ...x, [key]: now }));
   return (
     <>
       {navSections(o).map((s) => (
         <section key={s.heading} aria-label={s.heading}>
           <div className={styles.navHeading}>{s.heading}</div>
-          <ul>{s.parts.map((p) => <PartRow key={p.key} p={p} over={over[p.key]} toggle={toggle} />)}</ul>
+          <ul>{s.parts.map((p) => <PartRow key={p.key} p={p} />)}</ul>
         </section>
       ))}
     </>
@@ -122,8 +73,8 @@ function Results() {
   const open = (e: Entry) => { go(viewOfEntry(e, o)); openItem(e.item.label); };
   return (
     <div className={styles.results} aria-label="Search results" role="region">
-      <div className={styles.navHeading}>{found.parts.length} part{found.parts.length === 1 ? '' : 's'} · {found.items.length} item{found.items.length === 1 ? '' : 's'}</div>
-      <ul>{found.parts.map((p) => <PartRow key={p.key} p={p} find={q.trim().toLowerCase()} />)}</ul>
+      <div className={styles.navHeading}>{found.parts.length} section{found.parts.length === 1 ? '' : 's'} · {found.items.length} item{found.items.length === 1 ? '' : 's'}</div>
+      <ul>{found.parts.map((p) => <PartRow key={p.key} p={p} />)}</ul>
       <ul>
         {found.items.slice(0, 40).map((e) => (
           <li key={e.item.label}>
@@ -179,10 +130,12 @@ function Inbox() {
   const { o, run, view, go } = useO();
   const needs = needsOf(o).total + (run?.asking.length ?? 0);
   const live = o.instructions.filter((i) => i.state !== 'withdrawn').length;
+  const owned = planStats(o.parts).owned;
   const on = (t: View['t']) => view.t === t;
   return (
     <ul className={styles.inbox}>
       <li><Row on={on('needs')} onClick={() => go({ t: 'needs' })} label={`Needs you, ${needs}`} n={needs || undefined}><span className={styles.navTitle}><b>Needs you</b></span></Row></li>
+      <li><Row on={on('plan')} onClick={() => go({ t: 'plan' })} label={`Plan, ${owned} of ${o.parts.length} owned`} n={`${owned}/${o.parts.length} owned`}><span className={styles.navTitle}><b>Plan</b></span></Row></li>
       <li><Row on={on('summary')} onClick={() => go({ t: 'summary' })} label="Summary"><span className={styles.navTitle}><b>Summary</b><em>where every item went</em></span></Row></li>
       <li><Row on={on('instr')} onClick={() => go({ t: 'instr' })} label={`Your instructions, ${live}`} n={live}><span className={styles.navTitle}><b>Your instructions</b></span></Row></li>
     </ul>
@@ -215,15 +168,15 @@ export function Tree() {
   return (
     <nav className={styles.nav} aria-label="Outline" ref={nav} onKeyDown={keys}>
       <div className={styles.navHead}>
-        <h1>Response outline</h1>
+        <h1>Proposal outline</h1>
         <p>{run && o.parts.length > 0 ? 'Being drafted now' : run && !o.id ? 'Being made now' : madeLine(o.created, o.about)} · {o.counts.items} items</p>
         <div className={styles.toggle} role="group" aria-label="View">
-          <button type="button" aria-pressed={!all} onClick={() => go(brief)}>Brief</button>
+          <button type="button" aria-pressed={!all} onClick={() => go(brief)}>Outline</button>
           <button type="button" aria-pressed={all} onClick={() => go({ t: 'all' })}>All items</button>
         </div>
         <div className={styles.find}>
           <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" aria-hidden><circle cx="7" cy="7" r="4.5" /><path d="M10.5 10.5L14 14" /></svg>
-          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={all ? 'Filter the table' : 'Find a part or item, e.g. R98'} aria-label="Find a part or an item" />
+          <input type="search" value={q} onChange={(e) => setQ(e.target.value)} placeholder={all ? 'Filter the table' : 'Find a section or item, e.g. R98'} aria-label="Find a section or an item" />
         </div>
       </div>
       <div className={styles.navScroll}>

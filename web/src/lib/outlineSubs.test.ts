@@ -3,7 +3,7 @@ import type { OutlineItem, OutlinePlan } from '../api/types';
 import { splitLine, splitOf, subCounts, subOfItems, subsMatching, subTitle, subsWord } from './outlineSubs';
 
 const item = (label: string, list: OutlineItem['list'] = 'requirement', main = ''): OutlineItem => ({
-  conflicts: [], fact_ids: [], label, list, main, nothing_to_write: false, places: [], reason: '', same_as: '', say: '', status: '', text: `${label} text`,
+  conflicts: [], fact_ids: [], heading: '', label, list, main, nothing_to_write: false, places: [], reason: '', same_as: '', say: '', status: '', text: `${label} text`,
 });
 const plan = (split: Partial<OutlinePlan['split']>): OutlinePlan => ({
   must_show: [], risks: [], what_it_is: '', split: { at_part_level: [], decision: 'split', reason: 'Two jobs.', subsections: [], ...split },

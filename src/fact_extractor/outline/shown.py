@@ -31,12 +31,13 @@ def answers_of(record: Rec, closed: Mapping[str, Rec]) -> list[Rec]:
 
 
 def counts_of(record: Rec) -> dict[str, int]:
-    """How many requirements and pass/fail conditions the outline holds, and how many of them were left out, are for sending or
-    were not placed. A twin (a requirement on exactly the facts of a pass/fail condition) counts once, as the condition; evaluation
+    """How many requirements and pass/fail conditions the outline holds, and how many of them are for the whole response, were left out, are for sending
+    or were not placed. A twin (a requirement on exactly the facts of a pass/fail condition) counts once, as the condition; evaluation
     statements are not items (each part counts its own)."""
     once = [x for x in recs(record, "items") if text(x, "list") == "gate" or (text(x, "list") == "requirement" and not text(x, "same_as"))]
     where = [text(x, "where") for x in once]
-    return {"items": len(once), "left_out": where.count("left_out"), "sending": where.count("sending"), "not_placed": where.count("not_placed")}
+    return {"items": len(once), "left_out": where.count("left_out"), "sending": where.count("sending"), "not_placed": where.count("not_placed"),
+            "whole": where.count("whole")}
 
 
 class _Items:
@@ -49,7 +50,7 @@ class _Items:
     def view(self, lab: str) -> Rec:
         x = self.by_label.get(lab, {"label": lab})
         return {"label": lab, "list": text(x, "list"), "text": text(x, "text"), "same_as": text(x, "same_as"), "main": text(x, "main"),
-                "places": as_list(strs(x, "places")), "status": text(x, "status"), "reason": text(x, "reason"), "say": "",
+                "places": as_list(strs(x, "places")), "status": text(x, "status"), "reason": text(x, "reason"), "heading": text(x, "heading"), "say": "",
                 "nothing_to_write": False,
                 "conflicts": [text(c, "conflict_id") for c in self.links if lab in strs(c, "labels")],
                 "fact_ids": as_list(strs(x, "fact_ids"))}

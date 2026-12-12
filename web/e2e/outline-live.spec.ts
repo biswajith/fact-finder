@@ -108,7 +108,7 @@ test('Make the outline fills the page in as it is drafted: parts wait, are place
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toContainText('Step 2 of 6 · Finding the parts of the response');
   await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 0 items, waiting' })).toBeVisible();
   await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, waiting' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '3. Case studies, 0 items, waiting, proposed by the assistant' })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: '3. Case studies, 0 items, waiting, added' })).toBeVisible();
   await expect(pane(page).getByRole('region', { name: 'Making the outline' })).toBeVisible();
 
   run.send(step(3, STEPS[2]));
@@ -129,9 +129,9 @@ test('Make the outline fills the page in as it is drafted: parts wait, are place
   await ready.click();
   const brief = pane(page).getByRole('article', { name: 'S1: 1 Technical approach' });
   await expect(brief.getByRole('button', { name: 'Show the full text of point 1: Show the booking screen' })).toBeVisible();
-  await expect(brief.getByRole('status', { name: 'Part state' })).toHaveCount(0);
+  await expect(brief.getByRole('status', { name: 'Section state' })).toHaveCount(0);
   await nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, writing' }).click();
-  await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Part state' })).toHaveText('Writing what this part must show.');
+  await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Section state' })).toHaveText('Finishing this section.');
 
   run.send(step(6, STEPS[5]));
   await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items' })).toBeVisible();
@@ -141,7 +141,7 @@ test('Make the outline fills the page in as it is drafted: parts wait, are place
   run.send(done('The outline is ready.'));
   run.end();
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
-  await expect(nav(page).getByRole('region', { name: 'The response' })).toBeVisible();
+  await expect(nav(page).getByRole('region', { name: 'Sections' })).toBeVisible();
   await expect(page.getByText('No outline has been made for this bid yet.')).toHaveCount(0);
 });
 
@@ -306,7 +306,7 @@ test('a change in words keeps the parts it does not touch readable while the par
   await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   const pricing = pane(page).getByRole('article', { name: 'S2: Form B Pricing' });
   await expect(pricing).toContainText('The prices');
-  await expect(pricing.getByRole('status', { name: 'Part state' })).toHaveCount(0);
+  await expect(pricing.getByRole('status', { name: 'Section state' })).toHaveCount(0);
 
   run.send(build(written('S1', 'Lead with the booking screen')));
   await expect(nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*placing|^1\. 1 Technical approach.*writing/ })).toHaveCount(0);

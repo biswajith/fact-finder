@@ -1,7 +1,6 @@
 // What the outline page says in words, and the chat messages it sends, kept apart from the drawing so they can be tested.
 import type { OutlineDue, OutlineInstruction, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan } from '../api/types';
 import { dayText } from './dates';
-import { subTitle } from './outlineSubs';
 
 /** The message the page's box sends, with the customer's words after it. */
 export const changeMessage = (words: string): string => `Change the outline: ${words}`;
@@ -95,8 +94,8 @@ export const numberedTitle = (no: number, title: string): string => `${no}. ${cl
 export type Place = 'parts' | 'whole' | 'group' | 'sending' | 'left' | 'none' | 'notplaced' | 'c-parts' | 'c-whole' | 'c-not';
 
 export const PLACE_NAME: Record<Place, string> = {
-  parts: 'In parts', whole: 'Whole response', group: 'Volume rules', sending: 'Sending', left: 'Left out', none: 'Needs no response', notplaced: 'Not placed',
-  'c-parts': 'Scored in parts', 'c-whole': 'Scored across the whole response', 'c-not': 'Not a criterion',
+  parts: 'In sections', whole: 'Whole response', group: 'Volume rules', sending: 'Sending', left: 'Left out', none: 'Needs no response', notplaced: 'Not placed',
+  'c-parts': 'Scored in sections', 'c-whole': 'Scored across the whole response', 'c-not': 'Not a criterion',
 };
 
 /** One item with where it sits: `main` is the key of its main place (a part, "whole" or a group), `also` the other parts that mention it. */
@@ -145,7 +144,7 @@ export function whereLine(e: Entry, o: Pick<OutlineData, 'parts' | 'groups'>): s
   switch (e.place) {
     case 'parts': return `Answered in ${placeTitle(e.main, o)}`;
     case 'group': return `Applies to all of ${placeTitle(e.main, o)}`;
-    case 'c-parts': return `Scored in ${e.item.places.length} part${e.item.places.length === 1 ? '' : 's'}`;
+    case 'c-parts': return `Scored in ${e.item.places.length} section${e.item.places.length === 1 ? '' : 's'}`;
     default: return PLACE_NAME[e.place];
   }
 }
@@ -154,7 +153,7 @@ export function whereLine(e: Entry, o: Pick<OutlineData, 'parts' | 'groups'>): s
 export type Status = 'answered' | 'whole' | 'volume rule' | 'sending' | 'left out' | 'no response' | 'scored' | 'not a criterion' | 'not placed';
 
 export const STATUS_LABEL: Record<Status, string> = {
-  answered: 'Answered in a part', whole: 'Whole response', 'volume rule': 'Volume rule', sending: 'Sending', 'left out': 'Left out', 'no response': 'Needs no response',
+  answered: 'Answered in a section', whole: 'Whole response', 'volume rule': 'Volume rule', sending: 'Sending', 'left out': 'Left out', 'no response': 'Needs no response',
   scored: 'Scored', 'not a criterion': 'Not a criterion', 'not placed': 'Not placed',
 };
 
@@ -185,10 +184,10 @@ export const LEFT_TABS: { key: LeftTab; label: string; why: string }[] = [
 ];
 
 export type View =
-  | { t: 'needs' } | { t: 'summary' } | { t: 'instr' } | { t: 'all' } | { t: 'whole' } | { t: 'sending' } | { t: 'drafting' } | { t: 'fixed' }
+  | { t: 'needs' } | { t: 'plan' } | { t: 'summary' } | { t: 'instr' } | { t: 'all' } | { t: 'whole' } | { t: 'sending' } | { t: 'drafting' } | { t: 'fixed' }
   | { t: 'left'; tab: LeftTab } | { t: 'part'; key: string };
 
-const NAMES: Record<Exclude<View['t'], 'part' | 'left'>, string> = { needs: 'needs', summary: 'summary', instr: 'instructions', all: 'all', whole: 'whole', sending: 'sending', drafting: 'drafting', fixed: 'fixed' };
+const NAMES: Record<Exclude<View['t'], 'part' | 'left'>, string> = { needs: 'needs', plan: 'plan', summary: 'summary', instr: 'instructions', all: 'all', whole: 'whole', sending: 'sending', drafting: 'drafting', fixed: 'fixed' };
 
 /** A view as the URL says it: `view`, and `tab` for the left-out lists. */
 export function viewParams(v: View): { view: string; tab?: string } {
@@ -244,10 +243,10 @@ export function viewOfPlace(key: string, o: Pick<OutlineData, 'parts' | 'groups'
 
 interface NavSection { heading: string; parts: OutlinePagePart[] }
 
-/** The parts the nav lists: every part in the outline's own order, under one heading. A response is read in order, so parts are
+/** The sections the nav lists: every section in the outline's own order, under one heading. A response is read in order, so parts are
  *  not split by the buyer's group or by kind (a part's group is named on its brief). */
 export function navSections<P extends OutlinePagePart>(o: { parts: P[] }): (Omit<NavSection, 'parts'> & { parts: P[] })[] {
-  return o.parts.length ? [{ heading: 'The response', parts: o.parts }] : [];
+  return o.parts.length ? [{ heading: 'Sections', parts: o.parts }] : [];
 }
 
 /** What the find box finds: the parts whose title or key it names, and the items whose label or words it names. A label needs a digit
@@ -255,7 +254,7 @@ export function navSections<P extends OutlinePagePart>(o: { parts: P[] }): (Omit
 export function findIn<P extends OutlinePagePart>(o: { parts: P[] }, index: Map<string, Entry>, q: string): { parts: P[]; items: Entry[] } {
   const t = q.trim().toLowerCase();
   if (!t) return { parts: [], items: [] };
-  const parts = o.parts.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t) || p.plan?.split.subsections.some((x) => subTitle(x.title).toLowerCase().includes(t)));
+  const parts = o.parts.filter((p) => p.key.toLowerCase() === t || p.title.toLowerCase().includes(t));
   const items = Array.from(index.values()).filter((e) => {
     const l = e.item.label.toLowerCase();
     return l === t || (l.startsWith(t) && /\d/.test(t)) || e.item.text.toLowerCase().includes(t);
@@ -279,7 +278,7 @@ export interface Bar { title: string; total: number; segments: Segment[] }
 export function summaryBars(index: Map<string, Entry>): { items: Bar; criteria: Bar } {
   const count = (p: Place) => Array.from(index.values()).filter((e) => e.place === p).length;
   const seg = (place: Place, label = PLACE_NAME[place]): Segment => ({ place, label, n: count(place) });
-  const items = [seg('parts', 'In parts'), seg('whole'), seg('group'), seg('sending'), seg('left'), seg('none', 'No response'), seg('notplaced')].filter((s) => s.place !== 'group' || s.n > 0);
+  const items = [seg('parts', 'In sections'), seg('whole'), seg('group'), seg('sending'), seg('left'), seg('none', 'No response'), seg('notplaced')].filter((s) => s.place !== 'group' || s.n > 0);
   const criteria = [seg('c-parts'), seg('c-whole', 'Scored across the whole'), seg('c-not')];
   const total = (xs: Segment[]) => xs.reduce((n, s) => n + s.n, 0);
   return { items: { title: 'Items', total: total(items), segments: items }, criteria: { title: 'Criteria', total: total(criteria), segments: criteria } };
@@ -291,10 +290,10 @@ export const NO_FILTER: RowFilter = { types: [], statuses: [], onlyConflict: fal
 /** The labels in their natural order: R2 before R10, requirements before pass/fail before criteria by letter. */
 const naturalOrder = (a: string, b: string): number => a[0].localeCompare(b[0]) || parseInt(a.slice(1), 10) - parseInt(b.slice(1), 10);
 
-/** The rows of All items: every item, kept by the filter (type, status, with a conflict, the words in its label, text, reason or sub-section), in label order. */
-export function allRows(index: Map<string, Entry>, conflictLabels: Set<string>, f: RowFilter, subOf: Map<string, string> = new Map()): Entry[] {
+/** The rows of All items: every item, kept by the filter (type, status, with a conflict, the words in its label, text or reason), in label order. */
+export function allRows(index: Map<string, Entry>, conflictLabels: Set<string>, f: RowFilter): Entry[] {
   const t = f.q.trim().toLowerCase();
-  const words = (e: Entry) => [e.item.label, e.item.text, e.item.reason, subOf.get(e.item.label) ?? ''].some((x) => x.toLowerCase().includes(t));
+  const words = (e: Entry) => [e.item.label, e.item.text, e.item.reason].some((x) => x.toLowerCase().includes(t));
   return Array.from(index.values())
     .filter((e) => (!f.types.length || f.types.includes(e.item.list)) && (!f.statuses.length || f.statuses.includes(statusOf(e)))
       && (!f.onlyConflict || conflictLabels.has(e.item.label)) && (!t || words(e)))
@@ -316,8 +315,8 @@ export function coverage(p: Pick<OutlinePagePart, 'items' | 'plan'>): { covered:
 /** The part's kind in words. */
 export const KIND_NAME: Record<string, string> = { section: 'Section', form: 'Form', attachment: 'Attachment', table: 'Table' };
 
-/** What a part is called above its title: its number in the outline and its kind, "Part 2 · Form". */
-export const partTop = (p: { kind: string }, no: number): string => `Part ${no} · ${KIND_NAME[p.kind] ?? p.kind}`;
+/** What a section is called above its title: its number in the outline, and its kind when it is not a plain section ("Section 2 · Form"). */
+export const partTop = (p: { kind: string }, no: number): string => `Section ${no}${p.kind && p.kind !== 'section' ? ` · ${KIND_NAME[p.kind] ?? p.kind}` : ''}`;
 
 /** Whether the plan's "what it is" says something the title does not (compared ignoring case and punctuation). */
 export function addsToTitle(whatItIs: string, title: string): boolean {
@@ -328,7 +327,7 @@ export function addsToTitle(whatItIs: string, title: string): boolean {
 /** The words of a conflict: its title, or for one from our own records only that it is one. */
 export const conflictText = (c: { title: string; internal: boolean }): string => (c.internal ? 'An open conflict from our own records' : c.title);
 
-/** What a part's row in the nav is called to a screen reader: "3. Pricing, 12 items, has an open conflict, proposed by the assistant". */
+/** What a section's row in the nav is called to a screen reader: "3. Pricing, 12 items, has an open conflict, added". */
 export function partRowName(p: { title: string; items: unknown[]; proposed: boolean }, no: number, conflicts: number, tag: string): string {
-  return [`${no ? `${no}. ` : ''}${cleanTitle(p.title)}`, `${p.items.length} ${p.items.length === 1 ? 'item' : 'items'}`, tag, conflicts ? 'has an open conflict' : '', p.proposed ? 'proposed by the assistant' : ''].filter(Boolean).join(', ');
+  return [`${no ? `${no}. ` : ''}${cleanTitle(p.title)}`, `${p.items.length} ${p.items.length === 1 ? 'item' : 'items'}`, tag, conflicts ? 'has an open conflict' : '', p.proposed ? 'added' : ''].filter(Boolean).join(', ');
 }

@@ -1,10 +1,7 @@
 .outline { margin: var(--space-2) 0; padding: var(--space-2) var(--space-3); border: 1px solid var(--border-soft); border-radius: var(--radius); background: var(--surface); }
 .title { font-size: var(--font-md); font-weight: 700; }
 .about { margin: var(--space-1) 0 var(--space-2); font-size: var(--font-sm); color: var(--text-muted); }
-.parts { margin: 0; padding-left: var(--space-5); font-size: var(--font-sm); }
-.part { padding: var(--space-1) 0; }
 .partTitle { font-weight: 700; }
-.notes { color: var(--text-muted); }
 .counts { margin: var(--space-2) 0 0; font-size: var(--font-sm); }
 .questions { margin-top: var(--space-2); font-size: var(--font-sm); }
 .questions h4 { margin: 0 0 var(--space-1); font-size: var(--font-sm); }
@@ -15,3 +12,7 @@
 .download:hover { background: var(--hover); }
 .download:focus-visible { outline: 2px solid var(--accent-line); outline-offset: 1px; }
 .muted { font-size: var(--font-sm); color: var(--text-muted); }
+.sections { width: 100%; margin: var(--space-2) 0 0; border-collapse: collapse; font-size: var(--font-sm); }
+.sections th { text-align: left; padding: 2px 8px 2px 0; font-weight: 600; color: var(--text-muted); border-bottom: 1px solid var(--border-soft); }
+.sections td { padding: 3px 8px 3px 0; vertical-align: top; }
+.noOwner { color: var(--warn); }

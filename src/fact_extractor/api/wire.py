@@ -606,6 +606,7 @@ class OutlineCountsView(Wire):
     left_out: int  # of those items, left out on purpose, with a reason
     sending: int  # of those items, about packaging and sending the response, for the bid manager
     not_placed: int  # of those items, placed in no part
+    whole: int  # of those items, for the whole response
 
 
 class OutlineInstructionView(Wire):
@@ -634,6 +635,7 @@ class OutlineItemView(Wire):
     places: builtins.list[str]  # every place it is answered or mentioned at
     status: str
     reason: str  # why it was left out, needs no response, is for sending or was not placed
+    heading: str  # where the buyer asks for it: its heading's words ("; " between several); empty when the record has none
     say: str  # always empty: what a part's plan said to write for it (the proposal outline has no plan)
     nothing_to_write: bool  # always false, as say
     conflicts: builtins.list[str]  # the IDs of the open conflicts its facts are in

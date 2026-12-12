@@ -4270,13 +4270,18 @@
           "sending": {
             "title": "Sending",
             "type": "integer"
+          },
+          "whole": {
+            "title": "Whole",
+            "type": "integer"
           }
         },
         "required": [
           "items",
           "left_out",
           "sending",
-          "not_placed"
+          "not_placed",
+          "whole"
         ],
         "title": "OutlineCountsView",
         "type": "object"
@@ -4490,6 +4495,10 @@
             "title": "Fact Ids",
             "type": "array"
           },
+          "heading": {
+            "title": "Heading",
+            "type": "string"
+          },
           "label": {
             "title": "Label",
             "type": "string"
@@ -4549,6 +4558,7 @@
           "places",
           "status",
           "reason",
+          "heading",
           "say",
           "nothing_to_write",
           "conflicts",

@@ -3070,6 +3070,8 @@ export interface components {
             not_placed: number;
             /** Sending */
             sending: number;
+            /** Whole */
+            whole: number;
         };
         /** OutlineDueView */
         OutlineDueView: {
@@ -3160,6 +3162,8 @@ export interface components {
             conflicts: string[];
             /** Fact Ids */
             fact_ids: string[];
+            /** Heading */
+            heading: string;
             /** Label */
             label: string;
             /**

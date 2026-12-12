@@ -47,6 +47,7 @@ function Coverage({ part }: { part: LivePart }) {
   );
 }
 
+/** Kept for the content-outline tool (docs/outline-ui-spec.md). */
 export function MustShow({ part }: { part: LivePart }) {
   const pts: Point[] = part.plan?.must_show ?? [];
   const [open, setOpen] = useState<number[]>([]);

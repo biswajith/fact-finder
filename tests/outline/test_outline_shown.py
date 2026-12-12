@@ -20,7 +20,7 @@ GUIDE = "in the management part, lead with the monthly report"
 
 
 def item_view(label: str, **over: object) -> Rec:
-    return {"label": label, "list": "requirement", "text": "", "same_as": "", "main": "", "places": [], "status": "", "reason": "", "say": "",
+    return {"label": label, "list": "requirement", "text": "", "same_as": "", "main": "", "places": [], "status": "", "reason": "", "heading": "", "say": "",
             "nothing_to_write": False, "conflicts": [], "fact_ids": [], **over}
 
 
@@ -28,8 +28,8 @@ def test_the_counts_take_a_twin_once_and_leave_out_the_statements():
     record = {"items": [{"label": "R1", "list": "requirement", "where": "in_parts"}, {"label": "R2", "list": "requirement", "same_as": "G1", "where": "in_parts"},
                         {"label": "G1", "list": "gate", "same_as": "R2", "where": "sending"}, {"label": "R3", "list": "requirement", "where": "left_out"},
                         {"label": "C1", "list": "criterion", "where": "whole"}, {"label": "R4", "list": "requirement", "where": "not_placed"}]}
-    assert counts_of(record) == {"items": 4, "left_out": 1, "sending": 1, "not_placed": 1}
-    assert counts_of({}) == {"items": 0, "left_out": 0, "sending": 0, "not_placed": 0}
+    assert counts_of(record) == {"items": 4, "left_out": 1, "sending": 1, "not_placed": 1, "whole": 0}
+    assert counts_of({}) == {"items": 0, "left_out": 0, "sending": 0, "not_placed": 0, "whole": 0}
 
 
 def test_the_answers_are_those_given_then_those_that_closed_a_question_with_no_change():

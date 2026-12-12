@@ -54,7 +54,7 @@ export function liveFromStored(outline: OutlinePage): LiveState {
 /** The page of an outline not made yet, for a run that makes one to fill. */
 export function emptyPage(): OutlinePage {
   return {
-    about: '', answerable: false, answers: [], conflicts: [], counts: { items: 0, left_out: 0, not_placed: 0, sending: 0 }, created: '', due: null, editable: '',
+    about: '', answerable: false, answers: [], conflicts: [], counts: { items: 0, left_out: 0, not_placed: 0, sending: 0, whole: 0 }, created: '', due: null, editable: '',
     groups: [], id: '', instructions: [], left_out: [], no_response: [], not_criteria: [], not_placed: [], parts: [], questions: [],
     owners: { sending: '', whole: '' }, planning: { no_owner: 0, no_reviewer: 0, with_budget: 0, with_due: 0 },
     repair: { findings: [], moved_items: 0, parts_after: 0, parts_before: 0 }, sending: [], stale: false, version: 0, whole: [], whole_criteria: [],
@@ -75,7 +75,7 @@ function itemOf(x: BuildItem, stored: Map<string, OutlineItem>): OutlineItem {
   const was = stored.get(x.label);
   const places = x.where === 'part' ? [x.main, ...x.also] : [];
   return {
-    conflicts: [], fact_ids: [], nothing_to_write: false, reason: '', same_as: '', say: '', status: '', ...was,
+    conflicts: [], fact_ids: [], heading: '', nothing_to_write: false, reason: '', same_as: '', say: '', status: '', ...was,
     label: x.label, text: x.text, list: x.list, main: x.main, places,
   };
 }
@@ -187,7 +187,7 @@ function listsOf(d: OutlineDraft, stored: Map<string, OutlineItem>): Partial<Out
   return {
     whole: words(out.whole, false), whole_criteria: words(out.whole, true), left_out: words(out.left_out, false), no_response: words(out.no_response, false),
     sending: words(out.sending, false), not_criteria: words(out.not_criteria, true).concat(words(out.not_criteria, false)), not_placed: words(out.not_placed, false).concat(words(out.not_placed, true)),
-    counts: { items: counted, left_out: out.left_out.length, not_placed: out.not_placed.length, sending: out.sending.length },
+    counts: { items: counted, left_out: out.left_out.length, not_placed: out.not_placed.length, sending: out.sending.length, whole: out.whole.filter((x) => x.list !== 'criterion').length },
   };
 }
 

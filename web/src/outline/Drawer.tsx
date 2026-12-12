@@ -42,7 +42,7 @@ function Detail({ e }: { e: Entry }) {
       <dl className={styles.dl}>
         <dt>Status</dt><dd>{whereLine(e, o)}{it.status ? ` (${it.status})` : ''}</dd>
         {it.reason && <><dt>Reason</dt><dd>{it.reason}</dd></>}
-        {(it.say || it.nothing_to_write) && <><dt>{it.nothing_to_write ? 'Nothing to write' : 'What to say'}</dt><dd>{it.say || 'Nothing to write for this item.'}</dd></>}
+        {it.heading && <><dt>Where the buyer asks for it</dt><dd>{it.heading}</dd></>}
         <Where e={e} />
         {cs.length > 0 && <><dt>Conflicts</dt><dd>{cs.map((c) => <div key={c.id}><p>{conflictText(c)}</p><Link to={conflictLink(bid, c.id)}>Open in Conflicts</Link></div>)}</dd></>}
         <dt>Comes from</dt><dd><Facts label={it.label} ids={it.fact_ids} /></dd>

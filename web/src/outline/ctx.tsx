@@ -15,10 +15,10 @@ export interface Ctl {
   /** The labels an open conflict touches. */
   conflicted: Set<string>;
   view: View;
-  /** The last view that was not All items: where "Brief" goes back to. */
+  /** The last view that was not All items: where the "Outline" button goes back to. */
   brief: View;
   go: (v: View) => void;
-  /** The find box of the nav: it finds parts and items in the brief and filters the table of All items. */
+  /** The find box of the nav: it finds sections and items in the outline and filters the table of All items. */
   q: string;
   setQ: (q: string) => void;
   /** The item whose drawer is open. */
@@ -28,9 +28,6 @@ export interface Ctl {
   goPlace: (key: string, label?: string) => void;
   /** The label whose row flashes now. */
   flash: string | null;
-  /** Opens a part and scrolls to one of its sub-sections (the element `sub-<part>-<i>`), flashing it. */
-  goSub: (key: string, i: number) => void;
-  subFlash: { id: string; n: number } | null;
   askAbout: (label: string) => void;
   chat: OutlineChat;
   /** The turn that is making or changing the outline now, null when none is. */

@@ -1,26 +1,8 @@
 // What the outline block says in words, kept apart from the drawing so it can be tested.
 import type { OutlineOut } from '../api/types';
-import { subsWord } from './outlineSubs';
 
-type Part = OutlineOut['parts'][number];
 type Question = OutlineOut['questions'][number];
 type Conflict = OutlineOut['conflicts'][number];
-
-/** How the buyer's own words or our proposal shape a part: "form", "attachment" or "table" for a part that is not a plain section; "" for a plain one. */
-export const kindWord = (p: Part): string => (p.kind && p.kind !== 'section' ? p.kind : '');
-
-/** The small facts shown beside a part's title, in order: its kind, "proposed", "returned as <file>", its number of items
- * answered in full, how many are only mentioned there (when any), and how many sub-sections it is split into (when it is). */
-export function partNotes(p: Part, subsections = 0): string[] {
-  const out: string[] = [];
-  if (kindWord(p)) out.push(kindWord(p));
-  if (p.proposed) out.push('proposed');
-  if (p.returned_as.length) out.push(`returned as ${p.returned_as.join(', ')}`);
-  out.push(`${p.items} ${p.items === 1 ? 'item' : 'items'}`);
-  if (p.mentioned) out.push(`${p.mentioned} mentioned`);
-  if (subsections > 0) out.push(subsWord(subsections));
-  return out;
-}
 
 /** "142 items · 3 left out · 5 for sending · 0 not placed", leaving out a zero count other than the items. */
 export function countsLine(c: OutlineOut['counts']): string {
@@ -28,6 +10,20 @@ export function countsLine(c: OutlineOut['counts']): string {
   if (c.left_out) out.push(`${c.left_out} left out`);
   if (c.sending) out.push(`${c.sending} for sending`);
   if (c.not_placed) out.push(`${c.not_placed} not placed`);
+  return out.join(' · ');
+}
+
+/** The counts line of the chat's outline card: what is placed in sections and what is not, and how many sections have an owner
+ *  ("164 requirements placed in sections · 12 for the whole response · 5 packaging and sending · 3 left out · 11/17 sections owned"). */
+export function cardCounts(o: { counts: OutlineOut['counts']; parts: { items: number; owner: string }[] }): string {
+  const inSections = o.parts.reduce((n, p) => n + p.items, 0);
+  const c = o.counts;
+  const out = [`${inSections} ${inSections === 1 ? 'requirement' : 'requirements'} placed in sections`];
+  if (c.whole) out.push(`${c.whole} for the whole response`);
+  if (c.sending) out.push(`${c.sending} packaging and sending`);
+  if (c.left_out) out.push(`${c.left_out} left out`);
+  if (c.not_placed) out.push(`${c.not_placed} not placed`);
+  out.push(`${o.parts.filter((p) => p.owner).length}/${o.parts.length} sections owned`);
   return out.join(' · ');
 }
 

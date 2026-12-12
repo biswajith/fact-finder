@@ -1,37 +1,29 @@
 import { describe, expect, it } from 'vitest';
-import { conflictLine, conflictLink, countsLine, kindWord, optionOf, partNotes, questionAbout } from './outlineView';
+import { cardCounts, conflictLine, conflictLink, countsLine, optionOf, questionAbout } from './outlineView';
 
-const part = { key: 'k', title: 'Pricing', kind: 'section', proposed: false, returned_as: [] as string[], items: 4, mentioned: 0, criteria: 0,
-  budget: '', due: '', owner: '', reviewer: '', status: 'Not started' as const };
+const part = (over: Record<string, unknown> = {}) => ({ items: 4, owner: '', ...over });
 
-describe('partNotes', () => {
-  it('says only the item count for a plain section the buyer prescribed', () => {
-    expect(partNotes(part)).toEqual(['4 items']);
-    expect(kindWord(part)).toBe('');
+describe('cardCounts', () => {
+  const counts = { items: 12, left_out: 0, sending: 0, not_placed: 0, whole: 0 };
+  it('counts the requirements placed in sections and the sections owned, and leaves out a zero count', () => {
+    expect(cardCounts({ counts, parts: [part({ owner: 'Ana' }), part({ items: 1 })] })).toBe('5 requirements placed in sections · 1/2 sections owned');
+    expect(cardCounts({ counts, parts: [part({ items: 1 })] })).toBe('1 requirement placed in sections · 0/1 sections owned');
   });
-  it('adds the kind, proposed and the file the part is returned as, in that order', () => {
-    expect(partNotes({ ...part, kind: 'attachment', proposed: true, returned_as: ['pricing.xlsx'], items: 1 })).toEqual(['attachment', 'proposed', 'returned as pricing.xlsx', '1 item']);
-  });
-  it('says how many items are only mentioned in the part, after the items answered in full, and nothing for none', () => {
-    expect(partNotes({ ...part, mentioned: 2, criteria: 3 })).toEqual(['4 items', '2 mentioned']);
-    expect(partNotes({ ...part, criteria: 3 })).toEqual(['4 items']);
-  });
-  it('ends with the number of sub-sections when the part is split', () => {
-    expect(partNotes({ ...part, mentioned: 2 }, 3)).toEqual(['4 items', '2 mentioned', '3 sub-sections']);
-    expect(partNotes(part, 1)).toEqual(['4 items', '1 sub-section']);
-    expect(partNotes(part, 0)).toEqual(['4 items']);
+  it('says what is for the whole response, for sending, left out and not placed, in that order', () => {
+    expect(cardCounts({ counts: { items: 20, whole: 3, sending: 2, left_out: 4, not_placed: 1 }, parts: [part()] })).toBe(
+      '4 requirements placed in sections · 3 for the whole response · 2 packaging and sending · 4 left out · 1 not placed · 0/1 sections owned');
   });
 });
 
 describe('countsLine', () => {
   it('leaves out a zero count other than the items', () => {
-    expect(countsLine({ items: 142, left_out: 3, sending: 0, not_placed: 0 })).toBe('142 items · 3 left out');
-    expect(countsLine({ items: 0, left_out: 0, sending: 0, not_placed: 2 })).toBe('0 items · 2 not placed');
-    expect(countsLine({ items: 1, left_out: 0, sending: 0, not_placed: 0 })).toBe('1 item');
+    expect(countsLine({ items: 142, left_out: 3, sending: 0, not_placed: 0, whole: 0 })).toBe('142 items · 3 left out');
+    expect(countsLine({ items: 0, left_out: 0, sending: 0, not_placed: 2, whole: 0 })).toBe('0 items · 2 not placed');
+    expect(countsLine({ items: 1, left_out: 0, sending: 0, not_placed: 0, whole: 0 })).toBe('1 item');
   });
   it('shows the items about sending between the left out and the not placed', () => {
-    expect(countsLine({ items: 12, left_out: 3, sending: 5, not_placed: 1 })).toBe('12 items · 3 left out · 5 for sending · 1 not placed');
-    expect(countsLine({ items: 9, left_out: 0, sending: 1, not_placed: 0 })).toBe('9 items · 1 for sending');
+    expect(countsLine({ items: 12, left_out: 3, sending: 5, not_placed: 1, whole: 0 })).toBe('12 items · 3 left out · 5 for sending · 1 not placed');
+    expect(countsLine({ items: 9, left_out: 0, sending: 1, not_placed: 0, whole: 0 })).toBe('9 items · 1 for sending');
   });
 });
 
