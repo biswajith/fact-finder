@@ -184,10 +184,10 @@ export const LEFT_TABS: { key: LeftTab; label: string; why: string }[] = [
 ];
 
 export type View =
-  | { t: 'needs' } | { t: 'plan' } | { t: 'summary' } | { t: 'instr' } | { t: 'all' } | { t: 'whole' } | { t: 'sending' } | { t: 'drafting' } | { t: 'fixed' }
+  | { t: 'needs' } | { t: 'plan' } | { t: 'summary' } | { t: 'instr' } | { t: 'all' } | { t: 'whole' } | { t: 'sending' } | { t: 'fixed' }
   | { t: 'left'; tab: LeftTab } | { t: 'part'; key: string };
 
-const NAMES: Record<Exclude<View['t'], 'part' | 'left'>, string> = { needs: 'needs', plan: 'plan', summary: 'summary', instr: 'instructions', all: 'all', whole: 'whole', sending: 'sending', drafting: 'drafting', fixed: 'fixed' };
+const NAMES: Record<Exclude<View['t'], 'part' | 'left'>, string> = { needs: 'needs', plan: 'plan', summary: 'summary', instr: 'instructions', all: 'all', whole: 'whole', sending: 'sending', fixed: 'fixed' };
 
 /** A view as the URL says it: `view`, and `tab` for the left-out lists. */
 export function viewParams(v: View): { view: string; tab?: string } {

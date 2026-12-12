@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import type { OutlinePage } from '../api/types';
 import { currentLine, type Pending } from '../lib/chatStream';
-import { currentFinding, type BuildCounts, type BuildFinding, type OutlineDraft } from '../lib/outlineBuild';
+import { currentFinding, type BuildFinding, type OutlineDraft } from '../lib/outlineBuild';
 import { countChanges, liveFrom, runFacts, withFlash, type LiveState, type RunFacts } from '../lib/outlineLive';
 import { outlineProgress, type OutlineProgress } from '../lib/outlineProgress';
 
@@ -25,8 +25,6 @@ export interface Run {
   asking: BuildFinding[];
   /** "Step 3 of 5 · Placing each requirement in a part"; for a run with no steps the line it says now; "" before either. */
   step: string;
-  placed: number;
-  total: number;
 }
 
 /** The step the run is in, in words. */
@@ -35,18 +33,13 @@ export function stepLine(p: OutlineProgress): string {
   return s ? `Step ${s.k} of ${s.n} · ${s.name}` : '';
 }
 
-/** How many items the buyer asks for, once the documents are read. */
-const totalOf = (c: BuildCounts | null | undefined): number => (c ? c.requirements + c.gates + c.criteria + c.rules : 0);
-
 function runOf(pending: Pending): Run {
   const progress = outlineProgress(pending.progress.map((l) => l.text));
   const draft = pending.build;
   const findings = draft?.findings ?? [];
-  const c = draft?.counts;
   return {
     pending, draft, facts: runFacts(progress), progress, outline: draft !== null || pending.progress.length > 0, findings, current: currentFinding(findings),
     asking: findings.filter((f) => f.state === 'question' || f.state === 'left'), step: stepLine(progress) || currentLine(pending)?.text || '',
-    placed: draft?.items.length ?? 0, total: totalOf(c),
   };
 }
 
@@ -59,7 +52,7 @@ export function useLiveOutline(stored: OutlinePage | null | undefined, pending: 
   const [flash, setFlash] = useState<string[]>([]);
   if (core !== seen) {
     setSeen(core);
-    const changed = countChanges(seen, core).filter((k) => !flash.includes(k));
+    const changed = (run ? countChanges(seen, core) : []).filter((k) => !flash.includes(k));
     if (changed.length) setFlash([...flash, ...changed]);
   }
   useEffect(() => {

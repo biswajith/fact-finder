@@ -4,6 +4,7 @@ import type { LiveState } from '../lib/outlineLive';
 import type { Entry, View } from '../lib/outlinePageView';
 import type { OutlineChat } from './ChangeBox';
 import type { Run } from './useLiveOutline';
+import type { Saver } from './usePlanSave';
 
 export interface Ctl {
   bid: string;
@@ -32,6 +33,8 @@ export interface Ctl {
   chat: OutlineChat;
   /** The turn that is making or changing the outline now, null when none is. */
   run: Run | null;
+  /** Saves a section's planning fields (kept in page state while the outline is made, then sent when it is stored). */
+  saver: Saver;
   /** Why the outline cannot be changed now ("" when it can). */
   blocked: string;
   /** What the box to change the outline in words starts with; a new `nonce` makes a new box. */

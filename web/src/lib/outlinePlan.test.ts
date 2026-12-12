@@ -129,3 +129,23 @@ describe('a bulk change and its Undo', () => {
     expect(changedLine('budget', '', ['S2'], { S2: 2 })).toBe('Pages cleared on section 2.');
   });
 });
+
+describe('planRows in a run', () => {
+  const shape = (phase: 'read' | 'find' | 'place' | 'check' | 'finish') => ({ full: true, phase });
+  const counting = (run: ReturnType<typeof shape> | null) => (planRows(O, numbers, run)[0] as SectionRow).counting;
+  it('has final counts with no run, none yet before the items are placed, a growing count while they are, final ones from the check on', () => {
+    expect([counting(null), counting(shape('find')), counting(shape('place')), counting(shape('check')), counting(shape('finish'))]).toEqual(['done', 'unknown', 'growing', 'done', 'done']);
+  });
+  it('counts a change in words as growing only on a part being placed again', () => {
+    const change = { full: false, phase: '' as const };
+    expect([countingFor(change, 'placing'), countingFor(change, 'ready')]).toEqual(['growing', 'done']);
+  });
+  it('shows a group only once it has an item (a full make), or from the check on', () => {
+    const early = outline([S1], { whole: [], sending: [], left_out: [item('R4', 'Right to cancel')] });
+    expect(ids(planRows(early, numbers, shape('place')))).toEqual(['S1', 'left']);
+    expect(ids(planRows(early, numbers, shape('check')))).toEqual(['S1', 'whole', 'sending', 'left']);
+    expect(ids(planRows(early, numbers, { full: false, phase: '' }))).toEqual(['S1', 'whole', 'sending', 'left']);
+  });
+});
+
+const countingFor = (run: { full: boolean; phase: '' }, state: 'placing' | 'ready') => (planRows(outline([part('S1', { state })]), numbers, run)[0] as SectionRow).counting;

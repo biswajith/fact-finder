@@ -1,15 +1,17 @@
 // The Plan view: the whole proposal outline in one table, for the proposal manager to review and hand out. A summary line, the tools (filter by
 // owner, pass/fail only, find a requirement, quick selects, fold, CSV), the table, and one line on pages. Sections ticked are changed together.
+// While the outline is made the same table fills in from the build, under a strip that tells the steps; the summary, the tools, the tick boxes
+// and the bulk bar come back when it is ready, because rows still move until then.
 import { useState } from 'react';
 import { InlineError } from '../ui/InlineError';
 import {
   NO_OWNER, NO_PLAN_FILTER, STATUS_LIST, changedLine, csvText, overLimit, overWords, ownerNames, planRows, planStats, previousOf, quickSelect, undoBodies, visibleRows,
-  type Field, type PlanFilter, type Quick,
+  type Field, type PlanFilter, type PlanRow, type Quick,
 } from '../lib/outlinePlan';
 import { useO } from './ctx';
 import { AppliedLine, BulkBar, type Applied } from './PlanBulk';
 import { PlanTable } from './PlanTable';
-import { usePlanSave } from './usePlanSave';
+import { PlanStrip, shapeOf } from './PlanStrip';
 import outline from './outline.module.css';
 import styles from './plan.module.css';
 
@@ -70,15 +72,11 @@ function download(csv: string): void {
   URL.revokeObjectURL(a.href);
 }
 
-export function PlanView() {
-  const { bid, o, numbers, run } = useO();
-  const saver = usePlanSave(bid);
-  const [filter, setFilter] = useState<PlanFilter>(NO_PLAN_FILTER);
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+/** The sections ticked and what a bulk change did (with its Undo): page state, and the one call that sets a field on the ticked sections. */
+function useBulk() {
+  const { o, numbers, saver } = useO();
   const [sel, setSel] = useState<Set<string>>(new Set());
   const [done, setDone] = useState<Applied | null>(null);
-  const rows = visibleRows(planRows(o, numbers), filter);
-  const flip = (s: Set<string>, k: string) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; };
   const keys = o.parts.filter((p) => sel.has(p.key)).map((p) => p.key);
   const apply = async (field: Field, value: string) => {
     const previous = previousOf(o.parts, keys, field);
@@ -86,22 +84,44 @@ export function PlanView() {
     setSel(new Set());
     setDone({ field, value, text: changedLine(field, value, keys, numbers), undo: () => { void saver.saveAll(undoBodies(field, previous)).then((ok) => { if (ok) setDone(null); }); } });
   };
+  return { sel, setSel, done, keys, apply };
+}
+
+const flip = (s: Set<string>, k: string) => { const n = new Set(s); if (n.has(k)) n.delete(k); else n.add(k); return n; };
+
+function SaveError() {
+  const { saver } = useO();
+  return saver.error === null || saver.error === undefined ? null : <InlineError title="The change was not made" error={saver.error} />;
+}
+
+/** What the page offers once the outline is ready: the summary, the tools, and the bulk bar for the ticked sections. */
+function ReadyBar({ filter, setFilter, rows, bulk }: { filter: PlanFilter; setFilter: (f: PlanFilter) => void; rows: PlanRow[]; bulk: ReturnType<typeof useBulk> }) {
+  const { o } = useO();
+  return (
+    <>
+      <Summary />
+      <Tools f={filter} set={setFilter} quick={(k) => bulk.setSel(new Set(quickSelect(o.parts, k)))} count={rows.length} download={() => download(csvText(rows))} />
+      <SaveError />
+      <BulkBar n={bulk.keys.length} parts={o.parts} apply={(f, v) => void bulk.apply(f, v)} clear={() => bulk.setSel(new Set())} />
+      {bulk.done && <AppliedLine done={bulk.done} />}
+    </>
+  );
+}
+
+export function PlanView() {
+  const { o, numbers, run, saver } = useO();
+  const [filter, setFilter] = useState<PlanFilter>(NO_PLAN_FILTER);
+  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const bulk = useBulk();
+  const rows = visibleRows(planRows(o, numbers, run ? shapeOf(run, o.id === '') : null), run ? NO_PLAN_FILTER : filter);
   return (
     <div className={styles.plan} aria-label="Plan">
       <h2>Plan</h2>
       <p className={styles.lede}>The whole proposal outline in one table, in the buyer&apos;s order: every section, what scores it, every requirement it must answer, and who writes it, who reviews it, in how many pages, by when. Edit in the row, or tick several sections and set them together.</p>
-      {run ? <p className={styles.note}>The outline is being made. The plan is here when it is done.</p> : (
-        <>
-          <Summary />
-          <Tools f={filter} set={setFilter} quick={(k) => setSel(new Set(quickSelect(o.parts, k)))} count={rows.length} download={() => download(csvText(rows))} />
-          {saver.error !== null && saver.error !== undefined && <InlineError title="The change was not made" error={saver.error} />}
-          <BulkBar n={keys.length} parts={o.parts} apply={(f, v) => void apply(f, v)} clear={() => setSel(new Set())} />
-          {done && <AppliedLine done={done} />}
-          <PlanTable rows={rows} sectionsOnly={filter.sectionsOnly} closed={closed} toggle={(k) => setClosed((c) => flip(c, k))} sel={sel} pick={(k) => setSel((s) => flip(s, k))}
-            pickAll={(on) => setSel(new Set(on ? rows.filter((r) => r.t === 'section').map((r) => r.key) : []))} saver={saver} />
-          <PagesLine />
-        </>
-      )}
+      {run ? <><PlanStrip run={run} fresh={o.id === ''} /><SaveError /></> : <ReadyBar filter={filter} setFilter={setFilter} rows={rows} bulk={bulk} />}
+      <PlanTable rows={rows} sectionsOnly={!run && filter.sectionsOnly} closed={closed} toggle={(k) => setClosed((c) => flip(c, k))} sel={bulk.sel} pick={(k) => bulk.setSel((x) => flip(x, k))}
+        pickAll={(on) => bulk.setSel(new Set(on ? rows.filter((r) => r.t === 'section').map((r) => r.key) : []))} saver={saver} />
+      {!run && <PagesLine />}
     </div>
   );
 }

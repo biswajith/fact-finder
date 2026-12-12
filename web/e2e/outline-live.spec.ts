@@ -4,8 +4,8 @@ import { resetChat } from './helpers';
 
 type Json = Record<string, unknown>;
 
-// The outline page while the outline is made or changed: the build events of the chat turn fold into the same two panes, the parts going
-// from waiting to ready in the nav, and each fix told. The chat's reply is a stream the test holds open and writes to as it goes (a small
+// The outline page while the outline is made or changed: the Plan table is the run view. A strip above it tells the steps, and the table fills
+// in from the build events of the chat turn (sections, then placed items, then a fix as a move), with the filters, ticks and bulk bar off until it is ready. The chat's reply is a stream the test holds open and writes to as it goes (a small
 // server of the test's own, so Playwright's `route.fulfill`, which sends a body whole, is not enough): the page's chat POST is sent
 // there, the history and every other request go to the app. The outlines live in the bid `outlined` (e2e/server.py).
 
@@ -65,136 +65,166 @@ async function holdChat(page: Page, run: Held, sent: Json[] = []): Promise<void>
 
 const progress = (text: string): Json => ({ type: 'progress', name: 'outline', text });
 const build = (event: Json): Json => ({ type: 'outline_build', name: 'outline', event });
-const step = (k: number, name: string): Json => progress(`Step ${k} of 6: ${name}`);
-const STEPS = ['Reading what the buyer asks for', 'Finding the parts of the response', 'Placing each requirement in a part', 'Checking the outline and putting it right',
-  'Writing what goes in each part', 'Putting the outline together'];
+const step = (k: number, name: string): Json => progress(`Step ${k} of 5: ${name}`);
+const STEPS = ['Reading what the buyer asks for', 'Finding the parts of the response', 'Placing each requirement in a part', 'Checking the outline and putting it right', 'Putting the outline together'];
 const PARTS = [
   { key: 'S1', title: '1 Technical approach', group: 'Volume 1 Technical', added: false, purpose: 'Shows how the berths and gates are run' },
   { key: 'S2', title: 'Form B Pricing', group: 'Volume 2 Commercial', added: false, purpose: 'Prices every line of the service' },
   { key: 'S3', title: 'Case studies', group: '', added: true, purpose: '' },
 ];
-const placed = (label: string, text: string, main: string, also: string[] = [], list = 'requirement'): Json => ({ label, text, list, main, also, where: main ? 'part' : 'not_placed' });
+const READ = { kind: 'read', counts: { requirements: 198, gates: 10, criteria: 32, rules: 34 } };
+const placed = (label: string, text: string, main: string, also: string[] = [], list = 'requirement', where = ''): Json => ({ label, text, list, main, also, where: where || (main ? 'part' : 'not_placed') });
 const finding = (state: string, did: string[], parts = ['S1'], id = 'F1', text = 'R2 asks for prices but is answered in 1 Technical approach'): Json =>
   ({ kind: 'finding', id, text, state, did, parts });
-const written = (part: string, headline: string): Json => ({
-  kind: 'written', part,
-  plan: { what_it_is: 'What the part is', must_show: [{ headline, text: `${headline} in full`, labels: ['R1'] }], risks: [], split: { decision: 'no split', reason: 'one topic', at_part_level: [], subsections: [] } },
-});
 const done = (text: string): Json => ({ type: 'done', message: { id: 'm_a1', role: 'assistant', at: AT, text } });
 
 const nav = (page: Page) => page.getByRole('navigation', { name: 'Outline' });
 const pane = (page: Page) => page.getByRole('region', { name: 'Content' });
+const strip = (page: Page) => pane(page).getByRole('region', { name: 'Making the outline' });
+const table = (page: Page) => pane(page).getByRole('table', { name: 'Proposal outline plan' });
+/** A section's row (by its title) and its requirement rows (the rows of the same group). */
+const row = (page: Page, title: string) => table(page).getByRole('row').filter({ has: page.getByRole('button', { name: title, exact: true }) });
+const under = (page: Page, title: string) => table(page).getByRole('rowgroup').filter({ has: page.getByRole('button', { name: title, exact: true }) });
+const step_ = (page: Page, name: string, state: 'done' | 'now' | 'next') => strip(page).getByRole('listitem', { name: `${name}, ${state}` });
 
 // The words of the asked finding the server stores in the repair `both` (`REPAIRS` in server.py).
 const ASKED_TEXT = 'The case studies could be their own part or part of the technical approach';
 
-test('Make the outline fills the page in as it is drafted: parts wait, are placed and written, a ready one opens while the rest goes on', async ({ page, request }) => {
+/** Starts the run of "Make the outline" on a bid with no outline and returns the held reply. */
+async function startMake(page: Page, request: APIRequestContext, sent: Json[] = []): Promise<Held> {
   await makeOutline(request, 'none');
   const run = await held();
-  const sent: Json[] = [];
   await holdChat(page, run, sent);
   await page.goto(PAGE);
   await page.getByRole('button', { name: 'Make the outline' }).click();
-  expect(sent).toHaveLength(1);
+  return run;
+}
 
-  await expect(page).toHaveURL(/view=drafting/);
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveAttribute('aria-current', 'true');
+/** Ends the run the way the tool does: it stores its outline, says it is done and the reply ends. */
+async function finish(request: APIRequestContext, run: Held, repair: Repair = 'none'): Promise<void> {
+  expect((await request.post(`/api/test/outline-page/store?repair=${repair}`)).ok()).toBeTruthy();
+  run.send({ type: 'tool', name: 'outline', label: 'Made the outline', ok: true });
+  run.send(done('The outline is ready.'));
+  run.end();
+}
+
+
+test('Make the outline fills the Plan table in step by step, with its filters, ticks and bulk bar off until it is ready', async ({ page, request }) => {
+  const sent: Json[] = [];
+  const run = await startMake(page, request, sent);
+  expect(sent).toHaveLength(1);
+  await expect(page).toHaveURL(/view=plan/);
+  await expect(step_(page, 'Reading what the buyer prescribes', 'now')).toHaveAttribute('aria-current', 'step');
+  await expect(pane(page).getByText("Sections appear here as the agent finds them in the buyer's format.")).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: 'Needs you, after the check' })).toBeVisible();
+  await expect(nav(page).getByRole('region', { name: 'Sections' })).toHaveCount(0);
+  await expect(page.getByRole('toolbar', { name: 'Plan tools' })).toHaveCount(0);
+  await expect(page.getByLabel('Plan summary')).toHaveCount(0);
 
   run.send(step(1, STEPS[0]));
-  run.send(build({ kind: 'read', counts: { requirements: 198, gates: 10, criteria: 32, rules: 34 } }));
+  run.send(build(READ));
+  await expect(strip(page).getByRole('status', { name: 'Now' })).toContainText('274 requirements and criteria found so far.');
+
   run.send(step(2, STEPS[1]));
   run.send(build({ kind: 'prescribed', titles: ['1 Technical approach', 'Form B Pricing'] }));
   run.send(build({ kind: 'parts', parts: PARTS }));
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toContainText('Step 2 of 6 · Finding the parts of the response');
+  await expect(step_(page, 'Reading what the buyer prescribes', 'done')).toBeVisible();
+  await expect(step_(page, "Finding the buyer's sections", 'now')).toBeVisible();
+  await expect(strip(page).getByRole('status', { name: 'Now' })).toContainText('2 of 2 so far. A section can get its owner, reviewer, pages and date as soon as it appears.');
+  await expect(row(page, '1 Technical approach')).toContainText('…');
+  await expect(row(page, 'Form B Pricing').getByRole('cell', { name: '…' })).toHaveCount(2); // scored by, requirements
+  await expect(row(page, 'Case studies')).toContainText('added');
   await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 0 items, waiting' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, waiting' })).toBeVisible();
   await expect(nav(page).getByRole('button', { name: '3. Case studies, 0 items, waiting, added' })).toBeVisible();
-  await expect(pane(page).getByRole('region', { name: 'Making the outline' })).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
+  await expect(page.getByLabel('Pages', { exact: true })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Download CSV' })).toHaveCount(0);
 
   run.send(step(3, STEPS[2]));
-  run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1'), placed('R3', 'Give two case studies', 'S3')] }));
-  await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 1 item, placing' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, waiting' })).toBeVisible();
-  const bar = pane(page).getByRole('progressbar', { name: 'Items placed' });
-  await expect(bar).toHaveAttribute('aria-valuenow', '2');
-  await expect(bar).toHaveAttribute('aria-valuemax', '274');
+  run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1'), placed('R2', 'Price the gate fees', 'S1'), placed('R3', 'Give two case studies', 'S3'),
+    placed('R9', 'Keep the right to cancel', '', [], 'requirement', 'left_out')] }));
+  await expect(strip(page).getByRole('status', { name: 'Now' })).toContainText('4 of 274 placed. Counts and "scored by" grow as items land.');
+  await expect(strip(page).getByRole('progressbar', { name: 'Progress' })).toHaveAttribute('aria-valuenow', '1');
+  await expect(row(page, '1 Technical approach').getByRole('cell', { name: '2+' })).toBeVisible();
+  await expect(row(page, 'Form B Pricing').getByRole('cell', { name: '0+' })).toBeVisible();
+  await expect(under(page, '1 Technical approach').getByRole('button', { name: 'Open item R1' })).toBeVisible();
+  await expect(under(page, 'Case studies').getByRole('button', { name: 'Open item R3' })).toBeVisible();
+  await expect(table(page).getByRole('button', { name: 'Left out', exact: true })).toBeVisible();
+  await expect(table(page).getByRole('button', { name: 'Whole response', exact: true })).toHaveCount(0);
+
+  run.send(step(4, STEPS[3]));
+  await expect(step_(page, 'Placing every item', 'done')).toBeVisible();
+  await expect(row(page, '1 Technical approach').getByRole('cell', { name: '2', exact: true })).toBeVisible();
+  await expect(table(page).getByRole('button', { name: 'Whole response', exact: true })).toBeVisible();
+  await expect(page.getByRole('toolbar', { name: 'Plan tools' })).toHaveCount(0);
 
   run.send(step(5, STEPS[4]));
-  await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 1 item, writing' })).toBeVisible();
-  run.send(build(written('S1', 'Show the booking screen')));
-  const ready = nav(page).getByRole('button', { name: '1. 1 Technical approach, 1 item' });
-  await expect(ready).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, writing' })).toBeVisible();
-
-  await ready.click();
-  const brief = pane(page).getByRole('article', { name: 'S1: 1 Technical approach' });
-  await expect(brief.getByRole('button', { name: 'Show the full text of point 1: Show the booking screen' })).toBeVisible();
-  await expect(brief.getByRole('status', { name: 'Section state' })).toHaveCount(0);
-  await nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items, writing' }).click();
-  await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Section state' })).toHaveText('Finishing this section.');
-
-  run.send(step(6, STEPS[5]));
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 0 items' })).toBeVisible();
-  expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy(); // the tool stores its outline as it ends
-  run.send({ type: 'tool', name: 'outline', label: 'Made the outline', ok: true });
-  run.send({ type: 'text', delta: 'The outline is ready.' });
-  run.send(done('The outline is ready.'));
-  run.end();
+  await finish(request, run);
+  await expect(strip(page)).toHaveCount(0);
+  await expect(page.getByLabel('Plan summary')).toBeVisible();
+  await expect(page.getByRole('toolbar', { name: 'Plan tools' })).toBeVisible();
+  await expect(page.getByRole('checkbox', { name: 'Select section 1' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Download CSV' })).toBeEnabled();
   await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
-  await expect(nav(page).getByRole('region', { name: 'Sections' })).toBeVisible();
-  await expect(page.getByText('No outline has been made for this bid yet.')).toHaveCount(0);
 });
 
-test('a fix is told as it happens: found, fixing, fixed, with its words, the part it names marked and its banner in the part', async ({ page, request }) => {
-  await makeOutline(request, 'none');
-  const run = await held();
-  await holdChat(page, run);
-  await page.goto(PAGE);
-  await page.getByRole('button', { name: 'Make the outline' }).click();
-
-  run.send(step(1, STEPS[0]));
+test('a fix is told in the strip and shows as the requirement moving to its new section', async ({ page, request }) => {
+  const run = await startMake(page, request);
   run.send(step(2, STEPS[1]));
   run.send(build({ kind: 'parts', parts: PARTS }));
   run.send(step(3, STEPS[2]));
   run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1'), placed('R2', 'Price the gate fees', 'S1'), placed('R3', 'Give two case studies', 'S3')] }));
   run.send(step(4, STEPS[3]));
   run.send(build(finding('open', [], ['S1', 'S2'])));
-
-  const checks = pane(page).getByRole('region', { name: 'Checks' });
-  const line = checks.getByRole('listitem');
-  await expect(line.getByText('Found', { exact: true })).toBeVisible();
-  await expect(line).toContainText('R2 asks for prices but is answered in 1 Technical approach');
-  await expect(pane(page).getByRole('status', { name: 'Now' })).toContainText('R2 asks for prices but is answered in 1 Technical approach');
+  const now = strip(page).getByRole('status', { name: 'Now' });
+  await expect(step_(page, 'Checking and fixing', 'now')).toBeVisible();
+  await expect(now).toContainText('R2 asks for prices but is answered in 1 Technical approach');
+  await expect(under(page, '1 Technical approach').getByRole('button', { name: 'Open item R2' })).toBeVisible();
   await expect(nav(page).getByRole('button', { name: '1. 1 Technical approach, 2 items, placing, being fixed' })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toContainText('R2 asks for prices');
-
-  await nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*being fixed/ }).click();
-  const banner = pane(page).getByRole('article', { name: 'S1: 1 Technical approach' }).getByRole('status', { name: 'Being fixed' });
-  await expect(banner).toContainText('Being fixed:');
-  await expect(banner).toContainText('R2 asks for prices but is answered in 1 Technical approach');
-  await nav(page).getByRole('button', { name: /^Drafting now/ }).click();
 
   run.send(build(finding('open', ['Moved R2 to Form B Pricing'], ['S1', 'S2'])));
-  await expect(line.getByText('Fixing', { exact: true })).toBeVisible();
-  await expect(line).toContainText("I'm fixing this: Moved R2 to Form B Pricing");
+  await expect(now).toHaveText("I'm fixing this: Moved R2 to Form B Pricing");
 
   run.send(build({ kind: 'items', items: [placed('R2', 'Price the gate fees', 'S2', ['S1'])] }));
   run.send(build(finding('fixed', ['Moved R2 to Form B Pricing'], ['S1', 'S2'])));
-  await expect(line.getByText('Fixed', { exact: true })).toBeVisible();
-  await expect(line).toContainText('Fixed: Moved R2 to Form B Pricing');
-  await expect(nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*being fixed/ })).toHaveCount(0);
+  await expect(under(page, 'Form B Pricing').getByRole('button', { name: 'Open item R2' })).toBeVisible();
+  await expect(under(page, '1 Technical approach').getByRole('row', { name: /Also mention in one line/ })).toContainText('R2');
+  await expect(row(page, 'Form B Pricing').getByRole('cell', { name: '1', exact: true })).toBeVisible();
+  await expect(row(page, '1 Technical approach').getByRole('cell', { name: '1', exact: true })).toBeVisible();
+  await expect(nav(page).getByRole('button', { name: /being fixed/ })).toHaveCount(0);
 
-  await line.getByRole('button', { name: /Show the steps of this fix/ }).click();
-  const beats = line.getByRole('list', { name: 'What happened' }).getByRole('listitem');
-  await expect(beats).toHaveText([/^FoundR2 asks for prices but is answered in 1 Technical approach/, /^FixingI'm fixing this: Moved R2 to Form B Pricing/, /^FixedFixed: Moved R2 to Form B Pricing/]);
-  await beats.filter({ hasText: 'Fixed: Moved' }).getByRole('button', { name: 'Open Form B Pricing' }).click();
-  await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' })).toBeVisible();
-  await expect(pane(page).getByRole('article', { name: 'S2: Form B Pricing' }).getByRole('status', { name: 'Fixed' })).toContainText('Moved R2 to Form B Pricing');
+  await finish(request, run, 'fixed');
+  await expect(strip(page)).toHaveCount(0);
+  await expect(nav(page).getByRole('button', { name: 'What I fixed, 1 fixed' })).toBeVisible();
+});
 
-  expect((await request.post('/api/test/outline-page/store?repair=fixed')).ok()).toBeTruthy();
-  run.send(done('The outline is ready.'));
-  run.end();
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
+test('an owner typed on a section while the sections are found is kept, shown at once, and saved when the outline is stored', async ({ page, request }) => {
+  const saves: string[] = [];
+  await page.route('**/api/bids/*/outline/planning', (route) => { saves.push(route.request().postData() ?? ''); return route.continue(); });
+  const run = await startMake(page, request);
+  run.send(step(2, STEPS[1]));
+  run.send(build({ kind: 'parts', parts: PARTS }));
+  const owner = page.getByRole('textbox', { name: 'Owner of section 1' });
+  await owner.fill('Ana Lopez');
+  await page.getByRole('textbox', { name: 'Reviewer of section 1' }).fill('Sam Ortiz');
+  await page.getByRole('textbox', { name: 'Owner of section 2' }).click(); // leaves the reviewer box
+  await expect(nav(page).getByRole('button', { name: 'Plan, 1 of 3 owned' })).toBeVisible();
+  await expect(owner).toHaveValue('Ana Lopez');
+  expect(saves).toEqual([]); // nothing is stored yet, so nothing is sent
+
+  run.send(step(3, STEPS[2]));
+  run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1')] }));
+  await expect(row(page, '1 Technical approach').getByRole('cell', { name: '1+' })).toBeVisible();
+  await expect(owner).toHaveValue('Ana Lopez');
+
+  await finish(request, run);
+  await expect(page.getByLabel('Plan summary')).toContainText('1/3 owned');
+  await expect(owner).toHaveValue('Ana Lopez');
+  await expect(page.getByRole('textbox', { name: 'Reviewer of section 1' })).toHaveValue('Sam Ortiz');
+  await expect.poll(() => saves.length).toBeGreaterThan(0);
+  await page.reload();
+  await expect(page.getByRole('textbox', { name: 'Owner of section 1' })).toHaveValue('Ana Lopez');
+  await expect(page.getByRole('textbox', { name: 'Reviewer of section 1' })).toHaveValue('Sam Ortiz');
 });
 
 test('after the run, What I fixed lists what was wrong and done and what is left for you, and each part the fix named has its note', async ({ page, request }) => {
@@ -219,66 +249,28 @@ test('after the run, What I fixed lists what was wrong and done and what is left
   await expect(nav(page).getByRole('button', { name: 'What I fixed, 1 fixed, 1 for you' })).toHaveCount(0);
 });
 
-test('a finding that asks lands in Needs you with its own words, and the check line says it is waiting for you', async ({ page, request }) => {
-  await makeOutline(request, 'none');
-  const run = await held();
-  await holdChat(page, run);
-  await page.goto(PAGE);
-  await page.getByRole('button', { name: 'Make the outline' }).click();
-
+test('a finding that asks lands in Needs you with its own words while the Plan goes on', async ({ page, request }) => {
+  const run = await startMake(page, request);
   run.send(step(3, STEPS[2]));
   run.send(build({ kind: 'parts', parts: PARTS }));
+  run.send(step(4, STEPS[3]));
   run.send(build(finding('open', [], ['S3'], 'F2', ASKED_TEXT)));
   run.send(build(finding('question', [], ['S3'], 'F2', ASKED_TEXT)));
 
-  const line = pane(page).getByRole('region', { name: 'Checks' }).getByRole('listitem');
-  await expect(line.getByText('Not sure — asking you')).toBeVisible();
+  await expect(strip(page).getByRole('status', { name: 'Now' })).toContainText('1 for you in "Needs you".');
   await expect(nav(page).getByRole('button', { name: 'Needs you, 1' })).toBeVisible();
-  await line.getByRole('button', { name: 'Answer in Needs you' }).click();
+  await nav(page).getByRole('button', { name: 'Needs you, 1' }).click();
   await expect(page).toHaveURL(/view=needs/);
   const asked = pane(page).getByRole('region', { name: 'Asked while drafting' });
   await expect(asked).toContainText(ASKED_TEXT);
   await expect(pane(page).getByText('1 to look at.')).toBeVisible();
 
-  expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy();
-  run.send(done('I have a question for you.'));
-  run.end();
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
+  await finish(request, run);
   await expect(asked).toHaveCount(0);
+  await expect(nav(page).getByRole('button', { name: /^Needs you/ })).toBeVisible();
 });
 
-test('Send posts "Change the outline: …" in the chat: the page tells the progress while the turn runs, and the chat opens with the message', async ({ page, request }) => {
-  await makeOutline(request, 'fresh');
-  const run = await held();
-  const sent: Json[] = [];
-  await holdChat(page, run, sent);
-  await page.goto(`${PAGE}?view=instructions`);
-  const box = page.getByRole('region', { name: 'Change the outline' });
-  await box.getByRole('textbox', { name: 'Tell the outline what to change' }).fill('fold the case studies into the technical part');
-  await box.getByRole('button', { name: 'Send' }).click();
-
-  const edit = (text: string): Json => ({ ...progress(text), name: 'edit_outline' });
-  run.send(edit('listing 142 items'));
-  run.send(edit('placing 142 items'));
-  const live = pane(page).getByRole('region', { name: 'Changing the outline' });
-  await expect(live.getByRole('list', { name: 'Progress' }).getByRole('listitem')).toHaveText(['listing 142 items', 'placing 142 items']);
-  await expect(live.getByRole('status', { name: 'Now' })).toHaveText('placing 142 items');
-  await expect(nav(page).getByRole('button', { name: 'Drafting now: placing 142 items' })).toBeVisible();
-  await expect(box.getByRole('textbox', { name: 'Tell the outline what to change' })).toHaveCount(0);
-  await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log')).toContainText('Change the outline: fold the case studies into the technical part');
-  expect(sent).toEqual([{ message: 'Change the outline: fold the case studies into the technical part' }]);
-
-  run.send({ type: 'tool', name: 'edit_outline', label: 'Changed the outline', ok: true });
-  await expect(live.getByRole('list').getByText('Changed the outline')).toBeVisible();
-  run.send({ type: 'text', delta: 'Done: the case studies are in the technical part.' });
-  await expect(live.getByText('Done: the case studies are in the technical part.')).toBeVisible();
-  run.send(done('Done: the case studies are in the technical part.'));
-  run.end();
-  await expect(live).toHaveCount(0);
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
-});
-
-test('a change in words keeps the parts it does not touch readable while the part it changes goes through the states', async ({ page, request }) => {
+test('a change in words shows its progress in the strip, keeps the sections it does not touch counted, and has no writing step', async ({ page, request }) => {
   await makeOutline(request, 'fresh');
   const run = await held();
   const sent: Json[] = [];
@@ -289,31 +281,27 @@ test('a change in words keeps the parts it does not touch readable while the par
   await box.getByRole('button', { name: 'Send' }).click();
   expect(sent).toEqual([{ message: 'Change the outline: put the case studies in the technical part' }]);
 
-  run.send({ ...progress('listing 142 items'), name: 'edit_outline' });
+  const edit = (text: string): Json => ({ ...progress(text), name: 'edit_outline' });
+  run.send(edit('listing 142 items'));
+  await expect(page).toHaveURL(/view=plan/);
+  await expect(strip(page).getByRole('status', { name: 'Now' })).toHaveText('listing 142 items');
+  await expect(step_(page, 'Placing again', 'now')).toBeVisible();
+  await expect(strip(page).getByRole('listitem', { name: /Writing/ })).toHaveCount(0);
+
   run.send(build({ kind: 'parts', parts: PARTS }));
   run.send(build({ kind: 'items', items: [placed('R1', 'Offer a three-year initial term', 'S1'), placed('G1', 'Hold a current port security certificate', 'S1', [], 'gate'),
     placed('R2', 'Price the gate fees', 'S2', ['S1']), placed('R3', 'Give two case studies', 'S3'), placed('C1', 'The approach is scored for realism', 'S1', [], 'criterion')] }));
-  await expect(page).toHaveURL(/view=drafting/);
-  await expect(pane(page).getByRole('region', { name: 'Changing the outline' }).getByRole('status', { name: 'Now' })).toHaveText('listing 142 items');
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' })).toBeVisible();
-
   run.send(build({ kind: 'items', items: [placed('R3', 'Give two case studies', 'S1')] }));
-  await expect(nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*placing/ })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: /Case studies.*placing/ })).toBeVisible();
-  await expect(nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' })).toBeVisible();
+  await expect(row(page, 'Form B Pricing').getByRole('cell', { name: '1', exact: true })).toBeVisible(); // untouched: its count is final
+  await expect(row(page, '1 Technical approach').getByRole('cell', { name: /^\d+\+/ })).toBeVisible(); // being placed again
+  await expect(under(page, '1 Technical approach').getByRole('button', { name: 'Open item R3' })).toBeVisible();
+  await expect(page.getByRole('checkbox')).toHaveCount(0);
 
-  await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
-  const pricing = pane(page).getByRole('article', { name: 'S2: Form B Pricing' });
-  await expect(pricing).toContainText('The prices');
-  await expect(pricing.getByRole('status', { name: 'Section state' })).toHaveCount(0);
+  run.send(edit('Putting the outline together.'));
+  await expect(step_(page, 'Placing again', 'done')).toBeVisible();
+  await expect(step_(page, 'Putting together', 'now')).toBeVisible();
 
-  run.send(build(written('S1', 'Lead with the booking screen')));
-  await expect(nav(page).getByRole('button', { name: /^1\. 1 Technical approach.*placing|^1\. 1 Technical approach.*writing/ })).toHaveCount(0);
-
-  expect((await request.post('/api/test/outline-page/store')).ok()).toBeTruthy();
-  run.send(done('Changed.'));
-  run.end();
-  await expect(nav(page).getByRole('button', { name: /^Drafting now/ })).toHaveCount(0);
-  await expect(page).not.toHaveURL(/view=drafting/);
+  await finish(request, run);
+  await expect(strip(page)).toHaveCount(0);
+  await expect(page.getByLabel('Plan summary')).toBeVisible();
 });

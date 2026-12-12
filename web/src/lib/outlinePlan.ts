@@ -1,7 +1,7 @@
 // The Plan table's data: one row model for the table and the CSV (sections in the buyer's order, each with its requirements, then the groups
 // outside the sections), its filters and quick selects, the summary line, the page-limit check, and the values a bulk change sends and undoes.
 import type { OutlineItem, OutlinePlanningInput } from '../api/types';
-import type { LivePart, LiveState } from './outlineLive';
+import type { LivePart, LiveState, Phase } from './outlineLive';
 import { KIND_NAME, cleanTitle } from './outlinePageView';
 
 export type Field = 'owner' | 'reviewer' | 'budget' | 'due' | 'status';
@@ -15,7 +15,10 @@ export type SectionStatus = (typeof STATUS_LIST)[number];
 /** One requirement (or pass/fail condition, or whole-response criterion) under its section or group. */
 export interface ReqRow { item: OutlineItem; pass: boolean; criterion: boolean; heading: string }
 
-export interface SectionRow { t: 'section'; key: string; no: number; part: LivePart; scoredBy: string[]; reqs: ReqRow[]; total: number; gates: number; also: OutlineItem[] }
+/** How far a section's counts can be trusted: `done` is final, `growing` is what has landed so far ("3+"), `unknown` is not counted yet ("…"). */
+export type Counting = 'done' | 'growing' | 'unknown';
+
+export interface SectionRow { t: 'section'; key: string; no: number; part: LivePart; scoredBy: string[]; reqs: ReqRow[]; total: number; gates: number; also: OutlineItem[]; counting: Counting }
 export interface GroupRow { t: 'group'; key: 'whole' | 'sending' | 'left'; title: string; note: string; owner: string | null; reqs: ReqRow[] }
 export type PlanRow = SectionRow | GroupRow;
 
@@ -37,18 +40,37 @@ export const reqRow = (item: OutlineItem): ReqRow => ({ item, pass: item.list ==
 /** A section's requirements grouped by the buyer's heading in the buyer's order, a pass/fail condition first in its heading. */
 export const orderedReqs = (items: OutlineItem[]): ReqRow[] => items.map(reqRow).sort(byHeading);
 
-/** Every row of the plan: the sections in the outline's order, then Whole response, Packaging and sending and Left out. */
-export function planRows(o: LiveState, numbers: Record<string, number>): PlanRow[] {
+/** What a run says of itself that the rows depend on: a full make has a step, a change in words has none. */
+export interface RunShape { full: boolean; phase: Phase }
+
+/** Whether a section's counts are final in a run: in a full make they are not counted before the items are placed, grow while they are
+ *  placed, and are final from the check on; in a change in words only a part being placed again is growing. */
+export function countingOf(run: RunShape | null, part: Pick<LivePart, 'state'>): Counting {
+  if (!run) return 'done';
+  if (!run.full) return part.state === 'placing' ? 'growing' : 'done';
+  if (run.phase === 'place') return 'growing';
+  return run.phase === 'check' || run.phase === 'finish' ? 'done' : 'unknown';
+}
+
+/** Whether a group row shows in a run: a full make shows one once it has an item, and all of them from the check on. */
+const groupShown = (run: RunShape | null, g: GroupRow): boolean => !run || !run.full || g.reqs.length > 0 || run.phase === 'check' || run.phase === 'finish';
+
+/** Every row of the plan: the sections in the outline's order, then Whole response, Packaging and sending and Left out. In a run,
+ *  each section says how far its counts can be trusted, and a group with nothing yet is left out. */
+export function planRows(o: LiveState, numbers: Record<string, number>, run: RunShape | null = null): PlanRow[] {
   const sections: SectionRow[] = o.parts.map((part) => {
     const reqs = orderedReqs(part.items);
-    return { t: 'section', key: part.key, no: numbers[part.key] ?? 0, part, scoredBy: part.criteria.map((c) => c.label), reqs, total: reqs.length, gates: reqs.filter((r) => r.pass).length, also: part.also };
+    return {
+      t: 'section', key: part.key, no: numbers[part.key] ?? 0, part, scoredBy: part.criteria.map((c) => c.label), reqs, total: reqs.length, gates: reqs.filter((r) => r.pass).length,
+      also: part.also, counting: countingOf(run, part),
+    };
   });
   const groups: GroupRow[] = [
     { t: 'group', key: 'whole', title: 'Whole response', note: 'Applies to every section', owner: o.owners.whole, reqs: [...o.whole, ...o.whole_criteria].map(reqRow) },
     { t: 'group', key: 'sending', title: 'Packaging and sending', note: 'For the proposal manager', owner: o.owners.sending, reqs: o.sending.map(reqRow) },
     { t: 'group', key: 'left', title: 'Left out', note: 'Each with its reason', owner: null, reqs: o.left_out.map(reqRow) },
   ];
-  return [...sections, ...groups];
+  return [...sections, ...groups.filter((g) => groupShown(run, g))];
 }
 
 // ---- the toolbar's filters

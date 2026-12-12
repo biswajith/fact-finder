@@ -1,4 +1,4 @@
-/* Live drafting: the small pieces the run screen's neighbours use (spinner, tick, links, the chip), the record of what was fixed, and the marks on the nav and the brief while a run goes. */
+/* Live drafting: the small pieces the live outline uses (spinner, tick, links, the chip), the record of what was fixed, and the marks on the nav and the brief while a run goes. */
 .spin { flex: none; display: inline-block; width: 12px; height: 12px; border: 2px solid var(--accent-soft); border-top-color: var(--accent); border-radius: 50%; animation: ai-spin 0.8s linear infinite; align-self: center; }
 .tick { color: var(--ok); font-weight: 700; flex: none; width: 12px; text-align: center; }
 .tick::before { content: '✓'; }

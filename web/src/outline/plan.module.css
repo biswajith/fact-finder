@@ -59,3 +59,22 @@
 .heading span { color: var(--text-muted); font-weight: 400; }
 .narrow { text-align: right; }
 .checkBody { flex: 1; min-width: 0; }
+
+/* While the outline is made: the strip above the table (steps, one line, a bar) and the rows that fill in. */
+.strip { margin: 0 0 14px; padding: 10px 14px; border-radius: 10px; background: var(--sunken); }
+.steps { list-style: none; margin: 0 0 8px; padding: 0; display: flex; flex-wrap: wrap; gap: 6px 22px; font-size: 13px; color: var(--text-muted); }
+.steps li { display: inline-flex; align-items: center; gap: 6px; }
+.node { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; border: 1.5px solid var(--border); background: var(--surface); font-size: 11px; font-weight: 650; }
+.steps li[data-state='done'] .node { background: var(--accent); border-color: var(--accent); color: #fff; }
+.steps li[data-state='current'] .node { border-color: var(--accent); }
+.steps li[data-state='current'] { color: var(--text); font-weight: 650; }
+.steps li[data-state='done'] { color: var(--text); }
+.stripLine { margin: 0 0 8px; font-size: 13.5px; line-height: 1.45; overflow-wrap: anywhere; }
+.bar { height: 6px; border-radius: 3px; background: var(--border-soft); overflow: hidden; }
+.bar i { display: block; height: 100%; width: var(--pct); background: var(--accent); transition: width 300ms ease-out; }
+.bar[data-open] i { width: 30%; animation: plan-slide 1.4s ease-in-out infinite alternate; }
+@keyframes plan-slide { from { margin-left: 0; } to { margin-left: 70%; } }
+.sec[data-flash] td { animation: plan-flash 1400ms ease-out; }
+@keyframes plan-flash { from { background: var(--warn-soft); } to { background: var(--sunken); } }
+.wait { color: var(--text-muted); }
+@media (prefers-reduced-motion: reduce) { .bar[data-open] i { animation: none; } .sec[data-flash] td { animation: none; background: var(--warn-soft); } .bar i { transition: none; } }

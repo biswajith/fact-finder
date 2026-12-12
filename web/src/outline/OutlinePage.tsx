@@ -20,7 +20,6 @@ import { AllItems } from './AllItems';
 import { SectionView } from './Brief';
 import { type OutlineChat, useOutlineChat } from './ChangeBox';
 import { OCtx, useO, type Ctl } from './ctx';
-import { DraftingView, titleOf } from './DraftingView';
 import { Drawer } from './Drawer';
 import { FixedView, repairCounts } from './Fixed';
 import { Instructions } from './Instructions';
@@ -31,17 +30,19 @@ import { PlanView } from './PlanView';
 import { Summary } from './Summary';
 import { Tree } from './Tree';
 import { useLiveOutline, type Run } from './useLiveOutline';
+import { useRunPlanning, usePlanningHold, type PlanningHold } from './useRunPlanning';
 import styles from './outline.module.css';
 
 export function OutlinePage() {
   const bid = useCurrentBid().bid_id;
   const outline = useLatestOutline(bid);
   const chat = useOutlineChat();
+  const hold = usePlanningHold();
   if (outline.isPending) return <div className={page.center}><ProgressCircle isIndeterminate aria-label="Loading the outline" /></div>;
   if (outline.isError) return <div className={page.page}><PageHead title="Proposal outline" /><InlineError title="The outline could not be loaded" error={outline.error} /></div>;
   // With no outline yet, the page stays the empty one until the turn that makes it starts; then it fills in live, in the same two panes.
   if (!outline.data && !chat.pending) return <NoOutline chat={chat} />;
-  return <Shown bid={bid} stored={outline.data ?? null} chat={chat} />;
+  return <Shown bid={bid} stored={outline.data ?? null} fetchedAt={outline.dataUpdatedAt} chat={chat} hold={hold} />;
 }
 
 function NoOutline({ chat }: { chat: OutlineChat }) {
@@ -60,16 +61,16 @@ function NoOutline({ chat }: { chat: OutlineChat }) {
 const sameView = (a: View, b: View): boolean => JSON.stringify(viewParams(a)) === JSON.stringify(viewParams(b));
 
 /** The view the URL names; none (or one the outline lacks) opens what needs the user, and with nothing to handle the plan. While a
- *  run goes the view that tells it is the one that opens, and it exists only then; the record of what was fixed exists only when there
- *  is one. It is written into the URL, so a link and Back come back to it. */
+ *  run goes the plan opens, which fills in as the outline is made; the record of what was fixed exists only when there is one. It is
+ *  written into the URL, so a link and Back come back to it. */
 function useView(o: LiveState, run: Run | null): { view: View; go: (v: View) => void } {
   const [params, setParams] = useSearchParams();
   const open = needsOf(o).total + (run?.asking.length ?? 0) > 0;
   const running = run !== null;
-  const fallback = useMemo<View>(() => (running ? { t: 'drafting' } : open ? { t: 'needs' } : { t: 'plan' }), [running, open]);
+  const fallback = useMemo<View>(() => (running || !open ? { t: 'plan' } : { t: 'needs' }), [running, open]);
   const found = viewFromParams(params.get('view'), params.get('tab'), o.parts.map((p) => p.key));
   const recorded = repairCounts(o.repair.findings);
-  const exists = found?.t === 'drafting' ? running : found?.t === 'fixed' ? !running && recorded.fixed + recorded.forYou > 0 : true;
+  const exists = found?.t === 'fixed' ? !running && recorded.fixed + recorded.forYou > 0 : true;
   const named = exists ? found : null;
   // The address as it is now, not as this render saw it: the chat opens in the same moment a run starts, and one write must keep the other's.
   const write = useCallback((v: View, replace: boolean) => setParams(() => {
@@ -102,14 +103,16 @@ function useBrowse(view: View, go: (v: View) => void) {
   return { item, setItem, flash, setFlash, q, setQ, prefill, setPrefill, brief, goTo, key };
 }
 
-function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat: OutlineChat }) {
-  const { o, run } = useLiveOutline(stored, chat.pending);
+function Shown({ bid, stored, fetchedAt, chat, hold }: { bid: string; stored: Stored | null; fetchedAt: number; chat: OutlineChat; hold: PlanningHold }) {
+  const live = useLiveOutline(stored, chat.pending);
+  const { run } = live;
+  const { o, saver } = useRunPlanning(hold, bid, stored, fetchedAt, run, live.o);
   const { view, go } = useView(o, run);
   const b = useBrowse(view, go);
-  // A run that starts takes the page to the view that tells it; the parts stay open to read from the nav.
+  // A run that starts takes the page to the plan, which fills in as the outline is made; the sections stay open to read from the nav.
   const going = run !== null;
   const wasGoing = useRef(false);
-  useEffect(() => { if (going && !wasGoing.current) go({ t: 'drafting' }); wasGoing.current = going; }, [going, go]);
+  useEffect(() => { if (going && !wasGoing.current) go({ t: 'plan' }); wasGoing.current = going; }, [going, go]);
   const draft = useChatDraft();
   const index = useMemo(() => indexItems(o), [o]);
   const ctl: Ctl = {
@@ -118,7 +121,7 @@ function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat
     goPlace: (key, label) => { b.goTo(viewOfPlace(key, o)); b.setFlash(label ?? null); },
     flash: b.flash,
     askAbout: (label) => { draft.set(`Where is ${label} answered in the proposal outline?`); chat.openDock(); b.setItem(null); },
-    chat, run, blocked: o.editable, composer: b.prefill,
+    chat, run, saver, blocked: o.editable, composer: b.prefill,
     openComposer: (text) => { b.goTo({ t: 'instr' }); b.setPrefill((p) => ({ text, nonce: p.nonce + 1 })); },
   };
   const part = view.t === 'part' ? o.parts.find((p) => p.key === view.key) : undefined;
@@ -152,7 +155,7 @@ function Shown({ bid, stored, chat }: { bid: string; stored: Stored | null; chat
 }
 
 const VIEWS: Record<Exclude<View['t'], 'part' | 'left'>, ComponentType> = {
-  needs: Needs, plan: PlanView, summary: Summary, instr: Instructions, all: AllItems, whole: WholeView, sending: SendingView, drafting: Drafting, fixed: FixedView,
+  needs: Needs, plan: PlanView, summary: Summary, instr: Instructions, all: AllItems, whole: WholeView, sending: SendingView, fixed: FixedView,
 };
 
 /** The view the nav has selected, drawn in the right pane. */
@@ -162,12 +165,6 @@ function Centre() {
   if (view.t === 'part') { const p = o.parts.find((x) => x.key === view.key); return p ? <SectionView key={p.key} part={p} /> : null; }
   const V = VIEWS[view.t];
   return <V />;
-}
-
-/** The running turn, told: its title is what the outline tool is doing, "Changing the outline" until it says. */
-function Drafting() {
-  const { bid, run } = useO();
-  return run ? <DraftingView run={run} bid={bid} title={titleOf(run.pending, 'Changing the outline')} /> : null;
 }
 
 /** The buttons above the view: change in words, download the outline, and clear it. */

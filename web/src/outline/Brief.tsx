@@ -12,7 +12,6 @@ import { More, PlaceLink, Proposed, Section } from './Chips';
 import { useO } from './ctx';
 import { ItemList, ItemRow } from './ItemRow';
 import { DueField, OwnerField, PagesField, ReviewerField, StatusField } from './PlanFields';
-import { usePlanSave } from './usePlanSave';
 import drafting from './drafting.module.css';
 import plan from './plan.module.css';
 import styles from './outline.module.css';
@@ -23,8 +22,7 @@ function Field({ name, children }: { name: string; children: React.ReactNode }) 
 
 /** The section's planning fields, edited here as in its row of the Plan table. */
 function Fields({ part, no }: { part: LivePart; no: number }) {
-  const { bid } = useO();
-  const { save, error } = usePlanSave(bid);
+  const { saver: { save, error } } = useO();
   return (
     <>
       <div className={plan.fields}>
@@ -147,10 +145,9 @@ function Pager({ part }: { part: LivePart }) {
   return <footer className={styles.pager}>{to(o.parts[i - 1], false)}{to(o.parts[i + 1], true)}</footer>;
 }
 
-const STATE_LINE: Record<'waiting' | 'placing' | 'writing', string> = {
+const STATE_LINE: Record<'waiting' | 'placing', string> = {
   waiting: 'Waiting: the outline has not got to this section yet.',
   placing: 'Placing items: this section fills in as they arrive.',
-  writing: 'Finishing this section.',
 };
 
 /** While a run goes: where this section is, and the fix being made in it ("Being fixed: …"), then the fix made ("Fixed: …"). */

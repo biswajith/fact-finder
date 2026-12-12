@@ -4,7 +4,6 @@ import { planStats } from '../lib/outlinePlan';
 import {
   cleanTitle, findIn, madeLine, navSections, needsOf, partRowName, short, viewOfEntry, whereLine, type Entry, type View,
 } from '../lib/outlinePageView';
-import { beatLine, lastBeat } from '../lib/outlineBuild';
 import type { LivePart } from '../lib/outlineLive';
 import { Spin } from './Beats';
 import { useO } from './ctx';
@@ -20,7 +19,7 @@ function Row({ on, onClick, label, n, children }: { on: boolean; onClick: () => 
   );
 }
 
-const STATE_TAG: Record<LivePart['state'], string> = { ready: '', waiting: 'waiting', placing: 'placing', writing: 'writing' };
+const STATE_TAG: Record<LivePart['state'], string> = { ready: '', waiting: 'waiting', placing: 'placing' };
 
 /** What follows a section's title in the nav: being fixed, an open conflict, where it is in a run, how many items. */
 function Badges({ p, warn, tag }: { p: LivePart; warn: number; tag: string }) {
@@ -28,7 +27,7 @@ function Badges({ p, warn, tag }: { p: LivePart; warn: number; tag: string }) {
     <>
       {p.fixing !== undefined && <i className={styles.fixDot} title={`Being fixed: ${p.fixing}`} />}
       {warn > 0 && <i className={styles.warnDot} title={`${warn} open conflict${warn > 1 ? 's' : ''}`} />}
-      {(p.state === 'placing' || p.state === 'writing') && <Spin />}
+      {p.state === 'placing' && <Spin />}
       {tag && <em className={styles.partTag}>{tag}</em>}
       {p.items.length}
     </>
@@ -90,23 +89,6 @@ function Results() {
   );
 }
 
-/** Pinned while a run goes: where it is, or the fix it is making. */
-function DraftingEntry() {
-  const { run, view, go } = useO();
-  if (!run) return null;
-  const f = run.current;
-  const now = f ? `${beatLine(lastBeat(f))}` : run.step || 'Starting';
-  return (
-    <ul className={styles.inbox}>
-      <li data-state="running" className={drafting.entry}>
-        <Row on={view.t === 'drafting'} onClick={() => go({ t: 'drafting' })} label={`Drafting now: ${now}`}>
-          <Spin /><span className={styles.navTitle}><b>Drafting now</b><em data-live>{now}</em></span>
-        </Row>
-      </li>
-    </ul>
-  );
-}
-
 /** After a run, and on any outline whose check fixed something: the record of what was fixed, which can be put away. */
 function FixedEntry() {
   const { o, run, view, go } = useO();
@@ -129,12 +111,13 @@ function FixedEntry() {
 function Inbox() {
   const { o, run, view, go } = useO();
   const needs = needsOf(o).total + (run?.asking.length ?? 0);
+  const needsWord = run && needs === 0 ? 'after the check' : String(needs);
   const live = o.instructions.filter((i) => i.state !== 'withdrawn').length;
   const owned = planStats(o.parts).owned;
   const on = (t: View['t']) => view.t === t;
   return (
     <ul className={styles.inbox}>
-      <li><Row on={on('needs')} onClick={() => go({ t: 'needs' })} label={`Needs you, ${needs}`} n={needs || undefined}><span className={styles.navTitle}><b>Needs you</b></span></Row></li>
+      <li><Row on={on('needs')} onClick={() => go({ t: 'needs' })} label={`Needs you, ${needsWord}`} n={needsWord === '0' ? undefined : needsWord}><span className={styles.navTitle}><b>Needs you</b></span></Row></li>
       <li><Row on={on('plan')} onClick={() => go({ t: 'plan' })} label={`Plan, ${owned} of ${o.parts.length} owned`} n={`${owned}/${o.parts.length} owned`}><span className={styles.navTitle}><b>Plan</b></span></Row></li>
       <li><Row on={on('summary')} onClick={() => go({ t: 'summary' })} label="Summary"><span className={styles.navTitle}><b>Summary</b><em>where every item went</em></span></Row></li>
       <li><Row on={on('instr')} onClick={() => go({ t: 'instr' })} label={`Your instructions, ${live}`} n={live}><span className={styles.navTitle}><b>Your instructions</b></span></Row></li>
@@ -169,7 +152,7 @@ export function Tree() {
     <nav className={styles.nav} aria-label="Outline" ref={nav} onKeyDown={keys}>
       <div className={styles.navHead}>
         <h1>Proposal outline</h1>
-        <p>{run && o.parts.length > 0 ? 'Being drafted now' : run && !o.id ? 'Being made now' : madeLine(o.created, o.about)} · {o.counts.items} items</p>
+        <p>{run ? 'Being made now' : madeLine(o.created, o.about)} · {o.counts.items} items</p>
         <div className={styles.toggle} role="group" aria-label="View">
           <button type="button" aria-pressed={!all} onClick={() => go(brief)}>Outline</button>
           <button type="button" aria-pressed={all} onClick={() => go({ t: 'all' })}>All items</button>
@@ -180,7 +163,6 @@ export function Tree() {
         </div>
       </div>
       <div className={styles.navScroll}>
-        <DraftingEntry />
         {q.trim() && !all ? <Results /> : <><FixedEntry /><Inbox /><Parts /></>}
       </div>
       <Foot />

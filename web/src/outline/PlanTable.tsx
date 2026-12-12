@@ -61,20 +61,28 @@ function KindTags({ p }: { p: LivePart }) {
   );
 }
 
+/** A count in a run: "…" before the items are placed, "3+" while they are, the number once the check has begun. */
+const countWord = (n: number, c: SectionRow['counting']): string => (c === 'unknown' ? '…' : c === 'growing' ? `${n}+` : String(n));
+
+function ScoredBy({ s }: { s: SectionRow }) {
+  if (s.counting === 'unknown') return <span className={styles.wait}>…</span>;
+  return s.scoredBy.length ? <>{s.scoredBy.map((l) => <LabelLink key={l} label={l} />)}</> : <span className={styles.note}>—</span>;
+}
+
 function SectionLine({ s, open, toggle, picked, pick, saver }: RowProps & { s: SectionRow; picked: boolean; pick: () => void; saver: Saver }) {
-  const { numbers, go } = useO();
+  const { numbers, go, run } = useO();
   const p = s.part;
   const over = overLimit([p], numbers).length > 0;
   return (
-    <tr className={styles.sec} data-picked={picked || undefined} data-section={p.key}>
-      <td><input type="checkbox" checked={picked} onChange={pick} aria-label={`Select section ${s.no}`} /></td>
+    <tr className={styles.sec} data-picked={picked || undefined} data-section={p.key} data-flash={p.flash || undefined}>
+      <td>{!run && <input type="checkbox" checked={picked} onChange={pick} aria-label={`Select section ${s.no}`} />}</td>
       <td className={styles.num}><button type="button" className={styles.fold} aria-expanded={open} aria-label={`${open ? 'Hide' : 'Show'} the requirements of section ${s.no}`} onClick={toggle}>{open ? '▾' : '▸'}</button>{s.no}</td>
       <td>
         <button type="button" className={styles.title} onClick={() => go({ t: 'part', key: p.key })}>{cleanTitle(p.title)}</button>
         <KindTags p={p} />
       </td>
-      <td>{s.scoredBy.length ? s.scoredBy.map((l) => <LabelLink key={l} label={l} />) : <span className={styles.note}>—</span>}</td>
-      <td>{s.total}{s.gates > 0 && <span className={styles.tag} data-gate title="pass/fail">{s.gates}</span>}</td>
+      <td><ScoredBy s={s} /></td>
+      <td>{countWord(s.total, s.counting)}{s.gates > 0 && <span className={styles.tag} data-gate title="pass/fail">{s.gates}</span>}</td>
       <td className={styles.limit} data-over={over || undefined}>{p.limit || <span className={styles.note}>none</span>}</td>
       <td><PagesField part={p} no={s.no} save={saver.save} /></td>
       <td><OwnerField keys={[p.key]} value={p.owner} label={`Owner of section ${s.no}`} save={saver.save} /></td>
@@ -108,6 +116,7 @@ export interface PlanTableProps {
 }
 
 export function PlanTable({ rows, sectionsOnly, closed, toggle, sel, pick, pickAll, saver }: PlanTableProps) {
+  const { run } = useO();
   const sections = rows.filter((r): r is SectionRow => r.t === 'section');
   const allOn = sections.length > 0 && sections.every((s) => sel.has(s.key));
   return (
@@ -116,7 +125,7 @@ export function PlanTable({ rows, sectionsOnly, closed, toggle, sel, pick, pickA
         <colgroup>{Array.from({ length: COLS }, (_, i) => <col key={i} />)}</colgroup>
         <thead>
           <tr>
-            <th><input type="checkbox" checked={allOn} onChange={(e) => pickAll(e.currentTarget.checked)} aria-label="Select every section shown" /></th>
+            <th>{!run && <input type="checkbox" checked={allOn} onChange={(e) => pickAll(e.currentTarget.checked)} aria-label="Select every section shown" />}</th>
             <th>#</th><th>Section · requirement</th><th>Scored by</th><th>Req.</th><th>Page limit</th><th>Pages</th><th>Owner</th><th>Reviewer</th><th>Draft due</th><th>Status</th>
           </tr>
         </thead>
@@ -132,7 +141,7 @@ export function PlanTable({ rows, sectionsOnly, closed, toggle, sel, pick, pickA
           );
         })}
       </table>
-      {rows.length === 0 && <p className={styles.empty}>No section or requirement matches.</p>}
+      {rows.length === 0 && <p className={styles.empty}>{run ? "Sections appear here as the agent finds them in the buyer's format." : 'No section or requirement matches.'}</p>}
     </div>
   );
 }

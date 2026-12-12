@@ -1,13 +1,13 @@
 // What the outline page draws from: the stored outline with each part carrying where it is in a run. The page reads only this, so the
 // live drafting feeds the same page: with no run every part is ready, and a run changes the parts' states and adds their notes. `liveFrom`
 // folds the build events of a run (outlineBuild.ts) into the stored outline; it is pure, and the hook that calls it holds the timing.
-import type { OutlineGroup, OutlineItem, OutlinePage, OutlinePagePart, OutlinePlan, OutlineRepairFinding } from '../api/types';
+import type { OutlineGroup, OutlineItem, OutlinePage, OutlinePagePart, OutlineRepairFinding } from '../api/types';
 import type { BuildItem, BuildPart, OutlineDraft } from './outlineBuild';
 import { outsideItems } from './outlineBuild';
 import type { OutlineProgress } from './outlineProgress';
 
-/** Where a part is in a run: nothing yet, its items being placed, its plan being written, or done. */
-export type PartState = 'ready' | 'waiting' | 'placing' | 'writing';
+/** Where a part is in a run: nothing yet, its items being placed, or done. */
+export type PartState = 'ready' | 'waiting' | 'placing';
 
 /** A part of the stored outline and how far a run has got with it. `flash` is set while a change to it should be shown; `note` says
  *  what a run fixed in it; `fixing` is what is being fixed in it now (the open finding's words). */
@@ -22,7 +22,7 @@ export interface LivePart extends OutlinePagePart {
 export type LiveState = Omit<OutlinePage, 'parts'> & { parts: LivePart[] };
 
 /** The stage of the run the outline tool says it is in, from the head of its latest step. */
-export type Phase = '' | 'read' | 'find' | 'place' | 'check' | 'write' | 'finish'; // 'write': kept for the content-outline tool, no stage of the proposal outline says it
+export type Phase = '' | 'read' | 'find' | 'place' | 'check' | 'finish';
 
 /** What a run says about itself: a full make has numbered steps, a change in words has none; `phase` is the step it is in. */
 export interface RunFacts { full: boolean; phase: Phase }
@@ -96,38 +96,63 @@ function findingsOf(stored: OutlinePage, draft: OutlineDraft, full: boolean): Pi
   return [...(stored.repair?.findings ?? []).filter((f) => !ids.has(f.id)), ...own];
 }
 
-/** The page a run is drawing: the stored outline (or an empty page) with the parts, the items and the plans the run has placed so far.
- *  Until the run names its parts the stored outline is shown as it is. A part the run has not got to is `waiting`; one with items
- *  arriving is `placing`, then `writing` once the run is on the plans, and `ready` when its plan is written. In a change in words
- *  (the run says no steps) a part the change did not touch stays `ready`, readable as it was. */
+/** The page a run is drawing: the stored outline (or an empty page) with the parts and the items the run has placed so far.
+ *  In a full make the page shows no part until the run names them (the outline being replaced is not shown). A part the run has not got
+ *  to is `waiting`; one with items arriving is `placing`, and all are `ready` when the outline is put together. A section keeps the
+ *  planning fields of the stored section of the same title. In a change in words (the run says no steps) the stored outline is shown,
+ *  and a part the change did not touch stays `ready`, readable as it was. */
 export function liveFrom(stored: OutlinePage | null, draft: OutlineDraft | null, run: RunFacts = { full: false, phase: '' }): LiveState {
   const base = stored ?? emptyPage();
-  if (!draft || draft.parts.length === 0) return liveFromStored(base);
-  const was = new Map(base.parts.map((p) => [p.key, p]));
-  const storedItems = new Map<string, OutlineItem>();
-  const addStored = (xs: OutlineItem[]) => xs.forEach((x) => storedItems.set(x.label, x));
-  base.parts.forEach((p) => { addStored(p.items); addStored(p.criteria); addStored(p.also); });
-  [base.whole, base.whole_criteria, base.left_out, base.no_response, base.not_criteria, base.not_placed, base.sending].forEach(addStored);
-  base.groups.forEach((g) => addStored(g.rules));
+  if (!draft || draft.parts.length === 0) return run.full ? blanked(base) : liveFromStored(base);
+  // A full make replaces the outline: the old parts and lists are not shown, the items it places fill the lists.
+  return liveDraft(base, run.full ? blanked(base) : base, draft, run);
+}
 
-  const groupTitles = Array.from(new Set(draft.parts.map((p) => p.group).filter(Boolean)));
-  const groups: OutlineGroup[] = groupTitles.map((title) => {
+/** The page of a draft that has named its parts: `shown` is what the page keeps of the stored outline, `base` where facts and old parts are read. */
+function liveDraft(base: OutlinePage, shown: OutlinePage, draft: OutlineDraft, run: RunFacts): LiveState {
+  const storedItems = storedItemsOf(base);
+  const groups = groupsOf(base, draft);
+  const fixing: Record<string, string> = {};
+  for (const f of draft.findings) if (f.state === 'open') for (const k of f.parts) fixing[k] ??= f.text;
+  const ctx: PartCtx = {
+    was: new Map(base.parts.map((p) => [p.key, p])), byTitle: new Map(base.parts.map((p) => [p.title, p])), storedItems,
+    groupKey: (title) => groups.find((g) => g.title === title)?.key ?? '', run, draft, notes: notesOf(findingsOf(base, draft, run.full)), fixing,
+  };
+  return { ...shown, ...listsOf(draft, storedItems), parts: draft.parts.map((bp) => livePart(bp, ctx)), groups, questions: run.full ? [] : base.questions };
+}
+
+/** Every item of the stored page by label: the parts' items, criteria and mentions, and the lists outside the parts. */
+function storedItemsOf(base: OutlinePage): Map<string, OutlineItem> {
+  const out = new Map<string, OutlineItem>();
+  const add = (xs: OutlineItem[]) => xs.forEach((x) => out.set(x.label, x));
+  base.parts.forEach((p) => { add(p.items); add(p.criteria); add(p.also); });
+  [base.whole, base.whole_criteria, base.left_out, base.no_response, base.not_criteria, base.not_placed, base.sending].forEach(add);
+  base.groups.forEach((g) => add(g.rules));
+  return out;
+}
+
+/** The volumes of the draft with their parts; a volume the stored page has keeps its key and its rules. */
+function groupsOf(base: OutlinePage, draft: OutlineDraft): OutlineGroup[] {
+  const titles = Array.from(new Set(draft.parts.map((p) => p.group).filter(Boolean)));
+  return titles.map((title) => {
     const old = base.groups.find((g) => g.title === title);
     return { key: old?.key ?? `v:${title}`, title, parts: draft.parts.filter((p) => p.group === title).map((p) => p.key), rules: old?.rules ?? [] };
   });
-  const groupKey = (title: string) => groups.find((g) => g.title === title)?.key ?? '';
+}
 
-  const findings = findingsOf(base, draft, run.full);
-  const fixing: Record<string, string> = {};
-  for (const f of draft.findings) if (f.state === 'open') for (const k of f.parts) fixing[k] ??= f.text;
-  const ctx: PartCtx = { was, storedItems, groupKey, run, draft, notes: notesOf(findings), fixing };
-  const parts = draft.parts.map((bp) => livePart(bp, ctx));
-  return { ...base, ...listsOf(draft, storedItems), parts, groups, questions: run.full ? [] : base.questions };
+/** The stored page with its parts and the lists outside them emptied: what a full make shows before it has placed anything. */
+function blanked(base: OutlinePage): LiveState {
+  return {
+    ...base, parts: [], groups: [], whole: [], whole_criteria: [], sending: [], left_out: [], no_response: [], not_criteria: [], not_placed: [], questions: [],
+    counts: { items: 0, left_out: 0, not_placed: 0, sending: 0, whole: 0 },
+  };
 }
 
 /** What making one part live needs to know. */
 interface PartCtx {
   was: Map<string, OutlinePagePart>;
+  /** The stored parts by title: a section of the same title keeps the planning fields set on it. */
+  byTitle: Map<string, OutlinePagePart>;
   storedItems: Map<string, OutlineItem>;
   groupKey: (title: string) => string;
   run: RunFacts;
@@ -151,30 +176,37 @@ function changed(old: OutlinePagePart | undefined, title: string, p: { items: Ou
   return !old || fixing || old.title !== title || !sameSet(labels(p.items), labels(old.items)) || !sameSet(labels(p.also), labels(old.also));
 }
 
-/** The part as the draft names it: the stored part (or a new one) with the draft's title, purpose, volume and items. */
-function merged(bp: BuildPart, old: OutlinePagePart | undefined, group: string, placed: ReturnType<typeof placedIn>): OutlinePagePart {
-  const crit = placed.crit.length || !old ? placed.crit : old.criteria;
-  return { ...(old ?? skeleton(bp, group)), title: bp.title, proposed: bp.added, purpose: bp.purpose || old?.purpose || '', group, items: placed.items, also: placed.also, criteria: crit };
+/** The planning fields of a part: those of the stored section of the same title (as the outline keeps them when it is made again);
+ *  in a change in words, those of the stored part of the same key. */
+function planningOf(bp: BuildPart, old: OutlinePagePart | undefined, c: PartCtx): Pick<OutlinePagePart, 'budget' | 'due' | 'owner' | 'reviewer' | 'status' | 'owner_is_reviewer'> {
+  const from = c.byTitle.get(bp.title) ?? (c.run.full ? undefined : old) ?? skeleton(bp, '');
+  return { budget: from.budget, due: from.due, owner: from.owner, reviewer: from.reviewer, status: from.status, owner_is_reviewer: from.owner_is_reviewer };
 }
 
-/** One part of the draft: the stored part (or a new one) with the draft's items and plan, where it is in the run, and what is fixed in it. */
+/** The part as the draft names it: the stored part (or a new one) with the draft's title, purpose, volume and items. */
+function merged(bp: BuildPart, old: OutlinePagePart | undefined, group: string, placed: ReturnType<typeof placedIn>, c: PartCtx): OutlinePagePart {
+  const crit = placed.crit.length || !old ? placed.crit : old.criteria;
+  return {
+    ...(old ?? skeleton(bp, group)), title: bp.title, proposed: bp.added, purpose: bp.purpose || old?.purpose || '', group, items: placed.items, also: placed.also, criteria: crit,
+    ...planningOf(bp, old, c),
+  };
+}
+
+/** One part of the draft: the stored part (or a new one) with the draft's items, where it is in the run, and what is fixed in it. */
 function livePart(bp: BuildPart, c: PartCtx): LivePart {
   const old = c.was.get(bp.key);
   const placed = placedIn(bp.key, c);
-  const part = merged(bp, old, c.groupKey(bp.group), placed);
+  const part = merged(bp, old, c.groupKey(bp.group), placed, c);
   const fix = c.fixing[bp.key];
   const touched = changed(old, bp.title, placed, fix !== undefined);
-  const written = c.draft.written[bp.key] as OutlinePlan | undefined;
-  const state = stateOf(c.run, written !== undefined, touched, placed.items.length > 0, Object.keys(c.draft.written).length > 0);
-  const plan = written ?? (c.run.full || touched ? null : old?.plan ?? null);
+  const state = stateOf(c.run, touched, placed.items.length > 0);
+  const plan = c.run.full || touched ? null : old?.plan ?? null;
   return { ...part, plan, state, note: c.notes[bp.key], fixing: fix };
 }
 
-function stateOf(run: RunFacts, written: boolean, touched: boolean, placed: boolean, anyWritten: boolean): PartState {
-  if (written) return 'ready';
-  if (!run.full) return !touched ? 'ready' : anyWritten ? 'writing' : 'placing';
+function stateOf(run: RunFacts, touched: boolean, placed: boolean): PartState {
+  if (!run.full) return touched ? 'placing' : 'ready';
   if (run.phase === 'finish') return 'ready';
-  if (run.phase === 'write') return 'writing';
   return (run.phase === 'place' || run.phase === 'check') && placed ? 'placing' : 'waiting';
 }
 
@@ -191,13 +223,13 @@ function listsOf(d: OutlineDraft, stored: Map<string, OutlineItem>): Partial<Out
   };
 }
 
-/** The keys of the parts whose number of items changed, or that became ready, between two states: what the page marks as it arrives. */
+/** The keys of the parts that are new, whose number of items changed, or that became ready, between two states: what the page marks as it arrives. */
 export function countChanges(prev: LiveState | null, next: LiveState): string[] {
   if (!prev) return [];
   const before = new Map(prev.parts.map((p) => [p.key, p]));
   return next.parts.filter((p) => {
     const b = before.get(p.key);
-    return b !== undefined && (b.items.length !== p.items.length || (b.state !== 'ready' && p.state === 'ready'));
+    return b === undefined || b.items.length !== p.items.length || (b.state !== 'ready' && p.state === 'ready');
   }).map((p) => p.key);
 }
 

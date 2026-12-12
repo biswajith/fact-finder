@@ -1,6 +1,5 @@
 // The outline as it is being built: the outline tool's `outline_build` events folded into a draft the outline page draws while the
 // chat turn runs. The events and their shapes are fixed by the build contract; a kind not known here is ignored.
-import type { OutlinePlan } from '../api/types';
 
 /** How many of each the buyer asks for, counted after gathering. */
 export interface BuildCounts { requirements: number; gates: number; criteria: number; rules: number }
@@ -31,8 +30,7 @@ export type BuildEvent =
   | { kind: 'prescribed'; titles: string[] }
   | { kind: 'parts'; parts: BuildPart[] }
   | { kind: 'items'; items: BuildItem[] }
-  | { kind: 'finding'; id: string; text: string; state: FindingState; did: string[]; parts?: string[] }
-  | { kind: 'written'; part: string; plan: OutlinePlan };
+  | { kind: 'finding'; id: string; text: string; state: FindingState; did: string[]; parts?: string[] };
 
 export interface OutlineDraft {
   /** Null until the buyer's documents are read. */
@@ -44,17 +42,15 @@ export interface OutlineDraft {
   /** Every item placed so far, the latest moved last. */
   items: BuildItem[];
   findings: BuildFinding[];
-  /** The plans of the parts written so far, by part key. */
-  written: Record<string, OutlinePlan>;
   /** The number of events folded so far. */
   seq: number;
-  /** What the latest event changed: the labels of the items that arrived or moved, the keys of the parts that are new, changed or written. */
+  /** What the latest event changed: the labels of the items that arrived or moved, the keys of the parts that are new or changed. */
   changed: { items: string[]; parts: string[] };
 }
 
-export const emptyDraft = (): OutlineDraft => ({ counts: null, prescribed: null, parts: [], items: [], findings: [], written: {}, seq: 0, changed: { items: [], parts: [] } });
+export const emptyDraft = (): OutlineDraft => ({ counts: null, prescribed: null, parts: [], items: [], findings: [], seq: 0, changed: { items: [], parts: [] } });
 
-const KINDS = new Set(['read', 'prescribed', 'parts', 'items', 'finding', 'written']);
+const KINDS = new Set(['read', 'prescribed', 'parts', 'items', 'finding']);
 
 /** Whether the web knows the event's kind; any other is ignored. */
 export const knownBuildEvent = (e: { kind: string }): e is BuildEvent => KINDS.has(e.kind);
@@ -106,7 +102,6 @@ export function applyBuild(d0: OutlineDraft, e: { kind: string }): OutlineDraft 
     case 'parts': return withParts(d, e.parts);
     case 'items': return withItems(d, e.items);
     case 'finding': return withFinding(d, e);
-    case 'written': return { ...d, written: { ...d.written, [e.part]: e.plan }, changed: { items: [], parts: [e.part] } };
   }
 }
 

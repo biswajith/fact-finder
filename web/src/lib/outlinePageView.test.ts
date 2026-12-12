@@ -179,7 +179,7 @@ describe('indexItems and statusOf', () => {
 describe('the views in the URL', () => {
   const keys = ['S1', 'S2'];
   it('writes and reads each view', () => {
-    for (const v of [{ t: 'needs' }, { t: 'summary' }, { t: 'instr' }, { t: 'all' }, { t: 'whole' }, { t: 'sending' }, { t: 'drafting' }, { t: 'fixed' }, { t: 'left', tab: 'none' }, { t: 'part', key: 'S2' }] as const) {
+    for (const v of [{ t: 'needs' }, { t: 'summary' }, { t: 'instr' }, { t: 'all' }, { t: 'whole' }, { t: 'sending' }, { t: 'fixed' }, { t: 'left', tab: 'none' }, { t: 'part', key: 'S2' }] as const) {
       const p = viewParams(v);
       expect(viewFromParams(p.view, p.tab ?? null, keys)).toEqual(v);
     }
@@ -196,9 +196,9 @@ describe('the views in the URL', () => {
 
 describe('onView and withChatOpen', () => {
   it('is on a view when the address names it, and for a left-out list on its tab', () => {
-    expect(onView('?view=drafting', { t: 'drafting' })).toBe(true);
-    expect(onView('?view=drafting&chat=1', { t: 'drafting' })).toBe(true);
-    expect(onView('?view=needs', { t: 'drafting' })).toBe(false);
+    expect(onView('?view=plan', { t: 'plan' })).toBe(true);
+    expect(onView('?view=plan&chat=1', { t: 'plan' })).toBe(true);
+    expect(onView('?view=needs', { t: 'plan' })).toBe(false);
     expect(onView('', { t: 'needs' })).toBe(false);
     expect(onView('?view=part:S1', { t: 'part', key: 'S1' })).toBe(true);
     expect(onView('?view=part:S1', { t: 'part', key: 'S2' })).toBe(false);

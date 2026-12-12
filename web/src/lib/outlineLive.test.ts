@@ -54,10 +54,22 @@ describe('liveFromStored', () => {
 describe('liveFrom, a full make', () => {
   const stage = (phase: RunFacts['phase'], ...events: Ev[]) => liveFrom(null, draftOf(...events), FULL(phase));
 
-  it('shows the stored outline as it is until the run names its parts', () => {
-    const s = stored([part('S1')]);
-    expect(states(liveFrom(s, draftOf({ kind: 'read', counts: { requirements: 1, gates: 0, criteria: 0, rules: 0 } }), FULL('read')))).toEqual([['S1', 'ready']]);
+  it('shows none of the outline being replaced until the run names its parts, and a change in words shows the stored one', () => {
+    const s = stored([part('S1', { items: [item('R1', { main: 'S1' })] })], { whole: [item('R7')], counts: { items: 1, left_out: 0, not_placed: 0, sending: 0, whole: 1 } });
+    const read = draftOf({ kind: 'read', counts: { requirements: 1, gates: 0, criteria: 0, rules: 0 } });
+    const o = liveFrom(s, read, FULL('read'));
+    expect([o.parts, o.whole, o.counts.items, o.id]).toEqual([[], [], 0, 'o_1']);
+    expect(liveFrom(s, null, FULL('read')).parts).toEqual([]);
+    expect(states(liveFrom(s, read, CHANGE))).toEqual([['S1', 'ready']]);
     expect(liveFrom(null, null).parts).toEqual([]);
+  });
+
+  it('keeps the planning fields of the stored section of the same title, and none for a section whose title is new', () => {
+    const s = stored([part('A', { title: 'Technical', owner: 'Jordan', reviewer: 'Sam', budget: '12', due: '2027-03-01', status: 'Writing' }), part('B', { title: 'Pricing', owner: 'Lee' })]);
+    const o = liveFrom(s, draftOf(parts(bpart('S1', { title: 'Pricing' }), bpart('S2', { title: 'Technical' }), bpart('S3', { title: 'Case studies' }))), FULL('find'));
+    expect(o.parts.map((p) => [p.title, p.owner, p.reviewer, p.budget, p.due, p.status])).toEqual([
+      ['Pricing', 'Lee', '', '', '', 'Not started'], ['Technical', 'Jordan', 'Sam', '12', '2027-03-01', 'Writing'], ['Case studies', '', '', '', '', 'Not started'],
+    ]);
   });
 
   it('puts a part that has nothing placed yet as waiting, one with items arriving as placing, and the rest waiting', () => {
@@ -66,11 +78,10 @@ describe('liveFrom, a full make', () => {
     expect(o.parts[0].items.map((i) => i.label)).toEqual(['R1']);
   });
 
-  it('goes to writing for every part without a plan once the run is on the plans, and to ready where a plan is written', () => {
-    const o = stage('write', parts(bpart('S1'), bpart('S2')), items(bitem('R1', 'S1')), { kind: 'written', part: 'S1', plan });
-    expect(states(o)).toEqual([['S1', 'ready'], ['S2', 'writing']]);
-    expect(o.parts[0].plan?.what_it_is).toBe('The prices');
-    expect(o.parts[1].plan).toBeNull();
+  it('has parts waiting while it finds them (step 2) and no plan on any', () => {
+    const o = stage('find', parts(bpart('S1'), bpart('S2')));
+    expect(states(o)).toEqual([['S1', 'waiting'], ['S2', 'waiting']]);
+    expect(o.parts.map((p) => p.plan)).toEqual([null, null]);
   });
 
   it('says every part is ready when the run puts the outline together', () => {
@@ -121,12 +132,11 @@ describe('liveFrom, a change in words', () => {
     expect(o.parts[1].plan).toEqual(plan);
   });
 
-  it('puts only the part whose items changed through placing, then writing once another part is written, then ready', () => {
+  it('puts only the parts whose items changed through placing', () => {
     const moved = [...opening, items(bitem('R1', 'S3'))];
-    expect(states(liveFrom(s, draftOf(...moved), CHANGE))).toEqual([['S1', 'placing'], ['S2', 'ready'], ['S3', 'placing']]);
-    const writing = liveFrom(s, draftOf(...moved, { kind: 'written', part: 'S1', plan }), CHANGE);
-    expect(states(writing)).toEqual([['S1', 'ready'], ['S2', 'ready'], ['S3', 'writing']]);
-    expect(writing.parts[1].plan).toEqual(plan);
+    const o = liveFrom(s, draftOf(...moved), CHANGE);
+    expect(states(o)).toEqual([['S1', 'placing'], ['S2', 'ready'], ['S3', 'placing']]);
+    expect(o.parts[1].plan).toEqual(plan);
   });
 
   it('puts a part named by an open finding as being fixed, and a part the change adds through the states', () => {
@@ -148,8 +158,10 @@ describe('the marks of a change', () => {
     const before = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2')), items(bitem('R1', 'S1'))), FULL('place'));
     const after = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2')), items(bitem('R1', 'S1'), bitem('R2', 'S2'))), FULL('place'));
     expect(countChanges(before, after)).toEqual(['S2']);
-    const ready = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2')), items(bitem('R1', 'S1'), bitem('R2', 'S2')), { kind: 'written', part: 'S1', plan }), FULL('write'));
-    expect(countChanges(after, ready)).toEqual(['S1']);
+    const ready = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2')), items(bitem('R1', 'S1'), bitem('R2', 'S2'))), FULL('finish'));
+    expect(countChanges(after, ready)).toEqual(['S1', 'S2']);
+    const added = liveFrom(s, draftOf(parts(bpart('S1'), bpart('S2'), bpart('S3')), items(bitem('R1', 'S1'))), FULL('find'));
+    expect(countChanges(before, added)).toEqual(['S3']); // a section that has just appeared
     expect(countChanges(null, after)).toEqual([]);
     expect(withFlash(after, ['S2']).parts.map((p) => p.flash)).toEqual([undefined, true]);
     expect(withFlash(after, [])).toBe(after);

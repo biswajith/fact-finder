@@ -1,5 +1,4 @@
 import { describe, expect, it } from 'vitest';
-import type { OutlinePlan } from '../api/types';
 import {
   applyBuild, beatLine, currentFinding, emptyDraft, lastBeat, outsideItems,
   type BuildItem, type BuildPart, type OutlineDraft,
@@ -8,7 +7,6 @@ import {
 const part = (key: string, title: string, over: Partial<BuildPart> = {}): BuildPart => ({ key, title, group: '', added: false, purpose: '', ...over });
 const item = (label: string, main: string, over: Partial<BuildItem> = {}): BuildItem =>
   ({ label, text: `${label} words`, list: 'requirement', main, also: [], where: main ? 'part' : 'not_placed', ...over });
-const plan: OutlinePlan = { what_it_is: 'The prices', must_show: [{ headline: '', text: 'A fee per gate', labels: ['R2'] }], risks: [], split: { decision: '', reason: '', at_part_level: [], subsections: [] } };
 
 const run = (events: { kind: string }[]): OutlineDraft => events.reduce(applyBuild, emptyDraft());
 const PARTS = { kind: 'parts', parts: [part('S1', 'Technical'), part('S2', 'Pricing'), part('S3', 'Case studies', { added: true })] };
@@ -49,15 +47,14 @@ describe('applyBuild', () => {
     expect(outsideItems(placed).not_placed.map((x) => x.label)).toEqual(['R11']);
   });
 
-  it('upserts findings by id, naming the parts each names, and keeps written plans by part, marking the part written', () => {
+  it('upserts findings by id, naming the parts each names, and marks no part changed', () => {
     const d = run([PARTS,
       { kind: 'finding', id: 'F1', text: 'R2 asks for prices', state: 'open', did: [], parts: ['S1', 'S2'] },
       { kind: 'finding', id: 'F2', text: 'Two parts overlap', state: 'open', did: [] },
-      { kind: 'finding', id: 'F1', text: 'R2 asks for prices', state: 'fixed', did: ['Moved R2 to Pricing'], parts: ['S1', 'S2'] },
-      { kind: 'written', part: 'S2', plan }] as { kind: string }[]);
+      { kind: 'finding', id: 'F1', text: 'R2 asks for prices', state: 'fixed', did: ['Moved R2 to Pricing'], parts: ['S1', 'S2'] }] as { kind: string }[]);
     expect(d.findings.map((f) => [f.id, f.state, f.did, f.parts])).toEqual([['F1', 'fixed', ['Moved R2 to Pricing'], ['S1', 'S2']], ['F2', 'open', [], []]]);
-    expect(d.written).toEqual({ S2: plan });
-    expect(d.changed).toEqual({ items: [], parts: ['S2'] });
+    expect(d.changed).toEqual({ items: [], parts: [] });
+    expect(applyBuild(d, { kind: 'written', part: 'S2' } as { kind: string }).findings).toBe(d.findings); // the plan-writing event is no longer folded
   });
 
   it('counts the events it folded and leaves the draft alone for one it does not know', () => {
