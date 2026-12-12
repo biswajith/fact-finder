@@ -61,8 +61,8 @@ async def test_get_overview_gives_each_card(ctx):
     got = await use(ctx, "get_overview")
     by_key = {c["id"]: c for c in got["cards"]}
     assert set(by_key) == set(L.CARDS) and by_key["scoring"]["kind"] == "system"  # the planner adds no card: it offers suggestions
-    assert by_key["gates"] == {"id": "gates", "title": by_key["gates"]["title"], "kind": "system", "state": "not written", "why_stale": [],
-                               "answer": "", "cited": [], "shown": True, "column": "left", "position": by_key["gates"]["position"],
+    assert by_key["gates"] == {"id": "gates", "title": by_key["gates"]["title"], "kind": "system", "prompt": by_key["gates"]["prompt"],
+                               "state": "not written", "why_stale": [], "answer": "", "cited": [], "shown": True, "column": "left", "position": by_key["gates"]["position"],
                                "always_shown": True}
     assert not by_key["scoring"]["always_shown"] and "Key dates" in got["note"]
     assert "library" not in got

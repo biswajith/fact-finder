@@ -59,6 +59,9 @@ def written(bid, card, answer, *cited, facts=None):
 # --- get_overview -----------------------------------------------------------------------------------------------
 
 
+NEW = "List the gates a bidder must pass, one line each."
+
+
 async def test_get_overview_gives_each_card_its_kind_state_and_answer(ctx):
     bid, facts = ctx.ledger.bid, ctx.ledger.state().facts
     live = [f for f in facts if f["fact_id"] == "f_1"] or facts[:1]
@@ -99,6 +102,28 @@ async def test_the_outline_card_is_offered_until_it_is_added_and_then_mirrors_th
     outline = by_id(got)["outline"]
     assert "not_on_the_overview" not in got and (outline["kind"], outline["shown"], outline["answer"]) == ("mirror", True, "")
     assert outline["state"] == "stale" and outline["outline_id"].startswith("o_")  # built_from differs from the bid now
+
+
+async def test_get_overview_gives_the_prompt_each_card_is_written_from_in_full(ctx):
+    bid = ctx.ledger.bid
+    shipped = card_results.card_of(bid, "gates").prompt
+    assert by_id(await use(ctx, "get_overview"))["gates"]["prompt"] == shipped and len(shipped) > 0
+    await use(ctx, "change_overview", action="edit_card", card="gates", prompt=NEW)
+    assert by_id(await use(ctx, "get_overview"))["gates"]["prompt"] == NEW  # the bid's edited wording, not the shipped one
+    long = "Answer this in detail. " * 100
+    added = (await use(ctx, "change_overview", action="add_card", title="Price risks", prompt=long))["card_id"]
+    assert by_id(await use(ctx, "get_overview"))[added]["prompt"] == long.strip()  # not clipped
+    await use(ctx, "change_overview", action="reset_card", card="gates")
+    assert by_id(await use(ctx, "get_overview"))["gates"]["prompt"] == shipped
+
+
+async def test_the_outline_card_has_no_prompt(ctx, monkeypatch):
+    gathering = sys.modules["fact_extractor.outline.gather"]
+    monkeypatch.setattr(gathering, "gather", lambda *a: None)
+    monkeypatch.setattr(gathering, "fingerprint", lambda *a: "now")
+    store_outline(ctx.ledger.bid.paths, {"created": "2026-12-08T10:00:00+00:00", "parts": [{"key": "S1"}], "built_from": "old"})
+    await use(ctx, "change_overview", action="add_outline")
+    assert "prompt" not in by_id(await use(ctx, "get_overview"))["outline"]
 
 
 # --- add_card ---------------------------------------------------------------------------------------------------
@@ -153,8 +178,6 @@ async def test_rewrite_card_refuses_a_card_already_waiting_an_unknown_one_and_th
 
 
 # --- edit_card and reset_card ------------------------------------------------------------------------------------
-
-NEW = "List the gates a bidder must pass, one line each."
 
 
 async def test_edit_card_changes_a_system_cards_prompt_queues_it_and_is_a_ledger_entry(ctx):

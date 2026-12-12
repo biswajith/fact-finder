@@ -78,7 +78,9 @@ def _written(ctx: Ctx, card: CardDef, now: _Now) -> Rec:
 
 def _card_row(ctx: Ctx, card: str, now: _Now) -> Rec:
     if card in now.defs:
-        return {"id": card, "title": now.defs[card].title, "kind": now.defs[card].kind, **_written(ctx, now.defs[card], now)}
+        found = now.defs[card]
+        prompt = {"prompt": found.prompt} if found.runs else {}  # the wording it is written from for this bid (`cards_of` applies an edit)
+        return {"id": card, "title": found.title, "kind": found.kind, **prompt, **_written(ctx, found, now)}
     return {"id": card, "title": card, "kind": "widget"}  # an older widget no card stands for
 
 
