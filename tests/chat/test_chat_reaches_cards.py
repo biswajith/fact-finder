@@ -149,6 +149,10 @@ async def test_a_fact_the_chat_adds_reaches_a_written_card_the_decision_call_say
         await say(c, "go")
         assert svc.cards.stale_cards(bid) == {}  # no cited fact changed: only the decision call can bring the new fact in
         await quiet(svc, bid)
+        async with asyncio.timeout(10):  # the decision call runs after the debounce timer is gone: wait for the card it queues
+            while cr.read_result(bid, "buyer").reason != "facts_added":
+                await asyncio.sleep(0.01)
+        await svc.cards.wait_idle()
         results = cr.read_all(bid)
         assert results["buyer"].reason == "facts_added" and results["dates"].reason == "by_hand"
         assert len(decisions.requests) == 1
