@@ -180,6 +180,14 @@ class ChoiceIn(Wire):
     option: str
 
 
+class OutlinePlanningIn(Wire):
+    """Planning fields to set on many sections at once, all or nothing: the sections' keys (`whole` and `sending` too, which take an
+    `owner` only) and the fields to set (owner, reviewer, budget, due, status; an empty value clears one)."""
+
+    parts: list[str]
+    set: dict[str, str | int | None]
+
+
 class OutlineChoiceIn(Wire):
     """A click on a button of an open question of a stored outline: the outline, the question's `finding` and the option's `key`."""
 
@@ -550,6 +558,11 @@ class OutlinePartView(Wire):
     title: str
     kind: str  # section, form, attachment or table
     proposed: bool  # the outline proposes this part; the buyer's documents do not name it
+    owner: str = ""  # planning fields, set by people only; empty when not set (status: Not started)
+    reviewer: str = ""
+    budget: str = ""  # pages: a whole number, or empty
+    due: str = ""  # the draft's due date, YYYY-MM-DD, or empty
+    status: Literal["Not started", "Writing", "In review", "Done"] = "Not started"
     returned_as: list[str]  # how the buyer wants it returned
     items: int  # the requirements and pass/fail conditions answered in full in it
     mentioned: int  # those only mentioned in it, answered in full in another part
@@ -684,6 +697,12 @@ class OutlinePartPageView(Wire):
     plan: OutlinePlanView | None  # always none: the proposal outline plans no part (kept for the content-outline tool)
     plan_faults: list[str]  # always empty, as plan
     guidance: list[OutlineGuidanceView]  # always empty, as plan
+    owner: str = ""  # planning fields, set by people only (the page's route, or the chat's plan_outline); empty when not set
+    reviewer: str = ""
+    owner_is_reviewer: bool = False  # the same person owns and reviews it: the page warns
+    budget: str = ""  # pages: a whole number, or empty
+    due: str = ""  # the draft's due date, YYYY-MM-DD, or empty
+    status: Literal["Not started", "Writing", "In review", "Done"] = "Not started"
 
 
 class OutlineGroupView(Wire):
@@ -698,6 +717,18 @@ class OutlineDueView(Wire):
     source: Literal["document", "team", "internal"]  # a buyer's document, set by the team, or our own records
     doc: str
     set_on: str  # the day the team set it; empty otherwise
+
+
+class OutlineOwnersView(Wire):
+    whole: str = ""  # the owner of the whole response
+    sending: str = ""  # the owner of packaging and sending
+
+
+class OutlinePlanningCountsView(Wire):
+    no_owner: int  # sections with no owner
+    no_reviewer: int  # sections with no reviewer
+    with_budget: int  # sections with pages set
+    with_due: int  # sections with a draft due date
 
 
 class OutlineRepairFindingView(Wire):
@@ -742,6 +773,8 @@ class OutlinePageOut(Wire):
     conflicts: list[OutlineConflictView]  # in the order the bid lists its conflicts
     instructions: list[OutlineInstructionView]  # every one given in this outline's chain, withdrawn ones too
     counts: OutlineCountsView
+    owners: OutlineOwnersView = OutlineOwnersView()
+    planning: OutlinePlanningCountsView
     repair: OutlineRepairView = OutlineRepairView()
 
 
@@ -759,6 +792,7 @@ class OutlineOut(Wire):
     conflicts: list[OutlineConflictView]  # in the order the bid lists its conflicts
     instructions: list[OutlineInstructionView]
     counts: OutlineCountsView
+    owners: OutlineOwnersView = OutlineOwnersView()
     changes: int  # edits the repair made
     faults: int  # steps that failed
 

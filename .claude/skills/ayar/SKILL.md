@@ -117,7 +117,7 @@ What to notice:
 ## 5. The evidence map
 
 Each artifact and what it settles. The commands are in `EVIDENCE.md`. The layout is defined in
-`src/fact_extractor/store/layout.py:3-14` `_bids/<bid>/`.
+`src/fact_extractor/store/layout.py:4-14` `_bids/<bid>/`.
 
 | Artifact | Path under the runs folder | What it settles |
 | --- | --- | --- |

@@ -56,6 +56,7 @@ export function emptyPage(): OutlinePage {
   return {
     about: '', answerable: false, answers: [], conflicts: [], counts: { items: 0, left_out: 0, not_placed: 0, sending: 0 }, created: '', due: null, editable: '',
     groups: [], id: '', instructions: [], left_out: [], no_response: [], not_criteria: [], not_placed: [], parts: [], questions: [],
+    owners: { sending: '', whole: '' }, planning: { no_owner: 0, no_reviewer: 0, with_budget: 0, with_due: 0 },
     repair: { findings: [], moved_items: 0, parts_after: 0, parts_before: 0 }, sending: [], stale: false, version: 0, whole: [], whole_criteria: [],
   };
 }
@@ -83,6 +84,7 @@ function skeleton(p: BuildPart, group: string): OutlinePagePart {
   return {
     key: p.key, title: p.title, kind: kindOf(p.title), proposed: p.added, limit: '', group, purpose: p.purpose, buyer_words: '', returned_as: [], tables: [],
     items: [], also: [], criteria: [], plan: null, plan_faults: [], guidance: [],
+    budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started',
   };
 }
 

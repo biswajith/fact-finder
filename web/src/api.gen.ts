@@ -872,6 +872,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/bids/{bid}/outline/planning": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Plan
+         * @description Set planning fields (owner, reviewer, budget, due, status) on many sections of the bid's latest outline in one call, all or
+         *     nothing: 400 with what is wrong when a section or a value is not valid, and nothing changes. The outline is changed in place (no
+         *     run, no new outline). Returns the page as `GET /outline` does. 404 when no outline has been made.
+         */
+        post: operations["plan_api_bids__bid__outline_planning_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/bids/{bid}/overview": {
         parameters: {
             query?: never;
@@ -3199,10 +3221,30 @@ export interface components {
             instructions: components["schemas"]["OutlineInstructionView"][];
             /** Latest */
             latest: boolean;
+            /**
+             * @default {
+             *       "sending": "",
+             *       "whole": ""
+             *     }
+             */
+            owners: components["schemas"]["OutlineOwnersView"];
             /** Parts */
             parts: components["schemas"]["OutlinePartView"][];
             /** Questions */
             questions: components["schemas"]["OutlineQuestionView"][];
+        };
+        /** OutlineOwnersView */
+        OutlineOwnersView: {
+            /**
+             * Sending
+             * @default
+             */
+            sending: string;
+            /**
+             * Whole
+             * @default
+             */
+            whole: string;
         };
         /**
          * OutlinePageOut
@@ -3237,8 +3279,16 @@ export interface components {
             not_criteria: components["schemas"]["OutlineItemView"][];
             /** Not Placed */
             not_placed: components["schemas"]["OutlineItemView"][];
+            /**
+             * @default {
+             *       "sending": "",
+             *       "whole": ""
+             *     }
+             */
+            owners: components["schemas"]["OutlineOwnersView"];
             /** Parts */
             parts: components["schemas"]["OutlinePartPageView"][];
+            planning: components["schemas"]["OutlinePlanningCountsView"];
             /** Questions */
             questions: components["schemas"]["OutlineQuestionView"][];
             /**
@@ -3265,10 +3315,20 @@ export interface components {
         OutlinePartPageView: {
             /** Also */
             also: components["schemas"]["OutlineItemView"][];
+            /**
+             * Budget
+             * @default
+             */
+            budget: string;
             /** Buyer Words */
             buyer_words: string;
             /** Criteria */
             criteria: components["schemas"]["OutlineItemView"][];
+            /**
+             * Due
+             * @default
+             */
+            due: string;
             /** Group */
             group: string;
             /** Guidance */
@@ -3281,6 +3341,16 @@ export interface components {
             kind: string;
             /** Limit */
             limit: string;
+            /**
+             * Owner
+             * @default
+             */
+            owner: string;
+            /**
+             * Owner Is Reviewer
+             * @default false
+             */
+            owner_is_reviewer: boolean;
             plan: components["schemas"]["OutlinePlanView"] | null;
             /** Plan Faults */
             plan_faults: string[];
@@ -3290,6 +3360,17 @@ export interface components {
             purpose: string;
             /** Returned As */
             returned_as: components["schemas"]["OutlineFileView"][];
+            /**
+             * Reviewer
+             * @default
+             */
+            reviewer: string;
+            /**
+             * Status
+             * @default Not started
+             * @enum {string}
+             */
+            status: "Not started" | "Writing" | "In review" | "Done";
             /** Tables */
             tables: string[];
             /** Title */
@@ -3297,8 +3378,18 @@ export interface components {
         };
         /** OutlinePartView */
         OutlinePartView: {
+            /**
+             * Budget
+             * @default
+             */
+            budget: string;
             /** Criteria */
             criteria: number;
+            /**
+             * Due
+             * @default
+             */
+            due: string;
             /** Items */
             items: number;
             /** Key */
@@ -3307,10 +3398,26 @@ export interface components {
             kind: string;
             /** Mentioned */
             mentioned: number;
+            /**
+             * Owner
+             * @default
+             */
+            owner: string;
             /** Proposed */
             proposed: boolean;
             /** Returned As */
             returned_as: string[];
+            /**
+             * Reviewer
+             * @default
+             */
+            reviewer: string;
+            /**
+             * Status
+             * @default Not started
+             * @enum {string}
+             */
+            status: "Not started" | "Writing" | "In review" | "Done";
             /** Title */
             title: string;
         };
@@ -3335,6 +3442,30 @@ export interface components {
             split: components["schemas"]["OutlineSplitView"];
             /** What It Is */
             what_it_is: string;
+        };
+        /** OutlinePlanningCountsView */
+        OutlinePlanningCountsView: {
+            /** No Owner */
+            no_owner: number;
+            /** No Reviewer */
+            no_reviewer: number;
+            /** With Budget */
+            with_budget: number;
+            /** With Due */
+            with_due: number;
+        };
+        /**
+         * OutlinePlanningIn
+         * @description Planning fields to set on many sections at once, all or nothing: the sections' keys (`whole` and `sending` too, which take an
+         *     `owner` only) and the fields to set (owner, reviewer, budget, due, status; an empty value clears one).
+         */
+        OutlinePlanningIn: {
+            /** Parts */
+            parts: string[];
+            /** Set */
+            set: {
+                [key: string]: string | number | null;
+            };
         };
         /** OutlineQuestionView */
         OutlineQuestionView: {
@@ -6098,6 +6229,41 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Refused: the reason is in `detail` */
+            "4XX": {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["Refusal"];
+                };
+            };
+        };
+    };
+    plan_api_bids__bid__outline_planning_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                bid: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OutlinePlanningIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OutlinePageOut"];
+                };
             };
             /** @description Refused: the reason is in `detail` */
             "4XX": {

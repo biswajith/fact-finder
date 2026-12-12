@@ -13,13 +13,15 @@ from ..domain.records import Rec, as_list, items, recs, strs, text
 from ..domain.types import Json
 from ..ledger import BadRequest, Ledger
 from ..matrix import MatrixService
+from ..outline.fields import GROUPS, fields_of, owners_of, planning_counts, planning_of, same_person, set_planning
+from ..outline.stored import replace_outline
 from ..outline import (Answer, Edited, OutlineError, answer_question, answers_of, check_answer, changed_since, check_edit, close_question,
                        closed_questions, conflict_links, counts_of, edit_outline, internal_fact_ids, latest_outline, make_outline,
                        open_questions, shown_instructions, shown_question, store_outline, stored_outline, stored_outlines,
                        Watch, withdraw_instruction)
 from ..store.layout import BidPaths
 from .ask import OutlineChoice
-from .args import AnswerOutlineArgs, EditOutlineArgs, GetOutlineArgs, OutlineArgs
+from .args import AnswerOutlineArgs, EditOutlineArgs, GetOutlineArgs, OutlineArgs, PlanOutlineArgs
 from .ctx import Ctx
 from .errors import ToolError
 from .inturn import InTurnLog
@@ -55,10 +57,11 @@ def _summary(record: Rec, closed: Mapping[str, Rec], links: Sequence[Rec]) -> Re
     open questions, the answers, the customer's instructions, the open conflicts that hold an item of it."""
     parts: list[Json] = [{"number": n, "key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
                           "returned_as": as_list(strs(p, "returned_as")), "items": len(items(p, "items")), "mentioned": len(items(p, "also")),
-                          "criteria": len(items(p, "criteria"))} for n, p in enumerate(recs(record, "parts"), start=1)]
+                          "criteria": len(items(p, "criteria")), **fields_of(p)} for n, p in enumerate(recs(record, "parts"), start=1)]
     counts = counts_of(record)
     return {"outline_id": text(record, "id"), "parts": parts, "left_out": counts["left_out"], "sending": counts["sending"],
-            "not_placed": counts["not_placed"], "questions": as_list(shown_question(q) for q in open_questions(record, closed)), "answers": as_list(answers_of(record, closed)),
+            "not_placed": counts["not_placed"], "owners": owners_of(record), **{k: n for k, n in planning_counts(record).items() if k in ("no_owner", "no_reviewer")},
+            "questions": as_list(shown_question(q) for q in open_questions(record, closed)), "answers": as_list(answers_of(record, closed)),
             "instructions": as_list({k: i[k] for k in SHOWN} for i in shown_instructions(record)), "conflicts": as_list(links),
             "faults": len(items(record, "faults")), "marker": f"[[outline:{text(record, 'id')}]]"}
 
@@ -84,7 +87,8 @@ async def outline_tool(ctx: Ctx, a: OutlineArgs) -> Rec:
                         "asked for a new outline in place of it (or get_outline says it is stale)")
     given = recs(latest, "instructions") if latest is not None else []
     try:
-        record = await make_outline(model, ctx.ledger, view, about=about, watch=_watch(ctx), instructions=given)
+        record = await make_outline(model, ctx.ledger, view, about=about, watch=_watch(ctx), instructions=given,
+                                  planning=planning_of(latest) if latest is not None else None)
     except OutlineError as e:
         raise ToolError(str(e)) from e
     return _told(ctx.ledger, store_outline(ctx.ledger.bid.paths, record))
@@ -142,7 +146,8 @@ def _part(record: Rec, key: str, links: Sequence[Rec]) -> Rec:
     held: list[Json] = [{"label": text(i, "label"), "list": text(i, "list"), "text": text(i, "text"), "fact_ids": as_list(strs(i, "fact_ids")),
                          "same_as": text(i, "same_as"), "conflicts": [text(c, "conflict_id") for c in links if text(i, "label") in strs(c, "labels")]}
                         for i in recs(record, "items") if text(i, "label") in placed]
-    return {"outline_id": text(record, "id"), **{k: v for k, v in part.items() if k not in ("items", "plan", "plan_faults", "guidance")}, "items": held}
+    return {"outline_id": text(record, "id"), **{k: v for k, v in part.items() if k not in ("items", "plan", "plan_faults", "guidance")},
+            **fields_of(part), "items": held}
 
 
 async def get_outline_tool(ctx: Ctx, a: GetOutlineArgs) -> Rec:
@@ -209,3 +214,52 @@ async def _edited(ctx: Ctx, record: Rec, a: EditOutlineArgs) -> Edited:
     if a.withdraw is not None:
         return await withdraw_instruction(model, ctx.ledger, view, record=record, instruction=a.withdraw, watch=_watch(ctx), closed=closed)
     return await edit_outline(model, ctx.ledger, view, record=record, words=str(a.words), watch=_watch(ctx), closed=closed)
+
+
+def _sections(record: Rec, given: list[str]) -> list[str]:
+    """The keys the customer's sections are: a number is the part at that place on the outline (1 first), anything else is a key (a
+    part's, or `whole` or `sending`). ToolError, with the parts as listed (number. key title), for one that is none of them."""
+    parts = recs(record, "parts")
+    listing = "; ".join(f"{n}. {text(p, 'key')} {text(p, 'title')}" for n, p in enumerate(parts, start=1))
+    keys: list[str] = []
+    for g in given:
+        token = g.strip()
+        if token.isdigit():
+            if not 1 <= int(token) <= len(parts):
+                raise ToolError(f"sections: there is no section number {token}; the outline has {len(parts)}, numbered 1 to {len(parts)} "
+                                f"(number. key title): {listing}")
+            keys.append(text(parts[int(token) - 1], "key"))
+        elif token in GROUPS or any(text(p, "key") == token for p in parts):
+            keys.append(token)
+        else:
+            raise ToolError(f"sections: {g!r} is neither a section number nor a key; send numbers as the outline lists them or keys, "
+                            f"or whole or sending; the sections are (number. key title): {listing}. Send each number on its own: "
+                            "11 to 13 is 11, 12 and 13")
+    return keys
+
+
+async def plan_outline_tool(ctx: Ctx, a: PlanOutlineArgs) -> Rec:
+    """Set the planning fields (owner, reviewer, pages, draft due, status) of sections of the bid's latest outline, in place: code only,
+    no model is asked, no new outline is stored. All or nothing; ToolError says what is wrong. The result says what each section
+    had before (`was`, to set back when the customer says undo) and now, and warns when a section's owner is its reviewer."""
+    paths = ctx.ledger.bid.paths
+    record = _stored(paths, None)
+    sent = {"owner": a.owner, "reviewer": a.reviewer, "budget": a.pages, "due": a.due, "status": a.status}
+    values = {f: v for f, v in sent.items() if v is not None}
+    try:
+        keys = _sections(record, a.sections)
+        new, changes = set_planning(record, keys, values)
+    except OutlineError as e:
+        raise ToolError(str(e)) from e
+    told = {"outline_id": text(record, "id"), "marker": f"[[outline:{text(record, 'id')}]]"}
+    if not changes:
+        return {**told, "changed": False, "said": "Every section already had these values, so nothing was changed."}
+    replace_outline(paths, new)
+    numbers = {text(p, "key"): n for n, p in enumerate(recs(new, "parts"), start=1)}
+    by_key = {text(p, "key"): p for p in recs(new, "parts")}
+    clash = [f"Section {numbers[text(c, 'key')]} {text(c, 'title')} now has {text(by_key[text(c, 'key')], 'owner')} as owner and reviewer: "
+             "the customer may want a different reviewer" for c in changes if text(c, "key") in by_key and same_person(by_key[text(c, "key")])]
+    return {**told, "changed": True, "set": [{"number": numbers.get(text(c, "key")), **c} for c in changes],
+            "unchanged": as_list(k for k in keys if k not in {text(c, "key") for c in changes}), "warnings": as_list(clash),
+            "owners": owners_of(new), **{k: n for k, n in planning_counts(new).items() if k in ("no_owner", "no_reviewer")},
+            "said": "To undo, call plan_outline again with the was values of each section (an empty text clears a field)."}

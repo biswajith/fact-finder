@@ -14,6 +14,7 @@ from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .answer import answerable, shown_question
 from .edit import editable
+from .fields import fields_of, owners_of, planning_counts, same_person
 from .instructions import shown_instructions
 from .resume import closed_answers, open_questions
 from .run import VERSION
@@ -78,12 +79,13 @@ def _files(record: Rec, p: Rec) -> list[Rec]:
 
 
 def _part(record: Rec, p: Rec, *, its: _Items) -> Rec:
-    """A part as the page shows it: no plan (a stored one is ignored) and no guidance."""
+    """A part as the page shows it: no plan (a stored one is ignored) and no guidance; with its planning fields."""
     return {"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
             "limit": text(p, "limit"), "group": text(p, "group"), "purpose": text(p, "purpose"), "buyer_words": text(p, "buyer_words"),
             "returned_as": as_list(_files(record, p)), "tables": as_list(strs(p, "tables")),
             "items": as_list(its.view(x) for x in strs(p, "items")), "also": as_list(its.view(x) for x in strs(p, "also")),
-            "criteria": as_list(its.view(x) for x in strs(p, "criteria")), "plan": None, "plan_faults": [], "guidance": []}
+            "criteria": as_list(its.view(x) for x in strs(p, "criteria")), "plan": None, "plan_faults": [], "guidance": [],
+            **fields_of(p), "owner_is_reviewer": same_person(p)}
 
 
 def _due(record: Rec) -> Rec | None:
@@ -116,4 +118,5 @@ def page_record(record: Rec, *, closed: Mapping[str, Rec], links: Sequence[Rec])
             "not_criteria": its.listed("not_criteria"), "not_placed": its.listed("not_placed"),
             "questions": as_list(shown_question(q) for q in open_questions(record, closed)), "answers": as_list(answers_of(record, closed)),
             "conflicts": as_list({"id": text(c, "conflict_id"), **{k: c.get(k) for k in ("title", "internal", "labels", "parts")}} for c in links),
-            "instructions": as_list(shown_instructions(record)), "counts": counts}
+            "instructions": as_list(shown_instructions(record)), "counts": counts, "owners": owners_of(record),
+            "planning": planning_counts(record)}

@@ -9,6 +9,7 @@ from __future__ import annotations
 from collections.abc import Sequence
 
 from ..domain.records import Rec, items, recs, strs, text
+from .fields import GROUPS, fields_of, owners_of
 from .gather import LIST_NAME, one_line
 from .shaping import labels_of
 from .state import Run
@@ -259,3 +260,22 @@ def render_outline(run: Run) -> str:
     for step in (_head, _checked, _gates, _returns, _sending, _attachments, _parts, _tail):
         step(wr)
     return "\n".join(wr.w) + "\n"
+
+
+def _cell(value: str) -> str:
+    return (value or "-").replace("|", "/")
+
+
+def planning_section(record: Rec) -> str:
+    """The "Planning" section of the downloadable outline: each section's owner, reviewer, pages, draft due date and status, and the
+    owners of the whole response and of packaging and sending. It is read from the stored record when the outline is downloaded
+    (the fields change in place, so the stored Markdown holds none); empty when nothing is set."""
+    parts = [(p, fields_of(p)) for p in recs(record, "parts")]
+    owners = owners_of(record)
+    if not any(v for _, f in parts for k, v in f.items() if k != "status" or v != "Not started") and not any(owners.values()):
+        return ""
+    out = ["", "## Planning", "", "| Section | Owner | Reviewer | Pages | Draft due | Status |", "| --- | --- | --- | --- | --- | --- |"]
+    out += [f"| {text(p, 'key')} {_cell(text(p, 'title'))} | {_cell(text(f, 'owner'))} | {_cell(text(f, 'reviewer'))} | {_cell(text(f, 'budget'))} | "
+            f"{_cell(text(f, 'due'))} | {text(f, 'status')} |" for p, f in parts]
+    out += ["", *(f"Owner of {words}: {text(owners, k) or 'not set'}" for k, words in GROUPS.items())]
+    return "\n".join(out) + "\n"

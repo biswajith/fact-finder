@@ -50,10 +50,11 @@ async def made(tmp_path):
 async def test_an_outline_is_made_stored_and_told_with_its_marker_and_counts(tmp_path):
     ledger, ctx, got = await made(tmp_path)
     oid = got["outline_id"]
-    assert list(got) == ["outline_id", "parts", "left_out", "sending", "not_placed", "questions", "answers", "instructions", "conflicts",
+    assert list(got) == ["outline_id", "parts", "left_out", "sending", "not_placed", "owners", "no_owner", "no_reviewer", "questions", "answers", "instructions", "conflicts",
                          "faults", "marker"]
     assert got["marker"] == f"[[outline:{oid}]]" and oid.startswith("o_") and stored_outlines(ledger.bid.paths) == {oid}
-    none = {"proposed": False, "returned_as": [], "items": 0, "mentioned": 0, "criteria": 0}
+    none = {"proposed": False, "returned_as": [], "items": 0, "mentioned": 0, "criteria": 0, "owner": "", "reviewer": "", "budget": "", "due": "",
+            "status": "Not started"}
     assert got["parts"] == [{"number": 1, "key": "S1", "title": "3 Technical", "kind": "section", **none, "items": 8, "criteria": 2},  # R2 is answered as its twin G1
                             {"number": 2, "key": "S2", "title": "4 Management", "kind": "section", **none},
                             {"number": 3, "key": "S3", "title": "Form P Price form", "kind": "section", **none}]
@@ -265,7 +266,9 @@ def test_the_summary_tells_each_open_question_in_full_the_answers_and_the_open_c
     links = [{"conflict_id": "d:0123456789", "title": "Two page limits", "internal": False, "labels": ["R1"], "parts": ["S1"]}]
     assert _summary(record, closed, links) == {
         "outline_id": "o_0123456789", "left_out": 1, "sending": 2, "not_placed": 1, "faults": 1, "marker": "[[outline:o_0123456789]]",
-        "parts": [{"number": 1, "key": "S1", "title": "Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 2, "mentioned": 1, "criteria": 1}],
+        "parts": [{"number": 1, "key": "S1", "title": "Technical", "kind": "section", "proposed": False, "returned_as": [], "items": 2, "mentioned": 1, "criteria": 1,
+                   "owner": "", "reviewer": "", "budget": "", "due": "", "status": "Not started"}],
+        "owners": {"whole": "", "sending": ""}, "no_owner": 1, "no_reviewer": 1,
         "questions": [{"finding": "M1-a1b2c3", "question": QUESTION["question"], "found": QUESTION["found"],
                        "buyer_words": ["Explain how the service is run each month.", "Complete Form P with a price for every line."],
                        "why_open": QUESTION["why_open"],

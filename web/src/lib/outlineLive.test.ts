@@ -8,7 +8,8 @@ const item = (label: string, over: Partial<OutlineItem> = {}): OutlineItem =>
   ({ label, text: `${label} words`, list: 'requirement', main: '', places: [], status: '', reason: '', say: '', same_as: '', conflicts: [], fact_ids: [`f_${label}`], nothing_to_write: false, ...over });
 const part = (key: string, over: Partial<OutlinePagePart> = {}): OutlinePagePart => ({
   key, title: key, kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [], tables: [], items: [], also: [],
-  criteria: [], plan: null, plan_faults: [], guidance: [], ...over,
+  criteria: [], plan: null, plan_faults: [], guidance: [],
+  budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', ...over,
 });
 const plan: OutlinePlan = { what_it_is: 'The prices', must_show: [], risks: [], split: { decision: '', reason: '', at_part_level: [], subsections: [] } };
 const stored = (parts: OutlinePagePart[], over: Partial<OutlinePage> = {}): OutlinePage => ({ ...emptyPage(), id: 'o_1', parts, ...over });

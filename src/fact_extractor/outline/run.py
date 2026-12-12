@@ -22,6 +22,7 @@ from .asking import Asker, Watch
 from .building import item_view, prescribed_event, read_event, show_items, show_parts, written_event
 from .draft import Draft, part_tables
 from .errors import OutlineError
+from .fields import owners_kept, part_fields
 from .gather import LABEL, Entry, Gathered, fingerprint, gather, internal_guard, one_line
 from .instructions import guidance_by_part
 from .placing import BATCH, bucket, check_placements, place_input
@@ -380,7 +381,8 @@ def part_record(run: Run, p: Rec) -> Rec:
             "returned_as": [text(f, "name") for f in files], "returned_purpose": [text(f, "purpose") for f in files],
             "items": [x.label for x in run.part_items[k]], "also": [x.label for x in run.also_items[k]],
             "criteria": [x.label for x in run.part_criteria[k]],
-            "rules": [x.label for x in run.group_rules.get(text(g, "key"), [])] if g else []}
+            "rules": [x.label for x in run.group_rules.get(text(g, "key"), [])] if g else [],
+            **part_fields(run.planning, text(p, "title"))}  # kept by title: a part whose title changed loses them, by design
 
 
 def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
@@ -398,7 +400,7 @@ def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
             "calls": dict(run.asker.calls),
             "prescribed": {"answer": found.get("prescribed", "not found"), "parts": len(items(found, "parts")), "problems": as_list(run.found_problems),
                            "found": [{"label": lab, **q} for lab, q in prescribed_parts(run.found)]},
-            "answers": as_list(run.answers), "answered_from": run.answered_from, "instructions": as_list(run.instructions),
+            "owners": owners_kept(run.planning), "answers": as_list(run.answers), "answered_from": run.answered_from, "instructions": as_list(run.instructions),
             "resume": {"attachments": items(st, "attachments"), "found_why": text(found, "why"), "structure_source": text(st, "source"),
                        "structure_why": text(st, "why"), "structure_problems": as_list(run.structure_problems),
                        "moved": as_list(run.moved), "gone": dict(run.gone)},
@@ -406,12 +408,13 @@ def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
 
 
 async def drafted_run(client: CompletionClient, ledger: Ledger, view: View, *, about: str, watch: Watch = Watch(),
-                      instructions: Sequence[Rec] = ()) -> Run:
+                      instructions: Sequence[Rec] = (), planning: Rec | None = None) -> Run:
     """The run of an outline after the check and repair stage, with its items sorted by part: every step of `make_outline` but the
     totals and the record. It is what the content-outline tool will plan from (`plan_parts`); the proposal outline goes no further."""
     g: Gathered = gather(ledger.bid, ledger, view)
     texts, names = internal_guard(ledger, g)
-    run = Run(about, g, Asker(client, texts, names, watch.progress, watch.build), instructions=copy.deepcopy(list(instructions)))
+    run = Run(about, g, Asker(client, texts, names, watch.progress, watch.build), instructions=copy.deepcopy(list(instructions)),
+              planning=copy.deepcopy(planning or {}))
     _head(run, 1)
     _say_read(run)
     _head(run, 2)
@@ -429,15 +432,17 @@ async def drafted_run(client: CompletionClient, ledger: Ledger, view: View, *, a
 
 
 async def make_outline(client: CompletionClient, ledger: Ledger, view: View, *, about: str, watch: Watch = Watch(),
-                       instructions: Sequence[Rec] = ()) -> Rec:
+                       instructions: Sequence[Rec] = (), planning: Rec | None = None) -> Rec:
     """The record of an outline of the bid's response (no `id`: the caller stores it). `watch.progress` is told each step in plain
     words, `watch.build` the outline as it is built (`building.py`).
     `instructions`: those of the outline this one is made again from (all of them, as its record keeps them); each not withdrawn
     is handed back to the repair agent (`repair.apply_again`) and the record keeps them all, with the state each is in now.
+    `planning`: what the outline this one is made again from keeps for its parts and owners (`fields.planning_of`): the record gives
+    each part with the same title its owner, reviewer, pages, draft due and status.
 
     OutlineError when an internal fact reaches a prompt, when the structure cannot be settled (asked twice), or when the counts of the
     lists do not add up. Faults of other steps are kept in the record's `faults`."""
-    run = await drafted_run(client, ledger, view, about=about, watch=watch, instructions=instructions)
+    run = await drafted_run(client, ledger, view, about=about, watch=watch, instructions=instructions, planning=planning)
     _head(run, 5)
     add_totals(run)
     return record_of(run, client, view)

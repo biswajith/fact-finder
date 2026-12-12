@@ -2,7 +2,9 @@
 
 The ID comes from the record itself (the first ten hex digits of the hash of its JSON), so the same outline stored twice is one file.
 An answer that leaves the outline as it is stores no new outline: it closes its question in a file beside the record
-(`<id>.closed.json`, `close_question`), which the readers of the record read with it. `clear_outlines` removes them all, so the
+(`<id>.closed.json`, `close_question`), which the readers of the record read with it. A change that only sets the planning fields (`fields.set_planning`: owner, reviewer, pages, draft due, status) is code only and
+starts no run: `replace_outline` writes the changed record over the stored one, under the same ID (the ID is that of the record as it
+was first stored). `clear_outlines` removes them all, so the
 outline is made again from nothing.
 """
 
@@ -34,6 +36,14 @@ def store_outline(paths: BidPaths, record: Rec) -> Rec:
     out: Rec = {"id": outline_id(record), **record}
     write_json(paths.outline(text(out, "id")), out)
     return out
+
+
+def replace_outline(paths: BidPaths, record: Rec) -> None:
+    """Write a changed record over the stored one of the same ID, in place (a change of the planning fields makes no new outline).
+    ValueError when the record has no ID or that outline is not stored."""
+    if stored_outline(paths, text(record, "id")) is None:
+        raise ValueError(f"no outline {text(record, 'id')} for this bid")
+    write_json(paths.outline(text(record, "id")), record)
 
 
 def stored_outline(paths: BidPaths, outline_id: str) -> Rec | None:

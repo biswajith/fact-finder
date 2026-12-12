@@ -179,7 +179,7 @@ Facts the team added are asked about, once the bid is quiet, in `cards/_new_fact
 
 An outline is made by the chat's `outline` tool (a bid manager's "make the outline of the response") and kept as one record per
 outline, `o_<ten hex digits>.json`, beside the chat's tables, charts and calendars. The ID comes from the record's own
-content (`src/fact_extractor/outline/stored.py:61` `def latest_outline` picks the bid's latest: the latest `created`, then the longer
+content (`src/fact_extractor/outline/stored.py:71` `def latest_outline` picks the bid's latest: the latest `created`, then the longer
 `answered_from` chain). A change in words, an answer to a question or a withdrawal stores a new outline and leaves the old one;
 `o_<id>.closed.json` holds the questions answered with no change (no new outline is stored for those). A bid that was never given an
 outline has no `chat/outlines/` folder, and the commands print nothing. What each field means is in `docs/outline-how-it-works.md`

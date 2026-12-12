@@ -1199,7 +1199,7 @@ def with_example_and_review(turn: dict) -> dict:
 
 
 GONE_TOOLS = ("get_summary", "facts_not_in_summary", "generate_summary")  # removed by F8 WP5a: the cards write themselves
-OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid")  # get_bid last (DECISIONS 9.53): the bid's own record
+OVERVIEW_TOOLS = ("get_overview", "change_overview", "get_bid", "plan_outline")  # get_bid (DECISIONS 9.53): the bid's own record; plan_outline last (9.58): code-only planning fields
 _RULE23 = "\n23. " + prompt.SYSTEM_PROMPT.split("\n23. ", 1)[1].split("\n", 1)[0]  # the bid itself
 # rule 8 and rule 15 after F8 (owner's answer 24), and the lookups the explore prompt names, without the removed tools
 _AFTER_F8 = (

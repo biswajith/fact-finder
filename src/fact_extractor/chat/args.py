@@ -174,6 +174,19 @@ class EditOutlineArgs(Args):
     outline_id: Annotated[str | None, Field(description="the ID of the outline to change (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
 
 
+PLAN_SECTIONS = 60  # the most sections one plan_outline call sets
+
+
+class PlanOutlineArgs(Args):
+    sections: Annotated[list[str], Field(description="the sections to set, each as its number on the outline (the number the customer sees, 1 first; 11 to 13 is three numbers, 11, 12 and 13) or as its key (S3); "
+                                                      "whole (the whole response) and sending (packaging and sending) take an owner only", min_length=1, max_length=PLAN_SECTIONS)]
+    owner: Annotated[str | None, Field(description="the person who writes it: a name of 1 to 80 characters, or an empty text to clear it")] = None
+    reviewer: Annotated[str | None, Field(description="the person who reviews it: a name of 1 to 80 characters, or an empty text to clear it")] = None
+    pages: Annotated[str | None, Field(description="the page budget: a whole number from 0 to 9999, or an empty text to clear it")] = None
+    due: Annotated[str | None, Field(description="the draft's due date as YYYY-MM-DD (give the year the customer means), or an empty text to clear it")] = None
+    status: Annotated[str | None, Field(json_schema_extra=choice(("Not started", "Writing", "In review", "Done")), description="where the section's draft stands; an empty text sets Not started")] = None
+
+
 class GetOutlineArgs(Args):
     outline_id: Annotated[str | None, Field(description="an outline ID as the outline tool returned it (o_ and ten hex digits); leave it out for the latest outline", pattern=OUTLINE_ID)] = None
     part: Annotated[str | None, Field(description="a part's key (S3): read that part in full; leave it out for the parts in order and the counts")] = None

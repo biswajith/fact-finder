@@ -493,6 +493,19 @@ o_… was made before questions carried their changes: make the outline again". 
 was made before it could be changed in words: make the outline again". A record made before answers existed at all is
 refused with "was made before answers were supported".
 
+#### The planning fields
+
+Each part of a record has `owner`, `reviewer` (free-text names, at most 80 characters), `budget` (pages, a whole number from 0 to
+9999, or empty), `due` (the draft's due date, `YYYY-MM-DD`, or empty) and `status` (Not started, Writing, In review or Done; Not
+started when never set). The record has `owners`: `{"whole": ..., "sending": ...}`, the owner of the whole response and of
+packaging and sending. People set them, never a model, and never as a run: `fields.set_planning` checks the values and the
+sections (all or nothing) and the stored record is written over itself under the same ID. Two doors lead to it: the page's route
+(`POST /api/bids/{bid}/outline/planning`, body `{"parts": ["S1", "whole"], "set": {"owner": "..."}}`) and the chat's `plan_outline`
+tool (sections by number or key, with the earlier values in its result for an undo and a warning when a section's owner is its
+reviewer). When the outline is made again, answered or changed in words, each part keeps its fields by its title; a part whose
+title changed loses them, by design. A record made before the fields shows each part with none set. The download lists them in a
+Planning table. DECISIONS 9.58.
+
 ### 8.2 Answering a question
 
 The customer answers one open question of the bid's latest outline, by a button on the card or in the chat, with an
@@ -667,6 +680,7 @@ parts in brackets.
 
 | Tool | What it does |
 | --- | --- |
+| `plan_outline` | Sets owner, reviewer, pages, draft due date and status on sections of the latest outline, in code (no model, no new outline); see "The planning fields" in 8.1. |
 | `outline` | Makes the outline and stores it. When the bid has an outline already, its instructions are applied again (section 8.3). Returns its ID, the parts (key, title, kind, proposed, files returned as, how many items are answered in it in full, how many mentioned, how many statements score it), the counts left out, sending and not placed, the open questions in full, the answers, the customer's instructions (each with its ID, words, source, state and reason), the open conflicts, the number of faults and the `[[outline:ID]]` marker. Takes several minutes. Its progress lines: each of its five steps opens with a head of the exact form `Step k of 5: <name>` (`asking.step_line`; the page groups the lines after it under it), followed by what the step found in numbers: the items and rules read, the parts the buyer sets out and each part's title (`Part k of n: <title>`), the items placed, kept out and not placed, the things the check found and how they were settled, while it repairs, one line for each change as it is applied, the line the tool returned with each part key replaced by the part's title (`building.in_words`). An edit or answer says no heads, only its turn lines, and its change lines. Beside its lines it shows the outline as it is built (`outline_build` events, below) |
 | `get_outline` | Reads a stored outline: the latest or one by ID, with the same summary plus `stale` (the bid has changed since it was made); or one part in full (no plan), with every item answered, mentioned or scored in it, each with its twin and the open conflicts it is in |
 | `answer_outline` | The customer's answer to one open question (section 8.2). An answer that changes the outline stores the new one, keeps the answer as an instruction and returns its summary; one that changes nothing returns the same outline with `changed: false` and the sentence above |

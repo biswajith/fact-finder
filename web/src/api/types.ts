@@ -35,6 +35,7 @@ export type Writeup = S['WriteupView'];
 export type Chart = S['ChartView'];
 export type OutlineOut = S['OutlineOut'];
 export type OutlinePage = S['OutlinePageOut'];
+export type OutlinePlanningInput = S['OutlinePlanningIn'];
 export type OutlinePagePart = S['OutlinePartPageView'];
 export type OutlineGroup = S['OutlineGroupView'];
 export type OutlineItem = S['OutlineItemView'];

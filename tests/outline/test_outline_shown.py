@@ -12,9 +12,9 @@ from fact_extractor.outline import counts_of, edit_outline, page_record, plan_sh
 from fact_extractor.outline.shown import answers_of
 
 PAGE_FIELDS = ["id", "about", "created", "version", "editable", "answerable", "due", "parts", "groups", "whole", "whole_criteria", "sending",
-               "left_out", "no_response", "not_criteria", "not_placed", "questions", "answers", "conflicts", "instructions", "counts"]
+               "left_out", "no_response", "not_criteria", "not_placed", "questions", "answers", "conflicts", "instructions", "counts", "owners", "planning"]
 PART_FIELDS = ["key", "title", "kind", "proposed", "limit", "group", "purpose", "buyer_words", "returned_as", "tables", "items", "also", "criteria",
-               "plan", "plan_faults", "guidance"]
+               "plan", "plan_faults", "guidance", "owner", "reviewer", "budget", "due", "status", "owner_is_reviewer"]
 LINK = {"conflict_id": "k_1", "title": "Two reporting intervals", "internal": False, "labels": ["R1"], "parts": ["S1", "S2"]}
 GUIDE = "in the management part, lead with the monthly report"
 

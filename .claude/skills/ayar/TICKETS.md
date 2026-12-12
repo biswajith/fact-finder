@@ -15,7 +15,7 @@ A fact's unit is `citations[].id`; its document is `doc_no`.
    run `fact-extractor tag` on the upload in `files/`.
    - Not in any unit, and the page has the words only as an image: **NOT APP: scanned page** (E14). Text PDFs only
      (`src/fact_extractor/read/pdf.py:3-4` `Scanned pages (no text layer)`). A fully scanned file fails with "the
-     document has no text" (`src/fact_extractor/bid/process.py:332-333` `the document has no text`). A partly scanned
+     document has no text" (`src/fact_extractor/bid/process.py:333-333` `the document has no text`). A partly scanned
      one just has no units on those pages: compare `pages` (in `bid.json`, and in `meta.json` once it is read) with
      the pages that have units. An empty `tag` output with exit 0 is the evidence that a PDF has no text layer. Nothing warns
      about it (G7). Owner: the user, who needs an OCR'd file.
@@ -73,7 +73,7 @@ facts that line cites (D 10.9).
 1. Find the card's answer in `widgets.json` (`.written.dates.answer`), the facts it cites (`cited`) and the figures
    no cited fact states (`unchecked`).
 2. The figure is in `unchecked`: the page shows the line and says it was not verified
-   (`src/fact_extractor/chat/card_cites.py:9-10` `the page says it was not verified`). The check worked: **BY DESIGN** (E23).
+   (`src/fact_extractor/chat/card_cites.py:10-10` `the page says it was not verified`). The check worked: **BY DESIGN** (E23).
 3. The figure is not in `unchecked`, and the answer is right about its cited facts, but the facts disagree with each
    other (a line that says so, or two lines for one event with different values). This is not a card bug. Read the facts' `key` and `value`, then the key's current value (`state.py ... values <key>`).
    - The value is settled in code: the level first, then the later document
@@ -126,7 +126,7 @@ facts that line cites (D 10.9).
    - Below level 1 nothing replaces anything automatically, and a lower level never changes a higher one (D 7.3): look
      for an open conflict instead of a replacement.
    - Two level-1 documents issued together that disagree give a conflict, not a replacement
-     (`src/fact_extractor/bid/ladder.py:6-7` `issued together`).
+     (`src/fact_extractor/bid/ladder.py:7-7` `issued together`).
    - A pair check that failed or had no key is `skipped` in `pairs.json` and asked again next time (D 7.19). With no
      key at read time, **NOT APP: deployment** (no key).
    - The later unit is in `incomplete` of `relations.json`: RELATE gave no answer for it. Provider or APP: read the
@@ -159,7 +159,7 @@ facts that line cites (D 10.9).
    - The change is in `changes` and the plan did not wait. Under the default `risky`, a plan waits only for a change to
      a record (a call or notes fact), an edit or delete of the buyer's own text (any fact of a buyer document, even one),
      a conflict resolve, or a change that rests on a guess; and, unless the plan's `kind` is `do` or `correction` with
-     nothing in `assumed`, for more than one fact or matrix row (one record in such a named change runs; a `question` that lists no changes answers at once and the reply opens "Taking this to mean: ..."; a plan revised after feedback is judged by the same rules, not asked again by default) (`src/fact_extractor/chat/plan.py:72-73` `def why_ask`; D 9.19,
+     nothing in `assumed`, for more than one fact or matrix row (one record in such a named change runs; a `question` that lists no changes answers at once and the reply opens "Taking this to mean: ..."; a plan revised after feedback is judged by the same rules, not asked again by default) (`src/fact_extractor/chat/plan.py:73-73` `def why_ask`; D 9.19,
      9.56). The `kind` is on the `plan` event (the planner's own call: read the user's words and judge whether it fits). An edit the
      user's own words named (`kind: do`, `assumed` empty) of a fact that is neither a record nor the buyer's text runs without asking:
      **BY DESIGN** (E19). A plan of `kind: file` with no `changes` never waits. `FACT_EXTRACTOR_CHAT_PLAN_APPROVAL=always` makes every plan wait.
@@ -186,7 +186,7 @@ facts that line cites (D 10.9).
    thirds of it the three label votes (D 13.3); reasoning makes one label pass about 11k output tokens (D 2.15).
    `cache_hit_calls_2_to_n` is the share of input that calls 2 to n read from the cache. The first call warms the
    cache, so its `cached_tokens` is 0 (D 13.2): **BY DESIGN** (E26).
-2. **Price.** `src/fact_extractor/llm/cost.py:30-33` `"gpt-6-luna": Price(0.10, 0.01, 0.50`: dollars per million
+2. **Price.** `src/fact_extractor/llm/cost.py:32-33` `"gpt-6-luna": Price(0.10, 0.01, 0.50`: dollars per million
    tokens for input, cached input and output, with a surcharge above 272K input tokens. Compare with the estimate the
    review step showed (`src/fact_extractor/bid/plan.py:119` `def plan`). Estimates, not invoices.
 3. **Read twice?** A result is found again by doc_id, sha256 and version
@@ -225,7 +225,7 @@ A reading is a job in the server's memory. The manifest holds only each document
    Ask question 7 of the intake, and check `GET /api/status` on the user's server (do not start one on the real folder).
    - A job is reading it now: `GET /api/jobs/{job}` (the UI has the job ID) shows `status: running` and recent steps.
      Wait. A first step "queue waiting" means an earlier job of the bid is running; jobs run one at a time
-     (`src/fact_extractor/bid/jobs.py:81-82` `an earlier job of this bid is running`; D 7.26): **BY DESIGN** (E27).
+     (`src/fact_extractor/bid/jobs.py:82-82` `an earlier job of this bid is running`; D 7.26): **BY DESIGN** (E27).
    - No server is running on this folder, or it has not started since the read was cut off, or the read was a CLI
      `bid run` that was killed: nothing has released the document. **APP (known, G2).** The fix is in place: starting
      the server marks it `failed` with the "interrupted" message
@@ -238,7 +238,7 @@ A reading is a job in the server's memory. The manifest holds only each document
      questions. `GET /api/status` has no start time, so a restart is always somebody's word. To show the release, copy
      the runs folder, start a server on the copy (safety rule 2) and read `bid.json` again.
    - **"I can't delete it" / "can't change its type".** While `extracting`, the document counts as done
-     (`src/fact_extractor/bid/manifest.py:110-112` `def done`), so removing it is refused with "an extracted document
+     (`src/fact_extractor/bid/manifest.py:111-112` `def done`), so removing it is refused with "an extracted document
      cannot be removed" (`src/fact_extractor/bid/intake.py:65-66` `if d.done`) and retyping with "an extracted document
      cannot change its type" (`src/fact_extractor/bid/intake.py:196-197` `if d.done`). For a stuck document this is
      part of the same bug: **APP (known, G2).** It ends when the document is released.
@@ -255,14 +255,14 @@ Ask for its exact words; refusals are not logged (G6). A 500 "something went wro
 | --- | --- | --- |
 | "this file type is not supported" | `src/fact_extractor/api/documents.py:42` `SOURCE_SUFFIXES` | **BY DESIGN**: .pdf .docx .json .txt .md .csv .xlsx only |
 | "the file is larger than 100 MB" (413) | `src/fact_extractor/api/documents.py:21-23` `MAX_UPLOAD` | **BY DESIGN** |
-| "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:14-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
-| "this file is already in the bid" | `src/fact_extractor/bid/intake.py:42-43` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
-| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:66-67` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
+| "the file is not a PDF", "the file is not a readable PDF", "the file could not be read" | `src/fact_extractor/read/check.py:17-17` `the file is not a PDF` | **NOT APP: the user's file** is damaged or has the wrong extension |
+| "this file is already in the bid" | `src/fact_extractor/bid/intake.py:43-43` `this file is already in the bid` | **BY DESIGN**: the same sha256 twice (D 7.9) |
+| "... has N units; the limit is 20000" | `src/fact_extractor/read/files.py:67-67` `the limit is` | **BY DESIGN**: `MAX_UNITS` |
 | "these documents are not ready: d1: speakers not confirmed" | `src/fact_extractor/api/jobs.py:66-71` `def check_ready` | **BY DESIGN** (E11): the readiness gate (D 7.8). See below |
-| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:72-73` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
-| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:78-79` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
-| "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:75-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
-| "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:65-66` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
+| "the bid has no confirmed document" | `src/fact_extractor/api/jobs.py:73-73` `the bid has no confirmed document` | **BY DESIGN**: confirm a document's type first |
+| "confirm must be true: reading the documents calls the model and spends API tokens" | `src/fact_extractor/api/jobs.py:79-79` `confirm must be true` | **BY DESIGN**: the UI asks before spending tokens |
+| "OPENAI_API_KEY is not set" (or ANTHROPIC_API_KEY, with `FACT_EXTRACTOR_PROVIDER=anthropic`) | `src/fact_extractor/api/services.py:76-76` `{self.key_name} is not set` | **NOT APP: deployment.** `GET /api/status` shows `has_key: false` |
+| "an extracted document cannot be removed" (or "cannot change its type", "its ID") | `src/fact_extractor/bid/intake.py:66-66` `an extracted document cannot be removed` | For an extracted document: how the code works, no decision recorded. For one stuck `extracting`: T7 step 3 |
 | "this server answers only requests made to this machine ..." or "a page from another site may not use this server" (403) | `src/fact_extractor/api/local_only.py:14-15` `NOT_LOCAL` | **BY DESIGN** (D 15.14): open the app at 127.0.0.1 or localhost; a proxy or another host name is refused |
 
 What the readiness gate wants (`src/fact_extractor/bid/intake.py:324-338` `def ready`):
@@ -289,7 +289,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    - With `error` set, stop here: `stale` is then beside the point. Nothing dates the error (`finished_at` is the
      time of that failed run), and there is no history of writes (G8).
    - "CallFailed: rate limited too many times", an API error or a timeout: **NOT APP: provider.** The chat client does
-     not retry (`src/fact_extractor/llm/retry.py:1-2` `the chat, the completions`): a card runs on it, so one provider
+     not retry (`src/fact_extractor/llm/retry.py:2-2` `the chat, the completions`): a card runs on it, so one provider
      error fails the card. The waits and the provider's request ID are not logged (G4). The user writes the card again later.
    - "OPENAI_API_KEY is not set": **NOT APP: deployment.**
    - Anything else: **APP.** Owner: `chat` (the card runner).
@@ -335,7 +335,7 @@ The user fixes these in the Documents step. Read `speakers_confirmed`, `voices` 
    Another folder than the one holding the bid: **NOT APP: deployment.** The folder is right and `_bids/<bid>/` is
    gone: someone deleted the bid (`DELETE /api/bids/{bid}`; not logged, G6): **NOT APP: user action**, **UNCLEAR** on who.
 2. **A page image is blank.** The route answers 404 "this document has no page images" when the document's stored
-   upload is not a PDF file on disk (`src/fact_extractor/api/pages.py:36-38` `this document has no page images`;
+   upload is not a PDF file on disk (`src/fact_extractor/api/pages.py:37-38` `this document has no page images`;
    `src/fact_extractor/api/views.py:55-58` `def bid_pdf`). Compare `file` in `bid.json` with `ls files/`.
    - The file is missing: **NOT APP: data / deployment** (the runs folder was copied without it). An operator copies
      the PDF back under the stored name (`file` in `bid.json`, not the name it was uploaded as); check its `sha256sum` against the manifest. The facts are intact: they come
@@ -363,19 +363,19 @@ Changes made after the first draft are all in `repair`: an answer, a change in w
 refusals to the same lists, `repair.before` stays the first draft and `repair.after` is the outline as it stands.
 
 1. **Which outline?** List the bid's outlines and take the latest (EVIDENCE.md). The latest is the one with the latest `created`
-   (`src/fact_extractor/outline/stored.py:61` `def latest_outline`). An answer, a change in words or a withdrawal stores a new
+   (`src/fact_extractor/outline/stored.py:71` `def latest_outline`). An answer, a change in words or a withdrawal stores a new
    outline and leaves the old one.
    - The user looked at an older outline (a card in an earlier chat message, an old ID): compare its `created` with the latest's.
      The chat says "outline X was replaced by Y". **BY DESIGN** (E35). Look at the latest.
    - No `chat/outlines/` folder: no outline was made, or `DELETE /api/bids/{bid}/outline` removed them all
-     (`src/fact_extractor/outline/stored.py:93` `def clear_outlines`; not logged, G6). **NOT APP: user action**, **UNCLEAR** on who.
+     (`src/fact_extractor/outline/stored.py:103` `def clear_outlines`; not logged, G6). **NOT APP: user action**, **UNCLEAR** on who.
      If the chat log has a failed `outline` call, go to step 8.
    - Is it out of date? The record keeps `built_from`, a fingerprint of the bid's items, their places, the buyer's parts and the due
      date (`src/fact_extractor/outline/gather.py:244` `def fingerprint`). Nothing on disk says whether it still matches: ask a
-     running server (`GET /api/bids/{bid}/outline`, `stale`; `src/fact_extractor/api/outlines.py:99` `stale = changed_since`).
+     running server (`GET /api/bids/{bid}/outline`, `stale`; `src/fact_extractor/api/outlines.py:98` `stale = changed_since`).
      With no server it is **UNCLEAR** (gap G10), unless the ledger or `bid.json` shows a change after `created`.
 2. **An item is missing, or "a requirement is nowhere".** The outline's items are the matrix's rows plus the buyer's current facts of
-   category R, S, E, G and X that no row holds (`src/fact_extractor/outline/lists.py:3-4` `that no row holds`). Find the item by its
+   category R, S, E, G and X that no row holds (`src/fact_extractor/outline/lists.py:4-4` `that no row holds`). Find the item by its
    label or its words (EVIDENCE.md) and read `where` and `status`.
    - No such item: the fact is not on the lists. A fact that is deleted (ledger `op: delete`), replaced, flagged `example`, or from a
      call or deal notes (level 2 or later) is never an item (`src/fact_extractor/outline/lists.py:29` `def current_facts`), and a row the
@@ -446,7 +446,7 @@ refusals to the same lists, `repair.before` stays the first draft and `repair.af
        judgement with no check behind it. The customer can say it again more exactly. Owner: `outline`. The flag is in the chat log and
        the tool's result only: the record shows an ordinary "not applied".
    - `withdrawn`: it is not applied again, but what it changed stays in this outline until the outline is made
-     again or the customer says how it should be instead (`src/fact_extractor/outline/instructions.py:43-45` `What it changed stays`):
+     again or the customer says how it should be instead (`src/fact_extractor/outline/instructions.py:44-45` `What it changed stays`):
      **BY DESIGN** (E34).
    - After a remake an instruction is `not applied` with "the outline asks you about it: ..." or "it could not be applied again: ...": the
      outline's own repair ran first, then each instruction was handed back, oldest first. None is dropped without a word. The customer
@@ -454,21 +454,21 @@ refusals to the same lists, `repair.before` stays the first draft and `repair.af
    - An instruction is missing from the latest outline but is in an older one: the latest was not made from that older one
      (`answered_from`), or the outlines were deleted. **NOT APP: user action** for a delete.
 7. **"My answer or my change did nothing" / "the chat said nothing changed".** An answer or an edit that changes nothing stores no new outline and
-   keeps no instruction: the chat says so (`src/fact_extractor/outline/stored.py:83` `def close_question`). **BY DESIGN** (E33). A closed
+   keeps no instruction: the chat says so (`src/fact_extractor/outline/stored.py:93` `def close_question`). **BY DESIGN** (E33). A closed
    question is in `o_<id>.closed.json` and listed among the answers; a second answer gets "was already answered"
    (`src/fact_extractor/outline/answer.py:107` `was already answered`). An answer whose change was refused ("the change of option 1 could not be
    applied"): nothing is stored. **BY DESIGN** when the bid changed in between (E35), **APP: repair** when it did not.
 8. **"The outline will not build" / an error from the chat.** Read the chat's `tool` events for `outline` (`ok: false`; `summary` is the
    error) and the turn's `turn_end`.
    - "the bid already has an up-to-date outline of ...": the chat refuses to make it again unless the customer asked for a new one
-     (`src/fact_extractor/chat/tools_outline.py:82` `the bid already has an up-to-date`): **BY DESIGN** (E38). The customer says "make it
+     (`src/fact_extractor/chat/tools_outline.py:85` `the bid already has an up-to-date`): **BY DESIGN** (E38). The customer says "make it
      again": the chat calls it with `new: true`.
    - "Nothing can be changed while you plan": making an outline is a change and runs only as a step of the plan the customer sees. The
      chat should have put it in the plan: **APP: chat**. Go to **T5** for the turn.
-   - "the outline could not be made: ..." (`src/fact_extractor/outline/run.py:97` `the outline could not be made`): the structure answer
+   - "the outline could not be made: ..." (`src/fact_extractor/outline/run.py:98` `the outline could not be made`): the structure answer
      failed its checks twice; nothing was stored. The problems after it say which. **APP: structure step.** A provider error or an empty
      answer is **NOT APP: provider**; the outline's calls run on the chat client and are not retried (T9).
-   - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:359` `counts do not add up`): **APP: code**.
+   - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:360` `counts do not add up`): **APP: code**.
    - "an internal fact is in a prompt" (`src/fact_extractor/outline/asking.py:81` `an internal fact is in a prompt`): code found a fact from a
      call or deal notes about to reach a model and stopped the run, as designed (D 9.46). That is why it will not build: **APP**, a fact of
      our own got into what the outline reads. Name the fact from the message. For an edit in words, the same guard refuses words that quote

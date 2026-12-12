@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { conflictLine, conflictLink, countsLine, kindWord, optionOf, partNotes, questionAbout } from './outlineView';
 
-const part = { key: 'k', title: 'Pricing', kind: 'section', proposed: false, returned_as: [] as string[], items: 4, mentioned: 0, criteria: 0 };
+const part = { key: 'k', title: 'Pricing', kind: 'section', proposed: false, returned_as: [] as string[], items: 4, mentioned: 0, criteria: 0,
+  budget: '', due: '', owner: '', reviewer: '', status: 'Not started' as const };
 
 describe('partNotes', () => {
   it('says only the item count for a plain section the buyer prescribed', () => {

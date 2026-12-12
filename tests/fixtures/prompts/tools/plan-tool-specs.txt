@@ -907,7 +907,7 @@
   "type": "function",
   "function": {
    "name": "get_outline",
-   "description": "Read an outline the outline tool stored; it does not make one. outline_id is the ID that tool returned; leave it out for the latest one. Without part it returns the parts in order, the counts, the open questions (each with its finding, the question, what was found, the buyer's words on each side, why the documents do not settle it, and its options, each a key, a label saying what choosing it means, and whether it changes the outline), the open conflicts that hold an item of the outline (conflicts), the customer's instructions (instructions: each with its ID, their words, whether it applies and why not), the marker, and stale: true when the bid has changed since the outline was made. part is a part's key (S3): it returns that part in full, with every item placed in it (no plan of what to write); each item read with part lists the open conflicts it is in. Use it to answer a question about an outline already made.",
+   "description": "Read an outline the outline tool stored; it does not make one. outline_id is the ID that tool returned; leave it out for the latest one. Without part it returns the parts in order (each with its number, its owner, reviewer, pages, draft due and status), the owners of the whole response and of packaging and sending, how many sections have no owner (no_owner) and no reviewer (no_reviewer), the counts, the open questions (each with its finding, the question, what was found, the buyer's words on each side, why the documents do not settle it, and its options, each a key, a label saying what choosing it means, and whether it changes the outline), the open conflicts that hold an item of the outline (conflicts), the customer's instructions (instructions: each with its ID, their words, whether it applies and why not), the marker, and stale: true when the bid has changed since the outline was made. part is a part's key (S3): it returns that part in full, with its owner, reviewer, pages, draft due and status and every item placed in it (no plan of what to write); each item read with part lists the open conflicts it is in. Use it to answer a question about an outline already made, including who still has no owner or reviewer.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -959,7 +959,7 @@
   "type": "function",
   "function": {
    "name": "edit_outline",
-   "description": "Change the bid's latest outline as the customer tells you, or withdraw one of their instructions. Use it when the customer asks to move, merge, add or drop a part, to move an item or say where it is answered in full and where it is only mentioned, to put an item that was left out into a part. An instruction about how to write a section (what it should lead with, stress, say or prove) belongs to the writer's content outline after kickoff: do not send it, and tell the customer it changes nothing in the outline. words is the customer's instruction, 1 to 500 characters, in their own words; when it refers to something said earlier in the conversation, name it as the outline lists it (a part's key and title, an item's label) and add nothing of your own. withdraw is the ID of one of the customer's instructions (I1, I2, ..., as the outline lists them under instructions). Give exactly one of words and withdraw. outline_id is the outline to change; leave it out for the latest: only the latest outline can be changed, and one whose bid has changed since it was made is refused (make it again: the customer's instructions are applied again). The outline's own agent carries the instruction out with the checked tools the outline is corrected with. It takes a minute or two, and the customer sees its progress. It returns the same summary as the outline tool for the new outline, with edited: the instruction's ID, the words, what was done (did), what was refused and why (refused, why_not), what the check changed after it (also_changed); or, for withdraw, withdrawn and what stays in this outline (stays). When nothing could be done, no new outline is stored and the result says so (changed: false, said). Every instruction is kept with the outline and applied again whenever the outline is made again. Put the new marker on a line of its own in your reply, say exactly what changed, and when something was refused, say why and what the customer can say instead. Call it alone, never with another tool in the same reply. It changes no fact and does not answer an open question of the outline: use answer_outline for that.",
+   "description": "Change the bid's latest outline as the customer tells you, or withdraw one of their instructions. Use it when the customer asks to move, merge, add or drop a part, to move an item or say where it is answered in full and where it is only mentioned, to put an item that was left out into a part. An instruction about how to write a section (what it should lead with, stress, say or prove) belongs to the writer's content outline after kickoff: do not send it, and tell the customer it changes nothing in the outline. words is the customer's instruction, 1 to 500 characters, in their own words; when it refers to something said earlier in the conversation, name it as the outline lists it (a part's key and title, an item's label) and add nothing of your own. withdraw is the ID of one of the customer's instructions (I1, I2, ..., as the outline lists them under instructions). Give exactly one of words and withdraw. outline_id is the outline to change; leave it out for the latest: only the latest outline can be changed, and one whose bid has changed since it was made is refused (make it again: the customer's instructions are applied again). The outline's own agent carries the instruction out with the checked tools the outline is corrected with. It takes a minute or two, and the customer sees its progress. It returns the same summary as the outline tool for the new outline, with edited: the instruction's ID, the words, what was done (did), what was refused and why (refused, why_not), what the check changed after it (also_changed); or, for withdraw, withdrawn and what stays in this outline (stays). When nothing could be done, no new outline is stored and the result says so (changed: false, said). Every instruction is kept with the outline and applied again whenever the outline is made again. Put the new marker on a line of its own in your reply, say exactly what changed, and when something was refused, say why and what the customer can say instead. Call it alone, never with another tool in the same reply. It changes no fact and does not answer an open question of the outline: use answer_outline for that. It does not give sections to people or set pages, dates or status: use plan_outline for those.",
    "parameters": {
     "type": "object",
     "properties": {
@@ -1131,6 +1131,54 @@
     "type": "object",
     "properties": {},
     "required": []
+   }
+  }
+ },
+ {
+  "type": "function",
+  "function": {
+   "name": "plan_outline",
+   "description": "Set who does what on the bid's latest outline: for each section an owner (who writes it), a reviewer, a page budget, a draft due date and a status; the whole response and packaging and sending have an owner only. Use it when the customer gives sections to people (\"give sections 11 to 13 to a name\", \"make a name the reviewer of sections 3, 6 and 10\"), sets pages or a draft due date (\"6 pages for section 8\", \"section 6 draft due 30 May\"), or says where a section stands (Not started, Writing, In review, Done). Never use edit_outline for these: edit_outline hands words to the outline's agent, this sets the fields in code, with no model call and no new outline. sections is the list of sections to set, each as its number on the outline (the number the customer sees, 1 first; get_outline lists each part with its number and key) or its key (S3), or whole or sending; list each number (11 to 13 is 11, 12 and 13). Give at least one of owner and reviewer (a name of 1 to 80 characters), pages (a whole number from 0 to 9999), due (YYYY-MM-DD; work the year out from today's date when the customer gives none) and status (Not started, Writing, In review or Done); an empty text clears a field, and a field you leave out is not touched. Every value is checked and nothing is set when any section or value is wrong: the error says which and what to send. It returns set: for each section that changed, its number, key and title, what each field was (was) and is now (now); unchanged: the sections that already had the values; warnings, which you tell the customer, when a section now has the same person as owner and reviewer (it does not refuse); and how many sections still have no owner and no reviewer. When the customer says undo, call it again with the was values (an empty text for a field that was empty). Put the marker on a line of its own and say in one sentence what was set. It changes no fact and makes no new outline.",
+   "parameters": {
+    "type": "object",
+    "properties": {
+     "sections": {
+      "type": "array",
+      "description": "the sections to set, each as its number on the outline (the number the customer sees, 1 first; 11 to 13 is three numbers, 11, 12 and 13) or as its key (S3); whole (the whole response) and sending (packaging and sending) take an owner only",
+      "items": {
+       "type": "string"
+      }
+     },
+     "owner": {
+      "type": "string",
+      "description": "the person who writes it: a name of 1 to 80 characters, or an empty text to clear it"
+     },
+     "reviewer": {
+      "type": "string",
+      "description": "the person who reviews it: a name of 1 to 80 characters, or an empty text to clear it"
+     },
+     "pages": {
+      "type": "string",
+      "description": "the page budget: a whole number from 0 to 9999, or an empty text to clear it"
+     },
+     "due": {
+      "type": "string",
+      "description": "the draft's due date as YYYY-MM-DD (give the year the customer means), or an empty text to clear it"
+     },
+     "status": {
+      "type": "string",
+      "enum": [
+       "Not started",
+       "Writing",
+       "In review",
+       "Done"
+      ],
+      "description": "where the section's draft stands; an empty text sets Not started"
+     }
+    },
+    "required": [
+     "sections"
+    ]
    }
   }
  },

@@ -241,7 +241,7 @@ class Making:
         self.record = record
         self.given: list[list[dict]] = []
 
-    async def make_outline(self, _client, _ledger, _view, *, about, watch=Watch(), instructions=()):
+    async def make_outline(self, _client, _ledger, _view, *, about, watch=Watch(), instructions=(), planning=None):
         self.given.append(list(instructions))
         return {k: v for k, v in self.record.items() if k != "id"}
 

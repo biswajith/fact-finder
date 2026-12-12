@@ -4642,6 +4642,13 @@
             "title": "Latest",
             "type": "boolean"
           },
+          "owners": {
+            "$ref": "#/components/schemas/OutlineOwnersView",
+            "default": {
+              "sending": "",
+              "whole": ""
+            }
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/OutlinePartView"
@@ -4673,6 +4680,23 @@
           "faults"
         ],
         "title": "OutlineOut",
+        "type": "object"
+      },
+      "OutlineOwnersView": {
+        "additionalProperties": false,
+        "properties": {
+          "sending": {
+            "default": "",
+            "title": "Sending",
+            "type": "string"
+          },
+          "whole": {
+            "default": "",
+            "title": "Whole",
+            "type": "string"
+          }
+        },
+        "title": "OutlineOwnersView",
         "type": "object"
       },
       "OutlinePageOut": {
@@ -4768,12 +4792,22 @@
             "title": "Not Placed",
             "type": "array"
           },
+          "owners": {
+            "$ref": "#/components/schemas/OutlineOwnersView",
+            "default": {
+              "sending": "",
+              "whole": ""
+            }
+          },
           "parts": {
             "items": {
               "$ref": "#/components/schemas/OutlinePartPageView"
             },
             "title": "Parts",
             "type": "array"
+          },
+          "planning": {
+            "$ref": "#/components/schemas/OutlinePlanningCountsView"
           },
           "questions": {
             "items": {
@@ -4843,7 +4877,8 @@
           "answers",
           "conflicts",
           "instructions",
-          "counts"
+          "counts",
+          "planning"
         ],
         "title": "OutlinePageOut",
         "type": "object"
@@ -4858,6 +4893,11 @@
             "title": "Also",
             "type": "array"
           },
+          "budget": {
+            "default": "",
+            "title": "Budget",
+            "type": "string"
+          },
           "buyer_words": {
             "title": "Buyer Words",
             "type": "string"
@@ -4868,6 +4908,11 @@
             },
             "title": "Criteria",
             "type": "array"
+          },
+          "due": {
+            "default": "",
+            "title": "Due",
+            "type": "string"
           },
           "group": {
             "title": "Group",
@@ -4898,6 +4943,16 @@
           "limit": {
             "title": "Limit",
             "type": "string"
+          },
+          "owner": {
+            "default": "",
+            "title": "Owner",
+            "type": "string"
+          },
+          "owner_is_reviewer": {
+            "default": false,
+            "title": "Owner Is Reviewer",
+            "type": "boolean"
           },
           "plan": {
             "anyOf": [
@@ -4930,6 +4985,22 @@
             },
             "title": "Returned As",
             "type": "array"
+          },
+          "reviewer": {
+            "default": "",
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "status": {
+            "default": "Not started",
+            "enum": [
+              "Not started",
+              "Writing",
+              "In review",
+              "Done"
+            ],
+            "title": "Status",
+            "type": "string"
           },
           "tables": {
             "items": {
@@ -4967,9 +5038,19 @@
       "OutlinePartView": {
         "additionalProperties": false,
         "properties": {
+          "budget": {
+            "default": "",
+            "title": "Budget",
+            "type": "string"
+          },
           "criteria": {
             "title": "Criteria",
             "type": "integer"
+          },
+          "due": {
+            "default": "",
+            "title": "Due",
+            "type": "string"
           },
           "items": {
             "title": "Items",
@@ -4987,6 +5068,11 @@
             "title": "Mentioned",
             "type": "integer"
           },
+          "owner": {
+            "default": "",
+            "title": "Owner",
+            "type": "string"
+          },
           "proposed": {
             "title": "Proposed",
             "type": "boolean"
@@ -4997,6 +5083,22 @@
             },
             "title": "Returned As",
             "type": "array"
+          },
+          "reviewer": {
+            "default": "",
+            "title": "Reviewer",
+            "type": "string"
+          },
+          "status": {
+            "default": "Not started",
+            "enum": [
+              "Not started",
+              "Writing",
+              "In review",
+              "Done"
+            ],
+            "title": "Status",
+            "type": "string"
           },
           "title": {
             "title": "Title",
@@ -5075,6 +5177,71 @@
           "split"
         ],
         "title": "OutlinePlanView",
+        "type": "object"
+      },
+      "OutlinePlanningCountsView": {
+        "additionalProperties": false,
+        "properties": {
+          "no_owner": {
+            "title": "No Owner",
+            "type": "integer"
+          },
+          "no_reviewer": {
+            "title": "No Reviewer",
+            "type": "integer"
+          },
+          "with_budget": {
+            "title": "With Budget",
+            "type": "integer"
+          },
+          "with_due": {
+            "title": "With Due",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "no_owner",
+          "no_reviewer",
+          "with_budget",
+          "with_due"
+        ],
+        "title": "OutlinePlanningCountsView",
+        "type": "object"
+      },
+      "OutlinePlanningIn": {
+        "additionalProperties": false,
+        "description": "Planning fields to set on many sections at once, all or nothing: the sections' keys (`whole` and `sending` too, which take an\n`owner` only) and the fields to set (owner, reviewer, budget, due, status; an empty value clears one).",
+        "properties": {
+          "parts": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Parts",
+            "type": "array"
+          },
+          "set": {
+            "additionalProperties": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "title": "Set",
+            "type": "object"
+          }
+        },
+        "required": [
+          "parts",
+          "set"
+        ],
+        "title": "OutlinePlanningIn",
         "type": "object"
       },
       "OutlineQuestionView": {
@@ -10318,6 +10485,56 @@
           }
         },
         "summary": "Latest"
+      }
+    },
+    "/api/bids/{bid}/outline/planning": {
+      "post": {
+        "description": "Set planning fields (owner, reviewer, budget, due, status) on many sections of the bid's latest outline in one call, all or\nnothing: 400 with what is wrong when a section or a value is not valid, and nothing changes. The outline is changed in place (no\nrun, no new outline). Returns the page as `GET /outline` does. 404 when no outline has been made.",
+        "operationId": "plan_api_bids__bid__outline_planning_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "bid",
+            "required": true,
+            "schema": {
+              "title": "Bid",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OutlinePlanningIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OutlinePageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "4XX": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Refusal"
+                }
+              }
+            },
+            "description": "Refused: the reason is in `detail`"
+          }
+        },
+        "summary": "Plan"
       }
     },
     "/api/bids/{bid}/overview": {

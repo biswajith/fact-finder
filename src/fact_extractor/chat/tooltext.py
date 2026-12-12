@@ -38,6 +38,7 @@ _NAMES = (
     "GET_OVERVIEW",
     "CHANGE_OVERVIEW",
     "GET_BID",
+    "PLAN_OUTLINE",
 )
 _TEXTS = load_sections("fact_extractor.chat", "prompts/tools.md", names=_NAMES)
 
@@ -71,3 +72,4 @@ PROPOSE_PLAN = _TEXTS["PROPOSE_PLAN"]
 GET_OVERVIEW = _TEXTS["GET_OVERVIEW"]
 CHANGE_OVERVIEW = _TEXTS["CHANGE_OVERVIEW"]
 GET_BID = _TEXTS["GET_BID"]
+PLAN_OUTLINE = _TEXTS["PLAN_OUTLINE"]

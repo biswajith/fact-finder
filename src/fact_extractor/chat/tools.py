@@ -32,7 +32,7 @@ from .tools_read import (
 from .tools_calendar import calendar_tool
 from .tools_chart import chart_tool
 from .tools_overview import change_overview_tool, get_overview_tool
-from .tools_outline import answer_outline_tool, edit_outline_tool, get_outline_tool, outline_tool
+from .tools_outline import answer_outline_tool, edit_outline_tool, get_outline_tool, outline_tool, plan_outline_tool
 from .tools_table import table_tool
 from .tools_writeup import summarise_tool
 from .tools_write import (
@@ -122,6 +122,8 @@ TOOLS: tuple[Tool, ...] = (
     tool("change_overview", A.ChangeOverviewArgs, change_overview_tool, description=T.CHANGE_OVERVIEW, changes=_OVERVIEW,
          label="Changed the Overview"),
     tool("get_bid", A.GetBidArgs, get_bid_tool, description=T.GET_BID, label="Read the bid's record"),
+    tool("plan_outline", A.PlanOutlineArgs, plan_outline_tool, description=T.PLAN_OUTLINE, changes=_OUTLINES,
+         label="Set the outline's owners, reviewers, pages, dates or status"),
 )
 
 # Offered with the plan only, so they are not in TOOLS (the tool list every turn without a plan sends, and caches): propose_plan is

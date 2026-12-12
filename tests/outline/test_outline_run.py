@@ -20,7 +20,7 @@ from fact_extractor.outline.run import STAGES, drafted_run, items_info, make_out
 from fact_extractor.outline.texts import PLACE, PLAN, REPAIR, STRUCTURE
 
 FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
-          "prescribed", "answers", "answered_from", "instructions", "resume", "markdown"]
+          "prescribed", "owners", "answers", "answered_from", "instructions", "resume", "markdown"]
 
 
 def adds_up(record) -> None:
@@ -40,7 +40,7 @@ async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_pa
     assert s1["items"] == ["R1", "R3", "R4", "R6", "R7", "G1", "G2", "G3"] and s1["criteria"] == ["C1", "C2"] and s1["also"] == []
     assert record["parts"][1]["items"] == []
     assert s1["limit"] == "" and list(s1) == ["key", "title", "kind", "proposed", "limit", "from", "group", "buyer_words", "purpose", "tables",
-                                              "returned_as", "returned_purpose", "items", "also", "criteria", "rules"]
+                                              "returned_as", "returned_purpose", "items", "also", "criteria", "rules", "owner", "reviewer", "budget", "due", "status"]
     assert not any(k in p for p in record["parts"] for k in ("plan", "plan_faults", "guidance"))  # the proposal outline plans no part
     assert [p["from"] for p in record["parts"]] == [["P1"], ["P2"], ["P3"]] and record["returned_as"] == []
     found = record["prescribed"]["found"]

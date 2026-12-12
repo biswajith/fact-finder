@@ -46,6 +46,7 @@ class Run:
     still: list[str] = field(default_factory=list)  # labels with no answer
     totals: dict[str, Rec] = field(default_factory=dict)  # list -> counts per bucket
     instructions: list[Rec] = field(default_factory=list)  # the customer's instructions kept with the outline (`instructions.py`)
+    planning: Rec = field(default_factory=dict)  # what the outline this one is made again from keeps for its parts, by title (`fields.planning_of`)
     guidance: dict[str, list[Rec]] = field(default_factory=dict)  # part key -> the standing instructions its plan follows, in id order
 
     @property

@@ -42,14 +42,14 @@ async def turn(ledger, model, text="Change the Overview.", plan=None):
 
 def test_the_summary_tools_are_gone_and_the_rest_keep_their_order():
     names = [t.name for t in TOOLS]
-    assert not {"get_summary", "facts_not_in_summary", "generate_summary"} & set(names) and names[-1] == "get_bid"
+    assert not {"get_summary", "facts_not_in_summary", "generate_summary"} & set(names) and names[-2:] == ["get_bid", "plan_outline"]
     assert names.index("resolve_conflict") + 1 == names.index("summarise")  # nothing after the removed tools moved
 
 
 def test_the_two_tools_come_last_so_the_cached_prefix_only_grows_at_the_end():
-    assert [t.name for t in TOOLS][-4:] == ["ask_customer", "get_overview", "change_overview", "get_bid"]
-    assert [s["function"]["name"] for s in TOOL_SPECS][-3:] == ["get_overview", "change_overview", "get_bid"]
-    assert [s["function"]["name"] for s in PLAN_TOOL_SPECS][-5:] == ["get_overview", "change_overview", "get_bid", "update_plan", "propose_plan"]
+    assert [t.name for t in TOOLS][-5:] == ["ask_customer", "get_overview", "change_overview", "get_bid", "plan_outline"]
+    assert [s["function"]["name"] for s in TOOL_SPECS][-4:] == ["get_overview", "change_overview", "get_bid", "plan_outline"]
+    assert [s["function"]["name"] for s in PLAN_TOOL_SPECS][-6:] == ["get_overview", "change_overview", "get_bid", "plan_outline", "update_plan", "propose_plan"]
     assert "get_overview" in READ_TOOLS and "change_overview" not in READ_TOOLS
     assert BY_NAME["change_overview"].changes == ("overview", "widgets", "changes") and not BY_NAME["get_overview"].changes
 

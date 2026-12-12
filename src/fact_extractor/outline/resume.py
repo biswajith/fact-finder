@@ -19,6 +19,7 @@ from ..matrix.model import WHOLE
 from .asking import Asker
 from .draft import Draft
 from .errors import OutlineError
+from .fields import planning_of
 from .gather import Gathered, gather, made_from
 from .repair import report, repair_turns, revalidate_questions
 from .run import add_totals, items_info, part_record, plan_parts, sort_items, take_draft
@@ -63,13 +64,13 @@ def fresh(ledger: Ledger, view: View, record: Rec, *, then: str) -> Gathered:
 
 def resumed_run(record: Rec, g: Gathered, asker: Asker, *, closed: Mapping[str, Rec]) -> Run:
     """The run as it stood when the outline was made, as far as the record and the bid show it; the questions closed with no change
-    are among its answers, and the customer's instructions are the record's."""
+    are among its answers, and the customer's instructions and planning fields are the record's."""
     resume, rep = sub(record, "resume"), sub(record, "repair")
     after = sub(rep, "after")
     asker.faults = copy.deepcopy(recs(record, "faults"))
     asker.calls = Counter({k: n for k, n in sub(record, "calls").items() if isinstance(n, int)})
     run = Run(text(record, "about"), g, asker, found=found_of(record), found_problems=strs(sub(record, "prescribed"), "problems"),
-              instructions=copy.deepcopy(recs(record, "instructions")))
+              instructions=copy.deepcopy(recs(record, "instructions")), planning=planning_of(record))
     run.structure = {**({"source": text(resume, "structure_source")} if resume.get("structure_source") else {}),
                      **({"why": text(resume, "structure_why")} if resume.get("structure_why") else {}),
                      "attachments": items(resume, "attachments"), "returned_as": items(after, "returned_as")}

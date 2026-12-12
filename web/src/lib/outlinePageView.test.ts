@@ -14,7 +14,8 @@ const item = (over: Partial<OutlineItem> = {}): OutlineItem => ({
 });
 const part = (over: Partial<OutlinePagePart> = {}): OutlinePagePart => ({
   key: 'S1', title: '1 Technical', kind: 'section', proposed: false, limit: '', group: '', purpose: '', buyer_words: '', returned_as: [],
-  tables: [], items: [], also: [], criteria: [], plan: null, plan_faults: [], guidance: [], ...over,
+  tables: [], items: [], also: [], criteria: [], plan: null, plan_faults: [], guidance: [],
+  budget: '', due: '', owner: '', owner_is_reviewer: false, reviewer: '', status: 'Not started', ...over,
 });
 const instruction = (over: Partial<OutlineInstruction> = {}): OutlineInstruction => ({
   id: 'I1', words: 'lead with the hours', source: 'words', at: '2026-12-05T09:00:00+00:00', state: 'applied', reason: '', did: [], guidance: [], withdrawn_at: '',
