@@ -13,7 +13,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "outline"))
 from apikit import client, create_app, make_services, settings_for  # noqa: E402
 from chatkit import ScriptedChat, ctx_of, use  # noqa: E402
 from outlinekit import rich_view  # noqa: E402
-from runkit import OPTIONS, bot, plan_answer  # noqa: E402
+from runkit import OPTIONS, bot  # noqa: E402
 from test_outline_answer import MERGE, asked_outline, settle  # noqa: E402
 
 from fact_extractor.api.wire import OutlineOut  # noqa: E402
@@ -49,7 +49,7 @@ async def stored_asked(tmp_path):
 
 
 def ctx_with_progress(ledger, repair=settle(MERGE)):
-    ctx = ctx_of(ledger, ModelHolder(bot(repair=repair, plan=lambda user, n: plan_answer(user))))
+    ctx = ctx_of(ledger, ModelHolder(bot(repair=repair)))
     said: list[str] = []
     ctx.progress = said.append
     return ctx, said

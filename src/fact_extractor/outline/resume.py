@@ -1,8 +1,8 @@
 """What answering a question and changing the outline in words share: the run and the draft rebuilt from a stored outline, the
 check that the bid has not changed since, the repair agent's turns on one finding of the customer's words, and the outline made
-again from the draft with only the parts whose plan input changed planned again.
+again from the draft (no part is planned: the outline is the proposal outline only).
 
-Nothing here asks a model but `words_turns` (the repair agent) and `remade` (the plans of the changed parts). Refusals are strict
+Nothing here asks a model but `words_turns` (the repair agent). Refusals are strict
 (`OutlineError`); nothing is stored here.
 """
 
@@ -125,21 +125,21 @@ def words_end(d: Draft, finding: str, *, refused: int, what: str) -> str:
 
 async def remade(run: Run, d: Draft, record: Rec, *, turns: int) -> None:
     """The run of the outline the customer's answer, instruction or withdrawal changed: the questions checked again, the run brought
-    up to the draft, the parts whose plan input changed planned again."""
+    up to the draft. No part is planned again."""
     rep = sub(record, "repair")
     revalidate_questions(d)
     run.repair = report(d, sub(rep, "before"), recs(rep, "review_dropped"), turns=number(rep, "turns") + turns)
     take_draft(run, d)
     run.answered_from = text(record, "id")
     sort_items(run)
-    run.asker.say("Writing the parts that changed")
-    await plan_changed(run, record)
     run.asker.say("Putting the outline together")
     add_totals(run)
 
 
+# ---- kept for the content-outline tool
 def mains_of(record: Rec) -> dict[str, str]:
-    """label -> where the stored outline answers the item in full, in words (as the plan of a part that only mentions it was shown)."""
+    """label -> where the stored outline answers the item in full, in words (as the plan of a part that only mentions it was shown).
+    Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md)."""
     names = {text(p, "key"): text(p, "title") for p in [*recs(record, "parts"), *recs(record, "groups")]}
     out: dict[str, str] = {}
     for x in recs(record, "items"):
@@ -150,14 +150,15 @@ def mains_of(record: Rec) -> dict[str, str]:
 
 def same_input(run: Run, p: Rec, *, old: Rec, mains: Mapping[str, str]) -> bool:
     """Whether the part's plan would be written from what the stored part's plan was: the same fields, and every item only mentioned
-    here answered in full at the same place."""
+    here answered in full at the same place. Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md)."""
     now = part_record(run, p)
-    if any(now.get(f) != old.get(f, [] if f in EMPTY_WHEN_MISSING else None) for f in PLAN_FIELDS):
+    if any(now.get(f, [] if f in EMPTY_WHEN_MISSING else None) != old.get(f, [] if f in EMPTY_WHEN_MISSING else None) for f in PLAN_FIELDS):
         return False
     return all(run.main_words(x) == mains.get(x.label) for x in run.also_items[text(p, "key")])
 
 
 async def plan_changed(run: Run, record: Rec) -> None:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """Each part keeps its stored plan, unless it is new or what the plan was written from differs."""
     was = {text(p, "key"): p for p in recs(record, "parts")}
     mains = mains_of(record)

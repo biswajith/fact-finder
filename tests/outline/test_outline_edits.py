@@ -9,15 +9,15 @@ from draftkit import (FORM_WORDS, HEADING, JOINED, MARKED_LINE, PRICE_SHEET, app
                       with_criterion, with_form)
 
 from fact_extractor.outline import OutlineError
-from fact_extractor.outline.draft import TOOL_FIELDS
-from fact_extractor.outline.edits import TOOLS, apply
+from fact_extractor.outline.draft import TOOL_FIELDS, Refuse
+from fact_extractor.outline.edits import TOOLS, apply, set_guidance
 from fact_extractor.outline.findings import refresh
 from fact_extractor.outline.instructions import WHAT_EDIT, instruction_finding
 from fact_extractor.outline.repair import message
 
 GOOD = "Pricing is set out in Section 4"
 ALL_TOOLS = ("merge_parts", "move_part", "move_items", "add_place", "remove_place", "set_returned_as", "add_part", "remove_part", "rename_part",
-             "ask_customer", "set_guidance", "done", "no_change", "read_section")
+             "ask_customer", "done", "no_change", "read_section")
 
 
 def test_every_tool_has_its_fields_and_its_function():
@@ -654,20 +654,21 @@ def test_the_customer_puts_an_item_that_sits_nowhere_into_a_part_and_the_check_d
     assert refused(d, call("add_place", i, labels=["C9"], to="S2")).startswith("add_place: C9 is an evaluation statement")
 
 
-def test_set_guidance_is_for_an_instruction_only_and_says_which_parts_follow_it():
+def test_set_guidance_is_not_a_repair_tool_but_the_kept_code_still_says_which_parts_follow_an_instruction():
     d = refreshed(groups=[{"key": "V1", "title": "Volume 1", "parts": ["S3", "S4"]}])
     k, i = ids(d)["K3"], customer(d)
-    assert refused(d, call("set_guidance", k, part="S3")) == (
-        "set_guidance: only for a finding of check I (an instruction of the customer): the customer's words are the guidance; "
-        "settle this finding another way")
-    assert refused(d, call("set_guidance", i, part="S9")) == (
-        "set_guidance: part 'S9' is not a part, a group or \"whole\". Choose one of: S1, S2, S3, S4, V1, whole")
-    assert applied(d, call("set_guidance", i, part="S3")) == "S3 (Pricing) will follow the customer's instruction I1 when its plan is written"
-    assert refused(d, call("set_guidance", i, part="S3")) == "set_guidance: S3 (Pricing) already follows instruction I1; nothing was applied"
-    assert applied(d, call("set_guidance", i, part="V1")) == (
+    assert refused(d, call("set_guidance", i, part="S3")).startswith("'set_guidance' is not a tool. The tools are: ")
+    assert "set_guidance" not in TOOL_FIELDS and "set_guidance" not in TOOLS
+    # kept for the content-outline tool: the function itself, called directly
+    with pytest.raises(Refuse, match="set_guidance: only for a finding of check I"):
+        set_guidance(d, call("set_guidance", k, part="S3"))
+    with pytest.raises(Refuse, match="part 'S9' is not a part, a group or \"whole\". Choose one of: S1, S2, S3, S4, V1, whole"):
+        set_guidance(d, call("set_guidance", i, part="S9"))
+    assert set_guidance(d, call("set_guidance", i, part="S3")) == "S3 (Pricing) will follow the customer's instruction I1 when its plan is written"
+    assert set_guidance(d, call("set_guidance", i, part="V1")) == (
         "Every part of group V1 Volume 1 will follow the customer's instruction I1 when its plan is written")
-    assert applied(d, call("set_guidance", i, part="whole")) == "Every part will follow the customer's instruction I1 when its plan is written"
-    assert [c["guidance"] for c in d.changes] == ["S3", "V1", "whole"] and d.snapshot() == refreshed(groups=d.groups).snapshot()
+    assert set_guidance(d, call("set_guidance", i, part="whole")) == "Every part will follow the customer's instruction I1 when its plan is written"
+    assert d.snapshot() == refreshed(groups=d.groups).snapshot()
 
 
 def test_done_settles_an_instruction_once_a_change_is_applied():

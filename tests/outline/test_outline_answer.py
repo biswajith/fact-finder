@@ -8,7 +8,7 @@ import re
 
 import pytest
 from draftkit import refreshed
-from runkit import ASK, MERGE_INTO_FORM, OPTIONS, asking, bot, plan_answer, rich_bot, rich_outline, rich_place
+from runkit import ASK, MERGE_INTO_FORM, OPTIONS, asking, bot, rich_bot, rich_outline, rich_place
 
 from fact_extractor.domain.records import Rec, recs, text
 from fact_extractor.llm.scripted import Scripted
@@ -50,7 +50,7 @@ def settle(how):
 async def answered(tmp_path, answer: Answer, *, repair=settle(MERGE), progress=None):
     """The richer bid's outline with one question, and the outcome of the answer (its finding filled in)."""
     ledger, view, record = await asked_outline(tmp_path)
-    model = bot(plan=lambda user, n: plan_answer(user), repair=repair)
+    model = bot(repair=repair)
     got = await answer_question(model, ledger, view, record=record, watch=Watch(progress),
                                 answer=Answer(text(record["questions"][0], "finding"), answer.option, answer.words))
     return record, got, model
@@ -72,7 +72,8 @@ def two_questions(user: str, n: int) -> Rec:
 # ---- the first outline
 async def test_an_outline_with_a_question_keeps_what_the_answer_needs(tmp_path):
     _, _, record = await asked_outline(tmp_path)
-    assert record["version"] == 2 and record["answers"] == [] and record["answered_from"] == "" and answerable(record) == ""
+    assert record["version"] == 3 and record["answers"] == [] and record["answered_from"] == "" and answerable(record) == ""
+    assert answerable({**record, "version": 2}) == "" and "before questions carried their changes" in answerable({**record, "version": 1})
     q = record["questions"][0]
     assert list(q) == ["finding", "question", "found", "buyer_words", "why_open", "options", "reason"] and q["finding"][:3] == "M1-"
     assert [(o["key"], o["change"], o["did"]) for o in q["options"]] == [
@@ -143,20 +144,20 @@ async def test_a_bid_that_changed_since_the_outline_was_made_is_refused_before_a
 
 
 # ---- an option: its change applied by code, or nothing
-async def test_an_option_with_a_change_is_applied_by_code_and_only_the_changed_part_is_planned_again(tmp_path):
+async def test_an_option_with_a_change_is_applied_by_code_and_no_part_is_planned(tmp_path):
     said: list[str] = []
     old, got, model = await answered(tmp_path, Answer("", option="1"), progress=said.append)
     new, ask = got.record, text(old["questions"][0], "finding")
-    assert asked_of(model, REPAIR) == [] and [s for s, _ in model.asked] == [PLAN]  # no repair call: only the changed part is planned
+    assert asked_of(model, REPAIR) == [] and model.asked == []  # no repair call and no plan: no model is asked
     assert got.answer == {"finding": ask, "question": ASK, "option": "1", "answer": "Answer the management part inside the price form",
                           "state": "fixed", "did": ["Merged S2 into S3 (Form P Price form); 1 item(s) now placed at S3"], "changed": True}
-    assert new["answers"] == [got.answer] and new["version"] == 2 and "id" not in new and new["answered_from"] == "o_0123456789"
-    assert new["built_from"] == old["built_from"] and new["questions"] == [] and new["calls"] == {**old["calls"], "5-plan": old["calls"]["5-plan"] + 1}
+    assert new["answers"] == [got.answer] and "id" not in new and new["answered_from"] == "o_0123456789"
+    assert new["built_from"] == old["built_from"] and new["questions"] == [] and new["calls"] == old["calls"] and new["version"] == 3
     s1, s3 = new["parts"]
     assert (s1["key"], s3["key"], s3["also"], s3["tables"]) == ("S1", "S3", ["R1"], ["T1"])
-    assert asked_of(model, PLAN)[0].split("\n")[1].startswith("S3 | ") and s1["plan"] == old["parts"][0]["plan"]
+    assert not any(k in p for p in new["parts"] for k in ("plan", "plan_faults", "guidance"))
     assert said == ["Applying your answer", "Merged 4 Management into Form P Price form; 1 item(s) now placed at Form P Price form",
-                    "Writing the parts that changed", "Written: Form P Price form (1 of 1)", "Putting the outline together"]
+                    "Putting the outline together"]
     finding = next(f for f in new["repair"]["findings"] if f["id"] == ask)
     assert (finding["state"], finding["reason"]) == ("fixed", "Answer the management part inside the price form")
     change = new["repair"]["changes"][-1]
@@ -250,7 +251,7 @@ async def test_a_question_closed_with_no_change_stays_answered_through_the_next_
     new = got.record
     assert new is not None and new["questions"] == [] and [a["changed"] for a in new["answers"]] == [False, True]
     assert {f["id"]: (f["state"], f.get("reason")) for f in new["repair"]["findings"]}[one] == ("left", "Keep the parts as they are")
-    assert [p["key"] for p in new["parts"]] == ["S2", "S3", "S1"] and asked_of(model, PLAN) == []  # a move changes no part's plan input
+    assert [p["key"] for p in new["parts"]] == ["S2", "S3", "S1"] and asked_of(model, PLAN) == []
     assert f"- {ASK} (finding {one})\n  - Answer: Keep the parts as they are (the outline was left as it is)\n" in new["markdown"]
 
 

@@ -4,12 +4,13 @@ again. Pure code.
 An instruction: {"id" (I1, I2, ...), "source" ("words"|"answer"), "words" (the customer's exact words; for an answer that changed the
 outline, the question and their answer, composed by code), "at", "state" ("applied"|"not applied"|"withdrawn"), "reason" (why it
 is not applied), "did" (the change lines of the last time it changed the outline), "guidance" (what set_guidance named for it: a
-part key, a group key or "whole"), "guided" (those, by title, the last time it guided a plan: keys change when the outline is made
-again), "withdrawn_at"}.
+part key, a group key or "whole"; only an instruction stored before the outline stopped planning has any), "guided" (those, by title,
+the last time it guided a plan: keys change when the outline is made again), "withdrawn_at"}.
 
 Nothing more is kept. When the outline is made again, every instruction not withdrawn is an open finding of check I again, with
 the customer's words and what it did last time, and the repair agent applies it again with the tools or says with no_change why
-not (`repair.apply_again`).
+not (`repair.apply_again`). An instruction that was only guidance for a plan is not handed back: it is "not applied", the reason
+being that it belongs to the content outline, and it stays (`writing_only`).
 """
 
 from __future__ import annotations
@@ -26,6 +27,7 @@ from .gather import one_line
 WHAT_EDIT = "an instruction of the customer (their words are under THE CUSTOMER'S WORDS)"
 WHAT_AGAIN = ("an instruction the customer gave on an earlier outline, to apply again to this one (their words, and what it did "
               "then, are under THE CUSTOMER'S WORDS); when this outline already does what it asks, call done")
+CONTENT_OUTLINE = "this belongs to the content outline"  # why an instruction about how to write a section is not applied
 NOT_PLACES = ("start", "end")  # values of a call's fields that name no part, group or item
 
 
@@ -86,12 +88,24 @@ def changes_of(draft: Draft, fid: str, since: int) -> list[Rec]:
 
 
 def did_of(changes: Iterable[Rec]) -> list[str]:
-    """What the changes that changed the outline did (set_guidance, done and no_change change nothing in it)."""
+    """What the changes that changed the outline did (done and no_change, and the kept set_guidance, change nothing in it)."""
     return [text(c, "did") for c in changes if c.get("tool") in EDIT_TOOLS]
 
 
 def guidance_of(changes: Iterable[Rec]) -> list[str]:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     return [text(c, "guidance") for c in changes if text(c, "guidance")]
+
+
+def writing_only(instr: Rec) -> bool:
+    """Whether the instruction was only about how to write a section: it was stored as guidance for a plan and changed nothing in the
+    outline. The proposal outline has no plan to guide, so it is not applied again (`leave_for_content_outline`)."""
+    return bool(guided_before(instr)) and not strs(instr, "did")
+
+
+def leave_for_content_outline(instr: Rec) -> None:
+    """The instruction stays, its words and its old guidance kept, and is not applied: it belongs to the writer's content outline."""
+    instr.update(state="not applied", reason=CONTENT_OUTLINE, guided=as_list(guided_before(instr)), guidance=[])
 
 
 def guided_name(draft: Draft, p: str) -> str:
@@ -139,6 +153,7 @@ def settle_again(draft: Draft, instr: Rec, *, since: int) -> None:
 
 # ---- reading them
 def guidance_by_part(draft: Draft) -> dict[str, list[Rec]]:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """part key -> the instructions not withdrawn whose guidance names it, its group or the whole response, in the order given (one
     not applied on an outline made again guides nothing; one not applied after a change in words that set guidance and then ended
     with no_change keeps the guidance it set). A part merged or removed into another since passes its guidance on to that one."""
@@ -164,6 +179,7 @@ def followed(k: str, gone: Mapping[str, str], keys: list[str]) -> str:
 
 
 def guided_parts(draft: Draft, target: str) -> list[str]:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """The parts a guidance target stands for: every part for the whole response, a group's parts, or the part."""
     if target == WHOLE:
         return draft.keys()
@@ -175,10 +191,9 @@ def guided_parts(draft: Draft, target: str) -> list[str]:
 
 def shown_instructions(record: Rec) -> list[Rec]:
     """The record's instructions as their readers show them: {"id", "words", "source", "at", "state", "reason", "withdrawn_at", "did",
-    "guidance" (the keys of the parts whose plan follows it)}."""
+    "guidance"}. `guidance` is always empty: the outline plans no part, so the guidance an older record's parts hold is ignored."""
     return [{**{k: text(i, k) for k in ("id", "words", "source", "at", "state", "reason", "withdrawn_at")}, "did": as_list(strs(i, "did")),
-             "guidance": as_list(text(p, "key") for p in recs(record, "parts") if text(i, "id") in strs(p, "guidance"))}
-            for i in recs(record, "instructions")]
+             "guidance": []} for i in recs(record, "instructions")]
 
 
 # ---- after a customer change

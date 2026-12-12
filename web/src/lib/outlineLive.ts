@@ -22,12 +22,12 @@ export interface LivePart extends OutlinePagePart {
 export type LiveState = Omit<OutlinePage, 'parts'> & { parts: LivePart[] };
 
 /** The stage of the run the outline tool says it is in, from the head of its latest step. */
-export type Phase = '' | 'read' | 'find' | 'place' | 'check' | 'write' | 'finish';
+export type Phase = '' | 'read' | 'find' | 'place' | 'check' | 'write' | 'finish'; // 'write': kept for the content-outline tool, no stage of the proposal outline says it
 
 /** What a run says about itself: a full make has numbered steps, a change in words has none; `phase` is the step it is in. */
 export interface RunFacts { full: boolean; phase: Phase }
 
-const PHASES: [RegExp, Phase][] = [[/^Reading/, 'read'], [/^Finding/, 'find'], [/^Placing/, 'place'], [/^Checking/, 'check'], [/^Writing|^Planning/, 'write'], [/^Putting/, 'finish']];
+const PHASES: [RegExp, Phase][] = [[/^Reading/, 'read'], [/^Finding/, 'find'], [/^Placing/, 'place'], [/^Checking/, 'check'], [/^Putting/, 'finish']]; // the outline writes no plan, so no stage says Writing or Planning
 
 /** The run's facts from the outline tool's lines folded into steps. */
 export function runFacts(p: OutlineProgress): RunFacts {

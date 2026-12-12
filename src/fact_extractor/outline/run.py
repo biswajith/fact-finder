@@ -1,7 +1,7 @@
 """The whole outline, from the bid's stored facts to the record that is stored: the steps of docs/outline-how-it-works.md in order.
 
 `make_outline` gathers (code), finds the parts the buyer prescribes, asks for the structure, places every item, checks and repairs the
-draft, plans each part and writes the outline as text. As it goes it says each step in plain words and shows the outline as it is
+draft and writes the outline as text. It is the proposal outline only: the plan of each part (`plan_parts`) is not run. As it goes it says each step in plain words and shows the outline as it is
 built (`building.py`). Every model answer is checked strictly: a wrong answer is asked for again once with what was wrong, never
 repaired in code. The record it returns is not stored here (`stored.store_outline` does that).
 """
@@ -33,12 +33,12 @@ from .shaping import FormRows, check_structure, form_rows, groups_of, labels_of,
 from .state import BUCKETS, Run
 from .texts import FIND, P_FIND, P_PLACE, P_PLACE_AGAIN, P_PLAN, P_PLAN_AGAIN, P_STRUCTURE, PLACE, PLAN, STRUCTURE
 
-VERSION = 2  # of the record: questions carry their changes, parts their main items, mentions and statements (a record with no version is 1)
+VERSION = 3  # of the record: parts have no plan, plan_faults or guidance (2: questions carry their changes, parts their main items, mentions and statements; no version is 1)
 NOTHING = "the call gave nothing usable"  # a part's plan
 NO_FIND = "the find call gave nothing usable"
 NO_STRUCTURE = "the structure call gave nothing usable"
 STAGES = ("Reading what the buyer asks for", "Finding the parts of the response", "Placing each requirement in a part",
-          "Checking the outline and putting it right", "Writing what goes in each part", "Putting the outline together")  # the heads
+          "Checking the outline and putting it right", "Putting the outline together")  # the heads
 
 
 def _ask_again(user: str, raw: str, problems: Sequence[str]) -> str:
@@ -256,7 +256,7 @@ async def _repair(run: Run) -> None:
     take_draft(run, draft)
 
 
-# ---- step 5: what to write in each part
+# ---- sorting the items by part
 def _sort_one(run: Run, x: Entry, p: Rec) -> None:
     """The parts, groups or whole response one placed item or evaluation statement goes to."""
     crit, main = x.item.list == "criterion", text(p, "main")
@@ -292,6 +292,7 @@ def _group(run: Run, k: str) -> Rec | None:
 
 
 def plan_view(run: Run, part: Rec) -> PlanView:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """What the planning step is shown of one part."""
     k = text(part, "key")
     g = _group(run, k)
@@ -310,6 +311,7 @@ def _plan_checks(v: PlanView, plan: Rec | None) -> list[str]:
 
 
 async def plan_part(run: Run, part: Rec, sem: asyncio.Semaphore) -> None:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     k = text(part, "key")
     async with sem:
         v = plan_view(run, part)
@@ -326,6 +328,7 @@ async def plan_part(run: Run, part: Rec, sem: asyncio.Semaphore) -> None:
 
 
 async def plan_parts(run: Run, parts: Sequence[Rec]) -> None:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """Plan these parts, a few at a time, and keep the faults of each in the order of the parts. Each part is said as it is
     written, counted in the order the plans finish."""
     sem = asyncio.Semaphore(PLAN_AT_ONCE)
@@ -346,7 +349,7 @@ async def plan_parts(run: Run, parts: Sequence[Rec]) -> None:
             run.asker.fault(f"5-plan-{k}", c)
 
 
-# ---- step 6: the record
+# ---- the record
 def add_totals(run: Run) -> None:
     for lst in LABEL:
         labs = [x.label for x in run.gathered.items if x.item.list == lst]
@@ -369,7 +372,6 @@ def _item_record(run: Run, x: Entry) -> Rec:
 def part_record(run: Run, p: Rec) -> Rec:
     k = text(p, "key")
     g = _group(run, k)
-    pl = run.plans.get(k, {})
     files = run.returned.get(k, [])
     return {"key": k, "title": text(p, "title"), **({"buyer_title": text(p, "buyer_title")} if p.get("buyer_title") else {}),
             "kind": text(p, "kind"), "proposed": p.get("proposed") is True, "limit": text(p, "limit"),
@@ -378,8 +380,7 @@ def part_record(run: Run, p: Rec) -> Rec:
             "returned_as": [text(f, "name") for f in files], "returned_purpose": [text(f, "purpose") for f in files],
             "items": [x.label for x in run.part_items[k]], "also": [x.label for x in run.also_items[k]],
             "criteria": [x.label for x in run.part_criteria[k]],
-            "rules": [x.label for x in run.group_rules.get(text(g, "key"), [])] if g else [],
-            "guidance": [text(i, "id") for i in run.guidance.get(k, [])], "plan": pl.get("plan"), "plan_faults": as_list(strs(pl, "check"))}
+            "rules": [x.label for x in run.group_rules.get(text(g, "key"), [])] if g else []}
 
 
 def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
@@ -404,15 +405,10 @@ def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
             "markdown": render_outline(run)}
 
 
-async def make_outline(client: CompletionClient, ledger: Ledger, view: View, *, about: str, watch: Watch = Watch(),
-                       instructions: Sequence[Rec] = ()) -> Rec:
-    """The record of an outline of the bid's response (no `id`: the caller stores it). `watch.progress` is told each step in plain
-    words, `watch.build` the outline as it is built (`building.py`).
-    `instructions`: those of the outline this one is made again from (all of them, as its record keeps them); each not withdrawn
-    is handed back to the repair agent (`repair.apply_again`) and the record keeps them all, with the state each is in now.
-
-    OutlineError when an internal fact reaches a prompt, when the structure cannot be settled (asked twice), or when the counts of the
-    lists do not add up. Faults of other steps are kept in the record's `faults`."""
+async def drafted_run(client: CompletionClient, ledger: Ledger, view: View, *, about: str, watch: Watch = Watch(),
+                      instructions: Sequence[Rec] = ()) -> Run:
+    """The run of an outline after the check and repair stage, with its items sorted by part: every step of `make_outline` but the
+    totals and the record. It is what the content-outline tool will plan from (`plan_parts`); the proposal outline goes no further."""
     g: Gathered = gather(ledger.bid, ledger, view)
     texts, names = internal_guard(ledger, g)
     run = Run(about, g, Asker(client, texts, names, watch.progress, watch.build), instructions=copy.deepcopy(list(instructions)))
@@ -429,8 +425,19 @@ async def make_outline(client: CompletionClient, ledger: Ledger, view: View, *, 
     _head(run, 4)
     await _repair(run)
     sort_items(run)
+    return run
+
+
+async def make_outline(client: CompletionClient, ledger: Ledger, view: View, *, about: str, watch: Watch = Watch(),
+                       instructions: Sequence[Rec] = ()) -> Rec:
+    """The record of an outline of the bid's response (no `id`: the caller stores it). `watch.progress` is told each step in plain
+    words, `watch.build` the outline as it is built (`building.py`).
+    `instructions`: those of the outline this one is made again from (all of them, as its record keeps them); each not withdrawn
+    is handed back to the repair agent (`repair.apply_again`) and the record keeps them all, with the state each is in now.
+
+    OutlineError when an internal fact reaches a prompt, when the structure cannot be settled (asked twice), or when the counts of the
+    lists do not add up. Faults of other steps are kept in the record's `faults`."""
+    run = await drafted_run(client, ledger, view, about=about, watch=watch, instructions=instructions)
     _head(run, 5)
-    await plan_parts(run, run.parts)
-    _head(run, 6)
     add_totals(run)
     return record_of(run, client, view)

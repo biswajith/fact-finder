@@ -160,11 +160,11 @@ describe('what the run says about itself', () => {
     const p = (texts: string[]) => runFacts(outlineProgress(texts));
     expect(p([])).toEqual({ full: false, phase: '' });
     expect(p(['Placed 3 items'])).toEqual({ full: false, phase: '' });
-    expect(p(['Step 1 of 6: Reading what the buyer asks for'])).toEqual({ full: true, phase: 'read' });
-    expect(p(['Step 3 of 6: Placing each requirement in a part']).phase).toBe('place');
-    expect(p(['Step 4 of 6: Checking the outline and putting it right']).phase).toBe('check');
-    expect(p(['Step 5 of 6: Writing what goes in each part']).phase).toBe('write');
-    expect(p(['Step 6 of 6: Putting the outline together']).phase).toBe('finish');
+    expect(p(['Step 1 of 5: Reading what the buyer asks for'])).toEqual({ full: true, phase: 'read' });
+    expect(p(['Step 3 of 5: Placing each requirement in a part']).phase).toBe('place');
+    expect(p(['Step 4 of 5: Checking the outline and putting it right']).phase).toBe('check');
+    expect(p(['Step 5 of 5: Putting the outline together']).phase).toBe('finish');
+    expect(p(['Step 5 of 5: Writing what goes in each part']).phase).toBe('');  // no stage of the outline writes a plan now
   });
 });
 

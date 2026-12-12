@@ -4,7 +4,7 @@ The outline is not made again. The draft is rebuilt from the record as the repai
 it makes: code applies it (`edits.apply`), with no repair call. An option with no change, or words the repair agent settles with
 no change, leave the outline as it is: no new record is made (`Answered.record` is None) and the caller closes the question
 (`stored.close_question`). Words that change the outline are settled by the repair agent with the same tools (`repair_turns`, one
-extra block in its message). Only the parts whose plan input changed are planned again; the record is built and written by the
+extra block in its message). No part is planned (the outline is the proposal outline only); the record is built and written by the
 same code as a new outline's (`run.record_of`). An answer that changes the outline is kept as one of the customer's instructions
 (`instructions.instruction_of`), applied again when the outline is made again. Refusals are strict and precise (`OutlineError`):
 nothing is stored when the answer cannot be applied. A record of version 1 (made before questions carried their changes) is read as
@@ -66,7 +66,7 @@ def answerable(record: Rec) -> str:
     rep = sub(record, "repair")
     if not sub(rep, "after") or not isinstance(rep.get("findings"), list) or not sub(record, "resume"):
         return f"outline {text(record, 'id')} was made before answers were supported"
-    if record.get("version") != VERSION:
+    if record.get("version") not in (2, VERSION):
         return f"outline {text(record, 'id')} was made before questions carried their changes"
     return ""
 

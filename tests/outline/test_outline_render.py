@@ -37,10 +37,8 @@ def a_run() -> Run:
     run.totals = {"requirement": {"total": 2, "in_parts": 1, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
                   "criterion": {"total": 2, "in_parts": 1, "group": 0, "whole": 1, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0},
                   "gate": {"total": 1, "in_parts": 1, "group": 0, "whole": 0, "left_out": 0, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}}
-    run.plans = {"S1": {"plan": {"what_it_is": "The technical answer", "must_show": [{"text": "It works", "labels": ["R1", "C1"]}],
-                                 "items": [{"label": "R1", "say": "Say it works"}, {"label": "G1", "say": "no", "nothing_to_write": True}],
-                                 "risks": ["Late"], "split": {"decision": "no split", "reason": "short"}}, "check": ["a fault"]},
-                 "S2": {"plan": None, "check": ["the call gave nothing usable"]}}
+    run.plans = {"S1": {"plan": {"what_it_is": "A stored plan the text ignores", "must_show": [{"text": "It works", "labels": ["R1"]}], "risks": ["Late"]},
+                        "check": ["a fault"]}}  # the proposal outline writes no plan, even where one was made
     return run
 
 
@@ -62,23 +60,20 @@ def test_the_head_says_what_the_buyer_prescribes_and_counts_each_list():
     assert any(line.startswith("- Scoring criteria: 2 in all; 1 placed in parts") for line in md)
 
 
-def test_a_part_shows_where_it_comes_from_what_it_must_show_and_the_plan_checks_that_failed():
+def test_a_part_shows_where_it_comes_from_what_scores_it_and_the_items_answered_and_mentioned_there_and_no_plan():
     md = render_outline(a_run())
     assert f"### S1 Technical (section)\nLimit: 10 pages. Scored under: C1 (Technical approach (60 points)).{WHOLE_TOO}\n" \
-           "Comes from: H1 3. Requirements (d1 p2).\nFrom the buyer's item P1." in md
-    assert "Must show:\n- It works [R1 (The system must report positions every 30 seconds), C1]" in md  # C1 was already written with its text
-    assert "- G1: Nothing to write: no" in md and "Risks:\n- Late" in md and "No split. short" in md
-    assert "Checks failed: a fault" in md
+           "Comes from: H1 3. Requirements (d1 p2).\nFrom the buyer's item P1.\n\nAnswered here:\n- R1 (The system must report positions every 30 seconds)\n- G1" in md
     assert f"### S2 Price form (form, proposed)\nLimit: none. Scored under: none.{WHOLE_TOO}\nWhat it is for: the prices of every line item.\n" \
-           "Comes from: nothing cited.\nAdded (proposed).\nReturned as: Prices.xlsx.\nNo plan (the call gave nothing usable)." in md
+           "Comes from: nothing cited.\nAdded (proposed).\nReturned as: Prices.xlsx.\n\nAnswered here:\n- nothing\n" in md
+    assert not any(x in md for x in ("Must show", "What it is:", "Risks:", "No split", "Subsections", "Items and what to say", "Checks failed", "No plan",
+                                     "Nothing to write", "A stored plan", "Your instructions for it"))
 
 
 def test_an_item_only_mentioned_in_a_part_is_listed_apart_with_where_it_is_answered_in_full():
-    run = a_run()
-    run.plans["S2"] = {"plan": {"what_it_is": "The price form", "must_show": [], "items": [{"label": "G1", "say": "Tick the certificate box"}],
-                                "risks": [], "split": {"decision": "no split", "reason": "a form"}}, "check": []}
-    md = render_outline(run)
-    assert "Items and what to say:\n\nAlso mention (answered in full elsewhere):\n- G1: Tick the certificate box (answered in full at S1 Technical)\n" in md
+    md = render_outline(a_run())
+    assert "Also mentioned here (answered in full elsewhere):\n- G1 (answered in full at S1 Technical)\n" in md.split("### S2")[1]
+    assert "Also mentioned here" not in md.split("### S1")[1].split("### S2")[0]
 
 
 def test_a_pass_fail_condition_that_is_also_a_requirement_is_written_once_and_names_its_twin():
@@ -198,7 +193,7 @@ INSTRUCTIONS = [
     {"id": "I4", "words": "drop the annex", "state": "withdrawn", "reason": "", "did": ["Removed S3"], "withdrawn_at": "2026-12-07T10:00:00+00:00"}]
 
 
-def test_the_customers_instructions_are_listed_with_their_state_and_what_they_did_and_each_part_with_its_guidance():
+def test_the_customers_instructions_are_listed_with_their_state_and_what_they_did_and_no_part_shows_guidance():
     run = a_run()
     run.repair = {"turns": 1, "parts_before": 2, "parts_after": 2, "before_titles": [], "after_titles": [], "moved_items": 0, "places_added": 0,
                   "places_removed": 0, "items_moved": 0, "refusals": [], "changes": [], "questions": [],
@@ -212,8 +207,7 @@ def test_the_customers_instructions_are_listed_with_their_state_and_what_they_di
             '- I2: "lead with the go-live date": not applied: the outline has no case studies part now\n'
             '- I4: "drop the annex": withdrawn on 2026-12-07\n  - Removed S3\n\n'
             "### Findings left as they are\n- K2-b empty part: left as it is. it is a template\n") in md
-    assert 'Your instructions for it: "lead with the go-live date" (I2); "keep it short" (I5)\n' in md.split("### S1")[1].split("### S2")[0]
-    assert "Your instructions for it" not in md.split("### S2")[1]
+    assert "Your instructions for it" not in md  # an instruction guides no part's plan: there is none
 
 
 def test_a_run_with_no_instruction_has_no_instructions_block():

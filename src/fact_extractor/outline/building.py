@@ -54,6 +54,7 @@ def in_words(line: str, names: Mapping[str, str]) -> str:
 
 
 def plan_shown(plan: Json) -> Rec | None:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     """A part's plan as the page shows it, whatever shape it was stored in: {"what_it_is", "must_show": [{"headline", "text", "labels"}], "risks",
     "split": {"decision", "reason", "at_part_level", "subsections": [{"title", "proposed", "labels"}]}}; None when there is none."""
     if not isinstance(plan, dict):
@@ -106,6 +107,7 @@ def finding_view(f: Rec, changes: Iterable[Rec], names: Mapping[str, str]) -> Re
 
 
 def written_event(key: str, plan: Json) -> Rec:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
     return {"kind": "written", "part": key, "plan": plan_shown(plan)}
 
 

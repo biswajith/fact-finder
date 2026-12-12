@@ -606,7 +606,7 @@ class OutlineInstructionView(Wire):
     state: Literal["applied", "not applied", "withdrawn"]
     reason: str  # why it is not applied; empty otherwise
     did: list[str]  # what its changes did the last time it changed the outline, in words
-    guidance: list[str]  # the keys of the parts whose plan follows it
+    guidance: list[str]  # always empty now: the keys of the parts whose plan followed it
     withdrawn_at: str = ""  # when it was withdrawn, ISO seconds; empty when it was not
 
 
@@ -621,8 +621,8 @@ class OutlineItemView(Wire):
     places: builtins.list[str]  # every place it is answered or mentioned at
     status: str
     reason: str  # why it was left out, needs no response, is for sending or was not placed
-    say: str  # what the part's plan says to write for it; empty outside a part or with no plan
-    nothing_to_write: bool  # the part's plan says nothing is to be written for it
+    say: str  # always empty: what a part's plan said to write for it (the proposal outline has no plan)
+    nothing_to_write: bool  # always false, as say
     conflicts: builtins.list[str]  # the IDs of the open conflicts its facts are in
     fact_ids: builtins.list[str]  # its facts, in the record's order; empty for a label the record does not list
 
@@ -681,9 +681,9 @@ class OutlinePartPageView(Wire):
     items: list[OutlineItemView]  # answered here in full
     also: list[OutlineItemView]  # only mentioned here; `main` is where each is answered in full
     criteria: list[OutlineItemView]  # the evaluation statements that score it
-    plan: OutlinePlanView | None
-    plan_faults: list[str]  # the checks its plan failed
-    guidance: list[OutlineGuidanceView]  # the customer's instructions for it, in their words
+    plan: OutlinePlanView | None  # always none: the proposal outline plans no part (kept for the content-outline tool)
+    plan_faults: list[str]  # always empty, as plan
+    guidance: list[OutlineGuidanceView]  # always empty, as plan
 
 
 class OutlineGroupView(Wire):
@@ -723,7 +723,7 @@ class OutlinePageOut(Wire):
     id: str
     about: str
     created: str
-    version: int  # 1: made before evaluation statements, mentions and purposes were kept; they read as empty
+    version: int  # the record version it is shown as (an older record is shown as the current one; its stored plans are ignored)
     stale: bool  # the bid's items, their places, its parts or the due date changed since it was made
     editable: str  # empty when it can be changed in words; else why not and what to do instead
     answerable: bool  # its questions can be answered (it is up to date and was made with answers)

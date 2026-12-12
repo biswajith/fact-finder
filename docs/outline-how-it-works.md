@@ -7,15 +7,23 @@ outline page (sections 8.3 and 8.5). This page describes the outline as it stand
 `src/fact_extractor/outline/`, made by the chat's `outline` tool. Where the code and this page differ, the code is right and this
 page is out of date.
 
+**Updated 2026-12-11: the outline is the proposal outline only** (DECISIONS 9.57; [outline-proposal-only-spec.md](outline-proposal-only-spec.md)).
+Step 5, "plan each part", is no longer run, by the owner's decision: what a section must say, its subsections, its key message
+and proof are the writer's content outline, made after kickoff. Where this page describes the plan, a part's "must show",
+"what to say", risks or guidance, that code is **kept for the content-outline tool and not called** (steps 5, 8.3 and 8.5 are
+marked). The record is version 3: parts carry no `plan`, `plan_faults` or `guidance`; versions 1 and 2 still load, are shown as
+version 3, and their stored plans are ignored.
+
 The plan it grew from is archived: [outline-tool-plan.html](archive/outline-tool-plan.html). It is older than this page.
 Sample outputs, both from before the redesign: [outline-durham-trial.html](outline-durham-trial.html) and
 [outline-caldera-trial.html](outline-caldera-trial.html) (an early run, before the check and repair stage).
 
 ## 1. What it is
 
-The outline turns a bid's stored facts into writing instructions for the response: the parts of the response in order,
-what goes in each part, what each part must show, and what was left out and why. It is for the bid manager, who hands
-parts to writers, and for the writer, who needs to know what a part must say.
+The outline turns a bid's stored facts into the proposal outline of the response (Shipley: the proposal manager's outline,
+before kickoff): the parts of the response in order, where each requirement and pass/fail condition is answered, which
+criteria score each part, and what was left out and why. It is for the bid manager, who hands parts to writers. What a part
+must say is not here: it is the writer's content outline, made after kickoff.
 
 Rules the owner set, which every step follows:
 
@@ -40,7 +48,7 @@ Rules the owner set, which every step follows:
 
 | Piece | Where | State |
 | --- | --- | --- |
-| The lists, the model steps (find, structure, place, plan), the check and repair stage, the text of the outline, the record | `src/fact_extractor/outline/` (`run.py` runs it: `make_outline`) | In the app, tested offline. Prompts are markdown files with snapshots. DECISIONS 9.44 (lists), 9.46, 9.47. Not yet run on a model since the 2026-12-07 redesign (section 9.1). |
+| The lists, the model steps (find, structure, place), the check and repair stage, the text of the outline, the record | `src/fact_extractor/outline/` (`run.py` runs it: `make_outline`) | In the app, tested offline. Prompts are markdown files with snapshots. DECISIONS 9.44 (lists), 9.46, 9.47. Not yet run on a model since the 2026-12-07 redesign (section 9.1). |
 | Answering a question, and closing one with no change | `outline/answer.py`, `outline/stored.py` | In the app, tested offline (section 8.2). |
 | Changing the outline in words, withdrawing an instruction, and applying the instructions again when the outline is made again | `outline/edit.py`, `outline/instructions.py`, `outline/resume.py`, `outline/repair.py` | In the app, tested offline with a scripted model only. **Never run on a real model** (section 8.3, DECISIONS 9.49). |
 | Conflict links | `outline/conflicts.py` | In the app, tested offline (section 8.4). |
@@ -159,7 +167,11 @@ status allowed for its list and a reason.
 Runs only when the structure was accepted. Everything after it uses the repaired outline. When the outline is made again
 and the latest one holds instructions of the customer, this step ends by applying them again, one at a time (section 8.3).
 
-### Step 5: plan each part (one model call per part, six at a time)
+### Step 5: plan each part (NOT RUN: kept for the content-outline tool)
+
+The outline no longer calls this step (`plan_parts`, `plan_part`, `plan_view`, `resume.plan_changed`, the plan prompt and its
+checks stay in the code, each marked "Kept for the content-outline tool; the proposal outline does not call it"). A run has
+five stages and its record has no plan. The rest of this step describes the kept code.
 
 **Given:**
 
@@ -184,7 +196,7 @@ a statement that scores the whole response is cited only in "must show"; no item
 (or no answer) is asked again once with its earlier answer and the faults; the second answer is kept, and what is still
 wrong stays in the part's `plan_faults`.
 
-### Step 6: write (code)
+### Step 5 (was 6): write (code)
 
 The text of the outline (the record's `markdown`, downloaded as `outline.md`), in this order:
 
@@ -199,9 +211,8 @@ The text of the outline (the record's `markdown`, downloaded as `outline.md`), i
    the date comes from: `Due: 10 March 2027 at noon (RFP)` from a document, `(set by the team on 2026-12-07)` when the
    bid team set it, or `(from our own records)` when it comes from a call or deal notes, which are never named;
 6. the attachments only to be read;
-7. each part: its limit, what scores it, what it is for, where it comes from, what it is returned as, the customer's
-   instructions for it ("Your instructions for it: "lead with the 12-month total" (I2)"), then its plan, with
-   the items only mentioned here under "Also mention (answered in full elsewhere)";
+7. each part: its limit, what scores it, what it is for, where it comes from, what it is returned as, then the items answered
+   here in full and those only mentioned here (with where each is answered in full); no plan and no instructions for the part;
 8. what applies to the whole response, what is scored across the whole response, the statements that are not
    scoring criteria, what was left out, what needs no response, and what was not placed.
 
@@ -262,7 +273,7 @@ entry keeps them (`customer_words`) where it would keep the buyer's.
 | `add_part` | Adds a proposed part | `title`, `kind`, `after` | A title that exists; a place inside a group |
 | `remove_part` | Removes a proposed part; its items, main places included, go to `items_to` | `part`, `items_to` when it holds items | One of the buyer's parts |
 | `ask_customer` | Records a question for the customer (section 5.3) | `question`, `found`, `buyer_words`, `why_open`, `options` | See section 5.3 |
-| `set_guidance` | The customer's words become guidance for the plan of a part, of every part of a group, or of every part ("whole"): the plan reads them each time it is written (step 5) | `part` (a part key, a group key or "whole") | A finding that is not of check I; a part that already follows this instruction |
+| ~~`set_guidance`~~ | **Not a repair tool since 2026-12-11** (not in the tool list or the repair prompt). The function stays in `edits.py`, kept for the content-outline tool: the customer's words became guidance for the plan of a part, of every part of a group, or of every part ("whole") | `part` (a part key, a group key or "whole") | A finding that is not of check I; a part that already follows this instruction |
 | `done` | Closes an instruction of the customer as carried out (its finding is "fixed") | the reason | A finding that is not of check I; an instruction with no change applied for it yet (except one handed back when the outline is made again, which may already hold) |
 | `no_change` | Leaves a finding as it is. For an instruction of the customer, the reason says what stops it and what they could ask for instead | the reason | |
 | `read_section` | Returns the lines of one section of the buyer's documents on the next turn | `heading` | A heading ref that was not given |
@@ -439,8 +450,8 @@ The outline:
 A part: `key`, `title`, `kind`, `proposed`, `limit`, `from` (P labels), `group`, `buyer_words`, `purpose`, `tables` (the T
 refs of the buyer's tables it is sent back as), `returned_as` (file names) and `returned_purpose` (one purpose per name),
 `items` (answered here in full), `also` (only mentioned here), `criteria` (the evaluation statements that score it),
-`rules` (the items placed at its group), `guidance` (the IDs of the customer's instructions its plan follows; a part
-stored before instructions existed has none and reads as empty), `plan`, `plan_faults`.
+`rules` (the items placed at its group). A record of version 1 or 2 also has `guidance`, `plan` and `plan_faults`; version 3 has
+none of them, and an older record's are ignored when it is shown.
 
 An item: `label`, `key`, `list`, `text`, `fact_ids`, `heading`, `places`, `main`, `status`, `reason`, `where` (the bucket it
 was counted in), `same_as` (its twin's label, or empty). A requirement with a twin carries its twin's places and status.
@@ -466,8 +477,7 @@ An instruction keeps only this:
 - `state`: "applied", "not applied" or "withdrawn", and `reason` (why it is not applied);
 - `did`: the change lines of the last time it changed the outline ("Moved 1 item(s) (R12) from S2 (3 Technical) to S4
   (4 Management)…");
-- `guidance`: what `set_guidance` named for it: a part key, a group key or "whole". If that part was later merged into
-  another, the guidance follows it there;
+- `guidance`: what `set_guidance` named for it (only an instruction stored before 2026-12-11 has any; nothing sets it now);
 - `withdrawn_at`: when it was withdrawn.
 
 A development record from the first build of this feature, removed the same day (DECISIONS 9.49), may carry other fields
@@ -490,7 +500,7 @@ option or in their own words. The outline is not made again.
 
 - **An option with a change.** Code applies the change the option carries, exactly as stored, with the option's text as
   the reason. No repair call is made. The finding is "fixed", the code checks run again, the other questions are tried
-  again (section 5.3), and only the parts whose plan input changed are planned again. A new outline is stored; the old one
+  again (section 5.3). No part is planned. A new outline is stored; the old one
   stays. If the change is now refused, nothing is stored: "the change of option 1 could not be applied: …; make the
   outline again".
 - **An option with no change** ("keep the outline as it is"). Nothing is stored and no model is called. The question is
@@ -520,15 +530,14 @@ the box "Change the outline" at the top of the outline page. For example:
 - "Withdraw my instruction I3."
 
 **What they see.** The chat runs it (the page's box sends the words to the chat as "Change the outline: …" and opens
-it). It takes a minute or two, with progress lines ("Changing the outline (turn 1 of 6)", "Writing the parts that
-changed"). Then the chat shows the new outline's card and says exactly what changed, for example "Moved R12 from S2
+it). It takes a minute or two, with progress lines ("Changing the outline (turn 1 of 6)", "Putting the outline
+together"). Then the chat shows the new outline's card and says exactly what changed, for example "Moved R12 from S2
 (3 Technical) to S4 (4 Management)". When part of the request was refused, it says why and what they could say instead.
 The old outline stays stored; the new one is the bid's latest, and the outline page shows it.
 
 Each change becomes an **instruction** with an ID: I1, I2, … The outline page lists them under "Your instructions": the
 words, whether each is applied, not applied (with the reason) or withdrawn, what it changed, and a Withdraw button for
-each one not withdrawn. Each part shows the instructions its plan follows ("Your instructions for it"). The downloaded
-outline lists them too.
+each one not withdrawn. The downloaded outline lists them too.
 
 **What can be asked.** Anything the repair stage's tools can do (section 5.2), with the customer's words as the proof
 where a tool would ask for the buyer's:
@@ -541,7 +550,7 @@ where a tool would ask for the buyer's:
 | "Merge the two pricing parts", "Put the risk part after the method" | Two parts become one; a part changes position |
 | "Add a part for case studies after Section 5", "Drop the case studies part" | A proposed part is added, or removed |
 | "Put R40 in the technical part" | An item left out, for sending, needing no response or not placed is placed there, and that part is its main place |
-| "In the executive summary, lead with the go-live date" | Guidance: their exact words are kept against that part, a group of parts, or the whole response, and shown to that part's plan each time it is written |
+| "In the executive summary, lead with the go-live date" | Nothing: how to write a section is the writer's content outline, made after kickoff. The chat says so and the outline is not changed (the agent has no tool for it and ends with "no change") |
 
 **What cannot be asked yet.** Splitting a part in two; removing one of the buyer's parts (it can be merged into another,
 or made the file another part is returned as); an exact undo of an earlier change (say how it should be instead). The
@@ -555,11 +564,10 @@ stored."). For example, "split the technical part in two" ends with "no tool can
 "withdrawn". From then on:
 
 - it is not applied again when the outline is made again;
-- its guidance stops at once: the parts it guided are planned again without it;
 - what it changed **stays** in this outline. Withdrawing is not an undo. The chat says so: "What it changed stays in this
   outline until the outline is made again or you say how it should be instead."
 
-A withdrawal makes no repair call; it only plans again the parts it guided. A new outline is always stored.
+A withdrawal makes no repair call. A new outline is always stored.
 
 **Answers are instructions too.** An answer to one of the outline's questions that changed the outline (section 8.2) is
 kept as an instruction, with the question and the answer as its words (`asked "Which part answers the price schedule?",
@@ -572,11 +580,10 @@ then change it". Making it again runs every step from scratch (section 4). Then:
 1. the outline settles its own findings first, in the normal repair stage;
 2. then each instruction not withdrawn is handed back to the repair agent, **oldest first, one short pass each** (up to 6
    turns). The agent sees the customer's words and what the instruction did last time (in the old outline's keys, which
-   may now name other parts), and, for guidance, the part it guided then by title ("the plan it guided then: S3 (Form P
-   Price form)"). It applies it again with the tools, calls `done` when the new outline already does what it asks, or
-   calls `no_change` with the reason. Code refuses `done` for an instruction that guided a plan last time and guides
-   nothing yet in this outline: the agent must call `set_guidance` on the part it belongs to now, or `no_change` with the
-   reason, so guidance is never lost without a word;
+   may now name other parts). It applies it again with the tools, calls `done` when the new outline already does what it asks,
+   or calls `no_change` with the reason. An instruction that was only guidance for a plan (stored before 2026-12-11, it
+   changed nothing in the outline) is not handed back: it is marked "not applied: this belongs to the content outline" and
+   kept, so it is never lost without a word;
 3. the instruction's state follows: "applied", or "not applied" with the reason. When the agent asked the customer
    about it instead, the reason is "the outline asks you about it: <the question>"; when no call settled it, "it could
    not be applied again: <the last refusal>".
@@ -591,7 +598,7 @@ would leave the order to the model).
 
 **How a change in words works.** The outline is not made again.
 
-1. Checks before anything is asked: the outline is the bid's latest, of version 2, and the bid has not changed since;
+1. Checks before anything is asked: the outline is the bid's latest, of version 2 or 3, and the bid has not changed since;
    exactly one of words (1 to 500 characters) and an instruction to withdraw; an instruction to withdraw exists ("they
    are: I1 (…), I2 (…)") and is not already withdrawn ("instruction I2 was already withdrawn on 2026-12-07"); and the
    words do not quote one of our own facts from a call or deal notes, or name such a document, because they would reach
@@ -605,9 +612,8 @@ would leave the order to the model).
    proposed part now sits between the buyer's parts, because they asked for it there), that finding is left with the
    reason "the customer's instruction I2 asks for this: "…"". The agent may fix other findings the checks raise in the
    same turns; the chat reports those as "also changed".
-6. Only the parts whose plan input changed are planned again: their items, title, limits, guidance and the rest, or an
-   item they only mention that is now answered in full somewhere else.
-7. A new outline is stored, with the instruction: its words, its state, what it did, and the guidance it set. It is
+6. No part is planned again.
+7. A new outline is stored, with the instruction: its words, its state and what it did. It is
    "applied" only when the agent ended with `done`. When the agent changed something and then ended with `no_change`
    (it could not do the rest), the change is kept and the instruction is "not applied" with the agent's reason; the chat
    is told both what was done (`did`) and what was not and why (`why_not`).
@@ -618,8 +624,7 @@ question about it instead of carrying it out ("the outline's repair step asked a
 instruction (it asked: "…"), so nothing was changed: say the change more exactly, naming the part or item and where it
 should go, and send it again").
 
-**What it costs.** A change in words: one repair call a turn (usually one or two) and one call for each part planned
-again. A withdrawal: only the plans of the parts it guided. Making the outline again: the usual run (about 45 calls), plus
+**What it costs.** A change in words: one repair call a turn (usually one or two). A withdrawal: none. Making the outline again: the usual run (about 30 calls), plus
 at least one repair call for each instruction not withdrawn.
 
 **Open points the builders reported.**
@@ -662,8 +667,8 @@ parts in brackets.
 
 | Tool | What it does |
 | --- | --- |
-| `outline` | Makes the outline and stores it. When the bid has an outline already, its instructions are applied again (section 8.3). Returns its ID, the parts (key, title, kind, proposed, files returned as, how many items are answered in it in full, how many mentioned, how many statements score it), the counts left out, sending and not placed, the open questions in full, the answers, the customer's instructions (each with its ID, words, source, state, reason and the parts it guides), the open conflicts, the number of faults and the `[[outline:ID]]` marker. Takes several minutes. Its progress lines: each of its six steps opens with a head of the exact form `Step k of 6: <name>` (`asking.step_line`; the page groups the lines after it under it), followed by what the step found in numbers: the items and rules read, the parts the buyer sets out and each part's title (`Part k of n: <title>`), the items placed, kept out and not placed, the things the check found and how they were settled, and `Written: <title> (k of n)` as each part's plan finishes; while it repairs, one line for each change as it is applied, the line the tool returned with each part key replaced by the part's title (`building.in_words`). An edit or answer says no heads, only its turn lines, its change lines and the `Written:` lines of the parts planned again. Beside its lines it shows the outline as it is built (`outline_build` events, below) |
-| `get_outline` | Reads a stored outline: the latest or one by ID, with the same summary plus `stale` (the bid has changed since it was made); or one part in full, with its plan, the customer's instructions it follows (ID and words), and every item answered, mentioned or scored in it, each with its twin and the open conflicts it is in |
+| `outline` | Makes the outline and stores it. When the bid has an outline already, its instructions are applied again (section 8.3). Returns its ID, the parts (key, title, kind, proposed, files returned as, how many items are answered in it in full, how many mentioned, how many statements score it), the counts left out, sending and not placed, the open questions in full, the answers, the customer's instructions (each with its ID, words, source, state and reason), the open conflicts, the number of faults and the `[[outline:ID]]` marker. Takes several minutes. Its progress lines: each of its five steps opens with a head of the exact form `Step k of 5: <name>` (`asking.step_line`; the page groups the lines after it under it), followed by what the step found in numbers: the items and rules read, the parts the buyer sets out and each part's title (`Part k of n: <title>`), the items placed, kept out and not placed, the things the check found and how they were settled, while it repairs, one line for each change as it is applied, the line the tool returned with each part key replaced by the part's title (`building.in_words`). An edit or answer says no heads, only its turn lines, and its change lines. Beside its lines it shows the outline as it is built (`outline_build` events, below) |
+| `get_outline` | Reads a stored outline: the latest or one by ID, with the same summary plus `stale` (the bid has changed since it was made); or one part in full (no plan), with every item answered, mentioned or scored in it, each with its twin and the open conflicts it is in |
 | `answer_outline` | The customer's answer to one open question (section 8.2). An answer that changes the outline stores the new one, keeps the answer as an instruction and returns its summary; one that changes nothing returns the same outline with `changed: false` and the sentence above |
 | `edit_outline` | A change to the bid's latest outline in the customer's words (`words`, 1 to 500 characters), or the withdrawal of one of their instructions (`withdraw`, its ID); exactly one of them (section 8.3). Returns the summary of the outline it stored, with `edited`: for words, the instruction's ID, the words, its state, what was done (`did`), what was refused and why (`refused`, `why_not`) and what the checks changed after it (`also_changed`); for a withdrawal, `withdrawn`, the words and what stays in this outline (`stays`), with a sentence saying so. When nothing changed, the same outline with `changed: false` and "Nothing in the outline was changed, so no new outline was stored." Refused for an outline that is not the bid's latest ("outline X was replaced by Y: change that one") |
 
@@ -688,13 +693,12 @@ questions, open conflicts, items left out or not placed), **Summary** (when it w
 since, the box "Change the outline"), **Your instructions** (with Withdraw), the parts numbered under their volumes, forms and
 attachments, **Whole response**, **Packaging and sending** (with the due date) and **Left out** (left out, needs no response, not
 criteria, not placed). The right pane shows the selected view, which is in the URL (`?view=`, `?view=part:S3`, `?view=leftout&tab=`),
-and **All items** is one table of every item. A part's view lists its **must-show headlines**: the plan step writes a short
-`headline` (three to eight plain words, "Show the staffing plan") for each must-show point, kept in the plan next to `text`; the
-point in full opens on click, and a plan stored without a headline shows the first clause of its text. Items are one line each;
+and **All items** is one table of every item. A part's view lists its must-show headlines **only when a plan is stored**; since 2026-12-11 none is (the page's code for it is
+kept for the content-outline tool, the page redesign comes later). Items are one line each;
 the full text, the facts and the twin open in a drawer. Nothing the earlier page showed was dropped. The page never changes the
 outline itself: the box, Withdraw and the question buttons send a chat message and open the chat, which does the work. With no
 outline it offers "Make the outline". `editable` says why the outline cannot be changed in words (empty when it can): a version-1
-record, or a bid changed since. Each item the page shows carries `fact_ids`, its facts in the record's order (empty for a label
+record, or a bid changed since. (Versions 1 and 2 are shown as version 3.) Each item the page shows carries `fact_ids`, its facts in the record's order (empty for a label
 the record does not list), so its label can link to the fact. `DELETE /api/bids/{bid}/outline` (204, also when there is nothing)
 removes every stored outline of the bid with the questions closed on each (`stored.clear_outlines`): the page then shows none, the
 customer's instructions go with them, and an `[[outline:ID]]` card of an earlier message answers 404 ("This outline is not
@@ -702,7 +706,7 @@ available."). [WEB_UI.md](WEB_UI.md) has the details.
 
 **Live drafting is in the same panes** (`web/src/outline/useLiveOutline.ts`, `DraftingView.tsx`; the earlier separate live component
 `OutlineLive` is gone). The `outline_build` events below fill the nav and the views as they arrive: each part moves from waiting to
-placing, writing and ready, and a "Drafting now" view shows the run's steps and lines. Each finding is told as it moves (found,
+placing and ready, and a "Drafting now" view shows the run's steps and lines. Each finding is told as it moves (found,
 fixing, fixed or asking) and names the parts it touches (the `finding` event gains `parts`, part keys the page reads as titles).
 When the run ends, **What I fixed** and **What I left for you** list what the repair did, and each changed part carries a note.
 **The page also shows these without a run**: the page data carries the stored repair record (`repair`: each finding with its state, the
@@ -721,7 +725,7 @@ names an internal document stops the run (`Asker.show`), like a prompt. The kind
 | `parts` | after the structure step, and again after every change that alters them | every part in order: key, title, group (its volume's title or ""), added (not the buyer's), purpose |
 | `items` | as each placing batch finishes; once after placing for an item left unplaced; after every change that moves one | upserted by label: label, text, list, main (the part answering it in full), also (parts only mentioning it), where (part, whole, left_out, no_response, sending, not_criteria, not_placed). An item placed at a volume shows as whole; a statement scoring parts has no main, its parts in also |
 | `finding` | when the check finds it, and whenever its state or what was done changes | upserted by id: text, state (open, fixed, question, left, not_settled), `parts` (the part keys it names, for the page to show as titles), did (the lines of the changes made for it); part keys read as titles |
-| `written` | as each part's plan finishes | part, and plan in the page's shape (`plan_shown`: must-show points with `headline`, `text`, `labels`) |
+| `written` | **not sent since 2026-12-11** (was: as each part's plan finishes) | part, and plan in the page's shape (`plan_shown`: must-show points with `headline`, `text`, `labels`) |
 
 An edit, an answer or a withdrawal opens with a `parts` and an `items` event of the outline as it stood; its earlier
 findings are not sent again, only the ones it opens or changes. The record made is the same whether or not anyone is told.
@@ -781,7 +785,7 @@ so its "answered in full at" line names the new part.
 - Ask for one volume only: the outline is always of the whole response.
 - Export the outline other than as Markdown (Word, or a document per part).
 - See where an item came from: the page shows the buyer's words but does not link to the page of the document.
-- See the cost before the run: `outline` takes several minutes and about 45 model calls, more for each instruction
+- See the cost before the run: `outline` takes several minutes and about 30 model calls, more for each instruction
   applied again; the customer sees only its progress lines.
 
 ### 9.4 What the outline does not know

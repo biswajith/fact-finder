@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from collections.abc import Sequence
 
-from ..domain.records import Rec, items, recs, strs, sub, text
+from ..domain.records import Rec, items, recs, strs, text
 from .gather import LIST_NAME, one_line
 from .shaping import labels_of
 from .state import Run
@@ -194,28 +194,6 @@ def _attachments(wr: _Writer) -> None:
             wr.w.append(f"- {a.get('ref')}: {a.get('what')} - {a.get('reason')}")
 
 
-def _plan_lines(wr: _Writer, d: Rec, also: Rec) -> None:
-    """The plan of a part; the items only mentioned here (`also`: label -> where they are answered in full) under their own heading."""
-    wr.w += ["", f"What it is: {d.get('what_it_is', '')}", "", "Must show:"]
-    wr.w += [f"- {m.get('text')} [{', '.join(wr.label(x) for x in labels_of(m.get('labels')))}]" for m in recs(d, "must_show")]
-    sp = sub(d, "split")
-    if sp.get("decision") == "split":
-        wr.w += ["", "At section level:"] + [f"- {wr.label(x)}" for x in labels_of(sp.get("at_part_level"))] + ["", "Subsections:"]
-        for s in recs(sp, "subsections"):
-            wr.w.append(f"- {s.get('title')}{' (proposed)' if s.get('proposed') else ''}: {', '.join(labels_of(s.get('labels')))}")
-    else:
-        wr.w += ["", f"No split. {sp.get('reason', '')}"]
-    rows = recs(d, "items")
-    wr.w += ["", "Items and what to say:"]
-    wr.w += [f"- {wr.label(r.get('label'))}: " + (f"Nothing to write: {r.get('say')}" if r.get("nothing_to_write") is True else f"{r.get('say')}")
-             for r in rows if r.get("label") not in also]
-    mentioned = [r for r in rows if r.get("label") in also]
-    if mentioned:
-        wr.w += ["", "Also mention (answered in full elsewhere):"]
-        wr.w += [f"- {wr.label(r.get('label'))}: {r.get('say')} (answered in full at {also[str(r.get('label'))]})" for r in mentioned]
-    wr.w += ["", "Risks:"] + [f"- {r}" for r in items(d, "risks")]
-
-
 def _part_head(wr: _Writer, p: Rec) -> list[str]:
     """A part's heading and what it is: its limit, what scores it, what it is for, where it comes from, what it is returned as."""
     r = wr.run
@@ -228,27 +206,20 @@ def _part_head(wr: _Writer, p: Rec) -> list[str]:
             *([f"What it is for: {text(p, 'purpose')}."] if text(p, "purpose") else []),
             "Comes from: " + ("; ".join(wr.cite(c) for c in labels_of(p.get("cite"))) or "nothing cited") + ".",
             f"From the buyer's item {', '.join(labels_of(p['from']))}." if p.get("from") else "Added (proposed).",
-            *([f"Returned as: {'; '.join(text(f, 'name') for f in r.returned[k])}."] if r.returned.get(k) else []),
-            *([_guidance_line(r.guidance[k])] if r.guidance.get(k) else [])]
-
-
-def _guidance_line(given: list[Rec]) -> str:
-    """The customer's instructions a part's plan follows, in their words."""
-    return "Your instructions for it: " + "; ".join(f'"{one_line(text(i, "words"))}" ({text(i, "id")})' for i in given)
+            *([f"Returned as: {'; '.join(text(f, 'name') for f in r.returned[k])}."] if r.returned.get(k) else [])]
 
 
 def _part_block(wr: _Writer, p: Rec) -> None:
+    """A part's heading, then the items answered in full there and those only mentioned there (answered in full elsewhere)."""
     r = wr.run
     k = text(p, "key")
     wr.w += _part_head(wr, p)
-    pl = r.plans.get(k)
-    if not pl or not pl["plan"]:
-        wr.w.append("No plan (the call gave nothing usable).")
-        return
-    also: Rec = {x.label: r.main_words(x) for x in r.also_items.get(k, [])}
-    _plan_lines(wr, sub(pl, "plan"), also)
-    if pl["check"]:
-        wr.w += ["", "Checks failed: " + "; ".join(strs(pl, "check"))]
+    here = wr.once([x.label for x in r.part_items.get(k, [])])
+    also = wr.once([x.label for x in r.also_items.get(k, [])])
+    wr.w += ["", "Answered here:"] + ([f"- {wr.label(lab)}" for lab in here] or ["- nothing"])
+    if also:
+        wr.w += ["", "Also mentioned here (answered in full elsewhere):"]
+        wr.w += [f"- {wr.label(lab)} (answered in full at {r.main_words(r.by_label[lab])})" for lab in also]
 
 
 def _parts(wr: _Writer) -> None:

@@ -1,4 +1,4 @@
-"""Step 5 of the outline: what to write in each part.
+"""What to write in each part (the old step 5 of the outline). Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
 
 What the model is shown for one part (`plan_input`: the part and what it is for, the statements that score it or the whole
 response, the items answered here in full and those only mentioned here because they are answered in full in another part, and the

@@ -1,5 +1,6 @@
 """A stored outline as its readers show it: the counts and the answers (the chat's summary and the card), and the whole outline as the
-outline page shows it (`page_record`). Pure code over a record of either version: what a version-1 record lacks reads as empty.
+outline page shows it (`page_record`). Pure code over a record of any version: what an older record lacks reads as empty, and the plans a version-1 or version-2 record
+holds are ignored (the outline is the proposal outline only): every record is shown as the current version.
 
 What only the bid can tell (whether the outline is out of date, whether a later outline replaced it) is the caller's to add.
 """
@@ -12,10 +13,10 @@ from ..domain.records import Rec, as_list, recs, strs, text
 from ..domain.types import Json
 from ..matrix.model import WHOLE
 from .answer import answerable, shown_question
-from .building import plan_shown
 from .edit import editable
 from .instructions import shown_instructions
 from .resume import closed_answers, open_questions
+from .run import VERSION
 from .shaping import labels_of
 
 SOURCES = ("document", "team", "internal")  # where a due date comes from
@@ -38,18 +39,17 @@ def counts_of(record: Rec) -> dict[str, int]:
 
 
 class _Items:
-    """The record's items by label, each shown with what the plan of one part says of it and the open conflicts it is in."""
+    """The record's items by label, each shown with the open conflicts it is in."""
 
     def __init__(self, record: Rec, links: Sequence[Rec]) -> None:
         self.by_label = {text(x, "label"): x for x in recs(record, "items")}
         self.links = links
 
-    def view(self, lab: str, said: Mapping[str, Rec] | None = None) -> Rec:
+    def view(self, lab: str) -> Rec:
         x = self.by_label.get(lab, {"label": lab})
-        row = (said or {}).get(lab, {})
         return {"label": lab, "list": text(x, "list"), "text": text(x, "text"), "same_as": text(x, "same_as"), "main": text(x, "main"),
-                "places": as_list(strs(x, "places")), "status": text(x, "status"), "reason": text(x, "reason"), "say": text(row, "say"),
-                "nothing_to_write": row.get("nothing_to_write") is True,
+                "places": as_list(strs(x, "places")), "status": text(x, "status"), "reason": text(x, "reason"), "say": "",
+                "nothing_to_write": False,
                 "conflicts": [text(c, "conflict_id") for c in self.links if lab in strs(c, "labels")],
                 "fact_ids": as_list(strs(x, "fact_ids"))}
 
@@ -77,15 +77,13 @@ def _files(record: Rec, p: Rec) -> list[Rec]:
     return out
 
 
-def _part(record: Rec, p: Rec, *, its: _Items, words: Mapping[str, str]) -> Rec:
-    plan = p.get("plan")
-    said = {text(r, "label"): r for r in recs(plan, "items")} if isinstance(plan, dict) else {}
+def _part(record: Rec, p: Rec, *, its: _Items) -> Rec:
+    """A part as the page shows it: no plan (a stored one is ignored) and no guidance."""
     return {"key": text(p, "key"), "title": text(p, "title"), "kind": text(p, "kind"), "proposed": p.get("proposed") is True,
             "limit": text(p, "limit"), "group": text(p, "group"), "purpose": text(p, "purpose"), "buyer_words": text(p, "buyer_words"),
             "returned_as": as_list(_files(record, p)), "tables": as_list(strs(p, "tables")),
-            "items": as_list(its.view(x, said) for x in strs(p, "items")), "also": as_list(its.view(x, said) for x in strs(p, "also")),
-            "criteria": as_list(its.view(x) for x in strs(p, "criteria")), "plan": plan_shown(plan),
-            "plan_faults": as_list(strs(p, "plan_faults")), "guidance": [{"id": i, "words": words.get(i, "")} for i in strs(p, "guidance")]}
+            "items": as_list(its.view(x) for x in strs(p, "items")), "also": as_list(its.view(x) for x in strs(p, "also")),
+            "criteria": as_list(its.view(x) for x in strs(p, "criteria")), "plan": None, "plan_faults": [], "guidance": []}
 
 
 def _due(record: Rec) -> Rec | None:
@@ -98,22 +96,21 @@ def _due(record: Rec) -> Rec | None:
 
 
 def page_record(record: Rec, *, closed: Mapping[str, Rec], links: Sequence[Rec]) -> Rec:
-    """The whole stored outline as the outline page shows it (the API's `OutlinePageOut` but `stale`): its parts with their items,
-    plans and the customer's instructions for each, its groups, what applies to or scores the whole response, what is for sending,
+    """The whole stored outline as the outline page shows it (the API's `OutlinePageOut` but `stale`): its parts with their items
+    (no plans), its groups, what applies to or scores the whole response, what is for sending,
     left out, needs no response, is not a scoring criterion or was not placed, the open questions, the answers, the open conflicts
     (`links`: `conflict_links` of the bid as it is now), the customer's instructions and the counts. `editable` and `answerable` are
     the record's own; the caller adds whether a later outline replaced it and whether the bid changed since."""
     its = _Items(record, links)
-    words = {text(i, "id"): text(i, "words") for i in recs(record, "instructions")}
     groups: list[Json] = [{"key": text(g, "key"), "title": text(g, "title"), "parts": as_list(labels_of(g.get("parts"))),
                            "rules": as_list(its.view(lab) for lab, x in its.by_label.items() if text(g, "key") in strs(x, "places") and not its.twin(x))}
                           for g in recs(record, "groups")]
     counts: Rec = {k: n for k, n in counts_of(record).items()}
     whole = [its.view(lab) for lab, x in its.by_label.items() if WHOLE in strs(x, "places") and not its.twin(x)]
     return {"id": text(record, "id"), "about": text(record, "about"), "created": text(record, "created"),
-            "version": record.get("version") if isinstance(record.get("version"), int) else 1, "editable": editable(record),
+            "version": VERSION, "editable": editable(record),
             "answerable": not answerable(record), "due": _due(record),
-            "parts": as_list(_part(record, p, its=its, words=words) for p in recs(record, "parts")), "groups": groups,
+            "parts": as_list(_part(record, p, its=its) for p in recs(record, "parts")), "groups": groups,
             "whole": as_list(x for x in whole if x["list"] != "criterion"), "whole_criteria": as_list(x for x in whole if x["list"] == "criterion"),
             "sending": its.listed("sending"), "left_out": its.listed("left_out"), "no_response": its.listed("no_response"),
             "not_criteria": its.listed("not_criteria"), "not_placed": its.listed("not_placed"),

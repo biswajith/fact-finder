@@ -42,21 +42,12 @@ def place_answer(user: str, skip: tuple[str, ...] = ()) -> Rec:
     return {"placements": [place_row(lab) for lab in labels if lab not in skip]}
 
 
-def plan_answer(user: str) -> Rec:
-    """Every item answered here in full or mentioned here gets an entry."""
-    shown = user.split("ITEMS ANSWERED HERE IN FULL")[1].split("THE BUYER'S HEADINGS")[0]
-    labels = re.findall(r"^([RG]\d+) \|", shown, re.M)
-    return {"what_it_is": "A part", "must_show": [], "items": [{"label": lab, "say": f"answer {lab}", "nothing_to_write": False} for lab in labels],
-            "risks": [], "split": {"decision": "no split", "reason": "short", "at_part_level": [], "subsections": []}}
-
-
 def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structure_answer(user),
         place: Callable[[str, int], Rec | str] = lambda user, n: place_answer(user),
-        plan: Callable[[str, int], Rec | str] = lambda user, n: plan_answer(user),
         review_all: Rec = {"same": [], "file_of": []}, repair: Callable[[str, int], Rec | str] = lambda user, n: {"calls": []}) -> Scripted:
-    """A model that answers every step well. `structure(user, n)` and `place(user, n)` and `plan(user, n)` (n counts the asks of all parts) give the answer to the n-th ask (from 1) and may be
-    replaced to give a bad one."""
-    seen = {"structure": 0, "place": 0, "plan": 0, "repair": 0}
+    """A model that answers every step well. `structure(user, n)` and `place(user, n)` give the answer to the n-th ask (from 1) and may be
+    replaced to give a bad one. It never answers a plan: the outline makes no plan call (an ask with the plan prompt fails the call)."""
+    seen = {"structure": 0, "place": 0, "repair": 0}
 
     def reply(system: str, user: str) -> str:
         if system == REPAIR:
@@ -71,9 +62,7 @@ def bot(*, structure: Callable[[str, int], Rec | str] = lambda user, n: structur
             seen["place"] += 1
             out = place(user, seen["place"])
         else:
-            assert system == PLAN
-            seen["plan"] += 1
-            out = plan(user, seen["plan"])
+            raise AssertionError("the proposal outline makes no plan call" if system == PLAN else "an unknown prompt")
         return out if isinstance(out, str) else json.dumps(out)
 
     return Scripted(completions=reply)
@@ -142,7 +131,7 @@ OPTIONS = [{"text": "Answer the management part inside the price form", "change"
 def rich_bot(*, review_all: Rec = SAME, **kw: Callable[[str, int], Rec | str]) -> Scripted:
     """A model for the richer bid: the review finds the parts that are one (`review_all`), and the agent asks one question with OPTIONS."""
     return bot(structure=kw.get("structure", lambda user, n: rich_structure(user)), place=kw.get("place", rich_place),
-               review_all=review_all, repair=kw.get("repair", asking(OPTIONS)), plan=kw.get("plan", lambda user, n: plan_answer(user)))
+               review_all=review_all, repair=kw.get("repair", asking(OPTIONS)))
 
 
 async def rich_outline(model: Scripted, tmp_path: Path) -> tuple[Ledger, View, Rec]:

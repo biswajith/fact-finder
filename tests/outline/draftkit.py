@@ -9,7 +9,7 @@ from fact_extractor.domain.records import Rec
 from fact_extractor.llm.scripted import Scripted
 from fact_extractor.outline.asking import Asker
 from fact_extractor.outline.draft import Draft
-from fact_extractor.outline.edits import apply
+from fact_extractor.outline.edits import apply, set_guidance
 from fact_extractor.outline.findings import refresh
 from fact_extractor.outline.instructions import WHAT_EDIT, instruction_finding, instruction_of, next_id
 from fact_extractor.outline.texts import REPAIR, REVIEW_ALL, REVIEW_PART
@@ -150,6 +150,13 @@ def shifted(instructions: list[Rec], **over: object) -> Draft:
     return draft(**args)
 
 
+def guided(d: Draft, finding: str, part: str, turn: int = 1) -> str:
+    """The kept `set_guidance` applied by hand, with the change entry the repair loop made for it when it was a tool."""
+    did = set_guidance(d, {"tool": "set_guidance", "finding": finding, "reason": "the customer said so", "part": part})
+    d.changes.append({"turn": turn, "tool": "set_guidance", "finding": finding, "reason": "the customer said so", "did": did, "guidance": part})
+    return did
+
+
 def instructed(d: Draft, words: str, calls: list[Rec], *, turn: int = 1) -> Rec:
     """The customer's instruction carried out as an edit does it: finding I<n> opened, the calls applied on it, then done; the
     instruction is kept with the draft. Returns it."""
@@ -157,7 +164,10 @@ def instructed(d: Draft, words: str, calls: list[Rec], *, turn: int = 1) -> Rec:
     d.findings[iid] = instruction_finding(iid, words, d, what=WHAT_EDIT)
     since = len(d.changes)
     for c in calls:
-        applied(d, {"finding": iid, "reason": "the customer said so", **c}, turn)
+        if c["tool"] == "set_guidance":  # no longer a repair tool: the kept guidance code, called as an outline stored before it was dropped did
+            guided(d, iid, c["part"], turn)
+        else:
+            applied(d, {"finding": iid, "reason": "the customer said so", **c}, turn)
     applied(d, call("done", iid, reason="as they said"), turn)
     d.instructions.append(instruction_of(d, iid, since=since, words=words, source="words", at=AT))
     return d.instructions[-1]

@@ -31,7 +31,7 @@ from .prescribed import FILE_KINDS, PART_KINDS
 from .shaping import labels_of
 
 EVIDENCE = ("buyer_words", "found_in", "customer_words")  # what a call rested on, as its change entry keeps it
-CHANGED = (*EDIT_TOOLS, "set_guidance")  # the calls that carry out an instruction of the customer
+CHANGED = EDIT_TOOLS  # the calls that carry out an instruction of the customer
 
 Tool = Callable[[Draft, Rec], str]
 
@@ -59,12 +59,10 @@ def apply(draft: Draft, call: Json, turn: int) -> tuple[str, str]:
 
 def run_tool(draft: Draft, rec: Rec) -> tuple[str, Rec]:
     """Run a checked call: (what it did, what its change entry adds): for a change on a customer finding, what it is about
-    (`named`); for set_guidance, the part, group or "whole" it guides."""
+    (`named`)."""
     tool = text(rec, "tool")
     keys = draft.keys()
     did = TOOLS[tool](draft, rec)
-    if tool == "set_guidance":
-        return did, {"guidance": rec["part"]}
     return did, {"named": named(rec, keys, draft)} if tool in EDIT_TOOLS and draft.is_customer(text(rec, "finding")) else {}
 
 
@@ -763,6 +761,7 @@ def check_question(t: str, q: Json) -> str:
 
 
 def set_guidance(draft: Draft, a: Rec) -> str:
+    # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md). It is not a repair tool (not in `TOOLS` or `draft.TOOL_FIELDS`).
     """The customer's words become guidance for the plan of a part, of every part of a group, or of every part."""
     t, fid = "set_guidance", text(a, "finding")
     if text(draft.findings[fid], "check") != "I":
@@ -787,10 +786,10 @@ def done(draft: Draft, a: Rec) -> str:
     if text(f, "check") != "I":
         raise Refuse("done: only for a finding of check I (an instruction of the customer); settle this finding with the tools, or no_change")
     mine = [text(c, "tool") for c in draft.changes if c.get("finding") == fid]
-    if not f.get("again") and not any(t in CHANGED for t in mine):
+    if not f.get("again") and not any(t in (*CHANGED, "set_guidance") for t in mine):  # set_guidance: kept for the content-outline tool
         raise Refuse(f"done: no change has been applied for {fid} yet; carry the instruction out with the tools first, or call no_change "
                      "with what stops it and what the customer could ask for instead")
-    if strs(f, "guided_before") and "set_guidance" not in mine:
+    if strs(f, "guided_before") and "set_guidance" not in mine:  # Kept for the content-outline tool; the proposal outline does not call it (docs/outline-proposal-only-spec.md).
         raise Refuse(f"done: instruction {fid} guided the plan of {'; '.join(strs(f, 'guided_before'))} on the earlier outline and guides "
                      "nothing in this one; call set_guidance on the part, group or \"whole\" of this outline it belongs to, then done; or "
                      "call no_change with the reason it no longer applies")
@@ -838,5 +837,5 @@ def read_section(draft: Draft, a: Rec) -> str:
 TOOLS: dict[str, Tool] = {
     "merge_parts": merge_parts, "move_part": move_part, "move_items": move_items, "add_place": add_place, "remove_place": remove_place,
     "set_returned_as": set_returned_as, "add_part": add_part, "remove_part": remove_part, "rename_part": rename_part, "ask_customer": ask_customer,
-    "set_guidance": set_guidance, "done": done, "no_change": no_change, "read_section": read_section,
+    "done": done, "no_change": no_change, "read_section": read_section,
 }

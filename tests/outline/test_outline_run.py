@@ -3,19 +3,21 @@ the progress lines and the counts. No real model is called."""
 
 from __future__ import annotations
 
+import json
 import re
 
 import pytest
 from outlinekit import TEAM_DUE
-from runkit import FORM_PURPOSE, LEFT_OUT, bid, bot, outline_of, place_answer, plan_answer, rich_bot, rich_outline, structure_answer
+from runkit import FORM_PURPOSE, LEFT_OUT, bid, bot, outline_of, place_answer, rich_bot, rich_outline, structure_answer
 from stepkit import small
 
-from fact_extractor.domain.records import recs, strs, sub
+from fact_extractor.domain.records import recs, strs
 from fact_extractor.outline import OutlineError
 from fact_extractor.outline.gather import LABEL
 from fact_extractor.outline.asking import step_line
-from fact_extractor.outline.run import STAGES, items_info, make_outline
-from fact_extractor.outline.texts import PLACE, PLAN, STRUCTURE
+from fact_extractor.llm.scripted import Scripted
+from fact_extractor.outline.run import STAGES, drafted_run, items_info, make_outline, plan_parts
+from fact_extractor.outline.texts import PLACE, PLAN, REPAIR, STRUCTURE
 
 FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
           "prescribed", "answers", "answered_from", "instructions", "resume", "markdown"]
@@ -30,7 +32,7 @@ def adds_up(record) -> None:
 
 async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_path):
     record = await outline_of(bot(), tmp_path)
-    assert list(record) == FIELDS and "id" not in record and record["version"] == 2 and record["instructions"] == []
+    assert list(record) == FIELDS and "id" not in record and record["version"] == 3 and record["instructions"] == []
     assert record["about"] == "the whole response" and record["model"] == "" and len(record["built_from"]) == 16
     assert [(p["key"], p["title"], p["kind"], p["proposed"], p["group"]) for p in record["parts"]] == [
         ("S1", "3 Technical", "section", False, ""), ("S2", "4 Management", "section", False, ""), ("S3", "Form P Price form", "section", False, "")]
@@ -38,9 +40,8 @@ async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_pa
     assert s1["items"] == ["R1", "R3", "R4", "R6", "R7", "G1", "G2", "G3"] and s1["criteria"] == ["C1", "C2"] and s1["also"] == []
     assert record["parts"][1]["items"] == []
     assert s1["limit"] == "" and list(s1) == ["key", "title", "kind", "proposed", "limit", "from", "group", "buyer_words", "purpose", "tables",
-                                              "returned_as", "returned_purpose", "items", "also", "criteria", "rules", "guidance", "plan",
-                                              "plan_faults"]
-    assert sub(s1, "plan")["what_it_is"] == "A part" and s1["plan_faults"] == [] and record["parts"][1]["plan"]["items"] == []
+                                              "returned_as", "returned_purpose", "items", "also", "criteria", "rules"]
+    assert not any(k in p for p in record["parts"] for k in ("plan", "plan_faults", "guidance"))  # the proposal outline plans no part
     assert [p["from"] for p in record["parts"]] == [["P1"], ["P2"], ["P3"]] and record["returned_as"] == []
     found = record["prescribed"]["found"]
     assert [q["label"] for q in found] == ["P1", "P2", "P3"] and record["prescribed"]["parts"] == 3 and "title" in found[0]
@@ -54,7 +55,7 @@ async def test_a_clean_run_gives_the_record_with_every_item_accounted_for(tmp_pa
     assert {i["where"] for i in record["items"] if i["label"] != LEFT_OUT} == {"in_parts"}
     assert record["totals"]["requirement"] == {"total": 7, "in_parts": 6, "group": 0, "whole": 0, "left_out": 1, "no_response": 0, "sending": 0, "not_criteria": 0, "not_placed": 0}
     adds_up(record)
-    assert record["calls"] == {"2-structure": 1, "3-place": 2, "4b-review": 2, "5-plan": 3} and record["questions"] == []
+    assert record["calls"] == {"2-structure": 1, "3-place": 2, "4b-review": 2} and record["questions"] == []
     assert record["repair"]["findings"] == [] and "counts" not in record["repair"]
     assert record["markdown"].startswith("# Outline for the whole response\n") and "## Left out\n- R5 (" in record["markdown"]
     assert [f["step"] for f in record["faults"]] == ["1b-find"] * 3  # the made-up bid has no document lines for the cited parts to point at
@@ -64,18 +65,25 @@ async def test_progress_lines_are_said_in_order_as_numbered_steps_each_with_what
     said: list[str] = []
     await outline_of(bot(), tmp_path, progress=said.append)
     heads = [line for line in said if line.startswith("Step ")]
-    assert heads == [step_line(k, 6, name) for k, name in enumerate(STAGES, 1)] and said[0] == "Step 1 of 6: Reading what the buyer asks for"
-    written = said[said.index(heads[4]) + 1:said.index(heads[5])]  # plans finish in any order: counted as they finish
-    assert [re.sub(r"^Written: .* \((\d) of 3\)$", r"\1", w) for w in written] == ["1", "2", "3"]
-    assert sorted(re.sub(r"^Written: (.*) \(\d of 3\)$", r"\1", w) for w in written) == ["3 Technical", "4 Management", "Form P Price form"]
-    assert said[:said.index(heads[4]) + 1] + said[said.index(heads[5]):] == [
-        "Step 1 of 6: Reading what the buyer asks for",
+    assert len(STAGES) == 5 and not any("Writing" in name or "Planning" in name for name in STAGES)  # no stage plans a part
+    assert heads == [step_line(k, 5, name) for k, name in enumerate(STAGES, 1)] and said[0] == "Step 1 of 5: Reading what the buyer asks for"
+    assert not any(line.startswith("Written:") for line in said)
+    assert said == [
+        "Step 1 of 5: Reading what the buyer asks for",
         "Found 7 requirements, 3 pass/fail conditions, 2 scoring criteria and no rules on submission and layout",
-        "Step 2 of 6: Finding the parts of the response", "The buyer sets out 3 parts of the response", "The response has 3 parts",
+        "Step 2 of 5: Finding the parts of the response", "The buyer sets out 3 parts of the response", "The response has 3 parts",
         "Part 1 of 3: 3 Technical", "Part 2 of 3: 4 Management", "Part 3 of 3: Form P Price form",
-        "Step 3 of 6: Placing each requirement in a part", "Placing 11 items in 3 parts", "Placed 10 of 11 items; 1 kept out of the parts",
-        "Step 4 of 6: Checking the outline and putting it right", "Found nothing to fix",
-        "Step 5 of 6: Writing what goes in each part", "Step 6 of 6: Putting the outline together"]
+        "Step 3 of 5: Placing each requirement in a part", "Placing 11 items in 3 parts", "Placed 10 of 11 items; 1 kept out of the parts",
+        "Step 4 of 5: Checking the outline and putting it right", "Found nothing to fix",
+        "Step 5 of 5: Putting the outline together"]
+
+
+async def test_making_an_outline_makes_no_plan_call(tmp_path):
+    model = bot()
+    events: list[dict] = []
+    record = await outline_of(model, tmp_path, build=events.append)
+    assert not any(system == PLAN for system, _ in model.asked) and not any(k.startswith("5-plan") for k in record["calls"])
+    assert not any(f["step"].startswith("5-plan") for f in record["faults"]) and not any(e["kind"] == "written" for e in events)
 
 
 def test_a_step_head_has_the_exact_form_the_page_groups_by():
@@ -123,6 +131,15 @@ async def test_an_item_the_model_does_not_answer_is_asked_again_and_counted_as_n
     adds_up(record)
 
 
+# ---- the kept planning code (for the content-outline tool; the proposal outline does not call it)
+def plan_answer(user: str) -> dict:
+    """Every item answered here in full or mentioned here gets an entry."""
+    shown = user.split("ITEMS ANSWERED HERE IN FULL")[1].split("THE BUYER'S HEADINGS")[0]
+    labels = re.findall(r"^([RG]\d+) \|", shown, re.M)
+    return {"what_it_is": "A part", "must_show": [], "items": [{"label": lab, "say": f"answer {lab}", "nothing_to_write": False} for lab in labels],
+            "risks": [], "split": {"decision": "no split", "reason": "short", "at_part_level": [], "subsections": []}}
+
+
 def _loses_r1(user):
     """A plan of the first part that leaves out the item R1."""
     ans = plan_answer(user)
@@ -139,36 +156,40 @@ def _plan_asks(model, key="S1"):
     return [u for s, u in model.asked if s == PLAN and u.split("\n")[1].startswith(f"{key} | ")]
 
 
+async def planned(tmp_path, plan):
+    """The run of an outline with every part planned by the kept code: (the planner's model, the run)."""
+    ledger, view = bid(tmp_path)
+    run = await drafted_run(bot(), ledger, view, about="the whole response")
+    model = Scripted(completions=lambda system, user: plan(user) if isinstance(plan(user), str) else json.dumps(plan(user)))
+    run.asker.client = model
+    await plan_parts(run, run.parts)
+    return model, run
+
+
 async def test_a_plan_that_loses_an_item_is_asked_again_once_and_the_second_answer_is_kept(tmp_path):
-    model = bot(plan=lambda user, n: _loses_r1(user) if _is_first_ask_of_s1(user) else plan_answer(user))
-    record = await outline_of(model, tmp_path)
+    model, run = await planned(tmp_path, lambda user: _loses_r1(user) if _is_first_ask_of_s1(user) else plan_answer(user))
     asked = _plan_asks(model)
     assert len(asked) == 2 and asked[1].startswith(asked[0]) and "YOUR EARLIER ANSWER" in asked[1]
     assert "items omitted from 'items': R1" in asked[1].split("FAULTS IN YOUR EARLIER ANSWER")[1]
-    s1 = record["parts"][0]
-    assert s1["plan_faults"] == [] and [r["label"] for r in s1["plan"]["items"]].count("R1") == 1
-    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1"]
-    assert record["calls"]["5-plan"] == 4
-    adds_up(record)
+    assert run.plans["S1"]["check"] == [] and [r["label"] for r in run.plans["S1"]["plan"]["items"]].count("R1") == 1
+    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1"]
 
 
 async def test_a_plan_that_is_still_faulty_after_the_second_ask_keeps_its_faults(tmp_path):
-    model = bot(plan=lambda user, n: _loses_r1(user) if user.split("\n")[1].startswith("S1 | ") else plan_answer(user))
-    record = await outline_of(model, tmp_path)
+    model, run = await planned(tmp_path, lambda user: _loses_r1(user) if user.split("\n")[1].startswith("S1 | ") else plan_answer(user))
     assert len(_plan_asks(model)) == 2
-    assert record["parts"][0]["plan_faults"] == ["items omitted from 'items': R1"]
-    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1",
+    assert run.plans["S1"]["check"] == ["items omitted from 'items': R1"]
+    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"] == ["first pass: items omitted from 'items': R1",
                                                                                    "items omitted from 'items': R1"]
 
 
 async def test_a_plan_with_no_answer_is_asked_again_and_a_clean_plan_is_asked_once(tmp_path):
-    model = bot(plan=lambda user, n: "not json" if _is_first_ask_of_s1(user) else plan_answer(user))
-    record = await outline_of(model, tmp_path)
-    assert len(_plan_asks(model)) == 2 and record["parts"][0]["plan_faults"] == []
+    model, run = await planned(tmp_path, lambda user: "not json" if _is_first_ask_of_s1(user) else plan_answer(user))
+    assert len(_plan_asks(model)) == 2 and run.plans["S1"]["check"] == []
     clean = _plan_asks(model, "S2")
     assert len(clean) == 1 and "YOUR EARLIER ANSWER" not in clean[0]
     assert "(empty)" not in _plan_asks(model)[1] and "not json" in _plan_asks(model)[1]
-    assert [f["fault"] for f in record["faults"] if f["step"] == "5-plan-S1"][1:] == ["first pass: the call gave nothing usable"]
+    assert [f["fault"] for f in run.asker.faults if f["step"] == "5-plan-S1"][1:] == ["first pass: the call gave nothing usable"]
 
 
 async def test_an_internal_fact_in_a_prompt_stops_the_run_before_any_call(tmp_path):
@@ -244,16 +265,11 @@ async def test_a_richer_outline_has_a_form_with_what_it_is_for_and_its_rows_a_me
     placing = [u for s, u in model.asked if s == PLACE][0]
     assert ("S3 | Form P Price form | form | limit: none | for: " + FORM_PURPOSE + " | the buyer's words: Form P Price form Complete Form P with a price for every line item of the service.\n"
             "  rows of its form (T1, 3 rows):\n    Item | Unit price | Quantity\n") in placing
-    plans = {u.split("\n")[1][:2]: u for s, u in model.asked if s == PLAN}
-    assert "WHAT IT IS FOR: " + FORM_PURPOSE + "\n" in plans["S3"] and "ROWS OF ITS FORM (T1, 3 rows):\n  Item | Unit price | Quantity" in plans["S3"]
-    whole = "SCORED ACROSS THE WHOLE RESPONSE (label | text; for context, cite them in must_show only)\nC2 | The whole response is scored"
-    assert all(whole in u for u in plans.values()) and "SCORED UNDER (label | text)\nC1 | The technical" in plans["S1"]
-    assert ("ALSO MENTIONED HERE (label | kind | the heading it comes from | text | answered in full at)\n"
-            "R1 | requirement | heading not known | Report positions | S1 3 Technical\n") in plans["S2"]
     assert record["due"] == {"value": TEAM_DUE, "source": "team", "doc": "", "fact_id": "", "set_on": ledger.log()[-1]["at"][:10]}
     md = record["markdown"]
     assert f"Due: {TEAM_DUE} (set by the team on {record['due']['set_on']})" in md and "What it is for: " + FORM_PURPOSE + "." in md
-    assert "Also mention (answered in full elsewhere):\n- R1: answer R1 (answered in full at S1 3 Technical)" in md
+    assert "Also mentioned here (answered in full elsewhere):\n- R1 (answered in full at S1 3 Technical)" in md
+    assert "Must show" not in md and "Answered here:" in md
     assert "## Scored across the whole response\n- C2 (The whole response is scored for clarity and brevity (10 points))" in md
 
 
@@ -263,13 +279,24 @@ def test_each_item_is_shown_with_its_twin():
                           "hint": "Technical; the whole proposal", "twin": ""}
 
 
-async def test_the_record_keeps_the_instructions_it_was_made_with_and_each_part_the_guidance_the_agent_set_again(tmp_path):
+async def test_an_instruction_stored_as_guidance_is_not_applied_when_the_outline_is_made_again_and_is_kept(tmp_path):
     given = [{"id": "I1", "source": "words", "words": "lead with the price", "at": "", "state": "applied", "reason": "", "did": [],
-              "guidance": ["whole"], "withdrawn_at": ""}]
-    again = [{"tool": "set_guidance", "finding": "I1", "reason": "as they said", "part": "whole"}, {"tool": "done", "finding": "I1", "reason": "set"}]
-    model = bot(repair=lambda user, n: {"calls": again})
+              "guidance": ["whole"], "guided": ["the whole response"], "withdrawn_at": ""}]
+    model = bot()
     ledger, view = bid(tmp_path)
     record = await make_outline(model, ledger, view, about="the whole response", instructions=given)
-    assert [p["guidance"] for p in record["parts"]] == [["I1"], ["I1"], ["I1"]] and record["instructions"][0]["state"] == "applied"
-    assert all("THE CUSTOMER'S INSTRUCTIONS FOR THIS PART (id | their words)\nI1 | lead with the price\n" in u for s, u in model.asked if s == PLAN)
+    (i1,) = record["instructions"]
+    assert (i1["id"], i1["words"], i1["state"], i1["reason"]) == ("I1", "lead with the price", "not applied", "this belongs to the content outline")
+    assert not any(k in p for p in record["parts"] for k in ("guidance", "plan", "plan_faults"))
+    assert all("I1" not in u for s, u in model.asked if s == REPAIR) and "set_guidance" not in REPAIR
+    assert "- I1: \"lead with the price\": not applied: this belongs to the content outline" in record["markdown"]
     assert given[0]["state"] == "applied" and record["instructions"] is not given
+
+
+async def test_an_instruction_that_changed_the_outline_is_applied_again_even_when_it_also_guided(tmp_path):
+    given = [{"id": "I1", "source": "words", "words": "put R1 in the management part and lead it with the price", "at": "", "state": "applied",
+              "reason": "", "did": ["Moved R1"], "guidance": ["S2"], "guided": ["S2 (4 Management)"], "withdrawn_at": ""}]
+    model = bot(repair=lambda user, n: {"calls": [{"tool": "done", "finding": "I1", "reason": "it already holds"}] if "I1 | I |" in user else {"calls": []}})
+    ledger, view = bid(tmp_path)
+    record = await make_outline(model, ledger, view, about="the whole response", instructions=given)
+    assert record["instructions"][0]["state"] == "applied" and any("I1 | I |" in u for s, u in model.asked if s == REPAIR)

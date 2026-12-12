@@ -12,7 +12,7 @@ from outlinekit import make_bid, make_rich_bid
 from runkit import SAME, bot, carrying_out, place_answer, plain_bot, plain_outline, rich_bot
 
 from fact_extractor.domain.records import Rec
-from fact_extractor.outline import OutlineError, Watch, edit_outline, make_outline, page_record
+from fact_extractor.outline import OutlineError, Watch, edit_outline, make_outline
 from fact_extractor.outline.asking import Asker
 from fact_extractor.outline.building import in_words
 from fact_extractor.outline.gather import gather, internal_guard
@@ -53,10 +53,9 @@ def without_time(record: Rec) -> Rec:
     return {k: v for k, v in record.items() if k != "created"}
 
 
-async def test_a_full_run_shows_what_it_read_the_parts_the_items_each_fix_and_each_written_part_in_order(tmp_path):
+async def test_a_full_run_shows_what_it_read_the_parts_the_items_each_fix_in_order(tmp_path):
     record, events, told = await built(tmp_path, rich_bot(review_all=SAME, repair=merging))
-    assert kinds(events) == ["read", "prescribed", "parts", "items", "items", "finding", "parts", "items", "finding", "finding",
-                             "written", "written"]
+    assert kinds(events) == ["read", "prescribed", "parts", "items", "items", "finding", "parts", "items", "finding", "finding"]
     read, prescribed, parts = events[:3]
     assert read == {"kind": "read", "counts": {"requirements": 7, "gates": 3, "criteria": 2, "rules": 0}}
     assert prescribed == {"kind": "prescribed", "titles": ["3 Technical", "4 Management", "Form P Price form"]}
@@ -79,8 +78,7 @@ async def test_a_full_run_shows_what_it_read_the_parts_the_items_each_fix_and_ea
     assert (did["id"], did["state"], did["did"]) == (opened["id"], "open", [line])
     assert (fixed["id"], fixed["state"], fixed["did"]) == (opened["id"], "fixed", [line])
     assert ("say", line) in told and told.index(("say", line)) < told.index(("show", merged))  # said as it is made, then shown
-    page = {p["key"]: p["plan"] for p in page_record({"id": "o_0123456789", **record}, closed={}, links=[])["parts"]}
-    assert {e["part"]: e["plan"] for e in events[10:]} == page and set(page) == {"S1", "S3"}  # the plan in the page's shape
+    assert "written" not in kinds(events)  # no part is planned
 
 
 async def test_an_item_left_unplaced_after_both_asks_is_shown_as_not_placed_once_every_batch_is_in(tmp_path):
@@ -143,19 +141,18 @@ def test_part_keys_read_as_titles_and_item_labels_stay():
 
 
 # ---- the shorter runs
-async def test_an_edit_opens_with_the_outline_as_it_stood_then_shows_its_instruction_its_fixes_and_the_parts_written_again(tmp_path):
+async def test_an_edit_opens_with_the_outline_as_it_stood_then_shows_its_instruction_and_its_fixes(tmp_path):
     ledger, view, record = await plain_outline(tmp_path)
     events: list[Rec] = []
     move = [[{"tool": "move_items", "labels": ["R3"], "from": "S1", "to": "S3"}], [{"tool": "done"}]]
     model = plain_bot(repair=carrying_out(move))
     got = await edit_outline(model, ledger, view, record=record, words="answer R3 in the price form", watch=Watch(build=events.append))
     assert got.record is not None
-    assert kinds(events)[:3] == ["parts", "items", "finding"] and kinds(events)[-2:] == ["written", "written"]
+    assert kinds(events)[:3] == ["parts", "items", "finding"] and "written" not in kinds(events)
     assert [p["key"] for p in events[0]["parts"]] == ["S1", "S2", "S3"]
     assert {x["label"] for x in events[1]["items"]} == set(record["repair"]["after"]["placements"])  # the whole draft, once
     moved = next(e for e in events if e["kind"] == "items" and e is not events[1])
     assert [(x["label"], x["main"]) for x in moved["items"]] == [("R3", "S3")]
     findings = [e for e in events if e["kind"] == "finding"]
     assert {f["id"] for f in findings} == {"I1"} and findings[-1]["state"] == "fixed" and len(findings[-1]["did"]) == 2
-    assert sorted(e["part"] for e in events if e["kind"] == "written") == ["S1", "S3"]
 

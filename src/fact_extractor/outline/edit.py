@@ -3,8 +3,8 @@
 The outline is not made again. The draft is rebuilt from the record as the repair left it (`resume.draft_of`) and the customer's
 words become an open finding of check I (`instructions.instruction_finding`). The repair agent carries it out with the checked tools
 and ends with `done`, or says with `no_change` what stops it. Code keeps their words as an instruction, with what the changes did
-(`instructions.instruction_of`): the words are handed back to the agent when the outline is made again. Only the parts whose plan
-input changed are planned again, and a new record is made (`run.record_of`). When nothing could be done, nothing is made
+(`instructions.instruction_of`): the words are handed back to the agent when the outline is made again. No part is planned (the outline
+is the proposal outline only), and a new record is made (`run.record_of`). When nothing could be done, nothing is made
 (`Edited.record` is None) and the reason is returned.
 
 An instruction is "applied" only when the agent ended it with `done`. When it changed something and then ended with `no_change`
@@ -13,8 +13,7 @@ An instruction is "applied" only when the agent ended it with `done`. When it ch
 with the tools it has not tried (`second_go`), and what it does then is taken; one that still ends so is marked `unbacked`.
 
 A withdrawal calls no repair: the instruction is no longer applied again, but what it changed stays in this outline (the
-coordinator's choice, not yet confirmed by the owner: DECISIONS 9.49). Its guidance stops at once: the parts it guided are planned
-again.
+coordinator's choice, not yet confirmed by the owner: DECISIONS 9.49).
 
 The customer's words go to the outline's model as theirs; words that quote one of our own facts (a call, deal notes) are refused
 before anything is asked (`check_quoted`). Refusals are strict and precise (`OutlineError`); nothing is stored here.
@@ -205,7 +204,7 @@ def edited_of(d: Draft, iid: str, *, since: tuple[int, int], words: str) -> Rec:
 async def withdraw_instruction(client: CompletionClient, ledger: Ledger, view: View, *, record: Rec, instruction: str,
                                watch: Watch = Watch(), closed: Mapping[str, Rec] | None = None) -> Edited:
     """The outline with one of the customer's instructions withdrawn (`Edited`): it is not applied again when the outline is made
-    again, and the parts it guided are planned again without it; what it changed stays. No
+    again; what it changed stays. No
     repair call is made. A new record is always made: the instructions changed.
 
     OutlineError when the request cannot be one (`check_edit`) or the bid changed since the outline was made. Nothing is stored here."""

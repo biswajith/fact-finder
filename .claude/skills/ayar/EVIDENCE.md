@@ -192,7 +192,7 @@ ls "$OL"/o_??????????.json >/dev/null 2>&1 && jq -c '{id, created, version, abou
 O=$(ls "$OL"/o_??????????.json 2>/dev/null | head -1 || true)     # put the outline's own file here: the latest is the one with the latest `created`
 [ -n "$O" ] && jq -r -s 'max_by(.created) | .id' "$OL"/o_??????????.json                                                       # the bid's latest outline
 [ -n "$O" ] && jq '{id, version, created, model, about, built_from, answered_from, due, prescribed: {answer: .prescribed.answer, parts: .prescribed.parts, problems: .prescribed.problems}, totals}' "$O"
-[ -n "$O" ] && jq -c '.parts[] | {key, title, buyer_title, kind, proposed, from, group, items: (.items | length), also: (.also | length), returned_as, guidance, split: .plan.split.decision, subsections: (.plan.split.subsections | length), plan_faults}' "$O"
+[ -n "$O" ] && jq -c '.parts[] | {key, title, buyer_title, kind, proposed, from, group, items: (.items | length), also: (.also | length), returned_as, criteria: (.criteria | length)}' "$O"
 LABEL=R12
 [ -n "$O" ] && jq -c --arg l "$LABEL" '.items[] | select(.label == $l) | {label, list, text: .text[:100], heading, main, places, where, status, reason, same_as, fact_ids}' "$O"
 [ -n "$O" ] && jq -c --arg l "$LABEL" '{before: .repair.before.placements[$l], after: .repair.after.placements[$l]}' "$O"      # where the first draft put it, and where the check left it
@@ -219,9 +219,9 @@ true
   asked, left or not settled. Each change has the `finding` it was made for, so the whole story of an item is: its
   `repair.before` placement, the `changes` and `refusals` that name it, then its `repair.after` placement.
 - `markdown` is the text the customer downloads as `outline.md` (the open conflicts are added to it when it is served).
-  An instruction's `guidance` names the part, group or "whole" its words guide; the part's `guidance` lists the instruction IDs.
-- A part's `plan` may be null or hold `plan_faults`: the plan step asked twice and what is still wrong stays there. The
-  record also keeps the faults of every other step in `faults` (`step`, `fault`; "first pass: ..." is what was wrong the first
+  An instruction of an outline made before 2026-12-11 may have `guidance` (the part, group or "whole" its words guided); a
+  version-3 outline has none, and its parts have no `plan`, `plan_faults` or `guidance` (the outline plans no part, D 9.57).
+  A record of version 1 or 2 may still hold them: ignore them. The record also keeps the faults of every other step in `faults` (`step`, `fault`; "first pass: ..." is what was wrong the first
   time and was then put right) and the number of calls by step in `calls`.
 - `built_from` is a fingerprint of the bid's items, their places, the buyer's parts and the due date. **Whether the outline is out of
   date is not on disk**: it is worked out when it is read (`src/fact_extractor/outline/gather.py:259` `def changed_since`). Ask a

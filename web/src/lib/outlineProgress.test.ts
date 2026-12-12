@@ -7,8 +7,8 @@ describe('outlineProgress', () => {
     'Reading the bid: 230 items to place',
     'Step 2 of 4: Finding the parts of the response',
     'Part 1 of 3: Cover letter',
-    'Step 3 of 4: Writing what goes in each part',
-    'Written: Pricing (1 of 3)',
+    'Step 3 of 4: Placing each requirement in a part',
+    'Placed 10 of 11 items',
   ];
 
   it('puts each line under the step whose head came before it', () => {
@@ -16,9 +16,9 @@ describe('outlineProgress', () => {
     expect(p.steps.map((s) => [s.k, s.n, s.name])).toEqual([
       [1, 4, 'Reading what the buyer asks for'],
       [2, 4, 'Finding the parts of the response'],
-      [3, 4, 'Writing what goes in each part'],
+      [3, 4, 'Placing each requirement in a part'],
     ]);
-    expect(p.steps.map((s) => s.lines)).toEqual([['Reading the bid: 230 items to place'], ['Part 1 of 3: Cover letter'], ['Written: Pricing (1 of 3)']]);
+    expect(p.steps.map((s) => s.lines)).toEqual([['Reading the bid: 230 items to place'], ['Part 1 of 3: Cover letter'], ['Placed 10 of 11 items']]);
     expect(p.before).toEqual({ lines: [] });
   });
 

@@ -13,6 +13,8 @@ from fact_extractor.outline import (Answer, OutlineError, answer_question, check
                                     Watch, withdraw_instruction)
 from fact_extractor.outline.edits import CHANGED
 from fact_extractor.outline.planning import GUIDANCE_HEAD
+from fact_extractor.outline.resume import plan_changed
+from fact_extractor.outline.run import drafted_run
 from fact_extractor.outline.texts import PLAN, REPAIR
 
 WORDS = "answer R3 in the price form, and fold the management part into the technical part"
@@ -21,18 +23,13 @@ MOVE_AND_MERGE = [[{"tool": "move_items", "labels": ["R3"], "from": "S1", "to": 
 DID = [f'Moved 1 item(s) (R3) from S1 (3 Technical) to S3 (Form P Price form) (the customer\'s words: "{WORDS[:80]}")',
        "Merged S2 into S1 (3 Technical); 1 item(s) now placed at S1"]
 GUIDE = "in the management part, lead with the monthly report"
-GUIDE_S2 = [[{"tool": "set_guidance", "part": "S2"}, {"tool": "done"}]]
+GUIDE_S2 = [[{"tool": "set_guidance", "part": "S2"}], [{"tool": "no_change", "reason": "how to write a section is the content outline's"}]]
 UNBACKED = {"unbacked": True, "untried": [*CHANGED]}  # an edit that ended not applied with no tool refusing it, and tried no tool
 ON_A_CALL = "A requirement the buyer said on a call"  # the text of a fact from a call (level 2) of the richer bid
 
 
 def asked_of(model: Scripted, system: str) -> list[str]:
     return [u for s, u in model.asked if s == system]
-
-
-def planned(model: Scripted) -> list[str]:
-    """The keys of the parts planned, in the order asked."""
-    return [u.split("\n")[1].split(" | ")[0] for u in asked_of(model, PLAN)]
 
 
 async def edited(tmp_path, words: str, turns: list[list[Rec]], *, record: Rec | None = None, progress=None):
@@ -45,23 +42,22 @@ async def edited(tmp_path, words: str, turns: list[list[Rec]], *, record: Rec | 
 
 
 # ---- a change in words
-async def test_an_edit_in_words_keeps_the_instruction_and_plans_only_the_changed_parts(tmp_path):
+async def test_an_edit_in_words_keeps_the_instruction_and_plans_no_part(tmp_path):
     said: list[str] = []
     _, _, old, got, model = await edited(tmp_path, WORDS, MOVE_AND_MERGE, progress=said.append)
     new = got.record
     assert new is not None and "id" not in new and new["answered_from"] == "o_0123456789" and new["built_from"] == old["built_from"]
-    assert len(asked_of(model, REPAIR)) == 2 and sorted(planned(model)) == ["S1", "S3"]  # S2 is gone; nothing else changed
-    assert said[:6] + said[-1:] == [  # each change said as it is made, with the parts' titles for their keys
+    assert len(asked_of(model, REPAIR)) == 2 and asked_of(model, PLAN) == []  # no part is planned
+    assert said == [  # each change said as it is made, with the parts' titles for their keys
         "Changing the outline (turn 1 of 6)",
         f'Moved 1 item(s) (R3) from 3 Technical to Form P Price form (the customer\'s words: "{WORDS[:80]}")',
         "Merged 4 Management into 3 Technical; 1 item(s) now placed at 3 Technical", "Changing the outline (turn 2 of 6)",
-        "Carried out the customer's instruction I1: the customer said so", "Writing the parts that changed", "Putting the outline together"]
-    assert sorted(w.split(" (")[0] for w in said[6:-1]) == ["Written: 3 Technical", "Written: Form P Price form"]
-    assert [w.split(" (")[1] for w in said[6:-1]] == ["1 of 2)", "2 of 2)"]  # counted in the order the plans finish
+        "Carried out the customer's instruction I1: the customer said so", "Putting the outline together"]
     assert [(p["key"], p["items"]) for p in new["parts"]] == [("S1", ["R1", "R4", "R6", "R7", "G1", "G2", "G3"]), ("S3", ["R3"])]
     (instr,) = new["instructions"]
     assert instr == {"id": "I1", "source": "words", "words": WORDS, "at": instr["at"], "state": "applied", "reason": "", "did": DID,
                      "guidance": [], "guided": [], "withdrawn_at": ""} and instr["at"][:4] == "2026"
+    assert not any(k in p for p in new["parts"] for k in ("plan", "plan_faults", "guidance")) and new["version"] == 3
     assert got.edited == {"instruction": "I1", "words": WORDS, "state": "applied", "did": DID, "refused": [], "why_not": "",
                           "also_changed": [], "changed": True}
     assert new["calls"]["8-edit"] == 2 and next(f for f in new["repair"]["findings"] if f["id"] == "I1")["state"] == "fixed"
@@ -77,26 +73,34 @@ async def test_the_agent_is_shown_the_instruction_and_every_item(tmp_path):
     assert "ALL ITEMS (label | every place it sits now | the heading it comes from | text)\n" in first
 
 
-async def test_a_part_that_only_mentions_an_item_whose_main_place_moved_is_planned_again(tmp_path):
+async def test_a_part_that_only_mentions_an_item_whose_main_place_moved_is_not_planned_again(tmp_path):
     _, _, old, got, model = await edited(tmp_path, "answer R1 in full in the price form", [
         [{"tool": "move_items", "labels": ["R1"], "from": "S1", "to": "S3"}], [{"tool": "done"}]])
     new = got.record
     assert [(p["key"], p["also"]) for p in new["parts"]] == [("S1", []), ("S2", ["R1"]), ("S3", [])] == [
         (p["key"], [] if p["key"] == "S1" else p["also"]) for p in old["parts"]]
-    assert sorted(planned(model)) == ["S1", "S2", "S3"]  # S2's mention now points to S3
-    assert "R1 | requirement | heading not known | Report positions | S3 Form P Price form" in asked_of(model, PLAN)[planned(model).index("S2")]
+    assert asked_of(model, PLAN) == []
 
 
-async def test_guidance_is_kept_with_the_part_and_shown_to_its_plan_only(tmp_path):
+async def test_a_writing_instruction_is_not_stored_as_guidance_and_changes_nothing(tmp_path):
     _, _, _, got, model = await edited(tmp_path, GUIDE, GUIDE_S2)
-    new = got.record
-    assert planned(model) == ["S2"] and [p["guidance"] for p in new["parts"]] == [[], ["I1"], []]
-    (instr,) = new["instructions"]
-    assert (instr["guidance"], instr["did"]) == (["S2"], [])  # guidance changes nothing in the outline itself
-    assert got.edited["did"] == ["S2 (4 Management) will follow the customer's instruction I1 when its plan is written"]
-    plan_in = asked_of(model, PLAN)[0]
-    assert f"THE BUYER'S WORDS FOR IT: 4. Management Explain how the service is run, staffed and reported on each month.\n{GUIDANCE_HEAD}\nI1 | {GUIDE}\n" in plan_in
-    assert '### S2 4 Management (section)\n' in new["markdown"] and f'Your instructions for it: "{GUIDE}" (I1)\n' in new["markdown"]
+    assert got.record is None and asked_of(model, PLAN) == []  # nothing is stored, no part is planned
+    assert got.edited["state"] == "not applied" and got.edited["did"] == [] and got.edited["changed"] is False
+    assert got.edited["refused"][0].startswith("'set_guidance' is not a tool. The tools are: ") and "set_guidance," not in got.edited["refused"][0].split("are: ")[1]
+    assert "set_guidance" not in REPAIR
+
+
+async def test_a_stored_plan_is_kept_when_what_it_was_written_from_is_the_same_by_the_kept_planning_code(tmp_path):
+    """`resume.plan_changed` is kept for the content-outline tool: a part keeps its plan unless its input changed."""
+    ledger, view, record = await plain_outline(tmp_path)
+    plan = {"what_it_is": "A part", "must_show": [], "items": [], "risks": [], "split": {"decision": "no split", "reason": "", "at_part_level": [], "subsections": []}}
+    stored = {**record, "parts": [{**p, "plan": plan, "plan_faults": [], "guidance": []} for p in record["parts"]]}
+    stored["parts"][1]["title"] = "an earlier title"
+    run = await drafted_run(plain_bot(), ledger, view, about="the whole response")
+    run.asker.client = Scripted(completions=lambda system, user: "not json")
+    await plan_changed(run, stored)
+    assert run.plans["S1"]["plan"] == plan and run.plans["S3"]["plan"] == plan
+    assert [u.split("\n")[1].split(" | ")[0] for s, u in run.asker.client.asked if s == PLAN] == ["S2", "S2"]  # the changed part, asked again once
 
 
 async def test_an_instruction_the_agent_cannot_carry_out_stores_nothing_and_says_why(tmp_path):
@@ -178,14 +182,6 @@ async def test_a_partly_done_instruction_keeps_its_change_and_says_what_was_not_
                           "also_changed": [], "changed": True, "unbacked": True, "untried": [t for t in CHANGED if t != "move_items"]}
 
 
-async def test_guidance_set_before_the_agent_stops_is_kept_and_followed(tmp_path):
-    why = "the monthly report is not in the buyer's documents, so nothing else can be moved for it"
-    _, _, _, got, model = await edited(tmp_path, GUIDE, [[{"tool": "set_guidance", "part": "S2"}], [{"tool": "no_change", "reason": why}]])
-    new = got.record
-    assert (new["instructions"][0]["state"], new["instructions"][0]["reason"]) == ("not applied", why)
-    assert planned(model) == ["S2"] and [p["guidance"] for p in new["parts"]] == [[], ["I1"], []]
-
-
 async def test_a_question_asked_instead_of_carrying_out_the_instruction_is_refused_saying_so(tmp_path):
     ledger, view, record = await plain_outline(tmp_path)
     ask = {"tool": "ask_customer", "question": "Should R3 be answered in the price form or in the technical part?",
@@ -245,17 +241,6 @@ async def test_a_stale_bid_or_words_that_quote_our_own_notes_are_refused_before_
 
 
 # ---- withdrawing
-async def test_withdrawn_guidance_stops_at_once_and_only_the_part_it_guided_is_planned_again(tmp_path):
-    ledger, view, _, got, _ = await edited(tmp_path, GUIDE, GUIDE_S2)
-    model = plain_bot()
-    out = await withdraw_instruction(model, ledger, view, record={"id": "o_aaaaaaaaaa", **got.record}, instruction="I1")
-    assert asked_of(model, REPAIR) == [] and planned(model) == ["S2"] and GUIDANCE_HEAD not in asked_of(model, PLAN)[0]
-    assert out.edited == {"withdrawn": "I1", "words": GUIDE, "stays": []}
-    (instr,) = out.record["instructions"]
-    assert instr["state"] == "withdrawn" and instr["withdrawn_at"][:4] == "2026" and [p["guidance"] for p in out.record["parts"]] == [[], [], []]
-    assert out.record["answered_from"] == "o_aaaaaaaaaa" and f'- I1: "{GUIDE}": withdrawn on {instr["withdrawn_at"][:10]}\n' in out.record["markdown"]
-
-
 async def test_a_withdrawn_change_stays_in_the_outline_and_no_model_is_called(tmp_path):
     ledger, view, _, got, _ = await edited(tmp_path, WORDS, MOVE_AND_MERGE)
     model = plain_bot()

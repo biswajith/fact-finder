@@ -95,10 +95,10 @@ async def test_the_customer_sees_each_step_while_the_outline_is_made(tmp_path):
     ctx.progress = lines.append
     await use(ctx, "outline")
     assert [line for line in lines if line.startswith("Step ")] == [
-        "Step 1 of 6: Reading what the buyer asks for", "Step 2 of 6: Finding the parts of the response", "Step 3 of 6: Placing each requirement in a part",
-        "Step 4 of 6: Checking the outline and putting it right", "Step 5 of 6: Writing what goes in each part", "Step 6 of 6: Putting the outline together"]
+        "Step 1 of 5: Reading what the buyer asks for", "Step 2 of 5: Finding the parts of the response", "Step 3 of 5: Placing each requirement in a part",
+        "Step 4 of 5: Checking the outline and putting it right", "Step 5 of 5: Putting the outline together"]
     assert [line for line in lines if line.startswith("Part ")] == ["Part 1 of 3: 3 Technical", "Part 2 of 3: 4 Management", "Part 3 of 3: Form P Price form"]
-    assert "Placed 10 of 11 items; 1 kept out of the parts" in lines and len([line for line in lines if line.startswith("Written: ")]) == 3
+    assert "Placed 10 of 11 items; 1 kept out of the parts" in lines and not any(line.startswith("Written: ") or "Writing" in line for line in lines)
 
 
 async def test_progress_events_come_before_the_tool_event_in_a_turn(tmp_path):
@@ -107,7 +107,7 @@ async def test_progress_events_come_before_the_tool_event_in_a_turn(tmp_path):
     kinds = types(events)
     n = kinds.index("tool")
     assert n > 6 and set(kinds[:n]) == {"progress", "outline_build"} and events[0]["name"] == "outline"
-    assert events[0]["text"] == "Step 1 of 6: Reading what the buyer asks for"
+    assert events[0]["text"] == "Step 1 of 5: Reading what the buyer asks for"
     assert events[n]["ok"] is True and events[n]["label"] == "Made the outline"
 
 
@@ -117,14 +117,11 @@ async def test_the_outline_as_it_is_built_streams_in_order_with_the_lines_and_is
     told = events[:types(events).index("tool")]
     assert {e["name"] for e in told} == {"outline"} and {e["type"] for e in told} == {"progress", "outline_build"}
     built = [e["event"]["kind"] for e in told if e["type"] == "outline_build"]
-    assert built[:3] == ["read", "prescribed", "parts"] and built[-3:] == ["written"] * 3 and "items" in built
+    assert built[:3] == ["read", "prescribed", "parts"] and "written" not in built and "items" in built
     said = [e["text"] if e["type"] == "progress" else e["event"]["kind"] for e in told]
     assert said[1:3] == ["Found 7 requirements, 3 pass/fail conditions, 2 scoring criteria and no rules on submission and layout", "read"]
     assert said[said.index("The buyer sets out 3 parts of the response") + 1] == "prescribed"
     assert said.index("parts") == said.index("Part 3 of 3: Form P Price form") + 1
-    for i, line in enumerate(said):  # each part is shown written just before it is said written
-        if line.startswith("Written: "):
-            assert said[i - 1] == "written"
     assert "outline_build" not in json.dumps(events[-1]["message"]) and '"kind": "read"' not in json.dumps(events[-1]["message"])
 
 
@@ -221,7 +218,7 @@ async def test_get_outline_with_a_part_gives_that_part_in_full(tmp_path):
     ledger, ctx, got = await made(tmp_path)
     part = await use(ctx, "get_outline", part="S1")
     assert part["outline_id"] == got["outline_id"] and (part["key"], part["title"], part["kind"], part["group"]) == ("S1", "3 Technical", "section", "")
-    assert part["plan"]["what_it_is"] == "A part" and part["plan_faults"] == [] and part["rules"] == [] and part["returned_as"] == []
+    assert not any(k in part for k in ("plan", "plan_faults", "guidance")) and part["rules"] == [] and part["returned_as"] == []
     assert [i["label"] for i in part["items"]] == ["R1", "R3", "R4", "R6", "R7", "C1", "C2", "G1", "G2", "G3"]  # in full, then scored here
     assert (part["also"], part["criteria"]) == ([], ["C1", "C2"])
     r1, g1 = part["items"][0], part["items"][7]

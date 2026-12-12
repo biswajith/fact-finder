@@ -29,7 +29,8 @@ from .building import show_findings, show_fix
 from .draft import FINDING_LINES, REPAIR_TURNS, Draft, cell, fid
 from .edits import apply, option_fault
 from .findings import add_model_findings, open_findings, refresh
-from .instructions import WHAT_AGAIN, finding_words, guided_before, instruction_finding, leave_for_customer, settle_again, standing
+from .instructions import (WHAT_AGAIN, finding_words, instruction_finding, leave_for_content_outline, leave_for_customer, settle_again, standing,
+                           writing_only)
 from .gather import one_line
 from .shaping import labels_of, rows_lines
 from .texts import P_REPAIR, P_REVIEW, REPAIR, REVIEW_ALL, REVIEW_PART
@@ -93,9 +94,8 @@ def words_lines(op: list[Rec]) -> list[str]:
     for f in op:
         a = sub(f, "answer")
         if f.get("check") == "I" and "earlier" in f:
-            guided = f"; the plan it guided then: {cell('; '.join(strs(f, 'guided_before')))}" if strs(f, "guided_before") else ""
             L.append(f"{f['id']} | an instruction to change the outline, given on an earlier outline (what it did then, in that outline's "
-                     f"keys: {cell('; '.join(strs(f, 'earlier')) or 'nothing')}{guided}) | {cell(finding_words(f))}")
+                     f"keys: {cell('; '.join(strs(f, 'earlier')) or 'nothing')}) | {cell(finding_words(f))}")
         elif f.get("check") == "I":
             L.append(f"{f['id']} | an instruction to change the outline | {cell(finding_words(f))}")
         elif a:
@@ -399,9 +399,12 @@ async def apply_again(asker: Asker, draft: Draft) -> int:
     state follows from how the finding ended. Returns the turns used."""
     turns = 0
     for instr in standing(draft.instructions):
+        if writing_only(instr):  # how to write a section: the content outline's, kept and not applied
+            leave_for_content_outline(instr)
+            continue
         iid = text(instr, "id")
         draft.findings[iid] = {**instruction_finding(iid, text(instr, "words"), draft, what=WHAT_AGAIN), "again": True,
-                               "earlier": as_list(strs(instr, "did")), "guided_before": as_list(guided_before(instr))}
+                               "earlier": as_list(strs(instr, "did"))}
         since = len(draft.changes)
         turns += await repair_turns(asker, draft, step=f"4b-again-{iid}", saying=f"Applying your instruction {iid} again")
         settle_again(draft, instr, since=since)

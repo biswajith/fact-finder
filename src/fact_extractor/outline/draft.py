@@ -37,7 +37,6 @@ TOOL_FIELDS: dict[str, tuple[tuple[str, ...], tuple[str, ...]]] = {  # tool -> (
     "remove_part": (("part",), ("items_to",)),
     "rename_part": (("part", "title"), ()),
     "ask_customer": (("question", "found", "buyer_words", "why_open", "options"), ()),
-    "set_guidance": (("part",), ()),
     "done": ((), ()),
     "no_change": ((), ()),
     "read_section": (("heading",), ()),

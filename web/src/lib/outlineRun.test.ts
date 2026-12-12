@@ -10,7 +10,7 @@ const part = (key: string, state: LivePart['state'], items: number, subs = 0): L
   plan: subs ? { split: { subsections: Array.from({ length: subs }, () => ({})) } } : null,
 } as unknown as LivePart);
 
-const heads = ['Step 1 of 6: Reading the documents', 'Step 2 of 6: Finding the parts', 'Step 3 of 6: Placing each line', 'Step 4 of 6: Checking the outline', 'Step 5 of 6: Writing each part', 'Step 6 of 6: Putting the outline together'];
+const heads = ['Step 1 of 5: Reading the documents', 'Step 2 of 5: Finding the parts', 'Step 3 of 5: Placing each line', 'Step 4 of 5: Checking the outline', 'Step 5 of 5: Putting the outline together'];
 
 describe('laneOf', () => {
   it('puts an open check in Found, or in Fixing once its latest beat says so', () => {
@@ -31,23 +31,23 @@ describe('stepTrack', () => {
   const state = (t: ReturnType<typeof stepTrack>) => t.steps.map((s) => `${s.name}:${s.state}`);
   it('ticks the steps before the current one, rings the current one with one line under it, and leaves the rest ahead', () => {
     const t = stepTrack(outlineProgress([...heads.slice(0, 3), 'Placing 12 items in 4 parts']), true, false);
-    expect(state(t)).toEqual(['Read:done', 'Find parts:done', 'Place items:current', 'Check:ahead', 'Plan:ahead']);
+    expect(state(t)).toEqual(['Read:done', 'Find parts:done', 'Place items:current', 'Check:ahead', 'Put together:ahead']);
     expect(t.steps.map((s) => s.line)).toEqual(['', '', 'Placing 12 items in 4 parts', '', '']);
   });
-  it('shows the step name as the line when the step has said nothing yet, and Plan as the last step while the outline is put together', () => {
+  it('shows the step name as the line when the step has said nothing yet, and Put together as the last step while the outline is put together', () => {
     expect(stepTrack(outlineProgress(heads.slice(0, 2)), true, false).steps[1].line).toBe('Finding the parts');
-    expect(state(stepTrack(outlineProgress(heads), true, false))).toEqual(['Read:done', 'Find parts:done', 'Place items:done', 'Check:done', 'Plan:current']);
+    expect(state(stepTrack(outlineProgress(heads), true, false))).toEqual(['Read:done', 'Find parts:done', 'Place items:done', 'Check:done', 'Put together:current']);
   });
   it('ticks every step once the tool has ended', () => {
     const p = outlineProgress(heads);
     expect(runEnded(p, false)).toBe(true);
     expect(stepTrack(p, false, false).steps.every((s) => s.state === 'done' && s.line === '')).toBe(true);
   });
-  it('shows a change in words as its 2 steps, in Plan once it writes', () => {
+  it('shows a change in words as its 2 steps, in Put together once it says so', () => {
     const placing = stepTrack(outlineProgress(['Applying the change']), true, false);
     expect(placing.full).toBe(false);
-    expect(state(placing)).toEqual(['Place again:current', 'Plan:ahead']);
-    expect(state(stepTrack(outlineProgress(['Applying the change', 'Writing the parts that changed']), true, false))).toEqual(['Place again:done', 'Plan:current']);
+    expect(state(placing)).toEqual(['Place again:current', 'Put together:ahead']);
+    expect(state(stepTrack(outlineProgress(['Applying the change', 'Putting the outline together']), true, false))).toEqual(['Place again:done', 'Put together:current']);
   });
   it('is the full track before the tool says anything when there is no stored outline; a run with a stored outline is a change', () => {
     expect(stepTrack(outlineProgress([]), false, true).steps[0]).toEqual({ name: 'Read', state: 'current', line: 'Starting' });

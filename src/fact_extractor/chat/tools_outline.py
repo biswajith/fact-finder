@@ -32,7 +32,7 @@ STAYS = "What it changed stays in this outline until the outline is made again o
 UNBACKED = ("No tool refused it: the reason in why_not is the outline editor's own claim, not a rule of the tools, so do not tell the customer it "
             "cannot be done or that the buyer must be asked. The edit tools it did not try for this instruction: {tools}. Say plainly that nothing "
             "stopped it and offer the customer one of them (or edit_outline again, naming the part or parts by number and title).")
-SHOWN = ("id", "words", "source", "state", "reason", "guidance")  # what the model is told of each instruction
+SHOWN = ("id", "words", "source", "state", "reason")  # what the model is told of each instruction
 
 
 def _watch(ctx: Ctx) -> Watch:
@@ -131,7 +131,7 @@ def _stored(paths: BidPaths, outline_id: str | None) -> Rec:
 
 
 def _part(record: Rec, key: str, links: Sequence[Rec]) -> Rec:
-    """One part in full: its fields, its plan, the customer's instructions it follows (`guidance`: their ID and words) and each item
+    """One part in full: its fields (no plan: one an older record holds is not told) and each item
     answered in full, mentioned or scored in it (`items`, `also`, `criteria` name which), each with the requirement it is the same as
     (a pass/fail condition's twin) and the open conflicts it is in."""
     part = next((p for p in recs(record, "parts") if text(p, "key") == key), None)
@@ -142,9 +142,7 @@ def _part(record: Rec, key: str, links: Sequence[Rec]) -> Rec:
     held: list[Json] = [{"label": text(i, "label"), "list": text(i, "list"), "text": text(i, "text"), "fact_ids": as_list(strs(i, "fact_ids")),
                          "same_as": text(i, "same_as"), "conflicts": [text(c, "conflict_id") for c in links if text(i, "label") in strs(c, "labels")]}
                         for i in recs(record, "items") if text(i, "label") in placed]
-    words = {text(i, "id"): text(i, "words") for i in recs(record, "instructions")}
-    guidance: list[Json] = [{"id": g, "words": words.get(g, "")} for g in strs(part, "guidance")]
-    return {"outline_id": text(record, "id"), **{k: v for k, v in part.items() if k != "items"}, "items": held, "guidance": guidance}
+    return {"outline_id": text(record, "id"), **{k: v for k, v in part.items() if k not in ("items", "plan", "plan_faults", "guidance")}, "items": held}
 
 
 async def get_outline_tool(ctx: Ctx, a: GetOutlineArgs) -> Rec:

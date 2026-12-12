@@ -13,7 +13,7 @@ Files in this folder. Read each one only when you need it.
 | File | Read it when |
 | --- | --- |
 | `TICKETS.md` | you know the ticket class: one decision tree per class, T1 to T12 |
-| `EXPECTED.md` | before you say "by design": E1 to E39, each with its source |
+| `EXPECTED.md` | before you say "by design": E1 to E40, each with its source |
 | `EVIDENCE.md` | you need the command that reads an artifact |
 | `HANDOFF.md` | you have a verdict: the handoff template |
 | `env.sh`, `state.py` | helpers for the commands (EVIDENCE.md explains them) |
@@ -51,7 +51,7 @@ These come before any step.
    - `bid speakers`: with speakers not confirmed it rewrites the manifest and, with a key, calls the model
      (`src/fact_extractor/cli.py:256-260` `if not doc.speakers_confirmed`). Read the speakers from `bid.json` instead;
    - `eval chat` without `--list`, `eval label-annotate`;
-   - making or changing an outline (the chat's `outline`, `edit_outline`, `answer_outline`: about 45 model calls to make one);
+   - making or changing an outline (the chat's `outline`, `edit_outline`, `answer_outline`: about 30 model calls to make one);
    - any POST, PATCH, PUT or DELETE route;
    - `scripts/rebuild_bid.py`;
    - **starting a server.** At start it marks every document left `extracting` as `failed`

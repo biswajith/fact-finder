@@ -11,10 +11,10 @@ type StepState = 'done' | 'current' | 'ahead';
 interface TrackStep { name: string; state: StepState; /** One short line, on the current step only. */ line: string }
 export interface Track { full: boolean; steps: TrackStep[] }
 
-/** The steps of a full make, in the order the tool does them (the tool checks before it writes the plans). */
-const FULL_STEPS = ['Read', 'Find parts', 'Place items', 'Check', 'Plan'];
+/** The steps of a full make, in the order the tool does them. */
+const FULL_STEPS = ['Read', 'Find parts', 'Place items', 'Check', 'Put together'];
 /** The two steps of a change in words. */
-const CHANGE_STEPS = ['Place again', 'Plan'];
+const CHANGE_STEPS = ['Place again', 'Put together'];
 
 const FULL_AT: Record<string, number> = { read: 0, find: 1, place: 2, check: 3, write: 4, finish: 4 };
 
@@ -24,14 +24,14 @@ export const runEnded = (p: OutlineProgress, running: boolean): boolean => !runn
 /** The index of the step a run is in: past the last once it has ended. */
 function stepAt(p: OutlineProgress, running: boolean, full: boolean, count: number): number {
   if (runEnded(p, running)) return count;
-  if (!full) return p.before.lines.some((l) => /^(Writing|Putting)/.test(l)) ? 1 : 0;
+  if (!full) return p.before.lines.some((l) => /^Putting/.test(l)) ? 1 : 0;
   const last = p.steps[p.steps.length - 1];
   return last ? (FULL_AT[runFacts(p).phase] ?? Math.min(last.k - 1, count - 1)) : 0;
 }
 
 /** The step track from the tool's lines. `running` is whether the tool still works; `fresh` is a run with no stored outline, which can
  *  only be a full make, so its track is the full one before the tool has said anything. A change in words has no numbered steps: it is
- *  in "Plan" once it says it is writing, else in "Place again". */
+ *  in "Put together" once it says so, else in "Place again". */
 export function stepTrack(p: OutlineProgress, running: boolean, fresh: boolean): Track {
   const full = p.steps.length > 0 || (fresh && p.before.lines.length === 0);
   const names = full ? FULL_STEPS : CHANGE_STEPS;

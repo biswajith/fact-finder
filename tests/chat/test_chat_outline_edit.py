@@ -120,7 +120,7 @@ async def test_a_change_stores_the_new_outline_and_tells_its_summary_what_was_do
     assert got["edited"] == {"instruction": "I1", "words": WORDS, "state": "applied", "did": ["Moved R3"], "refused": [], "why_not": "",
                              "also_changed": [], "changed": True}
     assert "changed" not in got and "said" not in got
-    assert got["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": "", "guidance": []}]
+    assert got["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": ""}]
     assert text(stored_outline(ledger.bid.paths, new), "answered_from") == old["id"] and BY_NAME["edit_outline"].changes == ("outlines",)
 
 
@@ -218,18 +218,20 @@ async def test_while_exploring_the_edit_is_refused_so_it_is_a_step_of_the_plan(t
     assert result.result == {"error": PP.EXPLORE_REFUSED} and editing.seen == [] and len(stored_outlines(ledger.bid.paths)) == 1
 
 
-async def test_get_outline_tells_the_instructions_and_a_part_the_instructions_it_follows(tmp_path):
+async def test_get_outline_tells_the_instructions_and_a_part_of_an_old_record_without_its_plan_or_guidance(tmp_path):
     ledger, _view, made = await plain_outline(tmp_path)
     body = {k: v for k, v in made.items() if k != "id"}
-    body["parts"] = [{**p, "guidance": ["I2"] if p["key"] == "S2" else []} for p in body["parts"]]
+    body["version"] = 2
+    plan = {"what_it_is": "A part", "must_show": [], "items": [], "risks": [], "split": {"decision": "no split", "reason": "", "at_part_level": [], "subsections": []}}
+    body["parts"] = [{**p, "guidance": ["I2"] if p["key"] == "S2" else [], "plan": plan, "plan_faults": ["lost in split"]} for p in body["parts"]]
     body["instructions"] = [instruction(), instruction("I2", GUIDE, guidance=["S2"], did=[])]
     store_outline(ledger.bid.paths, body)
     ctx, _ = chat_ctx(ledger)
     told = await use(ctx, "get_outline")
-    assert told["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": "", "guidance": []},
-                                    {"id": "I2", "words": GUIDE, "source": "words", "state": "applied", "reason": "", "guidance": ["S2"]}]
-    assert (await use(ctx, "get_outline", part="S2"))["guidance"] == [{"id": "I2", "words": GUIDE}]
-    assert (await use(ctx, "get_outline", part="S1"))["guidance"] == []
+    assert told["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": ""},
+                                    {"id": "I2", "words": GUIDE, "source": "words", "state": "applied", "reason": ""}]
+    part = await use(ctx, "get_outline", part="S2")
+    assert not any(k in part for k in ("plan", "plan_faults", "guidance")) and part["key"] == "S2"
 
 
 class Making:
@@ -290,11 +292,10 @@ async def test_a_change_in_words_is_looked_up_planned_carried_out_and_told(tmp_p
     tools = [(e["name"], e["ok"]) for e in events if e["type"] == "tool"]
     assert tools == [("get_outline", True), ("propose_plan", True), ("edit_outline", True)]
     progress = [e["text"] for e in events if e["type"] == "progress" and e["name"] == "edit_outline"]
-    assert progress[:5] + progress[-1:] == ["Changing the outline (turn 1 of 6)",
+    assert progress == ["Changing the outline (turn 1 of 6)",
                                             'Moved 1 item(s) (R3) from 3 Technical to Form P Price form (the customer\'s words: "answer R3 in the price form")',
                                             "Changing the outline (turn 2 of 6)", "Carried out the customer's instruction I1: the customer said so",
-                                            "Writing the parts that changed", "Putting the outline together"]
-    assert sorted(line.split(" (")[0] for line in progress[5:-1]) == ["Written: 3 Technical", "Written: Form P Price form"]
+                                            "Putting the outline together"]
     new = latest_outline(ledger.bid.paths)
     assert new is not None and new["id"] != old["id"] and new["answered_from"] == old["id"]
     assert [(p["key"], p["items"]) for p in new["parts"]] == [("S1", ["R1", "R4", "R6", "R7", "G1", "G2", "G3"]), ("S2", []), ("S3", ["R3"])]
@@ -303,7 +304,7 @@ async def test_a_change_in_words_is_looked_up_planned_carried_out_and_told(tmp_p
     assert told["edited"] == {"instruction": "I1", "words": WORDS, "state": "applied", "did": new["instructions"][0]["did"], "refused": [],
                               "why_not": "", "also_changed": [], "changed": True}
     assert told["edited"]["did"][0].startswith("Moved 1 item(s) (R3) from S1 (3 Technical) to S3 (Form P Price form)")
-    assert told["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": "", "guidance": []}]
+    assert told["instructions"] == [{"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": ""}]
     assert events[-1]["message"]["text"].endswith("R3 is now answered in the price form.")
 
 
@@ -341,8 +342,8 @@ async def test_making_the_outline_again_applies_the_instructions_again_and_says_
     assert [(e["name"], e["ok"]) for e in events if e["type"] == "tool"] == [("outline", True)]
     told = tool_result(chat, "o1")
     assert told["instructions"] == [
-        {"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": "", "guidance": []},
-        {"id": "I2", "words": "mention R9 in the technical part", "source": "words", "state": "not applied", "reason": GONE, "guidance": []}]
+        {"id": "I1", "words": WORDS, "source": "words", "state": "applied", "reason": ""},
+        {"id": "I2", "words": "mention R9 in the technical part", "source": "words", "state": "not applied", "reason": GONE}]
     remade = stored_outline(ledger.bid.paths, told["outline_id"])
     assert [(p["key"], p["title"], p["items"]) for p in remade["parts"]][0] == ("S1", "Form P Price form", ["R3"])
     assert "answered_from" not in remade or not remade["answered_from"]
