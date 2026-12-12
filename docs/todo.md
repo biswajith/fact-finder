@@ -336,6 +336,32 @@ Done means the case passes 3 of 3, the whole Durham file has no new failures, an
 Covered by F2 (the bid record, `list_bids` due source, `get_bid`; eval cases `bid-metadata-due`, `bid-metadata-documents`
 and `bid-metadata-progress` are in `evals/chat/durham.yaml`). Left: only the notes under F2 (P3, P4, P6).
 
+### C9. The chat says it changed an Overview card when it didn't (found 2026-12-12)
+
+- **Case:** `ov-questions-deadline` in `evals/chat/overview-cards-ulster.yaml` (one run).
+- **What happens:** asked "Add the deadline for sending questions to the buyer to the overview", the plan said it would add
+  the deadline to a card, and the answer said "the Clarifications card now includes the buyer's question deadline". No
+  `change_overview` call was made: nothing changed.
+- **Why nothing catches it:** an Overview change is not a plan change (`CHANGE_OPS`, DECISIONS 9.50), so the check that sends
+  the model back for a listed change it did not make doesn't see it. It can happen with `add_card` as well as `add_point`.
+- **Proposed fix, in code:** when the plan names an Overview change and the turn made no successful `change_overview` call,
+  send the model back once to make it, as for an unmade fact change; if it still doesn't, the answer must say it was not
+  done. Prove it on cases that are not this one.
+- **Status:** proposed on 2026-12-12; not built.
+
+### C10. Which card a point goes on: stop tuning the wording (decided 2026-12-12)
+
+- **Where it stands:** `add_point` and the rule "a card covers a topic that is part of the subject its title names" got 13 of
+  16 (one run per case, `evals/chat/overview-cards-*.yaml` and the blind `overview-blind-*.yaml`; DECISIONS 10.16).
+- **Decision (the owner):** leave the card choice to the model; don't tune the wording further against these 16 cases.
+  Put effort into code checks (C9), cheap undo, and giving the model better information (in the app it sees each card's
+  answer, which the eval copies don't have).
+- **Keep the 16 cases as a regression check:** rerun them when `prompts/tools.md` or the chat model changes. Reword only when
+  the same kind of miss repeats across several cases.
+- **Misses seen once:** an internal pricing plan the customer asked a card for went onto the contract card
+  (`ob-durham-our-pricing-plan`); `ob-ulster-calendar-dates` says "on the calendar" without "overview", so the chat made a
+  calendar file: reword the case.
+
 ## Built, waiting on the owner
 
 The history of these two is in DECISIONS (8, sub-bullet x-6; 7.34; 8.11). Only what is left is here.
