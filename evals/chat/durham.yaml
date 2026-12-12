@@ -24,6 +24,7 @@
 #   outline:   what the bid's stored outline is after the conversation (top-level parts only, by their title):
 #                has_part: patterns; a part must match each      no_part: patterns; no part may match any
 #                changed:  true: a new outline record was stored in the conversation; false: none was
+#   overview:  {action, card}: a change_overview call that succeeded with that action (and on that card, when given; not for add_card)
 #   waits:     false: no plan may have waited for a yes (the runner still approves it, so the case goes on, but it fails)
 #   max_words: the last reply has at most this many words (markers like [[outline:...]] and [[table:...]] are not counted)
 #   max_seconds: the last turn took at most this many seconds (the turn's own time in the session log)

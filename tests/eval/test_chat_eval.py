@@ -504,3 +504,43 @@ cases:
     results = await E.run(store, cases, Settings(planning_approval="never"), models=models)
     assert [(r.case, r.passed, r.failed) for r in results] == [("drop-part", True, []), ("no-change", True, [])]
     assert not E.stored_outlines(E.Bid(E.Layout(store), "b").paths) - {E.latest_outline(E.Bid(E.Layout(store), "b").paths)["id"]}  # the stored bid is untouched
+
+
+# --- the overview expectation ---------------------------------------------------------------------------------------
+
+
+def test_load_checks_the_overview_expectation(tmp_path):
+    path = tmp_path / "cases.yaml"
+
+    def load(expect_):
+        path.write_text(f"bid: b\ncases:\n  - {{id: x, kind: s, say: hi, expect: {expect_}}}")
+        return E.load(path)[1][0].expect
+
+    assert load("{overview: {action: add_point, card: buyer}}")["overview"] == {"action": "add_point", "card": "buyer"}
+    assert load("{overview: {action: add_card}}")["overview"] == {"action": "add_card"}
+    for bad, why in [("{overview: {action: add_cards}}", "action must be one of"), ("{overview: {card: buyer}}", "overview takes"),
+                     ("{overview: {action: add_point, cards: buyer}}", "overview takes"), ("{overview: {action: add_point, card: ''}}", "card must be")]:
+        with pytest.raises(E.CaseError, match=why):
+            load(bad)
+
+
+def test_check_scores_the_overview_action_and_card_from_successful_calls(facts_path):
+    ledger = facts_path()
+    point = {"action": "add_point", "card": "buyer", "point": "decision makers", "ok": True}
+    x = expect(overview={"action": "add_point", "card": "buyer"})
+    assert E.check(x, ledger, reply="", asked_first=False, overview_calls=[point]) == []
+    assert E.check(x, ledger, reply="", asked_first=False, overview_calls=[{**point, "card": "scoring"}]) == [
+        "no successful change_overview add_point on buyer (made: add_point on scoring)"]
+    assert E.check(x, ledger, reply="", asked_first=False, overview_calls=[{**point, "ok": False}]) == [
+        "no successful change_overview add_point on buyer (made: add_point on buyer (refused))"]
+    assert E.check(x, ledger, reply="", asked_first=False) == ["no successful change_overview add_point on buyer (made: no change_overview call)"]
+    anywhere = expect(overview={"action": "add_card"})
+    assert E.check(anywhere, ledger, reply="", asked_first=False, overview_calls=[{"action": "add_card", "title": "t", "ok": True}]) == []
+
+
+def test_resolve_keeps_the_overview_expectation(tmp_path):
+    """The expectation reaches the check: resolve passes it on, as it does outline's."""
+    path = tmp_path / "cases.yaml"
+    path.write_text("bid: b\ncases:\n  - {id: x, kind: s, say: hi, expect: {overview: {action: add_point, card: buyer}}}")
+    case = E.load(path)[1][0]
+    assert E.resolve(case, [])["overview"] == {"action": "add_point", "card": "buyer"}

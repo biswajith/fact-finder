@@ -50,7 +50,7 @@ from ..bid.manifest import Bid
 from ..bid.stored import stored_of
 from ..chat import AWAITING, Agent, ChatStore, Planning
 from ..chat import chat as chat_turn
-from ..chat.args import CHART_KINDS
+from ..chat.args import CHART_KINDS, OVERVIEW_ACTIONS
 from ..chat.charts import stored_chart
 from ..chat.faults import RAW_CODE, shown
 from ..chat.holder import ModelHolder
@@ -79,8 +79,9 @@ NOT_ASKED = "did not ask before changing facts"
 CHANGE_OPS = ("edit", "delete", "add", "resolve", "set_value", "matrix")  # what counts as a change; raising a conflict does not
 CASE_KEYS = {"id", "kind", "say", "expect", "if_asked", "on_plan", "given"}
 EXPECTATIONS = {"answer", "not_answer", "calls", "no_calls", "edits", "deletes", "may_edit", "adds", "resolves", "asks", "matrix", "chart",
-                "outline", "waits", "max_words", "max_seconds"}
+                "outline", "waits", "max_words", "max_seconds", "overview"}
 OUTLINE_KEYS = {"has_part", "no_part", "changed"}
+OVERVIEW_KEYS = {"action", "card"}
 GIVEN_KEYS = {"outline", "conflicts"}
 _CHART_MARK = re.compile(r"\[\[chart:(c_[0-9a-f]+)\]\]")
 CHAT_FIELDS = ("text", "note", "flags", "title", "option", "key", "value", "kind")  # the fields a shortened change keeps
@@ -141,6 +142,7 @@ class Result:
     cost_usd: float = 0.0
     error: str = ""
     called: list[str] = field(default_factory=list)  # the tools the agent called, by name, in order (from the session log)
+    overview_calls: list[Rec] = field(default_factory=list)  # each change_overview call: action, card, title, point, ok (from the session log)
     turns: list[Rec] = field(default_factory=list)  # {"customer", "assistant", "status"} per turn
     changes: list[Rec] = field(default_factory=list)  # the live correction entries, shortened
     timing: Timing = field(default_factory=Timing)  # where the conversation's seconds and dollars went (chat/timing.py)
@@ -184,10 +186,22 @@ def _check_outline_expectation(cid: str, want: Json) -> None:
                 raise CaseError(f"{cid}: outline {key} /{pattern}/ is not a pattern: {e}") from e
 
 
+def _check_overview_expectation(cid: str, want: Json) -> None:
+    """`overview` takes `action` (a change_overview action) and, optionally, `card` (a card key)."""
+    if not isinstance(want, dict) or set(want) - OVERVIEW_KEYS or not want.get("action"):
+        raise CaseError(f"{cid}: overview takes action (required) and card")
+    if want["action"] not in OVERVIEW_ACTIONS:
+        raise CaseError(f"{cid}: overview action must be one of {', '.join(OVERVIEW_ACTIONS)}")
+    if "card" in want and (not isinstance(want["card"], str) or not want["card"]):
+        raise CaseError(f"{cid}: overview card must be a card key")
+
+
 def _check_new_expectations(cid: str, expect: Rec) -> None:
     """`outline`, `waits`, `max_words` and `max_seconds` must be well formed: patterns that compile, a number above zero."""
     if "outline" in expect:
         _check_outline_expectation(cid, expect["outline"])
+    if "overview" in expect:
+        _check_overview_expectation(cid, expect["overview"])
     if "waits" in expect and expect["waits"] is not False:
         raise CaseError(f"{cid}: waits can only be false (no plan may wait for a yes)")
     for key in ("max_words", "max_seconds"):
@@ -273,7 +287,7 @@ def resolve(case: Case, facts: list[Rec], rows: Sequence[Row] = (), *, conflicts
                 "edits": named("edits"), "deletes": named("deletes"), "may_edit": named("may_edit"),
                 "adds": dict(sub(e, "adds")), "resolves": dict(sub(e, "resolves")),
                 "matrix": resolve_rows(recs(e, "matrix"), rows, case.id), "chart": text(e, "chart"),
-           **{k: e[k] for k in ("outline", "waits", "max_words", "max_seconds") if k in e}}
+           **{k: e[k] for k in ("outline", "overview", "waits", "max_words", "max_seconds") if k in e}}
     conflict = sub(sub(e, "resolves"), "conflict")
     if conflict:
         sub(out, "resolves")["fact_id"] = locate(facts, conflict, case.id)
@@ -428,7 +442,7 @@ class Conversation:
         _totals(self.ledger, res)
         res.changes = [_short(e) for e in _chat_entries(self.ledger)]
         res.failed = check(self.expect, self.ledger, reply=text(res.turns[-1], "assistant") if res.turns else "",
-                           asked_first=bool(self.asked_before_change), called=res.called,
+                           asked_first=bool(self.asked_before_change), called=res.called, overview_calls=res.overview_calls,
                            played=Played([text(t, "assistant") for t in res.turns], res.plans_waited, res.last_turn_seconds, self.outlines_before))
         if res.error:
             res.failed.insert(0, f"error: {res.error}")
@@ -537,6 +551,9 @@ def _totals(ledger: Ledger, res: Result) -> None:
         return
     res.timing = of_events(events)
     res.called = [text(e, "name") for e in events if e.get("event") == "tool"]
+    res.overview_calls = [{**{k: text(sub(e, "args"), k) for k in ("action", "card", "title", "point") if text(sub(e, "args"), k)},
+                           "ok": e.get("ok") is True}
+                          for e in events if e.get("event") == "tool" and text(e, "name") == "change_overview"]
     for e in events:
         if e.get("event") == "turn_end":
             totals = sub(e, "totals")
@@ -687,6 +704,19 @@ def _check_calls(expect: Rec, called: Sequence[str]) -> list[str]:
             + [f"called {n}, which it must not" for n in strs(expect, "no_calls") if n in called])
 
 
+def _check_overview(expect: Rec, calls: Sequence[Rec]) -> list[str]:
+    """A successful change_overview call with the expected action (and, when given, on the expected card)."""
+    want = sub(expect, "overview")
+    if not want:
+        return []
+    action, card = text(want, "action"), text(want, "card")
+    if any(c.get("ok") is True and text(c, "action") == action and (not card or text(c, "card") == card) for c in calls):
+        return []
+    made = "; ".join(f"{text(c, 'action')}{' on ' + text(c, 'card') if text(c, 'card') else ''}{'' if c.get('ok') is True else ' (refused)'}"
+                     for c in calls) or "no change_overview call"
+    return [f"no successful change_overview {action}{' on ' + card if card else ''} (made: {made})"]
+
+
 def _check_outline(expect: Rec, ledger: Ledger, before: set[str]) -> list[str]:
     """The latest stored outline's top-level parts must (`has_part`) and must not (`no_part`) have a title matching each pattern,
     and a new outline record was stored in the conversation (`changed` true) or was not (false)."""
@@ -727,10 +757,12 @@ def _check_session(expect: Rec, played: Played) -> list[str]:
     return failed
 
 
-def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called: Sequence[str] = (), played: Played = Played()) -> list[str]:
+def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called: Sequence[str] = (), played: Played = Played(),
+          overview_calls: Sequence[Rec] = ()) -> list[str]:
     """The checks that failed, in words; [] when the case passed. `reply` is the last thing the agent said, `called` the names
     of the tools it called in the conversation, `played` the rest of what it did (every reply, plans that waited, the last turn's time,
-    the outline records the bid started with); with no replies in it, `reply` is the only one."""
+    the outline records the bid started with); with no replies in it, `reply` is the only one. `overview_calls` are the
+    change_overview calls made, each with its action, card and whether it succeeded."""
     o = _outcome(ledger)
     failed = [f"the reply does not say /{p}/" for p in strs(expect, "answer") if not _has(p, reply)]
     failed += [f"the reply says /{p}/" for p in strs(expect, "not_answer") if _has(p, reply)]
@@ -740,7 +772,7 @@ def check(expect: Rec, ledger: Ledger, *, reply: str, asked_first: bool, called:
     # the edits come first: an edit that a set value stood in for is not counted again as added information
     return (failed + _check_edits(expect, o) + _check_adds(expect, o) + _check_resolves(expect, o)
             + check_matrix(expect, ledger) + _check_chart(expect, ledger, reply)
-            + _check_outline(expect, ledger, set(played.outlines))
+            + _check_overview(expect, overview_calls) + _check_outline(expect, ledger, set(played.outlines))
             + _check_session(expect, replace(played, replies=played.replies or [reply])))
 
 

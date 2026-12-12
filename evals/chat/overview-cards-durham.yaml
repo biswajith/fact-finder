@@ -1,0 +1,40 @@
+# Chat cases for the durham bid: does the chat put a customer's Overview request on the right card?
+# Written 2026-12-11 for the add_point rule (DECISIONS 10.16): when a card on the Overview already covers the topic, change_overview
+# add_point goes on that card; add_card only when no card covers it or the customer asks for a card of its own. Each case expects the
+# action (and the card) in `overview`, read from the change_overview calls in the session log. One run per case is noisy.
+# Format: evals/chat/durham.yaml.
+
+bid: durham
+
+cases:
+  - id: ov-decision-makers
+    kind: response
+    say: "Add who the decision makers are on this bid to the overview."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: buyer}
+      answer: ['overview|card']
+
+  - id: ov-weights-chart
+    kind: response
+    say: "Put the evaluation weightings on the overview as a chart."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: scoring}
+      answer: ['overview|card']
+
+  - id: ov-competitors
+    kind: response
+    say: "Add something to the overview listing the competitors we're likely up against."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']
+
+  - id: ov-own-card
+    kind: response
+    say: "I want a separate card on the overview just for the insurance requirements."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']

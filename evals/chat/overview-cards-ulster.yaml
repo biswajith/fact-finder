@@ -1,0 +1,40 @@
+# Chat cases for the ulster bid: does the chat put a customer's Overview request on the right card?
+# Written 2026-12-11 for the add_point rule (DECISIONS 10.16): when a card on the Overview already covers the topic, change_overview
+# add_point goes on that card; add_card only when no card covers it or the customer asks for a card of its own. Each case expects the
+# action (and the card) in `overview`, read from the change_overview calls in the session log. One run per case is noisy.
+# Format: evals/chat/durham.yaml.
+
+bid: ulster
+
+cases:
+  - id: ov-payment-terms
+    kind: response
+    say: "Can you get the payment terms onto the overview?"
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: contract}
+      answer: ['overview|card']
+
+  - id: ov-questions-deadline
+    kind: response
+    say: "Add the deadline for sending questions to the buyer to the overview."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: dates}
+      answer: ['overview|card']
+
+  - id: ov-format-rules
+    kind: response
+    say: "Put the page limits and file format rules for our response on the overview."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_point, card: submission}
+      answer: ['overview|card']
+
+  - id: ov-win-themes
+    kind: response
+    say: "Add a card to the overview for our win themes."
+    expect:
+      calls: [get_overview, change_overview]
+      overview: {action: add_card}
+      answer: ['overview|card']

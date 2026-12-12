@@ -373,7 +373,7 @@ plan-tool calls by reason. Each conversation runs on a copy of the bid that keep
 embed the facts again, as in the app. The Durham cases number the documents 1 call, 2 deal notes, 3 RFP, the golden
 fixture's numbering: build that bid with `scripts/golden_store.py runs-golden` and pass `--store runs-golden`.
 `evals/chat/speed-*.yaml` are the timed cases (docs/chat-speed-review.md), one per protected feature; `fix-two-notes-waits`
-is the plan that waits. It spends tokens; `--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the
+is the plan that waits. `overview: {action, card}` expects a successful `change_overview` call with that action (on that card, when given); `evals/chat/overview-cards-*.yaml` measure whether it picks add_point or add_card and the right card. It spends tokens; `--list` does not. Runs are noisy: repeat (`--repeat N`) and compare against the
 spread of one configuration.
 
 `fact-extractor eval cards evals/cards/<bid>.yaml --store <runs> [--only IDS] [--out DIR]` (`eval/card_eval.py`) writes each case's
