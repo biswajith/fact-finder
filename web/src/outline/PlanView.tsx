@@ -5,7 +5,7 @@
 import { useState } from 'react';
 import { InlineError } from '../ui/InlineError';
 import {
-  NO_OWNER, NO_PLAN_FILTER, STATUS_LIST, changedLine, csvText, overLimit, overWords, ownerNames, planRows, planStats, previousOf, quickSelect, undoBodies, visibleRows,
+  NO_OWNER, NO_PLAN_FILTER, STATUS_LIST, changedLine, csvText, overLimit, openRows, overWords, ownerNames, planRows, planStats, previousOf, quickSelect, undoBodies, visibleRows,
   type Field, type PlanFilter, type PlanRow, type Quick,
 } from '../lib/outlinePlan';
 import { useO } from './ctx';
@@ -34,7 +34,9 @@ function Summary() {
   );
 }
 
-function Tools({ f, set, quick, download, count }: { f: PlanFilter; set: (f: PlanFilter) => void; quick: (k: Quick) => void; download: () => void; count: number }) {
+interface FoldTools { allOpen: boolean; noneOpen: boolean; expandAll: () => void; collapseAll: () => void }
+
+function Tools({ f, set, quick, download, count, fold }: { f: PlanFilter; set: (f: PlanFilter) => void; quick: (k: Quick) => void; download: () => void; count: number; fold: FoldTools }) {
   const { o } = useO();
   return (
     <div className={styles.toolbar} role="toolbar" aria-label="Plan tools">
@@ -50,7 +52,8 @@ function Tools({ f, set, quick, download, count }: { f: PlanFilter; set: (f: Pla
         {QUICKS.map((q) => <button key={q.key} type="button" className={outline.linkBtn} onClick={() => quick(q.key)}>{q.name}</button>)}
       </span>
       <span className={outline.grow} />
-      <button type="button" className={outline.btn} onClick={() => set({ ...f, sectionsOnly: !f.sectionsOnly })}>{f.sectionsOnly ? 'Show every requirement' : 'Sections only'}</button>
+      <button type="button" className={outline.btn} disabled={fold.allOpen} onClick={fold.expandAll}>Expand all</button>
+      <button type="button" className={outline.btn} disabled={fold.noneOpen} onClick={fold.collapseAll}>Collapse all</button>
       <button type="button" className={outline.btn} disabled={count === 0} onClick={download}>Download CSV</button>
     </div>
   );
@@ -95,12 +98,12 @@ function SaveError() {
 }
 
 /** What the page offers once the outline is ready: the summary, the tools, and the bulk bar for the ticked sections. */
-function ReadyBar({ filter, setFilter, rows, bulk }: { filter: PlanFilter; setFilter: (f: PlanFilter) => void; rows: PlanRow[]; bulk: ReturnType<typeof useBulk> }) {
+function ReadyBar({ filter, setFilter, rows, bulk, fold }: { filter: PlanFilter; setFilter: (f: PlanFilter) => void; rows: PlanRow[]; bulk: ReturnType<typeof useBulk>; fold: FoldTools }) {
   const { o } = useO();
   return (
     <>
       <Summary />
-      <Tools f={filter} set={setFilter} quick={(k) => bulk.setSel(new Set(quickSelect(o.parts, k)))} count={rows.length} download={() => download(csvText(rows))} />
+      <Tools f={filter} set={setFilter} quick={(k) => bulk.setSel(new Set(quickSelect(o.parts, k)))} count={rows.length} fold={fold} download={() => download(csvText(rows))} />
       <SaveError />
       <BulkBar n={bulk.keys.length} parts={o.parts} apply={(f, v) => void bulk.apply(f, v)} clear={() => bulk.setSel(new Set())} />
       {bulk.done && <AppliedLine done={bulk.done} />}
@@ -111,15 +114,17 @@ function ReadyBar({ filter, setFilter, rows, bulk }: { filter: PlanFilter; setFi
 export function PlanView() {
   const { o, numbers, run, saver } = useO();
   const [filter, setFilter] = useState<PlanFilter>(NO_PLAN_FILTER);
-  const [closed, setClosed] = useState<Set<string>>(new Set());
+  const [fold, setFold] = useState<Set<string>>(new Set());
   const bulk = useBulk();
   const rows = visibleRows(planRows(o, numbers, run ? shapeOf(run, o.id === '') : null), run ? NO_PLAN_FILTER : filter);
+  const open = openRows(rows, fold, filter, run !== null);
+  const foldTools: FoldTools = { allOpen: open.size === rows.length, noneOpen: open.size === 0, expandAll: () => setFold(new Set(rows.map((r) => r.key))), collapseAll: () => setFold(new Set()) };
   return (
     <div className={styles.plan} aria-label="Plan">
       <h2>Plan</h2>
       <p className={styles.lede}>The whole proposal outline in one table, in the buyer&apos;s order: every section, what scores it, every requirement it must answer, and who writes it, who reviews it, in how many pages, by when. Edit in the row, or tick several sections and set them together.</p>
-      {run ? <><PlanStrip run={run} fresh={o.id === ''} /><SaveError /></> : <ReadyBar filter={filter} setFilter={setFilter} rows={rows} bulk={bulk} />}
-      <PlanTable rows={rows} sectionsOnly={!run && filter.sectionsOnly} closed={closed} toggle={(k) => setClosed((c) => flip(c, k))} sel={bulk.sel} pick={(k) => bulk.setSel((x) => flip(x, k))}
+      {run ? <><PlanStrip run={run} fresh={o.id === ''} /><SaveError /></> : <ReadyBar filter={filter} setFilter={setFilter} rows={rows} bulk={bulk} fold={foldTools} />}
+      <PlanTable rows={rows} open={open} toggle={(k) => setFold((c) => flip(c, k))} sel={bulk.sel} pick={(k) => bulk.setSel((x) => flip(x, k))}
         pickAll={(on) => bulk.setSel(new Set(on ? rows.filter((r) => r.t === 'section').map((r) => r.key) : []))} saver={saver} />
       {!run && <PagesLine />}
     </div>

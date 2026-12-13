@@ -45,6 +45,7 @@ test('the Plan is the page that opens when nothing is open, and one table lists 
   const third = sections.filter({ has: page.getByRole('checkbox', { name: 'Select section 3' }) });
   await expect(third).toContainText('added');
 
+  await plan(page).getByRole('button', { name: 'Expand all' }).click();
   const r1 = table(page).getByRole('row').filter({ has: page.getByRole('button', { name: 'Open item R1' }) });
   await expect(r1).toContainText("buyer's 4.1 Contract term");
   await expect(r1).toContainText('Offer a three-year initial term');
@@ -114,34 +115,67 @@ test('a quick select ticks the sections with no owner', async ({ page, request }
   await expect(page.getByRole('checkbox', { name: 'Select section 2' })).toBeChecked();
 });
 
-test('Sections only folds every section to its row, a fold arrow folds one, and the filters narrow the requirements', async ({ page, request }) => {
+const label = (page: Page, l: string) => table(page).getByRole('button', { name: `Open item ${l}`, exact: true });
+
+test('the table opens collapsed: every section row shows and its requirements do not', async ({ page, request }) => {
+  await makeOutline(request);
+  await page.goto(PAGE);
+  await expect(table(page).getByRole('checkbox', { name: /^Select section / })).toHaveCount(3);
+  await expect(table(page).getByRole('button', { name: 'Show the requirements of section 1' })).toHaveAttribute('aria-expanded', 'false');
+  await expect(label(page, 'R1')).toHaveCount(0);
+  await expect(label(page, 'R3')).toHaveCount(0);
+  await expect(table(page).getByRole('button', { name: 'Whole response', exact: true })).toBeVisible();
+  await expect(plan(page).getByRole('button', { name: 'Collapse all' })).toBeDisabled();
+});
+
+test('a fold arrow opens one section only and closes it again', async ({ page, request }) => {
+  await makeOutline(request);
+  await page.goto(PAGE);
+  await table(page).getByRole('button', { name: 'Show the requirements of section 1' }).click();
+  await expect(table(page).getByRole('button', { name: 'Hide the requirements of section 1' })).toHaveAttribute('aria-expanded', 'true');
+  await expect(label(page, 'R1')).toBeVisible();
+  await expect(label(page, 'R3')).toHaveCount(0);
+  await table(page).getByRole('button', { name: 'Hide the requirements of section 1' }).click();
+  await expect(label(page, 'R1')).toHaveCount(0);
+});
+
+test('Expand all shows the requirements of every section and group, and Collapse all hides them again', async ({ page, request }) => {
+  await makeOutline(request);
+  await page.goto(PAGE);
+  await plan(page).getByRole('button', { name: 'Expand all' }).click();
+  await expect(label(page, 'R1')).toBeVisible();
+  await expect(label(page, 'R3')).toBeVisible();
+  await expect(label(page, 'R9')).toBeVisible();
+  await expect(plan(page).getByRole('button', { name: 'Expand all' })).toBeDisabled();
+  await plan(page).getByRole('button', { name: 'Collapse all' }).click();
+  await expect(label(page, 'R1')).toHaveCount(0);
+  await expect(label(page, 'R3')).toHaveCount(0);
+  await expect(label(page, 'R9')).toHaveCount(0);
+  await expect(plan(page).getByRole('button', { name: 'Collapse all' })).toBeDisabled();
+  await expect(plan(page).getByRole('button', { name: 'Expand all' })).toBeEnabled();
+});
+
+test('a search or Pass/fail only shows the matches in a collapsed section, and the folds come back when it is cleared', async ({ page, request }) => {
   await makeOutline(request);
   await setPlanning(request, ['S1'], { owner: 'Priya Shah' });
   await page.goto(PAGE);
-  const label = (l: string) => table(page).getByRole('button', { name: `Open item ${l}`, exact: true });
-  await expect(label('R1')).toBeVisible();
-  await table(page).getByRole('button', { name: 'Hide the requirements of section 1' }).click();
-  await expect(label('R1')).toHaveCount(0);
-  await expect(label('R2').first()).toBeVisible();
   await table(page).getByRole('button', { name: 'Show the requirements of section 1' }).click();
-  await expect(label('R1')).toBeVisible();
+  await expect(label(page, 'R1')).toBeVisible();
 
-  await plan(page).getByRole('button', { name: 'Sections only' }).click();
-  await expect(label('R1')).toHaveCount(0);
-  await expect(label('R3')).toHaveCount(0);
-  await expect(table(page).getByRole('checkbox', { name: /^Select section / })).toHaveCount(3);
-  await plan(page).getByRole('button', { name: 'Show every requirement' }).click();
-  await expect(label('R3')).toBeVisible();
+  const find = plan(page).getByRole('searchbox', { name: 'Find a requirement' });
+  await find.fill('case studies');
+  await expect(label(page, 'R3')).toBeVisible(); // its section was never opened
+  await expect(label(page, 'R1')).toHaveCount(0);
+  await find.fill('');
+  await expect(label(page, 'R3')).toHaveCount(0);
+  await expect(label(page, 'R1')).toBeVisible(); // the fold the user had is back
 
   await plan(page).getByRole('checkbox', { name: 'Pass/fail only' }).check();
-  await expect(label('G1')).toBeVisible();
-  await expect(label('R1')).toHaveCount(0);
+  await expect(label(page, 'G1')).toBeVisible();
+  await expect(label(page, 'R1')).toHaveCount(0);
   await expect(table(page).getByRole('checkbox', { name: 'Select section 2' })).toHaveCount(0);
   await plan(page).getByRole('checkbox', { name: 'Pass/fail only' }).uncheck();
-  await plan(page).getByRole('searchbox', { name: 'Find a requirement' }).fill('case studies');
-  await expect(label('R3')).toBeVisible();
-  await expect(label('R1')).toHaveCount(0);
-  await plan(page).getByRole('searchbox', { name: 'Find a requirement' }).fill('');
+
   await plan(page).getByRole('combobox', { name: 'Owner' }).selectOption('No owner');
   await expect(table(page).getByRole('checkbox', { name: /^Select section / })).toHaveCount(2);
   await expect(table(page).getByRole('checkbox', { name: 'Select section 1' })).toHaveCount(0);

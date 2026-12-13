@@ -67,8 +67,9 @@ After the sections, three group rows: Whole response (with an owner), Packaging 
   no reviewer, not started. With any ticked, a bar appears: "6 sections selected · Set [Owner ▾] to [Jordan Lee] · Apply
   to 6 · Clear selection". The field is any of owner, reviewer, pages, draft due, status; an empty name clears it. After
   Apply, one line says what changed, with **Undo** (the last bulk change only).
-- **Tools:** filter by owner (or "No owner"), "Pass/fail only", "Find a requirement", "Sections only" (folds every section
-  to its one row: the short view), and an arrow on each section to fold it alone.
+- **Tools:** filter by owner (or "No owner"), "Pass/fail only", "Find a requirement", "Expand all" and "Collapse all", and an
+  arrow on each section (and group) to open or close it alone. The table starts collapsed: one row per section. While a search
+  or "Pass/fail only" is on, every section with a match shows its matches whatever its fold state; clearing it brings the folds back.
 - **Download CSV:** one line per requirement with its section's number, title, kind, scored by, page limit, pages, owner,
   reviewer, draft due and status, then the label, pass/fail, the buyer's words and heading. It opens in Excel for the kickoff pack.
 - Under the table, one line on pages: the total, and against the buyer's limit when there is one ("sections 1–6 use 22 of

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { OutlineItem } from '../api/types';
 import { emptyPage, liveFromStored, type LivePart, type LiveState } from './outlineLive';
 import {
-  NO_PLAN_FILTER, bulkBody, changedLine, csvLines, csvText, orderedReqs, overLimit, pageLimit, planRows, planStats, previousOf, quickSelect, undoBodies, visibleRows,
+  NO_PLAN_FILTER, bulkBody, openRows, changedLine, csvLines, csvText, orderedReqs, overLimit, pageLimit, planRows, planStats, previousOf, quickSelect, undoBodies, visibleRows,
   type PlanRow, type SectionRow,
 } from './outlinePlan';
 
@@ -62,6 +62,28 @@ describe('the filters', () => {
     expect(ids(visibleRows(rows(), { ...NO_PLAN_FILTER, q: '4.1 scope' }))).toEqual(['S1']);
     expect(ids(visibleRows(rows(), { ...NO_PLAN_FILTER, q: 'not ours' }))).toEqual(['left']);
     expect(visibleRows(rows(), { ...NO_PLAN_FILTER, q: 'zzz' })).toEqual([]);
+  });
+});
+
+describe('which rows are open', () => {
+  const all = () => rows();
+  it('opens nothing at first, and only the rows the user opened', () => {
+    expect([...openRows(all(), new Set(), NO_PLAN_FILTER, false)]).toEqual([]);
+    expect([...openRows(all(), new Set(['S2', 'left']), NO_PLAN_FILTER, false)]).toEqual(['S2', 'left']);
+  });
+  it('ignores a fold key of a row that is not shown', () => {
+    expect([...openRows(visibleRows(all(), { ...NO_PLAN_FILTER, owner: 'Ana' }), new Set(['S2']), { ...NO_PLAN_FILTER, owner: 'Ana' }, false)]).toEqual([]);
+  });
+  it('opens every row shown while a search or pass/fail is on, and the fold comes back when it is cleared', () => {
+    const fold = new Set(['S2']);
+    const f = { ...NO_PLAN_FILTER, q: 'term' };
+    expect([...openRows(visibleRows(all(), f), fold, f, false)]).toEqual(['S1']);
+    const g = { ...NO_PLAN_FILTER, gate: true };
+    expect([...openRows(visibleRows(all(), g), fold, g, false)]).toEqual(['S1']);
+    expect([...openRows(all(), fold, NO_PLAN_FILTER, false)]).toEqual(['S2']);
+  });
+  it('opens every row while the outline is made', () => {
+    expect(openRows(all(), new Set(), NO_PLAN_FILTER, true).size).toBe(5);
   });
 });
 

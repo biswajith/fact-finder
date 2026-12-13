@@ -1,5 +1,6 @@
 // The Plan table: a shaded row per section in the buyer's order (tick box, number, title, what scores it, requirements, page limit, and the five
 // planning fields edited in the row), a row under it for each requirement and one for the mentions; then the groups outside the sections.
+// A row's requirements show when its key is in `open`; the table starts with none open (the ▸/▾ button on a row opens it).
 import { Fragment } from 'react';
 import { cleanTitle, KIND_NAME } from '../lib/outlinePageView';
 import { overLimit, type GroupRow, type PlanRow, type ReqRow, type SectionRow } from '../lib/outlinePlan';
@@ -111,11 +112,11 @@ function GroupLine({ g, open, toggle, saver }: RowProps & { g: GroupRow; saver: 
 }
 
 export interface PlanTableProps {
-  rows: PlanRow[]; sectionsOnly: boolean; closed: Set<string>; toggle: (key: string) => void;
+  rows: PlanRow[]; open: ReadonlySet<string>; toggle: (key: string) => void;
   sel: Set<string>; pick: (key: string) => void; pickAll: (on: boolean) => void; saver: Saver;
 }
 
-export function PlanTable({ rows, sectionsOnly, closed, toggle, sel, pick, pickAll, saver }: PlanTableProps) {
+export function PlanTable({ rows, open: openKeys, toggle, sel, pick, pickAll, saver }: PlanTableProps) {
   const { run } = useO();
   const sections = rows.filter((r): r is SectionRow => r.t === 'section');
   const allOn = sections.length > 0 && sections.every((s) => sel.has(s.key));
@@ -130,7 +131,7 @@ export function PlanTable({ rows, sectionsOnly, closed, toggle, sel, pick, pickA
           </tr>
         </thead>
         {rows.map((r) => {
-          const open = !sectionsOnly && !closed.has(r.key);
+          const open = openKeys.has(r.key);
           return (
             <tbody key={r.key}>
               {r.t === 'section'

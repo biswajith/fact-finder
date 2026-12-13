@@ -75,9 +75,9 @@ export function planRows(o: LiveState, numbers: Record<string, number>, run: Run
 
 // ---- the toolbar's filters
 
-export interface PlanFilter { owner: string; gate: boolean; q: string; sectionsOnly: boolean }
+export interface PlanFilter { owner: string; gate: boolean; q: string }
 /** `owner`: "" everyone, "-" no owner, else a name. */
-export const NO_PLAN_FILTER: PlanFilter = { owner: '', gate: false, q: '', sectionsOnly: false };
+export const NO_PLAN_FILTER: PlanFilter = { owner: '', gate: false, q: '' };
 export const NO_OWNER = '-';
 
 /** Whether a requirement row stays under the filter: pass/fail only, and the words in its label, text, heading or reason. */
@@ -87,10 +87,19 @@ export function reqMatches(r: ReqRow, f: Pick<PlanFilter, 'gate' | 'q'>): boolea
   return !t || [r.item.label, r.item.text, r.heading, r.item.reason].some((x) => x.toLowerCase().includes(t));
 }
 
+/** Whether the filter is on requirements (pass/fail only, or a search). */
+export const narrows = (f: PlanFilter): boolean => f.gate || f.q.trim() !== '';
+
+/** The keys of the rows shown open. The table starts folded: a row is open only when the user opened it (`fold`). While a filter on requirements is
+ *  on, or while the outline is made, every row is open, so a match or an arriving requirement is never hidden; the fold comes back after. */
+export function openRows(rows: PlanRow[], fold: ReadonlySet<string>, f: PlanFilter, running: boolean): Set<string> {
+  return new Set(rows.filter((r) => running || narrows(f) || fold.has(r.key)).map((r) => r.key));
+}
+
 /** The rows the filters keep. An owner filter keeps only the sections of that owner (or of none). A filter on requirements keeps the
  *  requirements that match and drops the sections and groups with none. */
 export function visibleRows(rows: PlanRow[], f: PlanFilter): PlanRow[] {
-  const narrowing = f.gate || f.q.trim() !== '';
+  const narrowing = narrows(f);
   const out: PlanRow[] = [];
   for (const r of rows) {
     if (f.owner && !ownerKept(r, f.owner)) continue;
