@@ -123,11 +123,9 @@ test('a conflict is answered with an option, shown as resolved, and reopened', a
   await expect(page.getByRole('heading', { name: 'Conflicts', level: 1 })).toBeVisible();
   const card = page.getByRole('article', { name: title });
   // the server's words for what the option changes
-  const option = card.getByRole('list', { name: 'Answers' }).getByRole('listitem').filter({ has: page.getByRole('switch', { name: keep.label }) });
-  await expect(option).toContainText(keep.effect);
-  await card.getByRole('switch', { name: keep.label }).check();
-  await card.getByRole('button', { name: 'Answer' }).click();
-  await expect(page.getByRole('heading', { name: title })).toHaveCount(0); // it left the open list
+  await expect(card.getByRole('button', { name: keep.label })).toContainText(keep.effect);
+  await card.getByRole('button', { name: keep.label }).click();
+  await expect(page.getByRole('article', { name: title })).toHaveCount(0); // it left the open list
 
   await page.getByRole('button', { name: /Status/ }).click();
   await page.getByRole('option', { name: 'Resolved' }).click();

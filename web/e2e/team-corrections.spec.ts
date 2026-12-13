@@ -10,8 +10,7 @@ const TITLE = 'Addendum 1 gives proposal due as 2027-03-19 14:00 PT; the bid tea
 
 async function choose(page: Page, option: string): Promise<void> {
   const conflict = page.getByRole('article', { name: TITLE });
-  await conflict.getByRole('switch', { name: option }).check();
-  await conflict.getByRole('button', { name: 'Answer' }).click();
+  await conflict.getByRole('button', { name: option, exact: true }).click();
   await expect(conflict).toContainText(`Resolved: ${option}.`);
 }
 
@@ -38,9 +37,10 @@ test('a team value under review: keep ours, reopen, then use the document, and t
   const conflict = page.getByRole('article', { name: TITLE });
   await expect(conflict).toContainText('Team correction');
   await expect(conflict).toContainText('You made the change on 2027-02-24 (The buyer moved it on the phone)');
-  await expect(conflict.getByRole('listitem').filter({ hasText: 'Use the document' })).toContainText('2027-03-19 14:00 PT');
-  await expect(conflict.getByRole('listitem').filter({ hasText: 'Keep ours' })).toContainText('2027-03-15 14:00 PT');
-  await expect(conflict.getByRole('switch', { name: 'Ask the buyer' })).toBeVisible();
+  const says = (option: string) => conflict.getByRole('group').locator('div').filter({ has: page.getByRole('term').filter({ hasText: option }) }).getByRole('definition');
+  await expect(says('Use the document')).toHaveText('2027-03-19 14:00 PT');
+  await expect(says('Keep ours')).toHaveText('2027-03-15 14:00 PT');
+  await expect(conflict.getByRole('button', { name: 'Ask the buyer' })).toBeVisible();
 
   // Keep ours: the team's value stands, set by the team, no longer under review.
   await choose(page, 'Keep ours');
@@ -51,7 +51,7 @@ test('a team value under review: keep ours, reopen, then use the document, and t
   // Reopen, then use the document: the addendum's value holds, and the team's is in the history.
   await page.goto('/bids/tidewater/conflicts?status=all');
   await conflict.getByRole('button', { name: 'Reopen' }).click();
-  await expect(conflict.getByRole('switch', { name: 'Keep ours' })).toBeVisible();
+  await expect(conflict.getByRole('button', { name: 'Keep ours' })).toBeVisible();
   await choose(page, 'Use the document');
 
   await page.goto('/bids/tidewater/values');
