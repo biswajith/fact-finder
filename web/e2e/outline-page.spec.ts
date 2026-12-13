@@ -174,30 +174,103 @@ test('Left out and not criteria has a tab for each list, each item with its reas
   await expect(pane(page).getByRole('list', { name: 'Not placed' })).toContainText('no part fits');
 });
 
-test('Needs you lists the questions, the open conflicts with a link to Conflicts, and the items left out or not placed', async ({ page, request }) => {
+const GATE_QUESTION = 'Should the gate fees be priced in the pricing form only?';
+const steps = (page: Page) => pane(page).getByRole('list', { name: 'Questions' });
+const composer = (page: Page) => pane(page).getByRole('region', { name: 'Change the outline' }).getByRole('textbox', { name: 'Tell the outline what to change' });
+
+test('Needs you shows one card at a time, "1 of 4", and Skip, Back and the step markers move between them', async ({ page, request }) => {
   await makeOutline(request);
   await page.goto(PAGE);
-  await expect(pane(page).getByRole('region', { name: 'Open questions' })).toBeVisible();
-  const conflicts = pane(page).getByRole('region', { name: 'Open conflicts' });
-  await expect(conflicts).toContainText('R1 in 1 Technical approach: in an open conflict');
-  await expect(pane(page).getByRole('region', { name: 'Left out' }).getByRole('button', { name: 'Show the full text of R9' })).toHaveText('The Authority may cancel the tender');
-  await expect(pane(page).getByRole('region', { name: 'Not placed' }).getByRole('button', { name: 'Show the full text of R11' })).toHaveText('Hold insurance of 5 million');
-  await conflicts.getByRole('link', { name: 'Open in Conflicts' }).click();
+  await expect(pane(page).getByText('1 of 4')).toBeVisible();
+  await expect(pane(page).getByRole('group', { name: GATE_QUESTION })).toBeVisible();
+  await expect(steps(page).getByRole('button')).toHaveCount(4);
+  await expect(steps(page).getByRole('button', { name: 'Go to question 1: Question' })).toHaveAttribute('aria-current', 'step');
+
+  await pane(page).getByRole('button', { name: 'Skip' }).click();
+  await expect(pane(page).getByText('2 of 4')).toBeVisible();
+  await expect(pane(page).getByRole('group', { name: GATE_QUESTION })).toHaveCount(0);
+  await expect(pane(page).getByRole('button', { name: 'Open in Conflicts' })).toBeVisible();
+  await pane(page).getByRole('button', { name: 'Skip' }).click();
+  await expect(pane(page).getByText('3 of 4')).toBeVisible();
+  await expect(pane(page).getByRole('group', { name: 'Should R9 stay out of the outline?' })).toContainText('The Authority may cancel the tender');
+  await expect(pane(page).getByRole('group', { name: 'Should R9 stay out of the outline?' })).toContainText('a right of the buyer, not ours to answer');
+
+  await pane(page).getByRole('button', { name: 'Back', exact: true }).click();
+  await expect(pane(page).getByText('2 of 4')).toBeVisible();
+  await steps(page).getByRole('button', { name: 'Go to question 4: Not placed' }).click();
+  await expect(pane(page).getByText('4 of 4')).toBeVisible();
+  await expect(pane(page).getByRole('group', { name: 'Where should R11 go?' })).toContainText('Hold insurance of 5 million');
+  await expect(nav(page).getByRole('button', { name: 'Needs you, 4' })).toBeVisible(); // skipping answers nothing
+});
+
+test('an open conflict is a card whose option "Open in Conflicts" goes to the Conflicts page', async ({ page, request }) => {
+  await makeOutline(request);
+  await page.goto(`${PAGE}?view=needs`);
+  await steps(page).getByRole('button', { name: 'Go to question 2: Conflict' }).click();
+  const card = pane(page).getByRole('group').filter({ has: page.getByRole('button', { name: 'Open in Conflicts' }) });
+  await expect(card).toContainText('R1 in 1 Technical approach: in an open conflict');
+  await expect(card).toContainText('1. 1 Technical approach');
+  await expect(card.getByRole('button', { name: 'Open in Conflicts' })).toHaveAccessibleDescription('See where each side is stated');
+  await card.getByRole('button', { name: 'Open in Conflicts' }).click();
   await expect(page).toHaveURL(/\/bids\/outlined\/conflicts\?id=/);
 });
 
-test('Put back… on a left-out item opens the instructions with the box filled in; Change in words fills it with the open part', async ({ page, request }) => {
+test('"Put it back" on a left-out item opens the instructions with the box filled in; Change in words fills the box with the open part', async ({ page, request }) => {
   await makeOutline(request);
   await page.goto(PAGE);
-  await pane(page).getByRole('button', { name: 'Put R9 back, in words' }).click();
+  await steps(page).getByRole('button', { name: 'Go to question 3: Left out' }).click();
+  const card = pane(page).getByRole('group', { name: 'Should R9 stay out of the outline?' });
+  await expect(card.getByRole('button', { name: 'Leave it out' })).toHaveAccessibleDescription('a right of the buyer, not ours to answer');
+  await card.getByRole('button', { name: 'Put it back' }).click();
   await expect(page).toHaveURL(/view=instructions/);
-  const box = pane(page).getByRole('region', { name: 'Change the outline' }).getByRole('textbox', { name: 'Tell the outline what to change' });
-  await expect(box).toHaveValue('Put R9 back in the outline: ');
+  await expect(composer(page)).toHaveValue('Put R9 back in the outline: ');
 
   await nav(page).getByRole('button', { name: '2. Form B Pricing, 1 item' }).click();
   await pane(page).getByRole('button', { name: 'Change in words' }).click();
   await expect(page).toHaveURL(/view=instructions/);
-  await expect(box).toHaveValue('In Form B Pricing: ');
+  await expect(composer(page)).toHaveValue('In Form B Pricing: ');
+});
+
+test('an item that is not placed offers a section to place it in, which fills the change box, and "Something else" starts a note about it', async ({ page, request }) => {
+  await makeOutline(request);
+  await page.goto(PAGE);
+  await steps(page).getByRole('button', { name: 'Go to question 4: Not placed' }).click();
+  const card = pane(page).getByRole('group', { name: 'Where should R11 go?' });
+  await expect(card).toContainText('no part fits');
+  await expect(card.getByRole('combobox', { name: 'Section for R11' })).toHaveCount(0);
+  await card.getByRole('button', { name: 'Place it in a section' }).click();
+  await card.getByRole('combobox', { name: 'Section for R11' }).selectOption({ label: '2. Form B Pricing' });
+  await expect(page).toHaveURL(/view=instructions/);
+  await expect(composer(page)).toHaveValue('Place R11 in section 2. Form B Pricing: ');
+
+  await nav(page).getByRole('button', { name: 'Needs you, 4' }).click();
+  await steps(page).getByRole('button', { name: 'Go to question 3: Left out' }).click();
+  const left = pane(page).getByRole('group', { name: 'Should R9 stay out of the outline?' });
+  await left.getByRole('button', { name: 'Something else' }).click();
+  await left.getByRole('textbox', { name: 'Your own answer' }).fill('keep it for the annex');
+  await left.getByRole('button', { name: 'Send' }).click();
+  await expect(page).toHaveURL(/view=instructions/);
+  await expect(composer(page)).toHaveValue('About R9: keep it for the annex');
+});
+
+test('when every card has been dealt with, the deck says so and offers the Plan', async ({ page, request }) => {
+  await makeOutline(request);
+  const sent: Json[] = [];
+  await fakeChat(page, sent);
+  await page.goto(PAGE);
+  await pane(page).getByRole('group', { name: GATE_QUESTION }).getByRole('button', { name: 'Keep it in both' }).click();
+  await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
+  await expect(steps(page).getByRole('button', { name: 'Go to question 1: Question' })).toContainText('✓');
+  await pane(page).getByRole('button', { name: 'Skip' }).click(); // the conflict
+  const left = pane(page).getByRole('group', { name: 'Should R9 stay out of the outline?' });
+  await left.getByRole('button', { name: 'Leave it out' }).click();
+  await expect(left).toHaveCount(0); // moved on
+  await pane(page).getByRole('group', { name: 'Where should R11 go?' }).getByRole('button', { name: 'Leave it for now' }).click();
+  await expect(pane(page).getByText('2 of 4')).toBeVisible(); // it comes back to the one that is left
+  await pane(page).getByRole('button', { name: 'Skip' }).click();
+  await expect(pane(page).getByText(/You've been through all/)).toBeVisible();
+  await pane(page).getByRole('button', { name: 'Go to the Plan' }).click();
+  await expect(page).toHaveURL(/view=plan/);
 });
 
 test('Summary shows where every item went, and a segment opens the view that holds those items', async ({ page, request }) => {
@@ -400,17 +473,32 @@ test('the outline card in the chat links to the outline page', async ({ page, re
   await expect(nav(page).getByRole('heading', { name: 'Proposal outline', level: 1 })).toBeVisible();
 });
 
-test('an open question on the page is drawn as on the card, and a click sends the option with its outline choice', async ({ page, request }) => {
+test('an open question on the page is drawn as on the card, and a click sends the option with its outline choice and moves on', async ({ page, request }) => {
   const id = await makeOutline(request);
   const sent: Json[] = [];
   await fakeChat(page, sent);
   await page.goto(PAGE);
 
-  const question = page.getByRole('region', { name: 'Open questions' }).getByRole('group', { name: 'Should the gate fees be priced in the pricing form only?' });
-  await expect(question.getByRole('button')).toHaveText(['Only in the pricing form', 'Keep it in both', 'None of these']);
+  const question = pane(page).getByRole('group', { name: GATE_QUESTION });
+  await expect(question.getByRole('button')).toHaveText([/Only in the pricing form/, /Keep it in both/, /Something else/]);
   await expect(page.getByRole('region', { name: 'Answered questions' }).getByRole('listitem')).toHaveText(['Where do the case studies go? In their own part']);
   await question.getByRole('button', { name: 'Only in the pricing form' }).click();
 
   await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
   expect(sent).toEqual([{ message: 'Only in the pricing form', outline_choice: { outline_id: id, finding: 'M1-c0ffee', option: '1' } }]);
+  await expect(pane(page).getByText('2 of 4')).toBeVisible();
+});
+
+test('"Something else" on an open question sends the typed words to the chat as the message', async ({ page, request }) => {
+  await makeOutline(request);
+  const sent: Json[] = [];
+  await fakeChat(page, sent);
+  await page.goto(PAGE);
+
+  const question = pane(page).getByRole('group', { name: GATE_QUESTION });
+  await question.getByRole('button', { name: 'Something else' }).click();
+  await question.getByRole('textbox', { name: 'Your own answer' }).fill('Price them in the annex');
+  await question.getByRole('button', { name: 'Send' }).click();
+  await expect(page.getByRole('complementary', { name: 'Chat' }).getByRole('log').getByText('Noted.')).toBeVisible();
+  expect(sent).toEqual([{ message: 'Price them in the annex' }]);
 });

@@ -1,4 +1,4 @@
-import { type ComponentRef, type RefObject, useEffect, useRef, useState } from 'react';
+import { type ComponentRef, type RefObject, useEffect, useRef } from 'react';
 import { ActionButton, Button, Content, Heading, InlineAlert, TextArea } from '@adobe/react-spectrum';
 import Close from '@spectrum-icons/workflow/Close';
 import { useChat, useClearChat } from '../api/chatQueries';
@@ -20,10 +20,7 @@ const STARTERS = ['What are the key dates?', 'Which requirements are mandatory?'
 
 interface Props { bid: string; onClose: () => void }
 
-/** What "None of these" puts in the message box, so the customer sees where to write which one they meant. */
-const NONE_OF_THESE = 'None of these. I meant ';
-
-function Composer({ bid, disabled, sending, box, none, onSend }: { bid: string; disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; none: number; onSend: (t: string) => void }) {
+function Composer({ bid, disabled, sending, box, onSend }: { bid: string; disabled: boolean; sending: boolean; box: RefObject<ComponentRef<typeof TextArea> | null>; onSend: (t: string) => void }) {
   const { text: input, set: setInput, asked } = useChatDraft();
   useEffect(() => {
     if (!asked) return;
@@ -34,16 +31,6 @@ function Composer({ bid, disabled, sending, box, none, onSend }: { bid: string; 
     });
     return () => cancelAnimationFrame(frame);
   }, [asked, box]);
-  useEffect(() => {
-    if (!none) return;
-    setInput(NONE_OF_THESE);
-    const frame = requestAnimationFrame(() => { // once the box holds the text: the cursor goes after it
-      const el = box.current?.getInputElement();
-      el?.focus();
-      el?.setSelectionRange(NONE_OF_THESE.length, NONE_OF_THESE.length);
-    });
-    return () => cancelAnimationFrame(frame);
-  }, [none, box, setInput]);
   const submit = () => { if (input.trim() && !sending && !disabled) { onSend(input.trim()); setInput(''); } };
   return (
     <div className={styles.form}>
@@ -90,7 +77,7 @@ function Failure({ error, onDismiss }: { error: string; onDismiss: () => void })
 }
 
 /** The conversation: stored messages, the answer arriving, and what went wrong. A plan waiting for a yes is in the tray, not here. */
-function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat: ChatStream; noKey: boolean; waiting: ChatMessage | null; onNone: () => void }) {
+function Conversation({ bid, chat, noKey, waiting }: { bid: string; chat: ChatStream; noKey: boolean; waiting: ChatMessage | null }) {
   const history = useChat(bid);
   const { pending, error, send, dismiss } = chat;
   const log = useRef<HTMLDivElement>(null);
@@ -102,9 +89,9 @@ function Conversation({ bid, chat, noKey, waiting, onNone }: { bid: string; chat
     const ask = messages[i].ask;
     const next = messages[i + 1];
     const picked = next?.role === 'user' ? ask?.options.find((o) => o.label === next.text)?.id ?? null : null;
-    return { live: i === messages.length - 1 && !pending && !noKey, picked, onNone, onPick: (o) => { if (ask) void send(o.label, { choice: { ask_id: ask.ask_id, option: o.id } }); } };
+    return { live: i === messages.length - 1 && !pending && !noKey, picked, onOther: (t) => void send(t), onPick: (o) => { if (ask) void send(o.label, { choice: { ask_id: ask.ask_id, option: o.id } }); } };
   };
-  const answering: OutlineAnswering = { live: !pending && !noKey, onNone, onPick: (label, outline_choice) => void send(label, { outline_choice }) };
+  const answering: OutlineAnswering = { live: !pending && !noKey, onOther: (t) => void send(t), onPick: (label, outline_choice) => void send(label, { outline_choice }) };
   useEffect(() => { if (log.current) log.current.scrollTop = log.current.scrollHeight; }, [messages.length, pending]);
   return (
     <OutlineAnsweringContext value={answering}>
@@ -126,7 +113,6 @@ export function ChatPanel({ bid, onClose }: Props) {
   const clear = useClearChat(bid);
   const chat = useSharedChatStream();
   const box = useRef<ComponentRef<typeof TextArea>>(null);
-  const [none, setNone] = useState(0); // "None of these" clicks: each fills the message box again
   const noKey = status.data !== undefined && !status.data.has_key;
   const waiting = waitingPlan(history.data, chat.pending);
   return (
@@ -138,9 +124,9 @@ export function ChatPanel({ bid, onClose }: Props) {
           <ActionButton isQuiet aria-label="Close the chat" onPress={onClose}><Close /></ActionButton>
         </div>
       </header>
-      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} onNone={() => setNone((n) => n + 1)} />
+      <Conversation bid={bid} chat={chat} noKey={noKey} waiting={waiting?.m ?? null} />
       {waiting && <PlanTray key={waiting.m.id} bid={bid} plan={waiting.plan} planning={waiting.planning} disabled={chat.sending || noKey} onSend={(t) => void chat.send(t)} />}
-      <Composer bid={bid} box={box} none={none} disabled={noKey} sending={chat.sending} onSend={(t) => void chat.send(t)} />
+      <Composer bid={bid} box={box} disabled={noKey} sending={chat.sending} onSend={(t) => void chat.send(t)} />
     </aside>
   );
 }

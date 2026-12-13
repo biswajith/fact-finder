@@ -7,8 +7,8 @@ export interface OutlineAnswering {
   live: boolean;
   /** Sends the option's label as the message, with the choice. */
   onPick: (label: string, choice: OutlineChoice) => void;
-  /** "None of these": the customer writes their own answer. */
-  onNone: () => void;
+  /** "Something else": the customer's own words, sent as their message. */
+  onOther: (text: string) => void;
 }
 
 /** Given by the chat panel; an outline drawn anywhere else has no way to answer and shows its questions as text. */

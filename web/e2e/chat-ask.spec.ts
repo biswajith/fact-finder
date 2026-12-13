@@ -19,7 +19,7 @@ test.afterEach(async ({ request }) => {
   await undoValue(request, 'durham', 'presentation.duration');
 });
 
-test('the card has one button for each date the refusal listed, with its value, and "None of these"', async ({ page }) => {
+test('the card has one button for each date the refusal listed, with its value, and "Something else"', async ({ page }) => {
   const chat = await askChat(page, 'Move the date to 2 January 2027');
   const card = chat.getByRole('group', { name: QUESTION });
   await expect(card.getByRole('button')).toHaveCount(8);
@@ -30,7 +30,7 @@ test('the card has one button for each date the refusal listed, with its value, 
   await expect(card.getByRole('button', { name: GO_LIVE })).toBeEnabled();
   await expect(card.getByRole('button', { name: 'Presentation date: 2024-09-16 (Activity)' })).toBeEnabled();
   await expect(card.getByRole('button', { name: 'Presentations date: week of 2024-09-16' })).toBeEnabled();
-  await expect(card.getByRole('button', { name: 'None of these' })).toBeEnabled();
+  await expect(card.getByRole('button', { name: 'Something else' })).toBeEnabled();
   // each button is described by the text it comes from
   await expect(card.getByRole('button', { name: 'Briefing call date: 2024-07-24 (Activity)' })).toHaveAccessibleDescription(/\w/);
 });
@@ -53,27 +53,39 @@ test('a click sends the choice, the date it names changes, and the card shows it
 
   await expect(card.getByRole('button', { name: GO_LIVE, pressed: true })).toBeDisabled();
   await expect(card.getByRole('button', { name: 'Award date', pressed: false })).toBeDisabled();
-  await expect(card.getByRole('button', { name: 'None of these' })).toBeDisabled();
+  await expect(card.getByRole('button', { name: 'Something else' })).toBeDisabled();
   await expect(card.getByRole('button', { pressed: true })).toHaveCount(1);
   await expect(card.getByText('Picked')).toHaveCount(1);
 });
 
-test('"None of these" starts the answer in the message box, with the cursor after it, and sends nothing', async ({ page, request }) => {
+test('"Something else" shows a field, Send sends the typed words as the customer\'s message, and an empty field cannot be sent', async ({ page, request }) => {
   const chat = await askChat(page, 'Move the date to 2 January 2027');
   const card = chat.getByRole('group', { name: QUESTION });
-  const box = chat.getByRole('textbox', { name: 'Message' });
   await expect(card.getByRole('button', { name: GO_LIVE })).toBeEnabled();
-  await expect(box).not.toBeFocused();
+  await expect(card.getByRole('textbox', { name: 'Your own answer' })).toHaveCount(0);
 
-  await card.getByRole('button', { name: 'None of these' }).click();
-  await expect(box).toBeFocused();
-  await expect(box).toHaveValue('None of these. I meant ');
-  await page.keyboard.type('the payroll go-live');
-  await expect(box).toHaveValue('None of these. I meant the payroll go-live');
-  // the card is still waiting for an answer, and the chat holds no message but the question and its reply
-  await expect(card.getByRole('button', { name: GO_LIVE })).toBeEnabled();
-  await expect(card.getByRole('button', { name: 'None of these' })).toBeEnabled();
-  expect(await (await request.get('/api/bids/durham/chat')).json()).toHaveLength(2);
+  await card.getByRole('button', { name: 'Something else' }).click();
+  const field = card.getByRole('textbox', { name: 'Your own answer' });
+  await expect(field).toBeFocused();
+  await expect(card.getByRole('button', { name: 'Send' })).toBeDisabled();
+  await field.fill('When is go-live?');
+  const sent = page.waitForRequest((r) => r.method() === 'POST' && r.url().endsWith('/api/bids/durham/chat'));
+  await card.getByRole('button', { name: 'Send' }).click();
+  expect((await sent).postDataJSON()).toEqual({ message: 'When is go-live?' });
+
+  await expect(chat.getByRole('log').getByText('When is go-live?', { exact: true })).toBeVisible();
+  await expect(card.getByRole('button', { name: GO_LIVE })).toBeDisabled(); // the question has been answered in words: its rows are off
+  expect(await (await request.get('/api/bids/durham/chat')).json()).toHaveLength(4);
+});
+
+test('the keys 1 to 9 pick a row of the card and Down moves between its rows', async ({ page }) => {
+  const chat = await askChat(page, 'Move the date to 2 January 2027');
+  const card = chat.getByRole('group', { name: QUESTION });
+  await card.getByRole('button', { name: 'Award date: estimated 90 days after the previous step (2.6. Schedule of Events)' }).focus();
+  await page.keyboard.press('ArrowDown');
+  await expect(card.getByRole('button', { name: 'Briefing call date: 2024-07-24 (Activity)' })).toBeFocused();
+  await page.keyboard.press('8'); // the eighth row is "Something else"
+  await expect(card.getByRole('textbox', { name: 'Your own answer' })).toBeFocused();
 });
 
 test('when the model only wrote prose after the refusal, the card is code\'s, and the prose is not what stays', async ({ page }) => {
@@ -81,7 +93,7 @@ test('when the model only wrote prose after the refusal, the card is code\'s, an
   const card = chat.getByRole('group', { name: 'Which value did you mean to change?' });
   await expect(card.getByRole('button', { name: 'Presentation duration: 3 hours' })).toBeEnabled();
   await expect(card.getByRole('button', { name: 'Scripted scenarios duration: 90 minutes' })).toBeEnabled();
-  await expect(card.getByRole('button', { name: 'None of these' })).toBeEnabled();
+  await expect(card.getByRole('button', { name: 'Something else' })).toBeEnabled();
   await expect(chat.getByText('I could not tell which duration you mean')).toHaveCount(0);
 
   await page.reload(); // the stored message is the same

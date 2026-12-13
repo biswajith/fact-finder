@@ -1,6 +1,4 @@
-import { useId } from 'react';
-import { Button } from '@adobe/react-spectrum';
-import styles from './AskCard.module.css';
+import { QuestionCard } from '../ui/QuestionCard';
 
 /** What the card draws of a question: the words, the lines that explain it (`about`, optional, each a label and its text), and
  * the options (`detail` is optional). */
@@ -12,37 +10,11 @@ export interface AskActions {
   /** The id of the option the customer picked, or null when they typed an answer or none yet. */
   picked: string | null;
   onPick: (option: Asked['options'][number]) => void;
-  /** "None of these": the customer writes their own answer. */
-  onNone: () => void;
+  /** "Something else": the customer's own answer, sent as their message. */
+  onOther: (text: string) => void;
 }
 
-/** The question a reply ends with, the lines that explain it, one button for each option (its label, and below it its detail), and "None of these". */
+/** The question a reply ends with, as the shared question card: its options, and "Something else". */
 export function AskCard({ ask, actions }: { ask: Asked; actions: AskActions }) {
-  const id = useId();
-  const { live, picked } = actions;
-  return (
-    <div role="group" aria-label={ask.question} className={styles.card}>
-      <div className={styles.question}>{ask.question}</div>
-      {ask.about && ask.about.length > 0 && (
-        <dl className={styles.about}>
-          {ask.about.map((a) => (
-            <div key={a.label} className={styles.line}><dt>{a.label}</dt><dd>{a.text}</dd></div>
-          ))}
-        </dl>
-      )}
-      <div className={styles.options}>
-        {ask.options.map((o, i) => (
-          <div key={o.id} className={styles.option}>
-            <Button variant="secondary" isDisabled={!live} aria-pressed={live ? undefined : o.id === picked} aria-describedby={o.detail ? `${id}-${i}` : undefined} onPress={() => actions.onPick(o)}>
-              {o.label}{o.id === picked && <span className={styles.picked}>Picked</span>}
-            </Button>
-            {o.detail && <div id={`${id}-${i}`} className={styles.detail}>{o.detail}</div>}
-          </div>
-        ))}
-        <div className={styles.option}>
-          <Button variant="secondary" isQuiet isDisabled={!live} onPress={actions.onNone}>None of these</Button>
-        </div>
-      </div>
-    </div>
-  );
+  return <QuestionCard tag="Question" question={ask.question} about={ask.about} options={ask.options} live={actions.live} picked={actions.picked} onPick={actions.onPick} onOther={actions.onOther} />;
 }

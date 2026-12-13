@@ -261,8 +261,9 @@ test('a finding that asks lands in Needs you with its own words while the Plan g
   await expect(nav(page).getByRole('button', { name: 'Needs you, 1' })).toBeVisible();
   await nav(page).getByRole('button', { name: 'Needs you, 1' }).click();
   await expect(page).toHaveURL(/view=needs/);
-  const asked = pane(page).getByRole('region', { name: 'Asked while drafting' });
-  await expect(asked).toContainText(ASKED_TEXT);
+  const asked = pane(page).getByRole('group', { name: ASKED_TEXT });
+  await expect(asked).toContainText('I will ask you properly when the outline is made.');
+  await expect(asked.getByRole('button', { name: 'Next' })).toBeVisible();
   await expect(pane(page).getByText('1 to look at.')).toBeVisible();
 
   await finish(request, run);

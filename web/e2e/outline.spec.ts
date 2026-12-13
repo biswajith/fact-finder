@@ -107,15 +107,18 @@ test('answered questions are listed with their answers', async ({ page, request 
   await expect(chat.getByRole('region', { name: 'Open questions' })).toHaveCount(0);
 });
 
-test('None of these puts the cursor in the message box and sends nothing', async ({ page, request }) => {
+test('Something else on an open question sends the typed words as the message, with no choice', async ({ page, request }) => {
   await resetChat(request, 'durham');
   const sent: Json[] = [];
   await showOutline(page, () => outlineBody(), sent);
   const chat = await openChat(page);
 
-  await chat.getByRole('group', { name: QUESTION }).getByRole('button', { name: 'None of these' }).click();
-  await expect(chat.getByRole('textbox', { name: 'Message' })).toBeFocused();
-  expect(sent).toEqual([]);
+  const question = chat.getByRole('group', { name: QUESTION });
+  await question.getByRole('button', { name: 'Something else' }).click();
+  await question.getByRole('textbox', { name: 'Your own answer' }).fill('Make it a section of the pricing form');
+  await question.getByRole('button', { name: 'Send' }).click();
+  await expect(chat.getByRole('log').getByText('Noted.')).toBeVisible();
+  expect(sent).toEqual([{ message: 'Make it a section of the pricing form' }]);
 });
 
 test('when the turn ends the outline is read again, and a card that is no longer answerable loses its buttons', async ({ page, request }) => {
@@ -182,7 +185,7 @@ test('an open question shows what was found, the buyer\'s words and why it is op
   const chat = await openChat(page);
 
   const question = chat.getByRole('region', { name: 'Open questions' }).getByRole('group', { name: QUESTION });
-  await expect(question.getByRole('button')).toHaveText(['Its own part', 'Inside the cover letter', 'None of these']);
+  await expect(question.getByRole('button')).toHaveText([/Its own part/, /Inside the cover letter/, /Something else/]);
   await expect(question.getByRole('term')).toHaveText(['What was found', "The buyer's words", 'Why it is open']);
   await expect(question.getByRole('definition')).toHaveText([
     "The social value items have no section of their own in the buyer's list.",
