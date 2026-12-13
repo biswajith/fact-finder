@@ -8,6 +8,7 @@ not a JSON object) and the raw text. Nothing is repaired here. The Asker is also
 from __future__ import annotations
 
 import json
+import time
 from collections import Counter
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass, field
@@ -47,9 +48,15 @@ class Asker:
     seen: Seen = field(default_factory=Seen)  # what the page was last shown of the outline, and the title of every part key met
     faults: list[Rec] = field(default_factory=list)  # {"step", "fault"}
     calls: Counter[str] = field(default_factory=Counter)  # calls by step ("3-place", "5-plan")
+    timings: list[Rec] = field(default_factory=list)  # {"step", "started", "seconds", "ok"}: one per model call, in the order they ended
+    began: float = field(default_factory=time.monotonic)  # when this run started: `started` of a timing counts from here
 
     def fault(self, step: str, what: str) -> None:
         self.faults.append({"step": step, "fault": what})
+
+    def timed(self, step: str, t0: float, *, ok: bool) -> None:
+        """Keep how long one model call took (only the call, not reading its answer), and when it began; calls run at once overlap."""
+        self.timings.append({"step": step, "started": round(t0 - self.began, 1), "seconds": round(time.monotonic() - t0, 1), "ok": ok})
 
     def say(self, what: str) -> None:
         if self.progress is not None:
@@ -87,11 +94,14 @@ class Asker:
         """One call. (the JSON object or None, the raw answer). A failed call or an answer that is not JSON is a fault of the step."""
         self.check_buyer_only(system + "\n" + user)
         self.calls["-".join(step.split("-")[:2])] += 1
+        t0 = time.monotonic()
         try:
             raw = await self.client.ask(system, user, purpose, effort=EFFORT, max_tokens=MAX_TOKENS)
         except Exception as e:  # noqa: BLE001 - any failure of the call is the step's fault, and the run goes on without it
+            self.timed(step, t0, ok=False)
             self.fault(step, f"the call failed: {type(e).__name__}: {e}")
             return None, ""
+        self.timed(step, t0, ok=True)
         try:
             return json_object(raw), raw
         except ValueError as e:

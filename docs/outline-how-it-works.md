@@ -442,6 +442,7 @@ The outline:
   places added, removed and moved, and `before` and `after`, the outline before the review and at the end (parts,
   returned files, not parts, groups, and every placement with its main place);
 - `faults` and `calls` (by step);
+- `timings`: one entry per model call made in this run (`step`, `started` and `seconds` to a tenth, `ok`), to see which step is slow;
 - `prescribed`: the answer, the number of parts, the problems, and `found`, the prescribed parts with their P labels;
 - `resume`: what answering a question needs besides `repair.after` (the attachments, why the parts were found, the
   structure's source, why and problems, the items the repair moved, and the parts it removed into another);

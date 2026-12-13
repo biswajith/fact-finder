@@ -50,7 +50,7 @@ def kinds(events: list[Rec]) -> list[str]:
 
 
 def without_time(record: Rec) -> Rec:
-    return {k: v for k, v in record.items() if k != "created"}
+    return {k: v for k, v in record.items() if k not in ("created", "timings")}
 
 
 async def test_a_full_run_shows_what_it_read_the_parts_the_items_each_fix_in_order(tmp_path):

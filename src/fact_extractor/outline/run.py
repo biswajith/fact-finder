@@ -397,7 +397,7 @@ def record_of(run: Run, client: CompletionClient, view: View) -> Rec:
             "parts": [part_record(run, p) for p in run.parts], "groups": as_list(run.groups),
             "not_parts": items(run.structure, "not_parts"), "returned_as": items(run.structure, "returned_as"), "items": [_item_record(run, x) for x in run.gathered.items],
             "due": run.gathered.due, "totals": dict(run.totals), "questions": as_list(run.questions), "repair": repair, "faults": as_list(run.asker.faults),
-            "calls": dict(run.asker.calls),
+            "calls": dict(run.asker.calls), "timings": as_list(run.asker.timings),
             "prescribed": {"answer": found.get("prescribed", "not found"), "parts": len(items(found, "parts")), "problems": as_list(run.found_problems),
                            "found": [{"label": lab, **q} for lab, q in prescribed_parts(run.found)]},
             "owners": owners_kept(run.planning), "answers": as_list(run.answers), "answered_from": run.answered_from, "instructions": as_list(run.instructions),

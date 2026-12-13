@@ -469,7 +469,7 @@ refusals to the same lists, `repair.before` stays the first draft and `repair.af
      failed its checks twice; nothing was stored. The problems after it say which. **APP: structure step.** A provider error or an empty
      answer is **NOT APP: provider**; the outline's calls run on the chat client and are not retried (T9).
    - "the ... counts do not add up" (`src/fact_extractor/outline/run.py:360` `counts do not add up`): **APP: code**.
-   - "an internal fact is in a prompt" (`src/fact_extractor/outline/asking.py:81` `an internal fact is in a prompt`): code found a fact from a
+   - "an internal fact is in a prompt" (`src/fact_extractor/outline/asking.py:88` `an internal fact is in a prompt`): code found a fact from a
      call or deal notes about to reach a model and stopped the run, as designed (D 9.46). That is why it will not build: **APP**, a fact of
      our own got into what the outline reads. Name the fact from the message. For an edit in words, the same guard refuses words that quote
      such a fact ("say it again without the quote"): **BY DESIGN**.

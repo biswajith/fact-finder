@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import json
 import re
+from types import SimpleNamespace
 
 import pytest
 from outlinekit import TEAM_DUE
@@ -14,12 +15,12 @@ from stepkit import small
 from fact_extractor.domain.records import recs, strs
 from fact_extractor.outline import OutlineError
 from fact_extractor.outline.gather import LABEL
-from fact_extractor.outline.asking import step_line
+from fact_extractor.outline.asking import Asker, step_line
 from fact_extractor.llm.scripted import Scripted
 from fact_extractor.outline.run import STAGES, drafted_run, items_info, make_outline, plan_parts
 from fact_extractor.outline.texts import PLACE, PLAN, REPAIR, STRUCTURE
 
-FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls",
+FIELDS = ["version", "about", "created", "built_from", "model", "parts", "groups", "not_parts", "returned_as", "items", "due", "totals", "questions", "repair", "faults", "calls", "timings",
           "prescribed", "owners", "answers", "answered_from", "instructions", "resume", "markdown"]
 
 
@@ -300,3 +301,48 @@ async def test_an_instruction_that_changed_the_outline_is_applied_again_even_whe
     ledger, view = bid(tmp_path)
     record = await make_outline(model, ledger, view, about="the whole response", instructions=given)
     assert record["instructions"][0]["state"] == "applied" and any("I1 | I |" in u for s, u in model.asked if s == REPAIR)
+
+
+# ---- how long each model call took
+class _Client:
+    """A client whose n-th ask gives the n-th reply (an Exception is raised); no model."""
+
+    def __init__(self, *replies):
+        self.replies = list(replies)
+
+    async def ask(self, system, user, purpose, *, effort, max_tokens):
+        out = self.replies.pop(0)
+        if isinstance(out, Exception):
+            raise out
+        return out
+
+
+async def test_each_call_keeps_its_full_step_name_in_order_and_a_failed_call_is_kept_with_ok_false(monkeypatch):
+    clock = iter([10.0, 12.34, 20.0, 25.0, 25.0, 25.0])  # the Asker began at 5; call 1 ran 10 to 12.34, call 2 (it fails) 20 to 25
+    monkeypatch.setattr("fact_extractor.outline.asking.time", SimpleNamespace(monotonic=lambda: next(clock)))
+    asker = Asker(_Client('{"a": 1}', RuntimeError("down"), "{}"), began=5.0)
+    await asker.call("1b-find", "s", "u", purpose="p")
+    await asker.call("1b-find-again", "s", "u", purpose="p")
+    await asker.call("3-place-again-batch1", "s", "u", purpose="p")
+    assert [t["step"] for t in asker.timings] == ["1b-find", "1b-find-again", "3-place-again-batch1"]
+    assert [t["ok"] for t in asker.timings] == [True, False, True]
+    assert asker.timings[0] == {"step": "1b-find", "started": 5.0, "seconds": 2.3, "ok": True}
+    assert asker.timings[1]["started"] == 15.0 and asker.timings[1]["seconds"] == 5.0
+    assert list(asker.calls) == ["1b-find", "3-place"] and asker.calls["1b-find"] == 2
+
+
+async def test_a_call_refused_for_an_internal_fact_records_no_timing():
+    asker = Asker(_Client("{}"), internal_texts=["secret note"])
+    with pytest.raises(OutlineError):
+        await asker.call("2-structure", "s", "has secret note in it", purpose="p")
+    assert asker.timings == []
+
+
+async def test_the_record_has_one_timing_per_call_with_numbers_not_below_zero(tmp_path):
+    model = bot(structure=lambda user, n: {**structure_answer(user), "source": "nobody"} if n == 1 else structure_answer(user))
+    record = await outline_of(model, tmp_path)
+    steps = [t["step"] for t in record["timings"]]
+    assert len(steps) == sum(record["calls"].values()) and "2-structure" in steps and "2-structure-again" in steps
+    assert steps.index("2-structure") < steps.index("2-structure-again")
+    assert all(isinstance(t["seconds"], float) and t["seconds"] >= 0 and t["started"] >= 0 and t["ok"] is True for t in record["timings"])
+    assert all(list(t) == ["step", "started", "seconds", "ok"] for t in record["timings"])
