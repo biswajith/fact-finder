@@ -4,7 +4,7 @@ import { type APIRequestContext, type Locator, type Page, expect, test } from '@
 // tests that answer for real pick a conflict whose first answer changes nothing (it starts no agent run) and take the answer
 // back afterwards, so Durham is left as it was. Own words would start the agent, so that test only reads what the page sends.
 
-interface Option { label: string; effect: string; question: boolean; changes: unknown[] }
+interface Option { label: string; text: string; effect: string; question: boolean; changes: unknown[]; citation: unknown }
 interface Conflict { id: string; title: string; question?: string; status: string; options: Option[]; clashes: { a: number; b: number }[] }
 
 const openConflicts = async (request: APIRequestContext): Promise<Conflict[]> =>
@@ -18,6 +18,11 @@ async function reopen(request: APIRequestContext, id: string): Promise<void> {
 
 const questionOf = (c: Conflict): string => c.question || c.title;
 
+/** The name of an answer's row: an answer named only by where it is stated (page and heading) is named by its own words, cut when long. */
+const rowName = (o: Option): string | RegExp => (o.citation && o.text && o.text !== o.label
+  ? new RegExp(`^${o.text.replace(/\s+/g, ' ').trim().slice(0, 40).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}`)
+  : o.label);
+
 test('on the Conflicts page a conflict is answered by choosing a side on its card, and the conflict is then resolved', async ({ page, request }) => {
   const c = (await openConflicts(request)).find((x) => !x.options[0].question && x.options[0].changes.length === 0)!;
   const [side] = c.options;
@@ -25,8 +30,9 @@ test('on the Conflicts page a conflict is answered by choosing a side on its car
     await page.goto('/bids/durham/conflicts');
     const card = page.getByRole('article', { name: c.title }).getByRole('group', { name: questionOf(c) });
     await expect(card).toContainText('Conflict');
-    await expect(card.getByRole('button', { name: side.label })).toContainText(side.effect);
-    await card.getByRole('button', { name: side.label }).click();
+    const row = card.getByRole('button', { name: rowName(side) });
+    await expect(row).toHaveAccessibleDescription(side.text && side.citation ? `${side.label} · ${side.effect}` : side.effect);
+    await row.click();
     await expect(page.getByRole('article', { name: c.title })).toHaveCount(0); // it left the open list
     await page.goto('/bids/durham/conflicts?status=resolved');
     await expect(page.getByRole('article', { name: c.title })).toContainText(`Resolved: ${side.label}`);
@@ -107,7 +113,7 @@ test('the Overview asks the open conflicts one card at a time: "1 of N", Skip mo
     await expect(deck.getByRole('article', { name: first.title })).toHaveCount(0);
     await deck.getByRole('button', { name: 'Back' }).click();
     await expect(deck.getByText(`1 of ${open.length}`)).toBeVisible();
-    await deck.getByRole('article', { name: first.title }).getByRole('button', { name: first.options[0].label }).click();
+    await deck.getByRole('article', { name: first.title }).getByRole('button', { name: rowName(first.options[0]) }).click();
     await expect(deck.getByRole('heading', { name: `Needs your answer (${open.length - 1})` })).toBeVisible();
     await expect(deck.getByText(`1 of ${open.length - 1}`)).toBeVisible();
     await expect(deck.getByRole('article', { name: first.title })).toHaveCount(0);

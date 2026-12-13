@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useAnswer, useReopen } from '../api/conflictQueries';
 import type { Conflict } from '../api/types';
 import { FactLink } from '../facts/FactLink';
-import { conflictChoices, conflictQuestion } from '../lib/needsDeck';
+import { conflictChoices, conflictQuestion, namedByPlace } from '../lib/needsDeck';
 import { answerOf, answerState, askedTag, isOpen, leadOf, originLabel, runProblem, talkChoice, talkMessage, togglePick, wouldClash } from '../lib/conflictsView';
 import { useOutlineChat } from '../outline/ChangeBox';
 import { Chip, StatusChip } from '../ui/Chip';
@@ -74,9 +74,10 @@ function Combine({ c, answer, onDone }: { c: Conflict; answer: ReturnType<typeof
   );
 }
 
-/** What each side says, short: the reason it is a conflict, and the words of each answer that has some of its own. */
+/** The reason it is a conflict, and the words of each answer named by what it does ("Keep ours": the value it keeps). An answer named only by
+ *  where it is stated shows its words on its own row instead. */
 function aboutLines(c: Conflict): QuestionLine[] {
-  const says = c.options.filter((o) => o.text && o.text !== o.label).map((o) => ({ label: o.label, text: o.text }));
+  const says = c.options.filter((o) => o.text && o.text !== o.label && !namedByPlace(o)).map((o) => ({ label: o.label, text: o.text }));
   return [...(leadOf(c) ? [{ label: 'Why', text: leadOf(c) }] : []), ...says];
 }
 
