@@ -178,3 +178,8 @@ export const needsAnswer = (list: Conflict[]): Conflict[] => filterConflicts(lis
 
 /** The strip's heading: how many need an answer. */
 export const needsAnswerHeading = (n: number): string => `Needs your answer (${n})`;
+
+const plain = (t: string): string => t.toLowerCase().replace(/\s+/g, '').replace(/[.,;:!?]+$/, '');
+
+/** Whether two texts say the same words: compared ignoring case, spaces and trailing punctuation. */
+export const sameWords = (a: string, b: string): boolean => plain(a) === plain(b);

@@ -11,6 +11,8 @@ export const OTHER = '__other';
 
 interface Props {
   question: string;
+  /** False: the question is not drawn (a heading above already says it); it still names the card. */
+  questionShown?: boolean;
   /** A short word on the card's top ("Question", "Conflict"), 12 characters or fewer. */
   tag?: string;
   /** Lines that explain the question, under it. */
@@ -69,7 +71,7 @@ function Row({ id, n, label, detail, onPress, picked, dim, off, pressed }: RowPr
 
 /** A question with its options as a list of numbered rows (a label, and under it what it does), and "Something else" to write an answer. The keys 1 to 9
  *  pick a row, Up and Down move between rows. */
-export function QuestionCard({ question, tag, about, options, live = true, picked = null, onPick, onOther, panels = {} }: Props) {
+export function QuestionCard({ question, questionShown = true, tag, about, options, live = true, picked = null, onPick, onOther, panels = {} }: Props) {
   const id = useId();
   const root = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState<string | null>(null); // the row whose panel shows: an option id, or OTHER
@@ -87,7 +89,7 @@ export function QuestionCard({ question, tag, about, options, live = true, picke
   );
   return (
     <div role="group" aria-label={question} className={styles.card} ref={root} tabIndex={-1} onKeyDown={onKeyDown}>
-      <Head tag={tag} question={question} about={about} />
+      <Head tag={tag} question={questionShown ? question : ''} about={about} />
       <div className={styles.rows}>
         {options.map((o, i) => (
           <div key={o.id}>
@@ -127,7 +129,7 @@ function Head({ tag, question, about }: { tag?: string; question: string; about?
   return (
     <>
       {tag && <div className={styles.tag}><Chip tone="info">{tag}</Chip></div>}
-      <div className={styles.question}>{question}</div>
+      {question && <div className={styles.question}>{question}</div>}
       {about && about.length > 0 && (
         <dl className={styles.about}>
           {about.map((a) => <div key={a.label} className={styles.line}><dt>{a.label}</dt><dd>{a.text}</dd></div>)}

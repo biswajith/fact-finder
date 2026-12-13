@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import type { Conflict } from '../api/types';
-import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, runActive, runProblem, runText, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
+import { answerOf, answerState, askedTag, cardsActive, cardsText, clashBetween, continueMessage, filterConflicts, isOpen, keepPolling, leadOf, needsAnswer, openCount, originCounts, originLabel, runActive, runProblem, runText, sameWords, talkChoice, talkMessage, togglePick, wouldClash } from './conflictsView';
 
 const c = (origin: string, status: string): Conflict => ({ id: `${origin}${status}`, origin, status, kind: '', title: '', fact_ids: [], options: [] }) as unknown as Conflict;
 const list = [c('check', 'open'), c('check', 'resolved'), c('key', 'open'), c('ladder', 'resolved')];
@@ -155,5 +155,15 @@ describe('the Overview strip', () => {
     expect(got.map((x) => x.id)).toEqual(['asked', 'keyopen']);
     expect(askedTag(got[0])).toBe('Asked the buyer');
     expect(needsAnswer([c('check', 'resolved')])).toEqual([]);
+  });
+});
+
+describe('sameWords', () => {
+  it('ignores case, spaces and trailing punctuation', () => {
+    expect(sameWords('The fee is  £5.', 'the fee is £5')).toBe(true);
+  });
+  it('tells different words apart', () => {
+    expect(sameWords('The fee is £5', 'The fee is £6')).toBe(false);
+    expect(sameWords('Due 5.5 days', 'Due 55 days')).toBe(false);
   });
 });

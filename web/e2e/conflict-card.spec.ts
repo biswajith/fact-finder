@@ -134,3 +134,46 @@ test('a conflict asked of the buyer stays in the Overview deck with its tag', as
   await expect(card.getByText('Asked the buyer')).toBeVisible();
   await expect(card.getByRole('group', { name: questionOf(first) })).toBeVisible();
 });
+
+interface Source { fact_id: string; text: string; doc_label: string; page: string | null }
+interface WithSources extends Conflict { sources: Source[] }
+
+test('an open conflict shows its title as a heading, and where it is stated is folded until opened', async ({ page, request }) => {
+  const [c] = (await openConflicts(request)) as WithSources[];
+  expect(c.sources.length, 'the conflict has sources').toBeGreaterThan(0);
+  await page.goto('/bids/durham/conflicts');
+  const article = page.getByRole('article', { name: c.title });
+  await expect(article.getByRole('heading', { name: c.title })).toBeVisible();
+  await expect(article.getByRole('group', { name: questionOf(c) })).toBeVisible();
+
+  const fold = article.getByRole('button', { name: `Where it is stated (${c.sources.length})` });
+  await expect(fold).toHaveAttribute('aria-expanded', 'false');
+  await expect(article.getByRole('list', { name: 'Where it is stated' })).toHaveCount(0);
+  await fold.click();
+  await expect(fold).toHaveAttribute('aria-expanded', 'true');
+  await expect(article.getByRole('list', { name: 'Where it is stated' }).getByRole('listitem')).toHaveCount(c.sources.length);
+  await fold.click();
+  await expect(article.getByRole('list', { name: 'Where it is stated' })).toHaveCount(0);
+});
+
+test('a source whose quote is the fact\'s own words shows them once; a quote that says more is shown under the fact', async ({ page, request }) => {
+  const [c] = (await openConflicts(request)) as WithSources[];
+  const [same, more] = c.sources;
+  const fact = async (s: Source): Promise<string> => ((await (await request.get(`/api/bids/durham/facts/${encodeURIComponent(s.fact_id)}`)).json()) as { text: string }).text;
+  const sameText = await fact(same);
+  const moreQuote = `${await fact(more)} The clause goes on to say more than the fact does.`;
+  const edited = c.sources.map((s) => (s === same ? { ...s, text: sameText.toUpperCase() } : s === more ? { ...s, text: moreQuote } : s));
+  await page.route('**/api/bids/durham/conflicts', async (route) => {
+    const list = (await (await route.fetch()).json()) as WithSources[];
+    await route.fulfill({ json: list.map((x) => (x.id === c.id ? { ...x, sources: edited } : x)) });
+  });
+  await page.goto('/bids/durham/conflicts');
+  const article = page.getByRole('article', { name: c.title });
+  await article.getByRole('button', { name: /^Where it is stated/ }).click();
+  const list = article.getByRole('list', { name: 'Where it is stated' });
+  const first = list.getByRole('listitem').filter({ has: page.getByRole('link', { name: sameText, exact: false }) }).first();
+  await expect(first.getByRole('link')).toBeVisible(); // the fact has loaded
+  await expect(first.locator('blockquote')).toHaveCount(0);
+  const second = list.getByRole('listitem').filter({ hasText: 'The clause goes on to say more than the fact does.' });
+  await expect(second.locator('blockquote')).toHaveText(moreQuote);
+});
