@@ -22,8 +22,12 @@ OURS = fact(2, "CALL", "t2", "We will extend the price validity.", cat="S", leve
 FACTS = [TERM, GATE, ALSO, DATE, SAID, PLAN, OURS]
 
 
-def answering(lines: str, seen: list[str] | None = None):
+def answering(lines: str, seen: list[str] | None = None, join: str | CallFailed = "END|0\n", joins: list[str] | None = None):
     def handler(req):
+        if task_name(req) == "POLICY-JOIN":
+            if joins is not None:
+                joins.append(req.task)
+            return join
         if not task_name(req).startswith("POLICY"):
             return "END|0\n"
         if seen is not None:
@@ -86,16 +90,7 @@ async def test_a_breach_is_stored_by_fact_and_rule_ids_with_what_is_asked_and_as
     assert again["breaks"] == got["breaks"] and not again["asked"] and len(seen) == 1
 
 
-async def test_a_normal_bid_is_one_call_and_a_huge_one_goes_in_batches_where_numbers_restart():
-    assert P.BATCH == 400
-    many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
-    seen: list[str] = []
-    await P.check_policy(many, [rule(1)], ScriptedClient(answering("END|0\n", seen)), cfg=FAST)
-    assert len(seen) == 1 and seen[0].count("\nS") - 1 == 320
-
-
-async def test_statements_go_in_batches_of_batch_and_numbers_restart_in_each(monkeypatch):
-    monkeypatch.setattr(P, "BATCH", 150)
+async def test_statements_go_in_batches_of_batch_and_numbers_restart_in_each():
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
     seen: list[str] = []
     got = await P.check_policy(many, [rule(1)], ScriptedClient(answering("S3|C1|a|b\nEND|1\n", seen)), cfg=FAST)
@@ -103,12 +98,11 @@ async def test_statements_go_in_batches_of_batch_and_numbers_restart_in_each(mon
     assert [b["facts"] for b in got["breaks"]] == [[many[2]["fact_id"], many[152]["fact_id"], many[302]["fact_id"]]]  # one commitment: one break
 
 
-async def test_batches_merge_only_the_same_rule_and_the_same_words_and_keep_the_first_ones_words(monkeypatch):
-    monkeypatch.setattr(P, "BATCH", 150)
+async def test_batches_merge_only_the_same_rule_and_the_same_words_and_keep_the_first_ones_words():
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
     said = {"Term 1.": "S1|C1|Prices  valid for 180 days|45 days\nS2|C2|other|x\nEND|2\n",
             "Term 151.": "S1|C1|prices valid for 180 DAYS|ninety days\nS2|C2|else|y\nEND|2\n", "Term 301.": "S1|C2|Other|z\nEND|1\n"}
-    got = await P.check_policy(many, [rule(1), rule(2)], ScriptedClient(lambda r: next(a for k, a in said.items() if f"|{k}" in r.task)), cfg=FAST)
+    got = await P.check_policy(many, [rule(1), rule(2)], ScriptedClient(lambda r: "END|0\n" if task_name(r) == "POLICY-JOIN" else next(a for k, a in said.items() if f"|{k}" in r.task)), cfg=FAST)
     ids = [f["fact_id"] for f in many]
     assert got["breaks"] == [{"facts": [ids[0], ids[150]], "rule": "r1", "asks": "Prices valid for 180 days", "within": "45 days"},
                              {"facts": [ids[1], ids[300]], "rule": "r2", "asks": "other", "within": "x"},
@@ -136,8 +130,7 @@ async def test_a_change_of_rule_words_a_rule_switched_off_a_fact_or_the_prompt_a
     assert (await P.check_policy(FACTS, [rule(1), rule(2)], ask, stored={k: v for k, v in base.items() if k != "prompt"}, cfg=FAST))["asked"]
 
 
-async def test_a_failed_batch_keeps_its_stored_answer_and_the_next_run_asks_again(monkeypatch):
-    monkeypatch.setattr(P, "BATCH", 150)
+async def test_a_failed_batch_keeps_its_stored_answer_and_the_next_run_asks_again():
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 201)]
     first = await P.check_policy(many[:150], [rule(1)], ScriptedClient(answering("S1|C1|a long term|a short term\nEND|1\n")), cfg=FAST)
     assert [b["facts"] for b in first["breaks"]] == [[many[0]["fact_id"]]]
@@ -194,3 +187,55 @@ async def test_a_sign_off_break_is_stored_with_an_empty_within():
     got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|cloud deployment|-\nEND|1\n")), cfg=FAST)
     assert got["breaks"] == [{"facts": [TERM["fact_id"]], "rule": "r1", "asks": "cloud deployment", "within": ""}]
     assert P.entries(got) == got["breaks"]
+
+
+def test_a_join_answer_is_read_as_groups_of_one_rule_and_side_with_each_entry_in_one_group_only():
+    rows = [("r1", "buyer"), ("r1", "buyer"), ("r2", "buyer"), ("r1", "ours"), ("r1", "buyer")]
+    answer = "E2,E1\nE1,E3\nE3,E4\nE5,E9\nE5,E2,E5\nE2,E5\nEND|6"
+    assert P.parse_groups(answer, rows) == [[0, 1]]  # E1,E3 and E3,E4 mix rules or sides; E5,E9 leaves one; E2 is taken
+    assert P.parse_groups("E1,E5\nE2,E5\nEND|2", rows) == [[0, 4]]
+
+
+def _two_batches():
+    many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 201)]
+    said = {"Term 1.": "S1|C1|prices held for 180 days|45 days\nS2|C2|other|x\nEND|2\n", "Term 151.": "S1|C1|prices valid for 180 days|ninety days\nEND|1\n"}
+    return many, lambda r: next(a for k, a in said.items() if f"|{k}" in r.task)
+
+
+async def test_no_join_call_when_every_rule_has_one_entry():
+    joins: list[str] = []
+    await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|a|b\nEND|1\n", joins=joins)), cfg=FAST)
+    assert not joins
+
+
+async def test_a_join_of_entries_from_different_batches_keeps_facts_in_bid_order_the_first_words_and_the_first_id():
+    many, batch = _two_batches()
+    joins: list[str] = []
+
+    def handler(req):
+        return answering("", joins=joins, join="E2,E1\nEND|1\n")(req) if task_name(req) == "POLICY-JOIN" else batch(req)
+
+    got = await P.check_policy(many, [rule(1), rule(2)], ScriptedClient(handler), cfg=FAST)
+    ids = [f["fact_id"] for f in many]
+    assert got["breaks"] == [{"facts": [ids[0], ids[150]], "rule": "r1", "asks": "prices held for 180 days", "within": "45 days"},
+                             {"facts": [ids[1]], "rule": "r2", "asks": "other", "within": "x"}]
+    assert len(joins) == 1 and joins[0].startswith("TASK POLICY-JOIN\n\nEXCEPTIONS:\nE1|r1 Rule 1|buyer|prices held for 180 days|d1 p.1: Term 1.")
+    assert "other" not in joins[0] and len(got["calls"]) == 3
+    [card] = [c for c in P.conflicts(many, got, [rule(1), rule(2)], names={}) if c.rule["id"] == "r1"]
+    assert card.id == P.conflicts(many[:1], {"breaks": [{"facts": [ids[0]], "rule": "r1", "asks": "a", "within": "b"}]}, [rule(1)], names={})[0].id
+
+
+async def test_the_code_refuses_a_group_of_two_rules_or_two_sides_and_a_failed_join_keeps_the_entries():
+    many, batch = _two_batches()
+    for join in (CallFailed("down"), "E1,E7\nE1,E1\nEND|2\n"):
+        got = await P.check_policy(many, [rule(1), rule(2)], ScriptedClient(lambda r: answering("", join=join)(r) if task_name(r) == "POLICY-JOIN" else batch(r)), cfg=FAST)
+        assert [b["asks"] for b in got["breaks"]] == ["prices held for 180 days", "other", "prices valid for 180 days"]
+    both = [fact(1, "RFP", "p1.1", "A buyer term.", cat="C"), fact(3, "N", "n1", "Our plan.", cat="ACTION", level=4)]
+    got = await P.check_policy(both, [rule(1)], ScriptedClient(answering("S1|C1|a|b\nS2|C1|c|d\nEND|2\n", join="E1,E2\nEND|1\n")), cfg=FAST)
+    assert len(got["breaks"]) == 2
+
+
+async def test_the_join_wording_is_part_of_the_prompt(monkeypatch):
+    before = P.policy_prompt()
+    monkeypatch.setattr(P, "JOIN_SYSTEM", P.JOIN_SYSTEM + " ")
+    assert P.policy_prompt() != before

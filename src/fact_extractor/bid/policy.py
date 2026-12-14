@@ -3,7 +3,9 @@
 The company's rules (`company/rules.py`: the ones switched on) are shown with the bid's current statements: the buyer's
 terms (facts of levels 1 and 2 whose category, or `also`, is C, G, X, R or S) and our plans (levels 3 and 4, any
 category). The call names, per statement, the rules it breaks; the answer is closed (statement and rule numbers). Every call
-holds all the rules; the statements go in batches of at most `BATCH`, since a bid can hold hundreds of buyer terms.
+holds all the rules; the statements go in batches of at most `BATCH`, since a bid can hold hundreds of buyer terms. After the batches
+(and the merge of the same rule and the same words) one more call (JOIN) is shown the exceptions of every rule that has two or more
+and names those that are one commitment (a term repeated in other words, the items of one list); the code joins only the same rule and side.
 
 A line of the answer is one commitment and one rule it breaks: the statements that state it, the rule, what the statements
 ask of us and what we could offer within the rule. The answer is stored (`answers/policy.json`) with the rules it was given
@@ -32,14 +34,17 @@ from ..text.templates import load
 from .breaches import _source
 from .conflicts import ASK_LABEL, document_conflict, option
 
-BATCH = 400  # statements in one call: a normal bid is one call, so the call itself can join repeats
-POLICY_MAX_OUTPUT_TOKENS = 8000
+BATCH = 150  # statements in one call: small enough that no break is missed; the JOIN call after the batches joins repeats
+POLICY_MAX_OUTPUT_TOKENS = 5000
+JOIN_MAX_OUTPUT_TOKENS = 1500
 POLICY_EFFORT = "medium"  # a missed breach means an unapproved exception; the calls are few per bid
 BUYER_CODES = frozenset("CGXRS")
 
 POLICY_SYSTEM = load("fact_extractor.bid", "prompts/policy-system.md")
+JOIN_SYSTEM = load("fact_extractor.bid", "prompts/policy-join-system.md")
 
 _LINE = re.compile(r"^\s*(S\d+(?:\s*,\s*S\d+)*)\s*\|\s*C(\d+)\s*\|([^|\n]*)\|([^|\n]*)$", re.M)
+_GROUP = re.compile(r"^\s*(E\d+(?:\s*,\s*E\d+)+)\s*$", re.M)
 WORDS = 80  # the longest `asks` or `within` kept; the prompt asks for 8 words
 
 
@@ -77,7 +82,7 @@ def policy_prompt() -> str:
     rule = Rule("r0", "A rule", "A rule.", "", True, True, "")
     buyer: Rec = {"doc_no": 1, "level": 1, "text": "A buyer term.", "citations": []}
     ours: Rec = {"doc_no": 2, "level": 3, "text": "A plan.", "citations": []}
-    return prompt_hash(POLICY_SYSTEM, policy_task([rule], [buyer, ours]))
+    return prompt_hash(POLICY_SYSTEM, policy_task([rule], [buyer, ours]), JOIN_SYSTEM)
 
 
 @dataclass(frozen=True)
@@ -153,12 +158,12 @@ async def check_policy(facts: Sequence[Rec], rules: Sequence[Rule], client: LLMC
     batches = [stmts[i:i + BATCH] for i in range(0, len(stmts), BATCH)]
     done = await run.run_round([CallSpec(f"POLICY#{n}", "policy", policy_task(on, b), POLICY_MAX_OUTPUT_TOKENS, effort=POLICY_EFFORT,
                                          system=POLICY_SYSTEM) for n, b in enumerate(batches, start=1)])
-    calls: list[Json] = [c.to_json() for c in run.records]
     stored_breaks = entries(old)
     breaks: list[Rec] = []
     for batch, got in zip(batches, done, strict=True):
         breaks = _joined(breaks, _batch_breaks(batch, got.text, on) if got.record.status != "failed" else _kept(stored_breaks, _ids_of(batch)))
-    merged = as_list(breaks)
+    merged = as_list(await _join_same(breaks, stmts, on, run=run))
+    calls: list[Json] = [c.to_json() for c in run.records]
     asked = any(g.record.status != "failed" for g in done)
     if len(done) == sum(g.record.status != "failed" for g in done):
         return {"rules": keys, "statements": ids, "breaks": merged, "asked": True, "calls": calls, "prompt": policy_prompt()}
@@ -205,6 +210,59 @@ def _joined(so_far: list[Rec], batch: Sequence[Rec]) -> list[Rec]:
             out.append({**b, "facts": as_list(dict.fromkeys(strs(b, "facts")))})
         else:
             have["facts"] = as_list(dict.fromkeys([*strs(have, "facts"), *strs(b, "facts")]))
+    return out
+
+
+def parse_groups(answer: str, rows: Sequence[tuple[str, str]]) -> list[list[int]]:
+    """The groups of a JOIN answer as 0-based indexes into `rows` (rule id, side), ascending. A number out of range, or already in an
+    earlier group, is dropped; a group left with a single entry, or mixing rules or sides (the code never joins those), is ignored."""
+    used: set[int] = set()
+    out: list[list[int]] = []
+    for m in _GROUP.finditer(answer):
+        nums = sorted({int(n.strip()[1:]) - 1 for n in m.group(1).split(",")})
+        kept = [n for n in nums if 0 <= n < len(rows) and n not in used]
+        if len(kept) >= 2 and len({rows[n] for n in kept}) == 1:
+            used.update(kept)
+            out.append(kept)
+    return out
+
+
+def _found_in(b: Rec, by_id: Mapping[str, Rec]) -> str:
+    """Where a break was found, for the JOIN call: up to three of its statements with their source, and how many there are."""
+    ids = strs(b, "facts")
+    shown = " / ".join(f"{_source(by_id[i])}: {_flat(text(by_id[i], 'text'))}" for i in ids[:3])
+    return shown + (f" (and {len(ids) - 3} more)" if len(ids) > 3 else "")
+
+
+async def _join_same(breaks: list[Rec], stmts: Sequence[Rec], on: Sequence[Rule], *, run: Executor) -> list[Rec]:
+    """The breaks with those that are one commitment joined. Only the breaks of a rule with two or more are shown to one extra call
+    (`JOIN_SYSTEM`); a failed call leaves them as they are. A joined break has all the facts in bid order and the words of its first."""
+    count: dict[str, int] = {}
+    for b in breaks:
+        count[text(b, "rule")] = count.get(text(b, "rule"), 0) + 1
+    shown = [b for b in breaks if count[text(b, "rule")] > 1]
+    if not shown:
+        return breaks
+    order = {text(f, "fact_id"): n for n, f in enumerate(stmts)}
+    by_id = {text(f, "fact_id"): f for f in stmts}
+    names = {r.id: f"{r.id} {_flat(r.name)}" for r in on}
+    firsts = [by_id[strs(b, "facts")[0]] for b in shown]
+    rows = [(text(b, "rule"), _side(f)) for b, f in zip(shown, firsts, strict=True)]
+    lines = "\n".join(f"E{n}|{names[r]}|{side}|{_flat(text(b, 'asks')) or '(no words)'}|{_found_in(b, by_id)}"
+                      for n, (b, (r, side)) in enumerate(zip(shown, rows, strict=True), start=1))
+    [got] = await run.run_round([CallSpec("POLICY-JOIN", "policy", f"TASK POLICY-JOIN\n\nEXCEPTIONS:\n{lines}", JOIN_MAX_OUTPUT_TOKENS,
+                                          effort="medium", system=JOIN_SYSTEM)])
+    if got.record.status == "failed":
+        return breaks
+    groups = parse_groups(got.text, rows)
+    heads = {id(shown[g[0]]): g for g in groups}
+    gone = {id(shown[n]) for g in groups for n in g[1:]}
+    out: list[Rec] = []
+    for b in breaks:
+        if id(b) in gone:
+            continue
+        ids = {i for n in heads.get(id(b), []) for i in strs(shown[n], "facts")}
+        out.append({**b, "facts": as_list(sorted(ids, key=lambda i: order.get(str(i), len(order))))} if ids else b)
     return out
 
 
@@ -304,4 +362,4 @@ def conflicts(facts: Sequence[Rec], stored: Mapping[str, Json], rules: Sequence[
     return out
 
 
-__all__ = ["POLICY_SYSTEM", "Line", "check_policy", "conflicts", "entries", "is_stale", "parse_breaks", "policy_prompt", "policy_task", "statements"]
+__all__ = ["JOIN_SYSTEM", "POLICY_SYSTEM", "Line", "check_policy", "conflicts", "entries", "is_stale", "parse_breaks", "parse_groups", "policy_prompt", "policy_task", "statements"]

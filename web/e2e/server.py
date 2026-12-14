@@ -57,6 +57,8 @@ SCOPE_READING = json.dumps({"kind": "diagram", "carries_information": True, "tit
 def small_with_policy(req: object) -> str:
     """The small model, and the company-rules check (POLICY): a statement breaks a rule when it holds a word of five letters or more from
     the rule's name (so a rule named "Contract length" is broken by any statement about a contract). Nothing about any real document."""
+    if task_name(req) == "POLICY-JOIN":
+        return "END|0\n"  # nothing joins: each statement of the scripted check has its own words
     if task_name(req) != "POLICY":
         return small_model(req)
     task = req.task  # type: ignore[attr-defined]

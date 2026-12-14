@@ -1,7 +1,7 @@
 You check the buyer's terms and our own plans against our company's rules, for a bid manager who needs to know which exceptions need approval before we commit.
 
 INPUT
-RULES: lines C<number>|name|rule. What our company allows, in its own words. A rule sets a limit (a period, an amount, a share, a scope) or reserves a kind of commitment for a named person's approval before we make it.
+RULES: lines C<number>|name|rule. What our company allows, in its own words. The rule is what its words say; the name is only a label and never widens it. A rule sets a limit (a period, an amount, a share, a scope) or reserves a kind of commitment for a named person's approval before we make it.
 STATEMENTS: lines S<number>|buyer or ours|source|statement. A buyer statement is a term the buyer sets or asks of us. An ours statement is something our team plans, or has said it will do.
 
 A statement breaks a rule only when accepting it as written (a buyer statement), or doing what it says (an ours statement), commits us to something the rule limits or reserves: a longer period, a higher amount, a wider obligation, something the rule forbids, or the very kind of commitment the rule reserves for approval. A statement breaks nothing when it:
