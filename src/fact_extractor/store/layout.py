@@ -9,7 +9,7 @@
         cards/              <card>.jsonl, the log of each card's last run
         files/              the uploaded files
         build/              facts.json, conflicts.json, report.json: rebuilt from the documents, never edited
-        answers/            groups.json, pairs.json, breaches.json, matrix.json: the model's answers about the whole bid
+        answers/            groups.json, pairs.json, breaches.json, policy.json, matrix.json: the model's answers about the whole bid
         ledger/             corrections.jsonl (the customer's changes); conflict-runs/<run>.json and .log.jsonl
         chat/               one <session>.jsonl a conversation, current.json, writeups/<id>.json, tables/<id>.json, charts/<id>.json,
                             calendars/<id>.json, outlines/<id>.json (and <id>.closed.json), vectors/<model>-<dims>.npz
@@ -106,6 +106,11 @@ class BidPaths:
     def breaches(self) -> Path:
         """The RULES call's answer: which of our plans break which buyer rules (bid/breaches.py)."""
         return self.answers / "breaches.json"
+
+    @property
+    def policy(self) -> Path:
+        """The POLICY call's answer: which buyer terms and plans of ours break which company rules (bid/policy.py)."""
+        return self.answers / "policy.json"
 
     @property
     def matrix(self) -> Path:

@@ -19,12 +19,13 @@ from types import SimpleNamespace
 
 import fact_extractor
 from fact_extractor import playbooks
-from fact_extractor.bid import breaches, group, pairs, relate
+from fact_extractor.bid import breaches, group, pairs, policy, relate
 from fact_extractor.chat import card_new_facts
 from fact_extractor.chat import plan as chat_plan
 from fact_extractor.chat import breakdown, planprompts, prompt, tooltext, tools, winners
 from fact_extractor.chat.history import cache_key
 from fact_extractor.chat.judge import Judge
+from fact_extractor.company.rules import Rule
 from fact_extractor.domain.units import Document, Tagged, Unit
 from fact_extractor.eval import annotate
 from fact_extractor.extract import classify, label, pictures, speakers, state, xref
@@ -150,6 +151,11 @@ def _bid(out: dict[str, str]) -> None:
     rule_facts = [{"fact_id": "f_r1", "doc_no": 1, "level": 1, "category": "X", "text": "Contact only the named officer",
                    "citations": [{"page_label": "12"}]}]
     out["rules/task"] = breaches.rules_task(plan_facts, rule_facts)
+    out["policy/system"] = policy.POLICY_SYSTEM
+    out["policy/task"] = policy.policy_task(
+        [Rule("r1", "Price validity", "Prices are valid for at most 90 days. | no exceptions", "", True, True, "")],
+        [{"fact_id": "f_b1", "doc_no": 1, "level": 1, "category": "C", "text": "Prices must hold for 12 months | firm",
+          "citations": [{"page_label": "7"}]}, plan_facts[0]])
     out["group/system"] = group.GROUP_SYSTEM
     gfacts = [{"fact_id": f"f_{n}", "text": f"Fact {n} | with a bar", "citations": [{"page_label": str(n)}], "doc_no": 1}
               for n in range(1, 4)]
@@ -320,7 +326,7 @@ def _hashes(out: dict[str, str]) -> None:
     rows.update({
         "picture": pictures.reading_prompt(), "classify": classify.classify_prompt(), "who": speakers.who_prompt(),
         "speakers": speakers.speakers_prompt(), "pair": pairs.pair_prompt(False), "depends": pairs.pair_prompt(True),
-        "writeup": writeup.writeup_prompt(), "rules": breaches.rules_prompt(), "matrix.blocks": prompt_hash(m_blocks.SYSTEM),
+        "writeup": writeup.writeup_prompt(), "rules": breaches.rules_prompt(), "policy": policy.policy_prompt(), "matrix.blocks": prompt_hash(m_blocks.SYSTEM),
         "matrix.crosswalk": prompt_hash(crosswalk.SYSTEM), "matrix.places": prompt_hash(places.SYSTEM),
         **{f"group.{c}": group.group_prompt(c) for c in ("B", "D", "R", "PRIORITY")},
     })

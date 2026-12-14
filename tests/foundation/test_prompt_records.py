@@ -6,7 +6,7 @@ from __future__ import annotations
 import pytest
 
 from fact_extractor import playbooks
-from fact_extractor.bid import breaches, group, pairs, relate
+from fact_extractor.bid import breaches, group, pairs, policy, relate
 from fact_extractor.bid.manifest import BidDocument
 from fact_extractor.domain.ids import prompt_hash
 from fact_extractor.eval import annotate
@@ -38,6 +38,7 @@ def _all() -> dict[str, str]:
         "table": table.table_prompt(), "writeup": writeup.writeup_prompt(),
         "picture": pictures.reading_prompt(), "classify": classify.classify_prompt(), "who": speakers.who_prompt(),
         "speakers": speakers.speakers_prompt(), "annotate": annotate.annotate_prompt(RFP), "rules": breaches.rules_prompt(),
+        "policy": policy.policy_prompt(),
     }
 
 
@@ -57,6 +58,7 @@ def test_a_changed_word_gives_another_hash(monkeypatch: pytest.MonkeyPatch) -> N
     monkeypatch.setattr(speakers, "SYSTEM", speakers.SYSTEM + " ")
     monkeypatch.setattr(annotate, "NONE", annotate.NONE + " ")
     monkeypatch.setattr(breaches, "RULES_SYSTEM", breaches.RULES_SYSTEM + " ")
+    monkeypatch.setattr(policy, "POLICY_SYSTEM", policy.POLICY_SYSTEM + " ")
     after = _all()
     assert {k for k in before if before[k] == after[k]} == set()
 

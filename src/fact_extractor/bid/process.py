@@ -15,7 +15,7 @@ import dataclasses
 from collections.abc import Awaitable, Callable, Sequence
 from dataclasses import dataclass
 
-from .. import playbooks
+from .. import company, playbooks
 from ..domain.records import Rec, as_list, items, strs, sub, text
 from ..domain.types import Json
 from ..domain.units import Document, Tagged
@@ -27,7 +27,7 @@ from ..llm import CallLog, DecisionsClient, LLMClient
 from ..read import read_bytes, tag, with_roles
 from ..store import ResultKey, ResultStore, StoredResult, read_json_or, unit_rows, version_of, write_json
 from . import group as group_mod
-from . import breaches, intake, pairs, reissue, relate
+from . import breaches, intake, pairs, policy, reissue, relate
 from .build import build, counts
 from .levels import apply_levels, with_said_by, with_voices
 from .manifest import Bid, BidDocument, Manifest
@@ -462,8 +462,8 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     facts (a category already answered for the same facts is not asked again), then the pair check over the pairs code lists
     (a pair already answered is not asked again; one that was skipped is). With no client or no checker that part is not
     run (every pair is recorded as skipped). Then RULES: our plans against the buyer's rules, whichever came first (asked
-    again only when the plans or the rules change). Steps are reported as document 0, steps `group`, `pairs`, `rules` and
-    `build`."""
+    again only when the plans or the rules change). Steps are reported as document 0, steps `group`, `pairs`, `rules`, `policy` (the buyer's terms and
+    our plans against the company's rules) and `build`."""
     def tell(step: str, status: str, detail: str = "") -> None:
         if say:
             say(StepEvent(0, step, status, detail))
@@ -492,6 +492,12 @@ async def settle(bid: Bid, client: LLMClient | None, decisions: DecisionsClient 
     with bid.lock:
         write_json(bid.paths.breaches, checked)
     tell("rules", "done", f"{len(items(checked, 'breaks'))} plans break a rule" + ("" if checked.get("asked") else " (stored)"))
+    tell("policy", "running")
+    kept = read_json_or(bid.paths.policy, {})
+    ruled = await policy.check_policy(facts, company.RuleBook(bid.layout).view().rules, client, stored=kept if isinstance(kept, dict) else {})
+    with bid.lock:
+        write_json(bid.paths.policy, ruled)
+    tell("policy", "done", f"{len(items(ruled, 'breaks'))} statements break a company rule" + ("" if ruled.get("asked") else " (stored)"))
     tell("build", "running")
     facts = build(bid)
     tell("build", "done", f"{len(facts)} facts")

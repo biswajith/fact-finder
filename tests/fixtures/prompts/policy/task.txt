@@ -1,0 +1,8 @@
+TASK POLICY
+
+RULES:
+C1|Price validity|Prices are valid for at most 90 days. / no exceptions
+
+STATEMENTS:
+S1|buyer|d1 p.7|Prices must hold for 12 months / firm
+S2|ours|d2 p.4|We will email the report to the engineer / direct
