@@ -77,6 +77,7 @@ async def test_a_card_the_buyer_was_asked_about_says_so_and_is_still_shown(ctx):
 async def test_the_approver_is_matched_in_any_letter_case_and_leaves_out_rules_that_are_off(ctx):
     got = await use(ctx, "get_company_rules", approver="vp OF  sales")
     assert [r["id"] for r in got["rules"]] == ["r1"]
+    assert ctx.conflict_ids == [card_of(ctx, "r1")["id"]]  # a role's open cards are shown under the reply, as named rules' are
     assert [r["id"] for r in (await use(ctx, "get_company_rules", approver="VP of Sales", include_off=True))["rules"]] == ["r1", "r4"]
 
 
@@ -140,3 +141,9 @@ async def test_list_conflicts_filters_by_origin_and_shows_the_rule(ctx):
 async def test_list_conflicts_refuses_an_origin_it_does_not_have(ctx):
     with pytest.raises(ToolError, match=r"origin company is not one of: check, xref, relate, ladder, pair, consistency, key, raised, team, policy"):
         await use(ctx, "list_conflicts", origin="company")
+
+
+async def test_with_a_role_picked_any_read_of_the_rules_shows_that_roles_open_cards(ctx):
+    ctx.acting_as = "vp of  SALES"
+    await use(ctx, "get_company_rules")
+    assert ctx.conflict_ids == [card_of(ctx, "r1")["id"]]  # only the rules that role approves, though every rule was read

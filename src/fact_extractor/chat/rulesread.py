@@ -86,6 +86,11 @@ def answer_of(c: Rec) -> Rec:
     return state
 
 
+def same_role(a: str, b: str) -> bool:
+    """Whether two spellings name one role: any letter case and spacing; never for an empty one."""
+    return bool(_norm(a)) and _norm(a) == _norm(b)
+
+
 def approver_is(c: Rec, role: str) -> bool:
     """Whether the role (any letter case) is the approver of the conflict's rule."""
     return _norm(text(sub(c, "rule"), "approver")) == _norm(role)
