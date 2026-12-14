@@ -161,3 +161,35 @@ def test_the_build_adds_the_conflict_from_the_stored_answer_and_follows_the_rule
     book.delete(r.id)
     build(bid)
     assert not [x for x in json.loads(bid.paths.conflicts.read_text()) if x["origin"] == "policy"]
+
+
+SIGN = {"facts": [TERM["fact_id"]], "rule": "r1", "asks": "cloud deployment", "within": ""}
+
+
+def test_a_sign_off_card_names_the_approver_and_offers_his_yes_or_no_and_the_question():
+    [c] = got(stored={"breaks": [SIGN]})
+    assert c.title == "Cloud deployment: needs sign-off from VP of Sales"
+    assert c.description == 'The RFP asks for cloud deployment. Our rule "Rule 1" needs approval from VP of Sales before we commit.'
+    assert [o.label for o in c.options] == ["VP of Sales agrees: commit to cloud deployment",
+                                            "VP of Sales says no: don't commit to cloud deployment as written", "Ask the buyer"]
+    assert c.options[2].text == "Is cloud deployment required as written?" and [o.question for o in c.options] == [False, False, True]
+    [many] = got(facts=(TERM, TERM2), stored={"breaks": [{**SIGN, "facts": [TERM["fact_id"], TERM2["fact_id"]]}]})
+    assert many.description.startswith("The RFP asks for cloud deployment. It says so in 2 places. Our rule")
+
+
+def test_a_sign_off_card_of_our_plan_and_of_a_rule_with_no_exceptions():
+    [ours] = got(stored={"breaks": [{**SIGN, "facts": [PLAN["fact_id"]]}]})
+    assert ours.title == "Our plan: cloud deployment: needs sign-off from VP of Sales"
+    assert [o.label for o in ours.options] == ["VP of Sales agrees: go ahead with cloud deployment", "VP of Sales says no: change our plan", "Ask the buyer"]
+    assert ours.options[2].text == ""
+    [free] = got(stored={"breaks": [{**SIGN, "rule": "r2"}]})
+    assert free.title == "Cloud deployment: our rule does not allow it"
+    assert free.description == 'The RFP asks for cloud deployment. Our rule "Rule 2" does not allow it.'
+    assert [o.label for o in free.options] == ["Follow our rule: don't commit to cloud deployment", "Ask the buyer"]
+
+
+def test_sign_off_yes_and_no_clash_with_each_other_and_the_question():
+    [c] = got(stored={"breaks": [SIGN]})
+    from fact_extractor.bid.conflicts import conflict_json
+
+    assert {(x.a, x.b, x.why) for x in all_clashes(conflict_json(c))} == {(0, 1, "decide"), (0, 2, "ask"), (1, 2, "ask")}

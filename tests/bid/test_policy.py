@@ -67,6 +67,11 @@ def test_a_line_with_nothing_asked_or_offered_or_out_of_range_is_dropped_and_a_p
     assert len(clipped.asks) <= P.WORDS and len(clipped.within) <= P.WORDS and clipped.asks.endswith("…")
 
 
+def test_a_within_of_a_dash_is_a_sign_off_break_kept_with_no_within():
+    answer = "S1|C1|cloud deployment| - \nS2|C1|x|\nS3|C1||-\nEND|3"
+    assert P.parse_breaks(answer, 3, 1) == [P.Line((1,), 1, "cloud deployment", "")]
+
+
 async def test_a_breach_is_stored_by_fact_and_rule_ids_with_what_is_asked_and_asked_once():
     seen: list[str] = []
     rules = [rule(1), rule(2, "Nothing may be free.")]
@@ -81,7 +86,16 @@ async def test_a_breach_is_stored_by_fact_and_rule_ids_with_what_is_asked_and_as
     assert again["breaks"] == got["breaks"] and not again["asked"] and len(seen) == 1
 
 
-async def test_statements_go_in_batches_of_150_and_numbers_restart_in_each():
+async def test_a_normal_bid_is_one_call_and_a_huge_one_goes_in_batches_where_numbers_restart():
+    assert P.BATCH == 400
+    many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
+    seen: list[str] = []
+    await P.check_policy(many, [rule(1)], ScriptedClient(answering("END|0\n", seen)), cfg=FAST)
+    assert len(seen) == 1 and seen[0].count("\nS") - 1 == 320
+
+
+async def test_statements_go_in_batches_of_batch_and_numbers_restart_in_each(monkeypatch):
+    monkeypatch.setattr(P, "BATCH", 150)
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
     seen: list[str] = []
     got = await P.check_policy(many, [rule(1)], ScriptedClient(answering("S3|C1|a|b\nEND|1\n", seen)), cfg=FAST)
@@ -89,7 +103,8 @@ async def test_statements_go_in_batches_of_150_and_numbers_restart_in_each():
     assert [b["facts"] for b in got["breaks"]] == [[many[2]["fact_id"], many[152]["fact_id"], many[302]["fact_id"]]]  # one commitment: one break
 
 
-async def test_batches_merge_only_the_same_rule_and_the_same_words_and_keep_the_first_ones_words():
+async def test_batches_merge_only_the_same_rule_and_the_same_words_and_keep_the_first_ones_words(monkeypatch):
+    monkeypatch.setattr(P, "BATCH", 150)
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 321)]
     said = {"Term 1.": "S1|C1|Prices  valid for 180 days|45 days\nS2|C2|other|x\nEND|2\n",
             "Term 151.": "S1|C1|prices valid for 180 DAYS|ninety days\nS2|C2|else|y\nEND|2\n", "Term 301.": "S1|C2|Other|z\nEND|1\n"}
@@ -121,7 +136,8 @@ async def test_a_change_of_rule_words_a_rule_switched_off_a_fact_or_the_prompt_a
     assert (await P.check_policy(FACTS, [rule(1), rule(2)], ask, stored={k: v for k, v in base.items() if k != "prompt"}, cfg=FAST))["asked"]
 
 
-async def test_a_failed_batch_keeps_its_stored_answer_and_the_next_run_asks_again():
+async def test_a_failed_batch_keeps_its_stored_answer_and_the_next_run_asks_again(monkeypatch):
+    monkeypatch.setattr(P, "BATCH", 150)
     many = [fact(1, "RFP", f"p1.{n}", f"Term {n}.", cat="C") for n in range(1, 201)]
     first = await P.check_policy(many[:150], [rule(1)], ScriptedClient(answering("S1|C1|a long term|a short term\nEND|1\n")), cfg=FAST)
     assert [b["facts"] for b in first["breaks"]] == [[many[0]["fact_id"]]]
@@ -172,3 +188,9 @@ def test_is_stale_when_the_rules_on_now_differ_from_the_ones_answered_for():
     assert P.is_stale(stored, [rule(1, "A."), rule(2, "B."), rule(3, "C.")])
     assert P.is_stale(stored, [rule(1, "A.")])
     assert P.is_stale(None, [rule(1)]) and not P.is_stale(None, [])
+
+
+async def test_a_sign_off_break_is_stored_with_an_empty_within():
+    got = await P.check_policy(FACTS, [rule(1)], ScriptedClient(answering("S1|C1|cloud deployment|-\nEND|1\n")), cfg=FAST)
+    assert got["breaks"] == [{"facts": [TERM["fact_id"]], "rule": "r1", "asks": "cloud deployment", "within": ""}]
+    assert P.entries(got) == got["breaks"]

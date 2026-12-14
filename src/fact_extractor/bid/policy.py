@@ -32,8 +32,8 @@ from ..text.templates import load
 from .breaches import _source
 from .conflicts import ASK_LABEL, document_conflict, option
 
-BATCH = 150  # statements in one call
-POLICY_MAX_OUTPUT_TOKENS = 5000
+BATCH = 400  # statements in one call: a normal bid is one call, so the call itself can join repeats
+POLICY_MAX_OUTPUT_TOKENS = 8000
 POLICY_EFFORT = "medium"  # a missed breach means an unapproved exception; the calls are few per bid
 BUYER_CODES = frozenset("CGXRS")
 
@@ -82,7 +82,8 @@ def policy_prompt() -> str:
 
 @dataclass(frozen=True)
 class Line:
-    """One line of the answer: the statements (1-based, ascending), the rule, what they ask of us, what we could offer."""
+    """One line of the answer: the statements (1-based, ascending), the rule, what they ask of us, what we could offer within the rule
+    (empty: the rule sets no limit and only reserves the commitment for someone's approval, a sign-off break)."""
     statements: tuple[int, ...]
     rule: int
     asks: str
@@ -95,16 +96,17 @@ def _words(s: str) -> str:
 
 def parse_breaks(answer: str, statement_count: int, rule_count: int) -> list[Line]:
     """The lines of an answer. Numbers out of range are dropped, and a line left with no statement or no rule, or with `asks` or
-    `within` empty, with it. A statement can be in several lines only for different rules: for the same rule the first line keeps it."""
+    `within` empty (a `within` of "-" is a sign-off break and kept, with `within` empty), with it. A statement can be in several lines only for different rules: for the same rule the first line keeps it."""
     seen: set[tuple[int, int]] = set()
     out: list[Line] = []
     for m in _LINE.finditer(answer):
         rule, asks, within = int(m.group(2)), _words(m.group(3)), _words(m.group(4))
+        signoff = m.group(4).strip() == "-"
         numbers = sorted({int(n.strip()[1:]) for n in m.group(1).split(",")})
         kept = tuple(n for n in numbers if 1 <= n <= statement_count and (n, rule) not in seen)
-        if kept and 1 <= rule <= rule_count and asks and within:
+        if kept and 1 <= rule <= rule_count and asks and (within or signoff):
             seen.update((n, rule) for n in kept)
-            out.append(Line(kept, rule, asks, within))
+            out.append(Line(kept, rule, asks, "" if signoff else within))
     return out
 
 
@@ -169,8 +171,8 @@ def _ids_of(fs: Sequence[Rec]) -> list[str]:
 
 
 def entries(stored: Mapping[str, Json]) -> list[Rec]:
-    """The breaks of a stored answer as `{"facts", "rule", "asks", "within"}`. An answer stored before commitments
-    (`{"fact", "rules": [ids]}`) gives one break for each rule, with `asks` and `within` empty."""
+    """The breaks of a stored answer as `{"facts", "rule", "asks", "within"}`; `within` is empty for a sign-off
+    break. An answer stored before commitments (`{"fact", "rules": [ids]}`) gives one break for each rule, with `asks` and `within` empty."""
     out: list[Rec] = []
     for b in rec_list(stored.get("breaks")):
         if "rule" in b:
@@ -241,17 +243,48 @@ def _wording(r: Rule, side: str, doc: str, *, places: int, asks: str, within: st
     return title, f"{said}{f' It says so in {places} places.' if places > 1 else ''} {allows}"
 
 
+def _signoff_options(r: Rule, asks: str, *, side: str) -> list[ConflictOption]:
+    """The options of a sign-off break (the rule sets no limit): the approver's yes or no, or the question for the buyer."""
+    buyer = side == "buyer"
+    ask = option(ASK_LABEL, f"Is {asks} required as written?" if buyer else "", question=True)
+    if r.no_exceptions or not r.approver:
+        return [option(f"Follow our rule: don't commit to {asks}" if buyer else "Follow our rule: change our plan",
+                       effect=words.POLICY_DECLINE_EFFECT if buyer else words.POLICY_EFFECT), ask]
+    if buyer:
+        return [option(f"{r.approver} agrees: commit to {asks}", effect=words.POLICY_EFFECT),
+                option(f"{r.approver} says no: don't commit to {asks} as written", effect=words.POLICY_DECLINE_EFFECT), ask]
+    return [option(f"{r.approver} agrees: go ahead with {asks}", effect=words.POLICY_EFFECT),
+            option(f"{r.approver} says no: change our plan", effect=words.POLICY_EFFECT), ask]
+
+
+def _signoff_wording(r: Rule, side: str, doc: str, *, places: int, asks: str) -> tuple[str, str]:
+    """The title and the description of the card of a sign-off break."""
+    buyer = side == "buyer"
+    free = r.no_exceptions or not r.approver
+    tail = "our rule does not allow it" if free else f"needs sign-off from {r.approver}"
+    title = f"{_upper(asks)}: {tail}" if buyer else f"Our plan: {asks}: {tail}"
+    rule = f"Our rule \"{r.name}\" does not allow it." if free else f"Our rule \"{r.name}\" needs approval from {r.approver} before we commit."
+    said = _upper(f"{doc} asks for {asks}.") if buyer else f"Our plan is {asks}."
+    return title, f"{said}{f' It says so in {places} places.' if places > 1 else ''} {rule}"
+
+
 def _card(b: Rec, facts: Sequence[Rec], rule: Rule, *, names: Mapping[str, str]) -> Conflict:
     """The conflict of one break: its current facts (`facts`, not empty), the rule as it is now."""
     first = facts[0]
     side = _side(first)
     asks = text(b, "asks") or clip(text(first, "text"), WORDS)
-    within = text(b, "within") or clip(rule.words, WORDS)
+    old = not text(b, "asks")  # an answer of the old shape: no words, so the statement and the rule's own words
+    within = clip(rule.words, WORDS) if old else text(b, "within")
     doc = names.get(text(first, "doc_id"), "Our notes" if side == "ours" else "the buyer")
-    title, says = _wording(rule, side, doc, places=len(facts), asks=asks, within=within)
+    if within:
+        title, says = _wording(rule, side, doc, places=len(facts), asks=asks, within=within)
+        options = _options(rule, asks, within, side=side)
+    else:
+        title, says = _signoff_wording(rule, side, doc, places=len(facts), asks=asks)
+        options = _signoff_options(rule, asks, side=side)
     reason = f"company rule {rule.id}"
     made = document_conflict("policy", reason, text(first, "doc_id"), fact_ids=[text(f, "fact_id") for f in facts], title=title,
-                             description=says, options=_options(rule, asks, within, side=side))
+                             description=says, options=options)
     return replace(made, id=conflict_id([text(first, "fact_id")], reason), rule=_rule_view(rule))  # fixed by the first statement: a repeat added later joins the card
 
 
